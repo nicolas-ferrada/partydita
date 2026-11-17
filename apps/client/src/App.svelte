@@ -195,6 +195,7 @@
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
 	import ProfileShape from './profile/ProfileShape.svelte';
 	import type { ProfileStep } from './profile/ProfileView.svelte';
+	import { profileWaits } from './profile/profileWait';
 	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import RoomShape from './RoomShape.svelte';
@@ -507,8 +508,9 @@
 	// Streamer mode's sheet, for a player who's in, as its chip and its row in the settings are.
 	const streamerOpen = $derived(streamerSheetState.current && player !== undefined);
 	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
-	// opens, and again as it opens or on "Try again" after it failed to come. Meanwhile its frame
-	// says it's loading, or that it couldn't connect.
+	// opens, and again as it opens or on "Try again" after it failed to come. From the press until
+	// that code and the profile are both there, its frame says it's loading, with the profile's one
+	// shape where that lasts; or that it couldn't connect.
 	let ProfileScreen = $state.raw<typeof ProfileScreenType>();
 	let profileCodeFailed = $state(false);
 	let fetchingProfile = false;
@@ -527,12 +529,18 @@
 			},
 		);
 	};
-	// Whether the shape of what it shows showed while its code came, which it then goes on showing
-	// while its numbers come: as it opens again, not yet.
-	let profileShaped = $state(false);
+	// Whether the profile says what it shows is still on its way: undefined until it says, as it
+	// mounts under the shape. And whether the shape still stands for what it shows, which stays a
+	// least time once it showed: until the code and what it shows are both there. Each opening
+	// starts over.
+	let profileComing = $state<boolean>();
+	let profileCovered = $state(true);
 	$effect(() => {
 		if (profileOpen) untrack(fetchProfile);
-		else profileShaped = false;
+		else {
+			profileComing = undefined;
+			profileCovered = true;
+		}
 	});
 	// Whether the profile is on its way, which its frame tells screen readers.
 	let profileLoading = $state(false);
@@ -1779,42 +1787,47 @@
 			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
 			onClose={() => myProfile.setOpen(false)}
 		>
-			{#if ProfileScreen}
-				<ProfileScreen
-					{i18n}
-					{session}
-					{player}
-					{games}
-					threeD={plaza.kind !== '2d'}
-					{signInWith}
-					editing={accountOpen}
-					onEdit={() => account.setOpen(true)}
-					onMaintenance={(step) => maintenance.report(step)}
-					onLoading={(loading) => (profileLoading = loading)}
-					live={youLive}
-					links={community.links}
-					claimBack={myProfile.claimBack}
-					onStep={(step) => (profileStep = step)}
-					onTry={(character) => (wearing = character)}
-					onShop={(shop) => moments.shop.replace(shop)}
-					shaped={profileShaped}
-				/>
-			{:else if profileCodeFailed}
+			{#if profileCodeFailed}
 				<FailureNote
 					{i18n}
 					note={{ kind: 'note', text: 'failure.offline', retry: true }}
 					onRetry={fetchProfile}
 				/>
 			{:else}
+				<!-- One shape, from the press until the profile's code and what it shows are both there:
+				     the profile mounts under it as its code comes, to ask for itself, and draws nothing
+				     until the shape goes. -->
 				<Wait
-					waiting
+					waiting={profileWaits(ProfileScreen !== undefined, profileCovered, profileComing)}
 					label={i18n.t('profile.loading')}
-					onLook={(look) => (profileShaped = look === 'shape')}
+					onLook={(look) => (profileCovered = look !== 'over')}
 				>
 					{#snippet shape()}
 						<ProfileShape />
 					{/snippet}
 				</Wait>
+				{#if ProfileScreen}
+					<ProfileScreen
+						{i18n}
+						{session}
+						{player}
+						{games}
+						threeD={plaza.kind !== '2d'}
+						{signInWith}
+						editing={accountOpen}
+						onEdit={() => account.setOpen(true)}
+						onMaintenance={(step) => maintenance.report(step)}
+						onLoading={(loading) => (profileLoading = loading)}
+						live={youLive}
+						links={community.links}
+						claimBack={myProfile.claimBack}
+						onStep={(step) => (profileStep = step)}
+						onTry={(character) => (wearing = character)}
+						onShop={(shop) => moments.shop.replace(shop)}
+						onComing={(coming) => (profileComing = coming)}
+						covered={profileCovered}
+					/>
+				{/if}
 			{/if}
 		</Sheet>
 	</div>

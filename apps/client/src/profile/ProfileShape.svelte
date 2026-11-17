@@ -1,9 +1,9 @@
 <script lang="ts">
-	// The shape of "Your profile" while its code comes (ProfileView.svelte, ProfileHead.svelte): the
-	// head, its avatar beside the name, the level, the XP bar and its line; the achievements' row and
-	// the character's, side by side on a computer and one under the other on a phone; the community's
-	// row; "Edit your account"; and the games, a heading over a group of rows. As the code comes, the
-	// profile draws its own in the same places while its numbers come.
+	// The shape of "Your profile" while it comes, its code and the profile alike (ProfileView.svelte,
+	// ProfileHead.svelte): the head, its avatar beside the name, the level, the XP bar and its line;
+	// the achievements' row and the character's, side by side on a computer and one under the other
+	// on a phone; the community's row; "Edit your account"; and the games, a heading over a group of
+	// rows. The profile then fades in where it stood.
 	import { Skeleton, SkeletonRows } from '@partydita/ui';
 	import HeadShape from './HeadShape.svelte';
 </script>
