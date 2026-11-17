@@ -1,10 +1,11 @@
 <script lang="ts">
 	// Before round 1, where each player writes a category for everyone to play, as the production
 	// client's: what to write, the field, which holds a category's longest name, and "Done", which
-	// turns "Change" once the category is in, with what the player wrote under it, and how many are
-	// done, with their faces, in the table's row. Enter sends it too. Only who's done shows: nobody
-	// learns whose was whose until the end. On a computer, the table's row comes first, under the
-	// header, for everyone, and the field and "Done" lie side by side, as wide as the phase.
+	// turns "Change" once the category is in, with what the player wrote under it, in a place kept
+	// unseen from the start, so that nothing moves as it comes, and how many are done, with their
+	// faces, in the table's row. Enter sends it too. Only who's done shows: nobody learns whose was
+	// whose until the end. On a computer, the table's row comes first, under the header, for
+	// everyone, and the field and "Done" lie side by side, as wide as the phase.
 	// A refused category gives the field the focus back, its words selected to fix, with why under
 	// it; the field, "Done" and what the room said stay in sight while the phone's keyboard is open.
 	// After the room opens again, an empty field takes back what the player wrote. B or Escape first
@@ -128,9 +129,10 @@
 					</GameButton>
 				</div>
 			</div>
-			{#if done && screen.category !== null}
-				<p class="yours">{play.t('category.yours', { name: screen.category })}</p>
-			{/if}
+			<!-- There from the start, unseen until the category's in, so that nothing moves as it comes. -->
+			<p class={{ yours: true, unseen: !done }}>
+				{play.t('category.yours', { name: screen.category ?? '' })}
+			</p>
 			<div class="progress">{@render table?.()}</div>
 			{@render note()}
 		</div>
@@ -188,6 +190,11 @@
 	.yours {
 		margin-top: var(--ui-space-2);
 		text-align: center;
+	}
+
+	/* Unseen, which no screen reader reads either. */
+	.unseen {
+		visibility: hidden;
 	}
 
 	.progress {

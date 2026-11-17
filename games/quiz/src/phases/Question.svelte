@@ -6,14 +6,15 @@
 	// each coming in from the side after the one before, with the letter and the gradient of its place
 	// on screen. The player answers once, with a tap, a click, the d-pad and A, or 1 to 4 and A to D on
 	// a keyboard: the pick shows at once, ringed and the rest faded, then as the room holds it, and
-	// "Answer sent", by a check in the mint of what's done, once the room has it. The options stay
+	// "Answer sent", by a check in the mint of what's done, once the room has it, in a place kept
+	// unseen from the question's first showing, so that nothing moves as it comes. The options stay
 	// reachable once spent, so that the d-pad keeps its place.
 	// Who answered shows under them, never what, in the table's row, which on a computer draws first,
 	// under the header, with everyone's points, while the options lie two by two, larger. Someone in
 	// the audience answers as its seat, each answer a vote: theirs shows at once, as the screen keeps
 	// it, the rest stay open, and another press changes it until answering closes, which the line
-	// under "Answer sent" says. One who watches reads that they play from the next question, over
-	// dimmed options they can't press. No question takes the focus.
+	// under "Answer sent" says, its place kept as that one's. One who watches reads that they play
+	// from the next question, over dimmed options they can't press. No question takes the focus.
 	import {
 		AnswerTile,
 		answerKeys,
@@ -157,15 +158,20 @@
 			<p class="ready">{play.t('question.ready')}</p>
 		{/if}
 	</div>
-	{#if !reading}
-		{#if sent}
-			<p class="sent" role="status">
+	<!-- What a pick says is there from the question's first showing, unseen until it's said, so that
+	     nothing moves as it comes; "Answer sent" in a line that's there before it says it, so that
+	     screen readers hear it as it shows. -->
+	{#if playing}
+		<p class="sent" role="status">
+			<span class={{ said: true, unseen: reading || !sent }}>
 				<span class="check"><Icon icon={ICONS.checkCircle} size={18} /></span>
 				<span>{play.t('question.sent')}</span>
+			</span>
+		</p>
+		{#if screen.inAudience}
+			<p class={{ change: true, unseen: reading || picked === null }}>
+				{play.t('question.change')}
 			</p>
-		{/if}
-		{#if screen.inAudience && picked !== null}
-			<p class="change">{play.t('question.change')}</p>
 		{/if}
 	{/if}
 	<!-- Read alone, it has no words, so that a phone shows nothing of it until the options open, as
@@ -251,11 +257,15 @@
 
 	.sent {
 		display: flex;
-		align-items: center;
 		justify-content: center;
-		gap: var(--ui-space-2);
 		margin-bottom: var(--ui-space-2);
 		font: var(--ui-text-label);
+	}
+
+	.said {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
 	}
 
 	.check {
