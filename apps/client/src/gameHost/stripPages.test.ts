@@ -4,10 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { moreOf, pageTo, type Span, type StripScroll } from './stripPages';
 
 const GAP = 12;
-/** The room at the strip's ends, for the rings. */
-const OUT = 6;
-/** Each end's arrow, and the room by it. */
+/** Each end's arrow, and the room by it, which the strip keeps at its ends too. */
 const INSET = 48;
+const OUT = INSET;
 
 /** A strip of squares of `sizes`, `client` wide, and what it shows whole at each scroll. */
 function stripOf(sizes: readonly number[], client: number) {
@@ -78,11 +77,15 @@ describe('a page', () => {
 		expect(to).toBeLessThanOrEqual(368 - INSET);
 	});
 
-	it('goes all the way to an end where it would leave less than an arrow’s room', () => {
-		// A phone 340 px wide, where the page would stop short of the strip's end by less than an arrow.
-		const narrow = stripOf([52, 62, 52, 52, 52, 52, 52, 52, 52], 340);
-		expect(pageTo('after', narrow.at(0), narrow.squares, INSET)).toBe(narrow.last);
-		expect(pageTo('before', narrow.at(narrow.last), narrow.squares, INSET)).toBe(0);
+	it('brings the square under the arrow at the end whole, however little is left to scroll', () => {
+		// After a page on a phone, the last square ends under the arrow at the end.
+		const first = pageTo('after', PHONE.at(0), PHONE.squares, INSET);
+		expect(moreOf(PHONE.at(first)).after).toBe(true);
+		const last = PHONE.squares.length - 1;
+		expect(PHONE.wholeAt(first)).not.toContain(last);
+		const second = pageTo('after', PHONE.at(first), PHONE.squares, INSET);
+		expect(second).toBe(PHONE.last);
+		expect(PHONE.wholeAt(second)).toContain(last);
 	});
 
 	it('stops at the strip’s ends', () => {

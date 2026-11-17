@@ -30,9 +30,8 @@ export function moreOf({ left, width, client }: StripScroll): Record<Way, boolea
 /**
  * Where a page toward `way` takes the strip: the first square past what shows whole between its
  * ends' arrows, each `inset` wide, comes whole to the other end, `inset` in from it, so that the
- * square cut by the arrow's end, and every square after it, comes in. Within the strip's ends, all
- * the way to one where less than an arrow's room would be left, and at least most of what shows
- * where a square is wider than that.
+ * square cut by the arrow's end, and every square after it, comes in. Within the strip's ends, and
+ * at least most of what shows where a square is wider than that.
  */
 export function pageTo(
 	way: Way,
@@ -41,11 +40,7 @@ export function pageTo(
 	inset: number,
 ): number {
 	const last = Math.max(0, width - client);
-	const within = (at: number): number => {
-		if (at > last - inset) return last;
-		if (at < inset) return 0;
-		return at;
-	};
+	const within = (at: number): number => Math.min(last, Math.max(0, at));
 	// What shows whole between the arrows, and the least a page goes.
 	const from = left + inset;
 	const to = left + client - inset;

@@ -87,8 +87,8 @@
 
 <style>
 	/* A tray in the world's light glass, as the lobby's other controls, as wide as its squares or the
-	   column, out past the column's sides by its padding, so that the squares line up with the lobby
-	   under it, and less over and under them, where the rings' room is. The squares' sizes and the
+	   column, out past the column's sides by its padding, so that a computer's squares line up with
+	   the lobby under it, and less over and under them, where the rings' room is. The squares' sizes and the
 	   gap between them; the room round them for the pick's ring and the focus ring, which what
 	   scrolls would cut; and the room an arrow at either end takes (--arrow), which a square that
 	   takes the focus scrolls clear of. */
@@ -111,21 +111,24 @@
 		box-shadow: inset 0 0 0 var(--ui-size-divider) var(--ui-glass-edge);
 	}
 
-	/* In the names' type, two lines of which each game keeps under its square. The bar shows only
-	   where a mouse may need it. */
+	/* In the names' type, two lines of which each game keeps under its square. Where it scrolls, the
+	   arrows' room at either end (--arrow-room), so that the square at either end sits clear of the
+	   arrow there, and a square scrolled into sight stops clear of them. The bar shows only where a
+	   mouse may need it. */
 	.strip {
 		--name-gap: calc(var(--out) + var(--ui-space-1));
 		--name-line: 1.2;
+		--arrow-room: calc(var(--arrow) + var(--ui-space-1));
 		position: relative;
 		display: flex;
 		align-items: flex-start;
 		gap: var(--gap);
 		margin: 0 calc(-1 * var(--out));
-		padding: var(--out);
+		padding: var(--out) var(--arrow-room);
 		overflow-x: auto;
 		overflow-y: hidden;
 		overscroll-behavior-x: contain;
-		scroll-padding-inline: calc(var(--arrow) + var(--ui-space-1));
+		scroll-padding-inline: var(--arrow-room);
 		scrollbar-width: thin;
 		font: var(--ui-text-key);
 		line-height: var(--name-line);
@@ -165,6 +168,7 @@
 
 	:global(html[data-layout='computer']) .strip {
 		flex-wrap: wrap;
+		padding: var(--out);
 		overflow: visible;
 	}
 </style>
