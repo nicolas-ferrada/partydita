@@ -25,6 +25,8 @@ interface SceneObject {
 		{ readonly map?: Texture | null } | readonly { readonly map?: Texture | null }[];
 	readonly position: { readonly x: number; readonly z: number };
 	readonly parent: SceneObject | null;
+	/** Whether three.js draws it only while it's in the camera's sight. */
+	frustumCulled: boolean;
 	traverse(callback: (object: SceneObject) => void): void;
 	getObjectByName(name: string): SceneObject | undefined;
 }
@@ -52,8 +54,9 @@ interface Probe {
 	 * count in the heap it measures as a leak of the page's.
 	 */
 	readonly renderers: WeakRef<Renderer>[];
-	/** The scene the plaza drew last. */
+	/** The scene the plaza drew last, and the camera it drew it with. */
 	plazaScene: SceneObject | undefined;
+	plazaCamera: unknown;
 	/** The time of each frame the plaza drew since the check asked, or undefined while it doesn't. */
 	frames: number[] | undefined;
 	/** What the leak on purpose keeps. */
@@ -109,6 +112,7 @@ export function startProbe({
 		shown: {},
 		renderers: [],
 		plazaScene: undefined,
+		plazaCamera: undefined,
 		frames: undefined,
 		leaked: [],
 	};
@@ -151,6 +155,7 @@ export function startProbe({
 			render(scene, camera);
 			if (!renderer.domElement.closest(plazaHost)) return;
 			probe.plazaScene = scene;
+			probe.plazaCamera = camera;
 			const { frames } = probe;
 			const now = page.document.timeline.currentTime;
 			// One time per frame: the animation frame's own.
@@ -201,10 +206,18 @@ export interface WebGLCounts {
 	readonly renderers: number;
 }
 
-/** What the plaza's renderer holds, or null while there's no plaza drawing. */
+/**
+ * What the plaza's renderer holds, or null while there's no plaza drawing. It first draws the
+ * plaza's whole scene once, every object in it as if in the camera's sight: three.js puts a
+ * geometry or a texture on the graphics card only when it first draws it, and some of the plaza,
+ * such as the fountain, comes into sight only from some framings, which a busy machine may pass
+ * through without drawing a frame. Read without it, the count would be of what the camera has
+ * happened to see so far, and grow as it sees more, rather than of what the plaza holds.
+ */
 export function readWebGL(plazaHost: string): WebGLCounts | null {
-	const renderers = (globalThis as unknown as ProbeGlobals).perfProbe?.renderers ?? [];
-	const alive = renderers
+	const probe = (globalThis as unknown as ProbeGlobals).perfProbe;
+	if (!probe) return null;
+	const alive = probe.renderers
 		.map((held) => held.deref())
 		.filter(
 			(renderer): renderer is Renderer =>
@@ -212,6 +225,20 @@ export function readWebGL(plazaHost: string): WebGLCounts | null {
 		);
 	const plaza = alive.find((renderer) => renderer.domElement.closest(plazaHost));
 	if (!plaza) return null;
+	const scene = probe.plazaScene;
+	if (scene && probe.plazaCamera !== undefined) {
+		const culled: SceneObject[] = [];
+		scene.traverse((object) => {
+			if (!object.frustumCulled) return;
+			culled.push(object);
+			object.frustumCulled = false;
+		});
+		try {
+			plaza.render(scene, probe.plazaCamera);
+		} finally {
+			for (const object of culled) object.frustumCulled = true;
+		}
+	}
 	return {
 		programs: plaza.info.programs?.length ?? 0,
 		textures: plaza.info.memory.textures,
