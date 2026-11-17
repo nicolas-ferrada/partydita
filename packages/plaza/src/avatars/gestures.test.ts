@@ -101,6 +101,31 @@ describe('gesturePose', () => {
 		expect(Math.min(...turns)).toBeLessThan(-0.1);
 		expect(posed('dance', GESTURE_SECONDS).facing).toBe(0);
 	});
+
+	it('bows forward from the feet, deepest halfway, and comes back up', () => {
+		const leans = Array.from({ length: 47 }, (_, i) => posed('bow', ((i + 1) * MIDDLE) / 24).lean);
+		const deepest = Math.max(...leans);
+		expect(deepest).toBeGreaterThan(0.45);
+		expect(leans.indexOf(deepest)).toBe(23);
+		expect(Math.min(...leans)).toBeGreaterThan(0);
+		expect(posed('bow', GESTURE_SECONDS).lean).toBe(0);
+		expect(posed('bow', MIDDLE).hop).toBe(0);
+	});
+
+	it('holds a bow with less motion', () => {
+		const leans = new Set([0.5, 1, 1.5].map((age) => posed('bow', age, true).lean.toFixed(3)));
+		expect(leans.size).toBe(1);
+		expect(posed('bow', MIDDLE, true).lean).toBeGreaterThan(0.2);
+	});
+
+	it('dances the cumbia with both arms up, rocking from side to side', () => {
+		const cumbia = posed('cumbia', MIDDLE, true);
+		expect(Math.min(...cumbia.arms)).toBeGreaterThan(ARM.point);
+		const sways = Array.from({ length: 40 }, (_, i) => posed('cumbia', 0.3 + i * 0.05).sway);
+		expect(Math.max(...sways)).toBeGreaterThan(0.1);
+		expect(Math.min(...sways)).toBeLessThan(-0.1);
+		expect(cumbia.sway).toBe(0);
+	});
 });
 
 describe('the gestures', () => {
@@ -110,7 +135,7 @@ describe('the gestures', () => {
 
 	it('are known by their names alone', () => {
 		expect(GESTURES.every(isGesture)).toBe(true);
-		expect(isGesture('bow')).toBe(false);
+		expect(isGesture('moonwalk')).toBe(false);
 		expect(isGesture('constructor')).toBe(false);
 	});
 });

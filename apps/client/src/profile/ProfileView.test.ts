@@ -143,6 +143,7 @@ function draw({
 			claimBack: () => () => {},
 			onStep() {},
 			onTry: unexpected,
+			onShop: unexpected,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
@@ -446,6 +447,7 @@ describe('“Your profile”, while it loads', () => {
 				claimBack: () => () => {},
 				onStep() {},
 				onTry: unexpected,
+				onShop: unexpected,
 			},
 		}).body;
 		const text = textOf(html);

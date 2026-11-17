@@ -38,6 +38,7 @@
 		MyProfile,
 		OAuthStart,
 		PublicUser,
+		Shop,
 		WebSignInProvider,
 	} from '@partydita/protocol';
 	import {
@@ -88,6 +89,7 @@
 		claimBack,
 		onStep,
 		onTry,
+		onShop,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which "Your character" loads and saves with. */
@@ -128,6 +130,8 @@
 		 * null as it goes.
 		 */
 		onTry: (character: Character | null) => void;
+		/** The shop as "Your character" last had it from the server: as it loaded, or a purchase left it. */
+		onShop: (shop: Shop | undefined) => void;
 	} = $props();
 
 	const id = $props.id();
@@ -251,6 +255,7 @@
 			onSaved={back}
 			onSpent={onRetry}
 			{onTry}
+			{onShop}
 			{onMaintenance}
 		/>
 	</div>

@@ -19,10 +19,7 @@ export function gameColor(games: GameRegistry, id: string): PaletteColor | undef
 	return gameEntry(games, id)?.card.color;
 }
 
-/** "120 coins", or "1 coin". */
-export function coinsOf(i18n: Pick<I18n, 't'>, coins: number): string {
-	return coins === 1 ? i18n.t('profile.coinsOne') : i18n.t('profile.coins', { count: coins });
-}
+export { coinsOf } from './coins';
 
 /** "12 games · 3 won". */
 export function gamesLine(i18n: Pick<I18n, 't'>, played: number, won: number): string {

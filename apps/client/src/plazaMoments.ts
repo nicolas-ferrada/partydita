@@ -4,7 +4,8 @@
 // it, in the 3D plaza that's there, and by their name in the 2D plaza, for a few seconds. A phrase
 // is an id, which each screen says in its own player's language. Only for the room's members: the
 // audience neither makes nor sees them. A moment the room refuses, as one too many too fast, is
-// dropped quietly: how many it takes is the room's to say, never a number copied here.
+// dropped quietly: how many it takes is the room's to say, never a number copied here. But a gesture
+// the shop sells that the player doesn't own, which the room refuses too, is told, to say why.
 import type { MessageKey, RoomConnection, Timers } from '@partydita/core';
 import type { Plaza } from '@partydita/plaza';
 import {
@@ -27,6 +28,8 @@ export const GESTURE_WORDS = {
 	dance: 'moments.gesture.dance',
 	laugh: 'moments.gesture.laugh',
 	cheer: 'moments.gesture.cheer',
+	bow: 'moments.gesture.bow',
+	cumbia: 'moments.gesture.cumbia',
 } as const satisfies Record<PlazaGesture, MessageKey>;
 
 /** Each phrase's words, as its bubble shows them and the sheet offers them. */
@@ -59,7 +62,10 @@ export interface PlazaMoments {
 	/** A store's subscribe: calls `run` with the moments now, and whenever that changes. */
 	subscribe(run: (state: MomentsState) => void): () => void;
 	readonly state: MomentsState;
-	/** Makes a gesture: on the player's own avatar at once, and for the room's others. */
+	/**
+	 * Makes a gesture: on the player's own avatar at once, and for the room's others. One the room
+	 * refuses as not the player's is told (`onLocked`).
+	 */
 	gesture(gesture: PlazaGesture): void;
 	/** Says a phrase: over the player at once, and for the room's others. */
 	phrase(phrase: PlazaPhrase): void;
@@ -75,11 +81,16 @@ export interface PlazaMomentsOptions {
 	/** The player's stay in a room, followed from its start. */
 	readonly rooms: Pick<Rooms, 'subscribe'>;
 	readonly timers: Timers;
+	/**
+	 * The room refused one of the player's gestures as one the shop sells that they don't own: what
+	 * the player was shown of the shop was out of date.
+	 */
+	readonly onLocked?: () => void;
 }
 
 const CLOSED: MomentsState = { open: false, said: new Map() };
 
-export function createPlazaMoments({ rooms, timers }: PlazaMomentsOptions): PlazaMoments {
+export function createPlazaMoments({ rooms, timers, onLocked }: PlazaMomentsOptions): PlazaMoments {
 	let connection: RoomConnection | undefined;
 	let unfollow: (() => void) | undefined;
 	// The player's own id in the room, while they're one of its members.
@@ -161,8 +172,13 @@ export function createPlazaMoments({ rooms, timers }: PlazaMomentsOptions): Plaz
 	rooms.subscribe((rooms) => follow(rooms.kind === 'room' ? rooms.connection : undefined));
 
 	/** Sends a moment of the player's, and says whether it went: the room refuses it quietly. */
-	const send = (moment: Parameters<RoomConnection['moment']>[0]): boolean =>
-		you !== undefined && connection !== undefined && connection.moment(moment);
+	const send = (...[moment, refused]: Parameters<RoomConnection['moment']>): boolean =>
+		you !== undefined && connection !== undefined && connection.moment(moment, refused);
+
+	/** A refusal of the player's gesture: one they don't own is told, and the rest are dropped. */
+	const gestureRefused = (code: string): void => {
+		if (code === 'locked_gesture') onLocked?.();
+	};
 
 	return {
 		subscribe(run) {
@@ -179,7 +195,7 @@ export function createPlazaMoments({ rooms, timers }: PlazaMomentsOptions): Plaz
 		},
 		gesture(gesture) {
 			const me = you;
-			if (me === undefined || !send({ kind: 'gesture', gesture })) return;
+			if (me === undefined || !send({ kind: 'gesture', gesture }, gestureRefused)) return;
 			drawing?.plaza.gesture(me, gesture);
 		},
 		phrase(phrase) {

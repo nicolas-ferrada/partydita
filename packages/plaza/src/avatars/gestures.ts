@@ -6,7 +6,7 @@ import { ARM, type Mood } from './design';
 import type { Pose } from './pose';
 
 /** The gestures the plaza draws, by name. */
-export const GESTURES = ['wave', 'clap', 'dance', 'laugh', 'cheer'] as const;
+export const GESTURES = ['wave', 'clap', 'dance', 'laugh', 'cheer', 'bow', 'cumbia'] as const;
 export type GestureName = (typeof GESTURES)[number];
 
 /** How long a gesture plays, in seconds: long enough to read across the plaza, short of a phrase. */
@@ -105,6 +105,34 @@ const SHAPES: {
 			sway: 0,
 			hop: 0.26 * lift,
 			turn: 0,
+		}),
+	},
+	// Bowing from the feet, one hand on its belly and the other swept back: one swing over the whole
+	// gesture, so that it bows deepest halfway and comes back up. With less motion, it holds a bow.
+	bow: {
+		mood: 'happy',
+		pace: 1 / GESTURE_SECONDS,
+		shape: (_beat, lift) => ({
+			arms: [1.1, 0.8],
+			reach: [-0.6, 1.1],
+			lean: 0.3 + 0.25 * lift,
+			sway: 0,
+			hop: 0,
+			turn: 0,
+		}),
+	},
+	// Both arms up and out, rocking from side to side, the arms and the hips the other way, three
+	// times over the gesture, with a small bounce on each step.
+	cumbia: {
+		mood: 'sing',
+		pace: 1.25,
+		shape: (beat, lift) => ({
+			arms: [ARM.up - 0.12 + 0.12 * beat, ARM.up - 0.12 - 0.12 * beat],
+			reach: [0.25, 0.25],
+			lean: 0.04,
+			sway: 0.14 * beat,
+			hop: 0.03 * lift,
+			turn: 0.18 * beat,
 		}),
 	},
 };

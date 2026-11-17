@@ -103,6 +103,8 @@ const pickPiece = <P extends keyof typeof PIECE_LISTS>(
 };
 /** The face's piece the player buys while dressed in every slot, and what the shop asks for it. */
 const GLASSES = 'face:glasses';
+/** The gesture the player buys in "Your character", which the faked shop sells and they don't own. */
+const BOW = 'gesture:bow';
 const priceOf = (item: string): number => SHOP.items.find((line) => line.item === item)?.price ?? 0;
 /**
  * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
@@ -363,6 +365,13 @@ const SHELL: readonly State[] = [
 		],
 		opener: CHARACTER_ROW,
 	}),
+	// Under the choices, the gestures the shop sells: the bow bought there, "Yours" in its button's
+	// place and the focus on its row, which says where to make it.
+	stateOf('profile/character/gesture-bought', named('moments.bought', 'text'), {
+		answers: [{ method: 'POST', path: '/api/profile', status: 200, body: shopBuying(BOW) }],
+		steps: [OPEN_PROFILE, OPEN_CHARACTER, press('account.buyFor', { count: priceOf(BOW) })],
+		opener: CHARACTER_ROW,
+	}),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
 	// numbers, under the head and beside the character's row; the account. Not the character's
 	// choices: while they come, the focus is on the profile's sheet, which still shows once Escape
@@ -420,6 +429,13 @@ const ROOM: readonly State[] = [
 	stateOf('room/moments', named('moments.title', 'dialog'), {
 		room: LOBBY_ROOM,
 		steps: [OPEN_MOMENTS],
+	}),
+	// A gesture the shop sells that the player doesn't own, its padlock and its price, pressed: the
+	// sheet stays, and says where to get it.
+	stateOf('room/moments/locked', named('moments.notYours', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_MOMENTS, { press: '[role="dialog"] .choice.locked' }],
+		opener: 'button.tab.moments',
 	}),
 	// What Ana says, by her name in the 2D plaza, in the language on screen.
 	stateOf('room/phrase', named('moments.phrase.good_game', 'text'), {

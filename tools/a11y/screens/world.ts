@@ -108,8 +108,9 @@ export function tokenOf(user: PublicUser, consent: string | undefined): string {
 }
 
 /**
- * The account's shop: the coins the profile says, the straw hat and the stripes bought, the rest
- * locked, by price, by a rank, by an achievement and by an event, in every slot.
+ * The account's shop: the coins the profile says, the straw hat, the stripes and the cumbia bought,
+ * the rest locked, by price, by a rank, by an achievement and by an event, in every slot, and the
+ * bow by its price.
  */
 export const SHOP: Shop = {
 	coins: 245,
@@ -125,6 +126,8 @@ export const SHOP: Shop = {
 		{ item: 'neck:medal', event: 'night_winner', wearable: false },
 		{ item: 'pattern:stripes', price: 100, wearable: true },
 		{ item: 'pattern:dots', price: 100, wearable: false },
+		{ item: 'gesture:bow', price: 50, wearable: false },
+		{ item: 'gesture:cumbia', price: 100, wearable: true },
 	],
 };
 

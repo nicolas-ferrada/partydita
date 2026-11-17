@@ -5,8 +5,12 @@
 import { number, object, string, type Reader } from './parse';
 import { place, type Place } from './walk';
 
-/** The gestures the room takes, by id. A client ignores one it gets that it doesn't know. */
-export const PLAZA_GESTURES = ['wave', 'clap', 'dance', 'laugh', 'cheer'] as const;
+/**
+ * The gestures the room takes, by id. A client ignores one it gets that it doesn't know. The shop
+ * may sell some, as `gesture:<id>` (`cosmetics.ts`): the room takes one of those only from a player
+ * who owns it, and passes it on to everyone alike.
+ */
+export const PLAZA_GESTURES = ['wave', 'clap', 'dance', 'laugh', 'cheer', 'bow', 'cumbia'] as const;
 export type PlazaGesture = (typeof PLAZA_GESTURES)[number];
 
 /**
@@ -72,6 +76,7 @@ export interface Toys {
  * How the room refuses a moment, in an `err` with the moment's `cid`. A moment that went out gets
  * no answer at all.
  * - `bad_moment`: not one the room takes: an unknown kind or id, or a number out of range.
+ * - `locked_gesture`: a gesture the shop sells that the player doesn't own.
  * - `rate_limited`: too many of that kind too fast for this player, gestures and phrases together:
  *   drop it, and once the player slows down, the next ones go out.
  * - `not_member`: from the room's audience, or from someone no longer in the room.
@@ -79,6 +84,7 @@ export interface Toys {
  */
 export const MOMENT_ERROR_CODES = [
 	'bad_moment',
+	'locked_gesture',
 	'rate_limited',
 	'not_member',
 	'no_pinata',

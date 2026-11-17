@@ -1,0 +1,88 @@
+// What the gestures' sheet knows of the gestures the shop sells: the account's shop, asked for once,
+// as the sheet first opens, and kept; replaced as "Your character" loads it or a purchase leaves it;
+// and asked for again once the room refuses a gesture the shop said was the player's, which the
+// sheet then says as it opens again. Another player, or none, forgets it. Without it, as while it
+// comes, where it couldn't, or from a server that sells nothing, every gesture goes out, and the room
+// refuses what isn't the player's. Which gesture is locked is `gestureLock.ts`'s to say.
+import type { Session } from '@partydita/core';
+import type { Readable } from '@partydita/game-kit';
+import type { Shop } from '@partydita/protocol';
+import { loadMe } from './account';
+import { createStore } from './gameHost/store';
+
+export interface GestureShopState {
+	/** The account's shop, once it came: none until then, nor from a server that sells nothing. */
+	readonly shop: Shop | undefined;
+	/** The room refused a gesture the shop said was the player's: the sheet says why. */
+	readonly refused: boolean;
+}
+
+export interface GestureShop extends Readable<GestureShopState> {
+	/** As the sheet opens: asks for the shop where none came yet, one ask at a time. */
+	want(): void;
+	/** The shop as the server last said it, as "Your character" loads it or a purchase leaves it. */
+	replace(shop: Shop | undefined): void;
+	/** The room refused a gesture as not the player's: asks for the shop again, and says why. */
+	refuse(): void;
+	/** The sheet closed, having said why. */
+	told(): void;
+}
+
+const NONE: GestureShopState = { shop: undefined, refused: false };
+
+export function createGestureShop(session: Pick<Session, 'subscribe' | 'send'>): GestureShop {
+	const store = createStore(NONE, (a, b) => a.shop === b.shop && a.refused === b.refused);
+	const set = (change: Partial<GestureShopState>): void => store.set({ ...store.state, ...change });
+	// Whether the shop came, an empty one from a server that sells nothing included.
+	let came = false;
+	let asking = false;
+	// Each ask and each replacement, so that an answer that comes after a newer shop shows nothing.
+	let turn = 0;
+	// Whose shop it is: the signed-in player's id.
+	let whose: string | undefined;
+
+	const ask = async (): Promise<void> => {
+		const mine = ++turn;
+		asking = true;
+		const loaded = await loadMe(session);
+		if (mine !== turn) return;
+		asking = false;
+		// A failure, the maintenance screen's included, leaves it for the sheet's next opening: the
+		// gestures go out meanwhile, and the room refuses what isn't the player's.
+		if (loaded.kind !== 'loaded') return;
+		came = true;
+		set({ shop: loaded.me.cosmetics });
+	};
+
+	session.subscribe((now) => {
+		const id = now?.user.id;
+		if (id === whose) return;
+		whose = id;
+		turn++;
+		came = asking = false;
+		store.set(NONE);
+	});
+
+	return {
+		subscribe: store.subscribe,
+		get state() {
+			return store.state;
+		},
+		want() {
+			if (whose !== undefined && !came && !asking) void ask();
+		},
+		replace(shop) {
+			turn++;
+			asking = false;
+			came = true;
+			set({ shop });
+		},
+		refuse() {
+			set({ refused: true });
+			if (whose !== undefined) void ask();
+		},
+		told() {
+			set({ refused: false });
+		},
+	};
+}

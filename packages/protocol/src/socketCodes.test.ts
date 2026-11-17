@@ -32,6 +32,7 @@ describe('the socket’s error codes', () => {
 			host_picks: true,
 			in_game: true,
 			kicked: false,
+			locked_gesture: true,
 			maintenance: false,
 			no_awards_yet: true,
 			no_game: true,
