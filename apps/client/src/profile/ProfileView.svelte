@@ -19,9 +19,10 @@
 	// there, with no game played, what it will show, or each game's numbers; who the player played
 	// with, where there's anyone, but not while they're live in the room they're in, since its names
 	// are current and unfiltered; and their recent games, when each ended and their place in it, in
-	// yellow where they won, each list a group of rows. While it loads it says so, and where that
-	// lasts, the shape of what's coming shows, where what comes then fades in; and a failure says
-	// why, with "Try again". It shows only on the player's own screen. Each section, and each recent
+	// yellow where they won, each list a group of rows. It fades in as a whole as it shows, where its
+	// frame's shape stood while it came. A failure says why, with "Try again"; while that loads, it
+	// says so, and where that lasts, the shape of what's coming shows in each part's place, where what
+	// comes then fades in. It shows only on the player's own screen. Each section, and each recent
 	// game, takes the focus, so that Tab and a controller's d-pad bring it into view as the panel
 	// scrolls, down to the last.
 	//
@@ -45,6 +46,7 @@
 		Avatar,
 		Button,
 		FailureNote,
+		fadeIn,
 		Row,
 		Rows,
 		Skeleton,
@@ -80,7 +82,6 @@
 		now,
 		failure,
 		onRetry,
-		shown = false,
 		onEdit,
 		signInWith,
 		onMaintenance,
@@ -108,8 +109,6 @@
 		failure: Extract<Failure, { kind: 'note' }> | undefined;
 		/** Asks for it again. */
 		onRetry: () => void;
-		/** Whether its shape showed already, as while the profile's code came. */
-		shown?: boolean;
 		/** Opens the account screen. */
 		onEdit: () => void;
 		/** Sends the page to a provider and back, where the platform can: none, no sign-in to offer. */
@@ -143,6 +142,10 @@
 	const seen = $derived(over ? profile : undefined);
 	// Whether the profile is on its way for the parts that follow its numbers' wait, which goes last.
 	const coming = $derived(seen === undefined && failure === undefined);
+	// Whether the profile was there as the view first showed, which then fades in as a whole: its
+	// parts show with it, with no wait or fade of their own, as a profile that came stays. Where it
+	// didn't come, each part that waits for it has a shape of its own on "Try again".
+	const came = untrack(() => profile !== undefined);
 	const beta = $derived(seen && betaNotice(i18n, seen));
 	const community = $derived(communityLine(seen));
 	const character = $derived(startingCharacter(player));
@@ -261,30 +264,38 @@
 	</div>
 {/if}
 
+{#snippet achievementsRow(profile: MyProfile)}
+	<Rows>
+		<Row
+			id={rowOf.achievements}
+			icon="trophy"
+			title={i18n.t('achievements.label')}
+			detail={i18n.t('achievements.count', achievementCount(profile.achievements))}
+			onclick={() => (step = 'achievements')}
+		/>
+	</Rows>
+{/snippet}
+
 <!-- Kept while a step shows in its place, so that its row is there to go back to. -->
-<div class="view" hidden={stepShows}>
-	<ProfileHead {i18n} {player} profile={seen} waiting={coming} {shown} />
+<div class="view" hidden={stepShows} {@attach fadeIn}>
+	<ProfileHead {i18n} {player} profile={seen} waiting={coming} />
 	<!-- Two tiles, as the founder's design boards draw them: each line under its title, and no
 	     chevron, which a computer's half of the panel has no room for. The achievements' in the first
 	     column on a computer, as it comes with the profile, so that the character's stands where it
 	     stays; its shape there while it comes. -->
 	<div class="pair">
-		<Wait value={seen} waiting={coming} {shown}>
-			{#snippet shape()}
-				<Skeleton surface height="var(--ui-size-row)" radius="group" />
-			{/snippet}
-			{#snippet children(profile)}
-				<Rows>
-					<Row
-						id={rowOf.achievements}
-						icon="trophy"
-						title={i18n.t('achievements.label')}
-						detail={i18n.t('achievements.count', achievementCount(profile.achievements))}
-						onclick={() => (step = 'achievements')}
-					/>
-				</Rows>
-			{/snippet}
-		</Wait>
+		{#if came && seen}
+			{@render achievementsRow(seen)}
+		{:else}
+			<Wait value={seen} waiting={coming}>
+				{#snippet shape()}
+					<Skeleton surface height="var(--ui-size-row)" radius="group" />
+				{/snippet}
+				{#snippet children(profile)}
+					{@render achievementsRow(profile)}
+				{/snippet}
+			</Wait>
+		{/if}
 		<div class="character">
 			<Rows>
 				<Row
@@ -308,23 +319,26 @@
 	{#if failure}
 		<FailureNote {i18n} note={failure} {onRetry} />
 	{/if}
-	<Wait
-		value={profile}
-		{waiting}
-		{shown}
-		label={i18n.t('profile.loading')}
-		onLook={(look) => (over = look === 'over')}
-	>
-		{#snippet shape()}
-			<div class="part">
-				<Skeleton text="subheading" width="30%" />
-				<SkeletonRows count={3} />
-			</div>
-		{/snippet}
-		{#snippet children(profile)}
-			{@render numbers(profile)}
-		{/snippet}
-	</Wait>
+	{#if came && profile}
+		{@render numbers(profile)}
+	{:else}
+		<Wait
+			value={profile}
+			{waiting}
+			label={i18n.t('profile.loading')}
+			onLook={(look) => (over = look === 'over')}
+		>
+			{#snippet shape()}
+				<div class="part">
+					<Skeleton text="subheading" width="30%" />
+					<SkeletonRows count={3} />
+				</div>
+			{/snippet}
+			{#snippet children(profile)}
+				{@render numbers(profile)}
+			{/snippet}
+		</Wait>
+	{/if}
 </div>
 
 <!-- The profile's numbers, once it's there: what it will show with no game played, or each game's
