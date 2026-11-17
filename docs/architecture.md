@@ -2534,6 +2534,50 @@ On the production build under Discord's CSP, the room faked as `npm run check:pe
 - **A phone** at 390×844: sitting down moved as before, its zoom one way. Getting up, the camera went 13 → 22.9 → 12.9 m before, and 13 → 10 m after, settling sooner.
 - **Not tested:** Discord on any device; the reference devices; Safari or WebKit; the end-of-round moment and a new shape at a table, which this change leaves as they were.
 
+### 7.35 The entry's margin (2026-11-17)
+
+What the entry held, measured as § 7.28 did it: a production build with source maps, each built chunk's bytes laid back on the modules they came from, the text no mapping covers going to the module after it, as Svelte's templates do, and each stylesheet rule to its component by its scope; a module's weight is its marginal brotli, the chunk's less the chunk's without it. And `npm run check:size`, brotli at its highest quality, on `dev` at 808d43b3 and on the change merged with it [M]:
+
+- **What grew since § 7.28,** 227.02 to 249.36 KB, by module, the merge of § 7.28's change (158f4998) against `dev` at 808d43b3: the games' options' readers, 5.25 KB, which the registry's quick pace brought (`atQuickPace`; `decisions.md`, 2026-11-16, "Every game starts at the quick pace"); the waits' shapes and `Wait`, 3.88 KB (2026-11-16, "What's coming shows its shape, and fades in"); the gestures, the piñata, the ball and the coins, 3.33 KB; the list the entry keeps of every lazy chunk's files, to fetch each with what it needs, and its helper, 3.04 KB, which grows with each chunk; `App.svelte`, the entry's module, the bar and the 2D plaza, 2.02 KB; and the two languages' texts, 0.96 KB, to 16.1 KB together.
+- **What it held that the first screen never shows,** biggest first: the two languages' texts, 16.13 KB together, English's 6.23 and Spanish's 7.18 KB alone, the keys they share compressing once, of which a player reads one; the table's choice and a game's lobby, 2.82 KB; the account screen, 3.16 KB, its frame and its shape among them; the game's screen, 1.30 KB beside its shape; Friends' ways in and "Leave", 0.95 KB; the gestures' sheet, 0.72 KB; the settings, 0.66 KB.
+- **The entry's files,** before and after:
+
+| Loaded before the first screen | Before | After |
+|---|---|---|
+| The entry's module | 73.35 KB | 69.28 KB |
+| `core`'s and `ui`'s modules, a chunk of their own | 32.89 KB, both languages' texts in it | 17.37 KB |
+| Svelte's runtime | 19.99 KB | 19.99 KB |
+| The stylesheets | 14.40 KB | 13.91 KB |
+| Small chunks shared with lazy ones (the protocol's readers, the games' options, the theme, the zoom, the layout, the coins) | 14.12 KB | 15.04 KB |
+| The page | 1.16 KB | 1.19 KB |
+| The fonts, the images and the sound of joining | 93.45 KB | 93.45 KB |
+| The larger language's texts, Spanish's, a chunk of its own, which the first screen waits for | | 9.74 KB |
+| **The entry** | **249.36 KB** | **239.97 KB** |
+
+- **Step by step,** on `dev` at 302c6ef5, where it was 249.15 KB: one language's texts at a time, 243.47 KB, the entry without them 233.73 and Spanish's 9.74; the account screen's parts, 241.91; the table's games, 239.76. Merged with `dev` at 808d43b3, which had grown to 249.36, 239.97.
+- **The chunks that come later:** English's texts, 8.82 KB; the account screen's parts, 3.18 KB and 0.33 KB of style; the table's games, 2.97 KB and 0.78 KB of style. Every lazy chunk together grew 17.47 KB, 318.47 to 335.94 KB, Spanish's texts aside: English's, the two moved, and the modules they share with the entry, which the bundler puts in small chunks of their own that the entry loads.
+- **Its code to parse before the first screen,** uncompressed, went from 477.7 to 429.1 KB, Spanish's texts included.
+- **The waits,** on the production build under Discord's CSP, the server faked as `npm run check:perf` fakes it, the 3D plaza on the graphics card, at 1280×720 and at 390×844 with touch, in English and Spanish, each chunk held and refused by the browser's routes [M: headless Chromium]:
+  - **The first screen:** while its language's texts were held 1.5 s, the splash alone, with no heading and no words of the page's; then the entry in the browser's language, its title in it, the other language's texts never asked for, and its own once. Refused twice, the splash stayed, the texts were asked for again, and the entry came in Spanish once they could.
+  - **A switch, on the entry and in the settings,** the other language's texts refused: the language on screen stayed, its radio checked and the other not, and under the switch a line in it said the language couldn't change, with "Try again"; held, the entry said it was busy and stayed in English; let through, every text switched, the new language checked. axe-core found nothing broken on either.
+  - **The account screen:** while its parts' code was held, its shape; refused, "Couldn't connect" with "Try again", which brought the shape back, then the account, who they are where its shape had stood, to the pixel.
+  - **The table:** while its games' code was held, the table's shape, the strip's over the lobby's, under its buttons; refused, "Couldn't connect" with "Try again", which brought the shape back, then the strip where the shape's had stood. axe-core found nothing broken on either failure.
+  - No uncaught exception, and no console error but the refused requests' own and the fake server's answer that there's no Daily.
+- **`npm run check:perf`,** three runs before, on `dev` at 808d43b3, and three after, on the change merged with it, one at a time on the PC of § 7.2 at a low priority while other checks ran on it, the plaza on the CPU as the check draws it; the first after-run had headless loads of mine beside its soak:
+
+| Run | First screen, phone 4× | First screen, phone 6× | Fetched before it, 4× | The entry's longest task to it, 4× |
+|---|---|---|---|---|
+| Before, 1 | 1.97 s | 2.01 s | 171.7 KB | 375 ms |
+| Before, 2 | 1.72 s | 1.84 s | 171.6 KB | 162 ms |
+| Before, 3 | 1.74 s | 1.95 s | 171.7 KB | 196 ms |
+| After, 1 | 2.08 s | 2.18 s | 186.7 KB | 164 ms |
+| After, 2 | 2.11 s | 2.35 s | 186.8 KB | 146 ms |
+| After, 3 | 1.99 s | 2.12 s | 186.8 KB | 103 ms |
+
+- **The first screen comes about 0.25 s later** on the slowed phones, beyond the runs' own spread: 4× 1.72–1.97 s before and 1.99–2.11 s after, 6× 1.84–2.01 s and 2.12–2.35 s, all within the 2.5 s budget; the first paint, the splash, stayed at 0.77–0.81 s. Why, from each request's start and end on the 4× phone, three cold loads each [M: headless Chromium, the check's network and processor]: the entry's files arrive by about 1.45 s either way, over the check's server's six connections; before, the first screen then mounted, drawn at 1.77–1.85 s; after, the entry asks for the texts of the player's language 30 ms after its files are in, and they take one more round trip, 0.26–0.29 s, sharing the slow network with Roboto, which the theme's first style asks for at the same moment; the first screen then mounts, drawn at 2.07–2.10 s. The entry's own task is shorter, its code to parse smaller. Only the page naming the texts of the player's language for the browser to fetch with the entry's files would take that round trip back, which needs the page to know the language before any script of the entry runs (`decisions.md`, 2026-11-17, "The entry carries one language's texts"). More fetched before the first screen, 171.7 KB to 186.8 KB, is the font and the error reporter, which now come in while the texts do; the entry's own files are 10 KB less.
+- **No leak in what the change touches:** the JS heap grew 2.5 to 2.8 MB over the soak in every run, and the WebGL programs held at 20. Two of the after-runs read 1 texture and 3 geometries more after the soak than before, 10 and 51 to 11 and 54, which the check counts as a leak; the third held at 11 and 54, and the before-runs at 10 and 51, and 11 and 53. Walking the soak's steps one by one and reading the plaza after each, twice over, on `dev` and on the change alike, the plaza reached 11 textures and 54 geometries at a step that changed from run to run, an opening of "Your profile", whose "Your character" draws its 3D preview, or the piñata's break, and held there after: the check reads it as a leak when that step lands after its first reading rather than before, as § 7.31 found of the walks.
+- **Not tested:** Discord on any device, where the platform reports no locale and the page goes by the browser's languages; the reference devices; Safari or WebKit.
+
 ## 8. Accessibility
 
 - **The target:** WCAG 2.2 at level AA, on every screen, with two exceptions (`decisions.md`, 2026-11-11). It's the app's own aim, with no public claim of conformance.
