@@ -2475,6 +2475,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each language's texts split by screen:** each screen would wait for its texts as well as its code, a bigger change than the margin needs now; it's what could go next (`architecture.md` § 6).
   - **The first screen's texts in the page's HTML:** the page is the same for every language, and Discord's CSP refuses an inline script to pick them.
 
+## 2026-11-17 · The soak counts what the plaza holds, not what it has shown
+
+- **Decision:** `npm run check:perf` counts the 3D plaza's WebGL textures and geometries once it has drawn its whole scene, nothing culled for being out of the camera's sight (`tools/perf/probe.ts`, `readWebGL`). three.js puts a geometry or a texture on the graphics card only when it first draws it, and the fountain comes into sight only from some framings, which a busy machine may pass through without drawing a frame: when the soak first saw it after its first count, it read the fountain's water, its ripple and its jet as a leak (`architecture.md` § 7.36). The ticket left the way open; it's the main agent's call.
+- **Why:** the check fails on a leak, before every merge, and a count that hung on the frames a busy machine drew failed merges that had leaked nothing. Drawn whole, the count is of what the plaza's scene holds, and of anything put on the graphics card outside it, which is where a leak shows: the leak made on purpose still fails it.
+- **Rejected alternatives:**
+  - **One more round of the soak before the first count:** every view the soak passes through already comes before it; whether a frame is drawn while the fountain is in sight is still up to the machine.
+  - **Counting only what three.js holds that the scene no longer reaches,** with a hook on where three.js registers each one from the page's start: it finds what leaked out of the scene, but not a scene that grows, and reaches into three.js's own bookkeeping.
+  - **Hidden objects drawn too:** hiding is the plaza's own choice, and showing a hidden group can bring in a light, which changes every material's program; nothing hidden came or went between the counts in the runs.
+
 ## Open
 
 - **The final license,** when the repo opens.
