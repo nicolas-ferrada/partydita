@@ -163,7 +163,8 @@ function standing(): Blocker[] {
 		onTop(ON_TABLE.mask, 0.33, 0.16, 0.12),
 		...ON_TABLE.envelopes.map((e) => onTop(e, 0.22, 0.2, 0.04, e.turn)),
 		...ON_TABLE.tiles.map((t) => onTop(t, 0.23, 0.23, 0.1, t.turn)),
-		onTop(ON_TABLE.buzzer, 0.22, 0.22, 0.25),
+		// Its dome: the base round it, 4 cm wider, stands 6 cm high, within a tap's margin of it.
+		onTop(ON_TABLE.buzzer, 0.18, 0.18, 0.23),
 		...ON_TABLE.cards.map((c) => onTop(c, 0.17, 0.17, 0.03, c.turn)),
 		onTop(ON_TABLE.deck, 0.17, 0.17, 0.04, ON_TABLE.deck.turn),
 		...ON_TABLE.chips.map((c) => onTop(c, CHIP.radius, CHIP.radius, 0.02 + c.count * CHIP.step)),
