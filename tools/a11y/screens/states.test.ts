@@ -2,6 +2,7 @@
 // faked server's data no longer meets fails here, before any browser plays it.
 import {
 	acceptConsent,
+	buyItem,
 	answerDaily,
 	createRoom,
 	findRoomByCode,
@@ -25,6 +26,7 @@ import { ANA, BETO, CARO, CODE, DAILY_QUESTION, DANI, ROOM_ID, ZOE } from './wor
 const CALLS: readonly ApiRequest<unknown, string>[] = [
 	refreshSession(),
 	acceptConsent(),
+	buyItem('gesture:bow'),
 	getMe(),
 	getMyProfile(),
 	getDailyStatus('en'),

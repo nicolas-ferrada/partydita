@@ -17,6 +17,7 @@ import {
 	type CharacterAccessory,
 	type DailyStatus,
 	type GameState,
+	type Shop,
 } from '@partydita/protocol';
 import * as awards from '../../../games/awards/src/fixtures.ts';
 import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
@@ -40,6 +41,7 @@ import {
 	PEOPLE,
 	ROOM_ID,
 	sessionAnswers,
+	SHOP,
 	stateOf,
 	ZOE,
 	type Person,
@@ -152,6 +154,22 @@ function heldGet(path: string): Answer {
 	if (!answer) throw new Error(`No answer to hold for ${path}`);
 	return { ...answer, held: true };
 }
+
+/** The bow's price in the faked shop, which doesn't count it among the player's. */
+const BOW_PRICE = SHOP.items.find(({ item }) => item === 'gesture:bow')?.price ?? 0;
+
+/** Buying the bow: the shop as the server answers it, with fewer coins and the bow the player's. */
+const BOW_BOUGHT: Answer = {
+	method: 'POST',
+	path: '/api/profile',
+	status: 200,
+	body: {
+		coins: SHOP.coins - BOW_PRICE,
+		items: SHOP.items.map((line) =>
+			line.item === 'gesture:bow' ? { ...line, wearable: true } : line,
+		),
+	} satisfies Shop,
+};
 
 /** The room Play creates, whose answer is still on its way. */
 const ROOM_CREATED_LATER: Answer = {
@@ -320,6 +338,13 @@ const SHELL: readonly State[] = [
 		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory('crown')],
 		opener: CHARACTER_ROW,
 	}),
+	// Under the choices, the gestures the shop sells: the bow bought there, "Yours" in its button's
+	// place and the focus on its row, which says where to make it.
+	stateOf('profile/character/gesture-bought', named('moments.bought', 'text'), {
+		answers: [BOW_BOUGHT],
+		steps: [OPEN_PROFILE, OPEN_CHARACTER, press('account.buyFor', { count: BOW_PRICE })],
+		opener: CHARACTER_ROW,
+	}),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
 	// numbers, under the head and beside the character's row; the account. Not the character's
 	// choices: while they come, the focus is on the profile's sheet, which still shows once Escape
@@ -377,6 +402,13 @@ const ROOM: readonly State[] = [
 	stateOf('room/moments', named('moments.title', 'dialog'), {
 		room: LOBBY_ROOM,
 		steps: [OPEN_MOMENTS],
+	}),
+	// A gesture the shop sells that the player doesn't own, its padlock and its price, pressed: the
+	// sheet stays, and says where to get it.
+	stateOf('room/moments/locked', named('moments.notYours', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_MOMENTS, { press: '[role="dialog"] .choice.locked' }],
+		opener: named('moments.short'),
 	}),
 	// What Ana says, by her name in the 2D plaza, in the language on screen.
 	stateOf('room/phrase', named('moments.phrase.good_game', 'text'), {

@@ -24,6 +24,7 @@ import {
 	type RoomView,
 	type SelectedGame,
 	type SessionClaims,
+	type Shop,
 	type StateMessage,
 	type Welcome,
 } from '@partydita/protocol';
@@ -105,23 +106,30 @@ export function tokenOf(user: PublicUser, consent: string | undefined): string {
 	return `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}.c2lnbmVk`;
 }
 
+/**
+ * The account's shop: the coins the profile says, the straw hat and the cumbia bought, and the rest
+ * locked: by price, the bow among them, and by a rank.
+ */
+export const SHOP: Shop = {
+	coins: 245,
+	items: [
+		{ item: 'accessory:straw', price: 100, wearable: true },
+		{ item: 'accessory:flower', price: 100, wearable: false },
+		{ item: 'accessory:headphones', price: 200, wearable: false },
+		{ item: 'neck:scarf', price: 200, wearable: false },
+		{ item: 'face:glasses', price: 200, wearable: false },
+		{ item: 'accessory:tophat', price: 400, wearable: false },
+		{ item: 'accessory:crown', rank: 'gold', wearable: false },
+		{ item: 'gesture:bow', price: 50, wearable: false },
+		{ item: 'gesture:cumbia', price: 100, wearable: true },
+	],
+};
+
 const meOf = (user: PublicUser): Me => ({
 	user,
 	avatar: { choice: 'initial', photos: [] },
 	accounts: user.kind === 'guest' ? [] : [{ provider: 'discord' }, { provider: 'google' }],
-	// The coins the profile says, the straw hat bought, and the rest locked: by price, and by a rank.
-	cosmetics: {
-		coins: 245,
-		items: [
-			{ item: 'accessory:straw', price: 100, wearable: true },
-			{ item: 'accessory:flower', price: 100, wearable: false },
-			{ item: 'accessory:headphones', price: 200, wearable: false },
-			{ item: 'neck:scarf', price: 200, wearable: false },
-			{ item: 'face:glasses', price: 200, wearable: false },
-			{ item: 'accessory:tophat', price: 400, wearable: false },
-			{ item: 'accessory:crown', rank: 'gold', wearable: false },
-		],
-	},
+	cosmetics: SHOP,
 });
 
 const GAME_TOTALS = [
