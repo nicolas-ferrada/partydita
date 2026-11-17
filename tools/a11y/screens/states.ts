@@ -1257,6 +1257,19 @@ const GAMES: readonly State[] = [
 		},
 		variant: 'double',
 	}),
+	// The question read alone for longer than the check takes, nobody's answer in yet: "Get ready…"
+	// in its options' place, which holds them unseen and out of reach.
+	phase(
+		'quiz',
+		'question',
+		{
+			...QUIZ_QUESTION,
+			view: { ...QUIZ_QUESTION.view, answered: [] },
+			clock: quiz.OPENS_AT - 600_000,
+			variant: 'reading',
+		},
+		{ shows: '.question .ready' },
+	),
 	...TWENTY_ONE,
 	...TWENTY_ONE_MORE,
 	advancedLobby('twenty_one', { hands: 10, decideSec: 20, doubleLast: true }),
