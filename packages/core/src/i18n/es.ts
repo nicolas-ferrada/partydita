@@ -478,7 +478,7 @@ export const es: Messages = {
 	'lobby.count': '{count} jugadores',
 	'lobby.countOne': '1 jugador',
 	'lobby.botsWatch': 'Los bots no juegan este juego: miran.',
-	'lobby.botsPractice': 'Jugando solo con bots: es de práctica, no suma XP',
+	'lobby.botsPractice': 'Jugando solo con bots: es de práctica, no suma XP ni monedas',
 	'lobby.notHost': 'Solo el anfitrión puede hacer eso.',
 	'lobby.inGame': 'Ya hay un juego en curso.',
 	'lobby.unknownGame': 'Este juego no se puede jugar ahora.',
