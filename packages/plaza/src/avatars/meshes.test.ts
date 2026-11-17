@@ -47,13 +47,36 @@ describe('createAvatarMeshes', () => {
 		expect(body?.count).toBe(61);
 	});
 
-	it('colors every accessory, somewhere on it, in its avatar’s accent', () => {
+	it('colors every accessory, somewhere on it, in its avatar’s accent, but those of their own colors', () => {
+		// Pieces whose colors are what they are: the vueltiao's cane, the detective's tweed, the
+		// holiday hat's red and white.
+		const own: readonly string[] = ['vueltiao', 'detective', 'santa'];
+		for (const detail of ['near', 'far'] as const) {
+			for (const accessory of ACCESSORIES) {
+				const part = PARTS.find((p) => p.key === accessory);
+				const slots = part?.geometry(detail).getAttribute('aSlot').array ?? [];
+				// Slot 0 is the accent's: each of its other colors derives from it.
+				expect(Array.from(slots).some((slot) => slot === 0)).toBe(!own.includes(accessory));
+				expect(part?.colors?.({ ...PLAYER, accessory, accent: '#123456' })[0]).toBe('#123456');
+			}
+		}
+	});
+
+	it('builds every accessory in both sets, the near one the rounder, and no taller than a top hat', () => {
+		const height = (accessory: string, detail: 'near' | 'far'): number => {
+			const geometry = PARTS.find((p) => p.key === accessory)?.geometry(detail);
+			geometry?.computeBoundingBox();
+			return geometry?.boundingBox?.max.y ?? Number.POSITIVE_INFINITY;
+		};
+		const vertices = (accessory: string, detail: 'near' | 'far'): number =>
+			PARTS.find((p) => p.key === accessory)
+				?.geometry(detail)
+				.getAttribute('position').count ?? 0;
 		for (const accessory of ACCESSORIES) {
-			const part = PARTS.find((p) => p.key === accessory);
-			const slots = part?.geometry('far').getAttribute('aSlot').array ?? [];
-			// Slot 0 is the accent's: each of its other colors derives from it.
-			expect(Array.from(slots).some((slot) => slot === 0)).toBe(true);
-			expect(part?.colors?.({ ...PLAYER, accessory, accent: '#123456' })[0]).toBe('#123456');
+			expect(vertices(accessory, 'far')).toBeGreaterThan(0);
+			expect(vertices(accessory, 'far')).toBeLessThanOrEqual(vertices(accessory, 'near'));
+			// Under the crown of a top hat, which the camera's framings and the portraits keep in.
+			expect(height(accessory, 'near')).toBeLessThanOrEqual(height('tophat', 'near') + 1e-6);
 		}
 	});
 
@@ -159,19 +182,32 @@ describe('createAvatarMeshes', () => {
 		expect(body?.geometry.hasAttribute('iCol0')).toBe(true);
 	});
 
-	it('builds a part nobody wears in the other set only once someone comes wearing it', () => {
+	it('builds a part only once someone comes wearing it, in the set drawn then', () => {
 		const meshes = meshesFor([PLAYER]);
 		const hatted: Design = { ...PLAYER, accessory: 'tophat' };
 		// Each part's mesh comes first in its own holder, in the parts' order.
 		const holder = meshes.group.children[PARTS.findIndex((p) => p.key === 'tophat')];
 		const [hat] = holder ? instanced(holder) : [];
-		const far = hat?.geometry;
+		const built = (set: 'near' | 'far'): number =>
+			PARTS.find((p) => p.key === 'tophat')
+				?.geometry(set)
+				.getAttribute('position').count ?? -1;
+		expect(hat?.geometry.hasAttribute('position')).toBe(false);
 		meshes.setDetail('near');
-		expect(hat?.geometry).toBe(far);
-		meshes.assign(shown([PLAYER, hatted]));
-		expect(hat?.geometry).not.toBe(far);
-		const near = hat?.geometry.getAttribute('position').count ?? 0;
-		expect(near).toBeGreaterThan(far?.getAttribute('position').count ?? 0);
+		expect(hat?.geometry.hasAttribute('position')).toBe(false);
+		// Many avatars before anyone wears it: it's built with room for them all.
+		meshes.assign(shown(Array.from({ length: 40 }, () => PLAYER)));
+		meshes.assign(shown([...Array.from({ length: 40 }, () => PLAYER), hatted]));
+		expect(hat?.geometry.getAttribute('position').count).toBe(built('near'));
+		expect(hat?.geometry.getAttribute('iCol0').count).toBeGreaterThanOrEqual(41);
+		expect(hat?.count).toBe(1);
+		// Given up, it keeps what it built, and a change of framing builds it no more.
+		const near = hat?.geometry;
+		meshes.assign(shown([PLAYER]));
+		meshes.setDetail('far');
+		expect(hat?.geometry).toBe(near);
+		meshes.assign(shown([hatted]));
+		expect(hat?.geometry.getAttribute('position').count).toBe(built('far'));
 	});
 
 	it('draws the first avatars only, each part and its hull, and all of them again', () => {

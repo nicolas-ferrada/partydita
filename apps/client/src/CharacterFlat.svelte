@@ -3,6 +3,7 @@
 	// colors as the plaza draws, in its ink, from the plaza's own colors for each name. It's only a
 	// picture: whoever shows it names it.
 	import { ACCENT_COLORS, BODY_COLORS, INK } from '@partydita/plaza/characters';
+	import { PIECE_COLORS } from '@partydita/plaza/pieces';
 	import type { Character } from '@partydita/protocol';
 
 	let { character }: { character: Character } = $props();
@@ -11,13 +12,36 @@
 	const accent = $derived(ACCENT_COLORS[character.accent]);
 	// The plaza's own white, as on the eyes and their light.
 	const WHITE = ACCENT_COLORS.white;
-	// The plaza's own pink, yellow and mint, as on the cheeks, a hat's band, a flower's heart and a
-	// crown's gems.
-	const { pink: PINK, yellow: YELLOW, mint: MINT } = BODY_COLORS;
+	// The plaza's own bright colors, as on the cheeks, a hat's band, a flower's heart, a crown's gems
+	// and the pieces' trims.
+	const {
+		pink: PINK,
+		yellow: YELLOW,
+		mint: MINT,
+		sky: SKY,
+		lilac: LILAC,
+		teal: TEAL,
+	} = BODY_COLORS;
 	const GEMS = [
 		{ x: 48, color: PINK },
 		{ x: 60, color: YELLOW },
 		{ x: 72, color: MINT },
+	] as const;
+	// The crown of flowers' six, from the left: the accent's, then a white one and a lilac one.
+	const FLOWERS = [
+		{ x: 30, y: 60, color: null },
+		{ x: 41, y: 50.5, color: WHITE },
+		{ x: 53.5, y: 46, color: LILAC },
+		{ x: 66.5, y: 46, color: null },
+		{ x: 79, y: 50.5, color: WHITE },
+		{ x: 90, y: 60, color: LILAC },
+	] as const;
+	// The laurels' leaves on each side, from the temple up to the crown, turned along their stem.
+	const LEAVES = [
+		{ dx: 28.5, y: 63, turn: 70 },
+		{ dx: 25, y: 55, turn: 55 },
+		{ dx: 19, y: 49, turn: 38 },
+		{ dx: 11.5, y: 45, turn: 20 },
 	] as const;
 </script>
 
@@ -173,6 +197,149 @@
 		{#each GEMS as gem (gem.x)}
 			<circle cx={gem.x} cy="38" r="2.8" fill={gem.color} stroke-width="1.5" />
 		{/each}
+	{:else if character.accessory === 'party'}
+		<path d="M42 48L60.5 14L79 48Q60.5 53 42 48Z" fill={accent} stroke-width="2.5" />
+		<circle cx="53" cy="39.1" r="3" fill={PINK} stroke="none" />
+		<circle cx="65" cy="31" r="3" fill={YELLOW} stroke="none" />
+		<circle cx="69" cy="43.1" r="3" fill={YELLOW} stroke="none" />
+		<circle cx="59" cy="24.5" r="2.4" fill={WHITE} stroke="none" />
+		<circle cx="60.5" cy="14" r="5" fill={YELLOW} stroke-width="2.2" />
+	{:else if character.accessory === 'cat'}
+		<path d="M29 61L33 27L53 46Z" fill={accent} stroke-width="2.5" />
+		<path d="M34.5 50L36 35L45.5 44.5Z" fill={PIECE_COLORS.catEar} stroke="none" />
+		<path d="M91 61L87 27L67 46Z" fill={accent} stroke-width="2.5" />
+		<path d="M85.5 50L84 35L74.5 44.5Z" fill={PIECE_COLORS.catEar} stroke="none" />
+	{:else if character.accessory === 'chullo'}
+		<path d="M26.5 60L25.5 84Q29.5 90 34 84L35 60Z" fill={accent} stroke-width="2.5" />
+		<path d="M93.5 60L94.5 84Q90.5 90 86 84L85 60Z" fill={accent} stroke-width="2.5" />
+		<path d="M29.8 87V97M90.2 87V97" fill="none" stroke-width="2" />
+		<circle cx="29.8" cy="100" r="3.5" fill={YELLOW} stroke-width="2" />
+		<circle cx="90.2" cy="100" r="3.5" fill={YELLOW} stroke-width="2" />
+		<path d="M27.4 63A32.6 35 0 0 1 92.6 63Z" fill={accent} stroke-width="2.5" />
+		<path
+			d="M31 55L37 49L43 55L49 49L55 55L61 49L67 55L73 49L79 55L85 49L89 53"
+			fill="none"
+			stroke={WHITE}
+			stroke-width="3"
+		/>
+		<path
+			d="M37 41L42.5 37L48 41L54 37L60 41L66 37L72 41L77.5 37L83 41"
+			fill="none"
+			stroke={YELLOW}
+			stroke-width="3"
+		/>
+		<circle cx="60" cy="25" r="7" fill={MINT} stroke-width="2.5" />
+	{:else if character.accessory === 'flowers'}
+		<path d="M28 63Q60 33 92 63" fill="none" stroke-width="7" stroke-linecap="round" />
+		<path
+			d="M28 63Q60 33 92 63"
+			fill="none"
+			stroke={TEAL}
+			stroke-width="3.5"
+			stroke-linecap="round"
+		/>
+		{#each FLOWERS as flower (flower.x)}
+			<circle cx={flower.x} cy={flower.y} r="6" fill={flower.color ?? accent} stroke-width="2" />
+			<circle cx={flower.x} cy={flower.y} r="2.3" fill={YELLOW} stroke="none" />
+		{/each}
+	{:else if character.accessory === 'vueltiao'}
+		<ellipse cx="60" cy="53" rx="50" ry="8" fill={PIECE_COLORS.cane} stroke-width="2.5" />
+		<ellipse cx="60" cy="53" rx="42" ry="6.2" fill="none" stroke-width="2" />
+		<ellipse cx="60" cy="53" rx="34" ry="4.8" fill="none" stroke-width="2" />
+		<path
+			d="M41 52L44 22Q60 18 76 22L79 52Q60 56 41 52Z"
+			fill={PIECE_COLORS.cane}
+			stroke-width="2.5"
+		/>
+		<path
+			d="M43.2 30L46 34L49 30L52 34L55 30L58 34L61 30L64 34L67 30L70 34L73 30L76.6 34"
+			fill="none"
+			stroke-width="1.8"
+		/>
+		<path d="M42.6 39H77.4" fill="none" stroke-width="2.2" />
+		<path
+			d="M41.9 45L45 49L48 45L51 49L54 45L57 49L60 45L63 49L66 45L69 49L72 45L75 49L78.1 45"
+			fill="none"
+			stroke-width="1.8"
+		/>
+	{:else if character.accessory === 'pinata'}
+		<ellipse cx="60" cy="46" rx="16" ry="4" fill={LILAC} stroke-width="2" />
+		<path d="M51 29L60 9L69 29Z" fill={YELLOW} stroke-width="2.2" />
+		<path d="M50 27L25 20L47 41Z" fill={SKY} stroke-width="2.2" />
+		<path d="M70 27L95 20L73 41Z" fill={MINT} stroke-width="2.2" />
+		<circle cx="60" cy="33.5" r="14" fill={accent} stroke-width="2.5" />
+		<path d="M46.6 29.5Q60 25.5 73.4 29.5" fill="none" stroke={WHITE} stroke-width="2.6" />
+		<path d="M46.5 37Q60 33 73.5 37" fill="none" stroke={YELLOW} stroke-width="2.6" />
+		<g fill="none" stroke-width="2.4" stroke-linecap="round">
+			<path d="M60 9L57 5M60 9L63 5" stroke={PINK} />
+			<path d="M25 20L19 17M25 20L19.5 23.5" stroke={YELLOW} />
+			<path d="M95 20L101 17M95 20L100.5 23.5" stroke={PINK} />
+		</g>
+	{:else if character.accessory === 'detective'}
+		<path d="M28 62A32 34 0 0 1 92 62Z" fill={PIECE_COLORS.tweed} stroke-width="2.5" />
+		<path
+			d="M40 37V61M52 30V61M68 30V61M80 37V61M30.5 50H89.5M36.5 40H83.5"
+			fill="none"
+			stroke-width="1.6"
+			stroke-opacity="0.3"
+		/>
+		<path d="M28 62A32 34 0 0 1 92 62Z" fill="none" stroke-width="2.5" />
+		<!-- The peak and the knot on top, a shade darker. -->
+		<path d="M34 61Q60 73 86 61Q60 66 34 61Z" fill={PIECE_COLORS.tweed} stroke-width="2.2" />
+		<path d="M34 61Q60 73 86 61Q60 66 34 61Z" fill={INK} fill-opacity="0.15" stroke="none" />
+		{#each [55.5, 64.5] as x (x)}
+			<circle cx={x} cy="27.5" r="3.6" fill={PIECE_COLORS.tweed} stroke-width="1.8" />
+			<circle cx={x} cy="27.5" r="3.6" fill={INK} fill-opacity="0.15" stroke="none" />
+		{/each}
+	{:else if character.accessory === 'wizard'}
+		<ellipse cx="60" cy="54" rx="40" ry="6.5" fill={PIECE_COLORS.wizard} stroke-width="2.5" />
+		<path
+			d="M38 53Q48 39.8 52 22.3Q55 11.7 72 10Q64 18.8 68 29.3Q74 43.3 82 53Q60 58 38 53Z"
+			fill={PIECE_COLORS.wizard}
+			stroke-width="2.5"
+		/>
+		<path d="M40 50Q60 55 80 50" fill="none" stroke={accent} stroke-width="3" />
+		<path
+			d="M58 32.6L60 27.6L62 32.6L67 34.6L62 36.6L60 41.6L58 36.6L53 34.6ZM69 42.3L70.5 38.8L72 42.3L75.5 43.8L72 45.3L70.5 48.8L69 45.3L65.5 43.8Z"
+			fill={YELLOW}
+			stroke="none"
+		/>
+	{:else if character.accessory === 'grad'}
+		<path d="M40 44V56Q60 63 80 56V44" fill={accent} stroke-width="2.5" />
+		<path d="M40 44V56Q60 63 80 56V44" fill={INK} fill-opacity="0.12" stroke="none" />
+		<path d="M22 38L60 26L98 38L60 50Z" fill={accent} stroke-width="2.5" />
+		<path d="M60 38L88 42V58" fill="none" stroke={YELLOW} stroke-width="2.5" />
+		<path d="M85 58L88 68L91 58Z" fill={YELLOW} stroke-width="1.8" />
+		<circle cx="60" cy="38" r="2.6" fill={YELLOW} stroke-width="1.5" />
+	{:else if character.accessory === 'laurel'}
+		<path d="M31 68Q33 52 55 43M89 68Q87 52 65 43" fill="none" stroke={accent} stroke-width="2.5" />
+		<path
+			d="M31 68Q33 52 55 43M89 68Q87 52 65 43"
+			fill="none"
+			stroke-opacity="0.3"
+			stroke-width="2.5"
+		/>
+		{#each [-1, 1] as side (side)}
+			{#each LEAVES as leaf (leaf.dx)}
+				<ellipse
+					cx={60 + side * leaf.dx}
+					cy={leaf.y}
+					rx="6.5"
+					ry="3.2"
+					fill={accent}
+					stroke-width="2"
+					transform="rotate({side * leaf.turn} {60 + side * leaf.dx} {leaf.y})"
+				/>
+			{/each}
+		{/each}
+	{:else if character.accessory === 'santa'}
+		<path
+			d="M30 57C34 34 52 20 70 22C84 24 94 34 97 46C90 40 82 38 78 42C84 46 88 52 90 57Z"
+			fill={PIECE_COLORS.holiday}
+			stroke-width="2.5"
+		/>
+		<rect x="26" y="52" width="68" height="11" rx="5.5" fill={WHITE} stroke-width="2.5" />
+		<circle cx="97" cy="47" r="6" fill={WHITE} stroke-width="2.2" />
 	{/if}
 	{#if character.face === 'glasses'}
 		{#each [46.2, 73.8] as x (x)}

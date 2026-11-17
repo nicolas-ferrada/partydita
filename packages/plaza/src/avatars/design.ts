@@ -2,6 +2,9 @@
 // player's default design, and the walkers' designs, which a seeded chance picks.
 import { INK, P } from '../kit/palette';
 import { pick, type Random } from '../random';
+import { MOODS_PICKED, type Mood } from './moods';
+
+export { MOODS, MOODS_PICKED, type Mood } from './moods';
 
 export const ACCESSORIES = [
 	'beanie',
@@ -14,11 +17,19 @@ export const ACCESSORIES = [
 	'flower',
 	'glasses',
 	'crown',
+	'party',
+	'cat',
+	'chullo',
+	'flowers',
+	'vueltiao',
+	'pinata',
+	'detective',
+	'wizard',
+	'grad',
+	'laurel',
+	'santa',
 ] as const;
 export type Accessory = (typeof ACCESSORIES)[number];
-
-export const MOODS = ['happy', 'wow', 'grin', 'sus', 'sing', 'neutral'] as const;
-export type Mood = (typeof MOODS)[number];
 
 export interface Design {
 	/** The body's color. */
@@ -93,6 +104,26 @@ const CAST: readonly Design[] = [
 	{ color: P.yellow, accessory: 'beanie', accent: P.pink, mood: 'happy', look: 0 },
 	{ color: '#2EC4B6', accessory: 'flower', accent: P.yellow, mood: 'grin', look: 0 },
 	{ color: P.lilac, accessory: 'crown', accent: P.yellow, mood: 'grin', look: 0 },
+	// The head's later pieces, the most to draw first: the test build's walkers, fewer than the cast,
+	// wear those, so that its performance is measured with them.
+	{ color: P.sky, accessory: 'chullo', accent: P.pink, mood: 'happy', look: 0 },
+	{ color: P.mint, accessory: 'flowers', accent: P.pink, mood: 'grin', look: 1 },
+	{ color: P.pink, accessory: 'laurel', accent: P.yellow, mood: 'happy', look: 0 },
+	{ color: '#2EC4B6', accessory: 'pinata', accent: P.pink, mood: 'wow', look: 0 },
+	{ color: '#FF6B6B', accessory: 'wizard', accent: P.lilac, mood: 'sus', look: -1 },
+	{ color: P.mint, accessory: 'santa', accent: P.pink, mood: 'happy', look: 0 },
+	{ color: P.orange, accessory: 'vueltiao', accent: P.yellow, mood: 'grin', look: 0 },
+	{ color: P.yellow, accessory: 'detective', accent: P.dark, mood: 'sus', look: 1 },
+	{
+		color: P.pink,
+		accessory: 'party',
+		accent: P.sky,
+		mood: 'happy',
+		look: 0,
+		arms: [ARM.up, ARM.up],
+	},
+	{ color: '#9BE15D', accessory: 'cat', accent: P.dark, mood: 'happy', look: 0 },
+	{ color: P.sky, accessory: 'grad', accent: P.dark, mood: 'grin', look: 0 },
 ];
 
 const COLORS = [
@@ -110,8 +141,6 @@ const COLORS = [
 	'#F28DFF',
 ] as const;
 const ACCENTS = [P.pink, P.yellow, P.mint, P.sky, P.orange, P.lilac] as const;
-/** Happy more often than not. */
-export const MOODS_PICKED: readonly Mood[] = ['happy', 'happy', 'grin', 'wow', 'sus'];
 const WALKER_ACCESSORIES: readonly (Accessory | null)[] = [null, ...ACCESSORIES];
 
 /** A design that `random` picks, with one of `accessories`. */
