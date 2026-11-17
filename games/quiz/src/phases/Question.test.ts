@@ -1,7 +1,8 @@
 // A question drawn to HTML, as the production client draws it, in English and Spanish: its text
 // alone while it's read, "Get ready…" under it, then its four options in the player's own order,
 // each with the letter and the gradient of its place, the player's pick ringed and the rest dimmed,
-// "Answer sent", and who answered; "Double points!" over a question that counts double; and for
+// "Answer sent", its place kept unseen until then, and who answered; "Double points!" over a
+// question that counts double; and for
 // one who watches, that they play from the next question, over options they can't press.
 import {
 	placeOfKey,
@@ -98,6 +99,21 @@ const keptOf = (html: string): string | null => KEPT.exec(html)?.[1] ?? null;
 /** What shows: the screen without what its options' place keeps unseen. */
 const shownOf = (html: string): string => html.replace(KEPT, '');
 
+// "Answer sent" under the options: its line, and whether what it says is kept unseen.
+const SENT =
+	/<p class="sent\b[^"]*" role="status">\s*<span class="said\b([^"]*)">([\s\S]*?)<\/span>\s*<\/p>/;
+
+/** "Answer sent" as it's drawn: said, its place kept unseen with nothing said, or not there. */
+function sentOf(html: string, texts = t): 'said' | 'unseen' | 'none' {
+	const [, classes = '', inner = ''] = SENT.exec(html) ?? [];
+	if (!inner.includes(texts('question.sent'))) return 'none';
+	return /\bunseen\b/.test(classes) ? 'unseen' : 'said';
+}
+
+/** The line's markup, said or kept unseen alike, to tell that it takes the same place either way. */
+const sentPlaceOf = (html: string): string =>
+	(SENT.exec(html)?.[0] ?? '').replace(/ unseen\b/g, '');
+
 /** The question's options, as the view has them. */
 const OPTIONS = VIEWS.question.question.options;
 
@@ -179,7 +195,26 @@ describe('a question', () => {
 		const tiles = tilesOf(html);
 		expect(tiles).toHaveLength(4);
 		expect(tiles.every(({ button, spent, pressed }) => button && !spent && !pressed)).toBe(true);
-		expect(html).not.toContain(t('question.sent'));
+		expect(sentOf(html)).toBe('unseen');
+	});
+
+	it('keeps the place of “Answer sent” from the question’s first showing, unseen until it’s said, so that nothing moves as it comes', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const reading = draw(snapshotOf('question', { own: answered(null) }), {
+				texts,
+				now: OPENS_AT - 2_000,
+			});
+			const open = draw(snapshotOf('question', { own: answered(null) }), { texts });
+			const picked = draw(snapshotOf('question', { own: answered(0) }), { texts });
+			expect(
+				[reading, open, picked].map((html) => sentOf(html, texts)),
+				language,
+			).toEqual(['unseen', 'unseen', 'said']);
+			expect(sentPlaceOf(reading), language).toBe(sentPlaceOf(picked));
+			expect(sentPlaceOf(open), language).toBe(sentPlaceOf(picked));
+			// One who watches says nothing, and keeps no place for it.
+			expect(sentOf(draw(snapshotOf('question', { you: ZOE }), { texts }), texts)).toBe('none');
+		}
 	});
 
 	it('rings the answer the room holds, dims the rest, and keeps them all reachable, after reconnecting too', () => {
@@ -200,7 +235,7 @@ describe('a question', () => {
 				tiles.every(({ button, spent }) => button && spent),
 				language,
 			).toBe(true);
-			expect(html, language).toContain(texts('question.sent'));
+			expect(sentOf(html, texts), language).toBe('said');
 		}
 	});
 
@@ -209,7 +244,7 @@ describe('a question', () => {
 		expect(tilesOf(html)).toHaveLength(4);
 		expect(tilesOf(html).some(({ ringed }) => ringed)).toBe(false);
 		expect(tilesOf(html).every(({ spent }) => !spent)).toBe(true);
-		expect(html).not.toContain(t('question.sent'));
+		expect(sentOf(html)).toBe('unseen');
 	});
 
 	it('says “Double points!” over a question that counts double, from its reading on', () => {
@@ -239,7 +274,7 @@ describe('a question', () => {
 					tiles.every(({ button, faded }) => !button && faded),
 					language,
 				).toBe(true);
-				expect(html, language).not.toContain(texts('question.sent'));
+				expect(sentOf(html, texts), language).toBe('none');
 				expect(html, language).toContain(texts('question.answered', { ready: 2, total: 4 }));
 			}
 			expect(

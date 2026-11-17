@@ -72,14 +72,18 @@ const revealWith = (voted: number | null, t: GameTranslate<typeof en>): string =
 const questionWith = (
 	voted: number | null,
 	t: GameTranslate<typeof en>,
-	{ sending = false, live = true }: { sending?: boolean; live?: boolean } = {},
+	{
+		sending = false,
+		live = true,
+		reading = false,
+	}: { sending?: boolean; live?: boolean; reading?: boolean } = {},
 ): string =>
 	render(Question, {
 		props: {
 			view: viewIn('question'),
 			screen: screenOf(audienceSnapshotOf('question', { live })),
 			play: { ...playOf(t), you: AUDIENCE_SEAT, votedOn: () => voted },
-			reading: false,
+			reading,
 			said: undefined,
 			heard: null,
 			sending,
@@ -109,6 +113,25 @@ const tilesOf = (html: string): { button: boolean; look: string; ring: string; l
 /** The audience's line under the reveal, as it reads, or undefined where it doesn't show. */
 const lineOf = (html: string): string | undefined =>
 	/<p class="line[^"]*">[\s\S]*?<span class="words[^"]*">\s*([^<]*?)\s*<\/span>/.exec(html)?.[1];
+
+// The lines a vote says under the options: "Answer sent", and that it can change.
+const SENT =
+	/<p class="sent\b[^"]*" role="status">\s*<span class="said\b([^"]*)">([\s\S]*?)<\/span>\s*<\/p>/;
+const CHANGE = /<p class="change\b([^"]*)">([\s\S]*?)<\/p>/;
+
+/** The lines a vote says, as they're drawn: each said, its place kept unseen, or not there. */
+function linesOf(html: string, t: GameTranslate<typeof en>): { sent: string; change: string } {
+	const said = (line: RegExp, words: string): string => {
+		const [, classes = '', inner = ''] = line.exec(html) ?? [];
+		if (!inner.includes(words)) return 'none';
+		return /\bunseen\b/.test(classes) ? 'unseen' : 'said';
+	};
+	return { sent: said(SENT, t('question.sent')), change: said(CHANGE, t('question.change')) };
+}
+
+/** The lines' markup, said or kept unseen alike, to tell that they take the same place either way. */
+const linesPlaceOf = (html: string): string[] =>
+	[SENT, CHANGE].map((line) => (line.exec(html)?.[0] ?? '').replace(/ unseen\b/g, ''));
 
 /** How the player did, as it reads, or undefined where it doesn't show. */
 const saidOf = (html: string): string | undefined =>
@@ -142,7 +165,7 @@ describe('Trivia in the audience', () => {
 				optionOrder(AUDIENCE_SEAT, 3, 4).map((option) => options[option]),
 			);
 			expect(html).not.toContain(t('watching'));
-			expect(html).not.toContain(t('question.change'));
+			expect(linesOf(html, t)).toEqual({ sent: 'unseen', change: 'unseen' });
 		});
 
 		it('reads “Points” on their chip until the seat scores, then the seat’s total', () => {
@@ -174,23 +197,38 @@ describe('Trivia in the audience', () => {
 			);
 			// The one already theirs takes no press; any other does.
 			expect(tiles.map(({ button }) => button)).toEqual([0, 1, 2, 3].map((at) => at !== place));
-			expect(html).toContain(t('question.sent'));
-			expect(html).toContain(t('question.change'));
+			expect(linesOf(html, t)).toEqual({ sent: 'said', change: 'said' });
 			// While it's on its way, it shows at once, without "Answer sent".
 			const sending = questionWith(2, t, { sending: true });
 			expect(tilesOf(sending)[place]?.look).toBe('mine');
-			expect(sending).not.toContain(t('question.sent'));
-			expect(sending).toContain(t('question.change'));
+			expect(linesOf(sending, t)).toEqual({ sent: 'unseen', change: 'said' });
 			// While the room opens again, nothing can be pressed, and the vote stays.
 			const away = tilesOf(questionWith(2, t, { live: false }));
 			expect(away.every(({ button }) => !button)).toBe(true);
 			expect(away[place]?.look).toBe('mine');
 		});
 
+		it('keeps the place of what a vote says from the question’s first showing, unseen until it’s said, so that nothing moves as it comes or changes', () => {
+			const reading = questionWith(null, t, { reading: true });
+			const open = questionWith(null, t);
+			const voted = questionWith(2, t);
+			const changing = questionWith(1, t, { sending: true });
+			expect([reading, open, voted, changing].map((html) => linesOf(html, t))).toEqual([
+				{ sent: 'unseen', change: 'unseen' },
+				{ sent: 'unseen', change: 'unseen' },
+				{ sent: 'said', change: 'said' },
+				{ sent: 'unseen', change: 'said' },
+			]);
+			for (const html of [reading, open, changing]) {
+				expect(linesPlaceOf(html)).toEqual(linesPlaceOf(voted));
+			}
+		});
+
 		it('says they watch, over options they can’t press, until the seat sits', () => {
 			const html = draw(audienceSnapshotOf('question', { view: VIEWS.question }), t);
 			expect(html).toContain(t('watching'));
 			expect(tilesOf(html).every(({ button }) => !button)).toBe(true);
+			expect(linesOf(html, t)).toEqual({ sent: 'none', change: 'none' });
 		});
 
 		it('marks the member’s own vote at the reveal, never the seat’s, with no points', () => {
@@ -324,7 +362,7 @@ describe('the audience’s vote, kept on the device', () => {
 		expect(tilesOf(html).map(({ look }) => look)).toEqual(
 			[0, 1, 2, 3].map((at) => (at === placeOf(2) ? 'mine' : 'open')),
 		);
-		expect(html).toContain(t('question.sent'));
+		expect(linesOf(html, t).sent).toBe('said');
 	});
 
 	it('rings none kept on another question, of another game, or none of its options', () => {
