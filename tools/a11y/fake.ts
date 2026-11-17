@@ -9,6 +9,9 @@ import type { State } from './state.ts';
 // A socket closed as the server closes one it heard nothing from: the app reconnects.
 const DROPPED = 4000;
 
+// A socket closed as the server closes one it refuses on coming in: the app doesn't come back.
+const REFUSED = 4003;
+
 // Where the app sends its error reports, on the page's own origin.
 const ERROR_RELAY = '/api/errors/';
 
@@ -100,6 +103,11 @@ export async function fakeServer(context: BrowserContext, state: State): Promise
 		if (!room || dropped) {
 			if (!room) problems.push(`a room's socket the state has no room for: ${socket.url()}`);
 			void socket.close({ code: DROPPED, reason: 'silent' });
+			return;
+		}
+		if (room.refused !== undefined) {
+			socket.send(JSON.stringify({ t: 'err', code: room.refused }));
+			void socket.close({ code: REFUSED, reason: room.refused });
 			return;
 		}
 		// The server's clock runs from the state's, from the moment the socket opens.
