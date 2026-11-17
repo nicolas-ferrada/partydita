@@ -23,7 +23,7 @@
 	} = $props();
 </script>
 
-<Pop {trigger} to={1.1}>
+<Pop {trigger} to={1.1} within>
 	<Panel>
 		<div class="highlight">
 			<span class="icon"><Icon {icon} /></span>

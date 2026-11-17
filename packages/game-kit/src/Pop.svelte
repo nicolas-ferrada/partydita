@@ -3,6 +3,7 @@
 	// changes, as a timer's last seconds, a verdict or the impostor's name do in the production
 	// client. Never with less motion.
 	import type { Snippet } from 'svelte';
+	import { roomToPop } from './motion';
 
 	let {
 		trigger,
@@ -10,6 +11,7 @@
 		duration = 420,
 		inline = false,
 		fill = false,
+		within = false,
 		children,
 	}: {
 		/** Each new value beats once. */
@@ -25,12 +27,27 @@
 		 * items can take the height in their turn.
 		 */
 		fill?: boolean;
+		/**
+		 * Its beat stays within its place, as a card as wide as its column: it leaves free on each
+		 * side what the beat grows, so that at the peak it fills its place and whatever holds the
+		 * place, a phase's own scroll or a phone's edges, cuts none of it. Whether it beats or not, so
+		 * that it's one width with less motion too.
+		 */
+		within?: boolean;
 		children: Snippet;
 	} = $props();
+
+	// Rounded up, so that a rounding never takes the peak past its place.
+	const room = $derived(within ? `${Math.ceil(roomToPop(to) * 1e5) / 1e3}%` : undefined);
 </script>
 
 {#key trigger}
-	<div class={{ pop: true, inline, fill }} style:--to={to} style:--duration="{duration}ms">
+	<div
+		class={{ pop: true, inline, fill }}
+		style:--to={to}
+		style:--duration="{duration}ms"
+		style:margin-inline={room}
+	>
 		{@render children()}
 	</div>
 {/key}

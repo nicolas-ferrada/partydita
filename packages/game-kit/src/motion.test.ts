@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { COUNT_MS, countAt, easeOutCubic, SHAKE_MS, shakeAt, shakeFrames } from './motion';
+import {
+	COUNT_MS,
+	countAt,
+	easeOutCubic,
+	roomToPop,
+	SHAKE_MS,
+	shakeAt,
+	shakeFrames,
+} from './motion';
+
+describe('roomToPop', () => {
+	it('is what a beat grows on each side, so that at its peak it fills its place', () => {
+		for (const to of [1.1, 1.12, 1.15, 1.25, 2]) {
+			expect((1 - 2 * roomToPop(to)) * to, String(to)).toBeCloseTo(1, 12);
+		}
+	});
+
+	it('is none for a beat that doesn’t grow', () => {
+		expect(roomToPop(1)).toBe(0);
+	});
+});
 
 describe('shakeAt', () => {
 	/** Where the shake is at each of many moments, from its start to its end. */

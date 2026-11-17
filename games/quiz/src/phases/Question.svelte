@@ -122,7 +122,7 @@
 <div class="question" {@attach answerKeys(() => order.length, answer)}>
 	{#if view.question.double}
 		<div class="double">
-			<Pop trigger={view.index} to={1.12} duration={600}>
+			<Pop trigger={view.index} to={1.12} duration={600} within>
 				<Panel highlight yellow>
 					<p class="banner">{play.t('question.double')}</p>
 				</Panel>
