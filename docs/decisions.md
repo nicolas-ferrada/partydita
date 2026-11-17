@@ -2475,6 +2475,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each language's texts split by screen:** each screen would wait for its texts as well as its code, a bigger change than the margin needs now; it's what could go next (`architecture.md` § 6).
   - **The first screen's texts in the page's HTML:** the page is the same for every language, and Discord's CSP refuses an inline script to pick them.
 
+## 2026-11-17 · The plaza opens the gaps a body fits through
+
+- **Decision:** where the plaza's drawing leaves room for a character, a character passes, as the founder found between the fountain and the bench beside it, and between the orange tree and the mast by the left lawn, which the walkable grid had closed (`architecture.md` § 3.4). How is the main agent's call:
+  - **Each prop's footprint is what it draws at a character's height, and no more:** the least, to the centimetre, that keeps out of its meshes both a body keeping the clearance from it, as its outline is from its feet to the top of its head, and the ball rolling against it. A test builds each prop and checks its footprint against what it draws. The fountain's comes in to its rim's lip, the bench's to its seat, legs and back, and a post's to its foot; a pot's grows to the bush that spills over its rim.
+  - **A tree keeps more than its trunk:** its lowest leaves hang down to a character's head, so a footprint of its trunk alone would walk heads into them. It keeps 0.6 m round it, what the plaza's smallest tree needs; a bigger tree's leaves hang higher, and need less.
+  - **Finer cells, 0.2 m rather than 0.35:** a grid of cells loses up to a cell's diagonal across a gap, depending on which way it runs and where it falls on the cells, and the gap by the fountain has 0.3 m to spare beyond the body. The longest search across the plaza takes 2.9 ms on a phone six times slower, from 1.3, within the two a frame the crowd allows; the grid is built quicker than before, each obstacle looking only at the cells in the box round it.
+  - **A box's clearance is rounded at its corners,** as a circle's is: it kept a square corner, reaching about 1.4 times the clearance out diagonally, which by itself closed the gap at the bench's corner.
+- **Why:** the founder saw room for a character and the plaza refused it. Footprints matched to the drawing keep anyone from walking into a prop, and cells fine enough keep every gap with room to spare open, wherever it is.
+- **Rejected alternatives:**
+  - **Footprints alone, on the 0.35 m cells:** the two gaps open, by where they happen to fall on the cells; a gap like them a few centimetres over would not.
+  - **A tree's trunk as its footprint:** a character standing by it would have its head in its lowest leaves.
+  - **Hats counted in a character's height:** a top hat or a straw hat's brim brushes a tree's lowest leaves near its trunk; counting them would close the gap by the orange tree again.
+
 ## Open
 
 - **The final license,** when the repo opens.
