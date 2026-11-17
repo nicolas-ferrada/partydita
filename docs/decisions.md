@@ -2433,6 +2433,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **An empty line a line tall, its words written in as it's said,** as the Daily Trivia keeps its own: a line of the label's type has no line height of its own to keep without measuring the font, and the audience's line wraps at 200%, where a line's height would no longer be its place.
   - **The line drawn over the foot of the phase, out of its flow:** it would cover what's under it, the table's row on a phone, or need room kept for it all the same.
 
+## 2026-11-17 · An answer tile keeps its mark's room in every look
+
+- **Decision:** game-kit's answer tile keeps the room of the mark at its end in every look, marked or not, so that a pick, a vote that changes, or the reveal's marks change how a tile looks and never its size: the mark took its room from the words as it came, a long option's words went onto one more line, and on a computer, where the phase sits in the middle of the height, the question moved (`architecture.md` § 3.2). The rule is the founder's: what shows doesn't move when something comes in. How is the main agent's call:
+  - **The room is kept, empty, where there's no mark,** as wide as a mark and its gap, in Trivia's question and reveal and in the Daily Trivia alike, which share the tile.
+  - **Every option's words wrap a little sooner,** by a mark's width, the same in every look, so that a tile's height is set by its words from the start.
+- **Why:** the player's eyes are on the option they pick; picking it shouldn't move it, or the question over it.
+- **Rejected alternatives:**
+  - **The mark drawn over the tile's padding, out of the words' flow:** the padding at the tile's end is narrower than a mark, so the mark would cover the words' last letters, or the padding would grow to a mark's width in every tile, which is the same room kept, less plainly.
+  - **The mark under the words, or beside the letter:** under them, it would grow the tile it marks; beside the letter, it would take the same room from the words, only at the start.
+
 ## Open
 
 - **The final license,** when the repo opens.
