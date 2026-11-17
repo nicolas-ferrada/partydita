@@ -29,7 +29,8 @@ describe('buildMoment', () => {
 
 	it('builds no gesture or phrase off the lists, nor a kind the room doesn’t take', () => {
 		const off = [
-			{ kind: 'gesture', gesture: 'bow' },
+			{ kind: 'gesture', gesture: 'moonwalk' },
+			{ kind: 'gesture', gesture: 'Bow' },
 			{ kind: 'phrase', phrase: 'Hello!' },
 			{ kind: 'phrase', phrase: 'wave' },
 			{ kind: 'chat', text: 'hi' },
@@ -73,6 +74,12 @@ describe('buildMoment', () => {
 			{ ball: [0, 0], dir: 0, power: Number.NaN },
 		] as const;
 		for (const kick of kicks) expect(buildMoment({ kind: 'kick', ...kick })).toBeNull();
+	});
+});
+
+describe('PLAZA_GESTURES', () => {
+	it('lists the five free ones first, then the two the shop sells', () => {
+		expect(PLAZA_GESTURES).toEqual(['wave', 'clap', 'dance', 'laugh', 'cheer', 'bow', 'cumbia']);
 	});
 });
 
@@ -156,5 +163,9 @@ describe('toys', () => {
 describe('MOMENT_ERROR_CODES', () => {
 	it('are each a code of the room’s socket, which never ends the stay by itself with a cid', () => {
 		for (const code of MOMENT_ERROR_CODES) expect(code in SOCKET_ERROR_CODES).toBe(true);
+	});
+
+	it('say when a gesture the shop sells isn’t the player’s', () => {
+		expect(MOMENT_ERROR_CODES).toContain('locked_gesture');
 	});
 });

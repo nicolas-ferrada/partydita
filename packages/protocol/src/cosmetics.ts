@@ -5,11 +5,11 @@ import type { Character } from './characters';
 import { arrayOf, number, object, oneOf, parser, string, type Parse, type Reader } from './parse';
 import type { ApiRequest } from './request';
 
-/** One item of the shop: one part of a character that isn't free. */
+/** One item of the shop: one part of a character, or a plaza gesture, that isn't free. */
 export interface ShopItem {
-	/** `<part>:<name>`, as `characterItems` names a character's parts. */
+	/** `<part>:<name>`, as `characterItems` names a character's parts, or `gesture:<id>`. */
 	readonly item: string;
-	/** The player may wear it now: they bought it, or it's their rank's. */
+	/** The player may wear it, or make it, now: they bought it, or it's their rank's. */
 	readonly wearable: boolean;
 	/** The coins it costs, where it's sold. */
 	readonly price?: number;

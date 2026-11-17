@@ -41,6 +41,8 @@ export const SOCKET_ERROR_CODES = {
 	in_game: { reconnect: true },
 	/** Blocked by the host. Closes with 4010, or 4003 when trying to come in. */
 	kicked: { reconnect: false },
+	/** A plaza gesture the shop sells that the player doesn't own. */
+	locked_gesture: { reconnect: true },
 	/** The server is in maintenance. Closes with 4013. */
 	maintenance: { reconnect: false },
 	no_awards_yet: { reconnect: true },
