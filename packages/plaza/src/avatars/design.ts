@@ -93,9 +93,6 @@ const MOUTH: Readonly<Record<Mood, Mouth>> = {
 
 export const mouthOf = (mood: Mood): Mouth => MOUTH[mood];
 
-/** A suspicious avatar looks out from under heavy lids, its eyes lowered. */
-export const hasLids = (mood: Mood): boolean => mood === 'sus';
-
 /** The local player's design until they choose their own: pink, with a white bow. */
 export const PLAYER: Design = {
 	color: P.pink,

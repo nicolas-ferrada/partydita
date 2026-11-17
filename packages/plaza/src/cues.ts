@@ -24,7 +24,7 @@ const REACTIONS: { readonly [R in Reaction]: { readonly mood: Mood; readonly ges
 	{
 		// Arms flung out, leaning back.
 		surprise: { mood: 'wow', gesture: { arms: [1.05, 1.05], lean: -0.12 } },
-		// Leaning in, from under heavy lids.
+		// Leaning in, with a flat mouth.
 		suspicion: { mood: 'sus', gesture: { arms: [0.3, 0.3], lean: 0.12 } },
 		// Both arms up.
 		joy: { mood: 'grin', gesture: { arms: [ARM.up, ARM.up], lean: 0 } },

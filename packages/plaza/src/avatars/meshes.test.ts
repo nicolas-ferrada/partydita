@@ -7,6 +7,7 @@ import { createRandom } from '../random';
 import {
 	ACCESSORIES,
 	FACES,
+	MOODS,
 	MOUTHS,
 	mouthOf,
 	NECKS,
@@ -161,6 +162,21 @@ describe('createAvatarMeshes', () => {
 			designs.length,
 		);
 		expect(picks).toEqual(designs.map((d) => MOUTHS.indexOf(mouthOf(d.mood))));
+	});
+
+	it('keeps every avatar’s eyes wide open in every mood, with no lids and the pupils level', () => {
+		expect(PARTS.find((part) => part.key === 'eyes')?.variant).toBeUndefined();
+		const designs = MOODS.map((mood): Design => ({ ...PLAYER, mood, look: 0 }));
+		const meshes = meshesFor(designs);
+		meshes.update(designs.map(() => restPose()));
+		const pupils = meshes.group.children[PARTS.findIndex((part) => part.key === 'pupils')]
+			?.children[0] as THREE.InstancedMesh;
+		const at = new THREE.Matrix4();
+		const heights = designs.map((_, i) => {
+			pupils.getMatrixAt(i, at);
+			return new THREE.Vector3().setFromMatrixPosition(at).y;
+		});
+		for (const height of heights) expect(height).toBeCloseTo(heights[0] ?? NaN, 6);
 	});
 
 	it('swings a raised arm forward by its reach, the way it points on the ground', () => {

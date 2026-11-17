@@ -150,10 +150,12 @@ function setUp({
 	failing = false,
 	loads = (module: GameModule) => Promise.resolve(module),
 	picture,
+	invite,
 }: {
 	failing?: boolean;
 	loads?: (module: GameModule) => Promise<GameModule>;
 	picture?: (game: ListedGame, target: HTMLElement) => () => void;
+	invite?: () => Promise<string>;
 } = {}) {
 	const quiz = fakeQuiz({ failing });
 	let locale: Locale = 'en';
@@ -170,6 +172,7 @@ function setUp({
 		back,
 		start,
 		...(picture && { picture }),
+		...(invite && { invite }),
 	});
 	return {
 		quiz,
@@ -375,5 +378,22 @@ describe('the game’s picture in its lobby', () => {
 		launched.attach(target());
 		await settled();
 		expect(quiz.lobbies[0]?.context.picture).toBeUndefined();
+	});
+});
+
+describe('inviting friends from the lobby', () => {
+	it('is the place’s invite, saying how it went', async () => {
+		const { quiz, launched } = setUp({ invite: () => Promise.resolve('Copied') });
+		launched.attach(target());
+		await settled();
+		const { invite } = quiz.lobbies[0]?.context ?? expect.unreachable();
+		await expect(invite?.()).resolves.toBe('Copied');
+	});
+
+	it('is none where the place can’t invite', async () => {
+		const { quiz, launched } = setUp();
+		launched.attach(target());
+		await settled();
+		expect(quiz.lobbies[0]?.context.invite).toBeUndefined();
 	});
 });
