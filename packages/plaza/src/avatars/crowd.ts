@@ -35,8 +35,8 @@ const ARRIVED = 0.03;
 const BRAKE = 4;
 /**
  * Path searches per frame at most, so a crowd changing plans at once never stalls a frame: the
- * longest search across the plaza takes about a quarter of a millisecond on a PC, and a slow phone
- * may take ten times that.
+ * longest search across the plaza takes about a third of a millisecond on a PC, and a phone six
+ * times slower about 3 ms.
  */
 const SEARCHES_PER_FRAME = 2;
 /** Two standing avatars closer than this, in metres, ease apart. */
