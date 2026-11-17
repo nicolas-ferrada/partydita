@@ -3,11 +3,13 @@
 	// lands there, with its letter in a white disc and the option's words in ink. How it stands never
 	// shows by its color alone: the player's pick is ringed in the theme's selected, the right answer
 	// in success and the player's wrong one in danger, each ring out of its edge, each with its mark
-	// at its end, and one spent or beside the point is faded as anything that can't be used. At the
-	// reveal, the faces of up to four who picked it, the audience's seat as its crowd, each ringed so
-	// that one in the tile's colors still shows, then how many more. A screen reader hears its letter,
-	// its words and how it stands. While the player may pick it, it's a button, and it stays one once
-	// spent, a press doing nothing, so that the d-pad keeps its place; at the reveal, it's none.
+	// at its end, whose room every tile keeps, marked or not, so that a mark coming or going changes
+	// how it looks, never its size; and one spent or beside the point is faded as anything that can't
+	// be used. At the reveal, the faces of up to four who picked it, the audience's seat as its crowd,
+	// each ringed so that one in the tile's colors still shows, then how many more. A screen reader
+	// hears its letter, its words and how it stands. While the player may pick it, it's a button, and
+	// it stays one once spent, a press doing nothing, so that the d-pad keeps its place; at the
+	// reveal, it's none.
 	// Marked by its place, for the focus to come back to it as the next question's options open
 	// (`placeFocus('data-place')`). How it comes in, pops or shakes is the game's.
 	import type { GameSeat } from './context';
@@ -54,6 +56,9 @@
 	const faces = $derived(facesOf(pickers));
 	const mark = $derived(tileMark(look));
 	const ring = $derived(tileRing(look));
+
+	// The mark's size, which its room keeps in every look.
+	const MARK = 24;
 </script>
 
 {#snippet fill()}
@@ -66,9 +71,11 @@
 		{#if faces.more > 0}
 			<span class="more">{kit('kit.andMore', { count: faces.more })}</span>
 		{/if}
-		{#if mark !== null}
-			<span class="mark"><Icon icon={mark} /></span>
-		{/if}
+		<span class="mark" style:--mark="{MARK}px">
+			{#if mark !== null}
+				<Icon icon={mark} size={MARK} />
+			{/if}
+		</span>
 	</span>
 	{#if ring !== null}
 		<Ring tone={ring} radius="var(--ui-radius-option)" />
@@ -172,9 +179,12 @@
 		font: var(--ui-text-chip);
 	}
 
+	/* There in every look, as wide as a mark, so that one coming or going never takes the words onto
+	   another line. */
 	.mark {
 		display: inline-flex;
 		flex: none;
+		width: var(--mark);
 		margin-left: var(--ui-space-2);
 	}
 

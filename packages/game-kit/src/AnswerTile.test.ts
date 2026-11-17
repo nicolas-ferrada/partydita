@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import AnswerTile from './AnswerTile.svelte';
 import type { GameSeat } from './context';
 import { ICONS } from './icons';
-import type { TileLook } from './tile';
+import { TILE_LOOKS, tileMark, type TileLook } from './tile';
 
 const kit = translator('en');
 const es = translator('es');
@@ -133,6 +133,20 @@ describe('AnswerTile', () => {
 			return `${ringOf(html) ?? ''}/${mark?.d ?? ''}/${String(faded(html))}`;
 		});
 		expect(new Set(told).size).toBe(told.length);
+	});
+
+	it('keeps its mark’s room in every look, marked or not, so that a pick changes how it looks, never its size', () => {
+		const marks = [ICONS.checkCircle, ICONS.cancel, ICONS.radioChecked];
+		const rooms = TILE_LOOKS.map((look) => {
+			const html = draw(look, { onpick: pick });
+			const room = /<span class="mark\b[^"]*"([^>]*)>([\s\S]*?)<\/span>/.exec(html);
+			const marked = marks.some((mark) => (room?.[2] ?? '').includes(mark.d));
+			expect(marked, look).toBe(tileMark(look) !== null);
+			// The room, as wide whatever it holds.
+			return room?.[1] ?? null;
+		});
+		expect(rooms.every((room) => room !== null)).toBe(true);
+		expect(new Set(rooms).size).toBe(1);
 	});
 
 	it('shows up to four faces of who picked it, each ringed, then how many more', () => {
