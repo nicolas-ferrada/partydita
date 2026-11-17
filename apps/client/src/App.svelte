@@ -195,7 +195,7 @@
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
 	import ProfileShape from './profile/ProfileShape.svelte';
 	import type { ProfileStep } from './profile/ProfileView.svelte';
-	import { profileWaits } from './profile/profileWait';
+	import { profileShape, profileWaits } from './profile/profileWait';
 	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import RoomShape from './RoomShape.svelte';
@@ -1803,7 +1803,7 @@
 					onLook={(look) => (profileCovered = look !== 'over')}
 				>
 					{#snippet shape()}
-						<ProfileShape />
+						<ProfileShape shape={profileShape(player, signInWith !== undefined)} />
 					{/snippet}
 				</Wait>
 				{#if ProfileScreen}
