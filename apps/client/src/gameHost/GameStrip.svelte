@@ -69,8 +69,10 @@
 		};
 
 	// Which ends have more to show, as the strip scrolls and as it's laid out again, and the strip,
-	// which the arrows page.
-	let more = $state<Record<Way, boolean>>({ before: false, after: false });
+	// which the arrows page. Only written as it's watched, never read there, so that its changes
+	// don't set the watch up again.
+	let before = $state(false);
+	let after = $state(false);
 	let strip: HTMLElement | undefined;
 	const watchEnds = (node: HTMLElement): (() => void) => {
 		strip = node;
@@ -80,7 +82,8 @@
 				width: node.scrollWidth,
 				client: node.clientWidth,
 			});
-			if (now.before !== more.before || now.after !== more.after) more = now;
+			before = now.before;
+			after = now.after;
 		};
 		read();
 		node.addEventListener('scroll', read, { passive: true });
@@ -129,7 +132,7 @@
 		     focus and scroll into sight themselves. -->
 		<button
 			type="button"
-			class={{ arrow: true, [way]: true, shown: more[way] }}
+			class={{ arrow: true, [way]: true, shown: way === 'before' ? before : after }}
 			tabindex="-1"
 			aria-hidden="true"
 			onclick={() => page(way)}
