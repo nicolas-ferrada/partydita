@@ -4,11 +4,13 @@
 	// first, the pick larger and ringed, which scrolls sideways where they don't all fit, and whose
 	// press picks a game through the room, which holds the pick for everyone. Where the room holds
 	// none, as a new room, the host's app picks the game the table recommends at once, once, as a
-	// press on it would, the lobby's shape showing meanwhile under the strip; a refusal says why, and
-	// the strip still picks. Everyone else reads, on a card with the host's face, that the host picks.
+	// press on it would; a refusal says why, and the strip still picks. Everyone else reads, on a card
+	// with the host's face, that the host picks.
 	// A locked game says so and can't be picked. A game the room never picks, as the night's awards,
 	// starts at the host's press, with no lobby, and one the room keeps locked until the night has
 	// played enough counts the games it waits for, then tells the host how many the night played.
+	// Where the table's shape stands for the choice, as the table opens, it shows no shape of its own,
+	// and tells the table whether it's still on its way: the host's pick, or the pick's lobby.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
@@ -16,6 +18,7 @@
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import {
+		choiceComing,
 		choiceShows,
 		locks,
 		pickByItself,
@@ -39,6 +42,8 @@
 		live,
 		connection,
 		launch,
+		covered = false,
+		onComing,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, locked ones included. */
@@ -50,6 +55,10 @@
 		/** The stay, which is this choice's for as long as it shows. */
 		connection: RoomConnection;
 		launch: LobbyLauncher;
+		/** Whether the table's shape stands for the choice, which comes in with the table. */
+		covered?: boolean;
+		/** Whether the choice is still on its way, each time that may change: the host's pick or its lobby. */
+		onComing?: ((coming: boolean) => void) | undefined;
 	} = $props();
 
 	const hosting = $derived(room.view.hostId === room.you);
@@ -92,13 +101,23 @@
 
 	// The recommended game, picked by the host's app where the room holds none, once for this stay:
 	// a refusal isn't asked again, and the strip still picks.
-	let picked = false;
+	let picked = $state(false);
 	$effect(() => {
 		const game = pickByItself(games, room.view, { hosting, live });
-		if (picked || game === undefined) return;
+		if (untrack(() => picked) || game === undefined) return;
 		picked = true;
 		untrack(() => pick(game));
 	});
+	// Whether the pick's lobby is on its way, as it says.
+	let lobbyComing = $state(true);
+	const coming = $derived(
+		choiceComing(games, room.view, hosting, {
+			asked: picked,
+			sending: waiting,
+			lobby: lobbyComing,
+		}),
+	);
+	$effect(() => onComing?.(coming));
 </script>
 
 <TableStage>
@@ -123,8 +142,9 @@
 					/>
 				{/snippet}
 			</GameStrip>
-			{#if note}
-				<!-- As a lobby says it, in the notice's look. -->
+			{#if note && !covered}
+				<!-- As a lobby says it, in the notice's look, once the table shows it, so that screen
+				     readers hear it as it comes. -->
 				<Notice
 					role="alert"
 					icon="help"
@@ -154,11 +174,14 @@
 				{connection}
 				{launch}
 				members={room.view.players.length}
+				pickedBy={!hosting}
+				{covered}
+				onComing={(lobby) => (lobbyComing = lobby)}
 			/>
 		{/key}
-	{:else if hosting}
-		<!-- The lobby's shape while the host's pick is on its way, which the table's showed already
-		     while the room came. -->
+	{:else if hosting && !covered}
+		<!-- The lobby's shape while the host's next pick is on its way, as after one the room refused:
+		     the table's stood for the first. -->
 		<Wait {waiting} shown label={i18n.t('game.loading')}>
 			{#snippet shape()}
 				<GameShape lobby members={room.view.players.length} />
