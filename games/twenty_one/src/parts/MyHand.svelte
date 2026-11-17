@@ -2,12 +2,14 @@
 	// The player's own hand as it's played and as it settles, as the production client draws it, on
 	// their screen alone: ringed in pink while it waits on them; "Your hand" and its total, both of a
 	// soft one while it's played and the one it settled with once it settled, which shakes as it goes
-	// over 21, and none until their own view of it comes; a 21 on the deal cheered with its words and
-	// confetti, or one a hit made with its own, only as news; their cards, in from the deck with the
-	// deal where this screen saw it dealt; while it's played, that the others see only the first; and,
+	// over 21, and none until their own view of it comes; their cards, in from the deck with the deal
+	// where this screen saw it dealt; while it's played, that the others see only the first; and,
 	// while it's open, Hit and Stand side by side, which wait while either is on its way, or, once it's
-	// done, how it stands, waiting for the others. Once the hand settled, how it stands alone, until
-	// every hand turned, then how it ended, with the points it scored, in place of the cheer's words.
+	// done, how it stands, waiting for the others, in their place, kept unseen while the hand is
+	// played, so that nothing moves as the player decides; over it, a 21 on the deal cheered with its
+	// words and confetti, or one a hit made with its own, only as news. Once the hand settled, how it
+	// stands alone, until every hand turned, then how it ended, with the points it scored, in place of
+	// the cheer's words.
 	// In the audience, it's the audience's seat's, "The audience's hand", whose Hit and Stand vote,
 	// under what the member votes: that the most voted is played, and once they voted, what.
 	// On a computer, its cards are bigger, and Hit and Stand taller, both still the same size.
@@ -81,6 +83,38 @@
 	const cheered = $derived(result === null ? cheer : null);
 </script>
 
+<!-- Hit and Stand, under what the player votes in the audience; `live` while the hand waits on the
+     player, else their place alone, with no press and no place for the focus to come back to. -->
+{#snippet decisions(live: boolean)}
+	<div class="decisions">
+		{#if audience}
+			<p class="vote">
+				{voted === null
+					? play.t('audience.decide')
+					: play.t('audience.voted', { choice: play.t(`hand.${voted}`) })}
+			</p>
+		{/if}
+		<div class="actions" {@attach live && restore}>
+			<GameButton
+				paired
+				{...live ? { place: 'hit' } : {}}
+				{waiting}
+				onclick={() => live && ondecide('hit')}
+			>
+				{play.t('hand.hit')}
+			</GameButton>
+			<GameButton
+				paired
+				{...live ? { place: 'stand' } : {}}
+				{waiting}
+				onclick={() => live && ondecide('stand')}
+			>
+				{play.t('hand.stand')}
+			</GameButton>
+		</div>
+	</div>
+{/snippet}
+
 <div class="mine">
 	<Panel highlight={open}>
 		<div class="head">
@@ -89,19 +123,6 @@
 				<p class="total">{total}</p>
 			</Shake>
 		</div>
-		{#if cheered === 'natural'}
-			<div class="cheer">
-				<Pop trigger={hand} to={1.4} duration={700}>
-					<p class="natural">{play.t('state.natural')}</p>
-				</Pop>
-			</div>
-		{:else if cheered === 'twentyOne'}
-			<div class="cheer">
-				<Pop trigger={hand} to={1.3}>
-					<p class="twenty-one">{play.t('state.twentyOne')}</p>
-				</Pop>
-			</div>
-		{/if}
 		<div class="cards">
 			<CardRow
 				cards={mine.cards}
@@ -117,29 +138,35 @@
 			<p class="hint">{play.t('hand.hint')}</p>
 		{/if}
 		{#if open}
-			{#if audience}
-				<p class="vote">
-					{voted === null
-						? play.t('audience.decide')
-						: play.t('audience.voted', { choice: play.t(`hand.${voted}`) })}
-				</p>
-			{/if}
-			<div class="actions" {@attach restore}>
-				<GameButton paired place="hit" {waiting} onclick={() => ondecide('hit')}>
-					{play.t('hand.hit')}
-				</GameButton>
-				<GameButton paired place="stand" {waiting} onclick={() => ondecide('stand')}>
-					{play.t('hand.stand')}
-				</GameButton>
-			</div>
+			<div class="then">{@render decisions(true)}</div>
 		{:else if result}
 			<div class="result">
 				<HandResult {play} {result} {hand} />
 			</div>
-		{:else if settled}
-			<p class="state">{state}</p>
 		{:else}
-			<p class="state">{play.t('hand.waiting', { state })}</p>
+			<!-- How it stands, cheered where it's news, over Hit and Stand's place, kept unseen while
+			     the hand is played, so that nothing moves as the player decides. -->
+			<div class="then">
+				<div class="said">
+					{#if cheered === 'natural'}
+						<div class="cheer">
+							<Pop trigger={hand} to={1.4} duration={700}>
+								<p class="natural">{play.t('state.natural')}</p>
+							</Pop>
+						</div>
+					{:else if cheered === 'twentyOne'}
+						<div class="cheer">
+							<Pop trigger={hand} to={1.3}>
+								<p class="twenty-one">{play.t('state.twentyOne')}</p>
+							</Pop>
+						</div>
+					{/if}
+					<p class="state">{settled ? state : play.t('hand.waiting', { state })}</p>
+				</div>
+				{#if !settled}
+					<div class="kept" aria-hidden="true" inert>{@render decisions(false)}</div>
+				{/if}
+			</div>
 		{/if}
 	</Panel>
 	{#if cheer === 'natural'}
@@ -178,9 +205,30 @@
 		line-height: 1.15;
 	}
 
+	/* What closes the hand, and what says how it stands, in one place: each the other's place while
+	   the hand is played, so that it keeps the larger, Hit and Stand's. */
+	.then {
+		display: grid;
+	}
+
+	.then > * {
+		grid-area: 1 / 1;
+		min-width: 0;
+	}
+
+	.kept {
+		visibility: hidden;
+	}
+
+	/* Over how the hand stands, where Hit and Stand were: as far under the hint as they were, and its
+	   line and the state's within their place. */
 	.cheer {
-		margin-top: 4px;
+		margin-top: 10px;
 		text-align: center;
+	}
+
+	.cheer + .state {
+		margin-top: 0;
 	}
 
 	.natural,

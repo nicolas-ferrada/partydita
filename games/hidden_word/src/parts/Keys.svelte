@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The turn's foot, as the production client's, shown to everyone: on the player's turn, "Risk the
-	// word", or while they risk it, Cancel and Send, which waits for every hidden tile; and the game's
+	// word", or while they risk it, Cancel and Send, which waits for every hidden tile, their place
+	// kept unseen on a computer on anyone else's turn, for one who plays the word; and the game's
 	// own keys, a phone's QWERTY in the view's alphabet, the letters asked filled with ink words: in the
 	// primary's yellow where they're in the word, and in danger, struck out, where they aren't. Only
 	// the player whose turn it is presses a letter, which asks for it, or while they risk the word,
@@ -31,6 +32,7 @@
 		risking,
 		mine,
 		audience = false,
+		plays = false,
 		live,
 		sending,
 		short,
@@ -43,6 +45,8 @@
 		mine: boolean;
 		/** The player is in the audience, whose seat only asks for letters. */
 		audience?: boolean;
+		/** The player has turns of their own this word: seated, and not in the audience. */
+		plays?: boolean;
 		/** The room is live: while it opens again, nothing goes out, and the keys wait. */
 		live: boolean;
 		/** A letter or the word is on its way. */
@@ -114,6 +118,20 @@
 	};
 </script>
 
+<!-- "Risk the word", which opens the word to risk where `live`, else its place alone. -->
+{#snippet open(live: boolean)}
+	<div class="row open">
+		<GameButton
+			look="secondary"
+			narrow
+			icon={KIT_ICONS.lightbulb}
+			onclick={() => live && risking.open()}
+		>
+			{play.t('guess.open')}
+		</GameButton>
+	</div>
+{/snippet}
+
 <div class={{ keys: true, short }} bind:this={foot} {@attach risked && pageKeys(physical)}>
 	{#if risked}
 		<div class="row">
@@ -127,11 +145,12 @@
 			</div>
 		</div>
 	{:else if mine && !audience}
-		<div class="row open">
-			<GameButton look="secondary" narrow icon={KIT_ICONS.lightbulb} onclick={() => risking.open()}>
-				{play.t('guess.open')}
-			</GameButton>
-		</div>
+		{@render open(true)}
+	{:else if plays}
+		<!-- On anyone else's turn, its place on a computer, unseen, where the turn sits in the middle
+		     of what the keys leave, so that the turn doesn't move as it goes on; a phone's turn sits
+		     at the top, and its keys keep the room. -->
+		<div class="kept" aria-hidden="true" inert>{@render open(false)}</div>
 	{/if}
 	<div
 		class={{ grid: true, off: !mine || !live }}
@@ -194,6 +213,15 @@
 
 	.open {
 		justify-content: center;
+	}
+
+	.kept {
+		display: none;
+		visibility: hidden;
+	}
+
+	:global(html[data-layout='computer']) .kept {
+		display: block;
 	}
 
 	.send {

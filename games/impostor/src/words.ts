@@ -22,6 +22,14 @@ export function cluesLine(view: Pick<ImpostorView, 'clues'>, id: string, noClue:
  */
 export type ClueWait = 'writing' | 'waiting' | null;
 
+/**
+ * Whether a player's turn came this round, as the view has the turns: it's theirs now, or they gave
+ * a clue, or missed one. From then to the round's end is the moment of the tip over their field.
+ */
+export function turnCame(view: Pick<ImpostorView, 'clues' | 'currentTurn'>, id: string): boolean {
+	return view.currentTurn === id || view.clues.some((clue) => clue.by === id);
+}
+
 /** What a player's card says in the clues besides their clues, as the view has the turns. */
 export function clueWaitOf(
 	view: Pick<ImpostorView, 'clues' | 'currentTurn' | 'order'>,

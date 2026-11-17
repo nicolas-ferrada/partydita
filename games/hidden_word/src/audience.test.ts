@@ -48,6 +48,25 @@ function keysOf(html: string): Map<string, boolean> {
 const line = (option: string, percent: number): string =>
 	kit('kit.audienceLine', { option, percent });
 
+/**
+ * The audience's line as drawn: its words where it shows, `kept` where it only keeps its place,
+ * unseen, or undefined where it has none.
+ */
+function audienceLineOf(html: string): string | undefined {
+	const found = /<p class="line([^"]*)"[^>]*>[\s\S]*?<span class="words[^"]*">([^<]*)<\/span>/.exec(
+		html,
+	);
+	if (found === null) return undefined;
+	return /\bkept\b/.test(found[1] ?? '') ? 'kept' : (found[2] ?? '').trim();
+}
+
+/** What the audience's vote says under the turn, as drawn: its words, and whether they show. */
+function voteOf(html: string): { words: string; shown: boolean } | undefined {
+	const found = /<p class="vote([^"]*)">([^<]*)<\/p>/.exec(html);
+	if (found === null) return undefined;
+	return { words: (found[2] ?? '').trim(), shown: !/\bunseen\b/.test(found[1] ?? '') };
+}
+
 /** A member's screen, Beto's, with the room's audience as `crowd` says. */
 const member = (phase: string, view: unknown, crowd = crowdOf()): GameSnapshot => ({
 	...snapshotOf(phase, { view }),
@@ -107,8 +126,33 @@ describe('someone in the audience, off the seat’s turn', () => {
 	it('presses nothing on a player’s turn, and isn’t told to vote', () => {
 		const html = draw(audienceSnapshotOf('turn', { view: AUDIENCE_VIEWS.asked }));
 		expect([...keysOf(html).values()].every((on) => !on)).toBe(true);
-		expect(html).not.toContain(t('audience.turn'));
+		expect(voteOf(html)).toEqual({ words: t('audience.turn'), shown: false });
 		expect(html).not.toContain(t('guess.open'));
+	});
+
+	it('keeps the place of what a vote says, and of the audience’s line, from the word’s start, unseen until said, so that nothing moves as the seat’s turn comes and goes', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const off = draw(audienceSnapshotOf('turn', { view: AUDIENCE_VIEWS.asked }), texts);
+			const on = draw(audienceSnapshotOf('turn'), texts);
+			const after = draw(
+				audienceSnapshotOf('turn', { view: AUDIENCE_VIEWS.asked, crowd: crowdOf(AUDIENCE_VOTE) }),
+				texts,
+			);
+			expect([voteOf(off), voteOf(on), voteOf(after)], language).toEqual([
+				{ words: texts('audience.turn'), shown: false },
+				{ words: texts('audience.turn'), shown: true },
+				{ words: texts('audience.turn'), shown: false },
+			]);
+			expect([audienceLineOf(off), audienceLineOf(on), audienceLineOf(after)], language).toEqual([
+				'kept',
+				'kept',
+				line('P', 67),
+			]);
+		}
+		// A player keeps the audience's line's place too, while the seat plays the word.
+		expect(audienceLineOf(draw(member('turn', AUDIENCE_VIEWS.turn)))).toBe('kept');
+		// Without the seat at the table, there's none to keep.
+		expect(audienceLineOf(draw(snapshotOf('turn')))).toBeUndefined();
 	});
 
 	it('watches the word before the seat sits, until the next one seats it', () => {
@@ -159,7 +203,7 @@ describe('the audience’s vote under the letter its seat asked for', () => {
 		);
 		for (const key of ['2:9', '2:7', '1:8', '3:8', '2:18', '12:8', '8', '2', 'v2', '2:8r', '']) {
 			const html = draw(member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, key })));
-			expect(html, key).not.toContain('kit.audienceLine');
+			expect(audienceLineOf(html), key).toBe('kept');
 		}
 	});
 
@@ -180,7 +224,7 @@ describe('the audience’s vote under the letter its seat asked for', () => {
 				),
 			],
 		] as const) {
-			expect(draw(room), why).not.toContain('kit.audienceLine');
+			expect(audienceLineOf(draw(room)), why).toBe('kept');
 		}
 	});
 });

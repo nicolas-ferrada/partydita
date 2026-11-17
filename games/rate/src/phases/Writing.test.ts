@@ -91,6 +91,24 @@ const entryOf = (html: string): string => {
 const progressOf = (html: string): string =>
 	/<p class="progress[^"]*">([^<]*)<\/p>/.exec(html)?.[1] ?? '';
 
+// The line under Send that says the player's but: the room kept for it, and its words.
+const YOURS =
+	/<p class="yours[^"]*">\s*<span class="room[^"]*" aria-hidden="true">([\s\S]*?)<\/span>\s*<span class="words([^"]*)">\s*([\s\S]*?)\s*<\/span>\s*<\/p>/;
+
+/**
+ * The line that says the player's but, as drawn: its words, whether they show or only keep their
+ * place, and how many lines its room keeps; null where it has none.
+ */
+function yoursOf(html: string): { words: string; shown: boolean; lines: number } | null {
+	const [, room, classes = '', words = ''] = YOURS.exec(html) ?? [];
+	if (room === undefined) return null;
+	return {
+		words,
+		shown: !/\bunseen\b/.test(classes),
+		lines: room.split(/<br\s*\/?>/).length,
+	};
+}
+
 /** How many places say what the room said of the player's last action. */
 const notesIn = (html: string): number => html.match(/role="alert"/g)?.length ?? 0;
 
@@ -141,7 +159,27 @@ describe('Writing', () => {
 	it('keeps Send until the room counts the player among who wrote', () => {
 		const html = draw(writing({ own: { ...OWN, but: 'snores' } }));
 		expect(sendOf(html)).toEqual({ words: LANGUAGES.en('writing.send'), dimmed: false });
-		expect(html).not.toContain(LANGUAGES.en('writing.yours', { text: 'snores' }));
+		expect(yoursOf(html)?.shown).toBe(false);
+	});
+
+	it('keeps the place of the player’s but from the start, two lines of it, unseen until it’s in, so that nothing moves as it comes', () => {
+		const view = { ...VIEWS.writing, ready: [BETO, CARO] };
+		const long = 'x'.repeat(RATE_BUT.max);
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			const before = yoursOf(draw(writing(), language));
+			const sent = yoursOf(draw(writing({ own: { ...OWN, but: 'snores' } }), language));
+			const short = yoursOf(draw(writing({ view, own: { ...OWN, but: 'snores' } }), language));
+			const longest = yoursOf(draw(writing({ view, own: { ...OWN, but: long } }), language));
+			expect([before, sent, short, longest], language).toEqual([
+				{ words: t('writing.yours', { text: '' }), shown: false, lines: 2 },
+				{ words: t('writing.yours', { text: 'snores' }), shown: false, lines: 2 },
+				{ words: t('writing.yours', { text: 'snores' }), shown: true, lines: 2 },
+				{ words: t('writing.yours', { text: long }), shown: true, lines: 2 },
+			]);
+		}
+		// One who watches writes none, and keeps no place for it.
+		expect(yoursOf(draw(writing({ you: ZOE, own: null })))).toBeNull();
 	});
 
 	it('holds Send back while the room opens again', () => {

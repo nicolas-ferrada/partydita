@@ -39,6 +39,40 @@ function tilesOf(html: string): string {
 		.join('');
 }
 
+const LANGUAGES = { en: t, es: translatorOf(es) } as const;
+
+/** A line of the turn's, by its class, as drawn: its words, and whether they show; or undefined. */
+function lineOf(html: string, line: string): { words: string; shown: boolean } | undefined {
+	const found = new RegExp(`<p class="${line}([^"]*)">([^<]*)</p>`).exec(html);
+	if (found === null) return undefined;
+	const [, classes = '', words = ''] = found;
+	return { words: words.trim(), shown: !/\bunseen\b/.test(classes) };
+}
+
+/** The `<div>` whose opening tag `opens` finds, whole, up to the tag that closes it, or nothing. */
+function divOf(html: string, opens: RegExp): string {
+	const start = html.search(opens);
+	if (start < 0) return '';
+	const tags = /<div[\s>]|<\/div>/g;
+	tags.lastIndex = start + 1;
+	let depth = 1;
+	for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+		depth += tag[0] === '</div>' ? -1 : 1;
+		if (depth === 0) return html.slice(start, tag.index + tag[0].length);
+	}
+	return html.slice(start);
+}
+
+/** What keeps "Risk the word"'s place unseen on anyone else's turn, whole, or nothing. */
+const keptOf = (html: string): string => divOf(html, /<div class="kept[\s"]/);
+
+/** "Risk the word" as drawn: shown, its place kept unseen, or not there. */
+function riskOf(html: string): 'shown' | 'kept' | 'none' {
+	const kept = keptOf(html);
+	if (/<div class="row open[\s"]/.test(html.replace(kept, ''))) return 'shown';
+	return /<div class="row open[\s"]/.test(kept) ? 'kept' : 'none';
+}
+
 describe('a turn', () => {
 	it('draws the board, its hidden tiles empty and its uncovered letters as the server shows them', () => {
 		expect(tilesOf(draw(snapshotOf('turn')))).toBe('_O_AR_EAR');
@@ -95,11 +129,46 @@ describe('a turn', () => {
 
 	it('tells the player whose turn it is how each move scores, from the protocol’s points', () => {
 		const mine = draw(snapshotOf('turn', { you: DANI }));
-		expect(mine).toContain(t('turn.help', HIDDEN_WORD_POINTS));
-		expect(mine).toContain(t('guess.open'));
+		expect(lineOf(mine, 'help')).toEqual({
+			words: t('turn.help', HIDDEN_WORD_POINTS),
+			shown: true,
+		});
+		expect(riskOf(mine)).toBe('shown');
 		const theirs = draw(snapshotOf('turn'));
-		expect(theirs).not.toContain(t('turn.help', HIDDEN_WORD_POINTS));
-		expect(theirs).not.toContain(t('guess.open'));
+		expect(lineOf(theirs, 'help')?.shown).toBe(false);
+		expect(riskOf(theirs)).toBe('kept');
+	});
+
+	it('keeps the place of what the player’s turn says, and of “Risk the word”, from the word’s start, unseen on anyone else’s turn, so that nothing moves as the turn goes on', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const theirs = draw(snapshotOf('turn'), texts);
+			const mine = draw(snapshotOf('turn', { you: DANI }), texts);
+			expect([lineOf(theirs, 'help'), lineOf(mine, 'help')], language).toEqual([
+				{ words: texts('turn.help', HIDDEN_WORD_POINTS), shown: false },
+				{ words: texts('turn.help', HIDDEN_WORD_POINTS), shown: true },
+			]);
+			// "Risk the word" keeps its place, which a computer's styles alone hold, out of reach.
+			expect([riskOf(theirs), riskOf(mine)], language).toEqual(['kept', 'shown']);
+			expect(keptOf(theirs), language).toMatch(/^<div class="kept[^"]*" aria-hidden="true" inert/);
+			expect(keptOf(theirs), language).toContain(texts('guess.open'));
+		}
+		// One who watches has no turn, and keeps no place for one.
+		const watching = draw(snapshotOf('turn', { you: ZOE }));
+		expect(lineOf(watching, 'help')).toBeUndefined();
+		expect(riskOf(watching)).toBe('none');
+	});
+
+	it('keeps the place of the words already risked from the word’s start, unseen until one is', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			expect(lineOf(draw(snapshotOf('turn'), texts), 'tried'), language).toEqual({
+				words: texts('tried', { words: '' }).trim(),
+				shown: false,
+			});
+			const view = { ...VIEWS.turn, wrongWords: [{ by: CARO, text: 'POLAR STAR' }] };
+			expect(lineOf(draw(snapshotOf('turn', { view }), texts), 'tried')?.shown, language).toBe(
+				true,
+			);
+		}
 	});
 
 	it('tells one who watches that they play from the next word', () => {

@@ -3,7 +3,8 @@
 	// turn as "no clue", ringed inside its edge in the tip's pink while it's their turn. Its words say
 	// it as a whole to screen readers. On a phone, a row of the clues' group, the clues at its end,
 	// quieter. On a computer, a card of the clues' grid: the name with their points at its end, and
-	// under it the clues, big, or that they're writing one, or wait for their turn.
+	// under it the clues, big, or, until they have one, that they're writing one or wait for their
+	// turn; its words say it's their turn all the same, which the ring shows.
 	import { Face, pointsOf } from '@partydita/game-kit';
 	import type { ImpostorView } from '@partydita/protocol';
 	import type { Play } from '../play';
@@ -48,9 +49,8 @@
 				</span>
 			{/each}
 		</span>
-	{/if}
-	{#if waits !== ''}
-		<span class="wait" aria-hidden="true">{waits}</span>
+	{:else if waits !== ''}
+		<span class="wait"><span class="words" aria-hidden="true">{waits}</span></span>
 	{/if}
 </div>
 
@@ -108,9 +108,9 @@
 
 	/* On a computer, a card of its own in the grid: the face, the name and the points on its first
 	   line, the points at its end, or on a line of their own where a long name leaves them no room;
-	   under them the clues, big, one after another with a dot between any two, and what it says while
-	   it has none to show, or while it's their turn, quieter. A name longer than the whole line goes
-	   on to the next rather than being cut. */
+	   under them the clues, big, one after another with a dot between any two, or what it says while
+	   it has none to show, quieter. A name longer than the whole line goes on to the next rather than
+	   being cut. */
 	:global(html[data-layout='computer']) .row {
 		flex-wrap: wrap;
 		align-content: flex-start;
@@ -135,10 +135,13 @@
 		white-space: nowrap;
 	}
 
+	/* The clues' line, or what the card says until there's one, a line of the clues' type at least,
+	   so that the card keeps its height as the first clue, or a missed turn, takes the line's place. */
 	:global(html[data-layout='computer']) .clues {
 		flex-basis: 100%;
 		justify-content: flex-start;
 		max-width: none;
+		min-height: 1lh;
 		color: var(--ui-text);
 		font: var(--ui-text-heading);
 		text-align: start;
@@ -157,9 +160,14 @@
 	}
 
 	:global(html[data-layout='computer']) .wait {
-		display: block;
+		display: flex;
 		flex-basis: 100%;
+		min-height: 1lh;
 		color: var(--ui-muted);
+		font: var(--ui-text-heading);
+	}
+
+	:global(html[data-layout='computer']) .wait > .words {
 		font: var(--ui-text-body);
 	}
 </style>
