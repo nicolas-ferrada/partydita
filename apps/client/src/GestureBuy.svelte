@@ -57,9 +57,11 @@
 		holding = document.activeElement?.closest('.buy') != null;
 		const answer = await onBuy(item);
 		buying = false;
+		// Bought, it's made and the sheet closes, even with this gone: the shop the purchase left,
+		// which says the gesture is the player's now, takes "Buy" away before the answer comes here.
+		if (answer.kind === 'bought') return onGesture(bought);
 		if (gone) return;
-		if (answer.kind === 'bought') onGesture(bought);
-		else if (answer.kind === 'maintenance') onMaintenance(() => buy(bought, item));
+		if (answer.kind === 'maintenance') onMaintenance(() => buy(bought, item));
 		else if (answer.kind === 'refused' || answer.kind === 'note') {
 			outcome = { gesture: bought, answer };
 		}
