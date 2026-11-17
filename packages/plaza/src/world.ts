@@ -39,7 +39,7 @@ export interface World {
 }
 
 /** A prop from the layout, built by its kind. */
-function buildProp(kit: SceneKit, prop: Prop): THREE.Group {
+export function buildProp(kit: SceneKit, prop: Prop): THREE.Group {
 	switch (prop.kind) {
 		case 'bench':
 			return buildBench(kit);
