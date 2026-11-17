@@ -472,6 +472,8 @@ export const es: Messages = {
 
 	'lobby.players': 'Jugadores ({count})',
 	'lobby.addBot': 'Agregar un bot',
+	'lobby.invite': 'Invitar amigos',
+	'lobby.addPlayers': 'Agregar jugadores',
 	'lobby.pickedBy': 'Elegido por {name}',
 	'lobby.count': '{count} jugadores',
 	'lobby.countOne': '1 jugador',
