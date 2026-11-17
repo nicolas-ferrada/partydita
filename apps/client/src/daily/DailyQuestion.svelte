@@ -1,17 +1,18 @@
 <script lang="ts">
 	// A question of the Daily Trivia: "Question 2 of 5", and once its options open, the seconds left
-	// beside it; its text, big, on a card, under its category; while it's read, "Get ready…", with no
-	// options and no timer; once they open, the four options in the server's order for this player,
-	// each in the gradient and with the letter of its place on screen, and the time to answer, counted
-	// on the device, filled in its last seconds. On a phone, the options keep to the screen's foot,
-	// where a thumb is. On a computer, everything sits together in the screen's middle, in two
-	// columns: the question and its options two by two; and beside them, on a card, where it stands,
-	// its time, a mark for each of the day's questions and that they're the same for everyone, and
-	// under it the streak, which a phone leaves out. A tap, a click, 1 to 4 or A to D, or the d-pad
-	// and A pick one, once: it shows ringed as picked and the rest faded, with "Answer sent", and no
-	// right or wrong until the end. The options stay buttons once spent, so that the d-pad keeps its
-	// place. The focus is never taken: the screen gives it back to the place it had as the next
-	// question's options open.
+	// beside it; its text, big, on a card, under its category; while it's read, no timer, and its
+	// options' place, kept as they'll lie but unseen and out of reach, "Get ready…" in its middle, so
+	// that the question never moves as they open; once they open, the four options in the server's
+	// order for this player, each in the gradient and with the letter of its place on screen, and the
+	// time to answer, counted on the device, filled in its last seconds. On a phone, the options keep
+	// to the screen's foot, where a thumb is. On a computer, everything sits together in the screen's
+	// middle, in two columns: the question and its options two by two; and beside them, on a card,
+	// where it stands, its time, a mark for each of the day's questions and that they're the same for
+	// everyone, and under it the streak, which a phone leaves out. A tap, a click, 1 to 4 or A to D,
+	// or the d-pad and A pick one, once: it shows ringed as picked and the rest faded, with "Answer
+	// sent", and no right or wrong until the end. The options stay buttons once spent, so that the
+	// d-pad keeps its place. The focus is never taken: the screen gives it back to the place it had as
+	// the next question's options open.
 	import AnswerTile from '@partydita/game-kit/AnswerTile';
 	import { answerKeys } from '@partydita/game-kit/answerKeys';
 	import Timer from '@partydita/game-kit/Timer';
@@ -55,11 +56,23 @@
 		!asking.closed ? 'open' : asking.picked === place ? 'mine' : 'dimmed';
 </script>
 
+{#snippet tiles()}
+	{#each options as text, place (place)}
+		<li>
+			<AnswerTile
+				kit={i18n.t}
+				{place}
+				{text}
+				look={lookOf(place)}
+				onpick={() => void onPick(place)}
+			/>
+		</li>
+	{/each}
+{/snippet}
+
 <div
 	class="question"
-	style:--count={options.length}
 	style:--beside={BESIDE}
-	style:--rows={Math.ceil(options.length / BESIDE)}
 	{@attach answerKeys(
 		() => (asking.open ? options.length : 0),
 		(place) => onPick(place),
@@ -96,24 +109,21 @@
 			<p class="text">{asking.question.question.text}</p>
 		</div>
 		<div class="push"></div>
-		<!-- While it's read, the options' room is kept, so that nothing moves as they come. -->
-		{#if !asking.open}
-			<p class="ready">{i18n.t('daily.getReady')}</p>
-		{:else}
-			<ul class="options" {@attach restore}>
-				{#each options as text, place (place)}
-					<li>
-						<AnswerTile
-							kit={i18n.t}
-							{place}
-							{text}
-							look={lookOf(place)}
-							onpick={() => void onPick(place)}
-						/>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+		<!-- While it's read, the options lie where they'll open, unseen and out of reach, so that their
+		     place is theirs to the pixel, long words and Spanish included, and nothing moves as they
+		     come. They're drawn again as they open, for the focus to come back to its place. -->
+		<div class="place">
+			{#if asking.open}
+				<ul class="options" {@attach restore}>
+					{@render tiles()}
+				</ul>
+			{:else}
+				<ul class="options unseen" inert>
+					{@render tiles()}
+				</ul>
+				<p class="ready">{i18n.t('daily.getReady')}</p>
+			{/if}
+		</div>
 		<!-- There, a line tall, before it says anything, so that screen readers hear it as it comes and
 		     nothing moves. -->
 		<p class="sent" role="status">{asking.picked === null ? '' : i18n.t('daily.sent')}</p>
@@ -273,22 +283,23 @@
 		text-align: center;
 	}
 
-	/* In the middle of where the options come: a row for each, as many as the question has, or on a
-	   computer as many rows as they take two by two, each an option's least height with its ring's
-	   room above and below, and the spacing between them. */
-	.ready {
-		--lines: var(--count);
-		display: grid;
-		place-items: center;
-		min-height: calc(
-			var(--lines) * (var(--ui-size-option) + 2 * var(--ui-size-ring-offset)) + (var(--lines) - 1) *
-				var(--ui-space-1)
-		);
-		font: var(--ui-text-subheading);
+	/* What's there once the options open, and "Get ready…" in its middle while it's kept. */
+	.place {
+		position: relative;
 	}
 
-	:global([data-layout='computer']) .ready {
-		--lines: var(--rows);
+	/* Unseen, which no tap, key, focus or screen reader reaches either, where the browser has no
+	   inert too. */
+	.unseen {
+		visibility: hidden;
+	}
+
+	.ready {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font: var(--ui-text-subheading);
 	}
 
 	/* The body's line, a line tall while empty. */

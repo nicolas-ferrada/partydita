@@ -1,8 +1,8 @@
 // A question of the Daily Trivia drawn to HTML: while it's read, its place, its category and text on
-// its card, and "Get ready…", with no options and no timer; once open, the four options in the
-// server's order, each with its place's letter and color, a button, and the time to answer; once
-// picked, the pick ringed and the rest dimmed, still buttons, with "Answer sent"; once the time ran
-// out, all dimmed.
+// its card, and "Get ready…" in its options' place, which holds the very tiles that open, unseen and
+// out of reach, and no timer; once open, the four options in the server's order, each with its
+// place's letter and color, a button, and the time to answer; once picked, the pick ringed and the
+// rest dimmed, still buttons, with "Answer sent"; once the time ran out, all dimmed.
 import { translator, type Locale } from '@partydita/core';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -37,14 +37,49 @@ function draw(asking: Partial<DailyAsking>, locale: Locale = 'en'): string {
 
 const tiles = (html: string) => [...html.matchAll(/<button type="button" class="tile[^>]*>/g)];
 
+// The options' place while the question's read: kept unseen and out of reach, "Get ready…" right
+// after it.
+const KEPT = /<ul class="options unseen\b[^"]*" inert="">([\s\S]*?)<\/ul>\s*(?=<p class="ready\b)/;
+
+/** What the options' place holds while it's kept, unseen and out of reach, or null where it isn't. */
+const keptOf = (html: string): string | null => KEPT.exec(html)?.[1] ?? null;
+
+/** What shows: the question without what its options' place keeps unseen. */
+const shownOf = (html: string): string => html.replace(KEPT, '');
+
+/** Each tile, whole, as it's drawn. */
+const tagsOf = (html: string): string[] => tiles(html).map(([tile]) => tile);
+
 describe('DailyQuestion', () => {
-	it('is read alone first: its place, its category and text, "Get ready…", no options, no timer', () => {
+	it('is read alone first: its place, its category and text, "Get ready…", no options shown, no timer', () => {
 		const html = draw({ open: false });
 		expect(html).toContain('>Question 2 of 5<');
 		expect(html).toMatch(/class="card[^>]*>.*Category 2.*Question text 2\?/);
 		expect(html).toContain('Get ready…');
-		expect(tiles(html)).toHaveLength(0);
+		expect(tiles(shownOf(html))).toHaveLength(0);
 		expect(html).not.toContain('role="timer"');
+	});
+
+	it('keeps its options’ place while it’s read, with the very tiles that open, unseen and out of reach, so that nothing moves as they open', () => {
+		const short = question(1);
+		const long = {
+			...short,
+			question: {
+				...short.question,
+				options: short.question.options.map((option) => `${option} `.repeat(30).trim()),
+			},
+		};
+		for (const locale of ['en', 'es'] as const) {
+			for (const [name, asked] of Object.entries({ short, long })) {
+				const reading = draw({ question: asked, open: false }, locale);
+				const open = draw({ question: asked, open: true }, locale);
+				const kept = keptOf(reading) ?? '';
+				expect(tagsOf(kept), `${locale} ${name}`).toHaveLength(4);
+				expect(tagsOf(kept), `${locale} ${name}`).toEqual(tagsOf(open));
+				expect(kept, `${locale} ${name}`).toContain(asked.question.options[3]);
+				expect(keptOf(open), `${locale} ${name}`).toBeNull();
+			}
+		}
 	});
 
 	it('then shows the four options in the server’s order, each with its place, and the time to answer', () => {
