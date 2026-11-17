@@ -148,7 +148,7 @@
 	.tray {
 		--tile: 52px;
 		--pick: 62px;
-		--gap: var(--ui-space-2);
+		--gap: var(--ui-space-3);
 		--out: calc(var(--ui-size-ring-offset) + var(--ui-size-ring));
 		--pad: var(--ui-space-2);
 		--pad-block: var(--ui-space-1);
@@ -277,7 +277,6 @@
 	:global(html[data-layout='computer']) .tray {
 		--tile: 60px;
 		--pick: 76px;
-		--gap: var(--ui-space-3);
 	}
 
 	:global(html[data-layout='computer']) .strip {

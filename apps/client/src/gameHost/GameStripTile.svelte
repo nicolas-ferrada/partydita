@@ -164,12 +164,13 @@
 	}
 
 	/* Its name, at most two lines in the strip's type, under it, clear of the pick's ring
-	   (--name-gap), and as wide as the square and the gap beside it. */
+	   (--name-gap), and as wide as the square and half the gap beside it, so that two names next
+	   to each other never run into one. */
 	.name {
 		display: -webkit-box;
 		box-sizing: border-box;
-		width: calc(100% + var(--gap, 0px));
-		margin: var(--name-gap, 0px) calc(var(--gap, 0px) / -2) 0;
+		width: calc(100% + var(--gap, 0px) / 2);
+		margin: var(--name-gap, 0px) calc(var(--gap, 0px) / -4) 0;
 		overflow: hidden;
 		overflow-wrap: break-word;
 		text-align: center;

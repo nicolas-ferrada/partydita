@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { moreOf, pageTo, type Span, type StripScroll } from './stripPages';
 
-const GAP = 8;
+const GAP = 12;
 /** The room at the strip's ends, for the rings. */
 const OUT = 6;
 /** Each end's arrow, and the room by it. */
@@ -79,7 +79,7 @@ describe('a page', () => {
 	});
 
 	it('goes all the way to an end where it would leave less than an arrow’s room', () => {
-		// A phone 340 px wide: the page would stop 6 px short of the strip's end.
+		// A phone 340 px wide, where the page would stop short of the strip's end by less than an arrow.
 		const narrow = stripOf([52, 62, 52, 52, 52, 52, 52, 52, 52], 340);
 		expect(pageTo('after', narrow.at(0), narrow.squares, INSET)).toBe(narrow.last);
 		expect(pageTo('before', narrow.at(narrow.last), narrow.squares, INSET)).toBe(0);
