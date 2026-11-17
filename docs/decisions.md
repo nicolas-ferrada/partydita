@@ -2487,6 +2487,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **What's under the idea held at the phase's foot:** on a computer the phase sits in the middle of the height, so anything that grows in it moves it, whatever stays under it.
   - **The place growing past its lines with a longer idea:** the phase would move again with an idea the place doesn't hold, and the contract doesn't say there's none.
 
+## 2026-11-17 · The plaza's table is lower, so it hides less of who sits behind it
+
+- **Decision:** the table's top stands 0.44 m high rather than 0.56, as the founder asked after it covered those seated behind it almost whole, so that they looked small (`architecture.md` § 3.4). Everything on it and round it reads its height from its one value (`TABLE.top`), so its props, its cloths, every dressing, the lamp's pool and the boxes a tap and the close-up go by came down with it. How low is the main agent's call:
+  - **0.44 m, of the three tried, 0.48, 0.44 and 0.40:** from the strip's camera, the lowest that looks at them, as the band does, those seated show whole from below their mouths up, the line to the foot of their mouth 9 cm over the top, where 0.56 covered their mouths and 0.48 cleared them by 5. From the plaza's camera, higher, they show from about their middle up. The close-up still frames them over the top's edge, their feet just under it on a phone.
+  - **A test holds it:** the line from the strip's camera to every point of a seated face, the foot of the mouth included, keeps 5 cm over the top and what stands on it, as the close-up keeps it for their breath and lean.
+  - **Trivia's buzzer on the plain table is boxed as its dome draws it,** 0.36 m across and 0.23 m high rather than 0.44 and 0.25: on the lower top, its box was what hid the ground just behind the table's middle from a phone's camera by its right arm, and a tap there opened the table rather than walking. Its base, 4 cm wider, stands 6 cm high, within a tap's margin.
+- **Why:** the table is where the players are; the plaza is about seeing them.
+- **Rejected alternatives:**
+  - **0.48 m:** the smallest step, but the mouths of those in the middle of the row clear the top by just the 5 cm a breath and a lean take.
+  - **0.40 m:** more of them shows, but the top comes down to a quarter of their height, and on a phone's close-up their poufs show over it: it reads as a low counter they stand behind more than a table they sit at.
+  - **The seats raised instead:** they'd sit over their poufs, and the strip's and the close-up's framings, set for where they sit, would all move.
+
 ## Open
 
 - **The final license,** when the repo opens.
