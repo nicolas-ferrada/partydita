@@ -1,7 +1,7 @@
-import { translator, type Locale } from '@partydita/core';
+import type { Locale } from '@partydita/core';
 import type { GameLocales, GameTexts } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
-import { gameTranslator, kitTranslator, textProblems } from './texts';
+import { gameTranslator, textProblems } from './texts';
 
 // The other language's texts are marked, not translated: Spanish lives in locale files alone.
 const TEXTS: GameLocales<GameTexts> = {
@@ -39,20 +39,6 @@ describe('gameTranslator', () => {
 
 	it('shows a key its texts lack as it is written', () => {
 		expect(gameTranslator(TEXTS, () => 'en')('nothing')).toBe('nothing');
-	});
-});
-
-describe('kitTranslator', () => {
-	it('gives game-kit’s texts from the app’s dictionaries, in the language on screen', () => {
-		let locale: Locale = 'en';
-		const kit = kitTranslator(() => locale);
-		const english = kit('kit.points', { count: 12000 });
-		expect(english).toBe(translator('en')('kit.points', { count: 12000 }));
-		locale = 'es';
-		expect(kit('kit.points', { count: 12000 })).toBe(
-			translator('es')('kit.points', { count: 12000 }),
-		);
-		expect(kit('kit.scores')).not.toBe(translator('en')('kit.scores'));
 	});
 });
 

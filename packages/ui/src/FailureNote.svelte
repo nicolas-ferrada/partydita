@@ -1,7 +1,7 @@
 <script lang="ts">
 	// What shows where an action failed: why, in a line, and "Try again" when the failure offers
 	// it, which runs the action once more on each press. A screen reader reads it as it shows.
-	import type { Failure } from '@partydita/core';
+	import type { Failure, MessageKey } from '@partydita/core';
 	import Button from './Button.svelte';
 	import type { I18n } from './i18n.svelte';
 
@@ -11,8 +11,12 @@
 		onRetry,
 	}: {
 		i18n: I18n;
-		/** The failure, as describeFailure tells it. */
-		note: Extract<Failure, { kind: 'note' }>;
+		/**
+		 * The failure, as describeFailure tells it, or as a screen words what of its own failed, as a
+		 * switch of language.
+		 */
+		note:
+			Extract<Failure, { kind: 'note' }> | { readonly text: MessageKey; readonly retry: boolean };
 		/** The action that failed, run once more. */
 		onRetry: () => void;
 	} = $props();

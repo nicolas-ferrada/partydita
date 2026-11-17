@@ -13,6 +13,7 @@ import type {
 	GameSound,
 	GameStrip,
 	GameTexts,
+	KitTranslate,
 	OtherGames,
 	Readable,
 	StripMoment,
@@ -21,7 +22,7 @@ import type {
 } from '@partydita/game-kit';
 import type { StripCues } from '@partydita/plaza';
 import { NO_CUES } from './cues';
-import { gameTranslator, kitTranslator } from './texts';
+import { gameTranslator } from './texts';
 
 export interface ScopeOptions {
 	/** The game's own texts. */
@@ -34,6 +35,8 @@ export interface ScopeOptions {
 	readonly strip: Readable<StripState>;
 	/** The language on screen, which the texts follow. */
 	readonly locale: () => Locale;
+	/** Game-kit's own pieces' texts, the app's, in the language on screen as it switches. */
+	readonly kit: KitTranslate;
 	/** What the game keeps on the device, under its own name. */
 	readonly memory: GameMemory;
 	/** What game-kit's own pieces keep on the device, the same for every game. */
@@ -108,7 +111,7 @@ export function createScope(options: ScopeOptions): Scope {
 		act: (action, settings) => connection.act(action, settings),
 		clock: connection.clock,
 		t: gameTranslator(options.texts, locale),
-		kit: kitTranslator(locale),
+		kit: options.kit,
 		strip,
 		claimBack(onBack, claim = 'layer') {
 			// Its own entry, so that claiming with the same function twice gives up only one of them.
