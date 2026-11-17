@@ -9,6 +9,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import {
 	ANA,
+	audienceSnapshotOf,
 	BETO,
 	CARO,
 	contextOf,
@@ -109,6 +110,25 @@ describe('the round’s result', () => {
 			expect(html).not.toContain(kit('kit.gained', { points: 20 }));
 		}
 		expect(draw(at({ result: result({ highlights: [] }) }))).not.toContain('class="highlights');
+	});
+
+	it('pops each answer nobody else gave within its place, so that nothing that holds it cuts its peak', () => {
+		for (const [name, room] of Object.entries({
+			plays: at(),
+			audience: audienceSnapshotOf('round_result'),
+		})) {
+			const list = /<ul class="highlights[\s\S]*?<\/ul>/.exec(draw(room))?.[0] ?? '';
+			const styles = [...list.matchAll(/<div class="pop[^"]*"[^>]*style="([^"]*)"/g)];
+			expect(styles.length, name).toBeGreaterThan(0);
+			for (const [, style = ''] of styles) {
+				// The highlight's width at the beat's peak, as a share of its place's.
+				const to = Number(/--to: ([\d.]+)/.exec(style)?.[1]);
+				const free = Number(/margin-inline: ([\d.]+)%/.exec(style)?.[1] ?? 0);
+				const peak = (1 - (2 * free) / 100) * to;
+				expect(peak, name).toBeLessThanOrEqual(1);
+				expect(peak, name).toBeGreaterThan(0.999);
+			}
+		}
 	});
 
 	it('ranks everyone from where they stood before the round, with what it gave each, "+0" kept', () => {
