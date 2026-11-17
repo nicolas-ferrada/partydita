@@ -27,7 +27,9 @@
 		elapsedSince,
 		flipsAt,
 		flipSound,
+		LANDING_POP,
 		landedAt,
+		roomToPop,
 		shownAt,
 		turnWheel,
 		wheelOf,
@@ -97,6 +99,11 @@
 		),
 	);
 
+	// The card's room on each side of it, as a share of its place's width, whether it beats or not:
+	// what its beat grows into, so that the beat's peak fills the place rather than go past it, where
+	// the phase's own scroll, and on a phone the screen's edges, would cut it.
+	const room = `${(roomToPop(LANDING_POP) * 100).toFixed(3)}%`;
+
 	// Its round shows as the spin ends, rather than wait for its game then.
 	$effect(() => {
 		preload(view.next);
@@ -132,10 +139,10 @@
 		<p class="up">{t('upNext')}</p>
 		<Wheel {wheel} turning={turns && !shows.still} elapsed={shows.elapsed ?? 0} {landed} />
 		<!-- What it lands on comes anew as it lands, for a screen reader to say it then. -->
-		<div class="landing" role="status">
+		<div class="landing" role="status" style:padding-inline={room}>
 			{#key landed}
 				{#if beat}
-					<Pop trigger="landed" to={1.25} duration={500}>{@render panel()}</Pop>
+					<Pop trigger="landed" to={LANDING_POP} duration={500}>{@render panel()}</Pop>
 				{:else}
 					{@render panel()}
 				{/if}
@@ -153,8 +160,8 @@
 
 <style>
 	/* The phase's whole place, to the column's edges, which it fills, as the production client
-	   centers the spin, scrolling on its own where it's taller. Its beats grow past the column without
-	   it scrolling sideways. */
+	   centers the spin, scrolling on its own where it's taller, never sideways. The card's beat grows
+	   into the room its place leaves it (`room`), never past the place. */
 	.spin {
 		display: flex;
 		flex: 1;
