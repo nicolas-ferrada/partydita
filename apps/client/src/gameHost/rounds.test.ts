@@ -118,7 +118,12 @@ const ROOM: Readable<GameSnapshot> = createStore<GameSnapshot>({
 
 /** A round's game, which records where it's mounted and with what: never in the build. */
 function fakeGame(id: 'quiz' | 'rate') {
-	const mounts: { readonly target: FakeElement; readonly context: GameContext }[] = [];
+	// Where each mount was, with what, and whether its element showed as it was mounted.
+	const mounts: {
+		readonly target: FakeElement;
+		readonly context: GameContext;
+		readonly shown: boolean;
+	}[] = [];
 	const exits: (() => void)[] = [];
 	let unmounted = 0;
 	let failing = false;
@@ -128,7 +133,8 @@ function fakeGame(id: 'quiz' | 'rate') {
 		mountLobby: () => ({ unmount() {} }),
 		mount(target, context) {
 			if (failing) throw new Error('broken');
-			mounts.push({ target: target as unknown as FakeElement, context });
+			const element = target as unknown as FakeElement;
+			mounts.push({ target: element, context, shown: !element.hidden });
 			return {
 				unmount() {
 					unmounted += 1;
@@ -146,7 +152,11 @@ function fakeGame(id: 'quiz' | 'rate') {
 	};
 }
 
-function setUp() {
+/**
+ * The rounds, with fake games, and what their places say. Its shape held (`held`), a place's wait
+ * is over only once the test says; otherwise as soon as its game came, as with nothing drawn there.
+ */
+function setUp({ held = false }: { readonly held?: boolean } = {}) {
 	const quiz = fakeGame('quiz');
 	const rate = fakeGame('rate');
 	// Each fetch of a game's module, which the test settles.
@@ -210,7 +220,10 @@ function setUp() {
 		notes(place, note, retry, show) {
 			const shown = { said: [] as RoundNote[], retry, show, drawn: true };
 			notes.set(place as unknown as FakePlace, shown);
-			const stop = note.subscribe((now) => shown.said.push(now));
+			const stop = note.subscribe((now) => {
+				shown.said.push(now);
+				if (now === 'came' && !held) show();
+			});
 			return () => {
 				stop();
 				shown.drawn = false;
@@ -266,55 +279,61 @@ describe('createRounds: playing a round', () => {
 		expect(scopes[0]?.room.state).toBe(ROOM.state);
 		expect(mounted?.context).toBe(scopes[0]?.scope.context);
 		expect(rounds.scopes()).toEqual([scopes[0]?.scope]);
-		// Out of sight, the note still in its place, until the wait it shows is over.
+		// The note goes as the game shows.
 		expect(noteOf(place).said).toEqual(['loading', 'came']);
-		expect(mounted?.target.hidden).toBe(true);
-		expect(noteOf(place).drawn).toBe(true);
+		expect(noteOf(place).drawn).toBe(false);
 	});
 
-	it('shows the round’s game once the wait its place shows is over, fading it in where the wait’s shape stood, and takes the note away', async () => {
-		const { rounds, quiz, load, noteOf } = setUp();
+	it('mounts the round’s game only once the wait its place shows is over, where it shows, fading it in where the wait’s shape stood, and takes the note away', async () => {
+		const { rounds, quiz, load, noteOf } = setUp({ held: true });
 		const place = fakePlace();
 		rounds.player.play('quiz', asElement(place), ROOM);
 		// Nothing to show before its game came.
 		noteOf(place).show();
 		expect(noteOf(place).drawn).toBe(true);
 		await load('quiz');
-		const target = quiz.mounts[0]?.target;
-		expect(target?.hidden).toBe(true);
-		expect(target?.played).toEqual([]);
+		// Its shape stays its least meanwhile, the note in its place, nothing of the game mounted.
+		expect(noteOf(place).said).toEqual(['loading', 'came']);
+		expect(quiz.mounts).toHaveLength(0);
+		expect(place.children).toEqual([]);
+		expect(noteOf(place).drawn).toBe(true);
 		noteOf(place).show();
-		expect(target?.hidden).toBe(false);
+		// Mounted where it shows, so that a field it focuses as it mounts takes the focus.
+		expect(quiz.mounts.map(({ shown }) => shown)).toEqual([true]);
+		const target = quiz.mounts[0]?.target;
+		expect(place.children).toEqual([target]);
 		expect(target?.played).toEqual([
 			[[{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.fade, easing: 'ease-out' }],
 		]);
 		expect(noteOf(place).drawn).toBe(false);
 		// Once is all.
 		noteOf(place).show();
+		expect(quiz.mounts).toHaveLength(1);
 		expect(target?.played).toHaveLength(1);
 	});
 
 	it('shows the round’s game at once where the player asks for less motion', async () => {
-		const { rounds, quiz, load, noteOf } = setUp();
+		const { rounds, quiz, load, noteOf } = setUp({ held: true });
 		const place = fakePlace(true);
 		rounds.player.play('quiz', asElement(place), ROOM);
 		await load('quiz');
 		noteOf(place).show();
-		expect(quiz.mounts[0]?.target.hidden).toBe(false);
+		expect(quiz.mounts.map(({ shown }) => shown)).toEqual([true]);
 		expect(quiz.mounts[0]?.target.played).toEqual([]);
 		expect(noteOf(place).drawn).toBe(false);
 	});
 
-	it('shows nothing of a round that went while the wait its place showed stayed', async () => {
-		const { rounds, quiz, load, noteOf } = setUp();
+	it('mounts nothing for a round that went while the wait its place showed stayed', async () => {
+		const { rounds, quiz, load, noteOf, scopes } = setUp({ held: true });
 		const place = fakePlace();
 		const round = rounds.player.play('quiz', asElement(place), ROOM);
 		await load('quiz');
 		void round.unmount();
 		expect(noteOf(place).drawn).toBe(false);
 		noteOf(place).show();
-		expect(quiz.mounts[0]?.target.hidden).toBe(true);
-		expect(quiz.mounts[0]?.target.played).toEqual([]);
+		expect(quiz.mounts).toHaveLength(0);
+		expect(scopes).toHaveLength(0);
+		expect(place.children).toEqual([]);
 	});
 
 	it('keeps the round’s secrets in the card only where the player keeps its game’s there, as they switch it', async () => {
@@ -401,8 +420,6 @@ describe('createRounds: a round whose game doesn’t come', () => {
 		await load('quiz');
 		expect(quiz.mounts).toHaveLength(1);
 		expect(noteOf(place).said).toEqual(['loading', 'failed', 'loading', 'came']);
-		noteOf(place).show();
-		expect(quiz.mounts[0]?.target.hidden).toBe(false);
 		expect(noteOf(place).drawn).toBe(false);
 	});
 
@@ -422,7 +439,7 @@ describe('createRounds: a round whose game doesn’t come', () => {
 		const place = fakePlace();
 		rounds.player.play('quiz', asElement(place), ROOM);
 		await load('quiz');
-		expect(noteOf(place).said).toEqual(['loading', 'failed']);
+		expect(noteOf(place).said).toEqual(['loading', 'came', 'failed']);
 		expect(place.children).toEqual([]);
 		expect(scopes[0]?.scope.live).toBe(false);
 		expect(rounds.scopes()).toEqual([]);
@@ -431,9 +448,8 @@ describe('createRounds: a round whose game doesn’t come', () => {
 		noteOf(place).retry();
 		expect(quiz.mounts).toHaveLength(1);
 		expect(rounds.scopes()).toEqual([scopes[1]?.scope]);
-		expect(noteOf(place).said).toEqual(['loading', 'failed', 'came']);
 		expect(place.children).toEqual([quiz.mounts[0]?.target]);
-		expect(quiz.mounts[0]?.target.hidden).toBe(true);
+		expect(noteOf(place).drawn).toBe(false);
 	});
 
 	it.each(['a_newer_game', 'dilemma', 'shuffle'])(
