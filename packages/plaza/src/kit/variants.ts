@@ -1,6 +1,6 @@
 // Variants within one instanced mesh: a vertex marked with a variant (aVariant) shows only on the
 // instances that pick it (iVariant), and one marked -1 shows on all. One draw then holds every
-// mouth, or eyes with and without lids, and a mood changes with a number rather than a mesh.
+// mouth, and a mood changes with a number rather than a mesh.
 import type * as THREE from 'three';
 
 /** The attributes the variant check reads. */
