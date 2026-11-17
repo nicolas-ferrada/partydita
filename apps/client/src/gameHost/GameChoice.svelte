@@ -1,11 +1,11 @@
 <script lang="ts">
 	// The games where they're launched from, as the plaza's table where every game is played: the
-	// room's pick's lobby, and over it, for the host, a strip of every game's picture, the modes
-	// first, the pick larger and ringed, which scrolls sideways where they don't all fit, and whose
-	// press picks a game through the room, which holds the pick for everyone. Where the room holds
-	// none, as a new room, the host's app picks the game the table recommends at once, once, as a
-	// press on it would; a refusal says why, and the strip still picks. Everyone else reads, on a card
-	// with the host's face, that the host picks.
+	// room's pick's lobby, and over it, for the host, a strip of every game's picture and name, the
+	// modes first, the pick larger and ringed, which scrolls sideways where they don't all fit, with
+	// arrows at its ends there, and whose press picks a game through the room, which holds the pick
+	// for everyone. Where the room holds none, as a new room, the host's app picks the game the table
+	// recommends at once, once, as a press on it would; a refusal says why, and the strip still
+	// picks. Everyone else reads, on a card with the host's face, that the host picks.
 	// A locked game says so and can't be picked. A game the room never picks, as the night's awards,
 	// starts at the host's press, with no lobby, and one the room keeps locked until the night has
 	// played enough counts the games it waits for, then tells the host how many the night played.
@@ -33,6 +33,7 @@
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
+	import StripArrows from './StripArrows.svelte';
 	import TableStage from './TableStage.svelte';
 
 	let {
@@ -123,7 +124,7 @@
 <TableStage>
 	{#snippet head()}
 		{#if hosting}
-			<!-- Every game's picture alone, the modes first, named for screen readers. -->
+			<!-- Every game's picture and name, the modes first, with arrows where it scrolls. -->
 			<GameStrip
 				items={order}
 				picked={(game) => shows.kind === 'lobby' && game === shows.game}
@@ -140,6 +141,9 @@
 						disabled={!live}
 						onpick={() => pick(game)}
 					/>
+				{/snippet}
+				{#snippet ends(strip)}
+					<StripArrows {strip} />
 				{/snippet}
 			</GameStrip>
 			{#if note && !covered}
