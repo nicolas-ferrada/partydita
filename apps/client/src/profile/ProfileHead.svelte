@@ -4,9 +4,10 @@
 	// once the profile is there, the level line with the coins the player earned at its end, the XP bar with "15/60 XP · 12 games · 3 won" under
 	// it, every number as the server sent it, and while the server still makes founders, how far a
 	// player who isn't one is, in the tip's pink as words, which reads on the sheet it shows on. While
-	// the profile comes, their shape, once the wait lasts.
+	// the profile comes, as after "Try again", their shape, once the wait lasts.
 	import type { MyProfile, PublicUser } from '@partydita/protocol';
 	import { Avatar, Wait, type I18n } from '@partydita/ui';
+	import { untrack } from 'svelte';
 	import Coins from './Coins.svelte';
 	import FounderBadge from './FounderBadge.svelte';
 	import { founderProgress } from './founders';
@@ -22,7 +23,6 @@
 		player,
 		profile,
 		waiting,
-		shown = false,
 	}: {
 		i18n: I18n;
 		/** The signed-in player, as their session has them now. */
@@ -31,12 +31,34 @@
 		profile: MyProfile | undefined;
 		/** Whether the profile is on its way: not once it failed. */
 		waiting: boolean;
-		/** Whether its shape showed already, as while the profile's code came. */
-		shown?: boolean;
 	} = $props();
 
 	const progress = $derived(profile && founderProgress(i18n, profile));
+	// Whether the profile was there as the head first showed, with the rest of the profile, which
+	// fades in as a whole: its numbers show with it, with no wait or fade of their own, as a profile
+	// that came stays.
+	const came = untrack(() => profile !== undefined);
 </script>
+
+{#snippet numbers(profile: MyProfile)}
+	<div class="line">
+		<LevelLine {i18n} level={profile.level.level} />
+		{#if profile.coins !== undefined}
+			{@const coins = coinsOf(i18n, profile.coins)}
+			<span class="coins"><Coins text={coins} label={coins} /></span>
+		{/if}
+	</div>
+	<div class="xp">
+		<XpBar
+			{i18n}
+			level={profile.level}
+			line="{xpOf(i18n, profile.level)} · {gamesLine(i18n, profile.played, profile.won)}"
+		/>
+	</div>
+	{#if progress}
+		<p class="founder">{progress}</p>
+	{/if}
+{/snippet}
 
 <div class="head">
 	<Avatar
@@ -56,30 +78,18 @@
 				<FounderBadge {i18n} />
 			{/if}
 		</p>
-		<Wait value={profile} {waiting} {shown}>
-			{#snippet shape()}
-				<HeadShape />
-			{/snippet}
-			{#snippet children(profile)}
-				<div class="line">
-					<LevelLine {i18n} level={profile.level.level} />
-					{#if profile.coins !== undefined}
-						{@const coins = coinsOf(i18n, profile.coins)}
-						<span class="coins"><Coins text={coins} label={coins} /></span>
-					{/if}
-				</div>
-				<div class="xp">
-					<XpBar
-						{i18n}
-						level={profile.level}
-						line="{xpOf(i18n, profile.level)} · {gamesLine(i18n, profile.played, profile.won)}"
-					/>
-				</div>
-				{#if progress}
-					<p class="founder">{progress}</p>
-				{/if}
-			{/snippet}
-		</Wait>
+		{#if came && profile}
+			{@render numbers(profile)}
+		{:else}
+			<Wait value={profile} {waiting}>
+				{#snippet shape()}
+					<HeadShape />
+				{/snippet}
+				{#snippet children(profile)}
+					{@render numbers(profile)}
+				{/snippet}
+			</Wait>
+		{/if}
 	</div>
 </div>
 

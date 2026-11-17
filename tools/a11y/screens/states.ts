@@ -408,10 +408,10 @@ const SHELL: readonly State[] = [
 		opener: CHARACTER_ROW,
 	}),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
-	// numbers, under the head and beside the character's row; the account. Not the character's
-	// choices: while they come, the focus is on the profile's sheet, which still shows once Escape
-	// has gone back from the step, so that the walk can't tell it went.
-	stateOf('profile/loading', '[role="dialog"] .pair > .shape', {
+	// one shape, laid out as the profile will be; the account. Not the character's choices: while
+	// they come, the focus is on the profile's sheet, which still shows once Escape has gone back
+	// from the step, so that the walk can't tell it went.
+	stateOf('profile/loading', '[role="dialog"] .shape > .view', {
 		answers: [heldGet('/api/profile')],
 		steps: [OPEN_PROFILE],
 	}),
