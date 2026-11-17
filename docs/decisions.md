@@ -2342,6 +2342,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A shop of its own, a screen apart:** what's bought is worn, so it's bought where it's tried on.
   - **Locked items hidden until bought:** nobody would know what the coins are for.
 
+## 2026-11-16 · Characters wear a head, a face, a neck and a pattern [D]
+
+- **Decision:** the founder picked every piece of the cosmetics board: a character wears one piece on the head, one on the face, one on the neck and a pattern on the body, with one color for all of them, as the API's contract documents the key and its lists. Glasses and the scarf move to the face and the neck. New pieces come in every slot, some for coins, some for a rank, an achievement or an event, and two gestures, bow and cumbia, are sold too.
+  - **No feet or legs:** the table's strip shows the characters from under their mouths up, and the portraits cut the feet off.
+  - **One color for everything worn,** as the one accessory had, so a character still reads as a few colors at the strip's size.
+  - **An achievement's piece names the achievement, and an event's the event,** in its lock, as a rank's names the rank.
+  - **A newer server's key reads part by part,** so a piece this app doesn't draw yet never takes the whole character away.
+- **Why:** a character of one's own reads at every size the table shows it, and the coins have pieces to buy for months.
+- **Rejected alternatives:**
+  - **Fall Guys' upper and lower halves:** our framings never show the lower half.
+  - **A color per slot:** more choices than a phone's sheet holds well, and a busier character at the strip's size.
+
 ## Open
 
 - **The final license,** when the repo opens.

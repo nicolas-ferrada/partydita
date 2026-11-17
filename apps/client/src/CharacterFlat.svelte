@@ -44,7 +44,7 @@
 		fill={body}
 		stroke-width="3"
 	/>
-	{#if character.accessory === 'scarf'}
+	{#if character.neck === 'scarf'}
 		<rect
 			x="69.6"
 			y="103"
@@ -164,13 +164,6 @@
 			/>
 		{/each}
 		<circle cx="37.2" cy="56" r="4.2" fill={YELLOW} stroke-width="2" />
-	{:else if character.accessory === 'glasses'}
-		{#each [46.2, 73.8] as x (x)}
-			<circle cx={x} cy="76.4" r="13.5" fill="none" stroke-width="6" />
-			<circle cx={x} cy="76.4" r="13.5" fill="none" stroke={accent} stroke-width="3" />
-		{/each}
-		<path d="M59.4 75.4H60.6" fill="none" stroke-width="6" />
-		<path d="M58.5 75.4H61.5" fill="none" stroke={accent} stroke-width="3" />
 	{:else if character.accessory === 'crown'}
 		<path
 			d="M41.4 45.8L39.6 30.2L46 18L52.5 30.2L60 16L67.5 30.2L74 18L80.4 30.2L78.6 45.8Z"
@@ -180,6 +173,14 @@
 		{#each GEMS as gem (gem.x)}
 			<circle cx={gem.x} cy="38" r="2.8" fill={gem.color} stroke-width="1.5" />
 		{/each}
+	{/if}
+	{#if character.face === 'glasses'}
+		{#each [46.2, 73.8] as x (x)}
+			<circle cx={x} cy="76.4" r="13.5" fill="none" stroke-width="6" />
+			<circle cx={x} cy="76.4" r="13.5" fill="none" stroke={accent} stroke-width="3" />
+		{/each}
+		<path d="M59.4 75.4H60.6" fill="none" stroke-width="6" />
+		<path d="M58.5 75.4H61.5" fill="none" stroke={accent} stroke-width="3" />
 	{/if}
 </svg>
 

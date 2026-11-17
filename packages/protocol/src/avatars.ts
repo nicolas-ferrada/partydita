@@ -1,5 +1,5 @@
 // Avatars: the choices a player picks from, and the keys every view carries to draw one.
-import { readCharacterKey, type Character, type CharacterKey } from './characters';
+import { characterKey, readCharacterKey, type Character, type CharacterKey } from './characters';
 import type { Provider } from './providers';
 
 /** The presets, in the picker's order. The app draws each as an icon on its own color. */
@@ -61,9 +61,10 @@ const INITIAL: AvatarDrawing = Object.freeze({ kind: 'initial' });
 export function readAvatarKey(key: string | null): AvatarDrawing {
 	if (key?.startsWith(PORTRAIT)) {
 		const character = readCharacterKey(key.slice(PORTRAIT.length));
-		if (character === null) return INITIAL;
-		const { body, accessory, accent } = character;
-		return { kind: 'character', key: `${body}.${accessory}.${accent}`, character };
+		// The key as this app reads it, its slots included, so that one portrait serves the same look.
+		const known = character === null ? null : characterKey(character);
+		if (character === null || known === null) return INITIAL;
+		return { kind: 'character', key: known, character };
 	}
 	if (key === null || !AVATAR_KEY.test(key)) return INITIAL;
 	const value = key.slice(2);

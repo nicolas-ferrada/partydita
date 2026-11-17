@@ -3,6 +3,7 @@
 // views are their fixtures': Beto plays on this screen, Ana hosts, and Zoe watches from the room's
 // audience. Adding a screen, or a game's phase, is a line here.
 import {
+	CHARACTER_ACCESSORIES,
 	DAILY_QUESTIONS,
 	DILEMMA_PRESETS,
 	HIDDEN_WORD_AUTO_MAX_SECONDS,
@@ -13,6 +14,7 @@ import {
 	RATE_REVEAL_SECONDS,
 	TUTTI_FRUTTI_CLASSIC,
 	TUTTI_FRUTTI_PRESETS,
+	type CharacterAccessory,
 	type DailyStatus,
 	type GameState,
 } from '@partydita/protocol';
@@ -75,9 +77,9 @@ const EDIT_ACCOUNT = press('profile.edit');
 /** The profile's row for the character, by the end of its id: its name says what it is too. */
 const CHARACTER_ROW = '[role="dialog"] [id$="-character"]';
 const OPEN_CHARACTER: Step = { press: CHARACTER_ROW };
-/** "Your character"'s accessory at `place` from 1, as the lists order them: 9 the flower, 11 the crown. */
-const pickAccessory = (place: number): Step => ({
-	press: `[role="dialog"] .pills > label:nth-child(${place}) input`,
+/** "Your character"'s `accessory`, at its place in the accessories' list, which the picker follows. */
+const pickAccessory = (accessory: CharacterAccessory): Step => ({
+	press: `[role="dialog"] .pills > label:nth-child(${CHARACTER_ACCESSORIES.indexOf(accessory) + 1}) input`,
 });
 /**
  * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
@@ -311,11 +313,11 @@ const SHELL: readonly State[] = [
 	// Trying on what the player can't wear yet: one their coins buy, "Buy" in "Save"'s place, and
 	// one a rank earns, which says so instead.
 	stateOf('profile/character/buy', named('account.buyFor', 'button', { count: 100 }), {
-		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory(9)],
+		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory('flower')],
 		opener: CHARACTER_ROW,
 	}),
 	stateOf('profile/character/rank', '[role="dialog"] .act .way', {
-		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory(11)],
+		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory('crown')],
 		opener: CHARACTER_ROW,
 	}),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's

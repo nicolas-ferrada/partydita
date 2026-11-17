@@ -65,7 +65,7 @@ describe('startingCharacter', () => {
 
 	it('starts from the one their id gives them until they choose, or for a key it can’t read', () => {
 		expect(startingCharacter({ id: ID, character: null })).toEqual(characterFor(ID));
-		expect(startingCharacter({ id: ID, character: 'lime.jetpack.dark' })).toEqual(characterFor(ID));
+		expect(startingCharacter({ id: ID, character: 'purple.bow.dark' })).toEqual(characterFor(ID));
 	});
 });
 
@@ -89,7 +89,7 @@ describe('characterChange', () => {
 	});
 
 	it('never sends a key with a name off the lists', () => {
-		const off = { ...picked, accent: 'gold' } as unknown as Character;
+		const off = { ...picked, accent: 'silver' } as unknown as Character;
 		expect(characterChange(off, null)).toBeNull();
 	});
 });
