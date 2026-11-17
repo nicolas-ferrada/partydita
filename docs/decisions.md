@@ -2336,6 +2336,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **One press buys, with no confirmation:** the price is on the button, and the coins are earned, never paid for.
   - **The look an id gives a player who chose no character takes only a free accessory** (`CHARACTER_FREE_ACCESSORIES`, as the contract lists them), so that nobody seems to wear one they didn't get.
   - **Prices and ranks are the server's:** the app shows them and never decides them, and a server without the shop leaves everything wearable.
+  - (Since 2026-11-17, the coins show from the start, a lock is a price or a padlock alone, and "Buy and wear" buys the look and saves it in one press: "Buying is simpler: buy and wear in one press, and gestures bought where they're made".)
 - **Why:** a goal for the coins that the group sees, with every player able to make a character of their own from the first minute.
 - **Rejected alternatives:**
   - **Everything locked:** a new player couldn't make anything of their own, and the coins would have little to buy for long.
@@ -2363,6 +2364,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A notice among the plaza's for the refusal:** at a table the notices hide, and the sheet already says it.
   - **Music notes over the cumbia:** the plaza has no cheap way to draw something over an avatar but its bubbles, which hold its phrases; a new effect isn't worth two gestures.
   - **Trying a gesture on before buying it:** the preview draws one still frame per pick, and the plaza behind the profile's sheet is covered on a phone.
+- (Since 2026-11-17, gestures are bought in the sheet itself, and "Your character" sells none: "Buying is simpler: buy and wear in one press, and gestures bought where they're made".)
 
 ## 2026-11-16 · The head's pieces: the accent where the board colors with it
 
@@ -2387,6 +2389,36 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A pattern as a part of its own,** stripes laid on the body or dots as discs: one more draw and its ink line per pattern, and geometry that fights the body's surface at a distance.
   - **The pattern in every avatar's toon:** no program more, but every part would then carry a pattern it never shows, and every pixel of theirs would look for one.
   - **A poncho of its own colors:** the chullo, its Andean sibling, takes the accent, and the board's orange is one of the accents.
+
+## 2026-11-17 · Buying is simpler: buy and wear in one press, and gestures bought where they're made
+
+- **Decision:** the founder tried buying on the test build and found it hard to follow, so buying changes within "Coins buy what a character wears" and replaces "Gestures for coins: the sheet says where to get one". Where everything is always for sale, as here, games sell where the player tries things on, and buying wears what's bought. So (`architecture.md` § 3.20 and § 3.26):
+  - **The coins are always in sight** in "Your character", under the player's name, from the moment it opens.
+  - **Two lock looks, not four:** a piece for sale shows a coin and its price, and one earned elsewhere, a rank's, an achievement's or an event's, a padlock alone, in the pills and the color swatches alike. Screen readers keep the full words of how each is had.
+  - **One action at the foot, from every piece of the look the player doesn't own:** "Save" when it's all theirs; with only pieces for sale and enough coins, each by its name and price, and "Buy and wear for N coins", whose one press buys each piece in turn, then saves the character and goes back, as "Save" does; else no button, and each piece in the way by its name, with its price or how it's earned, and how many more coins the look takes. A purchase refused partway keeps what was bought, says why, and the button counts what's left.
+  - **Gestures are bought in the plaza's gestures:** a sold one shows its coin and price, and pressing it shows the player's coins and "Buy for N coins" under the gestures, the focus staying on the gesture, so that a second press buys nothing; buying makes the gesture and closes the sheet, and with too few coins, it says how many more it takes. "Your character" has no gestures section.
+  - **No confirmation:** coins are earned by playing, never bought, and the total and the coins are in sight.
+  - **Only what the API already has:** each piece's purchase, then the profile change that saves the character.
+  - **Where the issue left it open, the main agent's calls,** which the founder may still change:
+    - **In the way, with too few coins,** are every piece for sale, each with its price, and the look's shortfall said once, since together they cost more than the coins even where each alone doesn't; with a piece earned elsewhere and coins enough for the rest, only the earned pieces are in the way.
+    - **A gesture earned elsewhere,** pressed, and one the room refused, say the account's own line that it isn't the player's yet: no gesture is earned elsewhere today, and naming an achievement there would bring the achievements' names into the entry.
+    - **"Buy" for a gesture comes in the room's parts' chunk,** which every room fetches, and the sheet opens only in a room; the coins and the lines stay with the sheet, in the entry, so that no module the entry and that chunk share moves to a chunk of its own.
+- **Why:** today's flow made the player buy, then save, or lose what they paid for on Back; the same button offered the next locked piece, naming neither; a rank's piece hid the button without saying which piece; four lock looks shared one row; the coins showed only once a locked piece was picked; and gestures were bought three screens from where they're made.
+- **Rejected alternatives:**
+  - **A shop of its own, with a wardrobe of what the player owns:** two places to learn and a second preview, a split made for stock that rotates and sells for money.
+  - **Today's flow, saving after "Buy", with a confirmation:** it fixes only the first confusion, adds a dialog, and keeps the four looks and the gestures apart.
+  - **A line per piece of how many more coins it takes:** where each alone fits the coins and both together don't, no piece takes more on its own.
+
+## 2026-11-17 · Trivia's question keeps its options' place while it's read
+
+- **Decision:** while a question is read alone, its options' place is kept, with "Get ready…" in its middle, so that the question stays where it first shows as its options open under it, as the founder asked after it jumped up on a computer, where the phase sits in the middle of the height (`architecture.md` § 3.15). How is the main agent's call:
+  - **The options themselves hold the place,** laid out as they'll open, in the player's own order, but unseen (`visibility: hidden`) and inert: the place is theirs to the pixel, a long option's second line, Spanish and a computer's two by two included, and nothing of them is seen, tapped, focused or read, on a browser without inert too. Their texts are in the question's view from its reading on, so the page holds nothing the device didn't have already. A key still answers nothing until they open, as before.
+  - **They come in again as they open,** from the side, one after another, as before: the place holds still, only the tiles move in it.
+  - **One who watches has their line's place kept too,** unseen with the options, and it shows as they open, as before.
+- **Why:** the question is what the player reads while it's alone; it shouldn't run away from them as the options come.
+- **Rejected alternatives:**
+  - **The options' shape, as the Daily Trivia keeps its room, an option's least height each:** a long option's second line would still push the question up. And the reading isn't a load: the options are there, held back by the server's clock, and breathing blocks would make it look like one.
+  - **The question at the top on a computer too:** the phase in the middle of the height is the computer's look (2026-11-15, "On a computer, a game's phase sits in the middle of the height"), and what doesn't grow doesn't move in it.
 
 ## Open
 

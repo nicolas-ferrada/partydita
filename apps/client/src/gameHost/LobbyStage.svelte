@@ -2,7 +2,9 @@
 	// A game's lobby for one stay in the room: the element the game draws it in, as wide as the place
 	// it shows in and as tall as what the place leaves it, and while the game's module loads, a line
 	// that says so, with the shape of a game's lobby where that lasts, where the lobby then fades in,
-	// or, once it failed, why, with "Try again".
+	// or, once it failed, why, with "Try again". Where the place's own shape stands for the lobby's
+	// while it loads, as the table's as it opens, it shows none of its own and doesn't fade in: it comes
+	// in with the place, which it tells whether it's still on its way.
 	import type { RoomConnection, WaitLook } from '@partydita/core';
 	import { Button, fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -17,6 +19,9 @@
 		connection,
 		launch,
 		members,
+		pickedBy = false,
+		covered = false,
+		onComing,
 	}: {
 		i18n: I18n;
 		game: ListedGame;
@@ -25,13 +30,21 @@
 		launch: LobbyLauncher;
 		/** How many are in the room, whom the lobby's shape lists as the lobby will. */
 		members: number;
+		/** The lobby says who picked its game, as it does for everyone but the host. */
+		pickedBy?: boolean;
+		/** Whether the place's shape stands for the lobby's, which comes in with the place. */
+		covered?: boolean;
+		/** Whether the lobby is still on its way, its module loading, each time that may change. */
+		onComing?: ((coming: boolean) => void) | undefined;
 	} = $props();
 
 	const launched = untrack(() => launch(game, connection));
 	const shown = fromStore(launched);
+	const loading = $derived(shown.current === 'loading');
+	$effect(() => onComing?.(loading));
 	// Whether the lobby waits for the shape of a game's lobby to go, which stays a least time once it
 	// showed, while the game's module came.
-	let held = $state(untrack(() => launched.state === 'loading'));
+	let held = $state(untrack(() => launched.state === 'loading' && !covered));
 	// The element the lobby is drawn in, while it's on the page.
 	let place: HTMLElement | undefined;
 	const keep = (element: HTMLElement) => {
@@ -48,12 +61,13 @@
 	};
 </script>
 
-<Wait waiting={shown.current === 'loading'} label={i18n.t('game.loading')} onLook={reveal}>
+<Wait waiting={loading && !covered} label={i18n.t('game.loading')} onLook={reveal}>
 	{#snippet shape()}
-		<GameShape lobby {members} />
+		<GameShape lobby {members} recommended={game.entry.recommended === true} {pickedBy} />
 	{/snippet}
 </Wait>
-{#if shown.current === 'failed'}
+<!-- Once the place shows it, so that screen readers hear it as it comes. -->
+{#if shown.current === 'failed' && !covered}
 	<div class="failed" role="alert">
 		<p>{i18n.t('game.loadFailed')}</p>
 		<Button variant="secondary" onclick={launched.retry}>{i18n.t('failure.retry')}</Button>

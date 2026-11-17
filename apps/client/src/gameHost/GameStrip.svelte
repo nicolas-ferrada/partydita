@@ -30,20 +30,34 @@
 	// The square at `at`, the pick's, in the middle of what the strip shows, where it scrolls
 	// sideways: at once as the strip comes, and smoothly as the room holds another pick, but with
 	// less motion asked for. Only the strip scrolls, never what's around it, as an element's
-	// scrollIntoView would.
+	// scrollIntoView would. A strip that comes hidden, as under the table's shape, has no width to
+	// scroll in until it shows: the pick is brought into sight then, at once.
 	const showPick =
 		(at: number) =>
-		(strip: HTMLElement): void => {
+		(strip: HTMLElement): (() => void) | undefined => {
 			const square = strip.children[at];
 			if (!(square instanceof HTMLElement)) return;
-			const window = strip.ownerDocument.defaultView;
-			const glide =
-				seen.has(strip) && !window?.matchMedia('(prefers-reduced-motion: reduce)').matches;
-			seen.add(strip);
-			strip.scrollTo({
-				left: square.offsetLeft - (strip.clientWidth - square.offsetWidth) / 2,
-				behavior: glide ? 'smooth' : 'auto',
+			const center = (): void => {
+				const window = strip.ownerDocument.defaultView;
+				const glide =
+					seen.has(strip) && !window?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+				seen.add(strip);
+				strip.scrollTo({
+					left: square.offsetLeft - (strip.clientWidth - square.offsetWidth) / 2,
+					behavior: glide ? 'smooth' : 'auto',
+				});
+			};
+			if (strip.clientWidth > 0) {
+				center();
+				return;
+			}
+			const sized = new ResizeObserver(() => {
+				if (strip.clientWidth === 0) return;
+				sized.disconnect();
+				center();
 			});
+			sized.observe(strip);
+			return () => sized.disconnect();
 		};
 </script>
 
