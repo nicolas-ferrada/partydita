@@ -2475,6 +2475,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each language's texts split by screen:** each screen would wait for its texts as well as its code, a bigger change than the margin needs now; it's what could go next (`architecture.md` § 6).
   - **The first screen's texts in the page's HTML:** the page is the same for every language, and Discord's CSP refuses an inline script to pick them.
 
+## 2026-11-17 · The host's strip names its games, on a tray, with arrows where it scrolls
+
+- **Decision:** the host's strip of games over the lobby reads as something to press: its squares on a tray in the world's light glass, as the lobby's other controls are, each drawn as a key, and each game's name under its square, at most two lines in the theme's smallest type. Where it scrolls sideways, as on a phone, an arrow at each end with more that way moves it by a page (`architecture.md` § 3.8). It replaces the call of each game's picture alone, with no words ("The host changes the game from a strip over its lobby", 2026-11-16). The founder asked for it, worried that a player wouldn't know the strip changes the game; which names, and how, is the main agent's call:
+  - **Every game's name, under its square, in two lines,** of the options tried on a phone and a computer in Spanish, the longer language: no names; the pick's name alone; every name under its square in one line; in two; over the square; and no names with "Change game" over the strip.
+  - **Every square in the pick's height,** so that the names sit on one line and the strip keeps its height whichever game is picked: nothing moves as the pick changes.
+  - **The arrows are a pointer's:** Tab and the d-pad go along the squares, each scrolling into sight clear of the arrows, so the arrows stay out of the Tab order and away from screen readers.
+- **Why:** a row of pictures reads as decoration to a player who doesn't know the games yet; with its name under each, it's a list of games to pick from, and the tray and the keys make each one something to press. The arrows say that it goes on past its ends, where a swipe was the only sign.
+- **What it costs:** the strip is about 47 px taller on a phone and a computer, which moves the lobby down: on a short phone, as at 360×640, its last option goes under its foot sooner, where the lobby scrolls. In Spanish, the night's awards' name is cut short at its second line on a phone.
+- **Rejected alternatives:**
+  - **No names:** the pictures alone are new to a new player, which is the worry.
+  - **The pick's name alone:** the lobby's heading says it right under the strip, in its largest words.
+  - **The names in one line:** most Spanish names would be cut short.
+  - **The names over the squares:** on a 52 px square, they'd be smaller than the theme's smallest type, and they'd cover the scene.
+  - **"Change game" over the strip, with no names:** it says what the strip does, but not which games it has, for a line as tall.
+  - **The arrows in the Tab order:** they'd do what Tab and the d-pad already do along the squares, two more stops on every pass.
+
 ## Open
 
 - **The final license,** when the repo opens.
