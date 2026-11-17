@@ -1,5 +1,6 @@
-// The settings drawn to HTML: a sheet named "Settings", a row for the language, the sound and the
-// graphics, each saying what it's set to and opening its choices, the sound one setting with the
+// The settings drawn to HTML: a sheet named "Settings", a row for the language, the sound, the
+// graphics and, where the browser can draw it, the interface's size, each saying what it's set to
+// and opening its choices, the sound one setting with the
 // game's sound menu, which the device keeps; streamer mode's row for a signed-in player alone, its
 // switch beside the words that open its settings; the community's link; and at its foot, the
 // terms' links and the build's version and commit.
@@ -19,6 +20,10 @@ import { COMMUNITY_INVITE } from './communityLinks';
 import { GAMES, secretCardGames } from './gameHost/registry';
 import { GRAPHICS_NAMES } from './graphics';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
+import {
+	createInterfaceSizeSetting,
+	type InterfaceSizeSetting,
+} from './interfaceSizeSetting.svelte';
 import { DISCORD_SYMBOL } from './marks/marks';
 import { createSecretGames } from './secretGames';
 import SettingsMenu from './SettingsMenu.svelte';
@@ -47,7 +52,11 @@ const BUILD = { version: '0.58.0', commit: 'a1b2c3d' };
 
 function settingsIn(
 	locale: Locale,
-	{ volume, streaming }: { volume?: VolumeSetting; streaming?: boolean } = {},
+	{
+		volume,
+		streaming,
+		size,
+	}: { volume?: VolumeSetting; streaming?: boolean; size?: InterfaceSizeSetting } = {},
 ) {
 	const storage = deviceStorage();
 	const mode = createStreamerMode(UNAVAILABLE);
@@ -57,6 +66,7 @@ function settingsIn(
 			props: {
 				i18n: i18nIn(locale),
 				graphics: createGraphicsSetting(storage),
+				size,
 				volume: volume ?? createVolumeSetting(storage),
 				build: BUILD,
 				streamer:
@@ -110,6 +120,26 @@ describe('the settings', () => {
 				{ which: 'language', title: t('language.label'), value: localeName(locale) },
 				{ which: 'sound', title: t('sound.title'), value: t(VOLUME_NAMES[volume.current]) },
 				{ which: 'graphics', title: t('graphics.title'), value: t(GRAPHICS_NAMES.auto) },
+			]);
+		},
+	);
+
+	it.each(LOCALES)(
+		'has the interface’s size after them, where the browser can draw it, as a share, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const size = createInterfaceSizeSetting(
+				deviceStorage(),
+				() => true,
+				() => {},
+			);
+			size.set(1.5);
+			expect(settingRows(settingsIn(locale, { size })).slice(3)).toEqual([
+				{
+					which: 'size',
+					title: t('size.title'),
+					value: new Intl.NumberFormat(locale, { style: 'percent' }).format(1.5),
+				},
 			]);
 		},
 	);
