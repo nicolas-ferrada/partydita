@@ -2420,6 +2420,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The options' shape, as the Daily Trivia keeps its room, an option's least height each:** a long option's second line would still push the question up. And the reading isn't a load: the options are there, held back by the server's clock, and breathing blocks would make it look like one.
   - **The question at the top on a computer too:** the phase in the middle of the height is the computer's look (2026-11-15, "On a computer, a game's phase sits in the middle of the height"), and what doesn't grow doesn't move in it.
 
+## 2026-11-17 · The entry carries one language's texts, and the screens the first one doesn't show come later
+
+- **Decision:** the entry carries no language's texts. Each language's is a chunk of its own: the page asks for the player's as it starts, and the first screen waits for it under the splash; another language's comes as the player picks it. The table's games and the account screen's parts come as chunks of their own too, so that the entry has its margin back: 239.97 KB brotli of its 250, the larger language's texts counted (`architecture.md` § 4, § 7.35). The founder asked for the margin; how is the main agent's call, which the founder may still change:
+  - **The first screen waits under the splash** for its language's texts, rather than showing English first, or keys: the splash is the look until the first screen anyway, so nothing blank, and no text of another language, ever shows. The texts are asked for as soon as the entry's module runs, before it sets the rest of the page up, so that their fetch overlaps that work.
+  - **Asked again until they come:** a second after the first failure, twice as long after each, at most 8 s. Nothing of the first screen can show without them, and the splash says the page is loading meanwhile, as it does while any of the entry's files come.
+  - **A switch keeps the language on screen until the new one's texts come,** then switches every text at once, as before, and only then remembers it on the device. If they can't come, a line under the switch says so in the language on screen, with "Try again", which asks for them again, as picking the language again does. The switch's radios keep the language on screen checked meanwhile, and the sheet it's in says it's busy to screen readers.
+  - **Each language's own name is apart from its texts,** a locale file each (`packages/core/src/i18n/names/`), as a game's name is apart from its texts, so that a switch names both languages with one's texts there.
+  - **The tests and the build's tools read both languages' texts at once** (`dictionaries.ts`), which the app never imports: `npm run check:size` fails if any language's texts load with the entry, and counts the larger language's as part of it.
+  - **The screens moved are the biggest the first screen doesn't show,** by the measurement: the table's games before one starts, its choice and a game's lobby, fetched once the player is in a room or at the table, the table's shape standing for them, which their own wait carries on, before the panel's first paint; and the account screen's parts but who the player is, fetched as it opens, while the account loads, under the account's shape. Each says it couldn't connect where its code can't come, with "Try again".
+- **Why:** the entry had 0.64 KB to spare, and the next threshold adds screens and texts in both languages. A player reads one language, so the entry carried 16 KB of texts of which one language's went unread, and screens that only open later.
+- **Rejected alternatives:**
+  - **English in the entry, and Spanish as a chunk:** a Spanish player would wait for what an English one doesn't, and the entry would still carry texts they never read.
+  - **The first screen in English while the player's texts come:** it shows another language's texts, which a player of the other language reads as the wrong app.
+  - **Each language's texts split by screen:** each screen would wait for its texts as well as its code, a bigger change than the margin needs now; it's what could go next (`architecture.md` § 6).
+  - **The first screen's texts in the page's HTML:** the page is the same for every language, and Discord's CSP refuses an inline script to pick them.
+
 ## Open
 
 - **The final license,** when the repo opens.
