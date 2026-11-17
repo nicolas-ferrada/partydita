@@ -2519,6 +2519,55 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Nothing that clips it:** the spin scrolls on its own where it's taller than its place, and a scroll one way clips the other; on a phone, the screen's edges would still cut it.
   - **The room only while it beats:** the card would narrow as it lands, which moves it and what it holds.
 
+## 2026-11-17 · A card that beats as wide as its place beats within it
+
+- **Decision:** a card as wide as its place that beats as it shows, Trivia's "Double points!", Rate's highlights at a round's result and Tutti Frutti's, leaves free on each side what its beat grows, so that at the beat's peak it fills its place and never goes past it (game-kit's `Pop`, `within`; `architecture.md` § 3.2). It leaves that room whether it beats or not, so that the card is one width with less motion too. The rule is the founder's: the beat shows whole, and nothing around it moves. How is the main agent's call: the Zapping's card's way (2026-11-17, "The Zapping's card beats within its place"), in game-kit, so that a card that beats so takes it with one word, and the room's share is one function (`roomToPop`), which the Zapping's card reads too.
+- **Why:** each card was as wide as its place, and its beat grew it past the place's sides, where the phase's own scroll cut it: Trivia's by up to 18 px a side, Rate's by up to 7 and Tutti Frutti's by up to 12, and each grew the phase something to scroll sideways while it beat.
+- **What it costs:** each card is narrower at rest by what its beat grows: Trivia's by 11%, Rate's by 9% and Tutti Frutti's by 13%. A long quote or answer may take one more line, and its card is that much taller.
+- **Rejected alternatives:**
+  - **Smaller beats:** a phone leaves each card 16 px on each side, and a computer 32 px beside a card twice as wide, room for a beat to about 1.09 times its size at most; the beats are the production client's.
+  - **Room for only what the place's sides leave short,** the phase's padding counted: the card would depend on the padding of whatever holds it, a phone's, a computer's or a round's of the Zapping, and break as one changes.
+  - **Every beat leaving that room:** the others are narrower than their place, or sit in a line of text, and show whole as they are; the room would only narrow them.
+
+## 2026-11-17 · A layer gives the focus back to what shows
+
+- **Decision:** a layer that closes onto a control that no longer shows, as one a page turning from a computer's layout to a phone's leaves out, gives the focus to the control that shows nearest it, so that the keyboard and a controller go on from there rather than from nowhere (`architecture.md` § 3.25). Every sheet and dialog of `ui`'s does, and the Daily Trivia's screen, from the one place that gives the focus back (`holdFocus`). How is the main agent's call:
+  - **Nearest in the page, not on the screen:** the closest part of the page around it that holds a control that shows, and in it the control after it in the page's order, as Tab would go on from it, or else the last one before it.
+  - **Only while nothing else took the focus meanwhile,** as another layer opening, and never a control of the layer that closes.
+- **Why:** a control that doesn't show takes no focus, and the focus fell to the page itself, from which Tab starts at the page's top and the d-pad at the screen's edge. The founder's rule is one app that adapts, the same controls in either layout, so such a control is the exception, and the net under it is shared rather than wired per screen. The Daily Trivia's chip, where it was found, is already one control in both layouts.
+- **Rejected alternatives:**
+  - **A twin named for each control a layout leaves out:** wiring for each screen, for a case the one-app rule keeps rare.
+  - **The nearest control on the screen, by distance:** a control that doesn't show has no place on the screen to measure from.
+  - **The page's first control:** as far from where the player was as the page itself.
+
+## 2026-11-17 · The host's strip names its games, on a tray, with arrows where it scrolls
+
+- **Decision:** the host's strip of games over the lobby reads as something to press: its squares on a tray in the world's light glass, as the lobby's other controls are, each drawn as a key, and each game's name under its square, at most two lines in the theme's smallest type. Where it scrolls sideways, as on a phone, an arrow at each end with more that way moves it by a page (`architecture.md` § 3.8). It replaces the call of each game's picture alone, with no words ("The host changes the game from a strip over its lobby", 2026-11-16). The founder asked for it, worried that a player wouldn't know the strip changes the game; which names, and how, is the main agent's call:
+  - **Every game's name, under its square, in two lines,** of the options tried on a phone and a computer in Spanish, the longer language: no names; the pick's name alone; every name under its square in one line; in two; over the square; and no names with "Change game" over the strip.
+  - **Every square in the pick's height,** so that the names sit on one line and the strip keeps its height whichever game is picked: nothing moves as the pick changes.
+  - **The arrows are a pointer's:** Tab and the d-pad go along the squares, each scrolling into sight clear of the arrows, so the arrows stay out of the Tab order and away from screen readers.
+- **Why:** a row of pictures reads as decoration to a player who doesn't know the games yet; with its name under each, it's a list of games to pick from, and the tray and the keys make each one something to press. The arrows say that it goes on past its ends, where a swipe was the only sign.
+- **What it costs:** the strip is about 47 px taller on a phone and a computer, which moves the lobby down: on a short phone, as at 360×640, its last option goes under its foot sooner, where the lobby scrolls. In Spanish, the night's awards' name is cut short at its second line on a phone.
+- **Rejected alternatives:**
+  - **No names:** the pictures alone are new to a new player, which is the worry.
+  - **The pick's name alone:** the lobby's heading says it right under the strip, in its largest words.
+  - **The names in one line:** most Spanish names would be cut short.
+  - **The names over the squares:** on a 52 px square, they'd be smaller than the theme's smallest type, and they'd cover the scene.
+  - **"Change game" over the strip, with no names:** it says what the strip does, but not which games it has, for a line as tall.
+  - **The arrows in the Tab order:** they'd do what Tab and the d-pad already do along the squares, two more stops on every pass.
+
+## 2026-11-17 · The plaza's table is lower, so it hides less of who sits behind it
+
+- **Decision:** the table's top stands 0.44 m high rather than 0.56, as the founder asked after it covered those seated behind it almost whole, so that they looked small (`architecture.md` § 3.4). Everything on it and round it reads its height from its one value (`TABLE.top`), so its props, its cloths, every dressing, the lamp's pool and the boxes a tap and the close-up go by came down with it. How low is the main agent's call:
+  - **0.44 m, of the three tried, 0.48, 0.44 and 0.40:** from the strip's camera, the lowest that looks at the whole row, as the band does, those seated show whole from below their mouths up, the line to the foot of their mouth 9 cm over the top, where 0.56 covered their mouths and 0.48 cleared them by 5. From the plaza's camera, higher, they show from about their middle up. The close-up still frames them over the top's edge, their feet just under it on a phone.
+  - **A test holds it:** the line from the strip's camera to every point of a seated face, the foot of the mouth included, keeps 5 cm over the top and what stands on it, as the close-up keeps it for their breath and lean.
+  - **Trivia's buzzer on the plain table is boxed as its dome draws it,** 0.36 m across and 0.23 m high rather than 0.44 and 0.25: on the lower top, its box was what hid the ground just behind the table's middle from a phone's camera by its right arm, and a tap there opened the table rather than walking. Its base, 4 cm wider, stands 6 cm high, within a tap's margin.
+- **Why:** the table is where the players are; the plaza is about seeing them.
+- **Rejected alternatives:**
+  - **0.48 m:** the smallest step, but the mouths of those in the middle of the row clear the top by just the 5 cm a breath and a lean take.
+  - **0.40 m:** more of them shows, but the top comes down to a quarter of their height, and on a phone's close-up their poufs show over it: it reads as a low counter they stand behind more than a table they sit at.
+  - **The seats raised instead:** they'd sit over their poufs, and the strip's and the close-up's framings, set for where they sit, would all move.
+
 ## Open
 
 - **The final license,** when the repo opens.
