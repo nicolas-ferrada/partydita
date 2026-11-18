@@ -190,11 +190,18 @@ function fakeRooms() {
 	};
 }
 
-/** An element as the host uses one: made by the stage's document, put in it and taken out. */
+/**
+ * An element as the host uses one: made by the stage's document, put in it and taken out, and faded
+ * in, on a page whose player asks for no less motion.
+ */
 interface FakeElement {
 	className: string;
 	removed: boolean;
 	parent?: FakeStage;
+	readonly ownerDocument: {
+		readonly defaultView: { matchMedia(query: string): { matches: boolean } };
+	};
+	animate(): object;
 	remove(): void;
 }
 
@@ -211,6 +218,8 @@ function fakeStage(): FakeStage {
 			createElement: () => ({
 				className: '',
 				removed: false,
+				ownerDocument: { defaultView: { matchMedia: () => ({ matches: false }) } },
+				animate: () => ({}),
 				remove() {
 					this.removed = true;
 					if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
@@ -357,10 +366,14 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 			load: (urls) => void sounds.loaded.push(...urls),
 			play: (url, gain) => void sounds.played.push(gain === undefined ? url : `${url} at ${gain}`),
 		},
-		roundNotes(_place, note, retry) {
+		// Its wait over as soon as a round's game came, as with nothing drawn there.
+		roundNotes(_place, note, retry, show) {
 			const shown = { said: [] as RoundNote[], drawn: true, retry };
 			notes.push(shown);
-			const stop = note.subscribe((now) => shown.said.push(now));
+			const stop = note.subscribe((now) => {
+				shown.said.push(now);
+				if (now === 'came') show();
+			});
 			return () => {
 				stop();
 				shown.drawn = false;
