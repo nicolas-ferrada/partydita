@@ -47,9 +47,12 @@ export function fillText(
 
 /**
  * The translation function of a locale, over its texts. A number parameter is written the locale's
- * way.
+ * way, by `numbers` where it's given, made ahead.
  */
-export function translatorOf(locale: Locale, messages: Messages): Translate {
-	const numbers = new Intl.NumberFormat(locale);
+export function translatorOf(
+	locale: Locale,
+	messages: Messages,
+	numbers: Intl.NumberFormat = new Intl.NumberFormat(locale),
+): Translate {
 	return (key, ...args) => fillText(messages[key], args[0], numbers);
 }
