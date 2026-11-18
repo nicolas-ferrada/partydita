@@ -86,7 +86,7 @@ export function createStunts({
 	});
 	return {
 		object: effects.object,
-		play: (ids, move, within) => player.play(ids, move, within),
+		play: (ids, move, within, shownTo) => player.play(ids, move, within, shownTo),
 		endAll: () => player.endAll(),
 		playing: player.playing,
 		setTier: (next) => effects.setTier(next),

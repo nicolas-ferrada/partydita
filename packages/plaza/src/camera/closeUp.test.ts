@@ -7,13 +7,14 @@ import { PLAYER } from '../avatars/design';
 import { blendAt, facing } from '../blend';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { NAME_SIZE, nameTall } from '../labels';
+import { PROPS } from '../layout';
 import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
 import type { StuntMove } from '../stunts/list';
 import { BLOWN, restStunt, stuntLength, stuntPose, type Place } from '../stunts/motion';
 import { tableOf, TABLES, type Table } from '../tables';
 import { createTableVisit } from '../tableVisit';
-import { closeUpView, inTheWay, RAISE, stepsAside } from './closeUp';
+import { closeUpFacing, closeUpSees, closeUpView, inTheWay, RAISE, stepsAside } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
 import { bandView, columnView, stripView } from './strip';
@@ -359,6 +360,47 @@ describe('closeUpView', () => {
 		const first = view(1.6);
 		at = { x: middle.x, y: 0, z: middle.z };
 		expect(view(1.6)).toMatchObject({ az: first.az, el: first.el });
+	});
+});
+
+describe('closeUpFacing', () => {
+	it('faces whoever sits at each seat, or stands by the table, toward the close-up on them', () => {
+		for (const table of TABLES) {
+			const spots = [
+				...table.seats.map((s) => ({ x: s.x, y: s.height, z: s.z })),
+				{ x: table.strip.target.x, y: 0, z: table.strip.target.z },
+			];
+			for (const at of spots) {
+				const { az } = closeUpView(table, () => at)(16 / 9);
+				const a = (az * Math.PI) / 180;
+				const facing = closeUpFacing(table, at);
+				// The way they face is the way to the camera, which stands at that side of them.
+				expect(Math.sin(facing)).toBeCloseTo(Math.cos(a), 9);
+				expect(Math.cos(facing)).toBeCloseTo(Math.sin(a), 9);
+			}
+		}
+	});
+});
+
+describe('closeUpSees', () => {
+	it('tells whether a tree, a palm or a post stands between them and the close-up, on any screen', () => {
+		// The palm south of the fountain, at (7.4, 8.6).
+		const palm = PROPS.find((prop) => prop.kind === 'palm' && prop.at.z > 8 && prop.at.z < 9);
+		expect(palm?.at).toEqual({ x: 7.4, z: 8.6 });
+		const at = { x: 7.4, z: 5 };
+		// Looked at from its side, past it, as far back as a phone in portrait stands: not seen.
+		expect(closeUpSees(at, 0)).toBe(false);
+		expect(closeUpSees({ x: 7.9, z: 5 }, 0)).toBe(false);
+		// From elsewhere, or from its side a step or so off its line: seen.
+		expect(closeUpSees(at, Math.PI / 2)).toBe(true);
+		expect(closeUpSees(at, Math.PI)).toBe(true);
+		expect(closeUpSees({ x: 6.2, z: 5 }, 0)).toBe(true);
+		// Further from it than the close-up ever stands back: seen.
+		expect(closeUpSees({ x: 7.4, z: 1.5 }, 0)).toBe(true);
+		// What stands lower than the line to a face, as a pot or a bench, hides nothing.
+		const bench = PROPS.find((prop) => prop.kind === 'bench' && prop.at.x > 9);
+		expect(bench).toBeDefined();
+		if (bench) expect(closeUpSees({ x: bench.at.x + 2, z: bench.at.z }, -Math.PI / 2)).toBe(true);
 	});
 });
 

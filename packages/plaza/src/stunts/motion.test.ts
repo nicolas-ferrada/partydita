@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TIP_PIVOT } from '../avatars/body';
 import { wrapAngle } from '../blend';
 import { restPose } from '../avatars/pose';
+import { closeUpFacing, closeUpSees } from '../camera/closeUp';
 import { BASIN, FOUNTAIN, TABLE } from '../layout';
 import { tableOf } from '../tables';
 import { LAUNCH_SPOTS, STUNTS, stuntMove, type StuntMove } from './list';
@@ -102,19 +103,25 @@ describe('the stunts', () => {
 
 	it('moves on without a snap, but where a landing squashes it', () => {
 		const step = 1 / 120;
+		// Played to no side, and to the close-up's side, whichever way that is from the seat.
+		const sides = [undefined, 0, 1.6, Math.PI, -2.4].map((turn) =>
+			turn === undefined ? at(SEATED) : { ...at(SEATED), shownTo: SEATED.facing + turn },
+		);
 		for (const move of EVERY) {
-			const place = at(SEATED);
-			let before = pose(move, 0, place);
-			for (const t of times(move, step).slice(1)) {
-				const now = pose(move, t, place);
-				// At 120 fps, no more than a launch's flight covers in a step, nor than a tumble turns.
-				expect(
-					Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z),
-					`${move.stunt} ${t}`,
-				).toBeLessThan(0.25);
-				expect(Math.abs(wrapAngle(now.tip - before.tip)), `${move.stunt} ${t}`).toBeLessThan(0.12);
-				expect(Math.abs(wrapAngle(now.turn - before.turn)), `${move.stunt} ${t}`).toBeLessThan(0.3);
-				before = now;
+			for (const place of sides) {
+				let before = pose(move, 0, place);
+				for (const t of times(move, step).slice(1)) {
+					const now = pose(move, t, place);
+					const said = `${move.stunt} ${t} to ${place.shownTo}`;
+					// At 120 fps, no more than a launch's flight covers in a step, nor than a tumble turns.
+					expect(
+						Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z),
+						said,
+					).toBeLessThan(0.25);
+					expect(Math.abs(wrapAngle(now.tip - before.tip)), said).toBeLessThan(0.12);
+					expect(Math.abs(wrapAngle(now.turn - before.turn)), said).toBeLessThan(0.3);
+					before = now;
+				}
 			}
 		}
 	});
@@ -324,5 +331,70 @@ describe('the stunts', () => {
 		let top = -Infinity;
 		for (let u = 0; u <= 1; u += 0.01) top = Math.max(top, arcAt(a, b, 2, u).y);
 		expect(top).toBeCloseTo(2.16, 2);
+	});
+});
+
+describe('a launch from a seat at the table, in close-up', () => {
+	const table = tableOf('games');
+	// Each seat, where its character sits facing the strip's camera, and the way they face to face
+	// the close-up's camera, which looks at them from that side.
+	const SEATS = table.seats.map((s) => ({
+		place: { x: s.x, y: s.height, z: s.z, facing: s.facing },
+		shownTo: closeUpFacing(table, { x: s.x, y: s.height, z: s.z }),
+	}));
+	/** How far off facing the camera a launch's moves there turn it at most: its shake. */
+	const SHAKE = 0.6;
+
+	it('lands on the side of the fountain the close-up looks from, facing it, and faces it there until it hops back', () => {
+		// Each seat whose launch shows the fountain before them, a tree or a post, or their back, at any
+		// moment there.
+		const wrong: string[] = [];
+		for (const to of LAUNCH_SPOTS) {
+			const move: StuntMove = { stunt: 'launched', to };
+			const landed = LAUNCH.wind + LAUNCH.fly;
+			const hops = stuntLength(move) - LAUNCH.settle - LAUNCH.back;
+			SEATS.forEach(({ place, shownTo }, i) => {
+				// Its own pose turned to the strip's camera or not: the way it faces there is the same.
+				for (const facing of [place.facing, place.facing + 0.5]) {
+					const now = { ...place, facing };
+					const there: StuntPlace = { from: now, now, ground: 0, shownTo };
+					const camera = { x: Math.sin(shownTo), z: Math.cos(shownTo) };
+					for (let t = landed; t < hops; t += 0.02) {
+						const p = pose(move, t, there);
+						const x = now.x + p.x;
+						const z = now.z + p.z;
+						// The fountain's middle behind them as the camera looks, so nothing of it before them.
+						const before = (FOUNTAIN.x - x) * camera.x + (FOUNTAIN.z - z) * camera.z >= 0;
+						const away = Math.abs(wrapAngle(facing + p.turn - shownTo)) > SHAKE;
+						const hidden = !closeUpSees({ x, z }, shownTo);
+						if (before || away || hidden) {
+							wrong.push(
+								`seat ${i} to the ${to}${before ? ', the fountain before them' : ''}${hidden ? ', a tree or a post before them' : ''}${away ? ', turned away' : ''}`,
+							);
+							break;
+						}
+					}
+				}
+			});
+		}
+		expect([...new Set(wrong)]).toEqual([]);
+	});
+
+	it('lands beside the fountain, not past it, from a seat that faces it straight on', () => {
+		// The camera looks at them from the way they face, past the fountain: their own side of it is
+		// its far side as the camera looks.
+		const from: Place = { x: FOUNTAIN.x, y: 0.16, z: FOUNTAIN.z - 8, facing: 0 };
+		for (const to of LAUNCH_SPOTS) {
+			const spot = landing(to, from, 0);
+			const out = Math.hypot(spot.x - FOUNTAIN.x, spot.z - FOUNTAIN.z);
+			// At its side, the fountain's middle a little behind them, as far out as ever.
+			expect(spot.z).toBeGreaterThan(FOUNTAIN.z);
+			expect(Math.abs(spot.x - FOUNTAIN.x)).toBeGreaterThan(0.9 * out);
+			const plain = landing(to, from);
+			expect(out).toBeCloseTo(Math.hypot(plain.x - FOUNTAIN.x, plain.z - FOUNTAIN.z), 9);
+			expect(spot.y).toBe(plain.y);
+		}
+		// Without the close-up's side, as for one at no table, on the side it flew from.
+		expect(landing('rim', from).z).toBeLessThan(FOUNTAIN.z);
 	});
 });

@@ -17,7 +17,7 @@ import type { Ball } from './ball/ball';
 import type { BallKick } from './ball/roll';
 import { createBufferHold } from './bufferHold';
 import { createBubbles, type BubbleAnchor } from './bubbles';
-import { closeUpView, stepsAside } from './camera/closeUp';
+import { closeUpFacing, closeUpView, stepsAside } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { playerView, standsBefore, TO_CAMERA } from './camera/player';
@@ -1286,7 +1286,18 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					const avatar = avatarOf(id);
 					return avatar === undefined ? [] : [avatar];
 				});
-				return cast.length > 0 ? stunts.play(cast, move, within) : () => {};
+				if (cast.length === 0) return () => {};
+				// A launch plays to the side the close-up looks at each from, at the table they're at, so
+				// that it shows them, not the fountain: from where the crowd has them, the same on every
+				// screen.
+				const shownTo = (avatar: number): number | null => {
+					const a = avatars.crowd.find(avatar);
+					const table = a ? tableNear(TABLES, a.x, a.z) : null;
+					return a && table
+						? closeUpFacing(tableOf(table), { x: a.x, y: a.height.value, z: a.z })
+						: null;
+				};
+				return stunts.play(cast, move, within, move.stunt === 'launched' ? shownTo : undefined);
 			},
 			endReactions: () => {
 				cues.endReactions();
