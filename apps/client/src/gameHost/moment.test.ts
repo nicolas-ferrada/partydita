@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { MOVE_MS } from '../move';
 import {
 	createMomentPlayer,
+	MARGIN_MS,
 	planMoment,
 	SHORTEST_MS,
 	type MomentShown,
@@ -55,11 +56,11 @@ const LAUNCHED: StripMoment = {
 
 /** The plaza's stunts, which only record what they're asked to play, and what's ended. */
 function fakeStunts() {
-	const asked: [StripStunt, number | undefined][] = [];
+	const asked: [StripStunt, number | undefined, number | undefined][] = [];
 	const ended: string[] = [];
 	const stunts: MomentStunts = {
-		stunt: (stunt, within) => {
-			asked.push([stunt, within]);
+		stunt: (stunt, within, until) => {
+			asked.push([stunt, within, until]);
 			return () => void ended.push(stunt.stunt);
 		},
 	};
@@ -199,16 +200,39 @@ describe('createMomentPlayer', () => {
 		expect(clock.pending()).toBe(1);
 	});
 
-	it('plays its stunts as it grows, for no longer than it grows and holds, and ends them with it', async () => {
-		const { clock, play } = setUp();
+	it('plays its stunts as it grows, what goes on after it by the phase’s end, and lets them finish', async () => {
+		const { clock, player, play } = setUp();
 		const camera = fakeCamera();
 		const { stunts, asked, ended } = fakeStunts();
 		play(LAUNCHED, 12_000, camera.closeUp, stunts);
 		const plan = planMoment(12_000, true);
 		const hold = plan?.grow ? plan.hold : 0;
-		expect(asked).toEqual([[LAUNCHED.stunts?.[0], (MOVE_MS + hold) / 1000]]);
+		// What it shows of them in its time, and the rest, as a launch's run back, by the phase's end.
+		expect(asked).toEqual([
+			[LAUNCHED.stunts?.[0], (MOVE_MS + hold) / 1000, (12_000 - MARGIN_MS) / 1000],
+		]);
+		// Over in its time, it leaves them to finish, until the next phase ends them.
 		clock.advance(MOVE_MS + hold);
 		await settled();
+		expect(player.state).toBeNull();
+		expect(ended).toEqual([]);
+		expect(player.end()).toBe(false);
+		expect(ended).toEqual([]);
+		player.endStunts();
+		expect(ended).toEqual(['launched']);
+		player.endStunts();
+		expect(ended).toEqual(['launched']);
+	});
+
+	it('ends its stunts with it as it’s ended early, and gives none an end with no end to the phase', async () => {
+		const { player, play } = setUp();
+		const { stunts, asked, ended } = fakeStunts();
+		play(LAUNCHED, null, fakeCamera().closeUp, stunts);
+		expect(asked[0]?.[2]).toBeUndefined();
+		player.end();
+		await settled();
+		expect(ended).toEqual(['launched']);
+		player.endStunts();
 		expect(ended).toEqual(['launched']);
 	});
 
@@ -217,7 +241,9 @@ describe('createMomentPlayer', () => {
 		const { stunts, asked, ended } = fakeStunts();
 		play(LAUNCHED, null, null, stunts);
 		const plan = planMoment(null, false);
-		expect(asked).toEqual([[LAUNCHED.stunts?.[0], (plan && !plan.grow ? plan.show : 0) / 1000]]);
+		expect(asked).toEqual([
+			[LAUNCHED.stunts?.[0], (plan && !plan.grow ? plan.show : 0) / 1000, undefined],
+		]);
 		player.end();
 		await settled();
 		expect(ended).toEqual(['launched']);
