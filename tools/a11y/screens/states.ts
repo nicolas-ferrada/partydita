@@ -457,6 +457,16 @@ const SHELL: readonly State[] = [
 		answers: [ROOM_CREATED_LATER],
 		steps: [press('table.sit')],
 	}),
+	// "Create a room" refused, as too many rooms lately: Friends says why under the ways in, where any
+	// way in that fails says it, and closes back to Friends in the bar, the tab it holds open, found
+	// by its place: a search by role skips what's out of reach under the sheet.
+	stateOf('plaza/create-refused', named('room.tooManyRooms', 'text'), {
+		answers: [
+			{ method: 'POST', path: '/api/rooms', status: 429, body: { error: 'too_many_rooms' } },
+		],
+		steps: [OPEN_FRIENDS, press('room.create')],
+		opener: 'button.tab[aria-expanded="true"]',
+	}),
 	...DAILY,
 ];
 
@@ -517,6 +527,11 @@ const ROOM: readonly State[] = [
 	// Friends opens by itself at the door.
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
+	}),
+	// The room's first entry refused, the servers full: Friends opens by itself on the room's panel,
+	// which says so, with "Try again".
+	stateOf('room/servers-full', named('room.serversFull', 'text'), {
+		room: { ...LOBBY_ROOM, refused: 'servers_full' },
 	}),
 	// A member's card, from their row: who they are, their card, and "Report".
 	stateOf('room/member-menu', '[role="dialog"] h2.name', {

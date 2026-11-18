@@ -45,6 +45,7 @@ export type RoomFailure = Extract<
 	| 'room.tooManyRooms'
 	| 'room.serversFull'
 	| 'room.activityUnreachable'
+	| 'room.activityTooOften'
 	| 'failure.unexpected'
 	| 'failure.offline'
 	| 'failure.wait'
@@ -70,6 +71,7 @@ export type StayOutcome =
 				MessageKey,
 				| 'room.replaced'
 				| 'room.noPlace'
+				| 'room.serversFull'
 				| 'room.lost'
 				| 'door.timedOut'
 				| 'failure.unexpected'
@@ -95,6 +97,9 @@ const CLOSED = new Map<string, StayOutcome>([
 	['audience_full', { kind: 'home', ended: 'room.audienceFull' }],
 	['replaced', { kind: 'stopped', text: 'room.replaced', again: 'room.playHere' }],
 	['too_many_connections', { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' }],
+	// The servers had no place for a room nobody had entered yet: the room stays, and "Try again" may
+	// get the player in once the servers have place.
+	['servers_full', { kind: 'stopped', text: 'room.serversFull', again: 'failure.retry' }],
 	// The player never answered the door of a room where someone streams: trying again meets it again.
 	['live_timeout', { kind: 'stopped', text: 'door.timedOut', again: 'failure.retry' }],
 ]);
@@ -185,23 +190,33 @@ export interface RoomsOptions {
 	readonly onMaintenance: (step: Step) => void;
 }
 
-type RoomErrorCode = CreateRoomErrorCode | RoomByCodeErrorCode | ActivityRoomErrorCode;
-
 /**
  * What each way's own codes say, the `too_many_*` among them, which any other call shows as a
- * plain wait. The Activity's room failing says only that it couldn't be reached: none of its codes
- * has anything for the player to do but try again.
+ * plain wait. Each way has its own, since the same code can mean another thing on another way.
  */
-const REFUSALS: Record<RoomErrorCode, RoomFailure> = {
+type Refusals<Code extends string> = Readonly<Record<Code, RoomFailure>>;
+
+const CREATE_REFUSALS: Refusals<CreateRoomErrorCode> = {
 	too_many_rooms: 'room.tooManyRooms',
 	servers_full: 'room.serversFull',
+};
+
+const CODE_REFUSALS: Refusals<RoomByCodeErrorCode> = {
 	room_not_found: 'room.notFound',
 	too_many_attempts: 'room.tooManyAttempts',
+};
+
+/**
+ * The Activity's room failing says only that it couldn't be reached, which nothing but trying again
+ * helps, unless the player asked for it too often lately, when they wait first.
+ */
+const ACTIVITY_REFUSALS: Refusals<ActivityRoomErrorCode> = {
 	bad_instance: 'room.activityUnreachable',
 	discord_login_required: 'room.activityUnreachable',
 	not_in_instance: 'room.activityUnreachable',
 	instance_check_failed: 'room.activityUnreachable',
 	instance_check_unavailable: 'room.activityUnreachable',
+	too_many_rooms: 'room.activityTooOften',
 };
 
 /** What a way in came to: the room, why it failed, or the server's maintenance. */
@@ -305,15 +320,16 @@ export function createRooms({
 		};
 	};
 
-	/** Sends a way in, and tells what it came to. */
-	const send = async <Code extends RoomErrorCode>(
+	/** Sends a way in, and tells what it came to, its own codes as `refusals` say them. */
+	const send = async <Code extends string>(
 		request: ApiRequest<RoomRef, Code>,
+		refusals: Refusals<Code>,
 	): Promise<Found> => {
 		try {
 			return { room: await session.send(request) };
 		} catch (error) {
 			if (error instanceof ApiError && isErrorCode(request.errors, error.code)) {
-				return { failure: REFUSALS[error.code] };
+				return { failure: refusals[error.code] };
 			}
 			const failure = describeFailure(error);
 			if (failure.kind === 'maintenance') return MAINTENANCE;
@@ -350,14 +366,14 @@ export function createRooms({
 	const createOne = (): Promise<void> =>
 		attempt(
 			'create',
-			() => send(createRoom(locale())),
+			() => send(createRoom(locale()), CREATE_REFUSALS),
 			() => rooms.create(),
 		);
 
 	const findByCode = (code: string): Promise<void> =>
 		attempt(
 			'code',
-			() => send(findRoomByCode(code)),
+			() => send(findRoomByCode(code), CODE_REFUSALS),
 			() => rooms.join(code),
 			code,
 		);
@@ -374,7 +390,7 @@ export function createRooms({
 					// The platform never got ready to say which Activity this is.
 					return UNREACHABLE;
 				}
-				return send(getActivityRoom({ instanceId, locale: locale() }));
+				return send(getActivityRoom({ instanceId, locale: locale() }), ACTIVITY_REFUSALS);
 			},
 			() => rooms.joinActivity(),
 		);
