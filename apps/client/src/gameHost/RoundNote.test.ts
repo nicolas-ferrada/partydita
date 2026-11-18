@@ -1,6 +1,7 @@
 // What the app says in a round's place while the round's game isn't there, drawn to HTML: that it
 // loads, that it failed to, with "Try again", and the card of a game this version doesn't have, with
-// the platform's way to the new version where it has one, in English and Spanish.
+// the platform's way to the new version where it has one, in English and Spanish; and nothing once
+// its game came. How long its shape stays is the wait's (`Wait`, on core's `createWait`).
 import { translator, type Locale, type Platform } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -27,7 +28,7 @@ const CLOSE: Platform['relaunch'] = {
 
 function draw(note: Note, locale: Locale = 'en', relaunch: Platform['relaunch'] = RELOAD): string {
 	return render(RoundNote, {
-		props: { i18n: i18nIn(locale), note: createStore(note), retry() {}, relaunch },
+		props: { i18n: i18nIn(locale), note: createStore(note), retry() {}, show() {}, relaunch },
 	}).body.replace(/<!--.*?-->/gs, '');
 }
 
@@ -74,6 +75,12 @@ describe('a round’s note', () => {
 			expect(buttons(closing)).toEqual([t('newVersion.closeActivity')]);
 		},
 	);
+
+	it('says nothing of its own once its game came, which shows in its place', () => {
+		const html = draw('came');
+		expect(words(html)).toBe('');
+		expect(html).not.toContain('role=');
+	});
 
 	it('shows the card with no button where the platform has no way to the new version', () => {
 		const html = draw('missing', 'en', { available: false });

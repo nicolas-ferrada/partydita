@@ -2,11 +2,13 @@
 // each round of its match: the round's game loads, a chunk of its own, and is mounted in the element
 // that game gives, with a scope of its own, until it's unmounted. While its module loads, or where it
 // failed to, the app says so there, with "Try again", and for a game this app doesn't have, its card:
-// the room goes on. One round is one mount, and a match that ends lets every round of it go. A
+// the room goes on. A round's game that came is mounted once the wait said there is over, fading in
+// where its shape stood. One round is one mount, and a match that ends lets every round of it go. A
 // round's game keeps its secrets in the secret card where the match is in streamer mode and the
 // player keeps that game's there.
 import type { Timers } from '@partydita/core';
 import type { GameSnapshot, MountedGame, Readable, RoundPlayer } from '@partydita/game-kit';
+import { fadeIn } from '@partydita/ui';
 import { EVERY_SECRET_HIDDEN, type SecretGames } from '../secretGames';
 import { chosenSecrets } from './chosenSecrets';
 import { exitThen } from './exit';
@@ -16,18 +18,22 @@ import { createStore } from './store';
 
 /**
  * What the app says in a round's place while the round's game isn't there: that its module loads,
- * that it failed to load or mount, or that this app doesn't have the game.
+ * that it came, to mount once the wait said there is over, that it failed to load or mount, or that
+ * this app doesn't have the game.
  */
-export type RoundNote = 'loading' | 'failed' | 'missing';
+export type RoundNote = 'loading' | 'came' | 'failed' | 'missing';
 
 /**
  * Draws what the app says in a round's place, now and on every change, at the end of `place`, its
- * "Try again" calling `retry`. Returns the function that takes it away.
+ * "Try again" calling `retry`; once the round's game came and the wait it says is over, its shape
+ * having stayed its least, it calls `show`, which mounts the game where it shows. Returns the
+ * function that takes it away.
  */
 export type RoundNotes = (
 	place: HTMLElement,
 	note: Readable<RoundNote>,
 	retry: () => void,
+	show: () => void,
 ) => () => void;
 
 export interface RoundsOptions {
@@ -105,8 +111,10 @@ export function createRounds({
 		// Takes away what the app says there, until the round's game shows.
 		let hide: (() => void) | undefined;
 
+		// The round's game, mounted where it shows: it fades in where the wait's shape stood, at once
+		// with less motion, and what the place said goes.
 		const mount = (): void => {
-			if (gone || !module) return;
+			if (gone || !module || mounted) return;
 			const target = place.ownerDocument.createElement('div');
 			target.className = 'game';
 			place.append(target);
@@ -115,14 +123,16 @@ export function createRounds({
 			round.scope = scope;
 			try {
 				mounted = { game: module.mount(target, scope.context), target };
-				hide?.();
-				hide = undefined;
 			} catch (error) {
 				target.remove();
 				scope.letGo();
 				note.set('failed');
 				report(error);
+				return;
 			}
+			fadeIn(target);
+			hide?.();
+			hide = undefined;
 		};
 
 		const load = (): void => {
@@ -131,7 +141,7 @@ export function createRounds({
 			fetchModule(id, entry).then(
 				(loaded) => {
 					module = loaded;
-					mount();
+					if (!gone) note.set('came');
 				},
 				() => {
 					if (!gone) note.set('failed');
@@ -143,6 +153,13 @@ export function createRounds({
 			if (gone || note.state !== 'failed') return;
 			if (module) mount();
 			else load();
+		};
+
+		// Once the wait said in the place is over, its shape having stayed its least, the round's game
+		// that came is mounted, where it shows: a field it focuses as it mounts, as a game's on a
+		// computer, takes the focus only where it shows.
+		const show = (): void => {
+			if (note.state === 'came') mount();
 		};
 
 		const round: Round = {
@@ -168,7 +185,7 @@ export function createRounds({
 			},
 		};
 		playing.add(round);
-		hide = notes(place, note, retry);
+		hide = notes(place, note, retry, show);
 		if (entry) load();
 		else missing();
 		return { unmount: () => round.unmount() };
