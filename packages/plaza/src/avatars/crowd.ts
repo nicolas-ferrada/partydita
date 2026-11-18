@@ -47,6 +47,8 @@ export const PERSONAL_SPACE = 0.71;
  * a spot stepped aside to is rounded to the centimetre, which may bring it this much closer.
  */
 const SPACE_SLACK = 0.01;
+/** Closer than this, in metres, one who stands still steps aside. */
+const TOO_NEAR = PERSONAL_SPACE - SPACE_SLACK;
 /** How many times over one standing still is stepped aside from those before it, at most. */
 const STEP_PASSES = 3;
 /**
@@ -660,8 +662,10 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				if (!b || !movable(b) || (!isMoving(a) && !isMoving(b))) continue;
 				const dx = b.x - a.x;
 				const dz = b.z - a.z;
-				const d = Math.hypot(dx, dz);
-				if (d >= PERSONAL_SPACE) continue;
+				// Squared first: most pairs stand far apart, and a root on every one shows on a phone.
+				const d2 = dx * dx + dz * dz;
+				if (d2 >= PERSONAL_SPACE * PERSONAL_SPACE) continue;
+				const d = Math.sqrt(d2);
 				const push = (PERSONAL_SPACE - d) * pull;
 				const aSteps = stepsOff(a, b);
 				const bSteps = stepsOff(b, a);
@@ -762,8 +766,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 					if (!b || !at) continue;
 					const dx = x - at.x;
 					const dz = z - at.z;
-					const d = Math.hypot(dx, dz);
-					if (d >= PERSONAL_SPACE - SPACE_SLACK) continue;
+					const d2 = dx * dx + dz * dz;
+					if (d2 >= TOO_NEAR * TOO_NEAR) continue;
+					const d = Math.sqrt(d2);
 					const spot = stepOff(b, a, at, { x, z }, d < 1e-6 ? null : [dx / d, dz / d]);
 					if (!spot) continue;
 					x = spot.x;
