@@ -383,10 +383,10 @@ const host = createGameHost({
 	kitMemory: kitMemory(platform.storage),
 	streamerMode,
 	secretGames,
-	roundNotes(place, note, retry) {
+	roundNotes(place, note, retry, show) {
 		const shown = mount(RoundNote, {
 			target: place,
-			props: { i18n, note, retry, relaunch: platform.relaunch },
+			props: { i18n, note, retry, show, relaunch: platform.relaunch },
 		});
 		return () => void unmount(shown);
 	},

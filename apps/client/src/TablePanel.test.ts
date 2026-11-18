@@ -243,7 +243,7 @@ describe('the table’s panel', () => {
 		const creating = draw(WORDS, undefined).html.replace(/<!--.*?-->/g, '');
 		expect(creating).toMatch(words);
 		expect(creating).toMatch(
-			/<div class="shape[^"]*" aria-hidden="true"><div class="lobby-stage[^"]*"><ul class="strip/,
+			/<div class="shape[^"]*" aria-hidden="true"><div class="lobby-stage[^"]*"><div class="tray[^"]*"><ul class="strip/,
 		);
 		expect(creating).toMatch(/<div class="column[^"]*">\s*<div class="frame[^"]*lobby/);
 		// Its room as it first opens, someone else's: the lobby alone.
@@ -476,7 +476,7 @@ describe('the table with several games', () => {
 			expect(plain.match(/<div class="shape/g), `${selectedGame?.id}`).toHaveLength(1);
 			// The strip's squares over the lobby's, the recommended game's, which the room will hold, larger.
 			expect(plain).toMatch(
-				/<div class="shape[^"]*" aria-hidden="true"><div class="lobby-stage[^"]*"><ul class="strip[^"]*"[^>]*><li class="picked/,
+				/<div class="shape[^"]*" aria-hidden="true"><div class="lobby-stage[^"]*"><div class="tray[^"]*"><ul class="strip[^"]*"[^>]*><li class="picked/,
 			);
 			expect(plain).toMatch(/<div class="column[^"]*">\s*<div class="frame[^"]*lobby/);
 			expect(plain).toMatch(/<div class="came[^"]*" hidden/);
