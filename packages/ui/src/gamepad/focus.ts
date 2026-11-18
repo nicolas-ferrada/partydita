@@ -1,6 +1,12 @@
 // Moves the focus among the page's controls the way a d-pad does.
 import { zoomOf } from '../zoom';
-import { firstInDirection, nearestInDirection, type Direction, type Rect } from './spatial';
+import {
+	firstInDirection,
+	liesInDirection,
+	nearestInDirection,
+	type Direction,
+	type Rect,
+} from './spatial';
 
 // The elements that can take the focus from the keyboard's Tab. Their tabIndex then rules out the
 // ones taken out of the Tab order, such as a canvas focused only by a click.
@@ -53,13 +59,44 @@ export function focusedControl(document: Document): HTMLElement | undefined {
  * From a control in what sticks to the edge of a part that scrolls, as a lobby's Start bar to its
  * foot, the rest of that part passes under it as it scrolls: where it shows says nothing of where
  * it stands among them, which is its place in the document. So one of those lies down or right of
- * it only if it comes after it there, and up or left only if it comes before.
+ * it only if it comes after it there, and up or left only if it comes before. The other way, from
+ * the rest of that part, a control in what sticks lies that way only once none between the two in
+ * the document does: what the bar hides, under it or past it, comes before it there, so the d-pad
+ * goes through that first, each control scrolled into sight as it takes the focus. Where none of
+ * that can be reached that way, the bar still can.
  */
 export function moveFocus(window: Window, direction: Direction): void {
 	const controls = reachableControls(window.document);
 	const current = controls.find((control) => control === window.document.activeElement);
 	const parts = scrollingParts(window);
-	const allowed = orderAllows(window, controls, current, direction);
+	const byOrder = orderAllows(window, controls, current, direction);
+	const afterWhatItHides = hidesNothingThatWay(window, controls, current, direction);
+	const next =
+		nextAmong(
+			window,
+			controls,
+			current,
+			parts,
+			direction,
+			(control, index) => byOrder(control, index) && afterWhatItHides(control, index),
+		) ?? nextAmong(window, controls, current, parts, direction, byOrder);
+	// Asks for the ring that the keyboard's focus shows. Browsers without the option skip it, and
+	// the page's gamepad mark shows the ring there.
+	next?.focus({ focusVisible: true });
+}
+
+/** Whether the control at `index` of the page's controls, in their order, may take the focus. */
+type Allowed = (control: HTMLElement, index: number) => boolean;
+
+/** The control a press in `direction` moves the focus to, among those `allowed`, if any. */
+function nextAmong(
+	window: Window,
+	controls: readonly HTMLElement[],
+	current: HTMLElement | undefined,
+	parts: ScrollingParts,
+	direction: Direction,
+	allowed: Allowed,
+): HTMLElement | undefined {
 	const others = controls
 		.filter((control, index) => control !== current && allowed(control, index))
 		.map((control) => placed(control, parts));
@@ -90,13 +127,13 @@ export function moveFocus(window: Window, direction: Direction): void {
 		next = pick(pool, (other) => other.rect);
 		if (next !== undefined) break;
 	}
-	next ??= pick(
-		others.filter((other) => !counts(other)),
-		(other) => other.hiddenIn.reduce(clampInto, other.rect),
+	return (
+		next ??
+		pick(
+			others.filter((other) => !counts(other)),
+			(other) => other.hiddenIn.reduce(clampInto, other.rect),
+		)
 	);
-	// Asks for the ring that the keyboard's focus shows. Browsers without the option skip it, and
-	// the page's gamepad mark shows the ring there.
-	next?.focus({ focusVisible: true });
 }
 
 /**
@@ -109,7 +146,7 @@ function orderAllows(
 	controls: readonly HTMLElement[],
 	current: HTMLElement | undefined,
 	direction: Direction,
-): (control: HTMLElement, index: number) => boolean {
+): Allowed {
 	if (current === undefined) return () => true;
 	const stuck = stuckOf(window, current);
 	if (stuck === undefined) return () => true;
@@ -119,6 +156,35 @@ function orderAllows(
 		stuck.sticks.contains(control) ||
 		!(stuck.under?.contains(control) ?? true) ||
 		index > at === forward;
+}
+
+/**
+ * Whether the control at `index` of `controls` may lie in `direction` from `current` once what it
+ * sticks in hides nothing that way: always, unless it sticks to the edge of the part that scrolls
+ * `current` under it, and a control between the two in the document, which passes under it, lies
+ * that way from `current`.
+ */
+function hidesNothingThatWay(
+	window: Window,
+	controls: readonly HTMLElement[],
+	current: HTMLElement | undefined,
+	direction: Direction,
+): Allowed {
+	if (current === undefined) return () => true;
+	const at = controls.indexOf(current);
+	const from = current.getBoundingClientRect();
+	return (control, index) => {
+		const stuck = stuckOf(window, control);
+		if (stuck === undefined || stuck.sticks.contains(current)) return true;
+		if (!(stuck.under?.contains(current) ?? true)) return true;
+		return !controls
+			.slice(Math.min(at, index) + 1, Math.max(at, index))
+			.some(
+				(between) =>
+					!stuck.sticks.contains(between) &&
+					liesInDirection(from, between.getBoundingClientRect(), direction),
+			);
+	};
 }
 
 /** What sticks around a control, and the part that scrolls the rest under it. */

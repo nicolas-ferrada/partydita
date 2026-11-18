@@ -326,6 +326,53 @@ describe('moveFocus, from what sticks to the edge of a part that scrolls', () =>
 		expect(page.active()).toBe(start);
 	});
 
+	it('goes down to what scrolls under the bar before the bar, which follows it in the lobby', () => {
+		const { page, seen, hidden } = lobby();
+		seen.focus();
+		moveFocus(page.window, 'down');
+		expect(page.active()).toBe(hidden);
+	});
+
+	it('goes down to the bar past what lies between them in the lobby another way', () => {
+		const page = fakePage();
+		const region = page.part(box(0, 0, 800, 600), 'auto');
+		const left = page.add(box(100, 400, 280, 44), region);
+		page.add(box(420, 400, 280, 44), region);
+		const bar = page.part(box(0, 520, 800, 80), 'visible', region, 'sticky');
+		const start = page.add(box(150, 536, 500, 44), bar);
+		left.focus();
+		moveFocus(page.window, 'down');
+		expect(page.active()).toBe(start);
+	});
+
+	it('goes down to the bar where what lies between them can’t be reached that way', () => {
+		const page = fakePage();
+		const region = page.part(box(0, 0, 800, 600), 'auto');
+		const left = page.add(box(100, 300, 280, 44), region);
+		// Beside it, a part that scrolls on its own, ending level with it: what it hides below counts
+		// as if at its foot, which lies no lower than the focus.
+		const side = page.part(box(400, 100, 400, 230), 'auto', region);
+		page.add(box(450, 700, 280, 44), side);
+		const bar = page.part(box(0, 520, 800, 80), 'visible', region, 'sticky');
+		const start = page.add(box(150, 536, 500, 44), bar);
+		left.focus();
+		moveFocus(page.window, 'down');
+		expect(page.active()).toBe(start);
+	});
+
+	it('goes up to what scrolled under a header stuck to its top before the header', () => {
+		const page = fakePage();
+		page.add(box(700, 0, 80, 40));
+		const region = page.part(box(0, 60, 800, 540), 'auto');
+		const header = page.part(box(0, 60, 800, 60), 'visible', region, 'sticky');
+		page.add(box(700, 70, 80, 40), header);
+		const under = page.add(box(700, 10, 80, 40), region);
+		const low = page.add(box(700, 200, 80, 40), region);
+		low.focus();
+		moveFocus(page.window, 'up');
+		expect(page.active()).toBe(under);
+	});
+
 	it('goes by their boxes among what sticks with it, whatever their order', () => {
 		const page = fakePage();
 		const region = page.part(box(0, 0, 800, 600), 'auto');
