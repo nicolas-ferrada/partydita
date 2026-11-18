@@ -2627,6 +2627,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The shared return (`holdFocus`) falling back on something:** what it holds is the page itself, and Play is gone from the page by then, so it has nothing to go on.
   - **Friends opening only once the player is back in the plaza:** the focus would still be on nothing as it opens.
 
+## 2026-11-18 · The table's moments end in slapstick: the plaza's stunts [D]
+
+- **Decision [D]:** the founder's go, so that the table's moments are worth clipping and sharing, as party games' best clips are a character's comic failure and the table's reaction: the games' moments ask the plaza for short slapstick stunts, each picked by the founder. A launch into the fountain or onto its rim (the Impostor), blown back off one's pouf, scorched (Hidden Word's balloon in the face, Trivia's lightning), floated by a balloon (Hidden Word's word), and dizzy (the ball). They look physical without being physics: springs, arcs and squash, no physics engine and no new dependency, and a moment lasts no longer for them (`architecture.md` § 3.2, § 3.4).
+- **How it's built,** the main agent's calls within it:
+  - **A stunt is data a game names:** which one, from a closed list, whom it's for, and for a launch, where to, with its end-of-round moment or on its own as its news comes. The plaza alone decides how it moves and sounds, so a game that adds one touches only its own files, and the client carries it as it carries a reaction.
+  - **Drawn over the pose, the crowd never moved:** each stunt is a pure function of its time, drawn over the character's own pose, so that it ends where the room has them, seated where they sat, a screen that comes in after it sees them there, and nothing a stunt does reaches the room or another screen.
+  - **Quickened to fit, never slowed:** each is played in the time it's given, the moment's or a reaction's, and ends with the moment.
+  - **What it draws besides comes in a piece of its own,** after the plaza's first frame, drawn with the programs the plaza has compiled already, so that nothing compiles as a stunt plays, and few draws: none more for a character, and one for each kind of effect.
+  - **Its sounds were made for it,** synthesized from tones and noise, so that the six go together (`docs/sounds.md`).
+  - **The test build's show** (`?plazaStunts=`) plays them by itself, before any game asks for one: the harness for the founder's pass and for the performance check's frames while they play.
+- **Why:** the table is where the friends are; a clip of a friend flung into the fountain is what gets shared.
+- **Rejected alternatives:**
+  - **A physics engine:** weight, a step that differs between devices, and every screen could show the fall differently.
+  - **Each game drawing its own:** every game would reach into the plaza, and the stunts wouldn't share a look.
+  - **Moving the character in the crowd itself:** the room's walks would fight it, and a screen that came in meanwhile would see them where the stunt left them, not where the room has them.
+  - **Animation clips made in a modeling tool:** a pipeline and a weight the plaza has none of, for motions that arcs and eases draw.
+
 ## Open
 
 - **The final license,** when the repo opens.
