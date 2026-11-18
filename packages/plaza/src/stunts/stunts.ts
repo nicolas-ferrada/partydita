@@ -49,7 +49,7 @@ export interface StuntsOptions {
 	readonly onChange: (names: readonly StuntName[]) => void;
 }
 
-export interface Stunts extends Pick<StuntPlayer, 'play' | 'endAll'> {
+export interface Stunts extends Pick<StuntPlayer, 'play' | 'endAll' | 'playing'> {
 	/** What they draw besides the characters, to put in the scene. */
 	readonly object: THREE.Object3D;
 	/** Draws as `tier` says. */
@@ -88,6 +88,7 @@ export function createStunts({
 		object: effects.object,
 		play: (ids, move, within) => player.play(ids, move, within),
 		endAll: () => player.endAll(),
+		playing: player.playing,
 		setTier: (next) => effects.setTier(next),
 	};
 }
