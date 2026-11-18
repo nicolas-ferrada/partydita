@@ -196,13 +196,6 @@ function collide(ball: Moving, solid: Solid, away: Away): void {
 export interface Roll {
 	/** Sets `out` to where the ball is `t` seconds after the kick: where it rests, once it does. */
 	at(t: number, out: { x: number; z: number }): void;
-	/**
-	 * Sets `out` to where the ball is after `n` of its steps (STEP), as it was worked out: where it
-	 * starts before the first, and where it rests past the last.
-	 */
-	stepAt(n: number, out: { x: number; z: number }): void;
-	/** How many steps it rolls, before it rests. */
-	readonly steps: number;
 	/** How long it rolls, in seconds, before it rests. */
 	readonly rolls: number;
 	/** Where it rests. */
@@ -241,14 +234,8 @@ export function rollFrom(kick: BallKick, solid: Solid = PLAZA): Roll {
 	const last = path.length / 2 - 1;
 	const rest: Place = { x: path[last * 2] ?? ball.x, z: path[last * 2 + 1] ?? ball.z };
 	return {
-		steps: last,
 		rolls: last * STEP,
 		rest,
-		stepAt(n, out) {
-			const i = Math.min(last, Math.max(0, Math.floor(n)));
-			out.x = path[i * 2] ?? rest.x;
-			out.z = path[i * 2 + 1] ?? rest.z;
-		},
 		at(t, out) {
 			const along = t / STEP;
 			if (!(along > 0)) {

@@ -3,8 +3,8 @@
 // make and the phrases they say, the strip's cues on them and the stunts a game asks for, the
 // close-up on one of them and the table framed from the plaza, the camera in close on the player in
 // the plaza, the table dressed for the game the room plays, the piñata by the stage, the ball they
-// kick and whom it makes dizzy, the loop that draws it and the quality it draws at, the watch on its
-// WebGL context, and freeing all of it again.
+// kick, the loop that draws it and the quality it draws at, the watch on its WebGL context, and
+// freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -402,9 +402,8 @@ export interface Plaza {
 	 * Rolls the plaza's ball as `kick` sends it, from where it was kicked, as it rolls `since` seconds
 	 * after the kick (none when left out), in place of how it rolled before: slowing, and bouncing off
 	 * the plaza's edges and whatever stands on it, the same way on every device from the same kick.
-	 * It rolls through the characters, making dizzy whoever standing or walking it rolls into, as
-	 * this screen draws them. With null, it rests at its spot. The ball is a piece of its own, fetched
-	 * after the first frame, and one told before it comes rolls from when it was told.
+	 * With null, it rests at its spot. The ball is a piece of its own, fetched after the first frame,
+	 * and one told before it comes rolls from when it was told.
 	 */
 	rollBall(kick: BallKick | null, since?: number): void;
 	/**
@@ -1115,8 +1114,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				},
 				onKick: kicks.emit,
 				now: () => performance.now(),
-				stunts: () => stunts,
-				drawn: (id) => avatars.drawn(id),
 			});
 			ball = made;
 			made.setTier(TIERS[quality.rung.tier]);

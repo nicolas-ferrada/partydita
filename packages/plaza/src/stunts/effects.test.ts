@@ -60,6 +60,12 @@ describe('buildStuntEffects', () => {
 		for (const kind of KINDS) expect(drawn(kind), kind).toBe(0);
 	});
 
+	it('holds its pieces under its name, where the performance check finds them to count them', () => {
+		const { effects, meshOf } = build();
+		expect(effects.object.name).toBe('stunts');
+		for (const kind of KINDS) expect(meshOf(kind)?.parent, kind).toBe(effects.object);
+	});
+
 	it('flashes a scorched one, then puffs smoke over its head', () => {
 		const { effects, drawn } = build();
 		effects.update([playing({ stunt: 'scorched' }, 0.1)], poseOf, EYE);

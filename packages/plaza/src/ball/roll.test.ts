@@ -152,9 +152,10 @@ describe('rollFrom', () => {
 		}
 	});
 
-	it('rolls each kick the way it always has: whoever it hits doesn’t change its way', () => {
+	it('rolls each kick the way it always has', () => {
 		// Each kick, with how long it rolled, where it rested and where it was half a second in, and
-		// the sums of where it was at each of its steps, as the ball rolled before it hit anyone.
+		// the sums of where it was at each of its steps, pinned: every screen rolls a kick alike, so
+		// a change to its way is a change to every screen's.
 		const before = [
 			{
 				kick: { at: BALL_SPOT, heading: 0, power: 1 },
@@ -195,38 +196,20 @@ describe('rollFrom', () => {
 		for (const { kick, rolls, rest, half, sums } of before) {
 			const roll = rollFrom(kick);
 			expect(roll.rolls).toBeCloseTo(rolls, 12);
-			expect(roll.steps * STEP).toBeCloseTo(rolls, 12);
 			expect(roll.rest.x).toBeCloseTo(rest.x, 12);
 			expect(roll.rest.z).toBeCloseTo(rest.z, 12);
 			expect(where(roll, 0.5).x).toBeCloseTo(half.x, 12);
 			expect(where(roll, 0.5).z).toBeCloseTo(half.z, 12);
-			const out = { x: 0, z: 0 };
 			let x = 0;
 			let z = 0;
-			for (let n = 0; n <= roll.steps; n++) {
-				roll.stepAt(n, out);
-				// Each step where the roll between them says it is.
-				const between = where(roll, n * STEP);
-				expect(out.x).toBeCloseTo(between.x, 12);
-				expect(out.z).toBeCloseTo(between.z, 12);
-				x += out.x;
-				z += out.z;
+			for (let n = 0; n <= Math.round(roll.rolls / STEP); n++) {
+				const step = where(roll, n * STEP);
+				x += step.x;
+				z += step.z;
 			}
 			expect(x).toBeCloseTo(sums.x, 9);
 			expect(z).toBeCloseTo(sums.z, 9);
 		}
-	});
-
-	it('says where it is at each step, before the kick and once it rests', () => {
-		const roll = rollFrom({ at: { x: 0, z: 0 }, heading: 0, power: 0.5 }, OPEN);
-		const out = { x: 0, z: 0 };
-		roll.stepAt(-3, out);
-		expect(out).toEqual({ x: 0, z: 0 });
-		roll.stepAt(roll.steps + 40, out);
-		expect(out).toEqual(roll.rest);
-		roll.stepAt(10.7, out);
-		expect(out.x).toBeCloseTo(where(roll, STEP * 10).x, 12);
-		expect(out.z).toBe(0);
 	});
 
 	it('says where it is between its steps, before the kick and once it rests', () => {

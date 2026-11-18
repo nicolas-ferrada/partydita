@@ -188,6 +188,9 @@ export function buildStuntEffects(
 	// light, as a flash is.
 	const unlit = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 	const object = dynamic(new THREE.Group());
+	// For whoever looks into the scene, as a check counting what the plaza holds: what the stunts
+	// draw, each piece hidden until one plays.
+	object.name = 'stunts';
 	const white = (n: number): THREE.InstancedBufferAttribute =>
 		new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
 	/**
