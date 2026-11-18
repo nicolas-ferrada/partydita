@@ -5,10 +5,12 @@
 	// from Skeleton's pieces, which stays a least time once it showed, so that it never flickers
 	// (`createWait`, with the theme's times); then what came, which fades in, rising a few pixels,
 	// where the shape held its place. The words that say what's on its way stay for screen readers
-	// alone, as a status, while it waits, and the shape is theirs to skip. With less motion, the shape
-	// holds still and what comes shows at once. It lays out as if unwrapped, so that what it shows
-	// takes its place in what holds it, in a column's gap or a grid's cell. What comes beside it, as
-	// a game's stage, can follow its look, to show only once its shape has gone.
+	// alone, as a status, while it waits, and the shape is out of reach: screen readers skip it, and
+	// nothing of it takes the focus, not even a part that scrolls, as a strip of games wider than the
+	// screen, which a browser would make a Tab stop of its own. With less motion, the shape holds
+	// still and what comes shows at once. It lays out as if unwrapped, so that what it shows takes
+	// its place in what holds it, in a column's gap or a grid's cell. What comes beside it, as a
+	// game's stage, can follow its look, to show only once its shape has gone.
 	import { createWait, type Wait, type WaitLook } from '@partydita/core';
 	import { untrack, type Snippet } from 'svelte';
 	import { MOTION } from './theme';
@@ -71,7 +73,9 @@
 	{#if label}
 		<p class="words" role="status">{label}</p>
 	{/if}
-	<div class={{ shape: true, unseen: look === 'unseen' }} aria-hidden="true">{@render shape()}</div>
+	<div class={{ shape: true, unseen: look === 'unseen' }} aria-hidden="true" inert>
+		{@render shape()}
+	</div>
 {/if}
 
 <style>
