@@ -3,8 +3,8 @@
 // make and the phrases they say, the strip's cues on them and the stunts a game asks for, the
 // close-up on one of them and the table framed from the plaza, the camera in close on the player in
 // the plaza, the table dressed for the game the room plays, the piñata by the stage, the ball they
-// kick, the loop that draws it and the quality it draws at, the watch on its WebGL context, and
-// freeing all of it again.
+// kick and whom it makes dizzy, the loop that draws it and the quality it draws at, the watch on its
+// WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ import type { Ball } from './ball/ball';
 import type { BallKick } from './ball/roll';
 import { createBufferHold } from './bufferHold';
 import { createBubbles, type BubbleAnchor } from './bubbles';
-import { closeUpView, inTheWay } from './camera/closeUp';
+import { closeUpView, stepsAside } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { playerView, standsBefore, TO_CAMERA } from './camera/player';
@@ -401,8 +401,9 @@ export interface Plaza {
 	 * Rolls the plaza's ball as `kick` sends it, from where it was kicked, as it rolls `since` seconds
 	 * after the kick (none when left out), in place of how it rolled before: slowing, and bouncing off
 	 * the plaza's edges and whatever stands on it, the same way on every device from the same kick.
-	 * With null, it rests at its spot. The ball is a piece of its own, fetched after the first frame,
-	 * and one told before it comes rolls from when it was told.
+	 * It rolls through the characters, making dizzy whoever standing or walking it rolls into, as
+	 * this screen draws them. With null, it rests at its spot. The ball is a piece of its own, fetched
+	 * after the first frame, and one told before it comes rolls from when it was told.
 	 */
 	rollBall(kick: BallKick | null, since?: number): void;
 	/**
@@ -888,6 +889,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			// stands, not sat down, before whom it's in close on at a table, between them and the camera.
 			const close = director.view === playerClose;
 			const atTable = visit.table !== null && closeUpOn !== null ? whereIs(closeUpOn) : null;
+			const focus = closeUpOn === null ? undefined : avatarOf(closeUpOn);
 			if (close || atTable || settingAside) {
 				settingAside = close || atTable !== null;
 				for (const a of avatars.crowd.avatars)
@@ -895,7 +897,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 						a.id,
 						close
 							? standsBefore(player, a)
-							: atTable !== null && a.sit.value < 0.5 && inTheWay(atTable, a, eye),
+							: atTable !== null && focus !== undefined && stepsAside(focus, atTable, a, eye),
 					);
 			}
 		});
@@ -1112,6 +1114,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				},
 				onKick: kicks.emit,
 				now: () => performance.now(),
+				stunts: () => stunts,
+				drawn: (id) => avatars.drawn(id),
 			});
 			ball = made;
 			made.setTier(TIERS[quality.rung.tier]);
