@@ -920,6 +920,7 @@ export {
 export { ACCOUNT_KINDS, NICKNAME_MAX_LENGTH, type AccountKind, type PublicUser } from './user';
 export {
 	buildWalk,
+	centimetres,
 	STEERED_WALK_INTERVAL_MS,
 	WALK_INTERVAL_MS,
 	type Place,

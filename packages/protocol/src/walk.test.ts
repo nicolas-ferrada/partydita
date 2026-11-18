@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ProtocolError } from './parse';
-import { buildWalk, timedWalk, walk, type Walk } from './walk';
+import { buildWalk, centimetres, timedWalk, walk, type Walk } from './walk';
 
 const ACTIVITIES = ['to', 'dir', 'sit'] as const;
 
@@ -62,6 +62,17 @@ describe('buildWalk', () => {
 		});
 		const built = buildWalk({ pos: [-0.001, 0.001] });
 		expect(built?.pos.every((axis) => Object.is(axis, 0))).toBe(true);
+	});
+
+	it('rounds a place as the walk built from it does', () => {
+		for (const metres of [1.23456, -7.891, 0.575, -0.004, 3.2]) {
+			expect(buildWalk({ pos: [metres, metres] })?.pos).toEqual([
+				centimetres(metres),
+				centimetres(metres),
+			]);
+		}
+		expect(Object.is(centimetres(-0.004), 0)).toBe(true);
+		expect(centimetres(centimetres(0.575))).toBe(centimetres(0.575));
 	});
 
 	it('builds none that is no walk at all', () => {
