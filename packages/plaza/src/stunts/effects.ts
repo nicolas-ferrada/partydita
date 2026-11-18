@@ -282,7 +282,7 @@ export function buildStuntEffects(
 		const landed = LAUNCH.wind + LAUNCH.fly;
 		const s = r.t - landed;
 		if (s >= 0 && s < SPLASH.life) {
-			const spot = landing('fountain', r.from);
+			const spot = landing('fountain', r.from, r.shownTo);
 			const from = { x: spot.x, y: BASIN.water, z: spot.z };
 			for (let i = 0; i < SPLASH.drops; i++) {
 				const k = ((i * 7) % SPLASH.drops) / SPLASH.drops;

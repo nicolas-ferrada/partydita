@@ -7,6 +7,7 @@ import { TIP_PIVOT } from '../avatars/body';
 import { ARM, type Mood } from '../avatars/design';
 import type { Pose } from '../avatars/pose';
 import { facing as facingToward, wrapAngle } from '../blend';
+import { closeUpSees } from '../camera/closeUp';
 import { BASIN, FOUNTAIN } from '../layout';
 import type { LaunchSpot, StuntMove } from './list';
 
@@ -32,6 +33,12 @@ export interface StuntPlace {
 	readonly now: Place;
 	/** The ground's height under where it is now. */
 	readonly ground: number;
+	/**
+	 * The way it faces to face the close-up's camera, which looks at it from that side, as its own
+	 * pose faces (0 faces +z), if it's at a table: a launch lands on that side of the fountain and
+	 * faces that way there. Left out, it lands on the side it flies from and turns back toward it.
+	 */
+	readonly shownTo?: number | null;
 }
 
 /**
@@ -122,8 +129,20 @@ export const LAUNCH = {
  * middle and its rim, clear of the upper basin over it.
  */
 const SPLASH_OUT = 0.95;
+/** How far from the fountain's middle a launch onto its rim lands, in metres: on its middle. */
+const RIM_OUT = (BASIN.inner + BASIN.outer) / 2;
 /** How deep in the water it lands, in metres under the water: its middle and below hidden. */
 const SINK = 0.45;
+/**
+ * How far round the fountain from the side the close-up looks from a launch lands at most, in
+ * radians: its middle stays behind them as the camera looks, so that nothing of it comes before them.
+ */
+const SHOWN_SIDE = (70 * Math.PI) / 180;
+/**
+ * How long a launch takes to turn back the way it came once it lands on the rim, in seconds, or at a
+ * table, to the close-up's camera before it lands.
+ */
+const TURN_THERE = 0.3;
 
 /**
  * Being blown back's times, in seconds: it falls back off where it was onto the ground, lies there
@@ -254,16 +273,58 @@ export function arcAt(a: Spot3, b: Spot3, peak: number, u: number): Spot3 {
 	return { x: mix(a.x, b.x, k), y, z: mix(a.z, b.z, k) };
 }
 
-/** Where a launch from `from` lands at `to`: the spot, and whether it's in the water. */
-export function landing(to: LaunchSpot, from: Spot3): Spot3 & { readonly water: boolean } {
+/** How far apart the ways round the fountain a launch to the close-up's side tries are, in radians. */
+const WAY_STEP = (5 * Math.PI) / 180;
+
+/** Where a launch the way `way` from the fountain's middle lands, `out` metres out from it. */
+const outAt = (way: number, out: number): Spot3 => ({
+	x: FOUNTAIN.x + Math.sin(way) * out,
+	y: 0,
+	z: FOUNTAIN.z + Math.cos(way) * out,
+});
+
+/**
+ * The way from the fountain's middle a launch from `from` lands, as a pose faces (0 toward +z): on
+ * its side of the fountain, or from its very middle, its front. With the close-up's side, `shownTo`:
+ * no further round the fountain from that side than SHOWN_SIDE, and of those ways, the nearest to
+ * its own side where the close-up sees it, in the water and on the rim, past the plaza's trees and
+ * posts (closeUpSees).
+ */
+function landingWay(from: Spot3, shownTo: number | null | undefined): number {
 	const dx = from.x - FOUNTAIN.x;
 	const dz = from.z - FOUNTAIN.z;
-	const d = Math.hypot(dx, dz);
-	// On its side of the fountain, or from its very middle, its front.
-	const [ux, uz] = d > 1e-6 ? [dx / d, dz / d] : [0, 1];
+	const own = Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, dz) : 0;
+	if (shownTo === null || shownTo === undefined) return own;
+	const round = Math.max(-SHOWN_SIDE, Math.min(SHOWN_SIDE, wrapAngle(own - shownTo)));
+	const steps = Math.round(SHOWN_SIDE / WAY_STEP);
+	const ways = [round];
+	for (let k = -steps; k <= steps; k++) ways.push(k * WAY_STEP);
+	ways.sort((a, b) => Math.abs(a - round) - Math.abs(b - round));
+	const seen = ways.find((w) =>
+		[SPLASH_OUT, RIM_OUT].every((out) => closeUpSees(outAt(shownTo + w, out), shownTo)),
+	);
+	return shownTo + (seen ?? round);
+}
+
+/**
+ * Where a launch from `from` lands at `to`, with the close-up's side, `shownTo`, if it's at a table:
+ * the spot, and whether it's in the water.
+ */
+export function landing(
+	to: LaunchSpot,
+	from: Spot3,
+	shownTo?: number | null,
+): Spot3 & { readonly water: boolean } {
+	const way = landingWay(from, shownTo);
+	const ux = Math.sin(way);
+	const uz = Math.cos(way);
 	if (to === 'rim') {
-		const out = (BASIN.inner + BASIN.outer) / 2;
-		return { x: FOUNTAIN.x + ux * out, y: BASIN.top, z: FOUNTAIN.z + uz * out, water: false };
+		return {
+			x: FOUNTAIN.x + ux * RIM_OUT,
+			y: BASIN.top,
+			z: FOUNTAIN.z + uz * RIM_OUT,
+			water: false,
+		};
 	}
 	return {
 		x: FOUNTAIN.x + ux * SPLASH_OUT,
@@ -273,9 +334,9 @@ export function landing(to: LaunchSpot, from: Spot3): Spot3 & { readonly water: 
 	};
 }
 
-/** Where a launch into the water climbs out onto the rim: on the side it flew from. */
-export function rimFor(from: Spot3): Spot3 {
-	const { x, y, z } = landing('rim', from);
+/** Where a launch into the water climbs out onto the rim: beside where it landed in the water. */
+export function rimFor(from: Spot3, shownTo?: number | null): Spot3 {
+	const { x, y, z } = landing('rim', from, shownTo);
 	return { x, y, z };
 }
 
@@ -300,14 +361,22 @@ function holdArms(out: StuntPose, left: number, right: number, w: number): void 
 }
 
 /** Flung along an arc to the fountain, into it or onto its rim, and back. */
-function launched(to: LaunchSpot, t: number, { from, now }: StuntPlace, out: StuntPose): void {
-	const land = landing(to, from);
-	const rim = rimFor(from);
+function launched(
+	to: LaunchSpot,
+	t: number,
+	{ from, now, shownTo }: StuntPlace,
+	out: StuntPose,
+): void {
+	const land = landing(to, from, shownTo);
+	const rim = rimFor(from, shownTo);
 	const { land: landed, back } = launchTimes(to);
 	const there = to === 'fountain' ? rim : land;
 	// Which way it faces flying there, and flying back, from the way its own pose faces.
 	const ahead = wrapAngle(facingToward(from.x, from.z, land.x, land.z) - now.facing);
 	const homeward = wrapAngle(facingToward(there.x, there.z, now.x, now.z) - now.facing);
+	// Which way it faces at the fountain: to the close-up's camera, or back the way it came.
+	const shown = shownTo === null || shownTo === undefined ? null : wrapAngle(shownTo - now.facing);
+	const faces = shown ?? homeward;
 	const flail = Math.sin(TAU * 3 * t);
 	if (t < LAUNCH.wind) {
 		const u = t / LAUNCH.wind;
@@ -321,9 +390,13 @@ function launched(to: LaunchSpot, t: number, { from, now }: StuntPlace, out: Stu
 		const u = (t - LAUNCH.wind) / LAUNCH.fly;
 		drawnAt(out, arcAt(from, land, flightPeak(across(from, land)), u), now);
 		out.squash = -0.2 * (1 - smooth(u * 4));
-		// Head over heels once, upright again as it lands.
+		// Head over heels once, upright again as it lands, and to the close-up's camera, turning the
+		// short way round as it comes down, so that it lands facing it.
 		out.tip = -TAU * smooth(u);
-		out.turn = ahead;
+		out.turn =
+			shown === null
+				? ahead
+				: ahead + wrapAngle(shown - ahead) * smooth((t - landed + TURN_THERE) / TURN_THERE);
 		holdArms(out, ARM.up + 0.35 * flail, ARM.up - 0.35 * flail, 1);
 		return;
 	}
@@ -340,16 +413,16 @@ function launched(to: LaunchSpot, t: number, { from, now }: StuntPlace, out: Stu
 		drawnAt(out, arcAt(there, now, hopPeak(across(there, now)), u), now);
 		out.squash = -0.15 * (1 - smooth(u * 4));
 		// It turns round on the way, to sit as it sat.
-		out.turn = homeward * (1 - smooth(u));
+		out.turn = faces * (1 - smooth(u));
 		holdArms(out, ARM.up, ARM.up, 1);
 		return;
 	}
 	const s = t - landed;
 	if (to === 'rim') {
-		// On its feet on the rim, arms up, turning back the way it came.
+		// On its feet on the rim, arms up, turning to the camera, or back the way it came.
 		drawnAt(out, land, now);
 		out.squash = 0.35 * (1 - clamp01(s / 0.25)) ** 2;
-		out.turn = mix(ahead, homeward, smooth(s / 0.3));
+		out.turn = shown ?? mix(ahead, homeward, smooth(s / TURN_THERE));
 		holdArms(out, ARM.up, ARM.up, 1);
 		return;
 	}
@@ -360,14 +433,14 @@ function launched(to: LaunchSpot, t: number, { from, now }: StuntPlace, out: Stu
 			{ x: land.x, y: land.y + 0.04 * Math.sin((TAU * s) / (LAUNCH.bob / 2)), z: land.z },
 			now,
 		);
-		out.turn = ahead;
+		out.turn = shown ?? ahead;
 		holdArms(out, ARM.up + 0.3 * flail, ARM.up - 0.3 * flail, 1);
 		return;
 	}
 	if (s < LAUNCH.bob + LAUNCH.climb) {
 		const u = (s - LAUNCH.bob) / LAUNCH.climb;
 		drawnAt(out, arcAt(land, rim, 0.3, u), now);
-		out.turn = mix(ahead, homeward, smooth(u));
+		out.turn = shown ?? mix(ahead, homeward, smooth(u));
 		holdArms(out, ARM.out, ARM.out, 1);
 		return;
 	}
@@ -375,7 +448,7 @@ function launched(to: LaunchSpot, t: number, { from, now }: StuntPlace, out: Stu
 	const k = (s - LAUNCH.bob - LAUNCH.climb) / LAUNCH.shake;
 	const shake = Math.sin(TAU * 6 * (s - LAUNCH.bob - LAUNCH.climb)) * (1 - clamp01(k));
 	drawnAt(out, rim, now);
-	out.turn = homeward + 0.55 * shake;
+	out.turn = faces + 0.55 * shake;
 	out.roll = 0.18 * shake;
 	holdArms(out, ARM.out, ARM.out, 1);
 }

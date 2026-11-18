@@ -40,6 +40,7 @@ const playing = (move: StuntMove, t: number, weight = 1): PlayingStunt => ({
 	t,
 	weight,
 	from: FROM,
+	shownTo: null,
 });
 const poseOf = (avatar: number) => (avatar === 3 ? POSE : undefined);
 const EYE = { x: 1, z: 12 };
