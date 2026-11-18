@@ -3,19 +3,10 @@
 // end-of-round moment (`StripMoment.stunts`) or on its own as its news comes (`StripCues.stunt`),
 // only once the room has made public what it's about. The plaza draws it; the game says it in 2D as
 // it does today.
+import type { LaunchSpot, StuntName } from '@partydita/core/stunts';
 
-/**
- * The stunts, by name: flung to the fountain and back (`launched`); blown back off their pouf, legs
- * up, and climbing back (`blownBack`); a flash, soot on the face, a puff of smoke and their hat
- * knocked up (`scorched`); lifted by a balloon and drifting back down (`floated`); and wobbling with
- * stars round their head (`dizzy`).
- */
-export const STUNTS = ['launched', 'blownBack', 'scorched', 'floated', 'dizzy'] as const;
-export type StuntName = (typeof STUNTS)[number];
-
-/** Where a launch lands: in the fountain's water, or on its rim, on their feet. */
-export const LAUNCH_SPOTS = ['fountain', 'rim'] as const;
-export type LaunchSpot = (typeof LAUNCH_SPOTS)[number];
+// The list itself is core's, which the plaza reads too; a game reads it from here.
+export { LAUNCH_SPOTS, STUNTS, type LaunchSpot, type StuntName } from '@partydita/core/stunts';
 
 /** A stunt a game asks for: which one, for whom at its table by their ids, and for a launch, where. */
 export type StripStunt = (
