@@ -21,7 +21,8 @@
 // which the game's end shows, what someone in
 // it waits for, and their own vote, which the device keeps until its reveal. And the secret card,
 // which a game draws in streamer mode, and how much words shrink to fit their room. And a game's
-// result as the app shares it, as an image, where it offers that. The pieces the
+// result as the app shares it, as an image, where it offers that. The plaza's stunts a game names
+// for its table. The pieces the
 // app's own screens share, as the Daily Trivia's, come from their own paths too, so that a chunk
 // takes only those.
 export { localeName } from '@partydita/core';
@@ -181,6 +182,7 @@ export {
 export { standingsOf, type Standing } from './standings';
 export { default as StartBar } from './StartBar.svelte';
 export { default as Stepper } from './Stepper.svelte';
+export { LAUNCH_SPOTS, STUNTS, type LaunchSpot, type StripStunt, type StuntName } from './stunts';
 export { default as Switch } from './Switch.svelte';
 export {
 	chipOf,

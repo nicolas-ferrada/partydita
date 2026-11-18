@@ -83,6 +83,7 @@ import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
 import { createPlazaBall } from './plazaBall';
 import { plazaClock } from './plazaDate';
+import { plazaStuntsIn } from './plazaStunts';
 import { createPlazaMoments } from './plazaMoments';
 import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
@@ -680,6 +681,12 @@ void i18n.ready.then(() => {
 					import.meta.env.VITE_PLAZA_TEST_DATES === '1'
 						? plazaClock(window.location.search, () => Date.now())
 						: () => Date.now(),
+				// The stunts' sounds, through the page's, at the player's volume.
+				sound,
+				// Known as the client builds, so a build that doesn't let the address name them carries none.
+				...(import.meta.env.VITE_PLAZA_TEST_STUNTS === '1'
+					? { testStunts: plazaStuntsIn(window.location.search) }
+					: {}),
 			}),
 			// Known as the client builds, so a build without the readout leaves all of it out.
 			readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,

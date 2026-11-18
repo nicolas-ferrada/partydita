@@ -1,13 +1,18 @@
 // A game's end-of-round moments, followed as its screen draws it: each round's asked of the strip
 // once, as its result comes on this screen, never on a screen that comes in on it, nor again as the
 // room opens again on it. What the screen shows after it, as the ranking, waits for it. The game says
-// which moment each new screen brings and what it says, in its own words.
+// which moment each new screen brings, what it says, in its own words, and the stunts it plays.
 import type { StripCues } from './context';
+import type { StripStunt } from './stunts';
 
-/** A round's moment, as a game reads it: which round, and whom the camera moves in on, by id. */
+/**
+ * A round's moment, as a game reads it: which round, whom the camera moves in on, by id, and the
+ * stunts it plays at the table, if any.
+ */
 export interface Moment {
 	readonly round: number;
 	readonly focus: string;
+	readonly stunts?: readonly StripStunt[];
 }
 
 /** What a moment says, in the game's words: a headline, and a line under it. */
@@ -40,7 +45,12 @@ export function followMoments<Game, Found extends Moment>(
 		played = moment.round;
 		const ask = ++asked;
 		hold(true);
-		const shown = strip.moment({ focus: moment.focus, ...say(moment), until: deadline });
+		const shown = strip.moment({
+			focus: moment.focus,
+			...say(moment),
+			until: deadline,
+			...(moment.stunts?.length ? { stunts: moment.stunts } : {}),
+		});
 		void shown.then(() => {
 			if (ask === asked) hold(false);
 		});

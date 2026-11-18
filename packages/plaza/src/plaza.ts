@@ -1,9 +1,10 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
 // player's walking and the walk it tells, the room's members and their names, the gestures they
-// make and the phrases they say, the strip's cues on them, the close-up on one of them and the table
-// framed from the plaza, the camera in close on the player in the plaza, the table dressed for the
-// game the room plays, the piñata by the stage, the ball they kick, the loop that draws it and the
-// quality it draws at, the watch on its WebGL context, and freeing all of it again.
+// make and the phrases they say, the strip's cues on them and the stunts a game asks for, the
+// close-up on one of them and the table framed from the plaza, the camera in close on the player in
+// the plaza, the table dressed for the game the room plays, the piñata by the stage, the ball they
+// kick, the loop that draws it and the quality it draws at, the watch on its WebGL context, and
+// freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -23,7 +24,7 @@ import { playerView, standsBefore, TO_CAMERA } from './camera/player';
 import { seatsFromLeft, type StripShape } from './camera/strip';
 import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
-import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
+import { createCues, NO_CUES, REACTION_SECONDS, type Reaction, type StripCues } from './cues';
 import { disposeScene } from './dispose';
 import { buildDressing, dropDressing, fitDressing, showDressing } from './dressing/build';
 import { createDresser, type Dresser } from './dressing/dresser';
@@ -41,6 +42,7 @@ import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
 import { buildMarker } from './marker';
 import { createMembers, type PlazaMember } from './members';
+import { groundHeight } from './nav/walkable';
 import { createOutline } from './outline';
 import { CAP_FPS, createPacer } from './pace';
 import type { BuiltPinata, PinataView } from './pinata/pinata';
@@ -55,6 +57,10 @@ import { createSeason, type PlazaSeason } from './seasons/season';
 import { applyShot, type Shot } from './shot';
 import { browserNextTask, createSlices } from './slices';
 import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './software';
+import type { PlazaSound } from './sound';
+import { stuntMove, type Stunt, type StuntMove } from './stunts/list';
+import { createShow, SHOW_CAST } from './stunts/show';
+import type { Stunts } from './stunts/stunts';
 import { TABLES, tableOf, type TableId } from './tables';
 import { pickBoxes, tableTarget } from './tableTaps';
 import { createTableVisit } from './tableVisit';
@@ -109,6 +115,14 @@ export interface PlazaOptions {
 	 * window resizes, the picture takes the host's new shape at once.
 	 */
 	readonly move?: { readonly ms: number; readonly easing: string };
+	/** The page's sound, which the stunts' sounds play through. Silence when left out. */
+	readonly sound?: PlazaSound;
+	/**
+	 * The stunts the plaza plays itself, each in turn every few seconds on the player and the first
+	 * members and walkers, as if a game asked for them, so that the test build shows them and the
+	 * performance check measures them. None when left out.
+	 */
+	readonly testStunts?: readonly StuntMove[];
 }
 
 /** Who the player is, for how the plaza draws them. */
@@ -256,8 +270,20 @@ export interface Plaza {
 	 */
 	say(id: string, text: string | null): void;
 	/**
-	 * Ends the reactions under way, each avatar with its own mood back at once: for a strip let go,
-	 * which a stopped plaza would otherwise finish whenever it draws again.
+	 * Plays `stunt` on each of those it names, named as in `setCues`, for no longer than `within`
+	 * seconds, its motion quickened to fit, or a reaction's time (`REACTION_SECONDS`) when left out:
+	 * a short slapstick motion with its sound, drawn over their own pose from where each is as it
+	 * starts, so that each ends where the room has them, seated where they sat. A new one of a kind
+	 * takes over from one under way on them, and one of another kind plays over it. With less motion,
+	 * it's a still pose for its time, with its sound. Someone the plaza doesn't have shows nothing,
+	 * and neither does a stunt it doesn't draw, nor one asked while it's stopped or before the
+	 * stunts' piece has come, after the first frame. Returns the function that ends it early, easing
+	 * each back to their own pose.
+	 */
+	stunt(stunt: Stunt, within?: number): () => void;
+	/**
+	 * Ends the reactions and the stunts under way, each avatar with its own mood and pose back at
+	 * once: for a strip let go, which a stopped plaza would otherwise finish whenever it draws again.
 	 */
 	endReactions(): void;
 	/**
@@ -484,6 +510,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let removeRing: (() => void) | undefined;
 	// The ball, once its piece has come.
 	let ball: Ball | undefined;
+	// The stunts, once their piece has come.
+	let stunts: Stunts | undefined;
 	let season: PlazaSeason | null = null;
 	let dresser: Dresser<DressingId> | undefined;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
@@ -606,6 +634,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			tier = quality.rung.tier;
 			tiers.apply(TIERS[tier]);
 			ball?.setTier(TIERS[tier]);
+			stunts?.setTier(tier);
 			pinata?.setTier(tier);
 			season?.setTier(tier);
 			// For whoever looks at the page, such as the CSP check or a tester: the tier it draws at.
@@ -743,11 +772,18 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let closeUpOn: string | null = null;
 		const holdCues = (): void =>
 			cues.set(closeUpOn === null ? gameCues : { ...gameCues, turn: closeUpOn });
-		/** Where the room's `id` is, on the ground with how high they're lifted, if they're here. */
+		/**
+		 * Where the room's `id` is drawn, on the ground with how high they're lifted, if they're here:
+		 * where they stand, or where a stunt flings them.
+		 */
 		const whereIs = (id: string): { x: number; y: number; z: number } | null => {
 			const avatar = avatarOf(id);
 			const found = avatar === undefined ? undefined : avatars.crowd.find(avatar);
-			return found ? { x: found.x, y: found.height.value, z: found.z } : null;
+			if (!found) return null;
+			const drawn = avatars.poseOf(found.id);
+			return drawn
+				? { x: drawn.x, y: drawn.y, z: drawn.z }
+				: { x: found.x, y: found.height.value, z: found.z };
 		};
 		const testRoom = options.testMembers?.length
 			? createTestRoom({
@@ -770,8 +806,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				if (!a || !avatars.drawn(avatar) || (inClose && avatar !== focus)) return;
 				const seat = !inClose && a.seat && a.sit.value > 0.5 ? a.seat : null;
 				const stack = !inClose && (seat !== null || visit.table !== null);
+				// Where they're drawn, a stunt included.
+				const drawn = avatars.poseOf(avatar) ?? { x: a.x, y: a.height.value, z: a.z };
 				if (seat) show(avatar, name, away, seat.x, seat.height + NAME_HEIGHT, seat.z, stack);
-				else show(avatar, name, away, a.x, a.height.value + NAME_HEIGHT, a.z, stack);
+				else show(avatar, name, away, drawn.x, drawn.y + NAME_HEIGHT, drawn.z, stack);
 			});
 		});
 		removeLabels = labels.dispose;
@@ -788,9 +826,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			const band = visit.table !== null && visit.shape.kind === 'band';
 			const under = named ? nameTall(band ? BAND_NAME_SIZE : NAME_SIZE) * interfaceScale : 0;
 			const seat = a.seat && a.sit.value > 0.5 ? a.seat : null;
+			const drawn = avatars.poseOf(avatar) ?? { x: a.x, y: a.height.value, z: a.z };
 			return seat
 				? { x: seat.x, y: seat.height + NAME_HEIGHT, z: seat.z, under }
-				: { x: a.x, y: a.height.value + NAME_HEIGHT, z: a.z, under };
+				: { x: drawn.x, y: drawn.y + NAME_HEIGHT, z: drawn.z, under };
 		};
 		// Whether the camera frames a table: the player's, or one it looks at from the plaza.
 		const atATable = (): boolean => visit.table !== null || visit.framed !== null;
@@ -1085,6 +1124,48 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			// The plaza goes on without it. Why, for whoever tests on a device: nothing about the player.
 			if (!disposed) console.warn('The plaza could not load its ball:', error);
 		});
+		/** The test build's show's cast: the player, then the room's members, then the walkers. */
+		const showCast = (): number[] => {
+			const cast = [LOCAL_PLAYER];
+			members.each(({ avatar }) => void cast.push(avatar));
+			for (const a of avatars.crowd.avatars) if (a.wanders) cast.push(a.id);
+			return cast.slice(0, SHOW_CAST);
+		};
+		/**
+		 * Fetches the stunts, a piece of their own, and puts what they draw in the plaza: until then,
+		 * a stunt asked for plays nothing.
+		 */
+		const loadStunts = async (): Promise<void> => {
+			const { createStunts } = await import('./stunts/stunts');
+			if (disposed) return;
+			const made = createStunts({
+				kit,
+				avatars,
+				ground: groundHeight,
+				sound: options.sound,
+				eye,
+				tier: quality.rung.tier,
+				// For whoever looks at the page, as for the tier: the stunts playing, by name.
+				onChange: (names) => {
+					if (names.length > 0) canvas.dataset.stunts = names.join(' ');
+					else delete canvas.dataset.stunts;
+				},
+			});
+			stunts = made;
+			if (options.testStunts?.length) {
+				const show = createShow(options.testStunts, (move) =>
+					made.play(showCast(), move, Number.POSITIVE_INFINITY),
+				);
+				kit.onFrame((dt) => show(dt));
+			}
+			// Nothing of it shows until a stunt plays, and it draws with programs the plaza has compiled
+			// already: there's nothing to compile ahead.
+			root.add(made.object);
+		};
+		void loadStunts().catch((error: unknown) => {
+			// The plaza goes on without them. Why, for whoever tests on a device: nothing about the player.
+			if (!disposed) console.warn('The plaza could not load its stunts:', error);
+		});
 		void loadLateTextures(world, () => !disposed).then(() => {
 			if (disposed) return;
 			// While uploading them may stall a frame or two anyway, the programs of the other tiers
@@ -1149,6 +1230,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				quality.settle();
 				// Nor does one under way go on where it was, once the plaza shows again.
 				avatars.endGestures();
+				stunts?.endAll();
 			},
 			sitAt: (table, seat) => {
 				crossing = visit.table === null;
@@ -1192,7 +1274,20 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				if (avatar !== undefined) avatars.gesture(avatar, gesture);
 			},
 			say: (id, text) => bubbles.say(id, text),
-			endReactions: () => cues.endReactions(),
+			stunt: (stunt, within = REACTION_SECONDS) => {
+				const move = stuntMove(stunt);
+				// A stunt is of its moment, as a gesture is.
+				if (move === null || stunts === undefined || !loop.running) return () => {};
+				const cast = stunt.ids.flatMap((id) => {
+					const avatar = avatarOf(id);
+					return avatar === undefined ? [] : [avatar];
+				});
+				return cast.length > 0 ? stunts.play(cast, move, within) : () => {};
+			},
+			endReactions: () => {
+				cues.endReactions();
+				stunts?.endAll();
+			},
 			closeUp: (id) => {
 				closeUpOn = id;
 				holdCues();

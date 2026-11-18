@@ -108,6 +108,12 @@ export const CHIP = { radius: 0.085, step: 0.034 } as const;
 export const FOUNTAIN: Spot = { x: 6.9, z: 3.1 };
 
 /**
+ * The fountain's lower basin, round its middle: its rim from `inner` to `outer` metres out, `top`
+ * high, and its water `water` high within it.
+ */
+export const BASIN = { inner: 1.47, outer: 1.68, top: 0.38, water: 0.3 } as const;
+
+/**
  * Where the ball rests until anyone kicks it: on the open paving before the table, a couple of steps
  * from where the player comes in, so that a phone's view, narrower than a computer's, shows it too.
  */

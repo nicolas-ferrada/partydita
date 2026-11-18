@@ -35,6 +35,7 @@ import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
 import { createGameHost, type CueDrawer, type HostState, type SharedGame } from './host';
 import { gameMemories, kitMemory } from './memory';
+import { planMoment } from './moment';
 import type { GameRegistry } from './registry';
 import type { RoundNote } from './rounds';
 import { createStore } from './store';
@@ -307,6 +308,10 @@ function fakeDrawer() {
 	const drawer: CueDrawer = {
 		setCues: (cues) => void drawn.push(['cues', cues]),
 		react: (ids, reaction) => void drawn.push(['react', ids, reaction]),
+		stunt: (stunt, within) => {
+			drawn.push(['stunt', stunt, within]);
+			return () => void drawn.push(['stuntEnded', stunt.stunt]);
+		},
 		endReactions: () => void drawn.push(['endReactions']),
 		closeUp: (id) => void drawn.push(['closeUp', id]),
 	};
@@ -766,6 +771,31 @@ describe('createGameHost: while the game runs', () => {
 		context.strip.react(['ana'], 'joy');
 		expect(second.drawn).toHaveLength(3);
 	});
+
+	it('plays a stunt the game asks for while the strip shows, a moment, and nothing once it ended', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const scorched = { stunt: 'scorched', ids: ['ana', 'cata'] } as const;
+		// Asked before the strip shows, it's gone, as a reaction is.
+		context.strip.stunt?.(scorched);
+		const drawer = fakeDrawer();
+		host.showStrip({ fromLeft: [1, 0, 2], cues: drawer.drawer });
+		expect(drawer.drawn).toEqual([['cues', { pointing: {}, turn: null }]]);
+		// In a reaction's time, which the plaza gives it when the cue says none.
+		context.strip.stunt?.(scorched);
+		expect(drawer.drawn.slice(1)).toEqual([['stunt', scorched, undefined]]);
+		// The game's end ends it with the reactions, and the game that ended asks for nothing.
+		stay.in(roomWith({ game: null }));
+		expect(drawer.drawn.slice(2)).toEqual([
+			['cues', { pointing: {}, turn: null }],
+			['endReactions'],
+		]);
+		context.strip.stunt?.(scorched);
+		expect(drawer.drawn).toHaveLength(4);
+	});
 });
 
 describe('createGameHost: the end', () => {
@@ -1123,6 +1153,37 @@ describe('createGameHost: the end-of-round moment', () => {
 
 	const closeUps = (drawn: readonly unknown[]) =>
 		drawn.filter((entry) => Array.isArray(entry) && entry[0] === 'closeUp');
+
+	const stuntsOf = (drawn: readonly unknown[]) =>
+		drawn.filter(
+			(entry) => Array.isArray(entry) && (entry[0] === 'stunt' || entry[0] === 'stuntEnded'),
+		);
+
+	it('plays the moment’s stunts on the strip in its time, and ends them with it, still with less motion', async () => {
+		const { host, strip, context, setReducedMotion } = await atTheTable();
+		const blown = { stunt: 'blownBack', ids: ['beto', 'cata'] } as const;
+		void context.strip.moment({ ...moment(null), stunts: [blown] });
+		const plan = planMoment(null, true);
+		const lasts = plan?.grow ? MOVE_MS + plan.hold : 0;
+		expect(stuntsOf(strip.drawn)).toEqual([['stunt', blown, lasts / 1000]]);
+		expect(host.skipMoment()).toBe(true);
+		expect(stuntsOf(strip.drawn).at(-1)).toEqual(['stuntEnded', 'blownBack']);
+		// With less motion, the card shows, and the stunt plays on the strip for as long.
+		setReducedMotion(true);
+		void context.strip.moment({ ...moment(null), stunts: [blown] });
+		const card = planMoment(null, false);
+		expect(stuntsOf(strip.drawn).at(-1)).toEqual([
+			'stunt',
+			blown,
+			(card && !card.grow ? card.show : 0) / 1000,
+		]);
+		// Without the strip, the card alone.
+		host.skipMoment();
+		host.showStrip(null);
+		const before = stuntsOf(strip.drawn).length;
+		void context.strip.moment({ ...moment(null), stunts: [blown] });
+		expect(stuntsOf(strip.drawn)).toHaveLength(before);
+	});
 
 	it('grows the strip over the game, moving in on whom it’s about, and ends before the phase that follows', async () => {
 		const { host, clock, strip, ask } = await atTheTable();

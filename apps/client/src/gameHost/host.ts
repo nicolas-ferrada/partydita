@@ -80,10 +80,10 @@ export type HostState =
 	  };
 
 /**
- * What draws a game's cues on its strip, and moves its camera in for the end-of-round moment: the
- * plaza, while the strip shows.
+ * What draws a game's cues on its strip, its reactions and its stunts, and moves its camera in for
+ * the end-of-round moment: the plaza, while the strip shows.
  */
-export type CueDrawer = Pick<Plaza, 'setCues' | 'react' | 'endReactions' | 'closeUp'>;
+export type CueDrawer = Pick<Plaza, 'setCues' | 'react' | 'stunt' | 'endReactions' | 'closeUp'>;
 
 /** The strip over the game, while it shows. */
 export interface ShownStrip {
@@ -340,7 +340,7 @@ export function createGameHost({
 	/**
 	 * Plays the moment a game, or its round, asks for, in what's left of its phase on the server's
 	 * clock, while the player looks at the game: grown on the strip, or as a card with less motion or
-	 * no strip.
+	 * no strip, its stunts on the strip while it shows.
 	 */
 	const playMoment = (hosted: Hosted, scope: Scope, moment: StripMoment): Promise<void> => {
 		if (current !== hosted || !gameShown) return Promise.resolve();
@@ -348,7 +348,7 @@ export function createGameHost({
 		const left = moment.until === null || now === null ? null : moment.until - now;
 		momentStep = scope.context.room.state.step;
 		momentOf = scope;
-		return moments.play(moment, left, reducedMotion() ? null : drawer);
+		return moments.play(moment, left, reducedMotion() ? null : drawer, drawer);
 	};
 
 	/**
@@ -384,6 +384,9 @@ export function createGameHost({
 			},
 			react: (ids, reaction) => {
 				if (current === hosted) drawer?.react(ids, reaction);
+			},
+			stunt: (stunt) => {
+				if (current === hosted) drawer?.stunt(stunt);
 			},
 			moment: (moment) => playMoment(hosted, scope, moment),
 		});

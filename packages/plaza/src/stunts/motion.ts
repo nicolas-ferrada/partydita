@@ -1,0 +1,603 @@
+// How each stunt moves a character, worked out without Three.js: as functions of the time since it
+// started, over the character's own pose, from it and back to it, so that nothing snaps and the
+// character ends where the room has it, seated where it sat. It's made of the arcs, springs and
+// squash the plaza moves by elsewhere, no physics: it looks physical and plays the same on every
+// screen. With less motion, each is a still pose for its time.
+import { TIP_PIVOT } from '../avatars/body';
+import { ARM, type Mood } from '../avatars/design';
+import type { Pose } from '../avatars/pose';
+import { facing as facingToward, wrapAngle } from '../blend';
+import { BASIN, FOUNTAIN } from '../layout';
+import type { LaunchSpot, StuntMove } from './list';
+
+const TAU = Math.PI * 2;
+
+/** A point on the plaza, in metres: x and z on the ground, y up. */
+export interface Spot3 {
+	readonly x: number;
+	readonly y: number;
+	readonly z: number;
+}
+
+/** Where a character is, with its height, and the way it faces, in radians: 0 faces +z. */
+export interface Place extends Spot3 {
+	readonly facing: number;
+}
+
+/** Where a stunt plays: from where, and back to where. */
+export interface StuntPlace {
+	/** Where the character was as the stunt started, which a launch flies from. */
+	readonly from: Place;
+	/** Where its own pose has it now, which the stunt brings it back to. */
+	readonly now: Place;
+	/** The ground's height under where it is now. */
+	readonly ground: number;
+}
+
+/**
+ * What a stunt does to a character at one moment, over its own pose: each move added to its own,
+ * and its arms eased toward the stunt's as far as `arming` says, each its own way.
+ */
+export interface StuntPose {
+	/** How far from where its own pose has it, in metres, on the plaza. */
+	x: number;
+	y: number;
+	z: number;
+	/** How far it turns from the way it faces, in radians. */
+	turn: number;
+	/** How far the whole of it tips over about its middle, back when negative (`Pose.tip`). */
+	tip: number;
+	/** How far it leans forward, and rolls to its side, over its own, in radians. */
+	lean: number;
+	roll: number;
+	/** How far it's squashed, stretched when negative (`Pose.squash`). */
+	squash: number;
+	/** How far what it wears on its head jumps up off it, in metres. */
+	hat: number;
+	/** How far each foot kicks forward, in metres: left, then right. */
+	readonly feet: [number, number];
+	/** How the stunt holds its arms, raised from its sides, in radians: left, then right. */
+	readonly arms: [number, number];
+	/** How far each arm goes from its own toward the stunt's, from 0 to 1. */
+	readonly arming: [number, number];
+	/** How open its eyes are at most, from 0 to 1. */
+	eyes: number;
+}
+
+export const restStunt = (): StuntPose => ({
+	x: 0,
+	y: 0,
+	z: 0,
+	turn: 0,
+	tip: 0,
+	lean: 0,
+	roll: 0,
+	squash: 0,
+	hat: 0,
+	feet: [0, 0],
+	arms: [0, 0],
+	arming: [0, 0],
+	eyes: 1,
+});
+
+/** Back to rest, to be written anew. */
+function clear(out: StuntPose): StuntPose {
+	out.x = out.y = out.z = 0;
+	out.turn = out.tip = out.lean = out.roll = out.squash = out.hat = 0;
+	out.feet[0] = out.feet[1] = 0;
+	out.arms[0] = out.arms[1] = 0;
+	out.arming[0] = out.arming[1] = 0;
+	out.eyes = 1;
+	return out;
+}
+
+/** The sounds the stunts make, by name. */
+export const STUNT_SOUNDS = ['whoosh', 'splash', 'thud', 'zap', 'whistle', 'boing'] as const;
+export type StuntSound = (typeof STUNT_SOUNDS)[number];
+
+/** A sound a stunt makes, and when, in seconds from its start. */
+export interface Beat {
+	readonly at: number;
+	readonly sound: StuntSound;
+}
+
+/**
+ * A launch's times, in seconds: it crouches and turns the way it flies, and flies; into the water,
+ * it bobs there, climbs onto the rim and shakes off like a wet dog; onto the rim, it stands there,
+ * arms up; then it hops back to where it was, and settles there.
+ */
+export const LAUNCH = {
+	wind: 0.2,
+	fly: 1,
+	bob: 0.5,
+	climb: 0.35,
+	shake: 0.55,
+	tada: 1,
+	back: 0.65,
+	settle: 0.15,
+} as const;
+
+/**
+ * How far from the fountain's middle a launch into it lands, in metres: between the column in its
+ * middle and its rim, clear of the upper basin over it.
+ */
+const SPLASH_OUT = 0.95;
+/** How deep in the water it lands, in metres under the water: its middle and below hidden. */
+const SINK = 0.45;
+
+/**
+ * Being blown back's times, in seconds: it falls back off where it was onto the ground, lies there
+ * with its legs up, climbs back, and settles.
+ */
+export const BLOWN = { fall: 0.4, lie: 1.1, rise: 0.7, settle: 0.2 } as const;
+/** How far back it lands, in metres, and how far over it lies there, in radians. */
+const BLOWN_BACK = 0.6;
+const LYING = -1.95;
+
+/** Being scorched's times, in seconds: its jolt, its hat's jump, and the whole. */
+export const SCORCHED = { jolt: 0.3, shock: 0.6, hat: 0.8, length: 2.4, recover: 0.3 } as const;
+
+/**
+ * Floating's times, in seconds: the balloon grows in its hand, it rises, drifts, comes back down,
+ * and lands.
+ */
+export const FLOATED = { grow: 0.3, rise: 1, drift: 0.9, sink: 0.8, land: 0.2 } as const;
+/** How high it floats, in metres, and how far it drifts to its sides. */
+const FLOAT_HIGH = 1.5;
+const FLOAT_DRIFT = 0.28;
+
+/** Being dizzy's length, in seconds, and how quickly its wobble eases in and out. */
+export const DIZZY = { length: 2.4, in: 0.2, out: 0.5 } as const;
+
+/** How long `move` takes, in seconds, played at its own pace. */
+export function stuntLength(move: StuntMove): number {
+	switch (move.stunt) {
+		case 'launched': {
+			const there = move.to === 'fountain' ? LAUNCH.bob + LAUNCH.climb + LAUNCH.shake : LAUNCH.tada;
+			return LAUNCH.wind + LAUNCH.fly + there + LAUNCH.back + LAUNCH.settle;
+		}
+		case 'blownBack':
+			return BLOWN.fall + BLOWN.lie + BLOWN.rise + BLOWN.settle;
+		case 'scorched':
+			return SCORCHED.length;
+		case 'floated':
+			return FLOATED.grow + FLOATED.rise + FLOATED.drift + FLOATED.sink + FLOATED.land;
+		case 'dizzy':
+			return DIZZY.length;
+	}
+}
+
+/**
+ * How many times its own pace `move` plays at to last no longer than `within` seconds: quickened to
+ * fit, never slowed.
+ */
+export function paceWithin(move: StuntMove, within: number): number {
+	const length = stuntLength(move);
+	return within > 0 && within < length ? length / within : 1;
+}
+
+/** When a launch lands where it flies to, and when it lands back where it was, in seconds. */
+function launchTimes(to: LaunchSpot): { land: number; back: number } {
+	const land = LAUNCH.wind + LAUNCH.fly;
+	const there = to === 'fountain' ? LAUNCH.bob + LAUNCH.climb + LAUNCH.shake : LAUNCH.tada;
+	return { land, back: land + there + LAUNCH.back };
+}
+
+/** The sounds `move` makes, in the order it makes them. */
+export function stuntBeats(move: StuntMove): readonly Beat[] {
+	switch (move.stunt) {
+		case 'launched': {
+			const { land, back } = launchTimes(move.to);
+			return [
+				{ at: LAUNCH.wind * 0.5, sound: 'whoosh' },
+				{ at: land, sound: move.to === 'fountain' ? 'splash' : 'thud' },
+				{ at: back, sound: 'thud' },
+			];
+		}
+		case 'blownBack':
+			return [
+				{ at: 0, sound: 'whoosh' },
+				{ at: BLOWN.fall, sound: 'thud' },
+			];
+		case 'scorched':
+			return [{ at: 0, sound: 'zap' }];
+		case 'floated':
+			return [{ at: FLOATED.grow * 0.5, sound: 'whistle' }];
+		case 'dizzy':
+			return [{ at: 0, sound: 'boing' }];
+	}
+}
+
+/** The face `move` makes `t` seconds in. */
+export function stuntMood(move: StuntMove, t: number): Mood {
+	switch (move.stunt) {
+		case 'launched':
+			return move.to === 'rim' && t >= launchTimes('rim').land ? 'grin' : 'wow';
+		case 'blownBack':
+			return 'wow';
+		case 'scorched':
+			return t < SCORCHED.shock ? 'wow' : 'sus';
+		case 'floated':
+			return 'happy';
+		case 'dizzy':
+			return 'sus';
+	}
+}
+
+/** Whether `move` leaves the character sooty while it plays. */
+export const sooty = (move: StuntMove): boolean => move.stunt === 'scorched';
+
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+/** Eases 0 to 1 in and out, as smoothstep does. */
+const smooth = (x: number): number => {
+	const u = clamp01(x);
+	return u * u * (3 - 2 * u);
+};
+/** Eases 0 to 1 out: quick off the mark, settling at the end. */
+const easeOut = (x: number): number => 1 - (1 - clamp01(x)) ** 2;
+const mix = (a: number, b: number, w: number): number => a + (b - a) * w;
+
+/**
+ * The point `u` of the way along an arc from `a` to `b`, as something thrown flies: evenly across
+ * the ground, and up over the higher of the two by `peak` at its middle.
+ */
+export function arcAt(a: Spot3, b: Spot3, peak: number, u: number): Spot3 {
+	const k = clamp01(u);
+	const top = Math.max(a.y, b.y) + peak;
+	// A parabola through both ends and its top: its rise from each end to the top.
+	const up = top - a.y;
+	const down = top - b.y;
+	// Where along it the top is, from how far each end is under it.
+	const m = Math.sqrt(up) / (Math.sqrt(up) + Math.sqrt(down) || 1);
+	const y =
+		k <= m ? top - up * ((k - m) / (m || 1)) ** 2 : top - down * ((k - m) / (1 - m || 1)) ** 2;
+	return { x: mix(a.x, b.x, k), y, z: mix(a.z, b.z, k) };
+}
+
+/** Where a launch from `from` lands at `to`: the spot, and whether it's in the water. */
+export function landing(to: LaunchSpot, from: Spot3): Spot3 & { readonly water: boolean } {
+	const dx = from.x - FOUNTAIN.x;
+	const dz = from.z - FOUNTAIN.z;
+	const d = Math.hypot(dx, dz);
+	// On its side of the fountain, or from its very middle, its front.
+	const [ux, uz] = d > 1e-6 ? [dx / d, dz / d] : [0, 1];
+	if (to === 'rim') {
+		const out = (BASIN.inner + BASIN.outer) / 2;
+		return { x: FOUNTAIN.x + ux * out, y: BASIN.top, z: FOUNTAIN.z + uz * out, water: false };
+	}
+	return {
+		x: FOUNTAIN.x + ux * SPLASH_OUT,
+		y: BASIN.water - SINK,
+		z: FOUNTAIN.z + uz * SPLASH_OUT,
+		water: true,
+	};
+}
+
+/** Where a launch into the water climbs out onto the rim: on the side it flew from. */
+export function rimFor(from: Spot3): Spot3 {
+	const { x, y, z } = landing('rim', from);
+	return { x, y, z };
+}
+
+/** How high a flight `across` metres long rises over its higher end, in metres. */
+const flightPeak = (across: number): number => Math.min(3.2, Math.max(1.4, 1 + 0.22 * across));
+/** How high a hop back `across` metres long rises over its higher end, in metres. */
+const hopPeak = (across: number): number => Math.min(2.2, Math.max(0.6, 0.5 + 0.16 * across));
+const across = (a: Spot3, b: Spot3): number => Math.hypot(b.x - a.x, b.z - a.z);
+
+/** Writes where the character is drawn, `at`, as how far that is from where its pose has it. */
+function drawnAt(out: StuntPose, at: Spot3, now: Place): void {
+	out.x = at.x - now.x;
+	out.y = at.y - now.y;
+	out.z = at.z - now.z;
+}
+
+/** Both arms toward `left` and `right`, as far as `w`. */
+function holdArms(out: StuntPose, left: number, right: number, w: number): void {
+	out.arms[0] = left;
+	out.arms[1] = right;
+	out.arming[0] = out.arming[1] = clamp01(w);
+}
+
+/** Flung along an arc to the fountain, into it or onto its rim, and back. */
+function launched(to: LaunchSpot, t: number, { from, now }: StuntPlace, out: StuntPose): void {
+	const land = landing(to, from);
+	const rim = rimFor(from);
+	const { land: landed, back } = launchTimes(to);
+	const there = to === 'fountain' ? rim : land;
+	// Which way it faces flying there, and flying back, from the way its own pose faces.
+	const ahead = wrapAngle(facingToward(from.x, from.z, land.x, land.z) - now.facing);
+	const homeward = wrapAngle(facingToward(there.x, there.z, now.x, now.z) - now.facing);
+	const flail = Math.sin(TAU * 3 * t);
+	if (t < LAUNCH.wind) {
+		const u = t / LAUNCH.wind;
+		drawnAt(out, from, now);
+		out.squash = 0.3 * smooth(u);
+		out.turn = ahead * smooth(u);
+		holdArms(out, 0.9, 0.9, smooth(u));
+		return;
+	}
+	if (t < landed) {
+		const u = (t - LAUNCH.wind) / LAUNCH.fly;
+		drawnAt(out, arcAt(from, land, flightPeak(across(from, land)), u), now);
+		out.squash = -0.2 * (1 - smooth(u * 4));
+		// Head over heels once, upright again as it lands.
+		out.tip = -TAU * smooth(u);
+		out.turn = ahead;
+		holdArms(out, ARM.up + 0.35 * flail, ARM.up - 0.35 * flail, 1);
+		return;
+	}
+	if (t >= back) {
+		const v = (t - back) / LAUNCH.settle;
+		drawnAt(out, now, now);
+		out.squash = 0.3 * (1 - clamp01(v)) ** 2;
+		holdArms(out, ARM.up, ARM.up, 1 - smooth(v));
+		return;
+	}
+	const hopFrom = back - LAUNCH.back;
+	if (t >= hopFrom) {
+		const u = (t - hopFrom) / LAUNCH.back;
+		drawnAt(out, arcAt(there, now, hopPeak(across(there, now)), u), now);
+		out.squash = -0.15 * (1 - smooth(u * 4));
+		// It turns round on the way, to sit as it sat.
+		out.turn = homeward * (1 - smooth(u));
+		holdArms(out, ARM.up, ARM.up, 1);
+		return;
+	}
+	const s = t - landed;
+	if (to === 'rim') {
+		// On its feet on the rim, arms up, turning back the way it came.
+		drawnAt(out, land, now);
+		out.squash = 0.35 * (1 - clamp01(s / 0.25)) ** 2;
+		out.turn = mix(ahead, homeward, smooth(s / 0.3));
+		holdArms(out, ARM.up, ARM.up, 1);
+		return;
+	}
+	if (s < LAUNCH.bob) {
+		// In the water to its middle, bobbing, arms flailing.
+		drawnAt(
+			out,
+			{ x: land.x, y: land.y + 0.04 * Math.sin((TAU * s) / (LAUNCH.bob / 2)), z: land.z },
+			now,
+		);
+		out.turn = ahead;
+		holdArms(out, ARM.up + 0.3 * flail, ARM.up - 0.3 * flail, 1);
+		return;
+	}
+	if (s < LAUNCH.bob + LAUNCH.climb) {
+		const u = (s - LAUNCH.bob) / LAUNCH.climb;
+		drawnAt(out, arcAt(land, rim, 0.3, u), now);
+		out.turn = mix(ahead, homeward, smooth(u));
+		holdArms(out, ARM.out, ARM.out, 1);
+		return;
+	}
+	// On the rim, shaking off like a wet dog, quick turns to and fro dying down.
+	const k = (s - LAUNCH.bob - LAUNCH.climb) / LAUNCH.shake;
+	const shake = Math.sin(TAU * 6 * (s - LAUNCH.bob - LAUNCH.climb)) * (1 - clamp01(k));
+	drawnAt(out, rim, now);
+	out.turn = homeward + 0.55 * shake;
+	out.roll = 0.18 * shake;
+	holdArms(out, ARM.out, ARM.out, 1);
+}
+
+/** Blown back off where it is onto the ground, its legs up, and climbing back. */
+function blownBack(t: number, { now, ground }: StuntPlace, out: StuntPose): void {
+	const backX = -Math.sin(now.facing);
+	const backZ = -Math.cos(now.facing);
+	const down = ground - now.y;
+	const place = (w: number, rise: number): void => {
+		out.x = backX * BLOWN_BACK * w;
+		out.z = backZ * BLOWN_BACK * w;
+		out.y = down * w + rise;
+	};
+	const lieFrom = BLOWN.fall;
+	const riseFrom = lieFrom + BLOWN.lie;
+	const settleFrom = riseFrom + BLOWN.rise;
+	if (t < lieFrom) {
+		const u = t / BLOWN.fall;
+		const e = easeOut(u);
+		place(e, 0.2 * Math.sin(Math.PI * u));
+		out.tip = LYING * e;
+		out.squash = -0.15 * Math.sin(Math.PI * u);
+		holdArms(out, ARM.up, ARM.up, u * 3);
+		return;
+	}
+	if (t < riseFrom) {
+		const s = t - lieFrom;
+		// Its legs kicking in the air, in and out of it.
+		const kicking = smooth(s / 0.1) * smooth((BLOWN.lie - s) / 0.15);
+		const kick = Math.sin(TAU * 3.5 * s);
+		place(1, 0);
+		out.tip = LYING + 0.07 * Math.sin(TAU * 2.2 * s) * kicking;
+		out.squash = 0.15 * (1 - clamp01(s / 0.15)) ** 2;
+		out.feet[0] = (0.14 + 0.1 * kick) * kicking;
+		out.feet[1] = (0.14 - 0.1 * kick) * kicking;
+		holdArms(out, ARM.up - 0.25 * kick, ARM.up + 0.25 * kick, 1);
+		return;
+	}
+	if (t < settleFrom) {
+		const u = (t - riseFrom) / BLOWN.rise;
+		const e = smooth(u);
+		place(1 - e, 0.3 * Math.sin(Math.PI * u));
+		out.tip = LYING * (1 - e);
+		holdArms(out, ARM.up, ARM.up, 1 - 0.5 * e);
+		return;
+	}
+	const v = (t - settleFrom) / BLOWN.settle;
+	out.squash = 0.18 * (1 - clamp01(v)) ** 2;
+	holdArms(out, ARM.up, ARM.up, 0.5 * (1 - smooth(v)));
+}
+
+/** A flash, a jolt that shakes it stiff, its hat knocked up, then dazed, and sooty all along. */
+function scorched(t: number, out: StuntPose): void {
+	const { jolt, shock, hat, length, recover } = SCORCHED;
+	if (t < jolt) {
+		const u = t / jolt;
+		out.y = 0.12 * Math.sin(Math.PI * u);
+		out.squash = -0.2 * Math.sin(Math.PI * u);
+	}
+	if (t < hat) {
+		const u = t / hat;
+		out.hat = 0.6 * 4 * u * (1 - u);
+	}
+	const going = smooth((length - t) / recover);
+	if (t < shock) {
+		// Shaking stiff, dying down by the time it's dazed.
+		const fading = 1 - smooth((t - jolt) / (shock - jolt));
+		const buzz = Math.sin(TAU * 22 * t) * fading;
+		out.roll = 0.06 * Math.sin(TAU * 19 * t) * fading;
+		holdArms(out, 1.15 + 0.12 * buzz, 1.15 - 0.12 * buzz, t / 0.06);
+		return;
+	}
+	const dazed = smooth((t - shock) / 0.3) * going;
+	out.roll = 0.05 * Math.sin(TAU * 0.9 * (t - shock)) * going;
+	out.eyes = 1 - 0.38 * dazed;
+	holdArms(out, mix(1.15, 0.7, dazed), mix(1.15, 0.7, dazed), going);
+}
+
+/** Lifted by a balloon in its hand, drifting, and back down where it was. */
+function floated(t: number, { now }: StuntPlace, out: StuntPose): void {
+	const { grow, rise, drift, sink, land } = FLOATED;
+	const up = grow;
+	const high = up + rise;
+	const down = high + drift;
+	const landed = down + sink;
+	const aloft = rise + drift + sink;
+	// Its arm up holding the balloon, the other its own.
+	out.arms[1] = ARM.up;
+	out.arming[1] = t < landed ? smooth(t / 0.25) : 1 - smooth((t - landed) / land);
+	const lift =
+		t < up ? 0 : t < high ? smooth((t - up) / rise) : t < down ? 1 : 1 - smooth((t - down) / sink);
+	// One sway to its right and back over its time aloft, and a bob while it drifts.
+	const flight = clamp01((t - up) / aloft);
+	const side = FLOAT_DRIFT * Math.sin(TAU * flight);
+	const bob = t >= high && t < down ? 0.07 * Math.sin((TAU * (t - high)) / drift) : 0;
+	out.x = Math.cos(now.facing) * side;
+	out.z = -Math.sin(now.facing) * side;
+	out.y = FLOAT_HIGH * lift + bob;
+	const swing = Math.sin(TAU * 1.7 * t) * lift;
+	out.roll = 0.1 * Math.sin(TAU * flight * 1.5) * lift;
+	out.feet[0] = 0.06 * swing;
+	out.feet[1] = -0.06 * swing;
+	if (t >= landed) out.squash = 0.18 * (1 - clamp01((t - landed) / land)) ** 2;
+}
+
+/** How far into being dizzy its wobble is, `t` seconds in: 0 at its start and end, 1 between. */
+export const dizziness = (t: number): number =>
+	smooth(Math.min(t / DIZZY.in, (DIZZY.length - t) / DIZZY.out));
+
+/** Wobbling round and round, its eyes half shut, while stars circle its head. */
+function dizzy(t: number, out: StuntPose): void {
+	const w = dizziness(t);
+	const round = TAU * 1.3 * t;
+	out.roll = 0.17 * Math.sin(round) * w;
+	out.lean = 0.1 * Math.cos(round) * w;
+	out.turn = 0.15 * Math.sin(TAU * 0.55 * t) * w;
+	out.eyes = 1 - 0.45 * w;
+	holdArms(out, 0.8, 0.8, 0.6 * w);
+}
+
+/**
+ * Writes `move`'s pose `t` seconds in, played at its own pace, at `place`, into `out`, and returns
+ * it. Past its length, it's at rest.
+ */
+export function stuntPose(
+	move: StuntMove,
+	t: number,
+	place: StuntPlace,
+	out: StuntPose,
+): StuntPose {
+	clear(out);
+	if (!(t >= 0) || t >= stuntLength(move)) return out;
+	switch (move.stunt) {
+		case 'launched':
+			launched(move.to, t, place, out);
+			break;
+		case 'blownBack':
+			blownBack(t, place, out);
+			break;
+		case 'scorched':
+			scorched(t, out);
+			break;
+		case 'floated':
+			floated(t, place, out);
+			break;
+		case 'dizzy':
+			dizzy(t, out);
+			break;
+	}
+	return out;
+}
+
+/**
+ * Writes the still pose `move` holds for its time with less motion into `out`, and returns it: its
+ * shape where it stands, never moved away, tipped over or swinging.
+ */
+export function stillPose(move: StuntMove, out: StuntPose): StuntPose {
+	clear(out);
+	switch (move.stunt) {
+		case 'launched':
+			out.lean = -0.12;
+			holdArms(out, ARM.up, ARM.up, 1);
+			break;
+		case 'blownBack':
+			out.tip = -0.3;
+			holdArms(out, ARM.up, ARM.up, 1);
+			break;
+		case 'scorched':
+			out.hat = 0.25;
+			holdArms(out, 1.15, 1.15, 1);
+			break;
+		case 'floated':
+			out.arms[1] = ARM.up;
+			out.arming[1] = 1;
+			break;
+		case 'dizzy':
+			out.roll = 0.12;
+			out.eyes = 0.55;
+			holdArms(out, 0.8, 0.8, 0.6);
+			break;
+	}
+	return out;
+}
+
+/** Adds `stunt`'s moves to `pose`, as far as `w`, from 0, none of them, to 1. */
+export function applyStunt(stunt: StuntPose, pose: Pose, w: number): void {
+	if (w <= 0) return;
+	pose.x += stunt.x * w;
+	pose.y += stunt.y * w;
+	pose.z += stunt.z * w;
+	pose.facing += stunt.turn * w;
+	pose.tip += stunt.tip * w;
+	pose.lean += stunt.lean * w;
+	pose.sway += stunt.roll * w;
+	pose.squash += stunt.squash * w;
+	pose.hat += stunt.hat * w;
+	pose.eyes = Math.min(pose.eyes, mix(1, stunt.eyes, w));
+	for (const k of [0, 1] as const) {
+		pose.feet[k] += stunt.feet[k] * w;
+		const arming = stunt.arming[k] * w;
+		if (arming <= 0) continue;
+		pose.arms[k] = mix(pose.arms[k], stunt.arms[k], arming);
+		pose.reach[k] = mix(pose.reach[k], 0, arming);
+	}
+}
+
+/**
+ * Where a point of a character's body is on the plaza as `pose` draws it, tipped over as it is:
+ * `up` metres over its feet, `ahead` metres before it, and `side` metres toward the side its
+ * second arm (`Pose.arms[1]`) hangs from.
+ */
+export function onBody(pose: Readonly<Pose>, up: number, ahead = 0, side = 0): Spot3 {
+	const s = pose.scale;
+	// Tipped over about its middle.
+	const y0 = (up - TIP_PIVOT) * s;
+	const z0 = ahead * s;
+	const y = y0 * Math.cos(pose.tip) - z0 * Math.sin(pose.tip) + TIP_PIVOT * s;
+	const z = y0 * Math.sin(pose.tip) + z0 * Math.cos(pose.tip);
+	const x = side * s;
+	// Then turned the way it faces.
+	const cos = Math.cos(pose.facing);
+	const sin = Math.sin(pose.facing);
+	return { x: pose.x + x * cos + z * sin, y: pose.y + y, z: pose.z - x * sin + z * cos };
+}
