@@ -20,15 +20,19 @@ describe('Wait', () => {
 		const html = draw({ label: LABEL });
 		expect(html).toMatch(new RegExp(`<p class="words[^"]*" role="status">${LABEL}</p>`));
 		expect(html).toMatch(
-			/<div class="shape unseen[^"]*" aria-hidden="true"><span class="shape-mark/,
+			/<div class="shape unseen[^"]*" aria-hidden="true" inert=""><span class="shape-mark/,
 		);
 		expect(html).not.toContain('came-mark');
 	});
 
-	it('shows the shape at once, which screen readers skip, where it showed already', () => {
+	it('shows the shape at once, out of everyone’s reach, where it showed already', () => {
 		const html = draw({ label: LABEL, shown: true });
 		expect(html).toContain(LABEL);
-		expect(html).toMatch(/<div class="shape[^"]*" aria-hidden="true"><span class="shape-mark/);
+		// Inert too: a part of it that scrolls, as a strip of games wider than the screen, would
+		// otherwise be a Tab stop of its own, with nothing to press.
+		expect(html).toMatch(
+			/<div class="shape[^"]*" aria-hidden="true" inert=""><span class="shape-mark/,
+		);
 		expect(html).not.toContain('unseen');
 	});
 

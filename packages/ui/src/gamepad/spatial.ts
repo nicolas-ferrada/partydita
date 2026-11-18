@@ -33,7 +33,7 @@ export function nearestInDirection(
 	candidates: readonly Rect[],
 	direction: Direction,
 ): number | undefined {
-	const lies = (rect: Rect) => gapTo(from, rect, direction) >= -TOLERANCE_PX;
+	const lies = (rect: Rect) => liesInDirection(from, rect, direction);
 	const inLineAhead = candidates.filter(
 		(rect) => lies(rect) && overlapsAcross(from, rect, direction),
 	);
@@ -102,6 +102,11 @@ export function firstInDirection(
 		}
 	});
 	return best?.index;
+}
+
+/** Whether `to` lies in `direction` from `from`: it starts past `from`'s edge on that side. */
+export function liesInDirection(from: Rect, to: Rect, direction: Direction): boolean {
+	return gapTo(from, to, direction) >= -TOLERANCE_PX;
 }
 
 /** The viewport's edge opposite the direction, as a box with no depth. */
