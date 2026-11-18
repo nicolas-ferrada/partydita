@@ -190,11 +190,18 @@ function fakeRooms() {
 	};
 }
 
-/** An element as the host uses one: made by the stage's document, put in it and taken out. */
+/**
+ * An element as the host uses one: made by the stage's document, put in it and taken out, and faded
+ * in, on a page whose player asks for no less motion.
+ */
 interface FakeElement {
 	className: string;
 	removed: boolean;
 	parent?: FakeStage;
+	readonly ownerDocument: {
+		readonly defaultView: { matchMedia(query: string): { matches: boolean } };
+	};
+	animate(): object;
 	remove(): void;
 }
 
@@ -211,6 +218,8 @@ function fakeStage(): FakeStage {
 			createElement: () => ({
 				className: '',
 				removed: false,
+				ownerDocument: { defaultView: { matchMedia: () => ({ matches: false }) } },
+				animate: () => ({}),
 				remove() {
 					this.removed = true;
 					if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
@@ -357,10 +366,14 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 			load: (urls) => void sounds.loaded.push(...urls),
 			play: (url, gain) => void sounds.played.push(gain === undefined ? url : `${url} at ${gain}`),
 		},
-		roundNotes(_place, note, retry) {
+		// Its wait over as soon as a round's game came, as with nothing drawn there.
+		roundNotes(_place, note, retry, show) {
 			const shown = { said: [] as RoundNote[], drawn: true, retry };
 			notes.push(shown);
-			const stop = note.subscribe((now) => shown.said.push(now));
+			const stop = note.subscribe((now) => {
+				shown.said.push(now);
+				if (now === 'came') show();
+			});
 			return () => {
 				stop();
 				shown.drawn = false;
@@ -445,17 +458,38 @@ describe('createGameHost: loading and mounting', () => {
 		expect(game.mounts).toHaveLength(1);
 	});
 
-	it('mounts a module that came in before there was a stage, once there is one', async () => {
+	it('says a module that came in while no stage showed it came, and mounts it once there is one', async () => {
 		const { host, game, enter, loaded } = setUp();
 		const stage = fakeStage();
 		const release = host.attach(asElement(stage));
 		release();
 		const later = fakeStage();
 		enter().in(roomWith());
+		expect(host.state).toEqual({ kind: 'loading', table: 'games' });
 		await loaded();
+		// No longer loading, so that the screen's wait for it ends, and gives it the stage that shows it.
+		expect(host.state).toEqual({ kind: 'came', table: 'games' });
+		expect(game.mounts).toHaveLength(0);
 		host.attach(asElement(later));
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 		expect(game.mounts).toHaveLength(1);
 		expect(later.children).toEqual([mountedOf({ game }).target]);
+	});
+
+	it('says the game came, its module in already, as the player moves to the audience while no stage shows it', async () => {
+		const { host, game, stage, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		host.attach(asElement(stage))();
+		stay.in(roomWith({ audience: true, private: null }));
+		expect(game.unmounted()).toBe(1);
+		expect(host.state).toEqual({ kind: 'came', table: 'games' });
+		expect(game.mounts).toHaveLength(1);
+		host.attach(asElement(stage));
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
+		expect(game.mounts).toHaveLength(2);
+		expect(mountedOf({ game }).context.room.state).toMatchObject({ inAudience: true });
 	});
 
 	it('moves a mounted game, as it is, into a new stage', async () => {

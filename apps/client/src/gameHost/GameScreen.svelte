@@ -17,7 +17,8 @@
 	// the same buttons wherever they go, so that the focus stays on one as they move, and the game's
 	// place eases from where it was as they change the room they take, never jumping. While the
 	// game's module loads, it says so, and shows the shape of a game's screen where that lasts, where
-	// the game then fades in; and one that failed to load says why, with "Try again". It
+	// the game then fades in, mounted only then, so that a field it focuses as it mounts takes the
+	// focus; and one that failed to load says why, with "Try again". It
 	// stays on the page, hidden while the game isn't what the player looks at, so that the game stays
 	// mounted while they're elsewhere. It tells whether the player types in the game, and while they
 	// type where the visible part of the page is too short for it all, as on a phone turned sideways
@@ -107,7 +108,8 @@
 		});
 
 	// Whether the game's place waits for the shape of its screen to go, which stays a least time once
-	// it showed, while the game's module came.
+	// it showed, while the game's module came. Meanwhile the host has no stage to mount the game in,
+	// which it's given once the place shows it (below).
 	let held = $state(untrack(() => hosted.kind === 'loading'));
 	// As the shape goes, the game fades in where it stood.
 	const reveal = (look: WaitLook): void => {
@@ -232,7 +234,15 @@
 			<Button variant="secondary" onclick={host.retry}>{i18n.t('failure.retry')}</Button>
 		</div>
 	{/if}
-	<div class="stage" hidden={held} {@attach keep} {@attach watch} {@attach host.attach}></div>
+	<!-- The host mounts the game in it only where it shows, its shape gone: a field the game focuses
+	     as it mounts, as on a computer, takes the focus only there. -->
+	<div
+		class="stage"
+		hidden={held}
+		{@attach keep}
+		{@attach watch}
+		{@attach held ? undefined : host.attach}
+	></div>
 </div>
 
 <style>

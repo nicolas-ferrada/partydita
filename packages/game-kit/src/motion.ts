@@ -17,6 +17,15 @@ export function easeOutCubic(t: number): number {
 	return 1 - left * left * left;
 }
 
+/**
+ * The share of its place's width a beat to `to` times its size leaves free on each side, so that at
+ * its peak what it holds fills its place and never goes past it, where what holds the place would
+ * cut it.
+ */
+export function roomToPop(to: number): number {
+	return (1 - 1 / to) / 2;
+}
+
 /** How long a number takes to count to its new value, in milliseconds. */
 export const COUNT_MS = 700;
 

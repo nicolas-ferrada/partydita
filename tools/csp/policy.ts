@@ -16,7 +16,8 @@
 // - styles only from the app's own files: no <style> element and no style attribute written in the
 //   markup. The build needs neither: it links its stylesheets, and Svelte sets a style that holds
 //   an expression through the element's style object. A fixed style="..." in a component is markup
-//   and fails, where a class or a style: directive does the same job;
+//   and fails, where a class or a style: directive does the same job. ESLint refuses one, and a
+//   setAttribute('style', ...) too (eslint.config.js);
 // - Discord's API exceptions as the only other place to connect;
 // - its CDN exceptions, data: and blob: as the only other image sources;
 // - no workers, plugins, <base> or form submissions, which the app doesn't use.
