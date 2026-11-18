@@ -1,6 +1,7 @@
 // The host's strip of games, page by page, from the arrows at its ends where it scrolls sideways:
 // which ends have more that way, and where a page takes it, so that it lands with a whole square
-// clear of the arrow at each end, and never past its ends.
+// clear of the arrow at each end, and never past its ends; and where it goes for a square that takes
+// the focus to show clear of them.
 
 /** How far the strip has scrolled, how wide what it scrolls is, and how wide what shows of it. */
 export interface StripScroll {
@@ -57,4 +58,22 @@ export function pageTo(
 	if (next === undefined) return 0;
 	const at = next.end + inset - client;
 	return within(at < left - AT_END ? at : left - least);
+}
+
+/**
+ * Where the strip goes for `square`, as it takes the focus, to show whole clear of the arrows' room
+ * at each end, `inset` wide: where it is, if it shows so already, or else the nearest scroll that
+ * shows it so, within the strip's ends. A browser brings a control that takes the focus into sight
+ * clear of that room only where it's out of sight, and leaves one in sight under an arrow there.
+ */
+export function clearOfArrows(
+	square: Span,
+	{ left, width, client }: StripScroll,
+	inset: number,
+): number {
+	const last = Math.max(0, width - client);
+	const within = (at: number): number => Math.min(last, Math.max(0, at));
+	if (square.start < left + inset - AT_END) return within(square.start - inset);
+	if (square.end > left + client - inset + AT_END) return within(square.end + inset - client);
+	return left;
 }

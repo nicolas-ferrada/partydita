@@ -5,9 +5,19 @@
 	// room. They're a pointer's, for a tap or a click: out of the Tab order and hidden from screen
 	// readers, since Tab and the d-pad go along the squares themselves, each scrolled into sight
 	// clear of the arrows as it takes the focus (the strip's scroll padding, which a page reads as
-	// the arrows' room too).
+	// the arrows' room too). Browsers scroll by that padding only a square out of sight, and leave one
+	// in sight under an arrow there, so the strip brings that one clear itself, at once, as the
+	// keyboard or a controller moves the focus to it; never for a tap or a click, which would move the
+	// square from under the finger before its press lands.
 	import { Icon } from '@partydita/ui';
-	import { moreOf, pageTo, type Way } from './stripPages';
+	import {
+		clearOfArrows,
+		moreOf,
+		pageTo,
+		type Span,
+		type StripScroll,
+		type Way,
+	} from './stripPages';
 
 	let { strip }: { strip: HTMLElement } = $props();
 
@@ -20,11 +30,7 @@
 	$effect(() => {
 		const node = strip;
 		const read = (): void => {
-			const now = moreOf({
-				left: node.scrollLeft,
-				width: node.scrollWidth,
-				client: node.clientWidth,
-			});
+			const now = moreOf(scrollOf(node));
 			before = now.before;
 			after = now.after;
 		};
@@ -32,25 +38,56 @@
 		node.addEventListener('scroll', read, { passive: true });
 		const sized = new ResizeObserver(read);
 		sized.observe(node);
+		const clear = (event: FocusEvent): void => {
+			const focused = event.target;
+			if (!(focused instanceof Element) || !keyed(focused)) return;
+			const square = [...node.children].find((child) => child.contains(focused));
+			if (!(square instanceof HTMLElement)) return;
+			const left = clearOfArrows(spanOf(square), scrollOf(node), insetOf(node));
+			if (left !== node.scrollLeft) node.scrollTo({ left, behavior: 'auto' });
+		};
+		node.addEventListener('focusin', clear);
 		return () => {
 			node.removeEventListener('scroll', read);
+			node.removeEventListener('focusin', clear);
 			sized.disconnect();
 		};
 	});
+
+	const scrollOf = (node: HTMLElement): StripScroll => ({
+		left: node.scrollLeft,
+		width: node.scrollWidth,
+		client: node.clientWidth,
+	});
+
+	const spanOf = (square: HTMLElement): Span => ({
+		start: square.offsetLeft,
+		end: square.offsetLeft + square.offsetWidth,
+	});
+
+	// The arrows' room at each end, as far in as a square that takes the focus stops.
+	const insetOf = (node: HTMLElement): number =>
+		Number.parseFloat(getComputedStyle(node).scrollPaddingInlineStart) || 0;
+
+	// Whether the focus came from the keyboard or a controller, which shows its ring, rather than a
+	// tap or a click: as the browser says, or as the page's mark says while a controller is in use,
+	// where the browser may not, as Safari, which has no selector for it before 15.4.
+	const keyed = (element: Element): boolean => {
+		if (element.closest('html[data-gamepad]') !== null) return true;
+		try {
+			return element.matches(':focus-visible');
+		} catch {
+			return false;
+		}
+	};
 
 	// A page toward `way`, the squares as the strip lays them out, as far in from each end as a square
 	// that takes the focus stops.
 	const page = (way: Way): void => {
 		const squares = [...strip.children]
 			.filter((square) => square instanceof HTMLElement)
-			.map((square) => ({ start: square.offsetLeft, end: square.offsetLeft + square.offsetWidth }));
-		const inset = Number.parseFloat(getComputedStyle(strip).scrollPaddingInlineStart) || 0;
-		const left = pageTo(
-			way,
-			{ left: strip.scrollLeft, width: strip.scrollWidth, client: strip.clientWidth },
-			squares,
-			inset,
-		);
+			.map(spanOf);
+		const left = pageTo(way, scrollOf(strip), squares, insetOf(strip));
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		strip.scrollTo({ left, behavior: still ? 'auto' : 'smooth' });
 	};

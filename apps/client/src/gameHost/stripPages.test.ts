@@ -1,7 +1,7 @@
 // The host's strip of games, page by page from its arrows: which ends have more, and where a page
 // takes it, a whole square clear of each end's arrow, never past the strip's ends.
 import { describe, expect, it } from 'vitest';
-import { moreOf, pageTo, type Span, type StripScroll } from './stripPages';
+import { clearOfArrows, moreOf, pageTo, type Span, type StripScroll } from './stripPages';
 
 const GAP = 12;
 /** Each end's arrow, and the room by it, which the strip keeps at its ends too. */
@@ -120,5 +120,43 @@ describe('a page', () => {
 		const scroll = { left: 0, width: 1000, client: 300 };
 		expect(pageTo('after', scroll, wide, INSET)).toBe(300 - 2 * INSET);
 		expect(pageTo('before', { ...scroll, left: 600 }, wide, INSET)).toBe(600 - (300 - 2 * INSET));
+	});
+});
+
+describe('a square that takes the focus', () => {
+	// The pick in the middle of a phone's strip: the squares at both ends show, under the arrows.
+	const middle = (PHONE.squares[2]!.start + PHONE.squares[2]!.end - 368) / 2;
+
+	it('stays where it shows clear of both arrows', () => {
+		for (const i of PHONE.wholeAt(middle)) {
+			expect(clearOfArrows(PHONE.squares[i]!, PHONE.at(middle), INSET)).toBe(middle);
+		}
+	});
+
+	it('comes clear of the arrow at the start where it shows under it', () => {
+		const square = PHONE.squares.find((each) => each.start < middle + INSET && each.end > middle);
+		expect(square).toBeDefined();
+		const to = clearOfArrows(square!, PHONE.at(middle), INSET);
+		expect(square!.start - to).toBe(INSET);
+	});
+
+	it('comes clear of the arrow at the end where it shows under it', () => {
+		const square = PHONE.squares.find(
+			(each) => each.start < middle + 368 && each.end > middle + 368 - INSET,
+		);
+		expect(square).toBeDefined();
+		const to = clearOfArrows(square!, PHONE.at(middle), INSET);
+		expect(to + 368 - square!.end).toBe(INSET);
+	});
+
+	it('comes clear of the arrows whole from out of sight, either way, within the strip’s ends', () => {
+		for (const [i, square] of LONG.squares.entries()) {
+			for (const left of [0, LONG.last / 2, LONG.last]) {
+				const to = clearOfArrows(square, LONG.at(left), INSET);
+				expect(to).toBeGreaterThanOrEqual(0);
+				expect(to).toBeLessThanOrEqual(LONG.last);
+				expect(LONG.wholeAt(to), `${i} from ${left}`).toContain(i);
+			}
+		}
 	});
 });
