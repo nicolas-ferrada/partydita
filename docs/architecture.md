@@ -2721,6 +2721,13 @@ On the test build under Discord's CSP, the room faked as `npm run check:perf` fa
 - **`npm run check:perf`,** the machine busy with other checks: no leak, on the CPU as the check draws and on the graphics card (`-- --gpu`), the heap 2.8 and 3.0 MB more after the soak, and the WebGL programs, textures and geometries holding at 20, 11 and 54, and 39, 11 and 54. On the graphics card, the phone's plaza at the table in a game, its processor 4× slower, drew 27.5 fps without stunts, p95 50.1 ms and 16 frames over 50 ms, and 31.5 fps with them playing in turn on six of the 30 avatars, at its 30 fps cap, p95 33.4 ms and none over 50 ms: it holds. On the CPU, a later run on the head merged with `dev` drew both at the cap, 30.0 fps, p95 33.4 ms and none over 50 ms, with the heap 2.5 MB more after the soak and the same 20, 11 and 54; an earlier one, with the machine busier, hid the plaza as too slow at the table without them, and drew 20.7 fps there with them: numbers that say more of the machine than of the stunts (§ 6).
 - **Not tested:** Discord on any device; the reference devices; the sounds by ear; a game's moment asking for one, which no game does yet.
 
+### 7.40 The soak counts the stunts' pieces (2026-11-18)
+
+While the ball made whoever it rolled into dizzy, `npm run check:perf`'s soak read a leak: one of its kicks made someone dizzy for the first time in the middle of it, and three.js put the stars round their head on the graphics card then, 54 geometries before the soak and 55 after. The ball no longer does, but a game's moment may ask for a stunt in the middle of the soak just the same, so the count draws what the stunts draw besides the characters as if one played (§ 6; `decisions.md`, 2026-11-18, "The soak counts the stunts' pieces before any plays") [M: `npm run check:perf` on the test build as the check runs it, the plaza drawn on the CPU, the machine busy with other checks]:
+
+- **No leak:** the plaza held 20 programs, 11 textures and 62 geometries before and after the soak, the stunts' pieces the 8 more than before, and the JS heap grew 2.7 MB.
+- **Not tested:** a stunt asked for in the middle of the soak, which none of the games' starts does yet; the probe's unit tests play it.
+
 ## 8. Accessibility
 
 - **The target:** WCAG 2.2 at level AA, on every screen, with two exceptions (`decisions.md`, 2026-11-11). It's the app's own aim, with no public claim of conformance.
