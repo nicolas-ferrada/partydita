@@ -2519,6 +2519,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Nothing that clips it:** the spin scrolls on its own where it's taller than its place, and a scroll one way clips the other; on a phone, the screen's edges would still cut it.
   - **The room only while it beats:** the card would narrow as it lands, which moves it and what it holds.
 
+## 2026-11-17 · Hidden Word's turn order takes the focus while it scrolls
+
+- **Decision:** where Hidden Word's turn order is wider than its row, as twelve on a phone, it keeps scrolling sideways to keep the turn's seat in its middle, and while it scrolls it takes the focus itself, as a part that scrolls with nothing to press in it does (`reachWhileScrolling`, `architecture.md` § 3.12, § 8): Tab and the d-pad reach it after the header, and the arrows and the d-pad scroll it. Axe-core marked it serious (`scrollable-region-focusable`): the keyboard and the d-pad couldn't reach who sat at its ends. The issue left the way open, a row they reach or a layout that never scrolls; this is the main agent's call, which the founder may still change.
+- **Why:** it costs no height, and the turn's place on a phone has none to spare. A row that fits still takes no focus, so a computer, and a phone with fewer at the word, walk as before.
+- **Rejected alternatives:**
+  - **The seats in as few rows as hold them, never scrolling:** twelve on a phone fit in two rows of six, each seat 56 px, but the turn order grew from 76 px to 151, and nine to 169. With the 3D plaza's band at 390×844, the phase then scrolled 33 px on the player's own turn with twelve and 51 with nine, its help line cut, where nothing scrolled before: one scroll swapped for another, which the phase would then have taken the focus for.
+  - **The next few seats and a count of the rest:** a single row that never scrolls, but who already played this lap would no longer show, and the row would move on by a seat every turn.
+
+## 2026-11-17 · A card that beats as wide as its place beats within it
+
+- **Decision:** a card as wide as its place that beats as it shows, Trivia's "Double points!", Rate's highlights at a round's result and Tutti Frutti's, leaves free on each side what its beat grows, so that at the beat's peak it fills its place and never goes past it (game-kit's `Pop`, `within`; `architecture.md` § 3.2). It leaves that room whether it beats or not, so that the card is one width with less motion too. The rule is the founder's: the beat shows whole, and nothing around it moves. How is the main agent's call: the Zapping's card's way (2026-11-17, "The Zapping's card beats within its place"), in game-kit, so that a card that beats so takes it with one word, and the room's share is one function (`roomToPop`), which the Zapping's card reads too.
+- **Why:** each card was as wide as its place, and its beat grew it past the place's sides, where the phase's own scroll cut it: Trivia's by up to 18 px a side, Rate's by up to 7 and Tutti Frutti's by up to 12, and each grew the phase something to scroll sideways while it beat.
+- **What it costs:** each card is narrower at rest by what its beat grows: Trivia's by 11%, Rate's by 9% and Tutti Frutti's by 13%. A long quote or answer may take one more line, and its card is that much taller.
+- **Rejected alternatives:**
+  - **Smaller beats:** a phone leaves each card 16 px on each side, and a computer 32 px beside a card twice as wide, room for a beat to about 1.09 times its size at most; the beats are the production client's.
+  - **Room for only what the place's sides leave short,** the phase's padding counted: the card would depend on the padding of whatever holds it, a phone's, a computer's or a round's of the Zapping, and break as one changes.
+  - **Every beat leaving that room:** the others are narrower than their place, or sit in a line of text, and show whole as they are; the room would only narrow them.
+
 ## 2026-11-17 · A layer gives the focus back to what shows
 
 - **Decision:** a layer that closes onto a control that no longer shows, as one a page turning from a computer's layout to a phone's leaves out, gives the focus to the control that shows nearest it, so that the keyboard and a controller go on from there rather than from nowhere (`architecture.md` § 3.25). Every sheet and dialog of `ui`'s does, and the Daily Trivia's screen, from the one place that gives the focus back (`holdFocus`). How is the main agent's call:

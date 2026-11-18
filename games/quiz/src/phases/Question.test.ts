@@ -15,6 +15,7 @@ import { render } from 'svelte/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	ANA,
+	AUDIENCE_VIEWS,
 	audienceSnapshotOf,
 	BETO,
 	CARO,
@@ -257,6 +258,28 @@ describe('a question', () => {
 			}
 		}
 		expect(draw(snapshotOf('question'))).not.toContain(t('question.double'));
+	});
+
+	it('beats “Double points!” within its place, so that nothing that holds it cuts its peak', () => {
+		const doubled = <View extends { question: object }>(view: View): View => ({
+			...view,
+			question: { ...view.question, double: true },
+		});
+		for (const [name, room] of Object.entries({
+			plays: snapshotOf('question', { view: doubled(VIEWS.question) }),
+			audience: audienceSnapshotOf('question', { view: doubled(AUDIENCE_VIEWS.question) }),
+		})) {
+			const style = /<div class="double[^"]*">\s*<div class="pop[^"]*"[^>]*style="([^"]*)"/.exec(
+				draw(room),
+			)?.[1];
+			expect(style, name).toBeDefined();
+			// The banner's width at the beat's peak, as a share of its place's.
+			const to = Number(/--to: ([\d.]+)/.exec(style ?? '')?.[1]);
+			const free = Number(/margin-inline: ([\d.]+)%/.exec(style ?? '')?.[1] ?? 0);
+			const peak = (1 - (2 * free) / 100) * to;
+			expect(peak, name).toBeLessThanOrEqual(1);
+			expect(peak, name).toBeGreaterThan(0.999);
+		}
 	});
 
 	it('tells one who watches they play from the next question, over options they can’t press', () => {
