@@ -1,8 +1,18 @@
 import type { StripCues } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { cueStrip, reactionsBetween } from './cues';
-import { ANA, BETO, CARO, DANI, snapshotOf, VIEWS, ZOE } from './fixtures';
+import { cueStrip, reactionsBetween, stuntsBetween } from './cues';
+import {
+	ANA,
+	AUDIENCE_VIEWS,
+	audienceSnapshotOf,
+	BETO,
+	CARO,
+	DANI,
+	snapshotOf,
+	VIEWS,
+	ZOE,
+} from './fixtures';
 import { screenOf } from './screen';
 
 type Phase = keyof typeof VIEWS;
@@ -28,6 +38,12 @@ const QUESTIONS = [
 	gameIn('question', { ...NEXT, players: [ANA, BETO, CARO, DANI, ZOE], answered: [ZOE] }),
 ];
 
+/** The table, all four at it. */
+const TABLE = [ANA, BETO, CARO, DANI];
+
+/** A bolt on each of `ids`, as the reveal asks for it. */
+const struck = (...ids: string[]) => [{ stunt: 'scorched', ids }];
+
 /** A strip that records everything it's asked, as the plaza would draw it. */
 function fakeStrip() {
 	const asked: unknown[] = [];
@@ -35,6 +51,7 @@ function fakeStrip() {
 		point: (pointing) => void asked.push(['point', pointing]),
 		turn: (id) => void asked.push(['turn', id]),
 		react: (ids, reaction) => void asked.push(['react', ids, reaction]),
+		stunt: (stunt) => void asked.push(['stunt', stunt]),
 		moment(moment) {
 			asked.push(['moment', moment]);
 			return Promise.resolve();
@@ -113,8 +130,119 @@ describe('reactionsBetween', () => {
 	});
 });
 
+describe('stuntsBetween', () => {
+	it('strikes those at the table who got the question wrong, no answer included, as it is revealed', () => {
+		// Ana got it right, Beto picked Sydney, and Caro and Dani gave no answer.
+		expect(stuntsBetween(gameIn('question'), gameIn('reveal'))).toEqual(struck(BETO, CARO, DANI));
+		expect(
+			stuntsBetween(gameIn('question'), revealOf({ [ANA]: 1, [BETO]: 1, [CARO]: 3, [DANI]: 1 })),
+		).toEqual(struck(CARO));
+		expect(
+			stuntsBetween(gameIn('question'), revealOf({ [ANA]: 1, [BETO]: null, [CARO]: 1, [DANI]: 1 })),
+		).toEqual(struck(BETO));
+	});
+
+	it('strikes the whole table at once where nobody at it got the question right', () => {
+		expect(
+			stuntsBetween(gameIn('question'), revealOf({ [ANA]: 0, [BETO]: 2, [CARO]: 3, [DANI]: 0 })),
+		).toEqual(struck(...TABLE));
+		expect(
+			stuntsBetween(
+				gameIn('question'),
+				revealOf({ [ANA]: null, [BETO]: null, [CARO]: null, [DANI]: null }),
+			),
+		).toEqual(struck(...TABLE));
+	});
+
+	it('strikes nobody where everyone at the table got the question right', () => {
+		expect(
+			stuntsBetween(gameIn('question'), revealOf({ [ANA]: 1, [BETO]: 1, [CARO]: 1, [DANI]: 1 })),
+		).toEqual([]);
+	});
+
+	it('strikes everyone at the table its joy leaves out, and nobody it is glad for', () => {
+		const answers = [0, 1, 2, 3, null] as const;
+		for (const a of answers)
+			for (const b of answers)
+				for (const c of answers) {
+					const said = `${a} ${b} ${c}`;
+					const reveal = revealOf({ [ANA]: a, [BETO]: b, [CARO]: c, [DANI]: 1 });
+					const glad = reactionsBetween(gameIn('question'), reveal).flatMap(({ ids }) => ids);
+					const hit = stuntsBetween(gameIn('question'), reveal).flatMap(({ ids }) => ids);
+					expect([...glad, ...hit].sort(), said).toEqual([...TABLE].sort());
+					expect(
+						glad.filter((id) => hit.includes(id)),
+						said,
+					).toEqual([]);
+				}
+	});
+
+	it('strikes one at the table the reveal names no answer for, as the screen reads it', () => {
+		expect(stuntsBetween(gameIn('question'), revealOf({ [ANA]: 1, [BETO]: 1, [CARO]: 1 }))).toEqual(
+			struck(DANI),
+		);
+	});
+
+	it('strikes nobody during a question, whatever its view holds', () => {
+		const before = [null, gameIn('reveal'), gameIn('question'), ...QUESTIONS];
+		for (const was of before)
+			for (const now of QUESTIONS) expect(stuntsBetween(was, now)).toEqual([]);
+	});
+
+	it('strikes nobody at the game’s end, whoever won', () => {
+		expect(stuntsBetween(gameIn('reveal'), gameIn('game_over'))).toEqual([]);
+		expect(stuntsBetween(gameIn('reveal'), gameIn('game_over', { winners: [] }))).toEqual([]);
+		// The game cut short mid-question.
+		const early = { result: null, winners: [BETO], endReason: 'not_enough_players' };
+		expect(stuntsBetween(gameIn('question'), gameIn('game_over', early))).toEqual([]);
+	});
+
+	it('leaves out the audience’s seat, which no one sits in, and whoever left the table', () => {
+		const players = [ANA, BETO, CARO, AUDIENCE_SEAT];
+		const choices = { [ANA]: 1, [BETO]: 0, [CARO]: null, [AUDIENCE_SEAT]: 0, [DANI]: 0 };
+		expect(stuntsBetween(gameIn('question'), revealOf(choices, { players }))).toEqual(
+			struck(BETO, CARO),
+		);
+		// Only the audience's seat got it right: nobody at the table did.
+		const alone = { [ANA]: 0, [BETO]: 2, [CARO]: null, [AUDIENCE_SEAT]: 1 };
+		expect(stuntsBetween(gameIn('question'), revealOf(alone, { players }))).toEqual(
+			struck(ANA, BETO, CARO),
+		);
+	});
+
+	it('asks the same on every screen: a player’s, one in the audience, and a round of a match', () => {
+		// The audience's seat got it right with Ana, and is struck on no screen.
+		const asPlayer = (phase: 'question' | 'reveal') =>
+			screenOf(snapshotOf(phase, { view: AUDIENCE_VIEWS[phase] })).game;
+		expect(stuntsBetween(asPlayer('question'), asPlayer('reveal'))).toEqual(
+			struck(BETO, CARO, DANI),
+		);
+		const inAudience = (phase: 'question' | 'reveal') => screenOf(audienceSnapshotOf(phase)).game;
+		expect(stuntsBetween(inAudience('question'), inAudience('reveal'))).toEqual(
+			struck(BETO, CARO, DANI),
+		);
+		const asRound = (phase: 'question' | 'reveal') =>
+			screenOf({ ...snapshotOf(phase), asRound: true, started: false }).game;
+		expect(stuntsBetween(asRound('question'), asRound('reveal'))).toEqual(struck(BETO, CARO, DANI));
+	});
+
+	it('strikes nobody after nothing, nor as the same screen comes back', () => {
+		for (const phase of Object.keys(VIEWS) as Phase[]) {
+			expect(stuntsBetween(null, gameIn(phase)), phase).toEqual([]);
+			expect(stuntsBetween(gameIn(phase), gameIn(phase)), phase).toEqual([]);
+			expect(stuntsBetween(gameIn(phase), null), phase).toEqual([]);
+		}
+	});
+
+	it('strikes at a reveal that came while the room was opening again, once', () => {
+		expect(stuntsBetween(gameIn('reveal'), gameIn('reveal', { index: 5 }))).toEqual(
+			struck(BETO, CARO, DANI),
+		);
+	});
+});
+
 describe('cueStrip', () => {
-	it('reacts at each reveal and at the game’s end, once, and asks the strip nothing else', () => {
+	it('reacts and strikes at each reveal, reacts at the game’s end, once each, and asks nothing else', () => {
 		const { strip, asked } = fakeStrip();
 		const see = cueStrip(strip);
 		see(gameIn('question'));
@@ -127,8 +255,26 @@ describe('cueStrip', () => {
 		see(gameIn('game_over'));
 		expect(asked).toEqual([
 			['react', [ANA], 'joy'],
+			['stunt', { stunt: 'scorched', ids: [BETO, CARO, DANI] }],
 			['react', [BETO, CARO], 'joy'],
+			['stunt', { stunt: 'scorched', ids: [ANA, DANI] }],
 			['react', [ANA], 'joy'],
 		]);
+	});
+
+	it('strikes the whole table at a reveal nobody got right, with no joy', () => {
+		const { strip, asked } = fakeStrip();
+		const see = cueStrip(strip);
+		see(gameIn('question'));
+		see(revealOf({ [ANA]: 0, [BETO]: 2, [CARO]: null, [DANI]: 3 }));
+		expect(asked).toEqual([['stunt', { stunt: 'scorched', ids: TABLE }]]);
+	});
+
+	it('still reacts on a strip that plays no stunts', () => {
+		const asked: unknown[] = [];
+		const see = cueStrip({ react: (ids, reaction) => void asked.push([ids, reaction]) });
+		see(gameIn('question'));
+		see(gameIn('reveal'));
+		expect(asked).toEqual([[[ANA], 'joy']]);
 	});
 });
