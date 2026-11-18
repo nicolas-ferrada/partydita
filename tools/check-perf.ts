@@ -16,7 +16,7 @@ import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { serve, type StaticServer } from './csp/serve.ts';
 import { GAMES } from './perf/games.ts';
 import { runLoad, type LoadResult } from './perf/load.ts';
-import { kickTheBall, kickThroughTheCrowd } from './perf/ball.ts';
+import { bonkThePlayer, kickTheBall, kickThroughTheCrowd } from './perf/ball.ts';
 import { inFriends, MENUS } from './perf/menus.ts';
 import { CHUNK_CPU, DESKTOP, LOAD_PROFILES, PHONE } from './perf/profiles.ts';
 import {
@@ -361,6 +361,8 @@ async function soakOf(
 		const timed = async (name: string, step: () => Promise<void>): Promise<void> => {
 			chunks.push({ name, stats: longTaskStats(await tasksOf(session, step)) });
 		};
+		// While the player still stands where they came in: the soak's kicks may make anyone dizzy.
+		await bonkThePlayer(session);
 		await slowDown(session, CHUNK_CPU);
 		// No chunk of its own: the sheet over the plaza, which shrinks the plaza into its box and the
 		// camera onto the table, and grows them back as it closes.
