@@ -10,6 +10,7 @@ import type { GameMemory } from './memory';
 import type { OtherGames } from './otherGames';
 import type { ShareResult } from './share';
 import type { GameSound } from './sound';
+import type { StripStunt } from './stunts';
 import type { GameTexts, GameTranslate, KitTranslate } from './texts';
 
 /** A seat at the game: one of the room's members who plays it. */
@@ -147,6 +148,11 @@ export interface StripMoment {
 	 * before the phase that follows, whatever the game's pace. Null when the phase has none.
 	 */
 	readonly until: number | null;
+	/**
+	 * The stunts it plays at its table as it starts, quickened to fit in its time and ended with it.
+	 * None when left out.
+	 */
+	readonly stunts?: readonly StripStunt[];
 }
 
 /**
@@ -167,10 +173,18 @@ export interface StripCues {
 	 */
 	react(ids: readonly string[], reaction: StripReaction): void;
 	/**
+	 * Plays `stunt` on those it names for a moment, no longer than a reaction: a short slapstick
+	 * motion with its sound, as news the room made public comes, on every screen alike. It isn't kept,
+	 * as a reaction isn't: a strip that shows afterwards doesn't show it. The app always gives it: a
+	 * game that asks for none needn't call it, nor its tests build it.
+	 */
+	stunt?(stunt: StripStunt): void;
+	/**
 	 * Plays the end-of-round moment over the game's screen, while the player looks at it: the strip
 	 * grows to the whole screen as the camera moves in on `focus`, the words show over it, and it
-	 * shrinks back. With less motion, or without the strip, the words show as a card instead, and
-	 * with too little of the phase left for either, nothing does. It's over by `until`, and sooner as
+	 * shrinks back, its stunts playing at the table meanwhile. With less motion, the words show as a
+	 * card instead, its stunts still poses in the strip, and without the strip, the card alone; with
+	 * too little of the phase left for either, nothing does. It's over by `until`, and sooner as
 	 * the phase moves on, the player skips it or the game ends. One asked while another plays takes
 	 * its place. Settles as it gives the screen back, at once when it doesn't play: what the game
 	 * holds back for it, such as the scoreboard, shows then.
