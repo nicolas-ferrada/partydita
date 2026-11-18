@@ -7,8 +7,9 @@
 	// as the view says. The fewer at the word, the bigger the avatars and their names, on a phone
 	// and a computer alike. Where they don't all fit, the seats narrow with no arrows between them,
 	// their avatars and names smaller, and where even that doesn't fit, the row scrolls sideways to
-	// keep the turn's seat in its middle. It takes no press.
-	import { Face, Icon, lessMotion, Pop } from '@partydita/game-kit';
+	// keep the turn's seat in its middle. It takes no press, but while it scrolls it takes the focus
+	// itself, so that the keyboard and a gamepad reach it and scroll it as touch and a mouse do.
+	import { Face, Icon, lessMotion, Pop, reachWhileScrolling } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT } from '@partydita/protocol';
 	import { ICONS } from '../icons';
 	import type { Play } from '../play';
@@ -62,7 +63,13 @@
 	</span>
 {/snippet}
 
-<div class="order" style:padding-top="{room}px" bind:clientWidth={width} {@attach follow}>
+<div
+	class="order"
+	style:padding-top="{room}px"
+	bind:clientWidth={width}
+	{@attach follow}
+	{@attach reachWhileScrolling}
+>
 	<ol class="seats" style:gap="{layout.gap}px" style:--name="{layout.name}px">
 		{#each order.seats as id, i (id)}
 			{@const current = id === order.current}
@@ -99,6 +106,17 @@
 
 	.order::-webkit-scrollbar {
 		display: none;
+	}
+
+	/* Where it takes the focus itself, as it scrolls: ringed inside its edges, as a frame's phase that
+	   scrolls is, and only for the keyboard and a gamepad (ui's Button.svelte says how). */
+	.order:focus {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: calc(-1 * var(--ui-size-ring));
+	}
+
+	:global(html:not([data-gamepad])) .order:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	/* Each seat in the row's middle, as the production client's: the turn's, taller, sets it. */

@@ -153,43 +153,43 @@
 	   community", which says where it leads, and the close. Its title and its line stay for screen
 	   readers. The link takes what's left, its words over two lines where they need them, and the
 	   close goes under it only where even the link's longest word doesn't fit beside the icon, as
-	   zoomed in on a phone. Tab still meets the close before the link, as on the whole card. */
-	@media (max-height: 700px) {
-		.invitation {
-			position: relative;
-			flex-direction: row;
-			flex-wrap: wrap;
-			align-items: center;
-			justify-content: flex-end;
-			gap: var(--ui-space-2) var(--ui-space-3);
-			padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
-		}
+	   zoomed in on a phone. Tab still meets the close before the link, as on the whole card. The
+	   page's root says how short it lays out, as a media query can't where the interface draws
+	   bigger than the screen's own size. */
+	:global(html[data-short~='700']) .invitation {
+		position: relative;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--ui-space-2) var(--ui-space-3);
+		padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
+	}
 
-		.head {
-			display: contents;
-		}
+	:global(html[data-short~='700']) .head {
+		display: contents;
+	}
 
-		h3,
-		p {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			padding: 0;
-			overflow: hidden;
-			clip: rect(0 0 0 0);
-			white-space: nowrap;
-		}
+	:global(html[data-short~='700']) h3,
+	:global(html[data-short~='700']) p {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
 
-		.join {
-			flex: 1 1 0;
-			min-height: var(--ui-size-control-small);
-			padding: 0 var(--ui-space-2);
-			line-height: 1.2;
-		}
+	:global(html[data-short~='700']) .join {
+		flex: 1 1 0;
+		min-height: var(--ui-size-control-small);
+		padding: 0 var(--ui-space-2);
+		line-height: 1.2;
+	}
 
-		/* At the row's end, where a close is looked for. */
-		.head > :global(button) {
-			order: 1;
-		}
+	/* At the row's end, where a close is looked for. */
+	:global(html[data-short~='700']) .head > :global(button) {
+		order: 1;
 	}
 </style>

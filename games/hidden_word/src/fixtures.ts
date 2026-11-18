@@ -126,6 +126,44 @@ export const SEATS: readonly GameSeat[] = [
 	seat(DANI, 'Dani'),
 ];
 
+/** A full table of twelve: the four, then eight more, names short and long among them. */
+export const TWELVE_SEATS: readonly GameSeat[] = [
+	...SEATS,
+	seat('p-eli', 'Eli'),
+	seat('p-fede', 'Fede'),
+	seat('p-gabi', 'Gabriela'),
+	seat('p-hugo', 'Hugo'),
+	seat('p-isa', 'Isa'),
+	seat('p-juan', 'Juan Bautista'),
+	seat('p-kika', 'Kika'),
+	seat('p-maxi', 'Maximiliano'),
+];
+
+const TWELVE = TWELVE_SEATS.map(({ id }) => id);
+
+/** The same turn at a full table of twelve, Beto's, the seventh from Caro's, Isa's next. */
+export const TWELVE_TURN = {
+	...turn,
+	players: TWELVE,
+	order: [
+		CARO,
+		DANI,
+		'p-eli',
+		'p-fede',
+		'p-gabi',
+		'p-hugo',
+		BETO,
+		'p-isa',
+		'p-juan',
+		'p-kika',
+		'p-maxi',
+		ANA,
+	],
+	scores: Object.fromEntries(TWELVE.map((id, i) => [id, (i * 7) % 5])),
+	turnOf: BETO,
+	next: 'p-isa',
+};
+
 /** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
 export function snapshotOf(
 	phase: string,

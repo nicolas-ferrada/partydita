@@ -5,7 +5,7 @@
 // the room's panel needs and what follows the stay as it goes, Friends, which holds the ways in or
 // the room's panel and opens by itself where they say something, Play and its first-time tip, the
 // game running there, the graphics
-// setting, the sounds and their volume, the device's streamer mode, which every room
+// setting, the interface's size, the sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
@@ -66,6 +66,7 @@ import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { followHostChanges } from './hostNote';
+import { createInterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
@@ -159,19 +160,31 @@ const session = createSession({
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
+// Whether the browser draws the page's zoom as the standard says, asked once, as the page first needs
+// to know: as it grows, as the player makes it bigger, or as the settings offer to.
+let zoomDrawn: boolean | undefined;
+const zooms = (): boolean => (zoomDrawn ??= drawsZoom(document));
+const interfaceSize = createInterfaceSizeSetting(platform.storage, zooms, (size) =>
+	pageLayout.setSize(size),
+);
 // What the page is laid out for, a computer or a phone, by its shape, which moves between them as the
 // page changes shape: at a table, the plaza goes in a column beside the game on a computer, and in a
 // strip along the top on a phone. And on a computer's screen bigger than the one it's designed at,
-// the interface scaled to it, where the browser draws the page's zoom as the standard says.
-const pageLayout = followLayout(window, () => drawsZoom(document));
+// the interface scaled to it, times the size the player makes it, where the browser draws the
+// page's zoom as the standard says.
+const pageLayout = followLayout(window, zooms, interfaceSize.current);
 // The theme on the page's root, before the first screen mounts, so that the page lays out once, with
-// the values of the layout it's laid out for, and the interface's scale, which follow it as the page
-// changes shape: the theme's values as the layout changes, and the scale alone as the page resizes.
+// the values of the layout it's laid out for, the interface's scale and how short the page lays out,
+// which follow it as the page changes shape: the theme's values as the layout changes, and the rest
+// as the page resizes.
 let themed: Layout | undefined;
-pageLayout.subscribe(({ layout, scale }) => {
-	if (layout !== themed) applyTheme(document.documentElement, layout);
+pageLayout.subscribe(({ layout, scale, short }) => {
+	const root = document.documentElement;
+	if (layout !== themed) applyTheme(root, layout);
 	themed = layout;
-	applyScale(document.documentElement, scale);
+	applyScale(root, scale);
+	if (short.length > 0) root.dataset.short = short.join(' ');
+	else delete root.dataset.short;
 });
 const menu = createMenu();
 // The sounds, at the volume the player picks from the settings or the game's sound menu, through one
@@ -674,6 +687,7 @@ void i18n.ready.then(() => {
 			views,
 			pageLayout,
 			graphics,
+			interfaceSize,
 			menu,
 			volume,
 			soundMenu,
