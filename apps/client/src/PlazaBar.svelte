@@ -32,6 +32,7 @@
 		onPlay,
 		onProfile,
 		onCloseTip,
+		playElement = $bindable(),
 	}: {
 		i18n: I18n;
 		/** What the page is laid out for: a phone's bar, or a computer's dock and Play. */
@@ -60,11 +61,12 @@
 		onProfile: () => void;
 		/** Closes the tip for good. */
 		onCloseTip: () => void;
+		/** Play's button, as the bar draws it, anew each time the bar comes back. */
+		playElement?: HTMLButtonElement | undefined;
 	} = $props();
 
 	const id = $props.id();
 	let tipElement: HTMLElement | undefined = $state();
-	let playElement: HTMLButtonElement | undefined = $state();
 
 	// A focus on the tip's X goes to Play as the X goes, so that Tab and the d-pad go on from what the
 	// tip was about rather than from the page's start.
@@ -236,11 +238,10 @@
 	}
 
 	/* Not on a screen too short for it beside the plaza, as a phone turned sideways or a page zoomed
-	   in: it waits for a taller one, as it shows until the player first sits. */
-	@media (max-height: 500px) {
-		.tip {
-			display: none;
-		}
+	   in: it waits for a taller one, as it shows until the player first sits. The page's root says
+	   how short it lays out, as a media query can't where the interface draws bigger. */
+	:global(html[data-short~='500']) .tip {
+		display: none;
 	}
 
 	/* Three alike, Play in the middle. It keeps the room Play rises into over it, as the boards draw

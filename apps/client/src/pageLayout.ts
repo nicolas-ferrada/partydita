@@ -2,8 +2,8 @@
 // Discord window on a laptop, the plaza a column at its left and the game's panel beside it; and a
 // phone's anywhere else, turned sideways too, the strip along the top. The theme's sizes follow it,
 // and the screens' layouts with them. And how big the interface draws: on a computer's screen bigger
-// than the one it's designed at, as that one scaled to the page. Told at once, before the first
-// screen mounts, and again only as either changes.
+// than the one it's designed at, as that one scaled to the page, times the size the player makes it.
+// Told at once, before the first screen mounts, and again only as any of it changes.
 import type { Layout } from '@partydita/ui/theme';
 
 /**
@@ -21,8 +21,22 @@ export const COMPUTER_FROM = { width: 960, height: 520 } as const;
  * bigger, so that a big screen shows a game rather than a small page in a big sky.
  */
 export const DESIGNED_AT = { width: 1280, height: 720 } as const;
-/** The most the interface grows: three times, on a 3840×2160 screen. */
+/** The most the interface grows by itself: three times, on a 3840×2160 screen. */
 export const MOST_SCALE = 3;
+/**
+ * The least the page lays out at as the player makes the interface bigger, in CSS pixels: as wide
+ * as WCAG's reflow asks a page to work at, and as tall as a computer's screen at 200% zoom, each the
+ * size a zoomed look of the accessibility check lays the page out at. A page already under it keeps
+ * its own size.
+ */
+export const LEAST_LAID_OUT = { width: 320, height: 360 } as const;
+/**
+ * The heights at or under which a page is short for some of what it holds, laid out, in CSS pixels,
+ * as the root says them (`data-short`, from the tallest): the CSS that lays a short page out
+ * otherwise asks the root rather than a media query, which the browser answers for the screen,
+ * bigger than the page lays out at wherever the interface draws bigger.
+ */
+export const SHORT_AT = [700, 500] as const;
 // The scale, rounded down to this step, so that the page never lays out a fraction under the design's
 // size, and the root says it in a few digits.
 const SCALE_STEP = 1000;
@@ -31,6 +45,8 @@ const SCALE_STEP = 1000;
 export interface PageShape {
 	readonly layout: Layout;
 	readonly scale: number;
+	/** Each of `SHORT_AT` the page is at or under, laid out. */
+	readonly short: readonly number[];
 }
 
 /** What a page `width` by `height` CSS pixels is laid out for. */
@@ -42,16 +58,33 @@ export function layoutFor(width: number, height: number): Layout {
 }
 
 /**
- * What a page `width` by `height` CSS pixels is laid out for, and how big its interface draws, in a
- * browser that draws the page's zoom as the standard says (`zooms`), and at the screen's own size in
- * one that doesn't.
+ * What a page `width` by `height` CSS pixels is laid out for, and how big its interface draws, the
+ * player making it `size` times as big as it draws by itself, in a browser that draws the page's
+ * zoom as the standard says (`zooms`), and at the screen's own size in one that doesn't. The layout
+ * is the one the page lays out at: a computer's screen made big enough lays out as a phone's.
  */
-export function shapeFor(width: number, height: number, zooms = true): PageShape {
-	const layout = layoutFor(width, height);
-	if (!zooms || layout !== 'computer') return { layout, scale: 1 };
-	const fits = Math.min(width / DESIGNED_AT.width, height / DESIGNED_AT.height);
-	const scale = Math.floor(fits * SCALE_STEP) / SCALE_STEP;
-	return { layout, scale: Math.min(MOST_SCALE, Math.max(1, scale)) };
+export function shapeFor(width: number, height: number, zooms = true, size = 1): PageShape {
+	const scale = zooms ? scaleFor(width, height, size) : 1;
+	const laidOut = { width: width / scale, height: height / scale };
+	return {
+		layout: layoutFor(laidOut.width, laidOut.height),
+		scale,
+		short: SHORT_AT.filter((step) => laidOut.height <= step),
+	};
+}
+
+/** How big the interface draws on a page `width` by `height`, made `size` times as big. */
+function scaleFor(width: number, height: number, size: number): number {
+	const fits =
+		layoutFor(width, height) === 'computer'
+			? Math.min(MOST_SCALE, Math.min(width / DESIGNED_AT.width, height / DESIGNED_AT.height))
+			: 1;
+	const own = Math.max(1, fits);
+	const most = Math.max(
+		own,
+		Math.min(width / LEAST_LAID_OUT.width, height / LEAST_LAID_OUT.height),
+	);
+	return Math.floor(Math.min(own * size, most) * SCALE_STEP) / SCALE_STEP;
 }
 
 /** The page's window, which says its size and when it changes. */
@@ -66,29 +99,45 @@ export interface PageLayout {
 	readonly current: PageShape;
 }
 
+/** The page's layout as whoever assembles the page follows it: the size the player makes it too. */
+export interface FollowedLayout extends PageLayout {
+	/** Makes the interface `size` times as big as it draws by itself. */
+	setSize(size: number): void;
+}
+
+const same = (a: PageShape, b: PageShape): boolean =>
+	a.layout === b.layout && a.scale === b.scale && a.short.join() === b.short.join();
+
 /**
- * Follows the page's shape for as long as the page lives, telling only when its layout or its scale
- * changes. The window's size is the screen's, whatever the interface draws at. Whether the browser
- * draws the page's zoom as the standard says (`zooms`) is asked once, as the page first gets as big
- * as grows it: a phone never asks.
+ * Follows the page's shape for as long as the page lives, telling only when its layout, its scale or
+ * how short it is changes, the interface made `size` times as big as it draws by itself until the
+ * player changes it. The window's size is the screen's, whatever the interface draws at. Whether the
+ * browser draws the page's zoom as the standard says (`zooms`) is asked once, as the page first gets
+ * as big as grows it, or the player makes it bigger: a phone left as it is never asks.
  */
-export function followLayout(viewport: Viewport, zooms: () => boolean = () => true): PageLayout {
+export function followLayout(
+	viewport: Viewport,
+	zooms: () => boolean = () => true,
+	size = 1,
+): FollowedLayout {
 	let drawn: boolean | undefined;
+	let made = size;
 	const now = (): PageShape => {
 		const { innerWidth: width, innerHeight: height } = viewport;
-		const shape = shapeFor(width, height);
+		const shape = shapeFor(width, height, true, made);
 		if (shape.scale === 1) return shape;
 		drawn ??= zooms();
 		return drawn ? shape : shapeFor(width, height, false);
 	};
 	let current = now();
 	const runs = new Set<(shape: PageShape) => void>();
-	viewport.addEventListener('resize', () => {
+	const follow = (): void => {
 		const next = now();
-		if (next.layout === current.layout && next.scale === current.scale) return;
+		if (same(next, current)) return;
 		current = next;
 		for (const run of [...runs]) run(current);
-	});
+	};
+	viewport.addEventListener('resize', follow);
 	return {
 		subscribe(run) {
 			// Its own entry, so that subscribing the same function twice ends only one of them.
@@ -101,6 +150,10 @@ export function followLayout(viewport: Viewport, zooms: () => boolean = () => tr
 		},
 		get current() {
 			return current;
+		},
+		setSize(next) {
+			made = next;
+			follow();
 		},
 	};
 }

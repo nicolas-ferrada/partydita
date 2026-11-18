@@ -10,16 +10,16 @@
 	// Daily Trivia's chip in its place; and while streamer mode is on, its chip beside them,
 	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
 	// alone at the other end, which opens the settings menu, with the language, the sound, the
-	// graphics and, wherever the player is signed in, streamer mode, and at its foot the build's
-	// version and commit, so that a tester names what they ran. At the foot, within the screen's
-	// safe area, the bar: Friends, Play and Profile, which hides at a table and under anything over
-	// the plaza; on a computer, the dock at the bottom left with Friends and Profile, and Play at
-	// the bottom right with a key's hint while the keyboard or a controller is in use, which stay
-	// in view under a panel or a question, out of reach. Friends opens the ways into a room, or in
-	// one, the room's panel, in a sheet, and opens by itself where they say what the player has to
-	// see. Play sits the player at the table from anywhere in the plaza, as a tap on it does,
-	// creating a room the player hosts meanwhile out of one, which the table's panel says is on its
-	// way, with a tip over it until the player first sits on the device. Profile opens "Your
+	// graphics, the interface's size and, wherever the player is signed in, streamer mode, and at
+	// its foot the build's version and commit, so that a tester names what they ran. At the foot,
+	// within the screen's safe area, the bar: Friends, Play and Profile, which hides at a table and
+	// under anything over the plaza; on a computer, the dock at the bottom left with Friends and
+	// Profile, and Play at the bottom right with a key's hint while the keyboard or a controller is
+	// in use, which stay in view under a panel or a question, out of reach. Friends opens the ways
+	// into a room, or in one, the room's panel, in a sheet, and opens by itself where they say what
+	// the player has to see. Play sits the player at the table from anywhere in the plaza, as a tap
+	// on it does, creating a room the player hosts meanwhile out of one, which the table's panel says
+	// is on its way, with a tip over it until the player first sits on the device. Profile opens "Your
 	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily
 	// Trivia's chip at the top opens its screen, which covers everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
@@ -118,7 +118,7 @@
 		type I18n,
 		type SheetBox,
 	} from '@partydita/ui';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { fromStore, toStore } from 'svelte/store';
 	import type { AccountWay } from './accountReturn';
@@ -155,6 +155,7 @@
 	import { qualityOf } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import HostNotice from './HostNotice.svelte';
+	import type { InterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 	import type { NewHost } from './hostNote';
 	import { inviteWords, offersInvite, type InviteNotes } from './invites';
 	import JoinRoom from './JoinRoom.svelte';
@@ -246,6 +247,7 @@
 		views,
 		pageLayout,
 		graphics,
+		interfaceSize,
 		menu,
 		volume,
 		soundMenu,
@@ -311,6 +313,8 @@
 		pageLayout: PageLayout;
 		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
 		graphics: GraphicsSetting;
+		/** How big the player makes the interface, over the size it draws at by itself. */
+		interfaceSize: InterfaceSizeSetting;
 		/** Whether the settings menu is open. */
 		menu: Menu;
 		/** The player's volume for every sound, off included: the settings' and the game's speaker's. */
@@ -1230,6 +1234,35 @@
 		const focused = document.activeElement;
 		if (away && focused instanceof HTMLElement && element.contains(focused)) focused.blur();
 	};
+
+	// What had the focus as the player sat at a table, as Play or the 2D plaza's button, takes it back
+	// as they come back to the plaza, as a layer gives it back to what opened it: once the plaza is
+	// within reach again, and only while nothing else has it. Play in its new self, since the bar
+	// draws it anew. So where the player is taken back under Friends, which opens to say why, as when
+	// the server refuses Play's room, Play takes it once Friends closes: nothing had the focus as
+	// Friends opened, the table having taken it from Play, so Friends gives it back to nothing.
+	let playButton = $state<HTMLButtonElement>();
+	let seatedFrom: { readonly focused: Element | null; readonly play: boolean } | undefined;
+	$effect.pre(() => {
+		if (!atTable) return;
+		// Before the plaza's controls give the focus up, as the table opens.
+		untrack(() => {
+			const focused = document.activeElement;
+			seatedFrom = { focused, play: focused !== null && focused === playButton };
+		});
+	});
+	$effect(() => {
+		if (atTable || covered || asking || seatedFrom === undefined) return;
+		const { focused, play } = seatedFrom;
+		seatedFrom = undefined;
+		// Once what comes back within reach is, as a layer gives the focus back once it closed.
+		void tick().then(() => {
+			const back = play ? playButton : focused;
+			const now = document.activeElement;
+			if (now !== null && now !== document.body) return;
+			if (back instanceof HTMLElement && back !== document.body && back.isConnected) back.focus();
+		});
+	});
 </script>
 
 <!-- At a table, the sky under everything, which shows where the plaza moves away from the table's
@@ -1435,6 +1468,7 @@
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}
 				onCloseTip={playTip.close}
+				bind:playElement={playButton}
 			/>
 		</div>
 	</div>
@@ -1641,6 +1675,7 @@
 	<SettingsMenu
 		{i18n}
 		{graphics}
+		size={interfaceSize.available ? interfaceSize : undefined}
 		{volume}
 		{build}
 		streamer={player === undefined

@@ -141,30 +141,29 @@
 	   three quarters of it, as on a small phone, the panel leaves the plaza in view: the card there
 	   is one row, its title and its button, which opens the rest on its screen. The title takes
 	   what the button leaves, over two lines where it needs them, and the button goes under it
-	   only where even that doesn't fit. */
-	@media (max-height: 700px) {
-		.card {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			justify-content: flex-end;
-			gap: var(--ui-space-2) var(--ui-space-3);
-		}
+	   only where even that doesn't fit. The page's root says how short it lays out, as a media query
+	   can't where the interface draws bigger than the screen's own size. */
+	:global(html[data-short~='700']) .card {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--ui-space-2) var(--ui-space-3);
+	}
 
-		.head {
-			flex: 1 1 0;
-			min-width: 7em;
-		}
+	:global(html[data-short~='700']) .head {
+		flex: 1 1 0;
+		min-width: 7em;
+	}
 
-		.body,
-		.grid,
-		.played,
-		.streak {
-			display: none;
-		}
+	:global(html[data-short~='700']) .body,
+	:global(html[data-short~='700']) .grid,
+	:global(html[data-short~='700']) .played,
+	:global(html[data-short~='700']) .streak {
+		display: none;
+	}
 
-		.foot {
-			margin-top: 0;
-		}
+	:global(html[data-short~='700']) .foot {
+		margin-top: 0;
 	}
 </style>

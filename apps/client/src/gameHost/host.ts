@@ -71,10 +71,13 @@ export type HostState =
 	/** A game this app doesn't have runs: a card says so, and the room goes on. */
 	| { readonly kind: 'missing' }
 	/**
-	 * A game this app has, played at `table`: its module loading, failed to load, mounted, or its
-	 * exit playing once it ended.
+	 * A game this app has, played at `table`: its module loading, in but waiting for a stage to
+	 * show it in (`came`), failed to load or mount, mounted, or its exit playing once it ended.
 	 */
-	| { readonly kind: 'loading' | 'failed' | 'playing' | 'ending'; readonly table: TableId };
+	| {
+			readonly kind: 'loading' | 'came' | 'failed' | 'playing' | 'ending';
+			readonly table: TableId;
+	  };
 
 /**
  * What draws a game's cues on its strip, and moves its camera in for the end-of-round moment: the
@@ -96,7 +99,8 @@ export interface GameHost {
 	readonly state: HostState;
 	/**
 	 * Mounts the games in `stage` from now on: the element under the strip, or filling the screen
-	 * without one. Returns the function that lets it go.
+	 * without one, once it shows them. A game whose module came while there was none waits for it.
+	 * Returns the function that lets it go.
 	 */
 	attach(stage: HTMLElement): () => void;
 	/** Loads the game's module again, after it failed to load. */
@@ -203,7 +207,7 @@ interface Hosted {
 	view: RoomView;
 	/** The room said it started while the player was in it. */
 	started: boolean;
-	status: 'loading' | 'failed' | 'playing';
+	status: 'loading' | 'came' | 'failed' | 'playing';
 	loaded?: LoadedGame;
 	mounted?: Mounted;
 	/** What the game mounted asks of the app. */
@@ -397,10 +401,18 @@ export function createGameHost({
 		});
 	};
 
-	/** Mounts the game whose module is in, once there's a stage. */
+	/**
+	 * Mounts the game whose module is in, once there's a stage; until then, it came. The screen gives
+	 * its stage only where it shows the game, so that a field the game focuses as it mounts, as on a
+	 * computer, takes the focus.
+	 */
 	const mount = (hosted: Hosted): void => {
 		const { loaded } = hosted;
-		if (!stage || !loaded || hosted.mounted) return;
+		if (!loaded || hosted.mounted) return;
+		if (!stage) {
+			hosted.status = 'came';
+			return;
+		}
 		const target = stage.ownerDocument.createElement('div');
 		target.className = 'game';
 		stage.append(target);
