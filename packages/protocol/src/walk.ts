@@ -114,7 +114,12 @@ function roundPlace([x, z]: Place): Place | null {
 	return place.every((axis) => Number.isFinite(axis)) ? place : null;
 }
 
-// `+ 0` turns the -0 that a small negative rounds to into 0.
-function centimetres(metres: number): number {
+/**
+ * A place's x or z as the room takes it: rounded to the centimetre. Spots worked out from the
+ * places the room passes on, and from the player's own, come out the same on every screen when
+ * both are rounded alike.
+ */
+export function centimetres(metres: number): number {
+	// `+ 0` turns the -0 that a small negative rounds to into 0.
 	return Math.round(metres * 100) / 100 + 0;
 }

@@ -2658,6 +2658,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **At the column's top, under its buttons:** during a game it covers the room's mark and the audience's counter under them, and it would copy the buttons' height.
   - **At the column's top, over its buttons, as on a phone:** it covers the way back, the gestures and the eye, which a computer's column has room to leave clear.
 
+## 2026-11-18 · Who steps aside is the room's order, worked out from where each one stands
+
+- **Decision:** of two who stand closer than personal space, the one later in the room's order steps aside, as a seat taken twice is kept by the one earlier, and the player who steps aside tells the room where they now stand (`architecture.md` § 3.4). The ticket set that rule; how it's worked out is the main agent's call:
+  - **From where each one stands of its own accord, never from how they got there:** each spot is worked out in the room's order, each one stepped out of the personal space of those before it, from where its walk, its stroll or its rest puts it, all to the centimetre, as the room passes places on. Every screen has the same walks, so it works out the same spots, whatever its frames, bots included, who tell nobody where they stand; each one then eases to its spot.
+  - **The player stays where they stepped aside to;** everyone else goes back to where they were told to stand once whoever they stepped aside for has gone. The player's own screen says where they stand, and tells it once they're there, so a spot they step aside to for a moment, as a neighbour comes to rest, isn't told.
+  - **One who moves goes around whoever stands,** who no longer step aside for a passer-by, and one heading for a spot within someone's personal space walks on into it, and the two part once both stand: otherwise a walk to beside someone would be held off its goal forever.
+  - **A player who comes to rest is told where they stand, to the centimetre,** once they rest, and a member told to stand within 0.15 m of where they stand eases there, rather than stay where they were drawn. A walk ends within a step of its goal and eases the rest of the way.
+  - **As the page hides, or is left, the player stops,** unless at a table, and the room is told at once: the frames that walk and tell stop with the page.
+- **Why:** the founder saw players standing together on different spots on each screen. Each screen stepped the others aside for its own player, each a way of its own, and told nobody, and a resting player was told again only 25 cm off, and drawn as far as 15 cm from where they were told.
+- **What it costs:** a player who steps aside sends one walk, where they sent none, and a stop sends one more where it doesn't end as foreseen: a steered stop three or four walks, from two or three. Standing still sends nothing.
+- **Rejected alternatives:**
+  - **A push between two, eased on every frame, as before, with only the later one moving:** where each comes to rest would hang on the frames each screen draws and on how each got there, so a cluster, and a bot beside a player, which nobody tells, could still come out apart.
+  - **Each player stepping aside only on their own screen, the others drawn where they tell:** two who never tell, as a bot or a player in the 2D plaza, stay one inside the other, and every walk that arrives late shows them so meanwhile.
+  - **Changing the walk's shape,** to tell who steps aside: the room passes walks on knowing nothing of the plaza, and every screen already has what it needs to work it out.
+
+
 ## Open
 
 - **The final license,** when the repo opens.

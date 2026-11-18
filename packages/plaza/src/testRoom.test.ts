@@ -15,6 +15,7 @@ function recording() {
 		each: () => {},
 		avatarOf: () => undefined,
 		givesUpSeat: () => false,
+		order: () => {},
 		step: () => {},
 	};
 	return { members, set, moved };
