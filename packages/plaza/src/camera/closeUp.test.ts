@@ -4,14 +4,17 @@ import { PLAYER_START } from '../avatars/avatars';
 import { BODY_PROFILE, NAME_HEIGHT, SCALE } from '../avatars/body';
 import { createCrowd, LIFT, type Seat } from '../avatars/crowd';
 import { PLAYER } from '../avatars/design';
+import { blendAt, facing } from '../blend';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { NAME_SIZE, nameTall } from '../labels';
 import { PROPS } from '../layout';
 import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
+import type { StuntMove } from '../stunts/list';
+import { BLOWN, restStunt, stuntLength, stuntPose, type Place } from '../stunts/motion';
 import { tableOf, TABLES, type Table } from '../tables';
 import { createTableVisit } from '../tableVisit';
-import { closeUpFacing, closeUpSees, closeUpView, inTheWay, RAISE } from './closeUp';
+import { closeUpFacing, closeUpSees, closeUpView, inTheWay, RAISE, stepsAside } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
 import { bandView, columnView, stripView } from './strip';
@@ -416,6 +419,65 @@ describe('inTheWay', () => {
 		// The same, whichever way the camera looks from.
 		expect(inTheWay(at, { x: 2, z: 1 }, { x: 3, z: 1 })).toBe(true);
 		expect(inTheWay(at, { x: 1, z: 2 }, { x: 3, z: 1 })).toBe(false);
+	});
+});
+
+describe('stepsAside', () => {
+	// Whom the close-up is on, standing by a table, and the camera in close on them.
+	const ON = 7;
+	const spot = { x: 1, z: 1 };
+	const eye = { x: 1, z: 3 };
+	const standing = (id: number, x: number, z: number) => ({ id, x, z, sit: blendAt(0) });
+	const seated = (id: number, x: number, z: number) => ({ id, x, z, sit: blendAt(1) });
+	/** Every stunt, a launch to each of its spots. */
+	const EVERY: readonly StuntMove[] = [
+		{ stunt: 'launched', to: 'fountain' },
+		{ stunt: 'launched', to: 'rim' },
+		{ stunt: 'blownBack' },
+		{ stunt: 'scorched' },
+		{ stunt: 'floated' },
+		{ stunt: 'dizzy' },
+	];
+	/** Where whom it's on is drawn, `t` seconds into `move`, from their spot, facing `toward`. */
+	const drawnAt = (move: StuntMove, t: number, toward: number): Point => {
+		const place: Place = { x: spot.x, y: 0, z: spot.z, facing: toward };
+		const pose = stuntPose(move, t, { from: place, now: place, ground: 0 }, restStunt());
+		return { x: spot.x + pose.x, y: pose.y, z: spot.z + pose.z };
+	};
+	// Turned to the camera, as they are while it's in close, and a little off it either way.
+	const toCamera = facing(spot.x, spot.z, eye.x, eye.z);
+	const FACINGS = [toCamera - 0.35, toCamera, toCamera + 0.35];
+	// Lying where the blast threw them, away from the camera.
+	const blown = drawnAt({ stunt: 'blownBack' }, BLOWN.fall + BLOWN.lie / 2, toCamera);
+
+	it('never sets aside whom it is on, wherever a stunt draws them off their own spot', () => {
+		// Where they're drawn, their own spot can stand before them, between them and the camera.
+		expect(inTheWay(blown, spot, eye)).toBe(true);
+		// The stunts that set them aside at any moment, facing any way.
+		const aside = EVERY.filter((move) =>
+			FACINGS.some((toward) => {
+				for (let t = 0; t < stuntLength(move); t += 0.05)
+					if (stepsAside(ON, drawnAt(move, t, toward), standing(ON, spot.x, spot.z), eye))
+						return true;
+				return false;
+			}),
+		);
+		expect(aside).toEqual([]);
+	});
+
+	it('sets aside whoever else stands before where they are drawn, and nobody seated', () => {
+		// Where they stand, as without a stunt: before them, toward the camera, and not beside or behind.
+		expect(stepsAside(ON, spot, standing(3, 1, 2), eye)).toBe(true);
+		expect(stepsAside(ON, spot, standing(3, 2, 1), eye)).toBe(false);
+		expect(stepsAside(ON, spot, standing(3, 1, 0), eye)).toBe(false);
+		// Blown back: before where they lie, toward the camera, and between there and their own spot.
+		expect(stepsAside(ON, blown, standing(3, 1.2, 1.4), eye)).toBe(true);
+		expect(stepsAside(ON, blown, standing(3, 1, 0.7), eye)).toBe(true);
+		expect(stepsAside(ON, blown, standing(3, 2, blown.z), eye)).toBe(false);
+		expect(stepsAside(ON, blown, standing(3, 1, 0), eye)).toBe(false);
+		// Seated, before them or not: never.
+		expect(stepsAside(ON, spot, seated(3, 1, 2), eye)).toBe(false);
+		expect(stepsAside(ON, blown, seated(3, 1, 0.7), eye)).toBe(false);
 	});
 });
 

@@ -6,7 +6,7 @@
 // moment's lower part covers none of their face.
 import { MathUtils } from 'three';
 import { BODY_PROFILE, BODY_RADIUS, SCALE } from '../avatars/body';
-import { LIFT, type Seat } from '../avatars/crowd';
+import { LIFT, type AvatarView, type Seat } from '../avatars/crowd';
 import { PROPS, type Prop } from '../layout';
 import type { Point } from '../shot';
 import type { Blocker, Table } from '../tables';
@@ -337,6 +337,21 @@ export function closeUpSees(at: Spot, faces: number): boolean {
  */
 export function inTheWay(at: Spot, other: Spot, eye: Spot): boolean {
 	return (other.x - at.x) * (eye.x - at.x) + (other.z - at.z) * (eye.z - at.z) > 0;
+}
+
+/**
+ * Whether the close-up at a table on the avatar `on`, drawn at `at`, sets aside `other`, where they
+ * stand, the camera at `eye`: whoever stands, not sat down, in the way (inTheWay), but never whom
+ * it's on. A stunt draws them off their own spot without moving it, back from the camera or to a
+ * side, so that their own spot can stand between where they're drawn and the camera.
+ */
+export function stepsAside(
+	on: number,
+	at: Spot,
+	other: Pick<AvatarView, 'id' | 'x' | 'z' | 'sit'>,
+	eye: Spot,
+): boolean {
+	return other.id !== on && other.sit.value < 0.5 && inTheWay(at, other, eye);
 }
 
 /**

@@ -17,7 +17,7 @@ import type { Ball } from './ball/ball';
 import type { BallKick } from './ball/roll';
 import { createBufferHold } from './bufferHold';
 import { createBubbles, type BubbleAnchor } from './bubbles';
-import { closeUpFacing, closeUpView, inTheWay } from './camera/closeUp';
+import { closeUpFacing, closeUpView, stepsAside } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { playerView, standsBefore, TO_CAMERA } from './camera/player';
@@ -888,6 +888,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			// stands, not sat down, before whom it's in close on at a table, between them and the camera.
 			const close = director.view === playerClose;
 			const atTable = visit.table !== null && closeUpOn !== null ? whereIs(closeUpOn) : null;
+			const focus = closeUpOn === null ? undefined : avatarOf(closeUpOn);
 			if (close || atTable || settingAside) {
 				settingAside = close || atTable !== null;
 				for (const a of avatars.crowd.avatars)
@@ -895,7 +896,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 						a.id,
 						close
 							? standsBefore(player, a)
-							: atTable !== null && a.sit.value < 0.5 && inTheWay(atTable, a, eye),
+							: atTable !== null && focus !== undefined && stepsAside(focus, atTable, a, eye),
 					);
 			}
 		});
