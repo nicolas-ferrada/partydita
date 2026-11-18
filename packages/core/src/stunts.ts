@@ -1,5 +1,7 @@
 // The plaza's stunts, by name: the closed list a game names one from and the plaza draws, and the
-// spots a launch lands on. Here, below both, so that game-kit and the plaza read the same list.
+// spots a launch lands on. Here, below both, so that game-kit and the plaza read the same list. A
+// subpath of its own (`@partydita/core/stunts`) that imports nothing, rather than core's barrel,
+// so that the tools that run under plain Node, as the performance check, can still load it.
 
 /**
  * The stunts, by name: flung to the fountain and back (`launched`); blown back off their pouf, legs

@@ -1,7 +1,7 @@
 // The stunts the plaza draws, by name: the closed list a game names one from, for whom and, for a
 // launch, where to. Apart from how each one moves, so that the client reads the names without the
 // plaza's code.
-import { LAUNCH_SPOTS, STUNTS, type LaunchSpot, type StuntName } from '@partydita/core';
+import { LAUNCH_SPOTS, STUNTS, type LaunchSpot, type StuntName } from '@partydita/core/stunts';
 
 // The list itself is core's, which game-kit reads too, so that the plaza draws every stunt a game
 // may name and no other.

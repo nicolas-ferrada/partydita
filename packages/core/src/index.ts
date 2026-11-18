@@ -1,5 +1,5 @@
 // The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface,
-// the version file, how a wait shows, the previous client's data carried over, and the stunts' names.
+// the version file, how a wait shows, and the previous client's data carried over.
 export {
 	createApiClient,
 	type ApiClient,
@@ -84,7 +84,6 @@ export type { OpenSocket, RoomSocket, SocketEvents } from './room/socket';
 export type { RoomConnectionState, RoomExit } from './room/state';
 export { releaseOf } from './release';
 export { preferenceStorage, type KeyValueStore } from './storage';
-export { LAUNCH_SPOTS, STUNTS, type LaunchSpot, type StuntName } from './stunts';
 export { runsHot, type Thermal, type ThermalState } from './thermal';
 export type { Timers } from './timers';
 export { buildIn, isNewer, versionFile, VERSION_FILE } from './version';
