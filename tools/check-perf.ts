@@ -1,10 +1,11 @@
 // The performance check: builds the client, serves it under Discord's CSP as a host would, and
 // measures it in headless Chromium: cold loads on a throttled phone and on a desktop, the plaza's
 // frames with 30 avatars in it, in its box over a sheet and at a game, there too on a slowed phone
-// with and without stunts playing on six of them, and on a computer in the plaza and in its column
-// at a game, the long tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and
-// the memory before and after a soak. It reports the times against their budgets, and fails only on
-// a leak.
+// with and without stunts playing on six of them, in the plaza on a slowed phone on Medium with
+// and without the ball kicked through them, and on a computer in the plaza and in its column at a
+// game, the long tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and the
+// memory before and after a soak. It reports the times against their budgets, and fails only on a
+// leak.
 // With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, with
 // --leak, the page leaks on purpose during the soak, to see the check fail, and with --date, such as
 // 2026-12-31T22:00, the test build's plaza dresses for that day and hour's season.
@@ -15,7 +16,7 @@ import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { serve, type StaticServer } from './csp/serve.ts';
 import { GAMES } from './perf/games.ts';
 import { runLoad, type LoadResult } from './perf/load.ts';
-import { kickTheBall } from './perf/ball.ts';
+import { bonkThePlayer, kickTheBall, kickThroughTheCrowd } from './perf/ball.ts';
 import { inFriends, MENUS } from './perf/menus.ts';
 import { CHUNK_CPU, DESKTOP, LOAD_PROFILES, PHONE } from './perf/profiles.ts';
 import {
@@ -149,10 +150,11 @@ async function measure(
 	const unanswered = new Set<string>();
 	const frames = await framesOf(browser, testing, unanswered, date);
 	const stunts = await stuntFramesOf(browser, testing, unanswered, date);
+	const ball = await ballFramesOf(browser, testing, unanswered, date);
 	print(
 		formatFrames(
 			`The test build's plaza on a phone, 30 avatars: the room's 12 and ${WALKERS} walkers:`,
-			[...frames, ...stunts],
+			[...frames, ...stunts, ...ball],
 		),
 	);
 	const computer = await computerFramesOf(browser, testing, unanswered, date);
@@ -277,6 +279,41 @@ async function stuntFramesOf(
 }
 
 /**
+ * The plaza's frames on a slowed phone in the plaza view, and as the room kicks the ball through the
+ * bots and walkers strolling there a second apart, each tested against every character at each of
+ * the ball's steps, and whoever it rolls into dizzy. With the graphics setting held at Medium, as
+ * the soak holds it: the whole plaza view on a slowed phone drawn on the CPU would otherwise hide
+ * the plaza for being too slow, and leave the two rows nothing to compare.
+ */
+async function ballFramesOf(
+	browser: Browser,
+	origin: string,
+	unanswered: Set<string>,
+	date: string | undefined,
+): Promise<FramesRow[]> {
+	const session = await openSession(browser, origin, { device: PHONE, graphics: 'medium', date });
+	try {
+		await slowDown(session, CHUNK_CPU);
+		await session.page.waitForTimeout(SETTLE_MS);
+		const plaza = await timeFrames(session.page, FRAMES_MS);
+		const [kicked, dizzy] = await Promise.all([
+			timeFrames(session.page, FRAMES_MS),
+			kickThroughTheCrowd(session, FRAMES_MS),
+		]);
+		return [
+			{ name: `In the plaza on Medium, CPU ${CHUNK_CPU}x slower`, ...plaza },
+			{
+				name: `In the plaza on Medium, CPU ${CHUNK_CPU}x slower, the ball kicked through the crowd, ${dizzy}+ dizzy`,
+				...kicked,
+			},
+		];
+	} finally {
+		for (const path of session.room.unanswered) unanswered.add(path);
+		await session.close();
+	}
+}
+
+/**
  * The plaza's frames on a computer: in the plaza view, and in its column at the table in a game,
  * beside the game's panel. With the graphics setting held at Medium, as the soak holds it: drawn on
  * the CPU, a computer's whole screen at its frame cap would hide the plaza for being too slow.
@@ -324,6 +361,8 @@ async function soakOf(
 		const timed = async (name: string, step: () => Promise<void>): Promise<void> => {
 			chunks.push({ name, stats: longTaskStats(await tasksOf(session, step)) });
 		};
+		// While the player still stands where they came in: the soak's kicks may make anyone dizzy.
+		await bonkThePlayer(session);
 		await slowDown(session, CHUNK_CPU);
 		// No chunk of its own: the sheet over the plaza, which shrinks the plaza into its box and the
 		// camera onto the table, and grows them back as it closes.
