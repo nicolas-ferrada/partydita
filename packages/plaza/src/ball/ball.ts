@@ -1,6 +1,7 @@
 // The plaza's ball, a piece of its own fetched after the plaza's first frame: a beach ball on the
-// paving, rolled by each kick it's told of from when that began, and kicked by the player, walking
-// into it, with a tap or a click on it, or the kick key or button with it near.
+// paving, rolled by each kick it's told of from when that began, kicked by the player, walking into
+// it, with a tap or a click on it, or the kick key or button with it near, and making dizzy whoever
+// it rolls into.
 import * as THREE from 'three';
 import type { Crowd } from '../avatars/crowd';
 import { facing } from '../blend';
@@ -11,7 +12,9 @@ import { BRIGHT } from '../kit/palette';
 import { groundHeight } from '../nav/walkable';
 import type { TierSettings } from '../quality/tiers';
 import type { SceneKit } from '../sceneKit';
+import type { StuntPlayer } from '../stunts/play';
 import type { TapTarget } from '../walking';
+import { createHits } from './hits';
 import { nudge, shot, touches } from './kicks';
 import { AT_SPOT, BALL, hopAt, plazaWith, rollFrom, type BallKick, type Roll } from './roll';
 
@@ -53,6 +56,10 @@ export interface BallOptions {
 	readonly onKick: (kick: BallKick) => void;
 	/** A clock in milliseconds that never goes back, which the kicks' starts are on. */
 	readonly now: () => number;
+	/** The stunts, once their piece has come, which make dizzy whoever the ball rolls into. */
+	readonly stunts: () => Pick<StuntPlayer, 'play' | 'playing'> | undefined;
+	/** Whether avatar `id` is drawn: the ball hits nobody who isn't. */
+	readonly drawn: (id: number) => boolean;
 }
 
 export interface Ball {
@@ -102,6 +109,7 @@ function beachBall(thickness: number): THREE.BufferGeometry {
 
 export function createBall(options: BallOptions): Ball {
 	const { kit, window, crowd, player: me, ground, walks, walkTo, onKick, now } = options;
+	const hits = createHits({ stunts: options.stunts, drawn: options.drawn });
 	const geometry = beachBall(kit.outline.thickness);
 	const material = kit.materials.toonWith('#ffffff', { vertexColors: true });
 	const mesh = new THREE.Mesh(geometry, material);
@@ -136,8 +144,8 @@ export function createBall(options: BallOptions): Ball {
 	const sphere = new THREE.Sphere(new THREE.Vector3(), PICK);
 	const pads = watchGamepads(window);
 
-	const place = (): void => {
-		const t = (now() - started) / 1000;
+	/** Puts it where it is `t` seconds after its kick. */
+	const place = (t: number): void => {
 		rolling.at(t, at);
 		const hop = kit.reducedMotion ? 0 : hopAt(power, t);
 		object.position.set(at.x, groundHeight(at.x, at.z) + BALL.radius + hop, at.z);
@@ -186,7 +194,9 @@ export function createBall(options: BallOptions): Ball {
 
 	kit.onFrame((dt) => {
 		if (disposed) return;
-		place();
+		const t = (now() - started) / 1000;
+		place(t);
+		hits.to(t, crowd.avatars);
 		const held = pads.held(KICK_BUTTON);
 		if (held && !padHeld && forThePlaza()) shoot();
 		padHeld = held;
@@ -215,9 +225,11 @@ export function createBall(options: BallOptions): Ball {
 			rolling = next ? rollFrom(next, plazaWith(ground())) : AT_SPOT;
 			power = next?.power ?? 0;
 			started = startedAt;
+			const t = (now() - started) / 1000;
 			// Put there rather than rolled: no turn for the jump.
-			rolling.at((now() - started) / 1000, last);
-			place();
+			rolling.at(t, last);
+			place(t);
+			hits.follow(rolling, t);
 		},
 		tap(raycaster) {
 			sphere.center.copy(object.position);
