@@ -262,6 +262,8 @@ export const es: Messages = {
 	'room.serversFull':
 		'Los servidores están llenos en este momento. Vuelve a intentarlo en un rato.',
 	'room.activityUnreachable': 'No se pudo entrar a la sala de esta actividad.',
+	'room.activityTooOften':
+		'Intentaste entrar a la sala de esta actividad demasiadas veces últimamente. Espera un rato y vuelve a intentarlo.',
 	'room.label': 'Sala',
 	'room.connecting': 'Entrando…',
 	'room.leave': 'Salir',

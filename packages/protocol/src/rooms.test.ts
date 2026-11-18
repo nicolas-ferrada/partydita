@@ -11,6 +11,7 @@ import {
 	ROOM_BY_CODE_ERROR_CODES,
 	ROOM_CODE_LENGTH,
 	roomCode,
+	type ActivityRoomErrorCode,
 	type CreateRoomErrorCode,
 	type RoomByCodeErrorCode,
 } from './rooms';
@@ -123,5 +124,20 @@ describe('the rooms’ calls', () => {
 		expect(ROOM_BY_CODE_ERROR_CODES).toContain('room_not_found');
 		expect(ACTIVITY_ROOM_ERROR_CODES).toContain('not_in_instance');
 		expect(getRoomTicket(room.roomId).errors).toEqual(['bad_room', 'too_many_tickets']);
+	});
+
+	it('list the Activity’s room’s codes, asking for it too often lately among them', () => {
+		expect(getActivityRoom({ instanceId: 'i-1', locale: 'en' }).errors).toEqual([
+			'bad_instance',
+			'discord_login_required',
+			'not_in_instance',
+			'instance_check_failed',
+			'instance_check_unavailable',
+			'too_many_rooms',
+		]);
+		const tooOften: ActivityRoomErrorCode = 'too_many_rooms';
+		// @ts-expect-error: the Activity's room never answers it.
+		const notActivity: ActivityRoomErrorCode = 'servers_full';
+		expect([tooOften, notActivity]).toHaveLength(2);
 	});
 });

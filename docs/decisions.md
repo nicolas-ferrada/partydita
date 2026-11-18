@@ -2604,6 +2604,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **0.40 m:** more of them shows, but the top comes down to a quarter of their height, and on a phone's close-up their poufs show over it: it reads as a low counter they stand behind more than a table they sit at.
   - **The seats raised instead:** they'd sit over their poufs, and the strip's and the close-up's framings, set for where they sit, would all move.
 
+## 2026-11-17 · `ui` says its modules have no side effects, but its components'
+
+- **Decision:** `ui` tells the bundler that none of its modules does anything as it's imported but its components and styles (`"sideEffects": ["**/*.css", "**/*.svelte"]` in its `package.json`), as `protocol` and `core` say it of all theirs. A chunk that imports one thing from its barrel then brings only what it uses: the entry is 7.43 KB lighter, 241.19 to 233.76 KB brotli, and no game's first load moves by more than 0.04 KB (`architecture.md` § 6, § 7.37). Which packages say it is the main agent's call:
+  - **`ui`, whose barrel the entry and every screen import,** and none of whose modules does anything at import but a component, which brings its style and registers the events it listens for.
+  - **Not `game-kit` yet,** though the same holds of its modules: its flag, measured with `ui`'s, would leave each game only what it uses, eight games' first loads 6.4 to 27.8 KB lighter, but as the pieces each set of games shares, each file compressed on its own. The Impostor, which uses almost all of it, would fetch 47 files rather than 26 and 4.30 KB more, 70.01 to 74.31 KB, and a night of several games more than before, the Impostor, Trivia and Rate together 100.22 to 110.88 KB. Through Discord's proxy, a cheap phone pays for each request, so `game-kit` says it once its pieces are grouped as well, so that each game's first load shrinks without more requests.
+  - **Not the games, the plaza or the platforms:** none of their modules does anything at import either, but saying so moved no load by more than a build's noise.
+- **Why:** the entry is the budget every player waits on, and it had 8.81 KB to spare as the next threshold adds what characters wear.
+- **Rejected alternatives:**
+  - **`ui` and `game-kit` together now:** eight games' first loads much lighter, but the Impostor's and a night's heavier, in more requests.
+  - **Every workspace package:** the same loads, and one more promise that only holds while nobody adds a module that does something as it's imported.
+  - **`false` outright:** it builds the same, since the bundler keeps a style a component imports anyway, but it says what isn't true of a component.
+  - **Marking each top-level call pure (`/* @__PURE__ */`):** what a barrel brought were whole components, which a mark on a call doesn't drop, and `protocol`'s readers already drop where unused.
+
+## 2026-11-17 · What sat the player at a table takes the focus back as they come back
+
+- **Decision:** what had the focus as the player sat at a table, Play or the 2D plaza's "Sit at the game table", takes it back as they come back to the plaza, once the plaza is within reach again and while nothing else has it, as a layer gives it back to what opened it; Play in its new self, since the bar is drawn anew (`architecture.md` § 3.6). It's the main agent's call, made fixing Friends closing onto nothing after the server refused Play's room.
+- **Why:** the plaza's controls give the focus up as the table opens, so at the table nothing has it, and Friends, opening there to say why Play's room was refused, had nothing to give it back to. The table took it from Play, so the table gives it back. It holds for every way back from a table, which all left the focus on nothing.
+- **What it costs:** after "Back to the plaza", Escape or B, the focus is on Play, ringed for the keyboard and a controller, where it was on nothing. Enter and A press Play either way.
+- **Rejected alternatives:**
+  - **Friends told what to give the focus back to,** as it opens by itself for Play's refusal: it would need to know which way in failed, and what pressed it, for one of the ways back from a table.
+  - **The shared return (`holdFocus`) falling back on something:** what it holds is the page itself, and Play is gone from the page by then, so it has nothing to go on.
+  - **Friends opening only once the player is back in the plaza:** the focus would still be on nothing as it opens.
+
 ## Open
 
 - **The final license,** when the repo opens.
