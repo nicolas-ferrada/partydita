@@ -522,6 +522,39 @@ describe('personal space', () => {
 		expect(crowd.avatars[1]?.x).toBeCloseTo(7, 1);
 	});
 
+	it('never steps aside through what stands in the way, however thin', () => {
+		// A post much thinner than personal space: only the four cells round it are blocked.
+		const posted = createNavGrid(BOX, [{ kind: 'circle', x: 5, z: 5, r: 0.05 }], 0.2, 0.2);
+		const first = { x: 4.5, z: 5.05 };
+		const later = { x: 4.7, z: 5.05 };
+		// Straight on, out of the first one's way, ends past the post, on free ground.
+		const straight = { x: first.x + PERSONAL_SPACE, z: first.z };
+		expect(posted.isFree(later.x, later.z) && posted.isFree(straight.x, straight.z)).toBe(true);
+		expect(posted.lineFree(later, straight)).toBe(false);
+		const crowd = createCrowd({
+			members: [member(first.x, first.z), member(later.x, later.z)],
+			grid: posted,
+			ground: flat,
+			random: createRandom(1),
+			wander: false,
+		});
+		crowd.rank(0, 0);
+		crowd.rank(1, 1);
+		for (let time = DT; time < 3; time += DT) {
+			crowd.step(DT, time);
+			const stepped = crowd.avatars[1];
+			expect(stepped && posted.isFree(stepped.x, stepped.z), `${stepped?.x}, ${stepped?.z}`).toBe(
+				true,
+			);
+		}
+		const [a, b] = crowd.avatars;
+		expect(a).toMatchObject(first);
+		expect(Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.z ?? 0) - (b?.z ?? 0))).toBeCloseTo(
+			PERSONAL_SPACE,
+			2,
+		);
+	});
+
 	it('steps a walker aside for a player, and never a player for a walker', () => {
 		const crowd = crowdOf([member(3, 3), member(3.1, 3, PLAYER, true)], false);
 		crowd.rank(0, 5);

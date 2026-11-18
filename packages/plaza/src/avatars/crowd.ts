@@ -57,8 +57,11 @@ const STEP_RATE = 5;
 const STEP_CREEP = 0.25;
 /** A turn, in radians, that spreads the multiples of it evenly around the circle. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-/** The turns off a way to step aside that are tried in turn where it's blocked. */
-const TURNS = [0, Math.PI, Math.PI / 2, -Math.PI / 2] as const;
+/**
+ * The turns off a way to step aside that are tried in turn where it's blocked: across it, and only
+ * then back through whoever it steps off.
+ */
+const TURNS = [0, Math.PI / 2, -Math.PI / 2, Math.PI] as const;
 /** A walker that has barely moved for this long gives up on its goal, in seconds. */
 const STUCK = 1.5;
 /** How long a walker idles between strolls, in seconds. */
@@ -670,14 +673,33 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	};
 
 	/**
+	 * Whether the straight way from `from` to `to` crosses no blocked cell, but for the blocked ground
+	 * it sets off from, as one standing by a seat at a table does.
+	 */
+	const routeFree = (from: Point, to: Point): boolean => {
+		if (grid.isFree(from.x, from.z)) return grid.lineFree(from, to);
+		const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / (grid.cell / 2));
+		for (let k = 1; k <= steps; k++) {
+			const out = {
+				x: from.x + ((to.x - from.x) * k) / steps,
+				z: from.z + ((to.z - from.z) * k) / steps,
+			};
+			if (grid.isFree(out.x, out.z)) return grid.lineFree(out, to);
+		}
+		return false;
+	};
+
+	/**
 	 * The spot, to the centimetre, personal space away from `at`, where `first` stands, that `then`
-	 * steps to: along `way`, or on one spot with it, along the way their places give; where that's
-	 * blocked, the opposite way, or else one across it. Null when every one is.
+	 * steps to from `from`: along `way`, or on one spot with it, along the way their places give.
+	 * Where that spot, or the straight way there, is blocked, however thinly, one across it, and else
+	 * the opposite way. Null when every one is.
 	 */
 	const stepOff = (
 		first: Avatar,
 		then: Avatar,
 		at: Point,
+		from: Point,
 		way: readonly [number, number] | null,
 	): Point | null => {
 		const base = way === null ? wayOff(first, then) : Math.atan2(way[1], way[0]);
@@ -686,25 +708,28 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				at.x + Math.cos(base + turn) * PERSONAL_SPACE,
 				at.z + Math.sin(base + turn) * PERSONAL_SPACE,
 			);
-			if (grid.isFree(spot.x, spot.z)) return spot;
+			if (routeFree(from, spot)) return spot;
 		}
 		return null;
 	};
 
-	/** Eases one who stands still on to `to`: by a share of what's left, and never slower than a creep. */
+	/**
+	 * Eases one who stands still on to `to`: by a share of what's left, and never slower than a creep.
+	 * It never steps from free ground into a blocked cell on the way, sliding along whatever is
+	 * there, but to a spot itself on blocked ground, as by a seat at a table.
+	 */
 	const easeTo = (a: Avatar, to: Point, dt: number): void => {
 		const dx = to.x - a.x;
 		const dz = to.z - a.z;
 		const gap = Math.hypot(dx, dz);
 		if (gap > 0) {
 			const move = Math.max(gap * Math.min(1, dt * STEP_RATE), STEP_CREEP * dt);
-			if (move >= gap) {
-				a.x = to.x;
-				a.z = to.z;
-			} else {
-				a.x += (dx / gap) * move;
-				a.z += (dz / gap) * move;
-			}
+			let next: Point =
+				move >= gap ? to : { x: a.x + (dx / gap) * move, z: a.z + (dz / gap) * move };
+			if (grid.isFree(a.x, a.z) && grid.isFree(to.x, to.z) && !grid.lineFree(a, next))
+				next = slide(grid, a, next.x - a.x, next.z - a.z);
+			a.x = next.x;
+			a.z = next.z;
 			return;
 		}
 		// There, one who stays stands where it stepped aside to of its own accord from now on.
@@ -739,7 +764,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 					const dz = z - at.z;
 					const d = Math.hypot(dx, dz);
 					if (d >= PERSONAL_SPACE - SPACE_SLACK) continue;
-					const spot = stepOff(b, a, at, d < 1e-6 ? null : [dx / d, dz / d]);
+					const spot = stepOff(b, a, at, { x, z }, d < 1e-6 ? null : [dx / d, dz / d]);
 					if (!spot) continue;
 					x = spot.x;
 					z = spot.z;
