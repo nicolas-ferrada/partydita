@@ -29,10 +29,32 @@
 			{@const picked = shape.strip.picked}
 			<GameStrip items={tileOrder(games)} picked={(game) => game === picked}>
 				{#snippet tile()}
-					<Skeleton surface height="100%" radius="tile" />
+					<span class="square">
+						<Skeleton surface width="var(--side)" height="var(--side)" radius="tile" />
+					</span>
+					<span class="name"><Skeleton text="key" width="70%" /></span>
 				{/snippet}
 			</GameStrip>
 		{/if}
 	{/snippet}
 	<GameShape lobby {...shape.lobby} />
 </TableStage>
+
+<style>
+	/* A game's square and its name's first line, where the strip lays them (GameStrip's --pick,
+	   --side and --name-gap): the strip keeps the name's two lines. */
+	.square,
+	.name {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.square {
+		height: var(--pick);
+	}
+
+	.name {
+		margin-top: var(--name-gap);
+	}
+</style>

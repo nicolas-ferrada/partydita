@@ -1,6 +1,7 @@
 // A game in the host's strip over its lobby, drawn to HTML from a fake game's registry line: its
-// scene alone on screen, with a star on the recommended one, and to a screen reader its name, that
-// it's recommended, the room's pick and why a locked game is locked, in English and Spanish.
+// scene and its name on screen, with a star on the recommended one, and to a screen reader its
+// name, that it's recommended, the room's pick and why a locked game is locked, in English and
+// Spanish.
 import { translator, type Locale } from '@partydita/core';
 import { GAME_IDS } from '@partydita/protocol';
 import { PALETTE } from '@partydita/game-kit/palette';
@@ -50,7 +51,7 @@ const heard = (html: string): string =>
 		.trim();
 
 describe('a game in the host’s strip', () => {
-	it('is a button with its card’s scene over its color, hidden from screen readers, and no line', () => {
+	it('is a button with its card’s scene over its color, hidden from screen readers, and no line of its card', () => {
 		const html = draw();
 		expect(html).toMatch(/^<button type="button" class="tile[^"]*"/);
 		expect(html).not.toMatch(/<button[^>]*disabled/);
@@ -59,6 +60,16 @@ describe('a game in the host’s strip', () => {
 		expect(html).toContain(PALETTE.orange);
 		expect(heard(html)).toBe('Fruit salad');
 		expect(html).not.toContain('Pick a fruit, fast');
+	});
+
+	it('shows its name under its square, in the language on screen, the rest of its words unseen', () => {
+		for (const locale of ['en', 'es'] as const) {
+			const html = draw({ game: RECOMMENDED, picked: true }, locale);
+			const shown = /<span class="name[^"]*">([^<]*)<\/span>/.exec(html)?.[1];
+			expect(shown, locale).toBe(GAME.entry.name[locale]);
+			expect(html.indexOf('class="name'), locale).toBeGreaterThan(html.indexOf('class="square'));
+			expect(html.match(/class="words/g), locale).toHaveLength(2);
+		}
 	});
 
 	it('rings the room’s pick, and says so', () => {
