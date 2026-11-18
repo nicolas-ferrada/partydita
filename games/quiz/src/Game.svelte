@@ -12,8 +12,8 @@
 	// the audience answers as the audience's seat, each answer a vote they may change, which the
 	// screen keeps as theirs, since no view says it, and the device until the reveal. The game asks
 	// for the screen's height from the first question to the podium. The strip over it is glad for
-	// those who got a question right as it's revealed, and for the game's winners, and its sounds
-	// play as the room's news comes.
+	// those who got a question right as it's revealed, a bolt striking those who got it wrong, and for
+	// the game's winners, and its sounds play as the room's news comes.
 	import {
 		ActionNote,
 		chipTotalOf,
