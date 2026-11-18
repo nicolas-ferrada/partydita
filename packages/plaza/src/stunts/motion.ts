@@ -133,23 +133,24 @@ export interface Beat {
  * settles where it was.
  */
 export const LAUNCH = {
-	wait: 0.65,
+	wait: 0.85,
 	press: 0.15,
-	pop: 0.1,
-	fly: 0.85,
-	bob: 0.45,
+	pop: 0.12,
+	fly: 0.8,
+	bob: 0.4,
 	climb: 0.3,
-	shake: 0.5,
-	tada: 0.8,
+	shake: 0.45,
+	tada: 0.75,
 	back: 0.65,
 	settle: 0.2,
 } as const;
 
 /**
  * The spring under the pouf, in metres: how far into the pouf it sinks them as it winds, and how
- * far over where they sat it throws them before they fly.
+ * far over where they sat it throws them before they fly: well over the table's top, which hides
+ * the pouf from the camera in close on them.
  */
-export const SPRING = { press: 0.06, reach: 0.4 } as const;
+export const SPRING = { press: 0.06, reach: 0.9 } as const;
 
 /**
  * The run back, faster than anyone walks: its speed, in metres a second at its own pace; how much
