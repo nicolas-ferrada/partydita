@@ -152,6 +152,66 @@ describe('rollFrom', () => {
 		}
 	});
 
+	it('rolls each kick the way it always has', () => {
+		// Each kick, with how long it rolled, where it rested and where it was half a second in, and
+		// the sums of where it was at each of its steps, pinned: every screen rolls a kick alike, so
+		// a change to its way is a change to every screen's.
+		const before = [
+			{
+				kick: { at: BALL_SPOT, heading: 0, power: 1 },
+				rolls: 2.875,
+				rest: { x: 7.894865045126154, z: 7.514527996910788 },
+				half: { x: 3.25581263937771, z: 4.7 },
+				sums: { x: 2013.3490162589353, z: 2073.8987434135493 },
+			},
+			{
+				kick: { at: { x: 2.6, z: 4 }, heading: 217, power: 1 },
+				rolls: 2.425,
+				rest: { x: -1.9200147998819133, z: 1.137078875851348 },
+				half: { x: -0.4793888938962163, z: 1.679514027162943 },
+				sums: { x: -425.9228935116849, z: 335.9181904324873 },
+			},
+			{
+				kick: { at: { x: -1.4, z: -4 }, heading: 0, power: 0.6 },
+				rolls: 1.9166666666666667,
+				rest: { x: 2.7601649822834244, z: -4 },
+				half: { x: 0.8472958548287381, z: -4 },
+				sums: { x: 392.85319965669004, z: -924 },
+			},
+			{
+				kick: { at: { x: 3, z: 0 }, heading: 180, power: 0.85 },
+				rolls: 2.183333333333333,
+				rest: { x: 3.859211176063025, z: -3.2237654610104927 },
+				half: { x: 2.4140786475276017, z: -1.0684459839557423 },
+				sums: { x: 822.2490168025402, z: -538.7765560431429 },
+			},
+			{
+				kick: { at: { x: -9.5, z: 9.3 }, heading: 45, power: 0.45 },
+				rolls: 1.6166666666666667,
+				rest: { x: -7.457003836477256, z: 8.398842486597516 },
+				half: { x: -8.355673575692233, z: 8.9380443301265 },
+				sums: { x: -1579.1152064702542, z: 1711.1966302872834 },
+			},
+		];
+		for (const { kick, rolls, rest, half, sums } of before) {
+			const roll = rollFrom(kick);
+			expect(roll.rolls).toBeCloseTo(rolls, 12);
+			expect(roll.rest.x).toBeCloseTo(rest.x, 12);
+			expect(roll.rest.z).toBeCloseTo(rest.z, 12);
+			expect(where(roll, 0.5).x).toBeCloseTo(half.x, 12);
+			expect(where(roll, 0.5).z).toBeCloseTo(half.z, 12);
+			let x = 0;
+			let z = 0;
+			for (let n = 0; n <= Math.round(roll.rolls / STEP); n++) {
+				const step = where(roll, n * STEP);
+				x += step.x;
+				z += step.z;
+			}
+			expect(x).toBeCloseTo(sums.x, 9);
+			expect(z).toBeCloseTo(sums.z, 9);
+		}
+	});
+
 	it('says where it is between its steps, before the kick and once it rests', () => {
 		const roll = rollFrom({ at: { x: 0, z: 0 }, heading: 0, power: 0.5 }, OPEN);
 		const a = where(roll, STEP * 10);
