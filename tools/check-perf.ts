@@ -1,10 +1,10 @@
 // The performance check: builds the client, serves it under Discord's CSP as a host would, and
 // measures it in headless Chromium: cold loads on a throttled phone and on a desktop, the plaza's
 // frames with 30 avatars in it, in its box over a sheet and at a game, there too on a slowed phone
-// with and without stunts playing on six of them, and on a computer in the plaza and in its column
-// at a game, the long tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and
-// the memory before and after a soak. It reports the times against their budgets, and fails only on
-// a leak.
+// with and without stunts playing on six of them, in the plaza on a slowed phone with and without
+// the ball kicked through them, and on a computer in the plaza and in its column at a game, the long
+// tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and the memory before
+// and after a soak. It reports the times against their budgets, and fails only on a leak.
 // With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, with
 // --leak, the page leaks on purpose during the soak, to see the check fail, and with --date, such as
 // 2026-12-31T22:00, the test build's plaza dresses for that day and hour's season.
@@ -15,7 +15,7 @@ import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { serve, type StaticServer } from './csp/serve.ts';
 import { GAMES } from './perf/games.ts';
 import { runLoad, type LoadResult } from './perf/load.ts';
-import { kickTheBall } from './perf/ball.ts';
+import { kickTheBall, kickThroughTheCrowd } from './perf/ball.ts';
 import { inFriends, MENUS } from './perf/menus.ts';
 import { CHUNK_CPU, DESKTOP, LOAD_PROFILES, PHONE } from './perf/profiles.ts';
 import {
@@ -149,10 +149,11 @@ async function measure(
 	const unanswered = new Set<string>();
 	const frames = await framesOf(browser, testing, unanswered, date);
 	const stunts = await stuntFramesOf(browser, testing, unanswered, date);
+	const ball = await ballFramesOf(browser, testing, unanswered, date);
 	print(
 		formatFrames(
 			`The test build's plaza on a phone, 30 avatars: the room's 12 and ${WALKERS} walkers:`,
-			[...frames, ...stunts],
+			[...frames, ...stunts, ...ball],
 		),
 	);
 	const computer = await computerFramesOf(browser, testing, unanswered, date);
@@ -268,6 +269,39 @@ async function stuntFramesOf(
 			{
 				name: `At the table, in a game, CPU ${CHUNK_CPU}x slower, stunts on six`,
 				...stunts,
+			},
+		];
+	} finally {
+		for (const path of session.room.unanswered) unanswered.add(path);
+		await session.close();
+	}
+}
+
+/**
+ * The plaza's frames on a slowed phone in the plaza view, and as the room kicks the ball through the
+ * bots and walkers strolling there a second apart, each tested against every character at each of
+ * the ball's steps, and whoever it rolls into dizzy.
+ */
+async function ballFramesOf(
+	browser: Browser,
+	origin: string,
+	unanswered: Set<string>,
+	date: string | undefined,
+): Promise<FramesRow[]> {
+	const session = await openSession(browser, origin, { device: PHONE, date });
+	try {
+		await slowDown(session, CHUNK_CPU);
+		await session.page.waitForTimeout(SETTLE_MS);
+		const plaza = await timeFrames(session.page, FRAMES_MS);
+		const [kicked, dizzy] = await Promise.all([
+			timeFrames(session.page, FRAMES_MS),
+			kickThroughTheCrowd(session, FRAMES_MS),
+		]);
+		return [
+			{ name: `In the plaza, CPU ${CHUNK_CPU}x slower`, ...plaza },
+			{
+				name: `In the plaza, CPU ${CHUNK_CPU}x slower, the ball kicked through the crowd, ${dizzy}+ dizzy`,
+				...kicked,
 			},
 		];
 	} finally {
