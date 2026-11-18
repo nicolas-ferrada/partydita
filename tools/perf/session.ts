@@ -4,6 +4,7 @@
 // the app's marks, and pressed with Enter, which no overlay can take, as a tap could.
 import type { Browser, BrowserContextOptions, CDPSession, Page } from 'playwright-core';
 import { PLAZA_DATE_PARAM } from '../../apps/client/src/plazaDate.ts';
+import { PLAZA_STUNTS_PARAM } from '../../apps/client/src/plazaStunts.ts';
 import { GAME_OVERS, GAMES } from './games.ts';
 import {
 	hideGamepads,
@@ -57,6 +58,11 @@ export interface SessionOptions {
 	 */
 	readonly date?: string | undefined;
 	/**
+	 * The stunts the test build's plaza plays itself, each in turn on six of its characters, as its
+	 * address names them, such as `all`. None when left out.
+	 */
+	readonly stunts?: string;
+	/**
 	 * A room another session opened, to come into it too, as its other person: the room passes the
 	 * walks and plaza moments of each to the other.
 	 */
@@ -70,7 +76,7 @@ export interface SessionOptions {
 export async function openSession(
 	browser: Browser,
 	origin: string,
-	{ device, graphics, date, joining }: SessionOptions,
+	{ device, graphics, date, stunts, joining }: SessionOptions,
 ): Promise<Session> {
 	const context = await browser.newContext(device);
 	try {
@@ -92,7 +98,9 @@ export async function openSession(
 		const page = await context.newPage();
 		const cdp = await context.newCDPSession(page);
 		const dated = date === undefined ? '' : `&${PLAZA_DATE_PARAM}=${encodeURIComponent(date)}`;
-		await page.goto(new URL(`${ROOM_PATH}${dated}`, origin).href);
+		const shown =
+			stunts === undefined ? '' : `&${PLAZA_STUNTS_PARAM}=${encodeURIComponent(stunts)}`;
+		await page.goto(new URL(`${ROOM_PATH}${dated}${shown}`, origin).href);
 		await page.locator(PLAZA_DRAWN).waitFor({ state: 'attached', timeout: TIMEOUT_MS });
 		return { page, cdp, room, close: () => context.close() };
 	} catch (error) {
