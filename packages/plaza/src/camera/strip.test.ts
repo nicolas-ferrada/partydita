@@ -51,15 +51,15 @@ const COLUMNS = [NARROW, WIDE].flatMap((width) =>
 );
 
 /** How many times bigger a big screen draws the interface: at 1920×1080, 2560×1440 and 3840×2160. */
-const SCALES = [1.5, 2, 3];
+const SCALES = [1.333, 1.777, 2.666];
 
 /**
  * A big screen's column, in the interface's CSS pixels: the widest, on a page laid out at least
- * 1280×720, as tall as a screen of 16:9 and one of 16:10 lay it out.
+ * 1440×810, as tall as a screen of 16:9 and one of 16:10 lay it out.
  */
 const BIG_COLUMNS = [
-	[WIDE, 720],
-	[WIDE, 800],
+	[WIDE, 810],
+	[WIDE, 900],
 ] as const;
 
 /** The column's view of `seats` of `table`, all when left out, on a column `width` by `height`. */

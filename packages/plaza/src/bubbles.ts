@@ -53,8 +53,8 @@ export interface Bubbles {
 	/** Shows `text` over `key`, in place of what it showed, or with null, takes its bubble away. */
 	say(key: string, text: string | null): void;
 	/**
-	 * Sets the bubbles `scale` times as big, as the names are, on a screen bigger than the one the
-	 * interface is designed at. 1 until it's set.
+	 * Sets the bubbles `scale` times as big, as the names are, on a big screen, where the interface
+	 * draws bigger. 1 until it's set.
 	 */
 	setScale(scale: number): void;
 	/**
