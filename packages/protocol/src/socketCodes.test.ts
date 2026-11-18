@@ -49,8 +49,10 @@ describe('the socket’s error codes', () => {
 			rate_limited: true,
 			removed: false,
 			room_full: false,
+			servers_full: false,
 			spectator: true,
 			stale_action: true,
+			ticket_used: false,
 			too_few_players: true,
 			too_late: true,
 			too_many_bots: true,
@@ -99,6 +101,18 @@ describe('the socket’s close codes', () => {
 		}
 		for (const reason of CLOSE_CODES[4010].reasons) {
 			expect(reconnectsAfterError(reason), reason).toBe(false);
+		}
+	});
+
+	it('come back after the session that opened the socket ended, as after one gone silent', () => {
+		expect(CLOSE_CODES[4000].reasons).toEqual(['silent', 'away', 'session']);
+		expect(reconnectsAfterClose(4000)).toBe(true);
+	});
+
+	it('refuse on coming in when the servers are full, or for a ticket that already opened one', () => {
+		for (const code of ['servers_full', 'ticket_used'] as const) {
+			expect(CLOSE_CODES[4003].reasons, code).toContain(code);
+			expect(reconnectsAfterError(code), code).toBe(false);
 		}
 	});
 

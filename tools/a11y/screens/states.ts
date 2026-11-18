@@ -55,6 +55,12 @@ import {
 const GAME = '.stage .frame';
 /** A game's lobby, once its module has drawn it at the table. */
 const LOBBY = '.lobby:not([hidden]) > *';
+/**
+ * The image in the share sheet, once it's drawn on the device: the sheet shows before it, while it's
+ * drawn, and the button that shares it comes with it. Walked before, the keyboard could read the
+ * sheet without the button and the d-pad with it, a moment later.
+ */
+const SHARED_IMAGE = '[role="dialog"] .share img';
 
 const named = (name: Named['name'], role: Named['role'] = 'heading', values?: Named['values']) =>
 	({ name, role, ...(values ? { values } : {}) }) as const satisfies Named;
@@ -70,7 +76,7 @@ const SIT: Step = { press: 'button.play' };
 const OPEN_FRIENDS = press('bar.friends');
 const OPEN_SETTINGS = press('settings.title');
 /** A setting's row in the settings, by the end of its id: its name says what it's set to too. */
-const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Step => ({
+const openSetting = (which: 'language' | 'sound' | 'graphics' | 'size' | 'streamer'): Step => ({
 	press: `[role="dialog"] [id$="-${which}"]`,
 });
 const OPEN_PROFILE = press('bar.profile');
@@ -318,6 +324,9 @@ const SHELL: readonly State[] = [
 	stateOf('menu/settings/graphics', named('graphics.title', 'radiogroup'), {
 		steps: [OPEN_SETTINGS, openSetting('graphics')],
 	}),
+	stateOf('menu/settings/size', named('size.title', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('size')],
+	}),
 	// Streamer mode's settings, off, from its row in the settings.
 	stateOf('streamer/sheet', named('streamer.title', 'dialog'), {
 		steps: [OPEN_SETTINGS, openSetting('streamer')],
@@ -433,9 +442,9 @@ const SHELL: readonly State[] = [
 	stateOf('account/unlink', named('account.unlinkTitle', 'alertdialog', { provider: 'Google' }), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
-	// The plaza with its bar, the first time on the device, with the tip over Play, and the Daily
-	// Trivia's chip at the top.
-	stateOf('plaza', named('bar.playTip', 'text')),
+	// The plaza with its bar, the first time on the device, with the tip over Play, which a page laid
+	// out too short for it leaves out, and the Daily Trivia's chip at the top.
+	stateOf('plaza', "html:not([data-short~='500']) .tip, html[data-short~='500'] button.play"),
 	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
 	// Play out of a room: the table at once, the game choice's shape while the server creates the room,
 	// once a wait that long shows it.
@@ -447,6 +456,16 @@ const SHELL: readonly State[] = [
 	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .lobby-stage', {
 		answers: [ROOM_CREATED_LATER],
 		steps: [press('table.sit')],
+	}),
+	// "Create a room" refused, as too many rooms lately: Friends says why under the ways in, where any
+	// way in that fails says it, and closes back to Friends in the bar, the tab it holds open, found
+	// by its place: a search by role skips what's out of reach under the sheet.
+	stateOf('plaza/create-refused', named('room.tooManyRooms', 'text'), {
+		answers: [
+			{ method: 'POST', path: '/api/rooms', status: 429, body: { error: 'too_many_rooms' } },
+		],
+		steps: [OPEN_FRIENDS, press('room.create')],
+		opener: 'button.tab[aria-expanded="true"]',
 	}),
 	...DAILY,
 ];
@@ -508,6 +527,11 @@ const ROOM: readonly State[] = [
 	// Friends opens by itself at the door.
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
+	}),
+	// The room's first entry refused, the servers full: Friends opens by itself on the room's panel,
+	// which says so, with "Try again".
+	stateOf('room/servers-full', named('room.serversFull', 'text'), {
+		room: { ...LOBBY_ROOM, refused: 'servers_full' },
 	}),
 	// A member's card, from their row: who they are, their card, and "Report".
 	stateOf('room/member-menu', '[role="dialog"] h2.name', {
@@ -856,6 +880,12 @@ const HIDDEN_WORD = [
 	phase('hidden_word', 'turn', {
 		view: { ...hiddenWord.VIEWS.turn, turnOf: BETO, next: CARO },
 		variant: 'yours',
+	}),
+	// His turn at a full table of twelve, the most the turn order shows.
+	phase('hidden_word', 'turn', {
+		view: hiddenWord.TWELVE_TURN,
+		people: hiddenWord.TWELVE_SEATS,
+		variant: 'twelve',
 	}),
 	// The same turn, with Beto risking the word: two of its three hidden letters typed in.
 	phase(
@@ -1217,7 +1247,7 @@ const GAMES: readonly State[] = [
 		'impostor',
 		'game_over',
 		{ view: impostor.VIEWS.game_over, variant: 'share' },
-		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+		{ steps: [press('share.share')], shows: SHARED_IMAGE },
 	),
 	phase(
 		'awards',
@@ -1228,7 +1258,7 @@ const GAMES: readonly State[] = [
 			clock: awards.VIEWS.table.revealAt + 1_000,
 			variant: 'share',
 		},
-		{ steps: [SHARE_NIGHT], shows: named('share.share', 'dialog') },
+		{ steps: [SHARE_NIGHT], shows: SHARED_IMAGE },
 	),
 	phase(
 		'awards',
@@ -1239,7 +1269,7 @@ const GAMES: readonly State[] = [
 			clock: awards.VIEWS.table.revealAt + 1_000,
 			variant: 'share-twelve',
 		},
-		{ steps: [SHARE_NIGHT], shows: named('share.share', 'dialog') },
+		{ steps: [SHARE_NIGHT], shows: SHARED_IMAGE },
 	),
 	...TUTTI_FRUTTI,
 	...RATE,

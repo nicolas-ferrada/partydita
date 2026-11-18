@@ -15,6 +15,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import {
 	ANA,
+	audienceOf,
 	BETO,
 	CARO,
 	contextOf,
@@ -148,6 +149,25 @@ describe('the round’s result', () => {
 		expect(icon(ICONS.visibility.d)).toBe(2);
 		expect(icon(ICONS.helpCenter.d)).toBe(1);
 		expect(html.match(/<div class="pop[^"]*"[^>]*style="--to: 1.1;/g)).toHaveLength(3);
+	});
+
+	it('pops each highlight within its place, so that nothing that holds it cuts its peak', () => {
+		for (const [name, room] of Object.entries({
+			plays: at(),
+			audience: audienceOf('round_result'),
+		})) {
+			const list = /<ul class="highlights[\s\S]*?<\/ul>/.exec(draw(room))?.[0] ?? '';
+			const styles = [...list.matchAll(/<div class="pop[^"]*"[^>]*style="([^"]*)"/g)];
+			expect(styles.length, name).toBeGreaterThan(0);
+			for (const [, style = ''] of styles) {
+				// The card's width at the beat's peak, as a share of its place's.
+				const to = Number(/--to: ([\d.]+)/.exec(style)?.[1]);
+				const free = Number(/margin-inline: ([\d.]+)%/.exec(style)?.[1] ?? 0);
+				const peak = (1 - (2 * free) / 100) * to;
+				expect(peak, name).toBeLessThanOrEqual(1);
+				expect(peak, name).toBeGreaterThan(0.999);
+			}
+		}
 	});
 
 	it('says nothing of what the table said of a missed but nobody guessed', () => {

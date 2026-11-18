@@ -10,16 +10,16 @@
 	// Daily Trivia's chip in its place; and while streamer mode is on, its chip beside them,
 	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
 	// alone at the other end, which opens the settings menu, with the language, the sound, the
-	// graphics and, wherever the player is signed in, streamer mode, and at its foot the build's
-	// version and commit, so that a tester names what they ran. At the foot, within the screen's
-	// safe area, the bar: Friends, Play and Profile, which hides at a table and under anything over
-	// the plaza; on a computer, the dock at the bottom left with Friends and Profile, and Play at
-	// the bottom right with a key's hint while the keyboard or a controller is in use, which stay
-	// in view under a panel or a question, out of reach. Friends opens the ways into a room, or in
-	// one, the room's panel, in a sheet, and opens by itself where they say what the player has to
-	// see. Play sits the player at the table from anywhere in the plaza, as a tap on it does,
-	// creating a room the player hosts meanwhile out of one, which the table's panel says is on its
-	// way, with a tip over it until the player first sits on the device. Profile opens "Your
+	// graphics, the interface's size and, wherever the player is signed in, streamer mode, and at
+	// its foot the build's version and commit, so that a tester names what they ran. At the foot,
+	// within the screen's safe area, the bar: Friends, Play and Profile, which hides at a table and
+	// under anything over the plaza; on a computer, the dock at the bottom left with Friends and
+	// Profile, and Play at the bottom right with a key's hint while the keyboard or a controller is
+	// in use, which stay in view under a panel or a question, out of reach. Friends opens the ways
+	// into a room, or in one, the room's panel, in a sheet, and opens by itself where they say what
+	// the player has to see. Play sits the player at the table from anywhere in the plaza, as a tap
+	// on it does, creating a room the player hosts meanwhile out of one, which the table's panel says
+	// is on its way, with a tip over it until the player first sits on the device. Profile opens "Your
 	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily
 	// Trivia's chip at the top opens its screen, which covers everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
@@ -155,6 +155,7 @@
 	import { qualityOf } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import HostNotice from './HostNotice.svelte';
+	import type { InterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 	import type { NewHost } from './hostNote';
 	import { inviteWords, offersInvite, type InviteNotes } from './invites';
 	import JoinRoom from './JoinRoom.svelte';
@@ -246,6 +247,7 @@
 		views,
 		pageLayout,
 		graphics,
+		interfaceSize,
 		menu,
 		volume,
 		soundMenu,
@@ -311,6 +313,8 @@
 		pageLayout: PageLayout;
 		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
 		graphics: GraphicsSetting;
+		/** How big the player makes the interface, over the size it draws at by itself. */
+		interfaceSize: InterfaceSizeSetting;
 		/** Whether the settings menu is open. */
 		menu: Menu;
 		/** The player's volume for every sound, off included: the settings' and the game's speaker's. */
@@ -1641,6 +1645,7 @@
 	<SettingsMenu
 		{i18n}
 		{graphics}
+		size={interfaceSize.available ? interfaceSize : undefined}
 		{volume}
 		{build}
 		streamer={player === undefined

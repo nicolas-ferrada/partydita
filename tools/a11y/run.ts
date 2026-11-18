@@ -28,6 +28,8 @@ export interface Look extends Walks {
 	readonly name: string;
 	readonly device: BrowserContextOptions;
 	readonly language: 'en' | 'es';
+	/** What the device keeps for every state, under each state's own: a setting the player picked. */
+	readonly storage?: Readonly<Record<string, string>>;
 }
 
 const TEXTS = { en, es } as const;
@@ -135,7 +137,7 @@ async function auditOne(
 	const problems: string[] = [];
 	const base = { state: state.name, look: look.name, violations: [], incomplete: [] };
 	try {
-		const server = await fakeServer(context, state);
+		const server = await fakeServer(context, state, look.storage);
 		const page = await context.newPage();
 		page.on('console', (message) => {
 			// A call that failed says so here, as the server's answers below do.

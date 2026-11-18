@@ -236,11 +236,10 @@
 	}
 
 	/* Not on a screen too short for it beside the plaza, as a phone turned sideways or a page zoomed
-	   in: it waits for a taller one, as it shows until the player first sits. */
-	@media (max-height: 500px) {
-		.tip {
-			display: none;
-		}
+	   in: it waits for a taller one, as it shows until the player first sits. The page's root says
+	   how short it lays out, as a media query can't where the interface draws bigger. */
+	:global(html[data-short~='500']) .tip {
+		display: none;
 	}
 
 	/* Three alike, Play in the middle. It keeps the room Play rises into over it, as the boards draw

@@ -262,6 +262,8 @@ export const es: Messages = {
 	'room.serversFull':
 		'Los servidores están llenos en este momento. Vuelve a intentarlo en un rato.',
 	'room.activityUnreachable': 'No se pudo entrar a la sala de esta actividad.',
+	'room.activityTooOften':
+		'Intentaste entrar a la sala de esta actividad demasiadas veces últimamente. Espera un rato y vuelve a intentarlo.',
 	'room.label': 'Sala',
 	'room.connecting': 'Entrando…',
 	'room.leave': 'Salir',
@@ -423,6 +425,9 @@ export const es: Messages = {
 	'graphics.mediumLine': 'Detalle y fluidez en equilibrio.',
 	'graphics.lowLine': 'Menos detalle, más fluida en equipos sencillos.',
 	'graphics.offLine': 'Sin 3D. Los juegos funcionan igual.',
+
+	'size.title': 'Tamaño de la interfaz',
+	'size.hint': 'En una pantalla pequeña, crece solo hasta donde cabe.',
 
 	'sound.title': 'Sonido',
 	'sound.off': 'Apagado',
