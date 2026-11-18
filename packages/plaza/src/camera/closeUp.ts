@@ -282,6 +282,16 @@ function closeUpAngles(table: Table, at: Point): { readonly az: number; readonly
 }
 
 /**
+ * The way whoever is at `at` faces the close-up's camera at `table`, as the crowd turns them (0
+ * faces +z): the side it looks at them from (closeUpAngles), which a launch to the fountain lands
+ * on and turns to, so that the close-up sees their face there.
+ */
+export function closeUpFacing(table: Table, at: Point): number {
+	const a = MathUtils.degToRad(closeUpAngles(table, at).az);
+	return Math.atan2(Math.cos(a), Math.sin(a));
+}
+
+/**
  * Whether whoever stands at `other` stands before whom the close-up is on, at `at`, between them and
  * the camera at `eye`: nearer it at all, as a passer-by the camera, in close, would show over them,
  * even half a body before them, as between their seat and the table.

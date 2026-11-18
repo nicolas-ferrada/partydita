@@ -10,7 +10,7 @@ import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
 import { tableOf, TABLES, type Table } from '../tables';
 import { createTableVisit } from '../tableVisit';
-import { closeUpView, inTheWay, RAISE } from './closeUp';
+import { closeUpFacing, closeUpView, inTheWay, RAISE } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
 import { bandView, columnView, stripView } from './strip';
@@ -356,6 +356,25 @@ describe('closeUpView', () => {
 		const first = view(1.6);
 		at = { x: middle.x, y: 0, z: middle.z };
 		expect(view(1.6)).toMatchObject({ az: first.az, el: first.el });
+	});
+});
+
+describe('closeUpFacing', () => {
+	it('faces whoever sits at each seat, or stands by the table, toward the close-up on them', () => {
+		for (const table of TABLES) {
+			const spots = [
+				...table.seats.map((s) => ({ x: s.x, y: s.height, z: s.z })),
+				{ x: table.strip.target.x, y: 0, z: table.strip.target.z },
+			];
+			for (const at of spots) {
+				const { az } = closeUpView(table, () => at)(16 / 9);
+				const a = (az * Math.PI) / 180;
+				const facing = closeUpFacing(table, at);
+				// The way they face is the way to the camera, which stands at that side of them.
+				expect(Math.sin(facing)).toBeCloseTo(Math.cos(a), 9);
+				expect(Math.cos(facing)).toBeCloseTo(Math.sin(a), 9);
+			}
+		}
 	});
 });
 

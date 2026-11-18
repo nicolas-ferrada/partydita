@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Overlay } from '../avatars/avatars';
 import { restPose, type Pose } from '../avatars/pose';
 import type { StuntMove, StuntName } from './list';
-import { BLOWN, stuntLength, type StuntSound } from './motion';
+import { BLOWN, LAUNCH, landing, stuntLength, type StuntSound } from './motion';
 import { createStuntPlayer, EASE_BACK } from './play';
 
 /** A character's own pose: seated at (2, 0.16, 3), facing the camera. */
@@ -61,6 +61,28 @@ describe('createStuntPlayer', () => {
 			[7, null],
 			[4, null],
 		]);
+	});
+
+	it('plays a launch to the side the close-up looks at each from, where it says one', () => {
+		const { player, drawn, run } = setUp();
+		const move: StuntMove = { stunt: 'launched', to: 'rim' };
+		player.play([2, 5], move, Number.POSITIVE_INFINITY, (avatar) => (avatar === 2 ? 1.2 : null));
+		expect(player.playing.map(({ avatar, shownTo }) => [avatar, shownTo])).toEqual([
+			[2, 1.2],
+			[5, null],
+		]);
+		// On the rim, the one with a side faces it, where it lands on it; the other, the way it came.
+		run(LAUNCH.wind + LAUNCH.fly + LAUNCH.tada / 2);
+		const shown = drawn(2);
+		expect(shown.facing).toBeCloseTo(1.2, 5);
+		expect([shown.x, shown.z]).toEqual([
+			landing('rim', own(), 1.2).x,
+			landing('rim', own(), 1.2).z,
+		]);
+		expect(drawn(5).x).toBeCloseTo(landing('rim', own()).x, 9);
+		// Without a side for any, none.
+		player.play([3], move, Number.POSITIVE_INFINITY);
+		expect(player.playing.at(-1)?.shownTo).toBeNull();
 	});
 
 	it('quickens a stunt to fit the time it’s given', () => {

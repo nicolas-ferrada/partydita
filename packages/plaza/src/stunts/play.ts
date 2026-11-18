@@ -36,15 +36,23 @@ export interface PlayingStunt {
 	readonly weight: number;
 	/** Where its character was as it started, once it's drawn. */
 	readonly from: Place | null;
+	/** The way its character faces to face the close-up's camera, if it's at a table (StuntPlace). */
+	readonly shownTo: number | null;
 }
 
 export interface StuntPlayer {
 	/**
 	 * Plays `move` on each of `avatars`, by their ids in the crowd, for no longer than `within`
-	 * seconds, quickened to fit: from the next frame drawn, where each one is then. Returns the
-	 * function that ends it early.
+	 * seconds, quickened to fit: from the next frame drawn, where each one is then, to the side the
+	 * close-up looks at each from, as `shownTo` says, if it says. Returns the function that ends it
+	 * early.
 	 */
-	play(avatars: readonly number[], move: StuntMove, within: number): () => void;
+	play(
+		avatars: readonly number[],
+		move: StuntMove,
+		within: number,
+		shownTo?: (avatar: number) => number | null,
+	): () => void;
 	/** Moves each stunt on by `dt` seconds: its sounds as it reaches them, and its end. */
 	step(dt: number): void;
 	/** Ends every stunt, at once. */
@@ -96,7 +104,12 @@ export function createStuntPlayer({
 	// Kept from frame to frame, so that drawing and stepping make no garbage.
 	const moves = restStunt();
 	const now = { x: 0, y: 0, z: 0, facing: 0 };
-	const place = { from: now as Place, now: now as Place, ground: 0 };
+	const place = {
+		from: now as Place,
+		now: now as Place,
+		ground: 0,
+		shownTo: null as number | null,
+	};
 	const heard = new Set<StuntSound>();
 	const touched = new Set<number>();
 
@@ -111,6 +124,7 @@ export function createStuntPlayer({
 			if (r.avatar !== avatar) continue;
 			r.from ??= { ...now };
 			place.from = r.from;
+			place.shownTo = r.shownTo;
 			const pose = still ? stillPose(r.move, moves) : stuntPose(r.move, r.t, place, moves);
 			applyStunt(pose, out, r.weight);
 		}
@@ -151,7 +165,7 @@ export function createStuntPlayer({
 	};
 
 	return {
-		play(avatars, move, within) {
+		play(avatars, move, within, shownTo) {
 			const started: Running[] = [];
 			for (const avatar of new Set(avatars)) {
 				// A new one of a kind takes over from one under way.
@@ -168,6 +182,7 @@ export function createStuntPlayer({
 					t: 0,
 					weight: 1,
 					from: null,
+					shownTo: shownTo?.(avatar) ?? null,
 					age: 0,
 					sounded: 0,
 					easing: null,
