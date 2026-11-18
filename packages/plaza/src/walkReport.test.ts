@@ -158,6 +158,26 @@ describe('createWalkReport', () => {
 		expect(told[0]?.at).toEqual({ x: player.x, z: player.z });
 	});
 
+	it('tells now, with no frame, where the player stands if it was not told, rested or not', () => {
+		const { crowd, report, told, run, player } = setUp();
+		crowd.steer(0, 0, 1);
+		run(1);
+		crowd.steer(0, 0, 0);
+		run(DT);
+		const stopped = told.length;
+		run(DT);
+		crowd.stop(0);
+		report.tellNow();
+		expect(told).toHaveLength(stopped + 1);
+		expect(told.at(-1)).toEqual({
+			kind: 'standing',
+			at: { x: centimetres(player.x), z: centimetres(player.z) },
+		});
+		// Nothing more where nothing changed.
+		report.tellNow();
+		expect(told).toHaveLength(stopped + 1);
+	});
+
 	it('tells nothing of the player standing still while someone after them stands too close', () => {
 		const { crowd, told, run } = setUp();
 		crowd.rank(0, 0);

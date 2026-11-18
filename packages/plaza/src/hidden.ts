@@ -13,7 +13,7 @@ export interface StopWhenHiddenOptions {
 	readonly crowd: Pick<Crowd, 'stop'>;
 	/** The player's avatar in the crowd. */
 	readonly player: number;
-	readonly report: Pick<WalkReport, 'update'>;
+	readonly report: Pick<WalkReport, 'tellNow'>;
 	/** Whether anything walks the player now: not at a table, where they sit or head for their seat. */
 	readonly walks: () => boolean;
 }
@@ -32,7 +32,7 @@ export function stopWhenHidden({
 }: StopWhenHiddenOptions): () => void {
 	const stop = (): void => {
 		if (walks()) crowd.stop(player);
-		report.update(0);
+		report.tellNow();
 	};
 	const onVisibility = (): void => {
 		if (page.visibilityState !== 'visible') stop();

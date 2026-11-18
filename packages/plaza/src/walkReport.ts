@@ -21,6 +21,11 @@ export interface WalkReport {
 	now(): Walk;
 	/** Looks at the avatar after a step of `dt` seconds, and tells their walk if it changed. */
 	update(dt: number): void;
+	/**
+	 * Tells their walk now if it says anything that wasn't told, whether or not they've come to
+	 * rest: for a page that hides, which draws no frame for them to rest on.
+	 */
+	tellNow(): void;
 }
 
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -83,6 +88,11 @@ export function createWalkReport(
 	const current = (): Walk => walkOf(find());
 	let told = current();
 	let since = 0;
+	const say = (next: Walk): void => {
+		told = next;
+		since = 0;
+		tell(next);
+	};
 	return {
 		now: current,
 		update(dt) {
@@ -94,11 +104,12 @@ export function createWalkReport(
 			// to stand elsewhere, isn't told.
 			const { target } = a;
 			const resting = a.anchor !== null && target !== null && a.x === target.x && a.z === target.z;
-			if (!differs(told, next, resting) && !(next.kind === 'steered' && since >= STEERED_EVERY))
-				return;
-			told = next;
-			since = 0;
-			tell(next);
+			if (differs(told, next, resting) || (next.kind === 'steered' && since >= STEERED_EVERY))
+				say(next);
+		},
+		tellNow() {
+			const next = current();
+			if (differs(told, next, true)) say(next);
 		},
 	};
 }
