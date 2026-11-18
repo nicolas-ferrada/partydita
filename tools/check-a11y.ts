@@ -1,7 +1,7 @@
 // The accessibility check: builds the client, serves it under Discord's CSP as the CSP check does,
 // and plays every screen state in its list, at 1280x720 and at 390x844 with touch, in English and
-// Spanish, and at 1920x1080 in English, where the interface draws 1.5 times bigger, and again with
-// the interface's size at 200% in the settings, three times bigger, with the server faked in the
+// Spanish, and at 1920x1080 in English, where the interface draws 1.333 times bigger, and again with
+// the interface's size at 200% in the settings, 2.666 times bigger, with the server faked in the
 // page, auditing each with axe-core against WCAG 2.0, 2.1 and 2.2 at levels A and AA. Then it walks
 // each: by the keyboard and a simulated controller at 1280x720 and 1920x1080 in English, and with
 // the interface's size at 200%, a phone's layout turned sideways, closing the layer the state
@@ -37,11 +37,11 @@ const PHONE: Look['device'] = {
 	hasTouch: true,
 };
 const DESKTOP: Look['device'] = { viewport: { width: 1280, height: 720 } };
-// A big screen, where the page's zoom draws the 1280x720 design 1.5 times bigger: what's read off
+// A big screen, where the page's zoom draws a 1440x810 page 1.333 times bigger: what's read off
 // the screen there must still match what's drawn.
 const BIG: Look['device'] = { viewport: { width: 1920, height: 1080 } };
 // The interface made as big as the settings make it, twice its own size: a big screen laid out as
-// a phone's 640x360, three times bigger, where the browser's zoom on it can't add to its own.
+// a phone's 720x405, 2.666 times bigger, where the browser's zoom on it can't add to its own.
 const BIGGEST = { 'partydita.interfaceSize': '2' };
 
 // The page at 200% zoom: half the computer's viewport at twice its pixel ratio, and a phone's

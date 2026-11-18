@@ -169,9 +169,8 @@ const interfaceSize = createInterfaceSizeSetting(platform.storage, zooms, (size)
 );
 // What the page is laid out for, a computer or a phone, by its shape, which moves between them as the
 // page changes shape: at a table, the plaza goes in a column beside the game on a computer, and in a
-// strip along the top on a phone. And on a computer's screen bigger than the one it's designed at,
-// the interface scaled to it, times the size the player makes it, where the browser draws the
-// page's zoom as the standard says.
+// strip along the top on a phone. And on a big computer's screen, the interface scaled to it, times
+// the size the player makes it, where the browser draws the page's zoom as the standard says.
 const pageLayout = followLayout(window, zooms, interfaceSize.current);
 // The theme on the page's root, before the first screen mounts, so that the page lays out once, with
 // the values of the layout it's laid out for, the interface's scale and how short the page lays out,

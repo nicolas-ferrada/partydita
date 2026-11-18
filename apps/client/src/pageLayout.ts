@@ -1,9 +1,9 @@
 // What the page is laid out for, from its shape alone: a computer's on a page in landscape as big as a
 // Discord window on a laptop, the plaza a column at its left and the game's panel beside it; and a
 // phone's anywhere else, turned sideways too, the strip along the top. The theme's sizes follow it,
-// and the screens' layouts with them. And how big the interface draws: on a computer's screen bigger
-// than the one it's designed at, as that one scaled to the page, times the size the player makes it.
-// Told at once, before the first screen mounts, and again only as any of it changes.
+// and the screens' layouts with them. And how big the interface draws: on a big computer's screen,
+// laid out no smaller than the size it grows past and scaled to fit, times the size the player makes
+// it. Told at once, before the first screen mounts, and again only as any of it changes.
 import type { Layout } from '@partydita/ui/theme';
 
 /**
@@ -16,13 +16,20 @@ import type { Layout } from '@partydita/ui/theme';
 export const COMPUTER_FROM = { width: 960, height: 520 } as const;
 
 /**
- * The size a computer's screens are designed at, in CSS pixels, which a bigger page draws scaled to
- * fit it: never laid out smaller than this. A 1920×1080 screen lays out as 1280×720 drawn 1.5 times
- * bigger, so that a big screen shows a game rather than a small page in a big sky.
+ * The size a computer's page grows its interface past, in CSS pixels: a bigger page draws as one this
+ * size scaled to fit it, never laid out smaller. A 1920×1080 screen lays out as 1440×810 drawn 1.333
+ * times bigger, so that a big screen shows a game rather than a small page in a big sky, without
+ * drawing it as big as the screens' own 1280×720 would. A page up to this size, down to
+ * `COMPUTER_FROM`, lays out at its own size, as the screens are designed to.
  */
-export const DESIGNED_AT = { width: 1280, height: 720 } as const;
-/** The most the interface grows by itself: three times, on a 3840×2160 screen. */
-export const MOST_SCALE = 3;
+export const GROWS_PAST = { width: 1440, height: 810 } as const;
+/** The biggest screen the interface grows with by itself, in CSS pixels: a bigger one draws as this. */
+const GROWS_UP_TO = { width: 3840, height: 2160 } as const;
+/** The most the interface grows by itself: as on a 3840×2160 screen, about 2.67 times. */
+export const MOST_SCALE = Math.min(
+	GROWS_UP_TO.width / GROWS_PAST.width,
+	GROWS_UP_TO.height / GROWS_PAST.height,
+);
 /**
  * The least the page lays out at as the player makes the interface bigger, in CSS pixels: as wide
  * as WCAG's reflow asks a page to work at, and as tall as a computer's screen at 200% zoom, each the
@@ -37,8 +44,8 @@ export const LEAST_LAID_OUT = { width: 320, height: 360 } as const;
  * bigger than the page lays out at wherever the interface draws bigger.
  */
 export const SHORT_AT = [700, 500] as const;
-// The scale, rounded down to this step, so that the page never lays out a fraction under the design's
-// size, and the root says it in a few digits.
+// The scale, rounded down to this step, so that the page never lays out a fraction under the size it
+// grows past, and the root says it in a few digits.
 const SCALE_STEP = 1000;
 
 /** What the page is laid out for, and how many of its CSS pixels each of the interface's takes. */
@@ -77,7 +84,7 @@ export function shapeFor(width: number, height: number, zooms = true, size = 1):
 function scaleFor(width: number, height: number, size: number): number {
 	const fits =
 		layoutFor(width, height) === 'computer'
-			? Math.min(MOST_SCALE, Math.min(width / DESIGNED_AT.width, height / DESIGNED_AT.height))
+			? Math.min(MOST_SCALE, Math.min(width / GROWS_PAST.width, height / GROWS_PAST.height))
 			: 1;
 	const own = Math.max(1, fits);
 	const most = Math.max(
