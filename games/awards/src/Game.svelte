@@ -12,8 +12,9 @@
 	// award beats its drumroll and reveals its winners on the server's clock, so that every screen
 	// does at once. The night's table ends it, where the host who's seated may go back to the lobby.
 	// What this screen sees happen plays its sounds, and the strip over it reacts at each reveal and
-	// as the night's table comes, and moves in on the MVP as it's revealed. The ceremony asks for the
-	// screen's height from the title card through the last award.
+	// as the night's table comes, and moves in on the last of the night, left dizzy, as the consolation
+	// prize is revealed, and on the MVP as it's revealed. The ceremony asks for the screen's height
+	// from the title card through the last award.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -34,7 +35,7 @@
 	import { cueStrip } from './cues';
 	import { drumrollOf } from './drumroll';
 	import { needsHeight } from './height';
-	import { momentWords, mvpMomentIn, type MvpMoment } from './moment';
+	import { awardMomentIn, momentWords, type AwardMoment } from './moment';
 	import { ceremonyNames } from './names';
 	import { followNews, seenOf } from './news';
 	import { nextAction, nextOf } from './next';
@@ -115,12 +116,12 @@
 	const next = $derived(nextOf(game, screen, now));
 
 	// What this screen sees happen, as it draws the ceremony and reads the clock at each beat and as
-	// the winners show: its sounds, the strip's reactions, and the MVP's moment, which holds nothing
-	// back, each once.
+	// the winners show: its sounds, the strip's reactions, and the consolation prize's and the MVP's
+	// moments, which hold nothing back, each once.
 	const hear = followNews();
 	const sounds = awardsSounds(given.sound);
 	const cue = cueStrip(given.strip);
-	const moments = followMoments<MvpMoment | null, MvpMoment>(
+	const moments = followMoments<AwardMoment | null, AwardMoment>(
 		(_, found) => found,
 		given.strip,
 		(moment) => momentWords(t, play.nameOf, moment),
@@ -131,7 +132,7 @@
 		const atTable = atTableOf(screen);
 		sounds.hear(news, screen.you);
 		cue(news, atTable);
-		moments(mvpMomentIn(news, atTable), screen.deadline);
+		moments(awardMomentIn(news, atTable), screen.deadline);
 	});
 
 	// On a phone, an award's card shows under the strip only as its band: one ask from the title card

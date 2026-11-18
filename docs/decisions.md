@@ -422,7 +422,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** the night's awards ("Tonight's Awards", "Premios de la noche", the production client's names) play as the production client's ceremony: its title card, one award at a time with its drumroll and its reveal, and the night's table, its texts, its looks and its sounds. Where it differs, or where the new client had to say how:
   - **A game at the plaza's one table,** played there as every game, with everyone seated and the strip watching, rather than a card in the lobby. It has its own tile in the table's choice, the last one, locked until the room's night reaches its mark: until the view's `session.played` reaches its `session.awardsFrom`, it says how many more games it waits for, "Opens in 2 more games", the concept's words, with the production client's word for a game in Spanish, as the line once it's open; from then on, the host's tile says how many the night played, "5 games played", and opens the ceremony at a press with the room's own action, never a pick, while everyone else reads that the host can open the awards, both in the production client's words. Every number is the view's, and a start the room finds early still says why, "No awards yet: play a little more.". How a game starts, picked or by an action of the room's own, and whether the room keeps it locked until the night's mark, are its registry line's data, so that the table's code names no game. A locked awards tile is a locked tile as any other: greyed, taped, and out of a controller's and the keyboard's way. Its tile is lilac, the palette's nearest to the deep violet of its concept.
-  - **One end-of-round moment, at the MVP's reveal,** on its first winner at the table, in the game's words; none when no winner is at the table.
+  - **One end-of-round moment, at the MVP's reveal,** on its first winner at the table, in the game's words; none when no winner is at the table. (And one at the consolation prize's reveal, its winner left dizzy, since 2026-11-18: "The last of the night is left dizzy".)
   - **The strip's cues:** nothing through the drumrolls, since who takes an award is the server's until it's revealed. At each reveal, the winners at the table are glad for an award to be proud of, and surprised for one that teases; at the night's table, the MVP's winners are glad.
   - **The height on a phone:** the game asks for it from the title card through the last award, one ask, and lets go at the night's table.
   - **The table's award icons and "+N"** are one button on each row, which unfolds the names of the awards it took in place, and a second press folds them, where the production client named them only on hover (`AGENTS.md`, rule 14).
@@ -2703,6 +2703,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **Walking them back in the crowd:** the room's walks and seats would have to give way to it, and a screen that came in mid-run would draw them elsewhere than the others.
   - **Squashing the pouf itself:** it's part of the table's merged draw; it would have to be drawn on its own, for a squash the character's own shows.
+
+## 2026-11-18 · The last of the night is left dizzy [D]
+
+- **Decision [D]:** the founder moved the dizzy stunt from the plaza's ball to a punishment for the last of the night: as the consolation prize (`lantern`) is revealed, the camera moves in on its first winner at the table, as the MVP's reveal does, in the award's own words, and they're dizzy for the moment's time, stars circling their head. The MVP's moment stays as it was, and no other award gets one (`architecture.md` § 3.18).
+- **How it's built,** the main agent's calls within it:
+  - **The moments are data:** the awards whose reveal brings one, in ceremony order, each its round, and the stunt its focus plays; the API's contract puts the MVP last, so the consolation prize's comes first.
+  - **Dizzy for the stunt's own time,** 2.4 s from the reveal, within the close-up's 3.5 s: a moment's stunts are never slowed to fill it, and the plaza is left as it is.
+  - **Only the focus is dizzy,** the first winner at the table, whom the close-up frames, though up to three may share the prize: the words name them all.
+- **Rejected alternatives:**
+  - **Dizzy on everyone who shares it:** those beside the focus in the close-up would wobble too, but the moment is about one face, as the MVP's.
 
 ## 2026-11-18 · The soak counts the stunts' pieces before any plays
 
