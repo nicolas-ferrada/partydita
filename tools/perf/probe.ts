@@ -27,6 +27,8 @@ interface SceneObject {
 	readonly parent: SceneObject | null;
 	/** Whether three.js draws it only while it's in the camera's sight. */
 	frustumCulled: boolean;
+	/** Whether three.js draws it, and what it holds, at all. */
+	visible: boolean;
 	traverse(callback: (object: SceneObject) => void): void;
 	getObjectByName(name: string): SceneObject | undefined;
 }
@@ -208,11 +210,13 @@ export interface WebGLCounts {
 
 /**
  * What the plaza's renderer holds, or null while there's no plaza drawing. It first draws the
- * plaza's whole scene once, every object in it as if in the camera's sight: three.js puts a
- * geometry or a texture on the graphics card only when it first draws it, and some of the plaza,
- * such as the fountain, comes into sight only from some framings, which a busy machine may pass
- * through without drawing a frame. Read without it, the count would be of what the camera has
- * happened to see so far, and grow as it sees more, rather than of what the plaza holds.
+ * plaza's whole scene once, every object in it as if in the camera's sight and shown: three.js puts
+ * a geometry or a texture on the graphics card only when it first draws it. Some of the plaza, such
+ * as the fountain, comes into sight only from some framings, which a busy machine may pass through
+ * without drawing a frame; and some of it is built ahead and hidden until it's needed, such as what
+ * the stunts draw besides the characters, which a game's moment may first need in the middle of a
+ * soak. Read without it, the count would be of what the plaza has happened to show so far, and grow
+ * as it shows more, rather than of what it holds.
  */
 export function readWebGL(plazaHost: string): WebGLCounts | null {
 	const probe = (globalThis as unknown as ProbeGlobals).perfProbe;
@@ -228,15 +232,22 @@ export function readWebGL(plazaHost: string): WebGLCounts | null {
 	const scene = probe.plazaScene;
 	if (scene && probe.plazaCamera !== undefined) {
 		const culled: SceneObject[] = [];
+		const hidden: SceneObject[] = [];
 		scene.traverse((object) => {
-			if (!object.frustumCulled) return;
-			culled.push(object);
-			object.frustumCulled = false;
+			if (object.frustumCulled) {
+				culled.push(object);
+				object.frustumCulled = false;
+			}
+			if (!object.visible) {
+				hidden.push(object);
+				object.visible = true;
+			}
 		});
 		try {
 			plaza.render(scene, probe.plazaCamera);
 		} finally {
 			for (const object of culled) object.frustumCulled = true;
+			for (const object of hidden) object.visible = false;
 		}
 	}
 	return {
