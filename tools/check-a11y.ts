@@ -1,12 +1,14 @@
 // The accessibility check: builds the client, serves it under Discord's CSP as the CSP check does,
 // and plays every screen state in its list, at 1280x720 and at 390x844 with touch, in English and
-// Spanish, and at 1920x1080 in English, where the interface draws 1.5 times bigger, with the server
-// faked in the page, auditing each with axe-core against WCAG 2.0, 2.1 and 2.2 at levels A and AA.
-// Then it walks each: by the keyboard and a simulated controller at 1280x720 and 1920x1080 in
-// English, closing the layer the state opened; with less motion asked for at 390x844 in Spanish;
-// and zoomed to 200% from both, at 640x360 and 320x568. It fails on a serious or critical finding,
-// and on anything a walk finds, and lists the rest, with what axe-core couldn't decide, for review.
-// It fails too on a state that didn't play as its data says.
+// Spanish, and at 1920x1080 in English, where the interface draws 1.5 times bigger, and again with
+// the interface's size at 200% in the settings, three times bigger, with the server faked in the
+// page, auditing each with axe-core against WCAG 2.0, 2.1 and 2.2 at levels A and AA. Then it walks
+// each: by the keyboard and a simulated controller at 1280x720 and 1920x1080 in English, closing
+// the layer the state opened; with less motion asked for at 390x844 in Spanish; and zoomed to 200%
+// from 1280x720 and 390x844, at 640x360 and 320x568, and with the interface's size at 200%, as it
+// is. It fails on a serious or critical finding, and on anything a walk finds, and lists the rest,
+// with what axe-core couldn't decide, for review. It fails too on a state that didn't play as its
+// data says.
 // --state <name> plays only that state and the ones under it, such as `impostor` for every one of
 // the Impostor's, and may come more than once. --report-only lists every finding without failing on
 // it, and --shots <folder> saves a screenshot of each state in each look there, as it's audited or
@@ -38,11 +40,17 @@ const DESKTOP: Look['device'] = { viewport: { width: 1280, height: 720 } };
 // A big screen, where the page's zoom draws the 1280x720 design 1.5 times bigger: what's read off
 // the screen there must still match what's drawn.
 const BIG: Look['device'] = { viewport: { width: 1920, height: 1080 } };
+// The interface made as big as the settings make it, twice its own size: a big screen laid out as
+// a phone's 640x360, three times bigger, where the browser's zoom on it can't add to its own.
+const BIGGEST = { 'partydita.interfaceSize': '2' };
 
 // The page at 200% zoom: half the computer's viewport at twice its pixel ratio, and a phone's
 // at the 320 CSS pixels WCAG's reflow asks for.
 const DESKTOP_ZOOMED = { width: 640, height: 360, deviceScaleFactor: 2 };
 const PHONE_ZOOMED = { width: 320, height: 568, deviceScaleFactor: 2 };
+// The big screen as it is, where the interface made twice as big is the page at 200% already: read
+// as the zoom's walk reads a zoomed page.
+const BIG_AS_IS = { width: 1920, height: 1080, deviceScaleFactor: 1 };
 
 const LOOKS: readonly Look[] = [
 	{ name: '1280x720 en', device: DESKTOP, language: 'en', keys: true, zoom: DESKTOP_ZOOMED },
@@ -50,6 +58,7 @@ const LOOKS: readonly Look[] = [
 	{ name: '390x844 en', device: PHONE, language: 'en' },
 	{ name: '390x844 es', device: PHONE, language: 'es', lessMotion: true, zoom: PHONE_ZOOMED },
 	{ name: '1920x1080 en', device: BIG, language: 'en', keys: true },
+	{ name: '1920x1080 en 200%', device: BIG, language: 'en', storage: BIGGEST, zoom: BIG_AS_IS },
 ];
 
 async function main(): Promise<boolean> {

@@ -43,10 +43,21 @@ interface PageGlobals {
 	readonly a11yPad?: unknown;
 }
 
-/** Sets `context` up to play `state`: its storage, its API and its room. */
-export async function fakeServer(context: BrowserContext, state: State): Promise<FakedServer> {
+/**
+ * Sets `context` up to play `state`: its storage, over what the device keeps for every state
+ * (`kept`), its API and its room.
+ */
+export async function fakeServer(
+	context: BrowserContext,
+	state: State,
+	kept: Readonly<Record<string, string>> = {},
+): Promise<FakedServer> {
 	const problems: string[] = [];
-	const storage = { ...state.storage, ...(state.session ? { [SESSION_KEY]: state.session } : {}) };
+	const storage = {
+		...kept,
+		...state.storage,
+		...(state.session ? { [SESSION_KEY]: state.session } : {}),
+	};
 	await context.addInitScript(setUpPage, storage);
 	await context.route(/^(?!https?:\/\/127\.0\.0\.1[:/])/, (route) => {
 		const url = route.request().url();

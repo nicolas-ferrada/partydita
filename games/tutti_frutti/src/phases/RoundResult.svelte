@@ -72,7 +72,7 @@
 			<ul class="highlights">
 				{#each highlights as { playerId, category, text, points }, i (i)}
 					<li>
-						<Pop trigger="{view.round}:{i}:{board}">
+						<Pop trigger="{view.round}:{i}:{board}" within>
 							<span class="highlight">
 								<Icon icon={ICONS.star} size={18} />
 								<span class="line">

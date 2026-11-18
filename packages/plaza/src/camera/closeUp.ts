@@ -50,7 +50,7 @@ const MAX_TURN = 90;
  * corners and the foot of their mouth, as how far across from their middle, how high over their
  * feet and how far forward, in metres, about where the avatar's parts draw them.
  */
-const FACE: readonly (readonly [number, number, number])[] = [
+export const FACE: readonly (readonly [number, number, number])[] = [
 	[-0.15, 0.56, 0.35],
 	[0.15, 0.56, 0.35],
 	[-0.085, 0.4, 0.39],
@@ -80,7 +80,7 @@ const GRAZE = 0.03;
  * How far over what stands at the table the line to their face keeps, at the least, in metres: their
  * breath and the way they lean move their face a little.
  */
-const OVER = 0.05;
+export const OVER = 0.05;
 
 /** How far over the lower third, where the words go, the foot of their mouth shows, in screen units. */
 const CLEAR = 0.03;

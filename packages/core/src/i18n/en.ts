@@ -559,6 +559,10 @@ export const en = {
 	'graphics.lowLine': 'Less detail, smoother on simpler devices.',
 	'graphics.offLine': 'No 3D. The games work the same.',
 
+	// The interface's size, its choices a share of its own size, and a line under them.
+	'size.title': 'Interface size',
+	'size.hint': 'On a small screen, it grows only as far as it fits.',
+
 	// The volume of every sound, and its levels: off is the mute.
 	'sound.title': 'Sound',
 	'sound.off': 'Off',
