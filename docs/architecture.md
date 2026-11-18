@@ -1787,10 +1787,11 @@ These are initial targets, adjusted with the first measurements in T0:
 - **No leaks:** over a soak (sitting down and standing up 20 times, starting each game and ending it through its podium 5 times, opening and closing each menu 5 times, the room breaking the piñata 5 times, and rolling the ball from another member's kick 5 times), the JS heap grows by 5 MB at most after garbage collection, and the 3D plaza holds no more WebGL programs, textures or geometries than before it, each count taken once the plaza has drawn its whole scene, nothing left out for being out of the camera's sight: three.js puts a geometry or a texture on the graphics card only when it first draws it (§ 7.36). The heap's margin is set from the first baseline, which grew 1.4 to 2.4 MB (§ 7.23).
 - **No WebAssembly** unless justified, because compiling it stalls old iPhones.
 
-**What keeps the entry under its budget** (§ 7.28, § 7.35, § 7.37): it had grown to 245.35 KB brotli, and was 227.02 KB; it grew again to 249.36 KB, and was 239.97 KB after § 7.35's change, the larger language's texts counted; and it was 241.06 KB, and 233.96 KB after § 7.37's.
+**What keeps the entry under its budget** (§ 7.28, § 7.35, § 7.37): it had grown to 245.35 KB brotli, and was 227.02 KB; it grew again to 249.36 KB, and was 239.97 KB after § 7.35's change, the larger language's texts counted; and it was 241.19 KB, and 233.76 KB after § 7.37's.
 
 - **`protocol` and `core` say they have no side effects** (`"sideEffects": false` in their `package.json`): their modules only declare, but some build a value at load with a call, as a game's options' reader is made by `object(…)`, which the bundler can't tell from a side effect. So an import of either barrel brought every module it re-exports into the entry, whether the entry used it or not: each game's views, options and actions, the Daily's calls. Now a module comes only with the chunk that uses it, and the entry dropped 11.59 KB, 245.35 to 233.76.
-- **`ui` and `game-kit` say it of every module but their components and styles** (`"sideEffects": ["**/*.css", "**/*.svelte"]`): a component, as it's imported, brings its style and registers the events it listens for, but their other modules only declare. So an import of either barrel no longer brings every component it re-exports: the entry stopped carrying `ui`'s that only the screens that open later show, 7.10 KB less, 241.06 to 233.96, and a game stopped loading `game-kit`'s that only other games use (§ 7.37).
+- **`ui` says it of every module but its components and styles** (`"sideEffects": ["**/*.css", "**/*.svelte"]`): a component, as it's imported, brings its style and registers the events it listens for, but its other modules only declare. So an import of its barrel no longer brings every component it re-exports, and the entry stopped carrying those that only the screens that open later show: 7.43 KB less, 241.19 to 233.76 (§ 7.37).
+- **`game-kit` doesn't say it yet,** though none of its modules but its components does anything at import either: every game loads one chunk with all of its components and helpers. Saying it would leave each game only what it uses, eight games' first loads 6.4 to 27.8 KB lighter, but in many small files each compressed on its own, the Impostor's 47 rather than 26 and 4.30 KB heavier, and a night of several games about 10 KB heavier. Through Discord's proxy, a cheap phone pays for each request, so it waits for its pieces to be grouped as well (§ 7.37).
 - **A package where importing a module does something must never say it of that module.** None of the games', the plaza's or the platforms' modules does anything at import either, but saying so for them moved no load by more than a build's noise, so they don't.
 - **The room's panel and a member's card** come in a chunk of their own (§ 3.6), fetched once the player is in a room or opens Friends: 6.74 KB more, to 227.02.
 - **The flat drawing of a character** comes in a chunk of its own (§ 3.10), so that what characters wear can grow without the entry: 1.48 KB less, 248.17 to 246.69, the drawing 1.80 KB brotli with its style and the flat portrait's own code 0.56 KB [M: `npm run check:size`, against `dev` at 7f2f4b3].
@@ -2597,24 +2598,25 @@ What the entry held, measured as § 7.28 did it: a production build with source 
 
 ### 7.37 The packages' side effects (2026-11-17)
 
-What each load fetches, from a production build's manifest, each lazy chunk's first load counted as the files it and its static imports bring beyond the entry's, code and style, brotli at its highest quality, and `npm run check:size`, on `dev` at 666eb86e and on the change [M]:
+What each load fetches, from a production build's manifest, each lazy chunk's first load counted as the files it and its static imports bring beyond the entry's, code and style, brotli at its highest quality, and `npm run check:size`: on `dev` at b3feedc5 and on the change, `ui`'s flag; and, for `game-kit`'s, on `dev` at 666eb86e [M]:
 
 - **What `protocol` still left in a chunk that never used it:** nothing but a few bytes. In a build left unminified, every top-level value of `protocol`'s and `core`'s modules in every chunk is read in that chunk, and no module of theirs stands in a chunk for a side effect alone. The one exception is a spread the bundler keeps, the Discord native sign-in's codes' (`signIn.ts`), as the entry never uses them. The error reporter's chunk is 1.74 KB, carrying `protocol`'s three functions for the reports and nothing else of it.
-- **What `ui`'s and `game-kit`'s barrels brought:** every component they re-export, each a module with a side effect to the bundler, its style. So the entry carried `ui`'s components that only the screens that open later show, and every game loaded one chunk with all of `game-kit`'s components and helpers, the categories' icons, 10.00 KB, and the score sheet, 8.96 KB with its style, among them, whichever it used.
-- **Each said apart, on the same `dev`:** `ui`'s took the entry's code and style 7.11 KB down and moved no game's first load by more than 0.14 KB; `game-kit`'s took the games' first loads about as the table below has them, and the entry's 0.38 KB up. The games', the plaza's and the platforms' each moved every load by less than 0.1 KB, a build's noise. Saying `false` outright, rather than leaving out the components and styles, built within 0.1 KB of it, every style rule kept: the bundler keeps a style a component imports either way.
-- **The entry,** before and after:
+- **What `ui`'s and `game-kit`'s barrels bring:** every component they re-export, each a module with a side effect to the bundler, its style. So the entry carried `ui`'s components that only the screens that open later show, and every game loads one chunk with all of `game-kit`'s components and helpers, the categories' icons, 10.00 KB, and the score sheet, 8.96 KB with its style, among them, whichever it uses.
+- **The entry,** before and after `ui`'s flag:
 
 | Loaded before the first screen | Before | After |
 |---|---|---|
-| Its code, the entry's module and the chunks it imports | 122.52 KB, 30 files | 116.77 KB, 12 files |
-| Its stylesheets | 14.13 KB, 3 files | 13.03 KB, 2 files |
-| The page | 1.19 KB | 0.94 KB |
+| Its code, the entry's module and the chunks it imports | 122.64 KB, 30 files | 116.54 KB, 13 files |
+| Its stylesheets | 14.15 KB, 3 files | 13.04 KB, 2 files |
+| The page | 1.19 KB | 0.96 KB |
 | The fonts, the images and the sound of joining | 93.45 KB | 93.45 KB |
 | The larger language's texts, Spanish's | 9.74 KB | 9.74 KB |
-| **The entry** | **241.06 KB** | **233.96 KB** |
+| **The entry** | **241.19 KB** | **233.76 KB** |
 
-- **Its code to parse before the first screen,** uncompressed, went from 432.4 to 429.4 KB, Spanish's texts included. Most of what its code dropped compressed is what splitting it into 30 files cost: those files as one were 115.10 KB before and 114.27 KB after.
-- **Each game's first load,** what starting it fetches beyond the entry:
+- **Its code to parse before the first screen,** uncompressed, went from 432.9 to 428.6 KB, Spanish's texts included. Most of what its code dropped compressed is what splitting it into 30 files cost: those files as one were 115.14 KB before and 113.89 KB after.
+- **The other loads, with `ui`'s flag:** every game's first load moved by 0.04 KB at most, the Impostor's 70.10 to 70.13 KB, Tutti Frutti's 74.02 to 74.01 KB; a night of the Impostor, Trivia and Rate 100.31 to 100.33 KB, and of all nine 197.16 to 197.10 KB, 43 files either way. The Daily Trivia's screen 20.03 to 20.33 KB and the audience's card 2.41 to 2.70 KB, each now fetching `ui`'s components it shows; the plaza 172.60 to 172.37 KB; "Your profile" 24.74 to 24.47 KB; the room's panel 12.54 to 12.31 KB; the error reporter, 1.74 KB, and the room's QR code, 2.03 KB, as before. Every lazy chunk together, the plaza's included, 520.58 to 520.01 KB, 107 files to 109.
+- **Nothing was lost or added:** the same 1,160 modules in the build, with the same 6,240 top-level declarations, and the same 2,583 style rules, only in other files. Saying `false` outright, rather than leaving out the components and styles, built within 0.1 KB of it, every style rule kept: the bundler keeps a style a component imports either way.
+- **`game-kit`'s flag, measured and left out:** with both flags, each game's first load beyond the entry:
 
 | Game | Before | After |
 |---|---|---|
@@ -2628,10 +2630,9 @@ What each load fetches, from a production build's manifest, each lazy chunk's fi
 | Tutti Frutti | 73.91 KB | 65.29 KB |
 | 21 | 63.79 KB | 51.65 KB |
 
-- **The Impostor loads 4.30 KB more,** though what it loads is 12.0 KB smaller uncompressed, 260.6 to 248.6 KB: it uses almost all of `game-kit`, which now comes as the pieces each set of games shares, 47 files rather than 26, each compressed on its own. Its files as one would be 63.49 KB before and 61.98 KB after. The same splitting makes a night of several games fetch more than before, though each game alone fetches less: the Impostor, Trivia and Rate together 100.22 to 110.88 KB, all nine 197.16 to 208.12 KB.
-- **The other loads:** the Daily Trivia's screen 19.88 to 21.24 KB, the audience's card 2.41 to 2.51 KB, each now fetching `ui`'s and `game-kit`'s components it shows; the plaza 172.56 to 172.33 KB; "Your profile" 24.69 to 24.43 KB; the room's panel 12.54 to 12.29 KB; the error reporter, 1.74 KB, and the room's QR code, 2.03 KB, as before. Every lazy chunk together, the plaza's included, grew 10.47 KB, 520.45 to 530.92 KB, 107 files to 141.
-- **Nothing was lost or added:** the same 1,160 modules in the build, with the same 6,239 top-level declarations, and the same 2,582 style rules, only in other files.
-- **What could go next:** grouping the small chunks `game-kit` splits into, so that the Impostor's first load and a night of games fetch fewer files; its files as one show what that could take back.
+- **Why it waits:** `game-kit` comes then as the pieces each set of games shares, each compressed on its own. The Impostor, which uses almost all of it, fetches 47 files rather than 26 and 4.30 KB more, though what it loads is 12.0 KB smaller uncompressed, 260.6 to 248.6 KB; its files as one would be 63.49 KB before and 61.98 KB after. A night of several games fetches more than before: the Impostor, Trivia and Rate together 100.22 to 110.88 KB, all nine 197.16 to 208.12 KB. Every lazy chunk together grew 10.47 KB, 107 files to 141. Through Discord's proxy, a cheap phone pays for each request (`decisions.md`, 2026-11-17, "`ui` says its modules have no side effects, but its components'").
+- **The games', the plaza's and the platforms' flags,** each said apart on `dev` at 666eb86e, moved every load by less than 0.1 KB, a build's noise.
+- **What could go next:** `game-kit`'s flag together with a grouping of its pieces, so that each game's first load shrinks without more requests.
 
 ## 8. Accessibility
 
