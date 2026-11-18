@@ -9,7 +9,8 @@ import { reachableControls } from './gamepad/focus';
 
 // The overflows that scroll what doesn't fit, rather than show it or cut it.
 const SCROLLS = /^(auto|scroll|overlay)$/;
-// Less than a pixel over is a rounding, not something to scroll to.
+// Less than a pixel over is a rounding, not something to scroll to. A whole pixel over is, as the
+// browser has it: Chrome's Tab stops on the part, so the d-pad must reach it too.
 const EPSILON = 1;
 
 /** The part as far as this reads it, which a test can fake. */
@@ -25,8 +26,8 @@ export function needsOwnFocus(
 	part: ScrollPart,
 	style: Pick<CSSStyleDeclaration, 'overflowX' | 'overflowY'>,
 ): boolean {
-	const across = SCROLLS.test(style.overflowX) && part.scrollWidth > part.clientWidth + EPSILON;
-	const down = SCROLLS.test(style.overflowY) && part.scrollHeight > part.clientHeight + EPSILON;
+	const across = SCROLLS.test(style.overflowX) && part.scrollWidth - part.clientWidth >= EPSILON;
+	const down = SCROLLS.test(style.overflowY) && part.scrollHeight - part.clientHeight >= EPSILON;
 	return (across || down) && reachableControls(part).length === 0;
 }
 
