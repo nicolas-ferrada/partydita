@@ -186,8 +186,10 @@ export interface Plaza {
 	changeSeat(): void;
 	/**
 	 * Calls `listener` with the player's walk now, and then with each change of where they go: a
-	 * tap's destination, once; a new heading while steered; stopping, with where they come to rest;
-	 * sitting at a seat, which the plaza picks free of members who keep theirs; and standing up. Each carries where
+	 * tap's destination, once; a new heading while steered; stopping, with where they come to rest,
+	 * and once they rest, where they do, if not there; where they step aside to for someone before
+	 * them in the room's order (`setOrder`), once there; stopping as the page hides; sitting at a
+	 * seat, which the plaza picks free of members who keep theirs; and standing up. Each carries where
 	 * the player is. While steered, it also tells the walk again at least once a second, with where
 	 * they are then. It tells every change: how often it goes anywhere is the caller's.
 	 */
