@@ -1594,12 +1594,14 @@
 <MomentLayer {i18n} {moment} onSkip={() => host.skipMoment()} />
 
 <!-- After the bar, so that it goes over it, and before the menus and dialogs, which go over it. A
-     guest keeps what they play by signing in where the platform can sign them in here. -->
+     guest keeps what they play by signing in where the platform can sign them in here. Over the
+     plaza's column at a computer's table, clear of the table's panel. -->
 <AfterGameLayer
 	{i18n}
 	{afterGame}
 	guest={player?.kind === 'guest' && signInWith !== undefined}
 	{covered}
+	column={atTable && column}
 />
 
 <!-- Friends: the ways into a room, or the room's panel in one, which no longer sits over the plaza.
