@@ -1,9 +1,9 @@
-// Whom the plaza's ball hits as it rolls: tested at each of its steps against each character standing
-// or walking, never one seated. Rolled into hard enough, a character gets dizzy, with its boing, once
-// a hit however many steps the ball takes to roll through them, and not again while a stunt still
-// plays on them. Nothing of it changes the ball's way, which is the kick's alone and the same on
-// every screen: whom it hits is each screen's own, from where it draws everyone, and goes nowhere
-// else.
+// Whom the plaza's ball hits as it rolls: tested at each of its steps against each character
+// standing or walking, never one seated. Rolled into hard enough, a character gets dizzy, with its
+// boing, once a hit however many steps the ball takes to roll through them, and not again while a
+// stunt still plays on them. Nothing of it changes the ball's way, which is the kick's alone and the
+// same on every screen: whom it hits is each screen's own, from where it draws everyone, and goes
+// nowhere else.
 import { REACTION_SECONDS } from '../cues';
 import type { StuntMove } from '../stunts/list';
 import type { StuntPlayer } from '../stunts/play';
@@ -15,8 +15,8 @@ export const HARD = 1;
 
 /**
  * The most of its steps a frame tests: those of the last quarter of a second. A frame drawn after
- * longer, as the plaza shows again once it was hidden, tests only those, since where everyone stands
- * now says nothing of where they stood before.
+ * longer, as the plaza shows again once it was hidden, tests only those, since where everyone
+ * stands now says nothing of where they stood before.
  */
 export const LATEST = Math.round(0.25 / STEP);
 
@@ -33,7 +33,7 @@ export interface Body {
 /** What a hit plays, as the stunts take it. */
 const DIZZY: StuntMove = { stunt: 'dizzy' };
 
-/** The square of how far from a character's middle the ball's touches it. */
+/** The square of how far the ball's middle is from a character's as it touches them. */
 const TOUCH2 = TOUCH * TOUCH;
 
 /** Whether `body` stands or walks: neither seated, nor sitting down, nor still halfway up. */

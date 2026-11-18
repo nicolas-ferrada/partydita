@@ -45,9 +45,9 @@ const ABOUT_MS = 1_000;
 const ASK_MS = 200;
 
 /**
- * Has the room pass on the other person's kicks for `ms`, a second apart, through the room's bots and
- * the walkers strolling the plaza, and says how many times someone got dizzy from one, as the canvas
- * says the stunts playing: at least, since two at once count as one.
+ * Has the room pass on the other person's kicks for `ms`, a second apart, through the room's bots
+ * and the walkers strolling the plaza, and says how many times someone got dizzy from one, as the
+ * canvas says the stunts playing: at least, since two at once count as one.
  */
 export async function kickThroughTheCrowd({ page, room }: Session, ms: number): Promise<number> {
 	const canvas = page.locator('[data-plaza] canvas');

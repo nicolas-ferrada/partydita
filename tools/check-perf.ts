@@ -2,9 +2,9 @@
 // measures it in headless Chromium: cold loads on a throttled phone and on a desktop, the plaza's
 // frames with 30 avatars in it, in its box over a sheet and at a game, there too on a slowed phone
 // with and without stunts playing on six of them, in the plaza on a slowed phone with and without
-// the ball kicked through them, and on a computer in the plaza and in its column at a game, the long
-// tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and the memory before
-// and after a soak. It reports the times against their budgets, and fails only on a leak.
+// the ball kicked through them, and on a computer in the plaza and in its column at a game, the
+// long tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and the memory
+// before and after a soak. It reports the times against their budgets, and fails only on a leak.
 // With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, with
 // --leak, the page leaks on purpose during the soak, to see the check fail, and with --date, such as
 // 2026-12-31T22:00, the test build's plaza dresses for that day and hour's season.
