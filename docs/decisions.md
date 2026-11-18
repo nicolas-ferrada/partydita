@@ -2593,6 +2593,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **0.40 m:** more of them shows, but the top comes down to a quarter of their height, and on a phone's close-up their poufs show over it: it reads as a low counter they stand behind more than a table they sit at.
   - **The seats raised instead:** they'd sit over their poufs, and the strip's and the close-up's framings, set for where they sit, would all move.
 
+## 2026-11-17 · What sat the player at a table takes the focus back as they come back
+
+- **Decision:** what had the focus as the player sat at a table, Play or the 2D plaza's "Sit at the game table", takes it back as they come back to the plaza, once the plaza is within reach again and while nothing else has it, as a layer gives it back to what opened it; Play in its new self, since the bar is drawn anew (`architecture.md` § 3.6). It's the main agent's call, made fixing Friends closing onto nothing after the server refused Play's room.
+- **Why:** the plaza's controls give the focus up as the table opens, so at the table nothing has it, and Friends, opening there to say why Play's room was refused, had nothing to give it back to. The table took it from Play, so the table gives it back. It holds for every way back from a table, which all left the focus on nothing.
+- **What it costs:** after "Back to the plaza", Escape or B, the focus is on Play, ringed for the keyboard and a controller, where it was on nothing. Enter and A press Play either way.
+- **Rejected alternatives:**
+  - **Friends told what to give the focus back to,** as it opens by itself for Play's refusal: it would need to know which way in failed, and what pressed it, for one of the ways back from a table.
+  - **The shared return (`holdFocus`) falling back on something:** what it holds is the page itself, and Play is gone from the page by then, so it has nothing to go on.
+  - **Friends opening only once the player is back in the plaza:** the focus would still be on nothing as it opens.
+
 ## Open
 
 - **The final license,** when the repo opens.
