@@ -49,6 +49,13 @@ describe('translatorOf', () => {
 			es['status.loading'].replace('{platform}', '12.345,5'),
 		);
 	});
+
+	it('writes a number with the format it is given, made ahead', () => {
+		const t = translatorOf('es', es, new Intl.NumberFormat('en'));
+		expect(t('status.loading', { platform: 12345.5 })).toBe(
+			es['status.loading'].replace('{platform}', '12,345.5'),
+		);
+	});
 });
 
 describe('fillText', () => {

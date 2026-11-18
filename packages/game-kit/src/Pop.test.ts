@@ -1,6 +1,7 @@
 // A beat drawn to HTML: what it holds grows to `to` times its size at the beat's middle. One that
-// stays within its place leaves free on each side what it grows, whether it beats or not, so that
-// at its peak it fills its place and never goes past it. How it moves is measured in a browser.
+// stays within its place leaves free on each side what it grows, and over and under it what it grows
+// its height, whether it beats or not, so that at its peak it fills its place and never goes past
+// it. Its height, and how it moves, only a browser lays out: they're measured there.
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +29,10 @@ describe('Pop', () => {
 			expect(peak, String(to)).toBeLessThanOrEqual(1);
 			expect(peak, String(to)).toBeGreaterThan(0.999);
 		}
+	});
+
+	it('within its place, keeps room over and under it too, none until a browser lays it out', () => {
+		expect(styleOf({ within: true })).toContain('margin-block: 0px');
 	});
 
 	it('leaves no room otherwise, as a beat narrower than its place or in a line of text', () => {

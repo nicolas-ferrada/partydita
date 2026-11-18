@@ -2,8 +2,9 @@
 	// A beat: what it holds grows a little and back as it shows, and again each time `trigger`
 	// changes, as a timer's last seconds, a verdict or the impostor's name do in the production
 	// client. Never with less motion.
+	import { borderHeight } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
-	import { roomToPop } from './motion';
+	import { popGrowth, roomToPop } from './motion';
 
 	let {
 		trigger,
@@ -29,9 +30,10 @@
 		fill?: boolean;
 		/**
 		 * Its beat stays within its place, as a card as wide as its column: it leaves free on each
-		 * side what the beat grows, so that at the peak it fills its place and whatever holds the
-		 * place, a phase's own scroll or a phone's edges, cuts none of it. Whether it beats or not, so
-		 * that it's one width with less motion too.
+		 * side what the beat grows, and over and under it what the beat grows its height, so that at
+		 * the peak it fills its place, whatever holds the place, a phase's own scroll or a phone's
+		 * edges, cuts none of it, and nothing beside it, as another card beating at once, draws over
+		 * it. Whether it beats or not, so that it's one size with less motion too.
 		 */
 		within?: boolean;
 		children: Snippet;
@@ -39,6 +41,12 @@
 
 	// Rounded up, so that a rounding never takes the peak past its place.
 	const room = $derived(within ? `${Math.ceil(roomToPop(to) * 1e5) / 1e3}%` : undefined);
+
+	// Over and under, the room follows what it holds as tall as the browser lays it out, a length CSS
+	// has none for: read as the page is laid out, before it's drawn, and as it changes, as a phone
+	// turns, never as it beats, which draws it bigger without laying it out again.
+	let height = $state(0);
+	const over = $derived(within ? `${popGrowth(height, to)}px` : undefined);
 </script>
 
 {#key trigger}
@@ -47,6 +55,8 @@
 		style:--to={to}
 		style:--duration="{duration}ms"
 		style:margin-inline={room}
+		style:margin-block={over}
+		{@attach within && borderHeight((size) => (height = size))}
 	>
 		{@render children()}
 	</div>

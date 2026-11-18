@@ -118,7 +118,7 @@
 		type I18n,
 		type SheetBox,
 	} from '@partydita/ui';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { fromStore, toStore } from 'svelte/store';
 	import type { AccountWay } from './accountReturn';
@@ -1234,6 +1234,35 @@
 		const focused = document.activeElement;
 		if (away && focused instanceof HTMLElement && element.contains(focused)) focused.blur();
 	};
+
+	// What had the focus as the player sat at a table, as Play or the 2D plaza's button, takes it back
+	// as they come back to the plaza, as a layer gives it back to what opened it: once the plaza is
+	// within reach again, and only while nothing else has it. Play in its new self, since the bar
+	// draws it anew. So where the player is taken back under Friends, which opens to say why, as when
+	// the server refuses Play's room, Play takes it once Friends closes: nothing had the focus as
+	// Friends opened, the table having taken it from Play, so Friends gives it back to nothing.
+	let playButton = $state<HTMLButtonElement>();
+	let seatedFrom: { readonly focused: Element | null; readonly play: boolean } | undefined;
+	$effect.pre(() => {
+		if (!atTable) return;
+		// Before the plaza's controls give the focus up, as the table opens.
+		untrack(() => {
+			const focused = document.activeElement;
+			seatedFrom = { focused, play: focused !== null && focused === playButton };
+		});
+	});
+	$effect(() => {
+		if (atTable || covered || asking || seatedFrom === undefined) return;
+		const { focused, play } = seatedFrom;
+		seatedFrom = undefined;
+		// Once what comes back within reach is, as a layer gives the focus back once it closed.
+		void tick().then(() => {
+			const back = play ? playButton : focused;
+			const now = document.activeElement;
+			if (now !== null && now !== document.body) return;
+			if (back instanceof HTMLElement && back !== document.body && back.isConnected) back.focus();
+		});
+	});
 </script>
 
 <!-- At a table, the sky under everything, which shows where the plaza moves away from the table's
@@ -1439,6 +1468,7 @@
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}
 				onCloseTip={playTip.close}
+				bind:playElement={playButton}
 			/>
 		</div>
 	</div>

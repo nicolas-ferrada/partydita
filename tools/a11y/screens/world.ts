@@ -25,6 +25,7 @@ import {
 	type SelectedGame,
 	type SessionClaims,
 	type Shop,
+	type SocketErrorCode,
 	type StateMessage,
 	type Welcome,
 } from '@partydita/protocol';
@@ -380,6 +381,8 @@ export interface Room {
 	readonly clock?: number;
 	/** Whether the room asks first at its door, where those in `live` stream. */
 	readonly door?: boolean;
+	/** Why the room refuses the player as they come in, if it does: nothing of it shows then. */
+	readonly refused?: SocketErrorCode;
 }
 
 /** The room's view, as the server sends it to everyone. */
@@ -441,6 +444,7 @@ export function roomOf(room: Room): FakedRoom {
 		clock: room.clock ?? 0,
 		welcome,
 		...(door.length > 0 ? { door: door.map(({ name }) => name) } : {}),
+		...(room.refused === undefined ? {} : { refused: room.refused }),
 	};
 }
 
