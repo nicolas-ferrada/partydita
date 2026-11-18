@@ -64,7 +64,8 @@ export function createI18n({ platform, languages, load, timers }: I18nOptions): 
 	let loaded = $state.raw<Partial<Record<Locale, Messages>>>({});
 	// Each locale's number format, made once. The page's first one loads the number data of its
 	// locale, which holds a slow phone's processor for tens of milliseconds: so the first screen's is
-	// made in a task of its own while its texts are on their way, rather than as it mounts.
+	// made in a task of its own while its texts are on their way, rather than as it mounts. A plain
+	// map: a cache nothing redraws by, which `translate` below fills, where state can't change.
 	const numbers = new Map<Locale, Intl.NumberFormat>();
 	const numbersOf = (locale: Locale): Intl.NumberFormat => {
 		let found = numbers.get(locale);
