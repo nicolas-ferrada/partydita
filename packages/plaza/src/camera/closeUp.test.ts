@@ -6,11 +6,12 @@ import { createCrowd, LIFT, type Seat } from '../avatars/crowd';
 import { PLAYER } from '../avatars/design';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { NAME_SIZE, nameTall } from '../labels';
+import { PROPS } from '../layout';
 import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
 import { tableOf, TABLES, type Table } from '../tables';
 import { createTableVisit } from '../tableVisit';
-import { closeUpFacing, closeUpView, inTheWay, RAISE } from './closeUp';
+import { closeUpFacing, closeUpSees, closeUpView, inTheWay, RAISE } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
 import { bandView, columnView, stripView } from './strip';
@@ -375,6 +376,28 @@ describe('closeUpFacing', () => {
 				expect(Math.cos(facing)).toBeCloseTo(Math.sin(a), 9);
 			}
 		}
+	});
+});
+
+describe('closeUpSees', () => {
+	it('tells whether a tree, a palm or a post stands between them and the close-up, on any screen', () => {
+		// The palm south of the fountain, at (7.4, 8.6).
+		const palm = PROPS.find((prop) => prop.kind === 'palm' && prop.at.z > 8 && prop.at.z < 9);
+		expect(palm?.at).toEqual({ x: 7.4, z: 8.6 });
+		const at = { x: 7.4, z: 5 };
+		// Looked at from its side, past it, as far back as a phone in portrait stands: not seen.
+		expect(closeUpSees(at, 0)).toBe(false);
+		expect(closeUpSees({ x: 7.9, z: 5 }, 0)).toBe(false);
+		// From elsewhere, or from its side a step or so off its line: seen.
+		expect(closeUpSees(at, Math.PI / 2)).toBe(true);
+		expect(closeUpSees(at, Math.PI)).toBe(true);
+		expect(closeUpSees({ x: 6.2, z: 5 }, 0)).toBe(true);
+		// Further from it than the close-up ever stands back: seen.
+		expect(closeUpSees({ x: 7.4, z: 1.5 }, 0)).toBe(true);
+		// What stands lower than the line to a face, as a pot or a bench, hides nothing.
+		const bench = PROPS.find((prop) => prop.kind === 'bench' && prop.at.x > 9);
+		expect(bench).toBeDefined();
+		if (bench) expect(closeUpSees({ x: bench.at.x + 2, z: bench.at.z }, -Math.PI / 2)).toBe(true);
 	});
 });
 

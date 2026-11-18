@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TIP_PIVOT } from '../avatars/body';
 import { wrapAngle } from '../blend';
 import { restPose } from '../avatars/pose';
-import { closeUpFacing } from '../camera/closeUp';
+import { closeUpFacing, closeUpSees } from '../camera/closeUp';
 import { BASIN, FOUNTAIN, TABLE } from '../layout';
 import { tableOf } from '../tables';
 import { LAUNCH_SPOTS, STUNTS, stuntMove, type StuntMove } from './list';
@@ -346,7 +346,8 @@ describe('a launch from a seat at the table, in close-up', () => {
 	const SHAKE = 0.6;
 
 	it('lands on the side of the fountain the close-up looks from, facing it, and faces it there until it hops back', () => {
-		// Each seat whose launch shows the fountain before them, or their back, at any moment there.
+		// Each seat whose launch shows the fountain before them, a tree or a post, or their back, at any
+		// moment there.
 		const wrong: string[] = [];
 		for (const to of LAUNCH_SPOTS) {
 			const move: StuntMove = { stunt: 'launched', to };
@@ -365,9 +366,10 @@ describe('a launch from a seat at the table, in close-up', () => {
 						// The fountain's middle behind them as the camera looks, so nothing of it before them.
 						const before = (FOUNTAIN.x - x) * camera.x + (FOUNTAIN.z - z) * camera.z >= 0;
 						const away = Math.abs(wrapAngle(facing + p.turn - shownTo)) > SHAKE;
-						if (before || away) {
+						const hidden = !closeUpSees({ x, z }, shownTo);
+						if (before || away || hidden) {
 							wrong.push(
-								`seat ${i} to the ${to}${before ? ', the fountain before them' : ''}${away ? ', turned away' : ''}`,
+								`seat ${i} to the ${to}${before ? ', the fountain before them' : ''}${hidden ? ', a tree or a post before them' : ''}${away ? ', turned away' : ''}`,
 							);
 							break;
 						}

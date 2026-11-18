@@ -7,6 +7,7 @@ import { TIP_PIVOT } from '../avatars/body';
 import { ARM, type Mood } from '../avatars/design';
 import type { Pose } from '../avatars/pose';
 import { facing as facingToward, wrapAngle } from '../blend';
+import { closeUpSees } from '../camera/closeUp';
 import { BASIN, FOUNTAIN } from '../layout';
 import type { LaunchSpot, StuntMove } from './list';
 
@@ -128,6 +129,8 @@ export const LAUNCH = {
  * middle and its rim, clear of the upper basin over it.
  */
 const SPLASH_OUT = 0.95;
+/** How far from the fountain's middle a launch onto its rim lands, in metres: on its middle. */
+const RIM_OUT = (BASIN.inner + BASIN.outer) / 2;
 /** How deep in the water it lands, in metres under the water: its middle and below hidden. */
 const SINK = 0.45;
 /**
@@ -270,18 +273,37 @@ export function arcAt(a: Spot3, b: Spot3, peak: number, u: number): Spot3 {
 	return { x: mix(a.x, b.x, k), y, z: mix(a.z, b.z, k) };
 }
 
+/** How far apart the ways round the fountain a launch to the close-up's side tries are, in radians. */
+const WAY_STEP = (5 * Math.PI) / 180;
+
+/** Where a launch the way `way` from the fountain's middle lands, `out` metres out from it. */
+const outAt = (way: number, out: number): Spot3 => ({
+	x: FOUNTAIN.x + Math.sin(way) * out,
+	y: 0,
+	z: FOUNTAIN.z + Math.cos(way) * out,
+});
+
 /**
  * The way from the fountain's middle a launch from `from` lands, as a pose faces (0 toward +z): on
- * its side of the fountain, or from its very middle, its front; with the close-up's side, `shownTo`,
- * no further round the fountain from that side than SHOWN_SIDE.
+ * its side of the fountain, or from its very middle, its front. With the close-up's side, `shownTo`:
+ * no further round the fountain from that side than SHOWN_SIDE, and of those ways, the nearest to
+ * its own side where the close-up sees it, in the water and on the rim, past the plaza's trees and
+ * posts (closeUpSees).
  */
 function landingWay(from: Spot3, shownTo: number | null | undefined): number {
 	const dx = from.x - FOUNTAIN.x;
 	const dz = from.z - FOUNTAIN.z;
 	const own = Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, dz) : 0;
 	if (shownTo === null || shownTo === undefined) return own;
-	const round = wrapAngle(own - shownTo);
-	return shownTo + Math.max(-SHOWN_SIDE, Math.min(SHOWN_SIDE, round));
+	const round = Math.max(-SHOWN_SIDE, Math.min(SHOWN_SIDE, wrapAngle(own - shownTo)));
+	const steps = Math.round(SHOWN_SIDE / WAY_STEP);
+	const ways = [round];
+	for (let k = -steps; k <= steps; k++) ways.push(k * WAY_STEP);
+	ways.sort((a, b) => Math.abs(a - round) - Math.abs(b - round));
+	const seen = ways.find((w) =>
+		[SPLASH_OUT, RIM_OUT].every((out) => closeUpSees(outAt(shownTo + w, out), shownTo)),
+	);
+	return shownTo + (seen ?? round);
 }
 
 /**
@@ -297,8 +319,12 @@ export function landing(
 	const ux = Math.sin(way);
 	const uz = Math.cos(way);
 	if (to === 'rim') {
-		const out = (BASIN.inner + BASIN.outer) / 2;
-		return { x: FOUNTAIN.x + ux * out, y: BASIN.top, z: FOUNTAIN.z + uz * out, water: false };
+		return {
+			x: FOUNTAIN.x + ux * RIM_OUT,
+			y: BASIN.top,
+			z: FOUNTAIN.z + uz * RIM_OUT,
+			water: false,
+		};
 	}
 	return {
 		x: FOUNTAIN.x + ux * SPLASH_OUT,

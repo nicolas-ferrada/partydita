@@ -7,6 +7,7 @@
 import { MathUtils } from 'three';
 import { BODY_PROFILE, BODY_RADIUS, SCALE } from '../avatars/body';
 import { LIFT, type Seat } from '../avatars/crowd';
+import { PROPS, type Prop } from '../layout';
 import type { Point } from '../shot';
 import type { Blocker, Table } from '../tables';
 import type { View } from './director';
@@ -289,6 +290,44 @@ function closeUpAngles(table: Table, at: Point): { readonly az: number; readonly
 export function closeUpFacing(table: Table, at: Point): number {
 	const a = MathUtils.degToRad(closeUpAngles(table, at).az);
 	return Math.atan2(Math.cos(a), Math.sin(a));
+}
+
+/**
+ * How far out from where it stands each of the plaza's tall props reaches between a face and the
+ * close-up's camera, in metres, as `props/trees.ts` and the posts draw them: a tree's lowest leaves,
+ * from about 0.8 m up; a palm's trunk, leaning out as it rises; a post. What's lower, a pot or a
+ * bench, stays under the line from the camera to a face.
+ */
+function tallReach(prop: Prop): number {
+	switch (prop.kind) {
+		case 'tree':
+			return 1 * prop.size;
+		case 'palm':
+			return 0.35 * prop.size;
+		case 'lampPost':
+		case 'mast':
+			return 0.1;
+		default:
+			return 0;
+	}
+}
+
+/** How far clear of a tall prop the line from the camera to a face keeps: half a face, and some. */
+const FACE_CLEAR = 0.2;
+
+/**
+ * Whether the close-up's camera, looking at whoever is at `at` from the way they face, `faces` (0
+ * faces +z, as closeUpFacing gives it), sees them past the plaza's tall props, as far back as it
+ * stands on any screen, and looking down as little as it does.
+ */
+export function closeUpSees(at: Spot, faces: number): boolean {
+	const reach = Math.max(...NEAREST_FURTHEST.map(distance)) * Math.cos(MathUtils.degToRad(EL));
+	const toward = { x: Math.sin(faces), z: Math.cos(faces) };
+	const camera = { x: at.x + toward.x * reach, y: 0, z: at.z + toward.z * reach };
+	return PROPS.every((prop) => {
+		const r = tallReach(prop);
+		return r === 0 || nearestTo(prop.at, { ...at, y: 0 }, camera, 0, 1) > r + FACE_CLEAR;
+	});
 }
 
 /**
