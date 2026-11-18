@@ -21,10 +21,15 @@ const VITE_DIR = '.vite/';
 
 /**
  * Runs the client's build script, the one `npm run build` runs, adding Vite's manifest: as for
- * production, or in `mode`, such as test for the test build. It builds into a temporary folder, so
- * it never measures a stale build and leaves `apps/client/dist` alone.
+ * production, or in `mode`, such as test for the test build, with `settings` over the mode's own, as
+ * the environment's are. It builds into a temporary folder, so it never measures a stale build and
+ * leaves `apps/client/dist` alone.
  */
-export function readBuild(root: string, mode?: string): Build {
+export function readBuild(
+	root: string,
+	mode?: string,
+	settings: Readonly<Record<string, string>> = {},
+): Build {
 	const outDir = mkdtempSync(join(tmpdir(), 'partydita-size-'));
 	const inMode = mode === undefined ? '' : ` --mode ${mode}`;
 	try {
@@ -32,7 +37,7 @@ export function readBuild(root: string, mode?: string): Build {
 		// without one.
 		const { status, error } = spawnSync(
 			`npm run build --silent -w @partydita/client -- --manifest --outDir "${outDir}" --emptyOutDir --logLevel warn${inMode}`,
-			{ cwd: root, shell: true, stdio: 'inherit' },
+			{ cwd: root, shell: true, stdio: 'inherit', env: { ...process.env, ...settings } },
 		);
 		if (error) throw error;
 		if (status !== 0) throw new Error(`The client build failed with exit code ${status}`);
