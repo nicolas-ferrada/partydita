@@ -1,0 +1,227 @@
+// The stunts that play on the plaza's characters: on whom, how far into each, and drawing each over
+// its character's own pose, its face and its soot too, while it plays. Several may play on one
+// character at once, each over the ones before, and a new one of a kind takes over from one under
+// way. Each is quickened to fit the time it's given, makes its sounds as it reaches them, and ends
+// where its character's own pose has it; one ended early eases back to it, or with less motion,
+// where each is a still pose, is gone at once. Nothing it does goes anywhere but the screen.
+import type { Overlay } from '../avatars/avatars';
+import type { Pose } from '../avatars/pose';
+import type { StuntMove, StuntName } from './list';
+import {
+	applyStunt,
+	paceWithin,
+	restStunt,
+	sooty,
+	stillPose,
+	stuntBeats,
+	stuntLength,
+	stuntMood,
+	stuntPose,
+	type Beat,
+	type Place,
+	type StuntSound,
+} from './motion';
+
+/** How long a stunt ended early takes to ease back to its character's own pose, in seconds. */
+export const EASE_BACK = 0.25;
+
+/** A stunt playing, as whatever draws more of it reads it. */
+export interface PlayingStunt {
+	/** Its character, by its id in the crowd. */
+	readonly avatar: number;
+	readonly move: StuntMove;
+	/** How far into it, in seconds at its own pace. */
+	readonly t: number;
+	/** How much of it shows: 1, down to 0 as it eases back once it's ended early. */
+	readonly weight: number;
+	/** Where its character was as it started, once it's drawn. */
+	readonly from: Place | null;
+}
+
+export interface StuntPlayer {
+	/**
+	 * Plays `move` on each of `avatars`, by their ids in the crowd, for no longer than `within`
+	 * seconds, quickened to fit: from the next frame drawn, where each one is then. Returns the
+	 * function that ends it early.
+	 */
+	play(avatars: readonly number[], move: StuntMove, within: number): () => void;
+	/** Moves each stunt on by `dt` seconds: its sounds as it reaches them, and its end. */
+	step(dt: number): void;
+	/** Ends every stunt, at once. */
+	endAll(): void;
+	/** Each stunt playing now, in the order they started. */
+	readonly playing: readonly PlayingStunt[];
+}
+
+export interface StuntPlayerOptions {
+	/** Draws a stunt over its character, or with null, the character as itself again. */
+	readonly overlay: (avatar: number, over: Overlay | null) => void;
+	/** The ground's height at (x, z). */
+	readonly ground: (x: number, z: number) => number;
+	/** With less motion: each stunt is a still pose for its time. */
+	readonly still: boolean;
+	/** Plays one of the stunts' sounds, once, however many reach it on one step. */
+	readonly sound: (sound: StuntSound) => void;
+	/** Told the stunts playing, by name, whenever that changes. */
+	readonly onChange?: (names: readonly StuntName[]) => void;
+}
+
+interface Running extends PlayingStunt {
+	readonly length: number;
+	readonly pace: number;
+	readonly beats: readonly Beat[];
+	t: number;
+	weight: number;
+	from: Place | null;
+	/** How long it has played, in seconds on the plaza's clock. */
+	age: number;
+	/** How many of its beats have sounded. */
+	sounded: number;
+	/** How long it has eased back since it was ended early, or null while it plays on. */
+	easing: number | null;
+}
+
+/** For one plaza, as long as it lives. */
+export function createStuntPlayer({
+	overlay,
+	ground,
+	still,
+	sound,
+	onChange,
+}: StuntPlayerOptions): StuntPlayer {
+	const running: Running[] = [];
+	/** The face and the soot each character with a stunt shows, by its id in the crowd. */
+	const shown = new Map<number, { readonly mood: Overlay['mood']; readonly sooty: boolean }>();
+	let names = '';
+	// Kept from frame to frame, so that drawing and stepping make no garbage.
+	const moves = restStunt();
+	const now = { x: 0, y: 0, z: 0, facing: 0 };
+	const place = { from: now as Place, now: now as Place, ground: 0 };
+	const heard = new Set<StuntSound>();
+	const touched = new Set<number>();
+
+	/** Draws every stunt on `avatar` over its own pose, each over the ones before it. */
+	const drawOn = (avatar: number, out: Pose): void => {
+		now.x = out.x;
+		now.y = out.y;
+		now.z = out.z;
+		now.facing = out.facing;
+		place.ground = ground(now.x, now.z);
+		for (const r of running) {
+			if (r.avatar !== avatar) continue;
+			r.from ??= { ...now };
+			place.from = r.from;
+			const pose = still ? stillPose(r.move, moves) : stuntPose(r.move, r.t, place, moves);
+			applyStunt(pose, out, r.weight);
+		}
+	};
+
+	/** Gives `avatar` the face and the soot of its stunts now, if they changed, or itself back. */
+	const show = (avatar: number): void => {
+		let latest: Running | undefined;
+		let dark = false;
+		for (const r of running) {
+			if (r.avatar !== avatar) continue;
+			latest = r;
+			dark ||= sooty(r.move);
+		}
+		if (!latest) {
+			if (shown.delete(avatar)) overlay(avatar, null);
+			return;
+		}
+		const mood = stuntMood(latest.move, still ? 0 : latest.t);
+		const was = shown.get(avatar);
+		if (was && was.mood === mood && was.sooty === dark) return;
+		shown.set(avatar, { mood, sooty: dark });
+		overlay(avatar, { mood, sooty: dark, pose: (out) => drawOn(avatar, out) });
+	};
+
+	/** Says which stunts play, by name, if that changed. */
+	const tell = (): void => {
+		const playing = [...new Set(running.map(({ move }) => move.stunt))];
+		const key = playing.join(' ');
+		if (key === names) return;
+		names = key;
+		onChange?.(playing);
+	};
+
+	const drop = (r: Running): void => {
+		const i = running.indexOf(r);
+		if (i >= 0) running.splice(i, 1);
+	};
+
+	return {
+		play(avatars, move, within) {
+			const started: Running[] = [];
+			for (const avatar of new Set(avatars)) {
+				// A new one of a kind takes over from one under way.
+				for (let i = running.length - 1; i >= 0; i--) {
+					const r = running[i];
+					if (r?.avatar === avatar && r.move.stunt === move.stunt) running.splice(i, 1);
+				}
+				const r: Running = {
+					avatar,
+					move,
+					length: stuntLength(move),
+					pace: paceWithin(move, within),
+					beats: stuntBeats(move),
+					t: 0,
+					weight: 1,
+					from: null,
+					age: 0,
+					sounded: 0,
+					easing: null,
+				};
+				running.push(r);
+				started.push(r);
+				show(avatar);
+			}
+			tell();
+			return () => {
+				for (const r of started) {
+					if (!running.includes(r) || r.easing !== null) continue;
+					if (still) drop(r);
+					else r.easing = 0;
+					show(r.avatar);
+				}
+				tell();
+			};
+		},
+		step(dt) {
+			const before = running.length;
+			if (before === 0) return;
+			heard.clear();
+			touched.clear();
+			for (let i = running.length - 1; i >= 0; i--) {
+				const r = running[i];
+				if (!r) continue;
+				touched.add(r.avatar);
+				if (r.easing !== null) {
+					r.easing += dt;
+					r.weight = Math.max(0, 1 - r.easing / EASE_BACK);
+					if (r.easing >= EASE_BACK) running.splice(i, 1);
+					continue;
+				}
+				r.age += dt;
+				r.t = Math.min(r.length, r.age * r.pace);
+				for (; r.sounded < r.beats.length; r.sounded++) {
+					const beat = r.beats[r.sounded];
+					if (!beat || beat.at > r.t) break;
+					heard.add(beat.sound);
+				}
+				if (r.age * r.pace >= r.length) running.splice(i, 1);
+			}
+			for (const avatar of touched) show(avatar);
+			if (running.length !== before) tell();
+			for (const name of heard) sound(name);
+		},
+		endAll() {
+			if (running.length === 0) return;
+			const avatars = new Set(running.map(({ avatar }) => avatar));
+			running.length = 0;
+			for (const avatar of avatars) show(avatar);
+			tell();
+		},
+		playing: running,
+	};
+}

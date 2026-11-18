@@ -16,6 +16,7 @@ import {
 	walkerDesigns,
 	type Design,
 } from './design';
+import { SCALE, TIP_PIVOT } from './body';
 import { createAvatarMeshes, type Appearance } from './meshes';
 import { PARTS } from './parts';
 import { patternColor, patternOf } from './patterns';
@@ -352,5 +353,74 @@ describe('createAvatarMeshes', () => {
 		// Back, it's as bright as the others.
 		meshes.assign(shown(designs));
 		for (const mesh of worn) expect(brightness(mesh, 1)).toBe(1);
+	});
+
+	it('darkens a sooty avatar’s skin alone, its eyes and what it wears as they were', () => {
+		const designs = [PLAYER, PLAYER];
+		const meshes = createAvatarMeshes(kit(), 'far');
+		meshes.assign(designs.map((design, i) => ({ design, dimmed: false, sooty: i === 1 })));
+		const color = new THREE.Color();
+		PARTS.forEach((part, p) => {
+			if (!part.wornBy(PLAYER)) return;
+			const mesh = meshes.group.children[p]?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) throw new Error(`no ${part.key}`);
+			mesh.getColorAt(part.perAvatar, color);
+			if (part.soots) expect(color.r, part.key).toBeLessThan(0.2);
+			else expect(color.r, part.key).toBe(1);
+			mesh.getColorAt(0, color);
+			expect(color.r, part.key).toBe(1);
+		});
+		expect(PARTS.filter((p) => p.soots).map((p) => p.key)).toEqual(['body', 'arm', 'foot']);
+	});
+
+	it('knocks what an avatar wears on its head up off it, and that alone', () => {
+		const meshes = meshesFor([PLAYER]);
+		const partOf = (key: string): THREE.InstancedMesh => {
+			const mesh = meshes.group.children[PARTS.findIndex((p) => p.key === key)]?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) throw new Error(`no ${key}`);
+			return mesh;
+		};
+		const where = (key: string): THREE.Vector3 => {
+			const at = new THREE.Matrix4();
+			partOf(key).getMatrixAt(0, at);
+			return new THREE.Vector3().setFromMatrixPosition(at);
+		};
+		const accessory = PLAYER.accessory ?? 'bow';
+		const pose = restPose();
+		meshes.update([pose]);
+		const hat = where(accessory);
+		const body = where('body');
+		pose.hat = 0.4;
+		meshes.update([pose]);
+		expect(where(accessory).y - hat.y).toBeCloseTo(0.4, 6);
+		expect(where('body').y).toBeCloseTo(body.y, 9);
+		expect(PARTS.filter((p) => p.frame === 'hat').map((p) => p.key)).toEqual([...ACCESSORIES]);
+	});
+
+	it('tips the whole avatar over about its middle, its feet too, back when the tip is negative', () => {
+		const meshes = meshesFor([PLAYER]);
+		const footOf = (): THREE.Vector3 => {
+			const mesh = meshes.group.children[PARTS.findIndex((p) => p.key === 'foot')]?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) throw new Error('no foot');
+			const at = new THREE.Matrix4();
+			mesh.getMatrixAt(0, at);
+			return new THREE.Vector3().setFromMatrixPosition(at);
+		};
+		const body = instanced(meshes.group)[0];
+		const pose = restPose();
+		pose.tip = -Math.PI / 2;
+		meshes.update([pose]);
+		const at = new THREE.Matrix4();
+		body?.getMatrixAt(0, at);
+		// Its top, once up, now points back, away from where it faces (+z).
+		const up = new THREE.Vector3(0, 1, 0).transformDirection(at);
+		expect(up.z).toBeCloseTo(-1, 6);
+		// Its middle stays where it was, and its feet swing forward, off the ground.
+		const middle = new THREE.Vector3(0, TIP_PIVOT / SCALE, 0).applyMatrix4(at);
+		expect(middle.y).toBeCloseTo(TIP_PIVOT, 6);
+		expect(middle.z).toBeCloseTo(0, 6);
+		const foot = footOf();
+		expect(foot.y).toBeGreaterThan(0.2);
+		expect(foot.z).toBeGreaterThan(0.2);
 	});
 });

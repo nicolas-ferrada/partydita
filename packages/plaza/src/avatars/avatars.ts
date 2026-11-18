@@ -49,6 +49,18 @@ const GONE = 0.02;
 /** The order avatars are drawn in, which the quality's most avatars keeps to: the player first. */
 const RANK = { player: 0, member: 1, walker: 2 } as const;
 
+/**
+ * What a stunt draws over an avatar for a moment (`stunts/`): the face it makes over any other,
+ * whether soot darkens it, and how it moves over its own pose, on every frame.
+ */
+export interface Overlay {
+	/** The face it makes meanwhile, over a reaction's and a gesture's, or null for theirs or its own. */
+	readonly mood: Mood | null;
+	readonly sooty: boolean;
+	/** Writes its moves over `pose`, the avatar's own on this frame, its gesture's included. */
+	pose(pose: Pose): void;
+}
+
 export interface Avatars {
 	readonly crowd: Crowd;
 	/** The walkable ground the crowd walks. */
@@ -95,6 +107,13 @@ export interface Avatars {
 	/** Ends every gesture under way, as the plaza stops. */
 	endGestures(): void;
 	/**
+	 * Draws avatar `id` with `over` on top of its own pose and look from the next frame on, in place of
+	 * the one before, or with null, as itself again.
+	 */
+	overlay(id: number, over: Overlay | null): void;
+	/** Avatar `id`'s pose as drawn on the last frame, if it's there. */
+	poseOf(id: number): Readonly<Pose> | undefined;
+	/**
 	 * Draws avatar `id` in `design` from the next frame on, where it is and as it moves: only its
 	 * colors and what it wears change.
 	 */
@@ -114,6 +133,8 @@ interface Entry {
 	mood: Mood | null;
 	/** The gesture it plays, and how far in it is, in seconds, or null. */
 	gesture: { readonly name: GestureName; age: number } | null;
+	/** A stunt drawn over it, or null. */
+	overlay: Overlay | null;
 	dimmed: boolean;
 	readonly pose: Pose;
 	/** How much of it shows, from 0 to 1, as it appears or leaves. */
@@ -184,6 +205,7 @@ export function buildAvatars(
 		design: avatar.design,
 		mood: null,
 		gesture: null,
+		overlay: null,
 		dimmed: false,
 		pose: restPose(),
 		presence: blendAt(1),
@@ -206,9 +228,14 @@ export function buildAvatars(
 		const drawnNow = order.filter(shows);
 		meshes.assign(
 			drawnNow.map((e) => {
-				// A mood it was given shows over its gesture's.
-				const mood = e.mood ?? (e.gesture === null ? null : gestureMood(e.gesture.name));
-				return { design: mood === null ? e.design : { ...e.design, mood }, dimmed: e.dimmed };
+				// A stunt's face shows over a mood it was given, which shows over its gesture's.
+				const mood =
+					e.overlay?.mood ?? e.mood ?? (e.gesture === null ? null : gestureMood(e.gesture.name));
+				return {
+					design: mood === null ? e.design : { ...e.design, mood },
+					dimmed: e.dimmed,
+					sooty: e.overlay?.sooty === true,
+				};
 			}),
 		);
 		poses = drawnNow.map((e) => e.pose);
@@ -223,6 +250,7 @@ export function buildAvatars(
 				const { name, age } = e.gesture;
 				gesturePose(name, age, kit.reducedMotion, e.pose, e.avatar.sit.value);
 			}
+			e.overlay?.pose(e.pose);
 			e.pose.scale = Math.min(1, Math.max(GONE, e.presence.value * (1 - e.aside.value)));
 		}
 		meshes.update(poses);
@@ -367,6 +395,16 @@ export function buildAvatars(
 				ended = true;
 			}
 			if (ended) reassign();
+		},
+		overlay(id, over) {
+			const e = entry(id);
+			if (!e) return;
+			const was = e.overlay;
+			e.overlay = over;
+			if (was?.mood !== over?.mood || was?.sooty !== over?.sooty) reassign();
+		},
+		poseOf(id) {
+			return entry(id)?.pose;
 		},
 		redress(id, design) {
 			const e = entry(id);

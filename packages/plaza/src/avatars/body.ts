@@ -22,6 +22,13 @@ export const SCALE = 1.3;
 export const BODY_RADIUS = Math.max(...BODY_PROFILE.map(([r]) => r)) * SCALE;
 
 /**
+ * How high over its feet an avatar tips over about, in metres (`Pose.tip`): its middle, where it's
+ * widest, so that tipped onto its back with its feet at the ground's height, its back rests on the
+ * ground and its feet are in the air.
+ */
+export const TIP_PIVOT = 0.31 * SCALE;
+
+/**
  * How high over an avatar's feet its name hangs, in metres: clear of the tallest of the hats, a top
  * hat, whose crown stands about 1.27 m up.
  */

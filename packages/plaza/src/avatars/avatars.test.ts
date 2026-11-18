@@ -311,6 +311,48 @@ describe('buildAvatars', () => {
 		expect(matrixOf(parent, 1).elements[13]).toBeCloseTo(before.elements[13] ?? 0);
 	});
 
+	it('draws a stunt over an avatar, its face over a mood it was given, and itself again after', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const ana = designFor('ana');
+		const member = avatars.join(ana, 6, -1);
+		avatars.appear(member);
+		run(1);
+		const before = matrixOf(parent, 1);
+		const holder = (key: string) =>
+			parent.children[0]?.children[PARTS.findIndex((p) => p.key === key)];
+		const mouth = (): number => {
+			const mesh = holder('mouth')?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) return -1;
+			return Number(mesh.geometry.getAttribute('iVariant').array[1]);
+		};
+		const skin = (): number => {
+			const mesh = holder('body')?.children[0];
+			const color = new THREE.Color();
+			if (mesh instanceof THREE.InstancedMesh) mesh.getColorAt(1, color);
+			return color.r;
+		};
+		avatars.feel([member], 'happy');
+		avatars.overlay(member, {
+			mood: 'wow',
+			sooty: true,
+			pose: (pose) => {
+				pose.y += 1;
+			},
+		});
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf('wow')));
+		expect(skin()).toBeLessThan(0.2);
+		run(1 / 30);
+		expect(matrixOf(parent, 1).elements[13]).toBeCloseTo((before.elements[13] ?? 0) + 1, 5);
+		expect(avatars.poseOf(member)?.y).toBeCloseTo((before.elements[13] ?? 0) + 1, 5);
+		avatars.overlay(member, null);
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf('happy')));
+		expect(skin()).toBe(1);
+		run(1 / 30);
+		expect(matrixOf(parent, 1).elements[13]).toBeCloseTo(before.elements[13] ?? 0, 5);
+		expect(avatars.poseOf(99)).toBeUndefined();
+	});
+
 	it('ends every gesture under way at once, its own face back, as the plaza stops', () => {
 		const parent = new THREE.Group();
 		const { avatars, run } = build(0, false, parent);
