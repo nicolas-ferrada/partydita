@@ -1,10 +1,11 @@
 // What the stunts draw besides their characters: the stars round a dizzy one's head, the flash and
-// the puffs of smoke of one scorched, the balloon one floats by, and the water a launch splashes up
-// out of the fountain and a wet one shakes off. Each is one instanced mesh, drawn with the programs
-// the plaza has compiled already, the instanced toon and the ink line, or for the flash, the avatars'
-// own unlit one, made once with room for a whole table's, and hidden while it has nothing to draw.
-// The lowest tier draws no water and less smoke. With less motion, nothing flies, flashes or
-// circles: the stars and the balloon hold still.
+// the puffs of smoke of one scorched, the balloon one floats by, the spring that pops out of a pouf
+// and launches one, and the water it splashes up out of the fountain, shakes off, and drips running
+// back, with a short trail of drips on the ground. Each is one instanced mesh, drawn with the
+// programs the plaza has compiled already, the instanced toon and the ink line, or for the flash,
+// the avatars' own unlit one, made once with room for a whole table's, and hidden while it has
+// nothing to draw. The lowest tier draws no water and less smoke. With less motion, nothing flies,
+// flashes, springs or circles: the stars and the balloon hold still.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BODY_PROFILE, SCALE } from '../avatars/body';
@@ -12,23 +13,27 @@ import type { Pose } from '../avatars/pose';
 import { instancedToon } from '../kit/instancedToon';
 import { dynamic } from '../kit/marks';
 import { INK, P } from '../kit/palette';
-import { BASIN } from '../layout';
+import { BASIN, POUF } from '../layout';
 import { TIERS, type Tier } from '../quality/tiers';
 import type { SceneKit } from '../sceneKit';
-import { tableOf } from '../tables';
+import { tableOf, TABLES } from '../tables';
 import {
 	dizziness,
 	FLOATED,
 	LAUNCH,
+	launchTimes,
 	landing,
 	onBody,
 	SCORCHED,
+	SPRING,
 	stuntLength,
 	type Spot3,
 } from './motion';
 import type { PlayingStunt } from './play';
+import { alongRoute, routeLength } from './route';
 
 const TAU = Math.PI * 2;
+const mix = (a: number, b: number, w: number): number => a + (b - a) * w;
 
 /** How many characters' worth of each the effects hold at once: a whole table's. */
 const MOST = tableOf('games').seats.length;
@@ -63,6 +68,29 @@ const SPRAY = { drops: 8, life: 0.4, out: 2.2, up: 1.2 } as const;
 /** How many launches into the fountain at once splash: more land with the splashes they share. */
 const SPLASHES = 4;
 const GRAVITY = 9.8;
+
+/**
+ * The spring that pops out of a pouf: its coil's radius, how many turns it has and how thick its
+ * wire is, in metres; how long it wobbles once it has thrown them, and sinks back, in seconds.
+ */
+const COIL = { radius: 0.12, turns: 6, wire: 0.017, wobble: 0.75, sink: 0.25 } as const;
+
+/**
+ * The drips off one running back wet: how many fall at once, how often each falls again, in seconds,
+ * and from how high, in metres. And the trail they leave: a spot every `step` metres along the way,
+ * each `size` wide at first and gone in `fade` seconds.
+ */
+const DRIPS = { count: 3, every: 0.3, from: 0.45 } as const;
+const TRAIL = { step: 0.45, size: 0.09, fade: 1.2 } as const;
+/** How many spots of one's trail show at once at most, as fast as it runs. */
+const TRAIL_SPOTS = 16;
+
+/** Every table's seats, whose poufs a spring pops out of. */
+const SEATS = TABLES.flatMap((table) => table.seats);
+
+/** How high the ground or the pouf one sat on stands where a launch from `from` sets off. */
+const springFoot = (from: Spot3): number =>
+	SEATS.some((seat) => Math.hypot(seat.x - from.x, seat.z - from.z) < POUF.top) ? POUF.high : 0;
 
 /** How long floating takes, which the balloon shrinks away at the end of. */
 const FLOATING = stuntLength({ stunt: 'floated' });
@@ -131,6 +159,18 @@ function balloon(): {
 	return { whole, rubber };
 }
 
+/** A coil spring a metre tall, its foot at the origin, standing along +y. */
+function coil(): THREE.BufferGeometry {
+	const points: THREE.Vector3[] = [];
+	const steps = COIL.turns * 12;
+	for (let i = 0; i <= steps; i++) {
+		const a = (TAU * COIL.turns * i) / steps;
+		points.push(new THREE.Vector3(Math.cos(a) * COIL.radius, i / steps, Math.sin(a) * COIL.radius));
+	}
+	const curve = new THREE.CatmullRomCurve3(points);
+	return painted(new THREE.TubeGeometry(curve, steps, COIL.wire, 5, false), '#B9BFCB');
+}
+
 /** One kind of effect: its instanced mesh, maybe its ink line, and how many it draws this frame. */
 interface Pool {
 	readonly mesh: THREE.InstancedMesh;
@@ -194,15 +234,20 @@ export function buildStuntEffects(
 	const balloons = pool(whole, MOST, rubber);
 	const drops = pool(
 		painted(new THREE.IcosahedronGeometry(0.045, 0), '#8FE3FF'),
-		SPLASHES * (SPLASH.drops + SPRAY.drops),
+		SPLASHES * (SPLASH.drops + SPRAY.drops + DRIPS.count),
 	);
-	const pools = [stars, smoke, flash, balloons, drops];
+	const spring = coil();
+	const springs = pool(spring, MOST, spring);
+	const spot = painted(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2), '#7CCBE8');
+	const trail = pool(spot, SPLASHES * TRAIL_SPOTS);
+	const pools = [stars, smoke, flash, balloons, drops, springs, trail];
 
 	let puffs = PUFFS[tier];
 	let water = tier !== 'low';
 	let inked = TIERS[tier].outlines;
 
 	// Made once, as everything here, rather than on every frame.
+	const onWay = { x: 0, z: 0 };
 	const matrix = new THREE.Matrix4();
 	const at = new THREE.Vector3();
 	const turn = new THREE.Quaternion();
@@ -210,10 +255,22 @@ export function buildStuntEffects(
 	const size = new THREE.Vector3();
 
 	/** Draws the next of `p` at `spot`, turned by `x`, `y` and `z` radians, `s` times its size. */
-	const put = (p: Pool, spot: Spot3, s: number, x = 0, y = 0, z = 0): void => {
-		if (s <= 0 || p.count >= p.mesh.instanceMatrix.count) return;
+	const put = (p: Pool, spot: Spot3, s: number, x = 0, y = 0, z = 0): void =>
+		putSized(p, spot, s, s, x, y, z);
+	/** Draws the next of `p` at `spot`, turned as `put` does, `across` its size wide, `tall` tall. */
+	const putSized = (
+		p: Pool,
+		spot: Spot3,
+		across: number,
+		tall: number,
+		x = 0,
+		y = 0,
+		z = 0,
+	): void => {
+		if (across <= 0 || tall <= 0 || p.count >= p.mesh.instanceMatrix.count) return;
 		tilt.set(x, y, z);
-		matrix.compose(at.set(spot.x, spot.y, spot.z), turn.setFromEuler(tilt), size.setScalar(s));
+		size.set(across, tall, across);
+		matrix.compose(at.set(spot.x, spot.y, spot.z), turn.setFromEuler(tilt), size);
 		p.mesh.setMatrixAt(p.count++, matrix);
 	};
 
@@ -276,11 +333,93 @@ export function buildStuntEffects(
 		put(balloons, hand, Math.max(0, s), 0, pose.facing, -0.6 * pose.sway);
 	};
 
+	/**
+	 * The spring that pops out of the pouf, or the ground, launch `r` sets off from: winding unseen,
+	 * popping out under them as they're thrown, then wobbling, and sinking back.
+	 */
+	const springOf = (r: PlayingStunt, from: Spot3): void => {
+		const times = launchTimes(r.move.stunt === 'launched' ? r.move.to : 'rim');
+		const foot = springFoot(from);
+		const full = from.y + SPRING.reach - foot;
+		let tall = 0;
+		let sway = 0;
+		if (r.t >= times.pop && r.t < times.off) {
+			// Under them as it throws them.
+			const u = (r.t - times.pop) / LAUNCH.pop;
+			tall = from.y + mix(-SPRING.press, SPRING.reach, 1 - (1 - u) ** 2) - foot;
+		} else if (r.t >= times.off) {
+			const s = r.t - times.off;
+			const dying = Math.exp(-4 * s);
+			tall = full * (1 + 0.22 * dying * Math.sin(TAU * 5 * s));
+			sway = 0.3 * dying * Math.sin(TAU * 3 * s);
+			const sinking = s - COIL.wobble;
+			if (sinking >= COIL.sink) return;
+			if (sinking > 0) tall *= 1 - sinking / COIL.sink;
+		}
+		if (tall < 0.01) return;
+		putSized(
+			springs,
+			{ x: from.x, y: foot, z: from.z },
+			r.weight,
+			tall * r.weight,
+			sway,
+			0,
+			sway * 0.6,
+		);
+	};
+
+	/**
+	 * What one running back wet off launch `r` drips: a few drops falling off them as they run, and a
+	 * short trail of drips on the ground behind them, each fading, all gone once they're back.
+	 */
+	const drippingOf = (r: PlayingStunt, ground: number): void => {
+		const back = r.back;
+		if (!back || r.move.stunt !== 'launched') return;
+		const s = r.t - launchTimes(r.move.to).back;
+		const settled = s - back.time;
+		if (s < 0 || settled >= LAUNCH.settle) return;
+		const length = routeLength(back.route);
+		const speed = length / back.time;
+		const first = back.route[0];
+		const second = back.route[1];
+		// Off the rim, onto the paving, before the drips begin.
+		const off = first && second ? Math.hypot(second.x - first.x, second.z - first.z) : 0;
+		const going = settled > 0 ? 1 - settled / LAUNCH.settle : 1;
+		// The drops, each falling from where they were as it left them.
+		if (settled < 0) {
+			for (let i = 0; i < DRIPS.count; i++) {
+				const q = (s + (i * DRIPS.every) / DRIPS.count) % DRIPS.every;
+				const d = speed * (s - q);
+				if (d < off) continue;
+				alongRoute(back.route, d, onWay);
+				const y = ground + DRIPS.from - (GRAVITY / 2) * q * q;
+				if (y <= ground) continue;
+				const side = (i - 1) * 0.12;
+				put(drops, { x: onWay.x + side, y, z: onWay.z - side }, 0.6);
+			}
+		}
+		// The trail, a spot every step along the way since a while ago, the oldest fading first.
+		const reached = Math.min(length, speed * s);
+		const since = Math.max(off, speed * (s - TRAIL.fade));
+		for (let k = Math.ceil((since - off) / TRAIL.step); ; k++) {
+			const d = off + k * TRAIL.step;
+			if (d > reached || k < 0) break;
+			const age = s - d / speed;
+			const left = (1 - age / TRAIL.fade) * going;
+			if (left <= 0) continue;
+			alongRoute(back.route, d, onWay);
+			const side = k % 2 === 0 ? 0.07 : -0.07;
+			const size = TRAIL.size * (0.75 + 0.5 * (((k * 7) % 5) / 5)) * left;
+			put(trail, { x: onWay.x + side, y: ground + 0.004, z: onWay.z - side }, size);
+		}
+	};
+
 	const launched = (r: PlayingStunt, pose: Readonly<Pose>): void => {
-		if (reducedMotion || !water || r.from === null || r.move.stunt !== 'launched') return;
-		if (r.move.to !== 'fountain') return;
-		const landed = LAUNCH.wind + LAUNCH.fly;
-		const s = r.t - landed;
+		if (reducedMotion || r.from === null || r.move.stunt !== 'launched') return;
+		springOf(r, r.from);
+		if (!water || r.move.to !== 'fountain') return;
+		const times = launchTimes(r.move.to);
+		const s = r.t - times.land;
 		if (s >= 0 && s < SPLASH.life) {
 			const spot = landing('fountain', r.from, r.shownTo);
 			const from = { x: spot.x, y: BASIN.water, z: spot.z };
@@ -296,13 +435,14 @@ export function buildStuntEffects(
 				if (drop.y >= BASIN.water) put(drops, drop, 1);
 			}
 		}
-		const shakeFrom = landed + LAUNCH.bob + LAUNCH.climb;
+		const shakeFrom = times.land + LAUNCH.bob + LAUNCH.climb;
 		for (let i = 0; i < SPRAY.drops; i++) {
 			const q = r.t - shakeFrom - (i * LAUNCH.shake) / SPRAY.drops;
 			if (q < 0 || q >= SPRAY.life) continue;
 			const body = onBody(pose, 0.5);
 			put(drops, thrown(body, pose.facing + i * 2.4, SPRAY.out, SPRAY.up, q), 0.8);
 		}
+		drippingOf(r, 0);
 	};
 
 	const eyeAt = { x: 0, y: 0, z: 0 };

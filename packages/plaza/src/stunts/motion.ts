@@ -9,7 +9,9 @@ import type { Pose } from '../avatars/pose';
 import { facing as facingToward, wrapAngle } from '../blend';
 import { closeUpSees } from '../camera/closeUp';
 import { BASIN, FOUNTAIN } from '../layout';
+import type { Point } from '../nav/grid';
 import type { LaunchSpot, StuntMove } from './list';
+import { alongRoute, headingAlong, routeLength } from './route';
 
 const TAU = Math.PI * 2;
 
@@ -39,6 +41,21 @@ export interface StuntPlace {
 	 * faces that way there. Left out, it lands on the side it flies from and turns back toward it.
 	 */
 	readonly shownTo?: number | null;
+	/**
+	 * A launch's way back on foot, from the fountain's rim to where it was, if one was found: else
+	 * it hops back.
+	 */
+	readonly back?: RunBack | null;
+}
+
+/**
+ * A launch's way back on foot: the plaza's own path from the fountain's rim, where it lands or
+ * climbs out, to where it was (`routeBack`), and how long it takes to run, in seconds at the stunt's
+ * own pace (`runTime`).
+ */
+export interface RunBack {
+	readonly route: readonly Point[];
+	readonly time: number;
 }
 
 /**
@@ -109,20 +126,38 @@ export interface Beat {
 }
 
 /**
- * A launch's times, in seconds: it crouches and turns the way it flies, and flies; into the water,
- * it bobs there, climbs onto the rim and shakes off like a wet dog; onto the rim, it stands there,
- * arms up; then it hops back to where it was, and settles there.
+ * A launch's times, in seconds: it sits a beat, wide-eyed, as the camera comes in on it; sinks into
+ * its pouf as the spring under it winds, and the spring pops out and throws it; it flies; into the
+ * water, it bobs there, climbs onto the rim and shakes off like a wet dog; onto the rim, it stands
+ * there, arms up. Then it runs back on foot (`RUN`), or where no way back is found, hops back; and
+ * settles where it was.
  */
 export const LAUNCH = {
-	wind: 0.2,
-	fly: 1,
-	bob: 0.5,
-	climb: 0.35,
-	shake: 0.55,
-	tada: 1,
+	wait: 0.65,
+	press: 0.15,
+	pop: 0.1,
+	fly: 0.85,
+	bob: 0.45,
+	climb: 0.3,
+	shake: 0.5,
+	tada: 0.8,
 	back: 0.65,
-	settle: 0.15,
+	settle: 0.2,
 } as const;
+
+/**
+ * The spring under the pouf, in metres: how far into the pouf it sinks them as it winds, and how
+ * far over where they sat it throws them before they fly.
+ */
+export const SPRING = { press: 0.06, reach: 0.4 } as const;
+
+/**
+ * The run back, faster than anyone walks: its speed, in metres a second at its own pace; how much
+ * of it a moment shows, in seconds, as it sets off; how long each step is, and how far before where
+ * it was it hops up there, in metres; and the least it takes, in seconds, however little time is
+ * left.
+ */
+export const RUN = { speed: 4.2, shown: 0.35, stride: 0.5, up: 0.5, least: 0.4 } as const;
 
 /**
  * How far from the fountain's middle a launch into it lands, in metres: between the column in its
@@ -168,12 +203,15 @@ const FLOAT_DRIFT = 0.28;
 /** Being dizzy's length, in seconds, and how quickly its wobble eases in and out. */
 export const DIZZY = { length: 2.4, in: 0.2, out: 0.5 } as const;
 
-/** How long `move` takes, in seconds, played at its own pace. */
-export function stuntLength(move: StuntMove): number {
+/**
+ * How long `move` takes, in seconds, played at its own pace: a launch with its run back, `back`, or
+ * without one, its hop back.
+ */
+export function stuntLength(move: StuntMove, back?: RunBack | null): number {
 	switch (move.stunt) {
 		case 'launched': {
-			const there = move.to === 'fountain' ? LAUNCH.bob + LAUNCH.climb + LAUNCH.shake : LAUNCH.tada;
-			return LAUNCH.wind + LAUNCH.fly + there + LAUNCH.back + LAUNCH.settle;
+			const from = launchTimes(move.to).back;
+			return from + (back ? back.time : LAUNCH.back) + LAUNCH.settle;
 		}
 		case 'blownBack':
 			return BLOWN.fall + BLOWN.lie + BLOWN.rise + BLOWN.settle;
@@ -187,30 +225,66 @@ export function stuntLength(move: StuntMove): number {
 }
 
 /**
- * How many times its own pace `move` plays at to last no longer than `within` seconds: quickened to
- * fit, never slowed.
+ * How long of `move` a moment shows, in seconds at its own pace: all of it, but a launch, whose run
+ * back only sets off in it, and goes on after it, in the plaza's own view.
+ */
+export function shownLength(move: StuntMove): number {
+	return move.stunt === 'launched' ? launchTimes(move.to).back + RUN.shown : stuntLength(move);
+}
+
+/**
+ * How many times its own pace `move` plays at for what a moment shows of it (`shownLength`) to last
+ * no longer than `within` seconds: quickened to fit, never slowed.
  */
 export function paceWithin(move: StuntMove, within: number): number {
-	const length = stuntLength(move);
+	const length = shownLength(move);
 	return within > 0 && within < length ? length / within : 1;
 }
 
-/** When a launch lands where it flies to, and when it lands back where it was, in seconds. */
-function launchTimes(to: LaunchSpot): { land: number; back: number } {
-	const land = LAUNCH.wind + LAUNCH.fly;
+/**
+ * When a launch to `to` gets going, in seconds from its start: its spring pops, it leaves, it lands
+ * where it flies to, and it starts back.
+ */
+export function launchTimes(to: LaunchSpot): {
+	readonly pop: number;
+	readonly off: number;
+	readonly land: number;
+	readonly back: number;
+} {
+	const pop = LAUNCH.wait + LAUNCH.press;
+	const off = pop + LAUNCH.pop;
+	const land = off + LAUNCH.fly;
 	const there = to === 'fountain' ? LAUNCH.bob + LAUNCH.climb + LAUNCH.shake : LAUNCH.tada;
-	return { land, back: land + there + LAUNCH.back };
+	return { pop, off, land, back: land + there };
 }
 
-/** The sounds `move` makes, in the order it makes them. */
-export function stuntBeats(move: StuntMove): readonly Beat[] {
+/**
+ * How long a launch to `to` takes to run back a way `length` metres long, in seconds at its own
+ * pace, played `pace` times that pace: at its running speed, or quicker, to be back and settled
+ * within `until` seconds of its start, but never in less than `RUN.least`.
+ */
+export function runTime(to: LaunchSpot, length: number, pace: number, until?: number): number {
+	let real = length / RUN.speed;
+	if (until !== undefined) {
+		const left = until - (launchTimes(to).back + LAUNCH.settle) / pace;
+		real = Math.min(real, left);
+	}
+	return Math.max(RUN.least, real) * pace;
+}
+
+/**
+ * The sounds `move` makes, in the order it makes them: a launch's, with its run back, `back`, or
+ * without one, its hop back.
+ */
+export function stuntBeats(move: StuntMove, back?: RunBack | null): readonly Beat[] {
 	switch (move.stunt) {
 		case 'launched': {
-			const { land, back } = launchTimes(move.to);
+			const times = launchTimes(move.to);
 			return [
-				{ at: LAUNCH.wind * 0.5, sound: 'whoosh' },
-				{ at: land, sound: move.to === 'fountain' ? 'splash' : 'thud' },
-				{ at: back, sound: 'thud' },
+				{ at: times.pop, sound: 'boing' },
+				{ at: times.off, sound: 'whoosh' },
+				{ at: times.land, sound: move.to === 'fountain' ? 'splash' : 'thud' },
+				{ at: times.back + (back ? back.time : LAUNCH.back), sound: 'thud' },
 			];
 		}
 		case 'blownBack':
@@ -231,7 +305,9 @@ export function stuntBeats(move: StuntMove): readonly Beat[] {
 export function stuntMood(move: StuntMove, t: number): Mood {
 	switch (move.stunt) {
 		case 'launched':
-			return move.to === 'rim' && t >= launchTimes('rim').land ? 'grin' : 'wow';
+			return move.to === 'rim' && t >= launchTimes('rim').land && t < launchTimes('rim').back
+				? 'grin'
+				: 'wow';
 		case 'blownBack':
 			return 'wow';
 		case 'scorched':
@@ -360,16 +436,16 @@ function holdArms(out: StuntPose, left: number, right: number, w: number): void 
 	out.arming[0] = out.arming[1] = clamp01(w);
 }
 
-/** Flung along an arc to the fountain, into it or onto its rim, and back. */
+/** Thrown by a spring out of its pouf, along an arc to the fountain, into it or onto its rim, and back. */
 function launched(
 	to: LaunchSpot,
 	t: number,
-	{ from, now, shownTo }: StuntPlace,
+	{ from, now, shownTo, back, ground }: StuntPlace,
 	out: StuntPose,
 ): void {
 	const land = landing(to, from, shownTo);
 	const rim = rimFor(from, shownTo);
-	const { land: landed, back } = launchTimes(to);
+	const times = launchTimes(to);
 	const there = to === 'fountain' ? rim : land;
 	// Which way it faces flying there, and flying back, from the way its own pose faces.
 	const ahead = wrapAngle(facingToward(from.x, from.z, land.x, land.z) - now.facing);
@@ -378,46 +454,56 @@ function launched(
 	const shown = shownTo === null || shownTo === undefined ? null : wrapAngle(shownTo - now.facing);
 	const faces = shown ?? homeward;
 	const flail = Math.sin(TAU * 3 * t);
-	if (t < LAUNCH.wind) {
-		const u = t / LAUNCH.wind;
-		drawnAt(out, from, now);
-		out.squash = 0.3 * smooth(u);
-		out.turn = ahead * smooth(u);
-		holdArms(out, 0.9, 0.9, smooth(u));
+	// Until it leaves, where it was as it started, so that how its own pose rises or turns to the
+	// camera meanwhile doesn't carry it off the spot the spring throws it from.
+	const sat = (dy: number): Spot3 => ({ x: from.x, y: from.y + dy, z: from.z });
+	if (t < LAUNCH.wait) {
+		// Sitting a beat, as the camera comes in on it, a shiver running through it.
+		drawnAt(out, sat(0), now);
+		out.roll = 0.03 * Math.sin(TAU * 7 * t) * smooth(t / 0.2);
 		return;
 	}
-	if (t < landed) {
-		const u = (t - LAUNCH.wind) / LAUNCH.fly;
-		drawnAt(out, arcAt(from, land, flightPeak(across(from, land)), u), now);
-		out.squash = -0.2 * (1 - smooth(u * 4));
+	if (t < times.pop) {
+		// Sinking into its pouf as the spring under it winds, squashed, and turning the way it flies.
+		const u = smooth((t - LAUNCH.wait) / LAUNCH.press);
+		drawnAt(out, sat(-SPRING.press * u), now);
+		out.squash = 0.3 * u;
+		out.turn = ahead * u;
+		holdArms(out, 0.9, 0.9, u);
+		return;
+	}
+	if (t < times.off) {
+		// The spring pops out of the pouf and throws it straight up, stretched.
+		const u = (t - times.pop) / LAUNCH.pop;
+		drawnAt(out, sat(mix(-SPRING.press, SPRING.reach, easeOut(u))), now);
+		out.squash = mix(0.3, -0.3, smooth(u));
+		out.turn = ahead;
+		holdArms(out, ARM.up, ARM.up, 1);
+		return;
+	}
+	if (t < times.land) {
+		const u = (t - times.off) / LAUNCH.fly;
+		const top = sat(SPRING.reach);
+		drawnAt(out, arcAt(top, land, flightPeak(across(top, land)), u), now);
+		out.squash = -0.3 * (1 - smooth(u * 3));
 		// Head over heels once, upright again as it lands, and to the close-up's camera, turning the
 		// short way round as it comes down, so that it lands facing it.
 		out.tip = -TAU * smooth(u);
 		out.turn =
 			shown === null
 				? ahead
-				: ahead + wrapAngle(shown - ahead) * smooth((t - landed + TURN_THERE) / TURN_THERE);
+				: ahead + wrapAngle(shown - ahead) * smooth((t - times.land + TURN_THERE) / TURN_THERE);
 		holdArms(out, ARM.up + 0.35 * flail, ARM.up - 0.35 * flail, 1);
 		return;
 	}
-	if (t >= back) {
-		const v = (t - back) / LAUNCH.settle;
-		drawnAt(out, now, now);
-		out.squash = 0.3 * (1 - clamp01(v)) ** 2;
-		holdArms(out, ARM.up, ARM.up, 1 - smooth(v));
+	if (t >= times.back) {
+		const s = t - times.back;
+		const arms = to === 'rim' ? ARM.up : ARM.out;
+		if (back && back.route.length > 1) runBack(s, back, there, faces, arms, now, ground, out);
+		else hopBack(s, there, faces, now, out);
 		return;
 	}
-	const hopFrom = back - LAUNCH.back;
-	if (t >= hopFrom) {
-		const u = (t - hopFrom) / LAUNCH.back;
-		drawnAt(out, arcAt(there, now, hopPeak(across(there, now)), u), now);
-		out.squash = -0.15 * (1 - smooth(u * 4));
-		// It turns round on the way, to sit as it sat.
-		out.turn = faces * (1 - smooth(u));
-		holdArms(out, ARM.up, ARM.up, 1);
-		return;
-	}
-	const s = t - landed;
+	const s = t - times.land;
 	if (to === 'rim') {
 		// On its feet on the rim, arms up, turning to the camera, or back the way it came.
 		drawnAt(out, land, now);
@@ -451,6 +537,89 @@ function launched(
 	out.turn = faces + 0.55 * shake;
 	out.roll = 0.18 * shake;
 	holdArms(out, ARM.out, ARM.out, 1);
+}
+
+// Kept from call to call, so that drawing a run makes no garbage.
+const onRoute = { x: 0, z: 0 };
+
+/**
+ * Running back on foot `s` seconds into its way back, `back`, from `there`, on the rim, where it
+ * faced `faces` and held its arms at `arms`: hopping down off the rim onto the paving, running along
+ * the way, arms pumping, up onto where its own pose has it, `now`, and settling there, turning to
+ * face as it does.
+ */
+function runBack(
+	s: number,
+	back: RunBack,
+	there: Spot3,
+	faces: number,
+	arms: number,
+	now: Place,
+	ground: number,
+	out: StuntPose,
+): void {
+	const end = { x: now.x, z: now.z };
+	const length = routeLength(back.route);
+	const speed = length / back.time;
+	const d = Math.min(length, speed * s);
+	const turned = wrapAngle(headingAlong(back.route, Math.min(d, length - 0.01), end) - now.facing);
+	if (s >= back.time) {
+		// Back, with a squash as it lands, turning to face as it did.
+		const v = (s - back.time) / LAUNCH.settle;
+		drawnAt(out, now, now);
+		out.squash = 0.3 * (1 - clamp01(v)) ** 2;
+		out.turn = turned * (1 - smooth(v));
+		holdArms(out, ARM.out, ARM.out, 1 - smooth(v));
+		return;
+	}
+	alongRoute(back.route, d, onRoute, end);
+	// Off the rim with a hop, on the ground, and up onto where it was with another.
+	const first = back.route[1];
+	const off = first ? Math.hypot(first.x - there.x, first.z - there.z) : 0;
+	const up = Math.min(RUN.up, length - off);
+	let y = ground;
+	if (d < off) {
+		const u = d / off;
+		y = mix(there.y, ground, u) + 0.25 * Math.sin(Math.PI * u);
+	} else if (d > length - up) {
+		const u = (d - (length - up)) / up;
+		y = mix(ground, now.y, u) + 0.15 * Math.sin(Math.PI * u);
+	}
+	// Its steps, easing in as it sets off and out as it gets there.
+	const going = smooth(s / 0.15) * smooth((length - d) / 0.3);
+	const swing = Math.sin((Math.PI * d) / RUN.stride);
+	drawnAt(out, { x: onRoute.x, y: y + 0.06 * Math.abs(swing) * going, z: onRoute.z }, now);
+	out.turn = faces + wrapAngle(turned - faces) * smooth(s / 0.25);
+	out.lean = 0.22 * going;
+	out.roll = 0.06 * swing * going;
+	out.feet[0] = 0.16 * swing * going;
+	out.feet[1] = -0.16 * swing * going;
+	const pumping = smooth(s / 0.2);
+	holdArms(
+		out,
+		mix(arms, ARM.out + 0.6 * swing * going, pumping),
+		mix(arms, ARM.out - 0.6 * swing * going, pumping),
+		1,
+	);
+}
+
+/**
+ * Hopping back from `there` to where its own pose has it, `now`, `s` seconds after it set off,
+ * turning round on the way to face as it did, and settling: where no way back on foot was found.
+ */
+function hopBack(s: number, there: Spot3, faces: number, now: Place, out: StuntPose): void {
+	if (s >= LAUNCH.back) {
+		const v = (s - LAUNCH.back) / LAUNCH.settle;
+		drawnAt(out, now, now);
+		out.squash = 0.3 * (1 - clamp01(v)) ** 2;
+		holdArms(out, ARM.up, ARM.up, 1 - smooth(v));
+		return;
+	}
+	const u = s / LAUNCH.back;
+	drawnAt(out, arcAt(there, now, hopPeak(across(there, now)), u), now);
+	out.squash = -0.15 * (1 - smooth(u * 4));
+	out.turn = faces * (1 - smooth(u));
+	holdArms(out, ARM.up, ARM.up, 1);
 }
 
 /** Blown back off where it is onto the ground, its legs up, and climbing back. */
@@ -581,7 +750,7 @@ export function stuntPose(
 	out: StuntPose,
 ): StuntPose {
 	clear(out);
-	if (!(t >= 0) || t >= stuntLength(move)) return out;
+	if (!(t >= 0) || t >= stuntLength(move, place.back)) return out;
 	switch (move.stunt) {
 		case 'launched':
 			launched(move.to, t, place, out);

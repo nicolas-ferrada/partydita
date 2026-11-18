@@ -59,7 +59,7 @@ import { browserNextTask, createSlices } from './slices';
 import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './software';
 import type { PlazaSound } from './sound';
 import { stuntMove, type Stunt, type StuntMove } from './stunts/list';
-import { createShow, SHOW_CAST } from './stunts/show';
+import { createShow, SHOW_CAST, showTime } from './stunts/show';
 import type { Stunts } from './stunts/stunts';
 import { TABLES, tableOf, type TableId } from './tables';
 import { pickBoxes, tableTarget } from './tableTaps';
@@ -273,14 +273,15 @@ export interface Plaza {
 	 * Plays `stunt` on each of those it names, named as in `setCues`, for no longer than `within`
 	 * seconds, its motion quickened to fit, or a reaction's time (`REACTION_SECONDS`) when left out:
 	 * a short slapstick motion with its sound, drawn over their own pose from where each is as it
-	 * starts, so that each ends where the room has them, seated where they sat. A new one of a kind
-	 * takes over from one under way on them, and one of another kind plays over it. With less motion,
-	 * it's a still pose for its time, with its sound. Someone the plaza doesn't have shows nothing,
-	 * and neither does a stunt it doesn't draw, nor one asked while it's stopped or before the
-	 * stunts' piece has come, after the first frame. Returns the function that ends it early, easing
-	 * each back to their own pose.
+	 * starts, so that each ends where the room has them, seated where they sat. A launch's run back
+	 * on foot only sets off within `within`, and goes on after it, back by `until` seconds when given,
+	 * quicker if it must be. A new one of a kind takes over from one under way on them, and one of
+	 * another kind plays over it. With less motion, it's a still pose for its time, with its sound.
+	 * Someone the plaza doesn't have shows nothing, and neither does a stunt it doesn't draw, nor one
+	 * asked while it's stopped or before the stunts' piece has come, after the first frame. Returns
+	 * the function that ends it early, easing each back to their own pose.
 	 */
-	stunt(stunt: Stunt, within?: number): () => void;
+	stunt(stunt: Stunt, within?: number, until?: number): () => void;
 	/**
 	 * Ends the reactions and the stunts under way, each avatar with its own mood and pose back at
 	 * once: for a strip let go, which a stopped plaza would otherwise finish whenever it draws again.
@@ -1154,11 +1155,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					if (names.length > 0) canvas.dataset.stunts = names.join(' ');
 					else delete canvas.dataset.stunts;
 				},
+				grid: avatars.grid,
 			});
 			stunts = made;
 			if (options.testStunts?.length) {
+				// Each over before the next plays, a launch's run back too.
 				const show = createShow(options.testStunts, (move) =>
-					made.play(showCast(), move, Number.POSITIVE_INFINITY),
+					made.play(showCast(), move, Number.POSITIVE_INFINITY, { until: showTime(move) - 0.2 }),
 				);
 				kit.onFrame((dt) => show(dt));
 			}
@@ -1278,7 +1281,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				if (avatar !== undefined) avatars.gesture(avatar, gesture);
 			},
 			say: (id, text) => bubbles.say(id, text),
-			stunt: (stunt, within = REACTION_SECONDS) => {
+			stunt: (stunt, within = REACTION_SECONDS, until) => {
 				const move = stuntMove(stunt);
 				// A stunt is of its moment, as a gesture is.
 				if (move === null || stunts === undefined || !loop.running) return () => {};
@@ -1297,7 +1300,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 						? closeUpFacing(tableOf(table), { x: a.x, y: a.height.value, z: a.z })
 						: null;
 				};
-				return stunts.play(cast, move, within, move.stunt === 'launched' ? shownTo : undefined);
+				return stunts.play(cast, move, within, {
+					...(move.stunt === 'launched' ? { shownTo } : {}),
+					...(until === undefined ? {} : { until }),
+				});
 			},
 			endReactions: () => {
 				cues.endReactions();

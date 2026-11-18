@@ -2691,6 +2691,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Changing the walk's shape,** to tell who steps aside: the room passes walks on knowing nothing of the plaza, and every screen already has what it needs to work it out.
 
 
+## 2026-11-18 · A launch is a spring and a run back [D]
+
+- **Decision [D]:** the founder tried the launch to the fountain and found it read as levitation, lifted off the seat and carried back in a hop; they asked for a spring under the pouf that throws the impostor, and the impostor running back to their pouf on foot, wet: the run back is the joke (`architecture.md` § 3.4).
+- **How it's built,** the main agent's calls within it:
+  - **Still drawn over the pose, the crowd never moved:** the run back is part of the stunt, along a path the stunt finds on the plaza's walkable grid, the same on every screen. So their seat stays theirs, a screen that comes in meanwhile sees them seated, and the next phase ending it puts them back as the room has them.
+  - **The spring pops out of the pouf's top:** the poufs are drawn merged with the table, and stay as they are; they sink into theirs as it winds, and a coil pops out under them.
+  - **A beat before the spring,** while the camera comes in on them, so that the close-up shows it throw them.
+  - **The moment lasts no longer:** it shows the spring, the flight, the landing and the run setting off; the run goes on after it, in the plaza's own view, back by the phase's end. A moment over in its time leaves its stunts to finish, and the next phase ends them.
+  - **The spring's sound is the boing** the stunts have already.
+- **Rejected alternatives:**
+  - **Walking them back in the crowd:** the room's walks and seats would have to give way to it, and a screen that came in mid-run would draw them elsewhere than the others.
+  - **Squashing the pouf itself:** it's part of the table's merged draw; it would have to be drawn on its own, for a squash the character's own shows.
+
 ## Open
 
 - **The final license,** when the repo opens.

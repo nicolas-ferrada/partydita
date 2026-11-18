@@ -29,6 +29,6 @@ Each was converted to mono MP3, which every browser decodes, Safari on an iPhone
 | `thud.mp3`, there too | someone lands on their feet, back where they were, or on their back | made for the app: a sine dropping from 155 to 45 Hz, with a soft knock of low-passed noise, 0.3 s | `LICENSE` |
 | `zap.mp3`, there too | someone is scorched | made for the app: a wobbling square wave at about 100 Hz under bright clicks of noise, dying away, 0.6 s | `LICENSE` |
 | `whistle.mp3`, there too | a balloon lifts someone | made for the app: a sine gliding up from 520 Hz to 1.5 kHz with a little vibrato and breath, a slide whistle, 0.8 s | `LICENSE` |
-| `boing.mp3`, there too | someone goes dizzy | made for the app: a sine at about 170 Hz wobbling fast and dying down, with its overtones, 0.7 s | `LICENSE` |
+| `boing.mp3`, there too | someone goes dizzy, or a spring throws someone out of their pouf | made for the app: a sine at about 170 Hz wobbling fast and dying down, with its overtones, 0.7 s | `LICENSE` |
 
 These are all of the production client's effects, and the stunts'. A new one comes with its row in this table.

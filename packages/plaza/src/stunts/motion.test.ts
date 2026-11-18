@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { TIP_PIVOT } from '../avatars/body';
+import { PLAYER_GAIT } from '../avatars/gait';
 import { wrapAngle } from '../blend';
 import { restPose } from '../avatars/pose';
 import { closeUpFacing, closeUpSees } from '../camera/closeUp';
 import { BASIN, FOUNTAIN, TABLE } from '../layout';
+import { createPlazaGrid } from '../nav/walkable';
 import { tableOf } from '../tables';
 import { LAUNCH_SPOTS, STUNTS, stuntMove, type StuntMove } from './list';
 import {
@@ -13,12 +15,17 @@ import {
 	DIZZY,
 	FLOATED,
 	LAUNCH,
+	launchTimes,
 	landing,
 	onBody,
 	paceWithin,
 	restStunt,
 	rimFor,
+	RUN,
+	runTime,
 	SCORCHED,
+	shownLength,
+	SPRING,
 	stillPose,
 	stuntBeats,
 	stuntLength,
@@ -27,7 +34,9 @@ import {
 	type Place,
 	type StuntPlace,
 	type StuntPose,
+	type RunBack,
 } from './motion';
+import { routeBack, routeLength } from './route';
 
 /** Every stunt, a launch to each of its spots. */
 const EVERY: readonly StuntMove[] = [
@@ -126,10 +135,32 @@ describe('the stunts', () => {
 		}
 	});
 
+	it('throws a launch off its pouf with a spring: nothing lifts it before, it sinks in, then it flies', () => {
+		for (const to of LAUNCH_SPOTS) {
+			const move: StuntMove = { stunt: 'launched', to };
+			const place = at(SEATED);
+			const { pop, off } = launchTimes(to);
+			// Where it sat until the spring throws it: never over it, and at its spot.
+			for (const t of times(move).filter((t) => t < pop)) {
+				const where = drawn(move, t, place);
+				expect(where.y, `${to} ${t}`).toBeLessThanOrEqual(SEATED.y + 1e-9);
+				expect(Math.hypot(where.x - SEATED.x, where.z - SEATED.z)).toBeLessThan(1e-9);
+			}
+			// Sunk into its pouf as the spring winds, squashed.
+			expect(drawn(move, pop - 1e-6, place).y).toBeCloseTo(SEATED.y - SPRING.press, 4);
+			expect(pose(move, pop - 1e-6, place).squash).toBeGreaterThan(0.25);
+			// Thrown straight up by it, stretched as it leaves.
+			const thrown = drawn(move, off - 1e-6, place);
+			expect(thrown.y).toBeCloseTo(SEATED.y + SPRING.reach, 2);
+			expect(Math.hypot(thrown.x - SEATED.x, thrown.z - SEATED.z)).toBeLessThan(1e-9);
+			expect(pose(move, off - 0.01, place).squash).toBeLessThan(-0.2);
+		}
+	});
+
 	it('flings a launch along an arc into the fountain’s water, out onto its rim, and back to the seat', () => {
 		const move: StuntMove = { stunt: 'launched', to: 'fountain' };
 		const place = at(SEATED);
-		const landed = LAUNCH.wind + LAUNCH.fly;
+		const { land: landed } = launchTimes('fountain');
 		const spot = landing('fountain', SEATED);
 		// In the water, between its middle and its rim, sunk to its middle.
 		const inWater = drawn(move, landed + 0.01, place);
@@ -165,7 +196,7 @@ describe('the stunts', () => {
 	it('lands a launch to the rim on its feet there, arms up and grinning, then back where it stood', () => {
 		const move: StuntMove = { stunt: 'launched', to: 'rim' };
 		const place = at(STANDING);
-		const landed = LAUNCH.wind + LAUNCH.fly;
+		const { land: landed, back } = launchTimes('rim');
 		const on = drawn(move, landed + LAUNCH.tada / 2, place);
 		const rim = landing('rim', STANDING);
 		expect(on).toEqual({ x: rim.x, y: BASIN.top, z: rim.z });
@@ -175,6 +206,8 @@ describe('the stunts', () => {
 		expect(p.tip).toBe(0);
 		expect(stuntMood(move, landed - 0.1)).toBe('wow');
 		expect(stuntMood(move, landed + 0.1)).toBe('grin');
+		// Running back, alarmed again.
+		expect(stuntMood(move, back + 0.1)).toBe('wow');
 	});
 
 	it('brings a launch back to where the room has the character as it ends, not where it was', () => {
@@ -233,16 +266,21 @@ describe('the stunts', () => {
 		expect(stuntLength(move)).toBe(DIZZY.length);
 	});
 
-	it('lasts no longer than the time it’s given, quickened to fit and never slowed', () => {
+	it('shows no longer than the time it’s given, quickened to fit and never slowed', () => {
 		for (const move of EVERY) {
 			for (const within of [1.2, 2.5, 3.5]) {
-				expect(stuntLength(move) / paceWithin(move, within)).toBeLessThanOrEqual(within + 1e-9);
+				expect(shownLength(move) / paceWithin(move, within)).toBeLessThanOrEqual(within + 1e-9);
 			}
 			expect(paceWithin(move, Number.POSITIVE_INFINITY)).toBe(1);
 			expect(paceWithin(move, 100)).toBe(1);
 		}
-		// Each fits in a moment grown on the strip and held its longest, the way it plays there.
-		for (const move of EVERY) expect(stuntLength(move)).toBeLessThanOrEqual(3.5);
+		// Each fits in a moment grown on the strip and held its longest, the way it plays there: all
+		// of it, but a launch, whose run back sets off in it and goes on after it.
+		for (const move of EVERY) expect(shownLength(move)).toBeLessThanOrEqual(3.5);
+		for (const move of EVERY.filter(({ stunt }) => stunt !== 'launched'))
+			expect(shownLength(move)).toBe(stuntLength(move));
+		for (const to of LAUNCH_SPOTS)
+			expect(shownLength({ stunt: 'launched', to })).toBe(launchTimes(to).back + RUN.shown);
 	});
 
 	it('makes its sounds within its time, the launch’s landing by where it lands', () => {
@@ -255,8 +293,25 @@ describe('the stunts', () => {
 			}
 		}
 		const sounds = (move: StuntMove) => stuntBeats(move).map(({ sound }) => sound);
-		expect(sounds({ stunt: 'launched', to: 'fountain' })).toEqual(['whoosh', 'splash', 'thud']);
-		expect(sounds({ stunt: 'launched', to: 'rim' })).toEqual(['whoosh', 'thud', 'thud']);
+		// A launch: the spring, the whoosh off it, where it lands, and plopping back.
+		expect(sounds({ stunt: 'launched', to: 'fountain' })).toEqual([
+			'boing',
+			'whoosh',
+			'splash',
+			'thud',
+		]);
+		expect(sounds({ stunt: 'launched', to: 'rim' })).toEqual(['boing', 'whoosh', 'thud', 'thud']);
+		expect(stuntBeats({ stunt: 'launched', to: 'rim' })[0]?.at).toBe(launchTimes('rim').pop);
+		// Run back, it plops back as it gets there.
+		const back = {
+			route: [
+				{ x: 0, z: 0 },
+				{ x: 3, z: 0 },
+			],
+			time: 2,
+		};
+		const move: StuntMove = { stunt: 'launched', to: 'fountain' };
+		expect(stuntBeats(move, back).at(-1)?.at).toBe(launchTimes('fountain').back + 2);
 		expect(sounds({ stunt: 'dizzy' })).toEqual(['boing']);
 	});
 
@@ -351,8 +406,7 @@ describe('a launch from a seat at the table, in close-up', () => {
 		const wrong: string[] = [];
 		for (const to of LAUNCH_SPOTS) {
 			const move: StuntMove = { stunt: 'launched', to };
-			const landed = LAUNCH.wind + LAUNCH.fly;
-			const hops = stuntLength(move) - LAUNCH.settle - LAUNCH.back;
+			const { land: landed, back: hops } = launchTimes(to);
 			SEATS.forEach(({ place, shownTo }, i) => {
 				// Its own pose turned to the strip's camera or not: the way it faces there is the same.
 				for (const facing of [place.facing, place.facing + 0.5]) {
@@ -396,5 +450,131 @@ describe('a launch from a seat at the table, in close-up', () => {
 		}
 		// Without the close-up's side, as for one at no table, on the side it flew from.
 		expect(landing('rim', from).z).toBeLessThan(FOUNTAIN.z);
+	});
+});
+
+describe('a launch’s run back', () => {
+	const table = tableOf('games');
+	const grid = createPlazaGrid();
+	/** Each seat of the games' table, where its character sits, and the side its close-up looks from. */
+	const SEATS = table.seats.map((s) => {
+		const place: Place = { x: s.x, y: s.height, z: s.z, facing: s.facing };
+		return { place, shownTo: closeUpFacing(table, place) };
+	});
+	/** The way back from where a launch from `place` climbs out, to the side `shownTo`, to `place`. */
+	const wayBack = (place: Place, shownTo: number) => routeBack(grid, rimFor(place, shownTo), place);
+	/** `place`'s launch to `to`, run back along its way at its own pace, or by `until`. */
+	const run = (
+		to: (typeof LAUNCH_SPOTS)[number],
+		place: Place,
+		shownTo: number,
+		until?: number,
+	) => {
+		const route = wayBack(place, shownTo);
+		const back: RunBack = { route, time: runTime(to, routeLength(route), 1, until) };
+		const there: StuntPlace = { from: place, now: place, ground: 0, shownTo, back };
+		return { move: { stunt: 'launched', to } as StuntMove, there, back };
+	};
+
+	it('finds the same way back from the same news on every screen, from every seat', () => {
+		const other = createPlazaGrid();
+		for (const { place, shownTo } of SEATS) {
+			const route = wayBack(place, shownTo);
+			expect(route.length).toBeGreaterThan(1);
+			expect(routeBack(other, rimFor(place, shownTo), place)).toEqual(route);
+			// From where it climbs out onto the rim, to its seat.
+			expect(route[0]).toEqual({ x: rimFor(place, shownTo).x, z: rimFor(place, shownTo).z });
+			expect(route.at(-1)).toEqual({ x: place.x, z: place.z });
+		}
+	});
+
+	it('runs back on foot along the way, faster than a walk, on the ground, and sits where it was', () => {
+		for (const to of LAUNCH_SPOTS) {
+			for (const [i, { place, shownTo }] of SEATS.entries()) {
+				const { move, there, back } = run(to, place, shownTo);
+				const from = launchTimes(to).back;
+				const said = `seat ${i} to the ${to}`;
+				// Faster than anyone walks.
+				expect(routeLength(back.route) / back.time, said).toBeGreaterThan(PLAYER_GAIT.speed);
+				let stepping = 0;
+				for (let t = from; t < from + back.time; t += 1 / 60) {
+					const where = drawn(move, t, there);
+					// On foot: never higher than off the rim's top with a hop, nothing carrying it.
+					expect(where.y, said).toBeLessThan(BASIN.top + 0.3);
+					// Off the rim and onto the paving, it keeps to free ground, but where it gets back.
+					const home = Math.hypot(where.x - place.x, where.z - place.z) < 0.9;
+					const rim = Math.hypot(where.x - FOUNTAIN.x, where.z - FOUNTAIN.z) < 2.3;
+					if (!home && !rim) expect(grid.isFree(where.x, where.z), `${said} ${t}`).toBe(true);
+					stepping = Math.max(stepping, Math.abs(pose(move, t, there).feet[0]));
+				}
+				// Its feet going.
+				expect(stepping, said).toBeGreaterThan(0.1);
+				// Back where it sat, as it sat.
+				const end = stuntLength(move, back);
+				const sat = drawn(move, end - 1e-6, there);
+				expect(sat.x).toBeCloseTo(place.x, 3);
+				expect(sat.y).toBeCloseTo(place.y, 3);
+				expect(sat.z).toBeCloseTo(place.z, 3);
+				expect(away(pose(move, end - 1e-6, there)), said).toBeLessThan(1e-3);
+				expect(away(pose(move, end, there))).toBe(0);
+			}
+		}
+	});
+
+	it('moves on without a snap as it runs back, nor as it sets off or sits', () => {
+		for (const to of LAUNCH_SPOTS) {
+			for (const { place, shownTo } of SEATS) {
+				const { move, there, back } = run(to, place, shownTo);
+				let before = pose(move, launchTimes(to).back - 0.1, there);
+				for (let t = launchTimes(to).back - 0.1; t < stuntLength(move, back); t += 1 / 120) {
+					const now = pose(move, t, there);
+					expect(Math.hypot(now.x - before.x, now.y - before.y, now.z - before.z)).toBeLessThan(
+						0.1,
+					);
+					expect(Math.abs(wrapAngle(now.turn - before.turn))).toBeLessThan(0.3);
+					for (const k of [0, 1] as const)
+						expect(
+							Math.abs(now.arms[k] * now.arming[k] - before.arms[k] * before.arming[k]),
+						).toBeLessThan(0.3);
+					before = now;
+				}
+			}
+		}
+	});
+
+	it('is back by the phase’s end, running quicker to be, from every seat', () => {
+		for (const to of LAUNCH_SPOTS) {
+			const move: StuntMove = { stunt: 'launched', to };
+			for (const within of [1.9, 2.5, 3.5]) {
+				const pace = paceWithin(move, within);
+				const leaves = (launchTimes(to).back + LAUNCH.settle) / pace;
+				for (const { place, shownTo } of SEATS) {
+					const route = wayBack(place, shownTo);
+					const length = routeLength(route);
+					for (const until of [leaves + RUN.least, within + 1, within + 2.5, 8, 12]) {
+						const back = { route, time: runTime(to, length, pace, until) };
+						// Over, back and settled, by then.
+						expect(stuntLength(move, back) / pace).toBeLessThanOrEqual(until + 1e-9);
+					}
+					// With all the time it needs, at its own speed.
+					const free = runTime(to, length, pace);
+					expect(free / pace).toBeCloseTo(length / RUN.speed, 9);
+					expect(runTime(to, length, pace, 60)).toBeCloseTo(free, 9);
+				}
+				// With no time left, never quicker than its least.
+				expect(runTime(to, 12, pace, 0) / pace).toBeCloseTo(RUN.least, 9);
+			}
+		}
+	});
+
+	it('hops back where no way back is found, as it did', () => {
+		for (const to of LAUNCH_SPOTS) {
+			const move: StuntMove = { stunt: 'launched', to };
+			const none: StuntPlace = { ...at(SEATED), back: null };
+			const end = drawn(move, stuntLength(move) - 1e-6, none);
+			expect(end.x).toBeCloseTo(SEATED.x, 3);
+			expect(end.z).toBeCloseTo(SEATED.z, 3);
+			expect(stuntLength(move, null)).toBe(stuntLength(move));
+		}
 	});
 });
