@@ -292,6 +292,8 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 	// Whether each member gives their seat up to the player, as the plaza was last told it.
 	const givesUp = new Map<string, boolean | undefined>();
 	let walk = start;
+	// The room's order, as the plaza was last told it.
+	let order: readonly string[] = [];
 	const listeners = new Set<(walk: Walk) => void>();
 	const plaza: RoomPlaza = {
 		onWalk(listener) {
@@ -310,10 +312,14 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 		},
 		removeMember: (id) => void calls.push(['remove', id]),
 		changeSeat: () => void calls.push(['changeSeat']),
+		setOrder: (ids) => {
+			order = ids;
+		},
 	};
 	return {
 		plaza,
 		calls,
+		order: () => order,
 		characters,
 		latest,
 		givesUp,
@@ -449,6 +455,21 @@ describe('createPlazaRoom: the room’s members', () => {
 			['remove', 'cata'],
 			['set', 'dani', 'Dani', false],
 		]);
+	});
+
+	it('tells the plaza the room’s order, the player’s place in it and the bots’ included', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto', 'cata', '@bot:1'] }));
+		expect(plaza.order()).toEqual(['ana', 'beto', 'cata', '@bot:1']);
+		room.members(['beto', 'dani', 'ana']);
+		expect(plaza.order()).toEqual(['beto', 'dani', 'ana']);
+		// A plaza drawn later is told it too.
+		const later = fakePlaza();
+		plazaRoom.attach(later.plaza);
+		expect(later.order()).toEqual(['beto', 'dani', 'ana']);
 	});
 
 	it('forgets the walk of a member who left, so they come back at the entrance', () => {

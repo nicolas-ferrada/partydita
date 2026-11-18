@@ -56,7 +56,6 @@ function setUp() {
 				z,
 				facing: 0,
 				wanders: false,
-				yields: true,
 				gait: PLAYER_GAIT,
 			});
 			worn.set(id, design);
@@ -460,6 +459,38 @@ describe('createMembers', () => {
 		expect(avatarOf('ana').seat).toBeNull();
 		expect(avatarOf('ana').sit.value).toBeCloseTo(0, 2);
 		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.05);
+	});
+
+	it('eases a member told to stand a step from where they stand there, to the centimetre', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		const there = { x: EAST.x + 0.12, z: EAST.z - 0.03 };
+		members.move('ana', standing(there));
+		const poses = run(DT, 'ana');
+		// Eased there, rather than walked.
+		expect(avatarOf('ana').path).toHaveLength(0);
+		expect(avatarOf('ana').pending).toBeNull();
+		run(1, 'ana', poses);
+		expectNoSnap(poses, CRUISE);
+		expect(avatarOf('ana')).toMatchObject(there);
+	});
+
+	it('steps aside whichever of two told to stand on one spot comes later in the room’s order', () => {
+		for (const order of [
+			['ana', 'beto'],
+			['beto', 'ana'],
+		]) {
+			const { members, run, avatarOf } = setUp();
+			for (const id of ['ana', 'beto']) members.set(id, { name: id, away: false, character: null });
+			members.order(order);
+			members.move('ana', standing(EAST));
+			members.move('beto', standing(EAST));
+			run(2);
+			const first = avatarOf(order[0] ?? '');
+			const later = avatarOf(order[1] ?? '');
+			expect(first).toMatchObject(EAST);
+			expect(distance(first, later)).toBeCloseTo(PERSONAL_SPACE, 2);
+		}
 	});
 
 	it('bends a near correction into their walk, with no jump and at their own pace', () => {

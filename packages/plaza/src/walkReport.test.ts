@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { centimetres } from '@partydita/protocol';
 import { PLAYER_GAIT } from './avatars/gait';
-import { createCrowd } from './avatars/crowd';
+import { createCrowd, PERSONAL_SPACE } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
@@ -18,7 +19,9 @@ const near = (at: Place | undefined, place: Place): boolean =>
 /** The player on the plaza, and every walk the report tells of them. */
 function setUp() {
 	const crowd = createCrowd({
-		members: [{ design: PLAYER, ...START, facing: 0, wanders: false, gait: PLAYER_GAIT }],
+		members: [
+			{ design: PLAYER, ...START, facing: 0, wanders: false, gait: PLAYER_GAIT, stays: true },
+		],
 		grid: createPlazaGrid(),
 		ground: groundHeight,
 		random: createRandom(1),
@@ -103,21 +106,91 @@ describe('createWalkReport', () => {
 		expect(told).toHaveLength(5);
 	});
 
-	it('tells stopping once let go, with where the player comes to rest', () => {
+	it('tells stopping once let go, with where the player comes to rest, and once rested, where', () => {
 		const { crowd, told, run, player } = setUp();
 		crowd.steer(0, 0, 1);
 		run(1);
 		crowd.steer(0, 0, 0);
 		run(DT);
 		const stop = told.at(-1);
+		const stopped = told.length;
 		expect(stop?.kind).toBe('standing');
+		// Nothing while they slide on, wherever it's foreseen to end meanwhile.
+		run(0.1);
+		expect(player.steer).not.toBeNull();
+		expect(told).toHaveLength(stopped);
 		run(2);
 		expect(player.steer).toBeNull();
-		// Where they did come to rest, near enough that it isn't told again.
-		expect(told.at(-1)).toBe(stop);
+		// Where they did come to rest, to the centimetre, told once more where it isn't as foreseen.
+		expect(told.length - stopped).toBeLessThanOrEqual(1);
+		const rest = told.at(-1);
+		expect(rest).toEqual({ kind: 'standing', at: { x: player.x, z: player.z } });
+		expect(player.x).toBe(centimetres(player.x));
+		expect(player.z).toBe(centimetres(player.z));
 		expect(Math.hypot((stop?.at.x ?? 0) - player.x, (stop?.at.z ?? 0) - player.z)).toBeLessThan(
 			0.1,
 		);
+		run(3);
+		expect(told.at(-1)).toBe(rest);
+	});
+
+	it('tells once where the player steps aside to for someone before them who stands too close', () => {
+		const { crowd, told, run, player } = setUp();
+		crowd.rank(0, 1);
+		run(1);
+		expect(told).toEqual([]);
+		const other = crowd.add({
+			...START,
+			design: PLAYER,
+			facing: 0,
+			wanders: false,
+			gait: PLAYER_GAIT,
+		});
+		crowd.rank(other.id, 0);
+		run(2);
+		expect(told).toHaveLength(1);
+		expect(told[0]).toEqual({ kind: 'standing', at: { x: player.x, z: player.z } });
+		expect(Math.hypot(player.x - START.x, player.z - START.z)).toBeCloseTo(PERSONAL_SPACE, 2);
+		// Once they're gone, the player stays where they stepped aside to, and says nothing more.
+		crowd.remove(other.id);
+		run(2);
+		expect(told).toHaveLength(1);
+		expect(told[0]?.at).toEqual({ x: player.x, z: player.z });
+	});
+
+	it('tells now, with no frame, where the player stands if it was not told, rested or not', () => {
+		const { crowd, report, told, run, player } = setUp();
+		crowd.steer(0, 0, 1);
+		run(1);
+		crowd.steer(0, 0, 0);
+		run(DT);
+		const stopped = told.length;
+		run(DT);
+		crowd.stop(0);
+		report.tellNow();
+		expect(told).toHaveLength(stopped + 1);
+		expect(told.at(-1)).toEqual({
+			kind: 'standing',
+			at: { x: centimetres(player.x), z: centimetres(player.z) },
+		});
+		// Nothing more where nothing changed.
+		report.tellNow();
+		expect(told).toHaveLength(stopped + 1);
+	});
+
+	it('tells nothing of the player standing still while someone after them stands too close', () => {
+		const { crowd, told, run } = setUp();
+		crowd.rank(0, 0);
+		const other = crowd.add({
+			...START,
+			design: PLAYER,
+			facing: 0,
+			wanders: false,
+			gait: PLAYER_GAIT,
+		});
+		crowd.rank(other.id, 1);
+		run(3);
+		expect(told).toEqual([]);
 	});
 
 	it('tells sitting at a seat, with the table and the seat, and standing up', () => {

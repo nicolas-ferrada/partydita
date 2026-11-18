@@ -23,6 +23,7 @@ function fakePlaza() {
 		setMember: () => {},
 		moveMember: () => {},
 		removeMember: () => {},
+		setOrder: () => {},
 		setCues: () => {},
 		react: () => {},
 		stunt: () => () => {},

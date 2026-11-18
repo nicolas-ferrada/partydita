@@ -32,6 +32,7 @@ import { DRESSINGS, type DressingId } from './dressings';
 import { createDragRing } from './dragRing';
 import { createFrameMeter } from './frameMeter';
 import { createFrameMove, sameRect, type Framed, type MoveClock, type Rect } from './frameMove';
+import { stopWhenHidden } from './hidden';
 import { createMaterials } from './kit/materials';
 import { createSharedTextures } from './kit/sharedTextures';
 import { createLabels, nameTall, BAND_NAME_SIZE, NAME_SIZE, type NameArea } from './labels';
@@ -199,8 +200,10 @@ export interface Plaza {
 	changeSeat(): void;
 	/**
 	 * Calls `listener` with the player's walk now, and then with each change of where they go: a
-	 * tap's destination, once; a new heading while steered; stopping, with where they come to rest;
-	 * sitting at a seat, which the plaza picks free of members who keep theirs; and standing up. Each carries where
+	 * tap's destination, once; a new heading while steered; stopping, with where they come to rest,
+	 * and once they rest, where they do, if not there; where they step aside to for someone before
+	 * them in the room's order (`setOrder`), once there; stopping as the page hides; sitting at a
+	 * seat, which the plaza picks free of members who keep theirs; and standing up. Each carries where
 	 * the player is. While steered, it also tells the walk again at least once a second, with where
 	 * they are then. It tells every change: how often it goes anywhere is the caller's.
 	 */
@@ -231,6 +234,14 @@ export interface Plaza {
 	moveMember(id: string, walk: Walk, since?: number): void;
 	/** Takes member `id` out of the plaza: they shrink away where they are. */
 	removeMember(id: string): void;
+	/**
+	 * Puts the room's members in the room's `order`, by their ids, the player's included, by the id
+	 * `setPlayer` gave: of two who stand closer than personal space, the later one steps aside, the
+	 * way their places in it give when they stand on one spot, so that every screen parts them the
+	 * same. Stepping aside, the player stands there from then on, and `onWalk` tells it. Until it's
+	 * told, and for whoever isn't in it, those who come later step aside.
+	 */
+	setOrder(order: readonly string[]): void;
 	/**
 	 * Shows the strip's cues from now on, in place of those before: who points at whom, and whose
 	 * turn it is, who rises and turns to the camera. Everyone is named by their id in the room, the
@@ -493,6 +504,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	const view = page.createElement('div');
 	const scene = new THREE.Scene();
 	let stopWalking: (() => void) | undefined;
+	let stopHiding: (() => void) | undefined;
 	let removeLabels: (() => void) | undefined;
 	let removeBubbles: (() => void) | undefined;
 	let removeRing: (() => void) | undefined;
@@ -520,6 +532,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// Before the scene, so that what it has on is freed apart from what the scene shares.
 		dresser?.dispose();
 		stopWalking?.();
+		stopHiding?.();
 		removeLabels?.();
 		removeBubbles?.();
 		removeRing?.();
@@ -728,6 +741,20 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		});
 		// The player's id in the room, which the strip's cues name them by.
 		let playerId: string | null = null;
+		// The room's order, which says who steps aside.
+		let order: readonly string[] = [];
+		const rankPlayer = (): void => {
+			const place = playerId === null ? -1 : order.indexOf(playerId);
+			avatars.crowd.rank(LOCAL_PLAYER, place < 0 ? Number.POSITIVE_INFINITY : place);
+		};
+		stopHiding = stopWhenHidden({
+			page,
+			window: options.window,
+			crowd: avatars.crowd,
+			player: LOCAL_PLAYER,
+			report,
+			walks: () => visit.table === null,
+		});
 		// Where the camera stands, which whoever stands out turns to: set as it's aimed.
 		const eye = { x: 0, z: 0 };
 		/** The avatar of the room's `id` in the crowd, a member's or the player's, if there's one. */
@@ -1223,11 +1250,17 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			},
 			setPlayer: (who) => {
 				playerId = who?.id ?? null;
+				rankPlayer();
 				avatars.redress(LOCAL_PLAYER, who ? designFor(who.id, who.character) : PLAYER);
 			},
 			setMember: (id, member) => members.set(id, member),
 			moveMember: (id, walk, since) => members.move(id, walk, since),
 			removeMember: (id) => members.remove(id),
+			setOrder: (ids) => {
+				order = ids;
+				members.order(ids);
+				rankPlayer();
+			},
 			setCues: (next) => {
 				gameCues = next;
 				holdCues();

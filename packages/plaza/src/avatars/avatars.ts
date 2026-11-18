@@ -182,7 +182,7 @@ export function buildAvatars(
 	const grid = createPlazaGrid();
 	grid.setExtra(ground);
 	const members: Member[] = [
-		{ design: PLAYER, ...PLAYER_START, wanders: false, gait: PLAYER_GAIT },
+		{ design: PLAYER, ...PLAYER_START, wanders: false, gait: PLAYER_GAIT, stays: true },
 	];
 	for (const design of walkerDesigns(walkers, random)) {
 		const spot = startSpot(grid, random, members);
@@ -325,7 +325,6 @@ export function buildAvatars(
 				z,
 				facing: 0,
 				wanders: false,
-				yields: true,
 				gait: PLAYER_GAIT,
 			});
 			const joined = entryOf(avatar, RANK.member);
