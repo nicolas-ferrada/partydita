@@ -135,7 +135,10 @@ const SINK = 0.45;
  * radians: its middle stays behind them as the camera looks, so that nothing of it comes before them.
  */
 const SHOWN_SIDE = (70 * Math.PI) / 180;
-/** How long a launch takes to turn the way it faces at the fountain once it lands, in seconds. */
+/**
+ * How long a launch takes to turn back the way it came once it lands on the rim, in seconds, or at a
+ * table, to the close-up's camera before it lands.
+ */
 const TURN_THERE = 0.3;
 
 /**
@@ -348,9 +351,6 @@ function launched(
 	// Which way it faces at the fountain: to the close-up's camera, or back the way it came.
 	const shown = shownTo === null || shownTo === undefined ? null : wrapAngle(shownTo - now.facing);
 	const faces = shown ?? homeward;
-	/** Turned `w` of the way from flying there to facing as it does there, the short way round. */
-	const turning = (w: number): number =>
-		shown === null ? mix(ahead, homeward, w) : ahead + wrapAngle(shown - ahead) * w;
 	const flail = Math.sin(TAU * 3 * t);
 	if (t < LAUNCH.wind) {
 		const u = t / LAUNCH.wind;
@@ -364,9 +364,13 @@ function launched(
 		const u = (t - LAUNCH.wind) / LAUNCH.fly;
 		drawnAt(out, arcAt(from, land, flightPeak(across(from, land)), u), now);
 		out.squash = -0.2 * (1 - smooth(u * 4));
-		// Head over heels once, upright again as it lands.
+		// Head over heels once, upright again as it lands, and to the close-up's camera, turning the
+		// short way round as it comes down, so that it lands facing it.
 		out.tip = -TAU * smooth(u);
-		out.turn = ahead;
+		out.turn =
+			shown === null
+				? ahead
+				: ahead + wrapAngle(shown - ahead) * smooth((t - landed + TURN_THERE) / TURN_THERE);
 		holdArms(out, ARM.up + 0.35 * flail, ARM.up - 0.35 * flail, 1);
 		return;
 	}
@@ -392,7 +396,7 @@ function launched(
 		// On its feet on the rim, arms up, turning to the camera, or back the way it came.
 		drawnAt(out, land, now);
 		out.squash = 0.35 * (1 - clamp01(s / 0.25)) ** 2;
-		out.turn = turning(smooth(s / TURN_THERE));
+		out.turn = shown ?? mix(ahead, homeward, smooth(s / TURN_THERE));
 		holdArms(out, ARM.up, ARM.up, 1);
 		return;
 	}
@@ -403,8 +407,7 @@ function launched(
 			{ x: land.x, y: land.y + 0.04 * Math.sin((TAU * s) / (LAUNCH.bob / 2)), z: land.z },
 			now,
 		);
-		// Facing the way it flew, or turning to the camera.
-		out.turn = shown === null ? ahead : turning(smooth(s / TURN_THERE));
+		out.turn = shown ?? ahead;
 		holdArms(out, ARM.up + 0.3 * flail, ARM.up - 0.3 * flail, 1);
 		return;
 	}

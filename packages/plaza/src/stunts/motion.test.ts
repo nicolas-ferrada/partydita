@@ -342,12 +342,10 @@ describe('a launch from a seat at the table, in close-up', () => {
 		place: { x: s.x, y: s.height, z: s.z, facing: s.facing },
 		shownTo: closeUpFacing(table, { x: s.x, y: s.height, z: s.z }),
 	}));
-	/** How long it takes to turn to the camera once it lands, in seconds. */
-	const TURNING = 0.3;
 	/** How far off facing the camera a launch's moves there turn it at most: its shake. */
 	const SHAKE = 0.6;
 
-	it('lands on the side of the fountain the close-up looks from, and faces it there until it hops back', () => {
+	it('lands on the side of the fountain the close-up looks from, facing it, and faces it there until it hops back', () => {
 		// Each seat whose launch shows the fountain before them, or their back, at any moment there.
 		const wrong: string[] = [];
 		for (const to of LAUNCH_SPOTS) {
@@ -360,7 +358,7 @@ describe('a launch from a seat at the table, in close-up', () => {
 					const now = { ...place, facing };
 					const there: StuntPlace = { from: now, now, ground: 0, shownTo };
 					const camera = { x: Math.sin(shownTo), z: Math.cos(shownTo) };
-					for (let t = landed + TURNING; t < hops; t += 0.02) {
+					for (let t = landed; t < hops; t += 0.02) {
 						const p = pose(move, t, there);
 						const x = now.x + p.x;
 						const z = now.z + p.z;
