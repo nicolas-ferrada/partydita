@@ -14,19 +14,24 @@ interface FakeObject {
 const page = globalThis as unknown as { perfProbe?: unknown };
 
 /**
- * A plaza drawing `objects`, its renderer counting a geometry for each one the first time it draws
- * it, as three.js does: those shown, in sight or not culled. `fails` makes its draw throw.
+ * A plaza drawing `objects`, and `stunts`, what its stunts draw, its renderer counting a geometry for
+ * each one the first time it draws it, as three.js does: those shown, in sight or not culled.
+ * `fails` makes its draw throw.
  */
-function plazaOf(objects: FakeObject[], { fails = false, inPlaza = true } = {}) {
+function plazaOf(
+	objects: FakeObject[],
+	{ fails = false, inPlaza = true, stunts = [] as FakeObject[] } = {},
+) {
 	const memory = { geometries: 0, textures: 0 };
 	const drawn = new Set<FakeObject>();
+	const all = [...objects, ...stunts];
 	const renderer = {
 		isWebGLRenderer: true,
 		domElement: { closest: (selector: string) => (inPlaza && selector === PLAZA_HOST ? {} : null) },
 		info: { memory, programs: [] },
 		render: () => {
 			if (fails) throw new Error('lost');
-			for (const object of objects) {
+			for (const object of all) {
 				if (!object.visible || (object.frustumCulled && !object.inSight)) continue;
 				if (!drawn.has(object)) memory.geometries++;
 				drawn.add(object);
@@ -36,7 +41,11 @@ function plazaOf(objects: FakeObject[], { fails = false, inPlaza = true } = {}) 
 		initTexture: () => {},
 	};
 	const scene = {
-		traverse: (callback: (object: FakeObject) => void) => objects.forEach(callback),
+		traverse: (callback: (object: FakeObject) => void) => all.forEach(callback),
+		getObjectByName: (name: string) =>
+			name === 'stunts'
+				? { traverse: (callback: (object: FakeObject) => void) => stunts.forEach(callback) }
+				: undefined,
 	};
 	page.perfProbe = {
 		renderers: [new WeakRef(renderer)],
@@ -80,33 +89,36 @@ describe('readWebGL', () => {
 		expect(objects[0]?.frustumCulled).toBe(true);
 	});
 
-	it('counts what the plaza hides too, as what a stunt draws besides is until one plays', () => {
+	it('counts what the stunts draw, hidden until one plays, and nothing else the plaza hides', () => {
 		const objects = [
 			{ frustumCulled: false, inSight: true, visible: true },
 			{ frustumCulled: false, inSight: true, visible: false },
-			{ frustumCulled: true, inSight: false, visible: false },
 		];
-		const renderer = plazaOf(objects);
+		const stunts = [
+			{ frustumCulled: false, inSight: true, visible: false },
+			{ frustumCulled: false, inSight: true, visible: false },
+		];
+		const renderer = plazaOf(objects, { stunts });
 		renderer.render();
 		expect(renderer.info.memory.geometries).toBe(1);
 		expect(readWebGL(PLAZA_HOST)?.geometries).toBe(3);
-		// Shown later, it adds nothing to the count.
-		for (const object of objects) object.visible = true;
+		// A stunt playing later adds nothing to the count.
+		for (const object of stunts) object.visible = true;
 		renderer.render();
 		expect(readWebGL(PLAZA_HOST)?.geometries).toBe(3);
 	});
 
-	it('leaves each object hidden as it was, even when the draw fails', () => {
-		const objects = [
-			{ frustumCulled: true, inSight: false, visible: false },
-			{ frustumCulled: true, inSight: false, visible: true },
+	it('leaves what the stunts draw hidden as it was, even when the draw fails', () => {
+		const stunts = [
+			{ frustumCulled: false, inSight: true, visible: false },
+			{ frustumCulled: false, inSight: true, visible: true },
 		];
-		plazaOf(objects);
+		plazaOf([], { stunts });
 		readWebGL(PLAZA_HOST);
-		expect(objects.map(({ visible }) => visible)).toEqual([false, true]);
-		plazaOf(objects, { fails: true });
+		expect(stunts.map(({ visible }) => visible)).toEqual([false, true]);
+		plazaOf([], { stunts, fails: true });
 		expect(() => readWebGL(PLAZA_HOST)).toThrow('lost');
-		expect(objects.map(({ visible }) => visible)).toEqual([false, true]);
+		expect(stunts.map(({ visible }) => visible)).toEqual([false, true]);
 	});
 
 	it('draws nothing, and is null, without a plaza', () => {

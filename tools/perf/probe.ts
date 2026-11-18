@@ -210,13 +210,15 @@ export interface WebGLCounts {
 
 /**
  * What the plaza's renderer holds, or null while there's no plaza drawing. It first draws the
- * plaza's whole scene once, every object in it as if in the camera's sight and shown: three.js puts
- * a geometry or a texture on the graphics card only when it first draws it. Some of the plaza, such
- * as the fountain, comes into sight only from some framings, which a busy machine may pass through
- * without drawing a frame; and some of it is built ahead and hidden until it's needed, such as what
- * the stunts draw besides the characters, which a game's moment may first need in the middle of a
- * soak. Read without it, the count would be of what the plaza has happened to show so far, and grow
- * as it shows more, rather than of what it holds.
+ * plaza's whole scene once, every object in it as if in the camera's sight, and what the stunts
+ * draw as if they played: three.js puts a geometry or a texture on the graphics card only when it
+ * first draws it. Some of the plaza, such as the fountain, comes into sight only from some
+ * framings, which a busy machine may pass through without drawing a frame; and each of the stunts'
+ * pieces is hidden until a stunt needs it, which a game's moment may first ask for in the middle
+ * of a soak. Read without it, the count would be of what the plaza has happened to show so far, and
+ * grow as it shows more, rather than of what it holds. Anything else hidden stays hidden: hiding it
+ * is the plaza's choice, and showing a hidden group could bring in a light, which changes every
+ * material's program.
  */
 export function readWebGL(plazaHost: string): WebGLCounts | null {
 	const probe = (globalThis as unknown as ProbeGlobals).perfProbe;
@@ -234,14 +236,15 @@ export function readWebGL(plazaHost: string): WebGLCounts | null {
 		const culled: SceneObject[] = [];
 		const hidden: SceneObject[] = [];
 		scene.traverse((object) => {
-			if (object.frustumCulled) {
-				culled.push(object);
-				object.frustumCulled = false;
-			}
-			if (!object.visible) {
-				hidden.push(object);
-				object.visible = true;
-			}
+			if (!object.frustumCulled) return;
+			culled.push(object);
+			object.frustumCulled = false;
+		});
+		// What the stunts draw besides the characters, by the name the plaza gives it.
+		scene.getObjectByName('stunts')?.traverse((object) => {
+			if (object.visible) return;
+			hidden.push(object);
+			object.visible = true;
 		});
 		try {
 			plaza.render(scene, probe.plazaCamera);
