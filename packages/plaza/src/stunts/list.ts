@@ -1,14 +1,11 @@
 // The stunts the plaza draws, by name: the closed list a game names one from, for whom and, for a
 // launch, where to. Apart from how each one moves, so that the client reads the names without the
 // plaza's code.
+import { LAUNCH_SPOTS, STUNTS, type LaunchSpot, type StuntName } from '@partydita/core';
 
-/** The stunts, by name. */
-export const STUNTS = ['launched', 'blownBack', 'scorched', 'floated', 'dizzy'] as const;
-export type StuntName = (typeof STUNTS)[number];
-
-/** Where a launch lands: in the fountain's water, or on its rim, on their feet. */
-export const LAUNCH_SPOTS = ['fountain', 'rim'] as const;
-export type LaunchSpot = (typeof LAUNCH_SPOTS)[number];
+// The list itself is core's, which game-kit reads too, so that the plaza draws every stunt a game
+// may name and no other.
+export { LAUNCH_SPOTS, STUNTS, type LaunchSpot, type StuntName };
 
 /** What a stunt does, whoever it's for: which one, and for a launch, where to. */
 export type StuntMove =
