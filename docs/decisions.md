@@ -2660,7 +2660,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-18 · The table's moments end in slapstick: the plaza's stunts [D]
 
-- **Decision [D]:** the founder's go, so that the table's moments are worth clipping and sharing, as party games' best clips are a character's comic failure and the table's reaction: the games' moments ask the plaza for short slapstick stunts, each picked by the founder. A launch into the fountain or onto its rim (the Impostor), blown back off one's pouf, scorched (Hidden Word's balloon in the face, Trivia's lightning), floated by a balloon (Hidden Word's word), and dizzy (the ball). They look physical without being physics: springs, arcs and squash, no physics engine and no new dependency, and a moment lasts no longer for them (`architecture.md` § 3.2, § 3.4).
+- **Decision [D]:** the founder's go, so that the table's moments are worth clipping and sharing, as party games' best clips are a character's comic failure and the table's reaction: the games' moments ask the plaza for short slapstick stunts, each picked by the founder. A launch into the fountain or onto its rim (the Impostor), blown back off one's pouf, scorched (Hidden Word's balloon in the face, Trivia's lightning), floated by a balloon (Hidden Word's word), and dizzy (first the ball, whoever it rolled into; the founder moved it to the Zapping's wheel after trying it, since kicking the ball around with friends left everyone dizzy all the time). They look physical without being physics: springs, arcs and squash, no physics engine and no new dependency, and a moment lasts no longer for them (`architecture.md` § 3.2, § 3.4).
 - **How it's built,** the main agent's calls within it:
   - **A stunt is data a game names:** which one, from a closed list, whom it's for, and for a launch, where to, with its end-of-round moment or on its own as its news comes. The plaza alone decides how it moves and sounds, so a game that adds one touches only its own files, and the client carries it as it carries a reaction.
   - **Drawn over the pose, the crowd never moved:** each stunt is a pure function of its time, drawn over the character's own pose, so that it ends where the room has them, seated where they sat, a screen that comes in after it sees them there, and nothing a stunt does reaches the room or another screen.
@@ -2703,6 +2703,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **Walking them back in the crowd:** the room's walks and seats would have to give way to it, and a screen that came in mid-run would draw them elsewhere than the others.
   - **Squashing the pouf itself:** it's part of the table's merged draw; it would have to be drawn on its own, for a squash the character's own shows.
+
+## 2026-11-18 · The soak counts the stunts' pieces before any plays
+
+- **Decision:** `npm run check:perf`'s count of what the 3D plaza holds draws what the stunts draw besides the characters, the stars, the smoke, the flash, the balloon, the water, the spring and the drips, as if a stunt played, though each stays hidden until one does (`tools/perf/probe.ts`, `readWebGL`). It finds them under the name the plaza gives their group, `stunts`. Nothing else hidden is drawn for the count, as the 2026-11-17 decision has it.
+- **Why:** a game's moment may ask for a stunt in the middle of the soak and not before it, as the Zapping's wheel will once it makes the table dizzy, and three.js puts a piece on the graphics card only when it first draws it: the soak read that as a leak (54 to 55 geometries, when the ball made people dizzy). Drawn at each count, the stunts' pieces are on the graphics card at both, and a leak still shows: one made on purpose still fails the check.
+- **Rejected alternatives:**
+  - **Every hidden object drawn for the count:** rejected on 2026-11-17, since hiding is the plaza's own choice and a hidden group could bring in a light, which changes every material's program; the stunts' pieces are meshes only, hidden only while nothing plays.
+  - **The soak plays a stunt in its warm-up:** the faked room plays no game's moment for certain, and the test build's show of the stunts, the other way to play one, goes on for the whole soak, under its timed mounts too.
+  - **The ball makes the player dizzy before the soak,** as it did while the ball made anyone dizzy: tied to the ball, which no longer does.
 
 ## Open
 
