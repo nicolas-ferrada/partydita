@@ -65,6 +65,16 @@ describe('the screen states', () => {
 		}
 	});
 
+	it("wait for the shared image, not for the share sheet that shows while it's drawn", () => {
+		// The button that shares the image comes with it: walked before, the sheet would show without
+		// it to the keyboard and with it to the d-pad a moment later.
+		const sheetAlone = STATES.filter(
+			({ shows }) =>
+				typeof shows !== 'string' && shows.role === 'dialog' && shows.name === 'share.share',
+		);
+		expect(sheetAlone.map(({ name }) => name)).toEqual([]);
+	});
+
 	it("open their room with messages the room's socket reads", () => {
 		for (const state of STATES) {
 			if (!state.room) continue;

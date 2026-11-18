@@ -55,6 +55,12 @@ import {
 const GAME = '.stage .frame';
 /** A game's lobby, once its module has drawn it at the table. */
 const LOBBY = '.lobby:not([hidden]) > *';
+/**
+ * The image in the share sheet, once it's drawn on the device: the sheet shows before it, while it's
+ * drawn, and the button that shares it comes with it. Walked before, the keyboard could read the
+ * sheet without the button and the d-pad with it, a moment later.
+ */
+const SHARED_IMAGE = '[role="dialog"] .share img';
 
 const named = (name: Named['name'], role: Named['role'] = 'heading', values?: Named['values']) =>
 	({ name, role, ...(values ? { values } : {}) }) as const satisfies Named;
@@ -1226,7 +1232,7 @@ const GAMES: readonly State[] = [
 		'impostor',
 		'game_over',
 		{ view: impostor.VIEWS.game_over, variant: 'share' },
-		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+		{ steps: [press('share.share')], shows: SHARED_IMAGE },
 	),
 	phase(
 		'awards',
@@ -1237,7 +1243,7 @@ const GAMES: readonly State[] = [
 			clock: awards.VIEWS.table.revealAt + 1_000,
 			variant: 'share',
 		},
-		{ steps: [SHARE_NIGHT], shows: named('share.share', 'dialog') },
+		{ steps: [SHARE_NIGHT], shows: SHARED_IMAGE },
 	),
 	phase(
 		'awards',
@@ -1248,7 +1254,7 @@ const GAMES: readonly State[] = [
 			clock: awards.VIEWS.table.revealAt + 1_000,
 			variant: 'share-twelve',
 		},
-		{ steps: [SHARE_NIGHT], shows: named('share.share', 'dialog') },
+		{ steps: [SHARE_NIGHT], shows: SHARED_IMAGE },
 	),
 	...TUTTI_FRUTTI,
 	...RATE,
