@@ -857,6 +857,12 @@ const HIDDEN_WORD = [
 		view: { ...hiddenWord.VIEWS.turn, turnOf: BETO, next: CARO },
 		variant: 'yours',
 	}),
+	// His turn at a full table of twelve, the most the turn order shows.
+	phase('hidden_word', 'turn', {
+		view: hiddenWord.TWELVE_TURN,
+		people: hiddenWord.TWELVE_SEATS,
+		variant: 'twelve',
+	}),
 	// The same turn, with Beto risking the word: two of its three hidden letters typed in.
 	phase(
 		'hidden_word',
