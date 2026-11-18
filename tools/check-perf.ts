@@ -1,10 +1,11 @@
 // The performance check: builds the client, serves it under Discord's CSP as a host would, and
 // measures it in headless Chromium: cold loads on a throttled phone and on a desktop, the plaza's
 // frames with 30 avatars in it, in its box over a sheet and at a game, there too on a slowed phone
-// with and without stunts playing on six of them, in the plaza on a slowed phone with and without
-// the ball kicked through them, and on a computer in the plaza and in its column at a game, the
-// long tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and the memory
-// before and after a soak. It reports the times against their budgets, and fails only on a leak.
+// with and without stunts playing on six of them, in the plaza on a slowed phone on Medium with
+// and without the ball kicked through them, and on a computer in the plaza and in its column at a
+// game, the long tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and the
+// memory before and after a soak. It reports the times against their budgets, and fails only on a
+// leak.
 // With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, with
 // --leak, the page leaks on purpose during the soak, to see the check fail, and with --date, such as
 // 2026-12-31T22:00, the test build's plaza dresses for that day and hour's season.
@@ -280,7 +281,9 @@ async function stuntFramesOf(
 /**
  * The plaza's frames on a slowed phone in the plaza view, and as the room kicks the ball through the
  * bots and walkers strolling there a second apart, each tested against every character at each of
- * the ball's steps, and whoever it rolls into dizzy.
+ * the ball's steps, and whoever it rolls into dizzy. With the graphics setting held at Medium, as
+ * the soak holds it: the whole plaza view on a slowed phone drawn on the CPU would otherwise hide
+ * the plaza for being too slow, and leave the two rows nothing to compare.
  */
 async function ballFramesOf(
 	browser: Browser,
@@ -288,7 +291,7 @@ async function ballFramesOf(
 	unanswered: Set<string>,
 	date: string | undefined,
 ): Promise<FramesRow[]> {
-	const session = await openSession(browser, origin, { device: PHONE, date });
+	const session = await openSession(browser, origin, { device: PHONE, graphics: 'medium', date });
 	try {
 		await slowDown(session, CHUNK_CPU);
 		await session.page.waitForTimeout(SETTLE_MS);
@@ -298,9 +301,9 @@ async function ballFramesOf(
 			kickThroughTheCrowd(session, FRAMES_MS),
 		]);
 		return [
-			{ name: `In the plaza, CPU ${CHUNK_CPU}x slower`, ...plaza },
+			{ name: `In the plaza on Medium, CPU ${CHUNK_CPU}x slower`, ...plaza },
 			{
-				name: `In the plaza, CPU ${CHUNK_CPU}x slower, the ball kicked through the crowd, ${dizzy}+ dizzy`,
+				name: `In the plaza on Medium, CPU ${CHUNK_CPU}x slower, the ball kicked through the crowd, ${dizzy}+ dizzy`,
 				...kicked,
 			},
 		];
