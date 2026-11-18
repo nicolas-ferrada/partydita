@@ -168,7 +168,8 @@ export interface GameHostOptions {
 	readonly secretGames?: Pick<SecretGames, 'subscribe' | 'hides'>;
 	/**
 	 * Draws what the app says in a round's place while its game isn't there: that it loads, that it
-	 * failed to, or the card of a game this app doesn't have. Nothing when left out.
+	 * failed to, or the card of a game this app doesn't have; and says when the wait it shows is over,
+	 * for a game that came to show. Nothing when left out, where a round's game shows as it comes.
 	 */
 	readonly roundNotes?: RoundNotes;
 	/** A round of a game this app doesn't have was played: a newer build may have it. */
@@ -220,7 +221,10 @@ const NONE: HostState = { kind: 'none' };
 const MISSING: HostState = { kind: 'missing' };
 const NO_STRIP: StripState = { shown: false, atTable: [] };
 const SILENCE: GameSound = { load() {}, play() {} };
-const NO_NOTES: RoundNotes = () => () => {};
+const NO_NOTES: RoundNotes = (_place, note, _retry, show) =>
+	note.subscribe((now) => {
+		if (now === 'came') show();
+	});
 const NO_STREAMER_MODE: Pick<StreamerMode, 'subscribe' | 'on'> = {
 	on: false,
 	subscribe(run) {

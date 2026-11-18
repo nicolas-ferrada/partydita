@@ -1,10 +1,11 @@
 <script lang="ts">
 	// The settings, from the gear in the screen's bar: a sheet with a row for each setting, each
-	// saying what it's set to, the language, the sound and the graphics, which each open their
-	// choices in the sheet's place; for a signed-in player, streamer mode, whose switch turns it and
-	// whose words open its own settings there; the community's Discord server, Discord's symbol
-	// before it, in a new tab or through the platform; and at its foot, the terms' links and the build's version and commit, as
-	// small print. A setting's step has a round Back in Close's place, as Escape and B have there,
+	// saying what it's set to, the language, the sound, the graphics and, where the browser can draw
+	// it, the interface's size, which each open their choices in the sheet's place; for a signed-in
+	// player, streamer mode, whose switch turns it and whose words open its own settings there; the
+	// community's Discord server, Discord's symbol before it, in a new tab or through the platform;
+	// and at its foot, the terms' links and the build's version and commit, as small print. A
+	// setting's step has a round Back in Close's place, as Escape and B have there,
 	// back to the row it came from, which takes the focus again; its choices are a radio group, which
 	// a finger, a mouse, the keyboard (Tab, the arrows, Space) and a gamepad's d-pad and A pick from,
 	// the picked one taking the focus as the step shows, and streamer mode's step takes it on the
@@ -19,6 +20,8 @@
 	import type { ListedGame } from './gameHost/registry';
 	import { GRAPHICS, GRAPHICS_LINES, GRAPHICS_NAMES } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
+	import { SIZES } from './interfaceSize';
+	import type { InterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 	import LegalLinks from './LegalLinks.svelte';
 	import DiscordSymbol from './marks/DiscordSymbol.svelte';
 	import type { SecretGames } from './secretGames';
@@ -31,6 +34,7 @@
 	let {
 		i18n,
 		graphics,
+		size,
 		volume,
 		build,
 		streamer,
@@ -41,6 +45,8 @@
 	}: {
 		i18n: I18n;
 		graphics: GraphicsSetting;
+		/** How big the player makes the interface, where the browser can draw it. */
+		size?: InterfaceSizeSetting | undefined;
 		/** The player's volume for every sound, off included. */
 		volume: VolumeSetting;
 		/** What the build says it is: the app's version and the commit it was made from. */
@@ -65,7 +71,7 @@
 		onClose: () => void;
 	} = $props();
 
-	type Step = 'language' | 'sound' | 'graphics' | 'streamer';
+	type Step = 'language' | 'sound' | 'graphics' | 'size' | 'streamer';
 
 	const id = $props.id();
 	/** The setting whose choices show in the sheet's place, or none while the settings do. */
@@ -73,11 +79,14 @@
 
 	const streamerState = $derived(streamer && fromStore(streamer.mode));
 	const streaming = $derived(streamerState?.current ?? false);
+	// A size as a share of the interface's own, in the language on screen: "125%", "125 %".
+	const percent = $derived(new Intl.NumberFormat(i18n.locale, { style: 'percent' }));
 
 	const TITLES = {
 		language: 'language.label',
 		sound: 'sound.title',
 		graphics: 'graphics.title',
+		size: 'size.title',
 		streamer: 'streamer.title',
 	} as const;
 
@@ -145,6 +154,17 @@
 				onchange={(choice) => graphics.set(choice)}
 			/>
 		</div>
+	{:else if step === 'size' && size}
+		<div class="step" {@attach stepShows}>
+			<ChoiceRows
+				choices={SIZES}
+				current={size.current}
+				name={(choice) => percent.format(choice)}
+				label={i18n.t('size.title')}
+				onchange={(choice) => size.set(choice)}
+			/>
+			<p class="small">{i18n.t('size.hint')}</p>
+		</div>
 	{:else if step === 'streamer' && streamer}
 		<div class="step" {@attach stepShows}>
 			<StreamerSettings
@@ -181,6 +201,16 @@
 					opens
 					onclick={() => (step = 'graphics')}
 				/>
+				{#if size}
+					<Row
+						id={rowOf('size')}
+						icon="textSize"
+						title={i18n.t('size.title')}
+						value={percent.format(size.current)}
+						opens
+						onclick={() => (step = 'size')}
+					/>
+				{/if}
 				{#if streamer}
 					<Row
 						id={rowOf('streamer')}

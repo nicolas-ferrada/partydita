@@ -424,6 +424,9 @@ export const es: Messages = {
 	'graphics.lowLine': 'Menos detalle, más fluida en equipos sencillos.',
 	'graphics.offLine': 'Sin 3D. Los juegos funcionan igual.',
 
+	'size.title': 'Tamaño de la interfaz',
+	'size.hint': 'En una pantalla pequeña, crece solo hasta donde cabe.',
+
 	'sound.title': 'Sonido',
 	'sound.off': 'Apagado',
 	'sound.veryLow': 'Muy bajo',
