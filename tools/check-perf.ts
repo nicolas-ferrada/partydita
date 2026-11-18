@@ -69,6 +69,12 @@ const SETTLE_MS = 5_000;
 const FRAMES_MS = 10_000;
 
 /**
+ * The local walkers the test build strolls here, whatever its own setting asks: with the room's 12,
+ * the 30 avatars the plaza's budget is checked at.
+ */
+const WALKERS = 18;
+
+/**
  * The stunts the test build's plaza plays itself while its frames are measured with them, each in
  * turn on six of its characters, as its address names them: every one.
  */
@@ -89,7 +95,7 @@ async function main(): Promise<boolean> {
 	});
 	console.log('Building the client, for production and as the test build...');
 	const production = readBuild(root);
-	const test = readBuild(root, 'test');
+	const test = readBuild(root, 'test', { VITE_PLAZA_TEST_WALKERS: String(WALKERS) });
 	const servers: StaticServer[] = [];
 	let browser: Browser | undefined;
 	try {
@@ -144,15 +150,15 @@ async function measure(
 	const frames = await framesOf(browser, testing, unanswered, date);
 	const stunts = await stuntFramesOf(browser, testing, unanswered, date);
 	print(
-		formatFrames("The test build's plaza on a phone, 30 avatars: the room's 12 and 18 walkers:", [
-			...frames,
-			...stunts,
-		]),
+		formatFrames(
+			`The test build's plaza on a phone, 30 avatars: the room's 12 and ${WALKERS} walkers:`,
+			[...frames, ...stunts],
+		),
 	);
 	const computer = await computerFramesOf(browser, testing, unanswered, date);
 	print(
 		formatFrames(
-			"The test build's plaza on a computer, at 1280×720 on Medium, 30 avatars: the room's 12 and 18 walkers:",
+			`The test build's plaza on a computer, at 1280×720 on Medium, 30 avatars: the room's 12 and ${WALKERS} walkers:`,
 			computer,
 		),
 	);
