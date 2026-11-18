@@ -6,7 +6,7 @@ import { glowPoints } from '../kit/glow';
 import { noLine } from '../kit/marks';
 import { P } from '../kit/palette';
 import { add, cyl, sph, v3 } from '../kit/shapes';
-import { FOUNTAIN } from '../layout';
+import { BASIN, FOUNTAIN } from '../layout';
 import type { SceneKit } from '../sceneKit';
 
 const lathe = (
@@ -30,10 +30,10 @@ export function buildFountain(kit: SceneKit, parent: THREE.Object3D): void {
 	add(
 		lathe(
 			[
-				[1.47, 0.24],
-				[1.47, 0.38],
-				[1.68, 0.38],
-				[1.68, 0.31],
+				[BASIN.inner, 0.24],
+				[BASIN.inner, BASIN.top],
+				[BASIN.outer, BASIN.top],
+				[BASIN.outer, 0.31],
 				[1.63, 0.29],
 				[1.63, 0.0],
 			],
@@ -77,8 +77,8 @@ export function buildFountain(kit: SceneKit, parent: THREE.Object3D): void {
 		}),
 	);
 	const flat = { rx: -Math.PI / 2, cast: false } as const;
-	add(new THREE.CircleGeometry(1.48, 48), water, 0, 0.3, 0, g, flat);
-	add(new THREE.CircleGeometry(1.48, 48), rippleMaterial, 0, 0.305, 0, g, flat);
+	add(new THREE.CircleGeometry(1.48, 48), water, 0, BASIN.water, 0, g, flat);
+	add(new THREE.CircleGeometry(1.48, 48), rippleMaterial, 0, BASIN.water + 0.005, 0, g, flat);
 	if (!reducedMotion) {
 		onFrame((dt) => {
 			ripple.offset.x += dt * 0.02;

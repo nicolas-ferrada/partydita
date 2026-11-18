@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StripMoment } from './context';
+import type { StripStunt } from './stunts';
 import { followMoments } from './moments';
 
 /** A game as a screen draws it, reduced to what its moments read: the phase, the round and who won. */
@@ -54,6 +55,29 @@ describe('followMoments', () => {
 		gives.shift()?.();
 		await settled();
 		expect(held).toEqual([true, false]);
+	});
+
+	it('asks for the stunts the round’s moment plays at the table, with it', () => {
+		const asked: StripMoment[] = [];
+		const stunts: StripStunt[] = [
+			{ stunt: 'launched', ids: ['p-ana'], to: 'fountain' },
+			{ stunt: 'blownBack', ids: ['p-beto', 'p-caro'] },
+		];
+		const follow = followMoments(
+			(before: Fake | null, now: Fake | null) =>
+				before && now?.phase === 'result' ? { round: now.round, focus: now.winner, stunts } : null,
+			{
+				moment: (moment) => {
+					asked.push(moment);
+					return Promise.resolve();
+				},
+			},
+			() => ({ title: 'caught', detail: '' }),
+			() => {},
+		);
+		follow(play(2), null);
+		follow(result(2), 60_000);
+		expect(asked).toEqual([{ focus: 'p-ana', title: 'caught', detail: '', until: 60_000, stunts }]);
 	});
 
 	it('never plays a round’s moment twice, whatever comes between', () => {

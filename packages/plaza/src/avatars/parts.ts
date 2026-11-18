@@ -25,8 +25,11 @@ import type { Detail } from './detail';
 import { patternColor, patternOf } from './patterns';
 import { PIECE_COLORS } from './pieces';
 
-/** Which of its avatar's frames a part moves with. */
-export type Frame = 'body' | 'eyes' | 'pupils' | 'arm' | 'foot';
+/**
+ * Which of its avatar's frames a part moves with: what it wears on its head has one of its own, the
+ * body's, which a stunt may knock up off it.
+ */
+export type Frame = 'body' | 'hat' | 'eyes' | 'pupils' | 'arm' | 'foot';
 
 /**
  * How a part is shaded: lit with its avatar's colors, the body's with its pattern too
@@ -44,6 +47,8 @@ export interface PartSpec {
 	readonly castShadow: boolean;
 	/** Whether the avatars wearing it draw it. */
 	readonly wornBy: (design: Design) => boolean;
+	/** Whether it's its skin, which soot darkens: the body, the arms and the feet. */
+	readonly soots?: boolean;
 	/** The three colors a toon part takes from its avatar (iCol0, iCol1, iCol2). */
 	readonly colors?: (design: Design) => readonly [string, string, string];
 	/** The variant each avatar shows, for a part that holds several (see kit/variants.ts). */
@@ -1166,10 +1171,11 @@ const slotParts = <K extends string>(
 	names: readonly K[],
 	specs: Readonly<Record<K, PieceSpec>>,
 	worn: (design: Design) => K | null | undefined,
+	frame: Frame,
 ): PartSpec[] =>
 	names.map((name) => ({
 		key: name,
-		frame: 'body',
+		frame,
 		perAvatar: 1,
 		look: specs[name].doubleSided ? 'toonDoubleSided' : 'toon',
 		outline: true,
@@ -1194,6 +1200,7 @@ export const PARTS: readonly PartSpec[] = [
 		outline: true,
 		castShadow: true,
 		wornBy: all,
+		soots: true,
 		// Its own second color is its pattern's, which its shader draws over it.
 		colors: (d) => [d.color, patternColor(d), d.color],
 		pattern: patternOf,
@@ -1218,6 +1225,7 @@ export const PARTS: readonly PartSpec[] = [
 		outline: true,
 		castShadow: true,
 		wornBy: all,
+		soots: true,
 		colors: bodyColors,
 		geometry: (detail) =>
 			merge([
@@ -1238,6 +1246,7 @@ export const PARTS: readonly PartSpec[] = [
 		// Under the body, whose shadow covers theirs.
 		castShadow: false,
 		wornBy: all,
+		soots: true,
 		colors: bodyColors,
 		geometry: (detail) =>
 			merge([piece(roundSphere(detail), 0, 0, 0, { s: [0.11, 0.065, 0.14], slot: 1 })]),
@@ -1342,7 +1351,7 @@ export const PARTS: readonly PartSpec[] = [
 			]);
 		},
 	},
-	...slotParts(ACCESSORIES, ACCESSORY, (d) => d.accessory),
-	...slotParts(FACES, FACE, (d) => d.face),
-	...slotParts(NECKS, NECK, (d) => d.neck),
+	...slotParts(ACCESSORIES, ACCESSORY, (d) => d.accessory, 'hat'),
+	...slotParts(FACES, FACE, (d) => d.face, 'body'),
+	...slotParts(NECKS, NECK, (d) => d.neck, 'body'),
 ];

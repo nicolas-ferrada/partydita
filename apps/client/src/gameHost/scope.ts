@@ -1,8 +1,8 @@
 // What a game the host mounts asks of the app, kept apart for each one, the room's game and each round
 // it plays of another: its context, from the room's parts, its layers' claims on Back, its asks for
-// the screen's height, its cues on the strip and whether it reacted there. Once it's let go, as the
-// game ends or its round does, nothing it asks reaches anything: its claims and asks go, its cues
-// clear, and its sounds, its reactions and its moment no longer play.
+// the screen's height, its cues on the strip and whether it reacted there, a stunt included. Once it's
+// let go, as the game ends or its round does, nothing it asks reaches anything: its claims and asks
+// go, its cues clear, and its sounds, its reactions, its stunts and its moment no longer play.
 import type { Locale, RoomConnection } from '@partydita/core';
 import type {
 	BackClaim,
@@ -19,6 +19,7 @@ import type {
 	StripMoment,
 	StripReaction,
 	StripState,
+	StripStunt,
 } from '@partydita/game-kit';
 import type { StripCues } from '@partydita/plaza';
 import { NO_CUES } from './cues';
@@ -50,6 +51,8 @@ export interface ScopeOptions {
 	readonly gone: () => void;
 	/** Shows a reaction on the strip, asked while the game is mounted. */
 	readonly react: (ids: readonly string[], reaction: StripReaction) => void;
+	/** Plays a stunt on the strip, asked while the game is mounted. */
+	readonly stunt: (stunt: StripStunt) => void;
 	/** Plays the end-of-round moment, asked while the game is mounted. */
 	readonly moment: (moment: StripMoment) => Promise<void>;
 }
@@ -67,7 +70,7 @@ export interface Scope {
 	readonly height: boolean;
 	/** The cues it asks of the strip. */
 	readonly cues: StripCues;
-	/** Whether it showed a reaction on the strip. */
+	/** Whether it showed a reaction on the strip, or played a stunt there. */
 	readonly reacted: boolean;
 	/**
 	 * Lets the game go, as it's unmounted or fails to mount: a layer of it may never close, and
@@ -102,6 +105,11 @@ export function createScope(options: ScopeOptions): Scope {
 			if (!live) return;
 			reacted = true;
 			options.react(ids, reaction);
+		},
+		stunt(stunt) {
+			if (!live) return;
+			reacted = true;
+			options.stunt(stunt);
 		},
 		moment: (moment) => (live ? options.moment(moment) : Promise.resolve()),
 	};

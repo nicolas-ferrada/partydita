@@ -26,6 +26,7 @@ function fakePlaza() {
 		setOrder: () => {},
 		setCues: () => {},
 		react: () => {},
+		stunt: () => () => {},
 		endReactions: () => {},
 		gesture: () => {},
 		say: () => {},

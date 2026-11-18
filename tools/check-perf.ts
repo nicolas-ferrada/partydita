@@ -1,9 +1,10 @@
 // The performance check: builds the client, serves it under Discord's CSP as a host would, and
 // measures it in headless Chromium: cold loads on a throttled phone and on a desktop, the plaza's
-// frames with 30 avatars in it, in its box over a sheet and at a game, and on a computer in the
-// plaza and in its column at a game, the long tasks as each chunk mounts, as a sheet boxes the plaza
-// and as a game ends, and the memory before and after a soak. It reports the times against their
-// budgets, and fails only on a leak.
+// frames with 30 avatars in it, in its box over a sheet and at a game, there too on a slowed phone
+// with and without stunts playing on six of them, and on a computer in the plaza and in its column
+// at a game, the long tasks as each chunk mounts, as a sheet boxes the plaza and as a game ends, and
+// the memory before and after a soak. It reports the times against their budgets, and fails only on
+// a leak.
 // With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, with
 // --leak, the page leaks on purpose during the soak, to see the check fail, and with --date, such as
 // 2026-12-31T22:00, the test build's plaza dresses for that day and hour's season.
@@ -66,6 +67,12 @@ const FIRST_BUTTON = '.entry .accept button:not([disabled])';
 /** How long the plaza settles before its frames count, and how long they're counted. */
 const SETTLE_MS = 5_000;
 const FRAMES_MS = 10_000;
+
+/**
+ * The stunts the test build's plaza plays itself while its frames are measured with them, each in
+ * turn on six of its characters, as its address names them: every one.
+ */
+const STUNTS = 'all';
 
 /** How many times the soak repeats each thing. */
 const SITS = 20;
@@ -135,11 +142,12 @@ async function measure(
 	// The API's calls the faked server had no answer for, which the app may have needed.
 	const unanswered = new Set<string>();
 	const frames = await framesOf(browser, testing, unanswered, date);
+	const stunts = await stuntFramesOf(browser, testing, unanswered, date);
 	print(
-		formatFrames(
-			"The test build's plaza on a phone, 30 avatars: the room's 12 and 18 walkers:",
-			frames,
-		),
+		formatFrames("The test build's plaza on a phone, 30 avatars: the room's 12 and 18 walkers:", [
+			...frames,
+			...stunts,
+		]),
 	);
 	const computer = await computerFramesOf(browser, testing, unanswered, date);
 	print(
@@ -218,10 +226,43 @@ async function framesOf(
 		await startGame(session, 'impostor');
 		await session.page.waitForTimeout(SETTLE_MS);
 		const table = await timeFrames(session.page, FRAMES_MS);
+		// Slowed as the chunks' mounts are timed, as a low-end phone's processor runs.
+		await slowDown(session, CHUNK_CPU);
+		await session.page.waitForTimeout(SETTLE_MS);
+		const slowed = await timeFrames(session.page, FRAMES_MS);
 		return [
 			{ name: 'In the plaza', ...plaza },
 			...(boxed ? [{ name: 'In its box, over Friends', ...boxed }] : []),
 			{ name: 'At the table, in a game', ...table },
+			{ name: `At the table, in a game, CPU ${CHUNK_CPU}x slower`, ...slowed },
+		];
+	} finally {
+		for (const path of session.room.unanswered) unanswered.add(path);
+		await session.close();
+	}
+}
+
+/**
+ * The plaza's frames on a slowed phone at the table in a game, as the slowed row before, while its
+ * stunts play, each in turn on six of the characters there, seated and standing.
+ */
+async function stuntFramesOf(
+	browser: Browser,
+	origin: string,
+	unanswered: Set<string>,
+	date: string | undefined,
+): Promise<FramesRow[]> {
+	const session = await openSession(browser, origin, { device: PHONE, date, stunts: STUNTS });
+	try {
+		await startGame(session, 'impostor');
+		await slowDown(session, CHUNK_CPU);
+		await session.page.waitForTimeout(SETTLE_MS);
+		const stunts = await timeFrames(session.page, FRAMES_MS);
+		return [
+			{
+				name: `At the table, in a game, CPU ${CHUNK_CPU}x slower, stunts on six`,
+				...stunts,
+			},
 		];
 	} finally {
 		for (const path of session.room.unanswered) unanswered.add(path);

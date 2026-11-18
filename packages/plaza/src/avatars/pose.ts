@@ -27,6 +27,15 @@ export interface Pose {
 	readonly feet: [number, number];
 	/** How big it stands, from nothing (0) to its full size (1): it grows in as it appears. */
 	scale: number;
+	/**
+	 * How far the whole of it, its feet too, tips over about its middle (`TIP_PIVOT`), in radians:
+	 * back when negative. Only a stunt tips it.
+	 */
+	tip: number;
+	/** How far it's squashed: 0.2 a fifth shorter and wider, stretched taller when negative. */
+	squash: number;
+	/** How far what it wears on its head jumps up off it, in metres. */
+	hat: number;
 }
 
 export const restPose = (): Pose => ({
@@ -43,6 +52,9 @@ export const restPose = (): Pose => ({
 	reach: [0, 0],
 	feet: [0, 0],
 	scale: 1,
+	tip: 0,
+	squash: 0,
+	hat: 0,
 });
 
 /** How long a blink takes, in seconds, and how open the eyes are at its middle. */
@@ -89,4 +101,7 @@ export function poseAt(a: AvatarView, time: number, idle: number, out: Pose): vo
 	out.reach[1] = a.reach[1].value;
 	out.feet[0] = gait * swing * STEP.swing + sit * SEATED_FEET;
 	out.feet[1] = -gait * swing * STEP.swing + sit * SEATED_FEET;
+	out.tip = 0;
+	out.squash = 0;
+	out.hat = 0;
 }

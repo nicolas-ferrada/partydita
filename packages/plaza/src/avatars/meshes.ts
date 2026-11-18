@@ -6,17 +6,21 @@ import { instancedToon } from '../kit/instancedToon';
 import { dynamic } from '../kit/marks';
 import { addVariants } from '../kit/variants';
 import type { SceneKit } from '../sceneKit';
-import { SCALE } from './body';
+import { SCALE, TIP_PIVOT } from './body';
 import type { Design } from './design';
 import type { Detail } from './detail';
 import { JOINTS, PARTS, type Frame, type Look, type PartSpec } from './parts';
 import { patterned } from './patterns';
 import type { Pose } from './pose';
 
-/** One avatar as the meshes draw it: its design, and whether it's dimmed, as one who's away. */
+/**
+ * One avatar as the meshes draw it: its design, whether it's dimmed, as one who's away, and whether
+ * it's sooty, as a stunt that scorched it leaves it for a moment.
+ */
 export interface Appearance {
 	readonly design: Design;
 	readonly dimmed: boolean;
+	readonly sooty?: boolean;
 }
 
 export interface AvatarMeshes {
@@ -73,9 +77,20 @@ const FIRST_CAPACITY = 16;
  */
 const DIMMED = [0.32, 0.32, 0.4] as const;
 const UNDIMMED = [1, 1, 1] as const;
+/**
+ * What a sooty avatar's skin, its body, arms and feet, is multiplied by, in linear color: charred
+ * nearly black, a little warm, so that its eyes stand out white.
+ */
+const SOOT = [0.12, 0.11, 0.1] as const;
 
 /** How far a look turns the eyes. */
 const GLANCE = 0.012;
+
+/** How high its middle is in its own units, which it tips over about (`TIP_PIVOT`). */
+const PIVOT = TIP_PIVOT / SCALE;
+
+/** How far what it wears on its head tilts for each metre it's knocked up, in radians. */
+const HAT_TILT = 0.7;
 
 /**
  * A part's attributes per instance, for `capacity` avatars: its avatars' colors, variant and
@@ -191,6 +206,7 @@ export function createAvatarMeshes(
 	// Each avatar's frames, recomputed every frame into flat arrays of matrices.
 	const framesFor = (n: number): Record<Frame, Float32Array> => ({
 		body: new Float32Array(n * 16),
+		hat: new Float32Array(n * 16),
 		eyes: new Float32Array(n * 16),
 		pupils: new Float32Array(n * 16),
 		arm: new Float32Array(n * 32),
@@ -240,7 +256,12 @@ export function createAvatarMeshes(
 				three?.forEach((hex, j) => slots[j]?.set(c.set(hex).toArray(), i * 3));
 				if (picks) picks[i] = variant;
 				if (patterns) patterns[i] = pattern;
-				tint?.set(shown.dimmed ? DIMMED : UNDIMMED, i * 3);
+				const own = shown.dimmed ? DIMMED : UNDIMMED;
+				if (shown.sooty && spec.soots) {
+					tint?.set([own[0] * SOOT[0], own[1] * SOOT[1], own[2] * SOOT[2]], i * 3);
+				} else {
+					tint?.set(own, i * 3);
+				}
 			}
 		});
 		for (const attribute of attributes.values()) attribute.needsUpdate = true;
@@ -261,6 +282,7 @@ export function createAvatarMeshes(
 
 	const root = new THREE.Matrix4();
 	const body = new THREE.Matrix4();
+	const tipped = new THREE.Matrix4();
 	const eyes = new THREE.Matrix4();
 	const local = new THREE.Matrix4();
 	const out = new THREE.Matrix4();
@@ -299,6 +321,15 @@ export function createAvatarMeshes(
 					turn.setFromAxisAngle(up, p.facing),
 					size.setScalar(SCALE * p.scale),
 				);
+				if (p.tip !== 0 || p.squash !== 0) {
+					// Squashed from its feet, then tipped over about its middle, feet and all.
+					tipped.makeTranslation(0, PIVOT, 0);
+					tipped.multiply(local.makeRotationX(p.tip));
+					tipped.multiply(local.makeTranslation(0, -PIVOT, 0));
+					const wide = 1 + p.squash / 2;
+					tipped.multiply(local.makeScale(wide, 1 - p.squash, wide));
+					root.multiply(tipped);
+				}
 				tilt.set(p.lean, 0, p.sway);
 				local.compose(
 					at.set(0, p.hop, 0),
@@ -307,6 +338,9 @@ export function createAvatarMeshes(
 				);
 				body.multiplyMatrices(root, local);
 				body.toArray(frames.body, i * 16);
+				// What it wears on its head, which a stunt may knock up off it, tilting as it goes.
+				local.makeRotationZ(p.hat * HAT_TILT).setPosition(0, p.hat / SCALE, 0);
+				out.multiplyMatrices(body, local).toArray(frames.hat, i * 16);
 				local.makeScale(1, p.eyes, 1).setPosition(0, JOINTS.eyes, 0);
 				eyes.multiplyMatrices(body, local);
 				eyes.toArray(frames.eyes, i * 16);
