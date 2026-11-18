@@ -2627,6 +2627,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The shared return (`holdFocus`) falling back on something:** what it holds is the page itself, and Play is gone from the page by then, so it has nothing to go on.
   - **Friends opening only once the player is back in the plaza:** the focus would still be on nothing as it opens.
 
+## 2026-11-18 · The card after a game stands at the foot of a computer's column
+
+- **Decision:** at a table beside a computer's column of the plaza, the card after a game shows over the column, at its foot, as wide as the column within the closer inset its buttons keep, rather than at the top of the screen, centered, where it covered the table's strip of games and a game's end's head. Everywhere else it stays at the top of the screen, which on a phone is over the plaza's strip. It moves between the two on the views' move (`architecture.md` § 3.20). It's the main agent's call, made fixing the card covering the strip on a computer.
+- **Why:**
+  - **On a computer's table,** the panel beside the column holds controls from its top to its foot: the strip of games and the lobby's Start, or a game's head and its end's actions. The column's top holds the table's buttons, and during a game the room's mark and the audience's counter under them. Its foot holds nothing but the plaza, and the column is the screen's height, so the card always fits there.
+  - **On a phone,** the strip is a third of the screen's height, the table's buttons along its top and the table's players under them, whom the plaza cheers at a game's end. At its top, the card covers the buttons as before and stays over the strip; lower, it covers the players, or reaches the panel.
+  - **One rule, read from the layout as the plaza's place is:** over the plaza where it shows beside the table, and the screen's top otherwise; a phone's strip is at the top already, and a computer's column has its foot free.
+- **What it costs:**
+  - On a computer's table, the card shows at the screen's bottom left, where the production client's never did.
+  - With no plaza beside the table (hidden, from the room's audience, or without the 3D plaza), the table takes the whole screen and nothing on it is free at every size: the card stays at the top, over the top of the table's strip or a game's head, as before.
+  - On a phone turned sideways, the strip is shorter than a card with more than its XP and its bar, which reaches the panel's strip of games wherever it goes, as before.
+- **Rejected alternatives:**
+  - **Within the table's panel, under its strip:** it covers the lobby's own controls, and at a game's end there's no strip, so it covers the end's head; and the panel scrolls, so the card would need a place in it, moving what's under it.
+  - **At the foot of the plaza beside the table on a phone too:** on a phone that's the strip's foot, over the table's players, and turned sideways the strip is too short for the card.
+  - **At the column's top, under its buttons:** during a game it covers the room's mark and the audience's counter under them, and it would copy the buttons' height.
+  - **At the column's top, over its buttons, as on a phone:** it covers the way back, the gestures and the eye, which a computer's column has room to leave clear.
+
 ## 2026-11-18 · The table's moments end in slapstick: the plaza's stunts [D]
 
 - **Decision [D]:** the founder's go, so that the table's moments are worth clipping and sharing, as party games' best clips are a character's comic failure and the table's reaction: the games' moments ask the plaza for short slapstick stunts, each picked by the founder. A launch into the fountain or onto its rim (the Impostor), blown back off one's pouf, scorched (Hidden Word's balloon in the face, Trivia's lightning), floated by a balloon (Hidden Word's word), and dizzy (the ball). They look physical without being physics: springs, arcs and squash, no physics engine and no new dependency, and a moment lasts no longer for them (`architecture.md` § 3.2, § 3.4).
