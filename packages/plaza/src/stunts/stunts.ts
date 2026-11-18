@@ -3,6 +3,7 @@
 // a stunt reaches it, its files fetched as the piece comes.
 import type * as THREE from 'three';
 import type { Avatars } from '../avatars/avatars';
+import type { NavGrid } from '../nav/grid';
 import type { Tier } from '../quality/tiers';
 import type { SceneKit } from '../sceneKit';
 import type { PlazaSound } from '../sound';
@@ -10,6 +11,7 @@ import { buildStuntEffects } from './effects';
 import type { StuntName } from './list';
 import type { StuntSound } from './motion';
 import { createStuntPlayer, type StuntPlayer } from './play';
+import { routeBack } from './route';
 
 /** Each sound's file, by its name. */
 const SOUND_FILES: Readonly<Record<StuntSound, string>> = {
@@ -47,6 +49,8 @@ export interface StuntsOptions {
 	readonly tier: Tier;
 	/** Told the stunts playing, by name, whenever that changes. */
 	readonly onChange: (names: readonly StuntName[]) => void;
+	/** The ground the crowd walks, whose ways a launch runs back along. */
+	readonly grid: Pick<NavGrid, 'isFree' | 'nearestFree' | 'findPath'>;
 }
 
 export interface Stunts extends Pick<StuntPlayer, 'play' | 'endAll' | 'playing'> {
@@ -64,6 +68,7 @@ export function createStunts({
 	eye,
 	tier,
 	onChange,
+	grid,
 }: StuntsOptions): Stunts {
 	const player = createStuntPlayer({
 		overlay: (avatar, over) => avatars.overlay(avatar, over),
@@ -71,6 +76,7 @@ export function createStunts({
 		still: kit.reducedMotion,
 		sound: (name) => sound?.play(SOUND_FILES[name], SOUND_GAINS[name]),
 		onChange,
+		route: (from, to) => routeBack(grid, from, to),
 	});
 	sound?.load(Object.values(SOUND_FILES));
 	const effects = buildStuntEffects(kit, tier);
@@ -86,7 +92,7 @@ export function createStunts({
 	});
 	return {
 		object: effects.object,
-		play: (ids, move, within, shownTo) => player.play(ids, move, within, shownTo),
+		play: (ids, move, within, how) => player.play(ids, move, within, how),
 		endAll: () => player.endAll(),
 		playing: player.playing,
 		setTier: (next) => effects.setTier(next),

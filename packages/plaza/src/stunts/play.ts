@@ -3,13 +3,18 @@
 // character at once, each over the ones before, and a new one of a kind takes over from one under
 // way. Each is quickened to fit the time it's given, makes its sounds as it reaches them, and ends
 // where its character's own pose has it; one ended early eases back to it, or with less motion,
-// where each is a still pose, is gone at once. Nothing it does goes anywhere but the screen.
+// where each is a still pose, is gone at once. A launch runs back on foot along the plaza's own
+// path, found as it flies. Nothing it does goes anywhere but the screen.
 import type { Overlay } from '../avatars/avatars';
 import type { Pose } from '../avatars/pose';
+import type { Point } from '../nav/grid';
 import type { StuntMove, StuntName } from './list';
 import {
 	applyStunt,
+	launchTimes,
 	paceWithin,
+	rimFor,
+	runTime,
 	restStunt,
 	sooty,
 	stillPose,
@@ -19,8 +24,16 @@ import {
 	stuntPose,
 	type Beat,
 	type Place,
+	type RunBack,
 	type StuntSound,
 } from './motion';
+import { routeLength } from './route';
+
+/**
+ * How many launches' ways back it finds on a frame at most, so that a table launched at once never
+ * stalls one: a way across the plaza takes about a third of a millisecond to find on a PC.
+ */
+const ROUTES_PER_FRAME = 2;
 
 /** How long a stunt ended early takes to ease back to its character's own pose, in seconds. */
 export const EASE_BACK = 0.25;
@@ -38,21 +51,26 @@ export interface PlayingStunt {
 	readonly from: Place | null;
 	/** The way its character faces to face the close-up's camera, if it's at a table (StuntPlace). */
 	readonly shownTo: number | null;
+	/** A launch's way back on foot, once it's found, if one is (StuntPlace). */
+	readonly back: RunBack | null;
+}
+
+/** How a stunt plays besides its time, each part left out where it doesn't. */
+export interface StuntHow {
+	/** The way each of those it plays on faces to face the close-up's camera, at a table. */
+	readonly shownTo?: (avatar: number) => number | null;
+	/** How long, in seconds, it has to be over by: a launch runs back quicker to be. */
+	readonly until?: number;
 }
 
 export interface StuntPlayer {
 	/**
-	 * Plays `move` on each of `avatars`, by their ids in the crowd, for no longer than `within`
-	 * seconds, quickened to fit: from the next frame drawn, where each one is then, to the side the
-	 * close-up looks at each from, as `shownTo` says, if it says. Returns the function that ends it
-	 * early.
+	 * Plays `move` on each of `avatars`, by their ids in the crowd, what a moment shows of it for no
+	 * longer than `within` seconds, quickened to fit (`paceWithin`), as `how` says: from the next
+	 * frame drawn, where each one is then, to the side the close-up looks at each from, and a launch
+	 * running back by its `until`. Returns the function that ends it early.
 	 */
-	play(
-		avatars: readonly number[],
-		move: StuntMove,
-		within: number,
-		shownTo?: (avatar: number) => number | null,
-	): () => void;
+	play(avatars: readonly number[], move: StuntMove, within: number, how?: StuntHow): () => void;
 	/** Moves each stunt on by `dt` seconds: its sounds as it reaches them, and its end. */
 	step(dt: number): void;
 	/** Ends every stunt, at once. */
@@ -72,12 +90,21 @@ export interface StuntPlayerOptions {
 	readonly sound: (sound: StuntSound) => void;
 	/** Told the stunts playing, by name, whenever that changes. */
 	readonly onChange?: (names: readonly StuntName[]) => void;
+	/**
+	 * The plaza's own way on foot from `from` to `to` (`routeBack`), which a launch runs back along,
+	 * empty where there's none: then it hops back. Left out, every launch hops back.
+	 */
+	readonly route?: (from: Point, to: Point) => readonly Point[];
 }
 
 interface Running extends PlayingStunt {
-	readonly length: number;
+	length: number;
 	readonly pace: number;
-	readonly beats: readonly Beat[];
+	beats: readonly Beat[];
+	back: RunBack | null;
+	/** Whether a launch's way back was looked for. */
+	routed: boolean;
+	readonly until: number | undefined;
 	t: number;
 	weight: number;
 	from: Place | null;
@@ -96,6 +123,7 @@ export function createStuntPlayer({
 	still,
 	sound,
 	onChange,
+	route,
 }: StuntPlayerOptions): StuntPlayer {
 	const running: Running[] = [];
 	/** The face and the soot each character with a stunt shows, by its id in the crowd. */
@@ -109,6 +137,7 @@ export function createStuntPlayer({
 		now: now as Place,
 		ground: 0,
 		shownTo: null as number | null,
+		back: null as RunBack | null,
 	};
 	const heard = new Set<StuntSound>();
 	const touched = new Set<number>();
@@ -125,6 +154,7 @@ export function createStuntPlayer({
 			r.from ??= { ...now };
 			place.from = r.from;
 			place.shownTo = r.shownTo;
+			place.back = r.back;
 			const pose = still ? stillPose(r.move, moves) : stuntPose(r.move, r.t, place, moves);
 			applyStunt(pose, out, r.weight);
 		}
@@ -164,8 +194,23 @@ export function createStuntPlayer({
 		if (i >= 0) running.splice(i, 1);
 	};
 
+	/**
+	 * Finds launch `r`'s way back on foot, from where it climbs out onto the fountain's rim to where
+	 * it was, and how long it runs, which makes it last that long.
+	 */
+	const findRoute = (r: Running): void => {
+		r.routed = true;
+		if (r.move.stunt !== 'launched' || !r.from || !route || still) return;
+		const way = route(rimFor(r.from, r.shownTo), r.from);
+		if (way.length < 2) return;
+		const back = { route: way, time: runTime(r.move.to, routeLength(way), r.pace, r.until) };
+		r.back = back;
+		r.length = stuntLength(r.move, back);
+		r.beats = stuntBeats(r.move, back);
+	};
+
 	return {
-		play(avatars, move, within, shownTo) {
+		play(avatars, move, within, how = {}) {
 			const started: Running[] = [];
 			for (const avatar of new Set(avatars)) {
 				// A new one of a kind takes over from one under way.
@@ -182,7 +227,10 @@ export function createStuntPlayer({
 					t: 0,
 					weight: 1,
 					from: null,
-					shownTo: shownTo?.(avatar) ?? null,
+					shownTo: how.shownTo?.(avatar) ?? null,
+					back: null,
+					routed: move.stunt !== 'launched' || still,
+					until: how.until,
 					age: 0,
 					sounded: 0,
 					easing: null,
@@ -207,6 +255,15 @@ export function createStuntPlayer({
 			if (before === 0) return;
 			heard.clear();
 			touched.clear();
+			// Their ways back, a few a frame as they fly, or at once for one about to set off.
+			let routes = ROUTES_PER_FRAME;
+			for (const r of running) {
+				if (r.routed || !r.from || r.move.stunt !== 'launched') continue;
+				const due = (r.age + dt) * r.pace >= launchTimes(r.move.to).back;
+				if (routes <= 0 && !due) continue;
+				routes--;
+				findRoute(r);
+			}
 			for (let i = running.length - 1; i >= 0; i--) {
 				const r = running[i];
 				if (!r) continue;

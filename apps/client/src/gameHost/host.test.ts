@@ -1185,6 +1185,28 @@ describe('createGameHost: the end-of-round moment', () => {
 		expect(stuntsOf(strip.drawn)).toHaveLength(before);
 	});
 
+	it('lets the moment’s stunts finish after it, by the phase’s end, and ends them as the phase moves on', async () => {
+		const { host, clock, stay, strip, context } = await atTheTable();
+		const launched = { stunt: 'launched', ids: ['ana'], to: 'fountain' } as const;
+		void context.strip.moment({ ...moment(NOW + 12_000), stunts: [launched] });
+		expect(stuntsOf(strip.drawn)).toHaveLength(1);
+		// Over in its time: its launch runs back on, by the phase's end.
+		let spent = 0;
+		while (host.moment.state !== null && spent < 10_000) {
+			clock.advance(100);
+			spent += 100;
+		}
+		await settled();
+		expect(stuntsOf(strip.drawn)).toHaveLength(1);
+		// Back at its table doesn't end it either.
+		host.back('games');
+		expect(stuntsOf(strip.drawn)).toHaveLength(1);
+		// The next phase does, as the room has them.
+		stay.in(roomWith({ step: 4 }));
+		await settled();
+		expect(stuntsOf(strip.drawn).at(-1)).toEqual(['stuntEnded', 'launched']);
+	});
+
 	it('grows the strip over the game, moving in on whom it’s about, and ends before the phase that follows', async () => {
 		const { host, clock, strip, ask } = await atTheTable();
 		const deadline = NOW + 6_000;

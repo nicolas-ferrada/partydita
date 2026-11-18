@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StuntMove } from './list';
-import { createShow, SHOW_EVERY } from './show';
+import { createShow, SHOW_EVERY, SHOW_LAUNCH_EVERY } from './show';
 
 describe('createShow', () => {
 	it('plays each stunt in turn, the first a second in and the next every few seconds, round', () => {
@@ -12,7 +12,11 @@ describe('createShow', () => {
 		show(0.2);
 		expect(played).toEqual([{ stunt: 'dizzy' }]);
 		show(SHOW_EVERY);
+		expect(played).toEqual(moves);
+		// A launch is given longer, for its run back.
 		show(SHOW_EVERY);
+		expect(played).toEqual(moves);
+		show(SHOW_LAUNCH_EVERY - SHOW_EVERY);
 		expect(played).toEqual([...moves, { stunt: 'dizzy' }]);
 	});
 

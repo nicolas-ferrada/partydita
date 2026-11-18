@@ -558,8 +558,12 @@ export function createGameHost({
 		const same =
 			current && current.id === id && current.connection === connection ? current : undefined;
 		if (same && same.audience === audience) {
-			// Before the game sees the phase that follows, and may ask for a moment of its own.
-			if (snapshot.step !== momentStep) moments.end();
+			// Before the game sees the phase that follows, and may ask for a moment of its own; and what
+			// a moment over in its time left playing, as a launch's run back, is done with it.
+			if (snapshot.step !== momentStep) {
+				moments.end();
+				moments.endStunts();
+			}
 			same.view = room.view;
 			same.room.set({ ...snapshot, started: same.started });
 			same.strip.set(stripOf(same));
