@@ -34,6 +34,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		removeMember() {},
 		setCues() {},
 		react() {},
+		stunt: () => () => {},
 		endReactions() {},
 		gesture() {},
 		say() {},

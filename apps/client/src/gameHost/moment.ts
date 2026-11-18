@@ -1,7 +1,8 @@
 // The end-of-round moment a game asks for, as the host plays it over the game's screen: the strip
 // grows to the whole screen while the plaza's camera moves in on whom it's about, holds there with
-// the words over it, and shrinks back; or, where the strip can't grow, the words as a card. It fits
-// in what's left of the phase, ends at once when skipped, and only one plays at a time.
+// the words over it, and shrinks back; or, where the strip can't grow, the words as a card. Its
+// stunts play on the strip meanwhile, in its time. It fits in what's left of the phase, ends at once
+// when skipped, its stunts with it, and only one plays at a time.
 import type { Timers } from '@partydita/core';
 import type { Readable, StripMoment } from '@partydita/game-kit';
 import type { Plaza } from '@partydita/plaza';
@@ -53,14 +54,24 @@ export interface MomentShown {
 /** What moves the camera in for a moment: the plaza, while the strip shows. */
 export type CloseUp = Pick<Plaza, 'closeUp'>;
 
+/** What plays a moment's stunts: the plaza, while the strip shows. */
+export type MomentStunts = Pick<Plaza, 'stunt'>;
+
 export interface MomentPlayer extends Readable<MomentShown | null> {
 	/**
 	 * Plays `moment` with `left` milliseconds of its phase left, or null with no end to it, in place
 	 * of any that plays. With `closeUp`, the strip grows and it moves the camera in, and back as the
-	 * strip shrinks; without it, the words show as a card. Settles as it gives the screen back: as
-	 * the strip starts to shrink back, as the card goes, or at once when it doesn't play.
+	 * strip shrinks; without it, the words show as a card. With `stunts`, its stunts play, for no
+	 * longer than it grows and holds, or than its card shows, and end with it. Settles as it gives the
+	 * screen back: as the strip starts to shrink back, as the card goes, or at once when it doesn't
+	 * play.
 	 */
-	play(moment: StripMoment, left: number | null, closeUp: CloseUp | null): Promise<void>;
+	play(
+		moment: StripMoment,
+		left: number | null,
+		closeUp: CloseUp | null,
+		stunts?: MomentStunts | null,
+	): Promise<void>;
 	/** Ends the moment that plays, at once, and says whether one did. */
 	end(): boolean;
 }
@@ -84,18 +95,23 @@ export function createMomentPlayer(timers: Timers): MomentPlayer {
 		get state() {
 			return shown.state;
 		},
-		play(moment, left, closeUp) {
+		play(moment, left, closeUp, stunts = null) {
 			end();
 			const plan = planMoment(left, closeUp !== null);
 			if (!plan) return Promise.resolve();
 			const { focus, title, detail } = moment;
+			const lasts = plan.grow ? MOVE_MS + plan.hold : plan.show;
 			return new Promise((resolve) => {
 				const camera = plan.grow ? closeUp : null;
 				camera?.closeUp(focus);
+				const stopStunts = (moment.stunts ?? []).map((stunt) =>
+					stunts ? stunts.stunt(stunt, lasts / 1000) : () => {},
+				);
 				playing = {
-					timer: timers.setTimeout(end, plan.grow ? MOVE_MS + plan.hold : plan.show),
+					timer: timers.setTimeout(end, lasts),
 					done: () => {
 						camera?.closeUp(null);
+						for (const stop of stopStunts) stop();
 						resolve();
 					},
 				};
