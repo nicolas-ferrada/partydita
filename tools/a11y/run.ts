@@ -28,6 +28,8 @@ export interface Look extends Walks {
 	readonly name: string;
 	readonly device: BrowserContextOptions;
 	readonly language: 'en' | 'es';
+	/** What the device keeps for every state, under each state's own: a setting the player picked. */
+	readonly storage?: Readonly<Record<string, string>>;
 }
 
 const TEXTS = { en, es } as const;
@@ -135,7 +137,7 @@ async function auditOne(
 	const problems: string[] = [];
 	const base = { state: state.name, look: look.name, violations: [], incomplete: [] };
 	try {
-		const server = await fakeServer(context, state);
+		const server = await fakeServer(context, state, look.storage);
 		const page = await context.newPage();
 		page.on('console', (message) => {
 			// A call that failed says so here, as the server's answers below do.
@@ -150,6 +152,17 @@ async function auditOne(
 			if (status < 400 || pathname.startsWith('/api/')) return;
 			if (!state.answers.some((answer) => answer.path === pathname && answer.status === status))
 				problems.push(`${status} for ${pathname}`);
+		});
+		// A file of the build's that never came, with no status to tell it by, as when the machine runs
+		// short of sockets under load: its console line is left out with the calls' above.
+		let unloaded = false;
+		page.on('requestfailed', (request) => {
+			const url = new URL(request.url());
+			if (url.origin !== new URL(origin).origin || url.pathname.startsWith('/api/')) return;
+			unloaded = true;
+			problems.push(
+				`${url.pathname} failed to load: ${request.failure()?.errorText ?? 'no answer'}`,
+			);
 		});
 		page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
 		// What moves on screen plays faster, to the same end, so that the audit reads what stays
@@ -183,6 +196,13 @@ async function auditOne(
 		}
 		await settle(page);
 		await shoot();
+		// A page that misses a file of its build isn't the state its data says, and isn't audited:
+		// axe-core can't read the rules of a stylesheet that failed, takes it for another site's, and
+		// fetches it again into a <style> of its own, which the page's CSP refuses as an inline style.
+		if (unloaded) {
+			const error = 'a file of its build failed to load, so it isn’t audited';
+			return { ...base, error, problems: [...problems, ...server.problems] };
+		}
 		if (opener && state.opener) {
 			opener = await find(page, look, state.opener).elementHandle({ timeout: STEP_TIMEOUT_MS });
 		}

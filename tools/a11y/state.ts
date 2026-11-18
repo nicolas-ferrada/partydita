@@ -66,6 +66,11 @@ export interface FakedRoom {
 	 * message says so, and the `welcome` comes once they join.
 	 */
 	readonly door?: readonly string[];
+	/**
+	 * Why the room refuses the player as they come in, if it does, by its `err` code: the socket says
+	 * so, then closes as refused, with the code as its reason, and no `welcome` comes.
+	 */
+	readonly refused?: string;
 }
 
 export interface State {

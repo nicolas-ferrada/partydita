@@ -338,6 +338,8 @@ export const en = {
 	'room.tooManyRooms': 'You’ve created too many rooms lately. Wait a while, then try again.',
 	'room.serversFull': 'The servers are full right now. Try again in a little while.',
 	'room.activityUnreachable': 'Couldn’t get into this activity’s room.',
+	'room.activityTooOften':
+		'You’ve tried to get into this activity’s room too many times lately. Wait a while, then try again.',
 	// In a room: its code, the player getting in, and leaving, which asks first.
 	'room.label': 'Room',
 	'room.connecting': 'Getting in…',
@@ -556,6 +558,10 @@ export const en = {
 	'graphics.mediumLine': 'Detail and smoothness in balance.',
 	'graphics.lowLine': 'Less detail, smoother on simpler devices.',
 	'graphics.offLine': 'No 3D. The games work the same.',
+
+	// The interface's size, its choices a share of its own size, and a line under them.
+	'size.title': 'Interface size',
+	'size.hint': 'On a small screen, it grows only as far as it fits.',
 
 	// The volume of every sound, and its levels: off is the mute.
 	'sound.title': 'Sound',
