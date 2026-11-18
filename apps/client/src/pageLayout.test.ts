@@ -3,8 +3,8 @@ import { SIZE } from '@partydita/ui/theme';
 import { describe, expect, it } from 'vitest';
 import {
 	COMPUTER_FROM,
-	DESIGNED_AT,
 	followLayout,
+	GROWS_PAST,
 	layoutFor,
 	LEAST_LAID_OUT,
 	MOST_SCALE,
@@ -91,28 +91,40 @@ describe('layoutFor', () => {
 describe('shapeFor', () => {
 	const scaleOf = (width: number, height: number) => shapeFor(width, height).scale;
 
-	it('draws the interface as the size it’s designed at, scaled to a bigger computer’s screen', () => {
-		expect(DESIGNED_AT).toEqual({ width: 1280, height: 720 });
-		expect(scaleOf(1366, 768)).toBe(1.066);
-		expect(scaleOf(1600, 900)).toBe(1.25);
-		expect(scaleOf(1920, 1080)).toBe(1.5);
-		expect(scaleOf(2560, 1440)).toBe(2);
-		expect(scaleOf(3840, 2160)).toBe(3);
+	it('draws the interface as the size it grows past, scaled to a bigger computer’s screen', () => {
+		expect(GROWS_PAST).toEqual({ width: 1440, height: 810 });
+		expect(scaleOf(1536, 864)).toBe(1.066);
+		expect(scaleOf(1600, 900)).toBe(1.111);
+		expect(scaleOf(1920, 1080)).toBe(1.333);
+		expect(scaleOf(2560, 1440)).toBe(1.777);
+		expect(scaleOf(3840, 2160)).toBe(2.666);
 	});
 
-	it('fits the page’s shorter side, so that the design shows whole', () => {
-		// A maximized browser on a 1920×1080 screen, its tabs and bar over the page.
-		expect(scaleOf(1920, 937)).toBe(1.301);
-		// A wide window, as one docked under another, and a tall one.
-		expect(scaleOf(1920, 800)).toBe(1.111);
-		expect(scaleOf(1440, 1080)).toBe(1.125);
-	});
-
-	it('never lays the page out smaller than the size it’s designed at', () => {
+	it('draws it a ninth smaller than the screens’ own 1280×720 scaled to the page would', () => {
 		for (const [width, height] of [
-			[1366, 768],
+			[1920, 1080],
+			[2560, 1440],
+			[3840, 2160],
+		] as const) {
+			const designed = Math.min(width / 1280, height / 720);
+			expect(scaleOf(width, height)).toBeCloseTo((designed * 1280) / 1440, 2);
+		}
+	});
+
+	it('fits the page’s shorter side, so that what it lays out shows whole', () => {
+		// A maximized browser on a 1920×1080 screen, its tabs and bar over the page.
+		expect(scaleOf(1920, 937)).toBe(1.156);
+		// A wide window, as one docked under another, and a tall one.
+		expect(scaleOf(1920, 900)).toBe(1.111);
+		expect(scaleOf(1640, 1080)).toBe(1.138);
+		expect(scaleOf(1600, 1080)).toBe(1.111);
+	});
+
+	it('never lays the page out smaller than the size it grows past', () => {
+		for (const [width, height] of [
 			[1440, 900],
 			[1536, 864],
+			[1640, 1080],
 			[1706, 960],
 			[1920, 937],
 			[1920, 1080],
@@ -121,23 +133,23 @@ describe('shapeFor', () => {
 			[3000, 1700],
 		] as const) {
 			const scale = scaleOf(width, height);
-			expect(width / scale).toBeGreaterThanOrEqual(DESIGNED_AT.width);
-			expect(height / scale).toBeGreaterThanOrEqual(DESIGNED_AT.height);
+			expect(width / scale).toBeGreaterThanOrEqual(GROWS_PAST.width);
+			expect(height / scale).toBeGreaterThanOrEqual(GROWS_PAST.height);
 			expect(
-				Math.min(width / scale - DESIGNED_AT.width, height / scale - DESIGNED_AT.height),
+				Math.min(width / scale - GROWS_PAST.width, height / scale - GROWS_PAST.height),
 			).toBeLessThan(2);
 		}
 	});
 
-	it('lays a 1920×1080 screen out as the design’s own 1280×720', () => {
-		expect(1920 / scaleOf(1920, 1080)).toBe(1280);
-		expect(1080 / scaleOf(1920, 1080)).toBe(720);
+	it('lays a 1920×1080 screen out as the size it grows past, to the pixel', () => {
+		expect(Math.round(1920 / scaleOf(1920, 1080))).toBe(1440);
+		expect(Math.round(1080 / scaleOf(1920, 1080))).toBe(810);
 	});
 
-	it('grows it no more than three times', () => {
-		expect(MOST_SCALE).toBe(3);
-		expect(scaleOf(5120, 2880)).toBe(MOST_SCALE);
-		expect(scaleOf(7680, 4320)).toBe(MOST_SCALE);
+	it('grows it no more than on a 3840×2160 screen', () => {
+		expect(MOST_SCALE).toBeCloseTo(2.667, 3);
+		expect(scaleOf(5120, 2880)).toBe(scaleOf(3840, 2160));
+		expect(scaleOf(7680, 4320)).toBe(scaleOf(3840, 2160));
 	});
 
 	it('leaves it at the screen’s size where the browser doesn’t draw zoom as the standard says', () => {
@@ -145,13 +157,15 @@ describe('shapeFor', () => {
 		expect(shapeFor(1920, 1080, false, 2)).toEqual({ layout: 'computer', scale: 1, short: [] });
 	});
 
-	it('leaves a page under the design’s size either way, and every phone’s layout, as it is', () => {
+	it('leaves a page up to the size it grows past either way, and every phone’s layout, as it is', () => {
 		for (const [width, height] of [
+			[1440, 810],
+			[1366, 768],
 			[1280, 720],
-			[1280, 1000],
-			[1920, 720],
-			[1279, 1080],
-			[2560, 719],
+			[1440, 1000],
+			[1920, 810],
+			[1439, 1080],
+			[2560, 809],
 			[1000, 600],
 			[390, 844],
 			[1080, 1920],
@@ -173,22 +187,24 @@ describe('shapeFor, with the interface made bigger', () => {
 	});
 
 	it('grows it over its own scale, which the browser’s zoom on a big screen can’t', () => {
-		expect(shapeAt(1920, 1080, 1.25)).toMatchObject({ layout: 'computer', scale: 1.875 });
-		expect(shapeAt(2560, 1440, 1.25)).toMatchObject({ layout: 'computer', scale: 2.5 });
+		expect(shapeAt(1920, 1080, 1.25)).toMatchObject({ layout: 'computer', scale: 1.666 });
+		expect(shapeAt(2560, 1440, 1.25)).toMatchObject({ layout: 'computer', scale: 2.222 });
 		expect(shapeAt(1280, 720, 1.25)).toMatchObject({ layout: 'computer', scale: 1.25 });
 	});
 
-	it('makes the text twice its own size on a 1920×1080 screen, laid out as a computer’s at 200% zoom', () => {
+	it('makes the text twice its own size on a 1920×1080 screen, laid out as its own at 200% zoom', () => {
 		const shape = shapeAt(1920, 1080, 2);
 		expect(shape.scale).toBe(2 * shapeFor(1920, 1080).scale);
+		expect(shape.scale).toBe(2.666);
 		expect(shape.layout).toBe('phone');
-		expect(laidOut(shape, 1920, 1080)).toEqual({ width: 640, height: 360 });
+		expect(laidOut(shape, 1920, 1080)).toEqual({ width: 720, height: 405 });
 	});
 
 	it('lays the page out as a phone’s once a computer’s no longer fits it', () => {
-		// At 1920×1080, past about 1.38 times, the page lays out under a computer's least height.
-		expect(shapeAt(1920, 1080, 1.25).layout).toBe('computer');
-		expect(shapeAt(1920, 1080, 1.5)).toMatchObject({ layout: 'phone', scale: 2.25 });
+		// At 1920×1080, past 1.5 times, the page lays out under a computer's least width.
+		expect(shapeAt(1920, 1080, 1.5)).toMatchObject({ layout: 'computer', scale: 2 });
+		expect(laidOut(shapeAt(1920, 1080, 1.5), 1920, 1080)).toEqual({ width: 960, height: 540 });
+		expect(shapeAt(1920, 1080, 1.75)).toMatchObject({ layout: 'phone', scale: 2.333 });
 		expect(shapeAt(1000, 600, 1.25)).toMatchObject({ layout: 'phone', scale: 1.25 });
 	});
 
@@ -245,7 +261,7 @@ describe('shapeFor, a short page', () => {
 	});
 
 	it('measures the page as the interface lays out, not the screen it draws on', () => {
-		// A big screen lays out at 720 px or more.
+		// A big screen lays out at 810 px or more.
 		expect(shapeFor(1920, 1080).short).toEqual([]);
 		expect(shapeFor(3840, 2160).short).toEqual([]);
 		// Made bigger, it lays out as a shorter page would.
@@ -283,8 +299,8 @@ describe('followLayout', () => {
 		resize(1280, 1000);
 		expect(shapes).toEqual([
 			{ layout: 'computer', scale: 1, short: [] },
-			{ layout: 'computer', scale: 1.5, short: [] },
-			{ layout: 'computer', scale: 2, short: [] },
+			{ layout: 'computer', scale: 1.333, short: [] },
+			{ layout: 'computer', scale: 1.777, short: [] },
 			{ layout: 'computer', scale: 1, short: [] },
 		]);
 		expect(layout.current).toEqual({ layout: 'computer', scale: 1, short: [] });
@@ -325,9 +341,9 @@ describe('followLayout', () => {
 		layout.setSize(2);
 		layout.setSize(1);
 		expect(shapes).toEqual([
-			{ layout: 'computer', scale: 1.875, short: [700] },
-			{ layout: 'phone', scale: 3, short: [700, 500] },
-			{ layout: 'computer', scale: 1.5, short: [] },
+			{ layout: 'computer', scale: 1.666, short: [700] },
+			{ layout: 'phone', scale: 2.666, short: [700, 500] },
+			{ layout: 'computer', scale: 1.333, short: [] },
 		]);
 		// And keeps it as the page resizes.
 		layout.setSize(2);

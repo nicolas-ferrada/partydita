@@ -1,7 +1,7 @@
 // How big the player makes the interface, over the size it draws at by itself: as it is, or up to
-// twice that, remembered on the device through the platform's storage. On a computer's screen
-// bigger than the one it's designed at, the browser's zoom lays the page out smaller, and the
-// interface's own scale shrinks by as much (`pageLayout.ts`): this grows it whatever the screen.
+// twice that, remembered on the device through the platform's storage. On a big computer's screen,
+// the browser's zoom lays the page out smaller, and the interface's own scale shrinks by as much
+// (`pageLayout.ts`): this grows it whatever the screen.
 import type { Platform } from '@partydita/core';
 
 /** Every choice, in the order the settings list them: how many times as big as by itself. */
