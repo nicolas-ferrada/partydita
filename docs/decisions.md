@@ -2554,6 +2554,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Room for only what the place's sides leave short,** the phase's padding counted: the card would depend on the padding of whatever holds it, a phone's, a computer's or a round's of the Zapping, and break as one changes.
   - **Every beat leaving that room:** the others are narrower than their place, or sit in a line of text, and show whole as they are; the room would only narrow them.
 
+## 2026-11-17 · A card that beats within its place keeps room over and under it too
+
+- **Decision:** a card that beats within its place (game-kit's `Pop`, `within`; 2026-11-17, "A card that beats as wide as its place beats within it") keeps over and under it what its beat grows its height, as it leaves at its sides what the beat grows its width, so that at the beat's peak it fills its place top to foot and nothing cuts it or draws over it (`architecture.md` § 3.2). The room follows the card's height as the browser lays it out (`popGrowth`, a twentieth of it each way for Rate's beat to 1.1, rounded up to a whole pixel), read with `ui`'s one way to read a height (`borderHeight`): as the page is laid out, before the frame that first shows the card is drawn, and again only as its height changes, never as it beats. It's there whether it beats or not, with less motion too. It covers Rate's highlights at a round's result, where it was found, and Trivia's "Double points!" and Tutti Frutti's highlights, which beat within their place too. The rule is the founder's: nothing jumps, and nothing is cut. How is the main agent's call.
+- **Why:** Rate's highlights beat at once, each to 1.1 times its size, which grows its height a twentieth over its top and as much under its foot: the card under drew over the foot of the one above, and the first went past the phase's top, where the phase's own scroll cut it. The taller the card, the more, and its height has no bound a CSS length could keep room for: a long but, a long name, Spanish, a narrow phone or a zoom each take more lines. With the API's longest buts and names, the card under drew 7 px over the one above on a phone, and at 200% zoom, where a card is 400 px tall, 33 px, the first cut 15 px at its top. CSS has no length that follows an element's own height (a margin's or a padding's percentages are of its place's width), so the room is read.
+- **What it costs:** each card stands further from what's over and under it, at rest too, by what its beat grows: Rate's highlights 18 px apart rather than 8 at 1280×720 and on a phone, the first 5 px lower, 24 px apart with the longest buts and names on a phone, and 48 px at 200% zoom; Trivia's "Double points!" and Tutti Frutti's highlight 3 or 4 px further from what's over and under them. One resize observer on each such card while it shows.
+- **Rejected alternatives:**
+  - **The beats one after another,** so that two never peak together: alone, the first still goes past the phase's top, and each card still grows over the one at rest beside it once its twentieth is more than the 8 px between them, at 160 px tall, which a zoom passes.
+  - **A fixed room for the tallest card the API's longest but makes:** it holds at the heights measured, not at every height a card can take, as a zoom or a narrower screen's; and short cards would stand as far apart as the longest.
+  - **The card drawn smaller at rest, at its place's size at the peak:** CSS alone, but every word on it would be drawn smaller than the theme's type.
+  - **A measure once as the card shows:** a phone turned, or the browser's text size changed, would keep the room of a height the card no longer has; the observer reads again only as the height changes, never every frame, and doesn't hold the first frame's task to lay the page out, as a read as it mounts would.
+
 ## 2026-11-17 · A layer gives the focus back to what shows
 
 - **Decision:** a layer that closes onto a control that no longer shows, as one a page turning from a computer's layout to a phone's leaves out, gives the focus to the control that shows nearest it, so that the keyboard and a controller go on from there rather than from nowhere (`architecture.md` § 3.25). Every sheet and dialog of `ui`'s does, and the Daily Trivia's screen, from the one place that gives the focus back (`holdFocus`). How is the main agent's call:
@@ -2592,6 +2603,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **0.48 m:** the smallest step, but the mouths of those in the middle of the row clear the top by just the 5 cm a breath and a lean take.
   - **0.40 m:** more of them shows, but the top comes down to a quarter of their height, and on a phone's close-up their poufs show over it: it reads as a low counter they stand behind more than a table they sit at.
   - **The seats raised instead:** they'd sit over their poufs, and the strip's and the close-up's framings, set for where they sit, would all move.
+
+## 2026-11-17 · `ui` says its modules have no side effects, but its components'
+
+- **Decision:** `ui` tells the bundler that none of its modules does anything as it's imported but its components and styles (`"sideEffects": ["**/*.css", "**/*.svelte"]` in its `package.json`), as `protocol` and `core` say it of all theirs. A chunk that imports one thing from its barrel then brings only what it uses: the entry is 7.43 KB lighter, 241.19 to 233.76 KB brotli, and no game's first load moves by more than 0.04 KB (`architecture.md` § 6, § 7.37). Which packages say it is the main agent's call:
+  - **`ui`, whose barrel the entry and every screen import,** and none of whose modules does anything at import but a component, which brings its style and registers the events it listens for.
+  - **Not `game-kit` yet,** though the same holds of its modules: its flag, measured with `ui`'s, would leave each game only what it uses, eight games' first loads 6.4 to 27.8 KB lighter, but as the pieces each set of games shares, each file compressed on its own. The Impostor, which uses almost all of it, would fetch 47 files rather than 26 and 4.30 KB more, 70.01 to 74.31 KB, and a night of several games more than before, the Impostor, Trivia and Rate together 100.22 to 110.88 KB. Through Discord's proxy, a cheap phone pays for each request, so `game-kit` says it once its pieces are grouped as well, so that each game's first load shrinks without more requests.
+  - **Not the games, the plaza or the platforms:** none of their modules does anything at import either, but saying so moved no load by more than a build's noise.
+- **Why:** the entry is the budget every player waits on, and it had 8.81 KB to spare as the next threshold adds what characters wear.
+- **Rejected alternatives:**
+  - **`ui` and `game-kit` together now:** eight games' first loads much lighter, but the Impostor's and a night's heavier, in more requests.
+  - **Every workspace package:** the same loads, and one more promise that only holds while nobody adds a module that does something as it's imported.
+  - **`false` outright:** it builds the same, since the bundler keeps a style a component imports anyway, but it says what isn't true of a component.
+  - **Marking each top-level call pure (`/* @__PURE__ */`):** what a barrel brought were whole components, which a mark on a call doesn't drop, and `protocol`'s readers already drop where unused.
+
+## 2026-11-17 · What sat the player at a table takes the focus back as they come back
+
+- **Decision:** what had the focus as the player sat at a table, Play or the 2D plaza's "Sit at the game table", takes it back as they come back to the plaza, once the plaza is within reach again and while nothing else has it, as a layer gives it back to what opened it; Play in its new self, since the bar is drawn anew (`architecture.md` § 3.6). It's the main agent's call, made fixing Friends closing onto nothing after the server refused Play's room.
+- **Why:** the plaza's controls give the focus up as the table opens, so at the table nothing has it, and Friends, opening there to say why Play's room was refused, had nothing to give it back to. The table took it from Play, so the table gives it back. It holds for every way back from a table, which all left the focus on nothing.
+- **What it costs:** after "Back to the plaza", Escape or B, the focus is on Play, ringed for the keyboard and a controller, where it was on nothing. Enter and A press Play either way.
+- **Rejected alternatives:**
+  - **Friends told what to give the focus back to,** as it opens by itself for Play's refusal: it would need to know which way in failed, and what pressed it, for one of the ways back from a table.
+  - **The shared return (`holdFocus`) falling back on something:** what it holds is the page itself, and Play is gone from the page by then, so it has nothing to go on.
+  - **Friends opening only once the player is back in the plaza:** the focus would still be on nothing as it opens.
 
 ## Open
 
