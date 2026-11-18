@@ -1,8 +1,12 @@
 <script lang="ts">
 	// A sheet that rises from the foot of the game's place over it, over the veil, in the design
-	// system's sheet: its handle, then what it holds. The focus goes into it as it opens, and what it covers gives it back
-	// as it closes (`returnFocus`). Back (Escape, a controller's B) and a tap above it close it, as
-	// the game's own layer.
+	// system's sheet: its handle, then what it holds. The focus goes into it as it opens, and what it
+	// covers gives it back as it closes (`returnFocus`). Back (Escape, a controller's B) and a tap
+	// above it close it, as the game's own layer, and on a phone's layout, a finger's swipe down too,
+	// as `ui`'s sheets (`swipeDown`): one that lands anywhere in it while it shows its top, its
+	// handle with it, which it follows, springing back short of closing. It swipes alone, as a sheet
+	// over the table's panel does, so that a swipe on it never reaches the game under it.
+	import { swipeDown } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -42,6 +46,7 @@
 		aria-label={label}
 		tabindex="-1"
 		{@attach open}
+		{@attach swipeDown({ close: () => onclose() })}
 	>
 		<span class="handle" aria-hidden="true"></span>
 		{@render children()}
@@ -87,6 +92,8 @@
 		text-align: start;
 		outline: none;
 		animation: rise 250ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+		/* Back where it stands, as a swipe down that doesn't close it lets go. */
+		transition: transform 0.25s ease-out;
 	}
 
 	@keyframes rise {
@@ -98,6 +105,7 @@
 	@media (prefers-reduced-motion: reduce) {
 		.sheet {
 			animation: none;
+			transition: none;
 		}
 	}
 
