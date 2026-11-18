@@ -1707,7 +1707,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The room's chip shows its faces, with Invite beside it,** on a computer.
   - **A panel's content scrolls within it, and shows that it does.**
   - **Editing your character on a computer, the plaza's camera comes close to you.**
-  - **From 1600 px wide, the interface grows by a quarter,** so a big screen shows a game, not a small page in a violet sea. (Amended on 2026-11-15, once the founder tried it at 1080p and 1440p: it scales with the screen, "On a big screen, the interface scales with it, by the page's zoom".)
+  - **From 1600 px wide, the interface grows by a quarter,** so a big screen shows a game, not a small page in a violet sea. (Amended on 2026-11-15, once the founder tried it at 1080p and 1440p: it scales with the screen, "On a big screen, the interface scales with it, by the page's zoom"; and on 2026-11-18, a ninth smaller, "On a big screen, the interface draws a ninth smaller".)
   - **The exact sizes each rule switches at,** as the column's widths, and how each screen is built, are recorded with each as it's built, as the main agent's calls within the founder's design.
 - **Why:**
   - Keeping two programs in step, a phone's and a computer's, is double the work, and they drift apart. One that adapts also works on the sizes nobody drew: a Discord window, a tablet, a TV.
@@ -1907,7 +1907,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-15 · On a big screen, the interface scales with it, by the page's zoom
 
 - **Decision:** on a computer's screen bigger than the one its screens are designed at, the interface draws as that design scaled to the page, as "The computer's own look" decides and the founder amended (`architecture.md` § 3.25):
-  - **The scale follows the screen** **[D]**: `min(width / 1280, height / 720)` CSS pixels, never under 1 and never over 3: 1366×768 about ×1.07, 1600×900 ×1.25, 1920×1080 ×1.5, 2560×1440 ×2, 3840×2160 ×3; under 1280×720 either way, nothing changes. The founder tried the first rule, a quarter from 1600 px wide, at 1080p and 1440p, and found the games very small, smaller still on bigger screens. (Amended on 2026-11-17: the player can make it bigger still, "The interface's size, a setting over its own scale".)
+  - **The scale follows the screen** **[D]**: `min(width / 1280, height / 720)` CSS pixels, never under 1 and never over 3: 1366×768 about ×1.07, 1600×900 ×1.25, 1920×1080 ×1.5, 2560×1440 ×2, 3840×2160 ×3; under 1280×720 either way, nothing changes. The founder tried the first rule, a quarter from 1600 px wide, at 1080p and 1440p, and found the games very small, smaller still on bigger screens. (Amended on 2026-11-17: the player can make it bigger still, "The interface's size, a setting over its own scale". Amended on 2026-11-18: a ninth smaller wherever it grows, `min(width / 1440, height / 810)`, "On a big screen, the interface draws a ninth smaller".)
   - **By CSS `zoom` on the page's root,** which lays the page out as the 1280×720 design, or a little wider or taller on a screen of another shape: every piece grows in proportion from the same tokens, and the browser keeps every box, scroll and press in step with what it draws. The rest are the main agent's calls, which the founder may still change:
   - **The scale rounded down to a thousandth,** so that the page never lays out a fraction under 1280×720, and the root says it in a few digits.
   - **The 3D plaza keeps the screen's own pixels:** its host undoes the zoom, so that its canvas draws at the screen's resolution and every tap, drag and camera framing works as before; its column grows as the interface does, and the client tells it what the interface covers in its pixels. Its names over the avatars keep their size, as the plaza draws them. (Amended on 2026-11-15: they grow with the interface, "The names over the avatars grow with the interface".)
@@ -2522,8 +2522,8 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-17 · The interface's size, a setting over its own scale
 
 - **Decision:** the settings have an "Interface size" of their own, which grows the whole interface over the size it draws at by itself: 100%, 125%, 150%, 175% or 200%, which the device keeps (`architecture.md` § 3.11, § 3.25). On a computer's screen bigger than 1280×720, the interface's own scale is worked out from the page's size in CSS pixels, which the browser's zoom shrinks: zoomed in, the page laid out smaller and the scale shrank by as much, so that at 1920×1080 the zoom changed nothing until 150%, and at 200% drew the text a third bigger, not twice. `architecture.md` names page zoom as the way to enlarge text (WCAG 1.4.4). How is the main agent's call, which the founder may still change:
-  - **A share of the interface's own size, times the scale it draws at by itself:** 200% at 1920×1080 draws it three times bigger, twice its own 1.5.
-  - **The layout the page lays out at:** the screen's size divided by the scale, and a phone's where that's under a computer's least, 960×520, as the browser's zoom does: at 1920×1080, from 150%, and at 200% the page lays out at 640×360, as a browser at 200% lays out a 1280×720 screen.
+  - **A share of the interface's own size, times the scale it draws at by itself:** 200% at 1920×1080 draws it three times bigger, twice its own 1.5. (Amended on 2026-11-18: 2.666 times, twice its own 1.333, "On a big screen, the interface draws a ninth smaller".)
+  - **The layout the page lays out at:** the screen's size divided by the scale, and a phone's where that's under a computer's least, 960×520, as the browser's zoom does: at 1920×1080, from 150%, and at 200% the page lays out at 640×360, as a browser at 200% lays out a 1280×720 screen. (Amended on 2026-11-18: from 175%, and at 200% at 720×405, as a browser at 200% lays out a 1440×810 screen, "On a big screen, the interface draws a ninth smaller".)
   - **Never laid out under 320×360 CSS pixels,** as wide as WCAG's reflow asks and as tall as a computer's screen at 200% zoom, both of which the accessibility check plays: on a phone, or in a small window, it grows only as far as that, which a line under the choices says, and a page already smaller keeps its size.
   - **Offered only where the browser draws the page's zoom as the standard says,** as the scale itself is: elsewhere it couldn't change anything.
   - **A short page said on the page's root, not asked by media queries:** the page lays out at a height its screen doesn't have, which a media query, answered for the screen, can't see. The three that asked how short the screen is, the room's panel's cards at 700 px and the plaza's tip at 500, ask the root instead (`data-short`), which the page's layout writes from the heights it lists, and a test fails on any media query on a width or a height.
@@ -2533,7 +2533,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **The scale from the screen's size,** which Chromium and Safari keep as the zoom changes: Firefox's follows the zoom, and a window smaller than the screen, as Discord's on a laptop, would lay out as a phone's.
   - **The zoom read from the pixel ratio:** it holds the system's display scale too, and Safari's doesn't follow the zoom.
-  - **The setting stopping where a computer's layout still fits:** at 1920×1080, about 1.38 times, short of twice the text.
+  - **The setting stopping where a computer's layout still fits:** at 1920×1080, about 1.38 times, short of twice the text (1.5 times since 2026-11-18).
   - **Container queries for the short page:** the old iPhone's Safari, a reference device, has none, and would lose the short page's layout.
 
 ## 2026-11-17 · Hidden Word's turn order takes the focus while it scrolls
@@ -2626,6 +2626,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Friends told what to give the focus back to,** as it opens by itself for Play's refusal: it would need to know which way in failed, and what pressed it, for one of the ways back from a table.
   - **The shared return (`holdFocus`) falling back on something:** what it holds is the page itself, and Play is gone from the page by then, so it has nothing to go on.
   - **Friends opening only once the player is back in the plaza:** the focus would still be on nothing as it opens.
+
+## 2026-11-18 · On a big screen, the interface draws a ninth smaller [D]
+
+- **Decision:** on a big computer's screen, the interface draws about a tenth smaller than it did, and never more than a fifth smaller **[D]**: the founder found it a little too big there, where some screens needed a scroll, as a lobby on a 1640×1080 page. It amends "On a big screen, the interface scales with it, by the page's zoom" (2026-11-15, `architecture.md` § 3.25). How much is the main agent's call, which the founder may still change:
+  - **A big screen lays out at no less than 1440×810 CSS pixels,** rather than the 1280×720 the screens are designed at: the scale is `min(width / 1440, height / 810)`, a ninth smaller wherever it grows: 1600×900 about 1.11 times, 1640×1080 1.138, 1920×1080 1.333, 2560×1440 1.777 and 3840×2160 2.666. A page up to 1440×810 either way lays out at its own size, as one up to 1280×720 did, and a computer's layout still starts at 960×520, where the screens still work.
+  - **It grows no more than on a 3840×2160 screen,** as before: 2.666 times there, so that a bigger screen draws it a ninth smaller too.
+  - **The interface's size in the settings multiplies the new scale as it did the old:** at 200%, the text is still twice its own size, 2.666 times at 1920×1080, laid out as a phone's at 720×405; and at 1920×1080 the page keeps a computer's layout up to 150%, at 960×540, where it took a phone's from 150% before.
+  - **The screens are still designed at 1280×720, and the theme's sizes stay as they are:** laid out at 1440×810, the screens have more room around them, as on a 1440×900 screen, which lays out at its own size.
+- **Why:** 1440×810 keeps the design's 16:9 shape, an eighth bigger than 1280×720 either way, which draws everything a ninth smaller, about 11%: the tenth the founder asked for, well inside the fifth at most. One number moves, the size the page grows past, and every scale follows it.
+- **Rejected alternatives:**
+  - **A tenth exactly, 1422.2×800:** a width that's no whole number of pixels, for no difference anyone would see beside a ninth.
+  - **A fifth, 1600×900:** the most the founder allowed, which would draw a 1920×1080 screen at 1.2 times, close to the small page in a big sky the scale was made to avoid.
+  - **The theme's sizes a tenth smaller:** every size in the components and the games would change at 1280×720 and on a phone too, which nobody asked for.
+  - **The most it grows kept at 3:** a screen past 3840×2160, as 5120×2880, would draw it as big as before.
 
 ## Open
 
