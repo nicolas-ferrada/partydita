@@ -1,6 +1,6 @@
 // The app's translations as Svelte state: switching the locale redraws every text at once, once its
 // texts have come. Only the texts of the language on screen are fetched, and another's as the
-// player picks it.
+// player picks it; the first screen's number format is made while its texts come.
 import {
 	languageCame,
 	languageFailed,
@@ -62,9 +62,18 @@ export function createI18n({ platform, languages, load, timers }: I18nOptions): 
 	let state = $state.raw<LocaleState>({ current: first });
 	// Every locale's texts that came, replaced whole as one more does.
 	let loaded = $state.raw<Partial<Record<Locale, Messages>>>({});
+	// Each locale's number format, made once. The page's first one loads the number data of its
+	// locale, which holds a slow phone's processor for tens of milliseconds: so the first screen's is
+	// made in a task of its own while its texts are on their way, rather than as it mounts.
+	const numbers = new Map<Locale, Intl.NumberFormat>();
+	const numbersOf = (locale: Locale): Intl.NumberFormat => {
+		let found = numbers.get(locale);
+		if (!found) numbers.set(locale, (found = new Intl.NumberFormat(locale)));
+		return found;
+	};
 	const translate = $derived.by(() => {
 		const messages = loaded[state.current];
-		return messages && translatorOf(state.current, messages);
+		return messages && translatorOf(state.current, messages, numbersOf(state.current));
 	});
 
 	const ready = new Promise<void>((resolve) => {
@@ -79,6 +88,7 @@ export function createI18n({ platform, languages, load, timers }: I18nOptions): 
 		};
 		fetchFirst(0);
 	});
+	timers.setTimeout(() => void numbersOf(first), 0);
 
 	return {
 		get locale() {
