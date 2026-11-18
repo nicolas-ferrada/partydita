@@ -807,7 +807,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The target is WCAG 2.2 at level AA, on every screen,** except the 3D plaza's canvas, since the 2D plaza is the accessible path, and the games' timers, which the server runs in real time (`architecture.md` § 8). There's no public claim of conformance.
   - **axe-core audits every screen state** (`npm run check:a11y`), as a dev dependency only: the app never loads it.
   - **The check fails on a serious or critical finding** once the first findings are fixed, run by hand before each merge (2026-11-11, "The accessibility and performance checks run before a merge, not in CI"). The first ones were fixed the same day ("Where the production client's look comes short of AA").
-  - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later.
+  - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later. (Amended on 2026-11-17: on a big screen, where the interface's own scale cancels page zoom, the settings' interface size, "The interface's size, a setting over its own scale".)
   - **No paid device farm:** the reference devices, testers and the founder's own.
   - **A screen-reader user tests the app after the switch,** once the passes' findings are fixed.
   - **The performance budgets** are the main agent's calls, set from the first baseline (`architecture.md` § 6, § 7.23):
@@ -1907,7 +1907,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-15 · On a big screen, the interface scales with it, by the page's zoom
 
 - **Decision:** on a computer's screen bigger than the one its screens are designed at, the interface draws as that design scaled to the page, as "The computer's own look" decides and the founder amended (`architecture.md` § 3.25):
-  - **The scale follows the screen** **[D]**: `min(width / 1280, height / 720)` CSS pixels, never under 1 and never over 3: 1366×768 about ×1.07, 1600×900 ×1.25, 1920×1080 ×1.5, 2560×1440 ×2, 3840×2160 ×3; under 1280×720 either way, nothing changes. The founder tried the first rule, a quarter from 1600 px wide, at 1080p and 1440p, and found the games very small, smaller still on bigger screens.
+  - **The scale follows the screen** **[D]**: `min(width / 1280, height / 720)` CSS pixels, never under 1 and never over 3: 1366×768 about ×1.07, 1600×900 ×1.25, 1920×1080 ×1.5, 2560×1440 ×2, 3840×2160 ×3; under 1280×720 either way, nothing changes. The founder tried the first rule, a quarter from 1600 px wide, at 1080p and 1440p, and found the games very small, smaller still on bigger screens. (Amended on 2026-11-17: the player can make it bigger still, "The interface's size, a setting over its own scale".)
   - **By CSS `zoom` on the page's root,** which lays the page out as the 1280×720 design, or a little wider or taller on a screen of another shape: every piece grows in proportion from the same tokens, and the browser keeps every box, scroll and press in step with what it draws. The rest are the main agent's calls, which the founder may still change:
   - **The scale rounded down to a thousandth,** so that the page never lays out a fraction under 1280×720, and the root says it in a few digits.
   - **The 3D plaza keeps the screen's own pixels:** its host undoes the zoom, so that its canvas draws at the screen's resolution and every tap, drag and camera framing works as before; its column grows as the interface does, and the client tells it what the interface covers in its pixels. Its names over the avatars keep their size, as the plaza draws them. (Amended on 2026-11-15: they grow with the interface, "The names over the avatars grow with the interface".)
@@ -2518,6 +2518,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A smaller beat:** a phone leaves the card 16 px on each side, room for a beat to 1.09 times its size, which hardly reads; the production client's is 1.25.
   - **Nothing that clips it:** the spin scrolls on its own where it's taller than its place, and a scroll one way clips the other; on a phone, the screen's edges would still cut it.
   - **The room only while it beats:** the card would narrow as it lands, which moves it and what it holds.
+
+## 2026-11-17 · The interface's size, a setting over its own scale
+
+- **Decision:** the settings have an "Interface size" of their own, which grows the whole interface over the size it draws at by itself: 100%, 125%, 150%, 175% or 200%, which the device keeps (`architecture.md` § 3.11, § 3.25). On a computer's screen bigger than 1280×720, the interface's own scale is worked out from the page's size in CSS pixels, which the browser's zoom shrinks: zoomed in, the page laid out smaller and the scale shrank by as much, so that at 1920×1080 the zoom changed nothing until 150%, and at 200% drew the text a third bigger, not twice. `architecture.md` names page zoom as the way to enlarge text (WCAG 1.4.4). How is the main agent's call, which the founder may still change:
+  - **A share of the interface's own size, times the scale it draws at by itself:** 200% at 1920×1080 draws it three times bigger, twice its own 1.5.
+  - **The layout the page lays out at:** the screen's size divided by the scale, and a phone's where that's under a computer's least, 960×520, as the browser's zoom does: at 1920×1080, from 150%, and at 200% the page lays out at 640×360, as a browser at 200% lays out a 1280×720 screen.
+  - **Never laid out under 320×360 CSS pixels,** as wide as WCAG's reflow asks and as tall as a computer's screen at 200% zoom, both of which the accessibility check plays: on a phone, or in a small window, it grows only as far as that, which a line under the choices says, and a page already smaller keeps its size.
+  - **Offered only where the browser draws the page's zoom as the standard says,** as the scale itself is: elsewhere it couldn't change anything.
+  - **A short page said on the page's root, not asked by media queries:** the page lays out at a height its screen doesn't have, which a media query, answered for the screen, can't see. The three that asked how short the screen is, the room's panel's cards at 700 px and the plaza's tip at 500, ask the root instead (`data-short`), which the page's layout writes from the heights it lists, and a test fails on any media query on a width or a height.
+  - **The choices as shares in the language's own way of writing them,** "125%" or "125 %", which need no texts of their own.
+  - **The accessibility check plays every state at 1920×1080 at 200%** too, and reads it as its zoomed walks read a page at 200%: no rule broken, the page no wider than the screen, and every control whole. The keyboard's and a controller's walks there, in a phone's layout turned sideways, wait for what they find to be fixed in a ticket of its own: they find the same on a page that size at the browser's 200%, which the check never walked by them.
+- **Why:** no value the browser's zoom leaves alone gives the page's own size on every browser the app runs in. Chromium's pixel ratio grows with the zoom, but holds the system's display scale too, which nothing tells apart; Firefox's screen size shrinks with the zoom; Safari's pixel ratio doesn't follow it; and the screen isn't the page, which a window or Discord's frame makes smaller. A setting does the same everywhere, in Discord too, whose own zoom is the browser's.
+- **Rejected alternatives:**
+  - **The scale from the screen's size,** which Chromium and Safari keep as the zoom changes: Firefox's follows the zoom, and a window smaller than the screen, as Discord's on a laptop, would lay out as a phone's.
+  - **The zoom read from the pixel ratio:** it holds the system's display scale too, and Safari's doesn't follow the zoom.
+  - **The setting stopping where a computer's layout still fits:** at 1920×1080, about 1.38 times, short of twice the text.
+  - **Container queries for the short page:** the old iPhone's Safari, a reference device, has none, and would lose the short page's layout.
 
 ## 2026-11-17 · Hidden Word's turn order takes the focus while it scrolls
 
