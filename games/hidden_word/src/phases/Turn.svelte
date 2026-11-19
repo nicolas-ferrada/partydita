@@ -1,7 +1,8 @@
 <script lang="ts">
-	// A turn's phase, under the header, whose own line holds the word's category, and the turn order,
-	// as the production client's: the word's board, with the letters the player types into it while
-	// risking it; then in a row, the balloon, how many mistakes of how many pop it, what just
+	// A turn's phase, under the header and the turn order, as the production client's: the word's clue,
+	// its category, big over its board; the word's board, with the letters the player types into it
+	// while risking it, and over its middle for a moment, as the turn becomes the player's, the call
+	// that says so; then in a row, the balloon, how many mistakes of how many pop it, what just
 	// happened under it, coming in with each turn, in the primary's yellow for a letter that's there
 	// and in danger's words for a mistake, and a dot for each mistake the balloon takes, those made
 	// filled; under the one the audience's seat asked for, how much of the audience voted it, and the
@@ -22,8 +23,11 @@
 	import { HIDDEN_WORD } from '../lobby/options';
 	import Balloon from '../parts/Balloon.svelte';
 	import Board from '../parts/Board.svelte';
+	import Clue from '../parts/Clue.svelte';
+	import TurnCall from '../parts/TurnCall.svelte';
 	import type { Play } from '../play';
 	import type { Risking } from '../risking.svelte';
+	import type { Called } from '../turnCall';
 
 	let {
 		view,
@@ -35,6 +39,7 @@
 		voteKey = null,
 		risking,
 		short,
+		called = null,
 	}: {
 		view: HiddenWordPhaseViews['turn'];
 		play: Play;
@@ -50,6 +55,8 @@
 		voteKey?: string | null;
 		risking: Risking;
 		short: boolean;
+		/** The call on this turn, that it has become the player's, once made; else null. */
+		called?: Called | null;
 	} = $props();
 
 	const t = $derived(play.t);
@@ -80,10 +87,18 @@
 	const seated = $derived(view.players.includes(AUDIENCE_SEAT));
 
 	const left = $derived(risking.left);
+
+	// The call on the turn on screen only, never one a turn before.
+	const call = $derived(called?.turn === view.turn ? called : null);
 </script>
 
 <div class={{ turn: true, short }}>
-	<Board board={view.board} round={view.round} typed={risking.typed ?? []} />
+	<Clue category={view.category} {short} />
+	<!-- The call that the turn is the player's, over the board's middle, drawn over it. -->
+	<div class="word">
+		<Board board={view.board} round={view.round} typed={risking.typed ?? []} />
+		<TurnCall turn={call?.turn ?? null} words={call ? t(`call.${call.call}`) : null} />
+	</div>
 	<div class="state">
 		<div class="balloon">
 			<Balloon misses={view.misses} max={view.maxMisses} scale={short ? 0.45 : 0.6} />
@@ -154,12 +169,18 @@
 		text-align: center;
 	}
 
+	/* The board, close under its clue, the call's place. */
+	.word {
+		position: relative;
+		margin-top: var(--ui-space-2);
+	}
+
 	/* The balloon, its words and its dots in a row under the board, as wide as the column. */
 	.state {
 		display: flex;
 		align-items: center;
 		gap: var(--ui-space-3);
-		margin-top: var(--ui-space-4);
+		margin-top: var(--ui-space-3);
 	}
 
 	.short .state {
@@ -241,8 +262,10 @@
 		display: none;
 	}
 
+	/* A little closer than the turn's parts were before the clue came over the board, so that a
+	   computer's turn still fits what its keys leave at 1280×720. */
 	.then {
-		margin-top: var(--ui-space-4);
+		margin-top: var(--ui-space-3);
 	}
 
 	.short .then {

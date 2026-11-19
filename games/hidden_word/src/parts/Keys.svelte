@@ -1,7 +1,8 @@
 <script lang="ts">
-	// The turn's foot, as the production client's, shown to everyone: on the player's turn, "Risk the
-	// word", or while they risk it, Cancel and Send, which waits for every hidden tile, their place
-	// kept unseen on a computer on anyone else's turn, for one who plays the word; and the game's
+	// The turn's foot, as the production client's, shown to everyone: on the player's turn, ringed in
+	// the pink game-kit marks whose turn it is with, "Your turn!" beside "Risk the word", or while
+	// they risk it, Cancel and Send, which waits for every hidden tile, their place kept unseen on a
+	// computer on anyone else's turn, for one who plays the word; and the game's
 	// own keys, a phone's QWERTY in the view's alphabet, the letters asked filled with ink words: in the
 	// primary's yellow where they're in the word, and in danger, struck out, where they aren't. Only
 	// the player whose turn it is presses a letter, which asks for it, or while they risk the word,
@@ -121,6 +122,7 @@
 <!-- "Risk the word", which opens the word to risk where `live`, else its place alone. -->
 {#snippet open(live: boolean)}
 	<div class="row open">
+		<span class="sign">{play.t('phase.yourTurn')}</span>
 		<GameButton
 			look="secondary"
 			narrow
@@ -132,7 +134,11 @@
 	</div>
 {/snippet}
 
-<div class={{ keys: true, short }} bind:this={foot} {@attach risked && pageKeys(physical)}>
+<div
+	class={{ keys: true, short, lit: mine }}
+	bind:this={foot}
+	{@attach risked && pageKeys(physical)}
+>
 	{#if risked}
 		<div class="row">
 			<GameButton look="secondary" narrow onclick={() => risking.cancel()}
@@ -200,6 +206,14 @@
 		padding: 0 var(--ui-space-3) var(--ui-space-2);
 	}
 
+	/* On the player's turn, a ring around the keys, drawn inside them so that nothing moves as it
+	   comes and goes: with the keys at full strength and "Your turn!" beside "Risk the word", it says
+	   whose turn it is by more than its color. */
+	.keys.lit {
+		border-radius: var(--ui-radius-card);
+		box-shadow: inset 0 0 0 var(--ui-size-ring) var(--ui-tip);
+	}
+
 	.row {
 		display: flex;
 		align-items: center;
@@ -212,7 +226,18 @@
 	}
 
 	.open {
+		flex-wrap: wrap;
 		justify-content: center;
+	}
+
+	/* "Your turn!", as the header's: in the pink game-kit marks whose turn it is with, filled. */
+	.sign {
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-tip);
+		color: var(--ui-ink);
+		font: var(--ui-text-label);
+		line-height: 28px;
 	}
 
 	.kept {

@@ -5,8 +5,10 @@
 // and otherwise a win for whoever got the word and the reveal for the rest; and the game's end plays
 // a win for its winners and the reveal for everyone else. Only what changed since the screen before
 // plays: a screen that comes mid-phase, as the first after joining a game that runs, plays nothing,
-// nor does the same screen coming back as the room opens again. What the player presses taps as
-// they press it, and each of their turn's last seconds ticks.
+// nor does the same screen coming back as the room opens again. The turn's own sound plays too as
+// the call that the turn is the player's comes where the news alone doesn't tell it, on the game's
+// first turn, as the room says the game started here. What the player presses taps as they press
+// it, and each of their turn's last seconds ticks.
 import {
 	secondsLeft,
 	soundsOf,
@@ -18,6 +20,7 @@ import {
 } from '@partydita/game-kit';
 import { entered, isMistake, moveBetween } from './news';
 import type { Screen } from './screen';
+import type { Called } from './turnCall';
 
 /** Every effect Hidden Word plays, fetched as it mounts. */
 export const HIDDEN_WORD_SOUNDS = [
@@ -64,8 +67,11 @@ export function soundsBetween(before: Screen | null, now: Screen): SoundEffect[]
 }
 
 export interface HiddenWordSounds extends Sounds {
-	/** Give it each screen the game draws: it plays what changed since the one before. */
-	hear(screen: Screen): void;
+	/**
+	 * Give it each screen the game draws, with the call on its turn, if any: it plays what changed
+	 * since the one before, and the turn's sound once for each call.
+	 */
+	hear(screen: Screen, called?: Called | null): void;
 	/** Give it the screen a few times a second: each of the turn's last seconds ticks once. */
 	tick(screen: Screen): void;
 }
@@ -75,11 +81,20 @@ export function hiddenWordSounds(sound: GameSound, clock: ServerClock): HiddenWo
 	const sounds = soundsOf(sound, HIDDEN_WORD_SOUNDS);
 	const tick = ticker(() => sounds.play('tick'));
 	let before: Screen | null = null;
+	// The turn whose call played its sound, by the news or as it came.
+	let calledTurn: number | null = null;
 	return {
 		play: sounds.play,
-		hear(screen) {
-			for (const effect of soundsBetween(before, screen)) sounds.play(effect);
+		hear(screen, called = null) {
+			const effects = soundsBetween(before, screen);
 			before = screen;
+			const turn = screen.game?.phase === 'turn' ? screen.game.view.turn : null;
+			if (effects.includes('yourTurn')) calledTurn = turn;
+			else if (called !== null && called.turn !== calledTurn) {
+				calledTurn = called.turn;
+				effects.unshift('yourTurn');
+			}
+			for (const effect of effects) sounds.play(effect);
 		},
 		tick: (screen) => tick(secondsLeft(screen.deadline, clock.now()), waitsOnYou(screen)),
 	};

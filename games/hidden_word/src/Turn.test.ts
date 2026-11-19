@@ -1,13 +1,30 @@
 // A turn drawn to HTML, as the production client draws it, in English and Spanish: the board, the
 // balloon and its mistakes, the last move, the words already risked, what the player can do, and
 // the keys at the foot, which only the player whose turn it is can press, every other key off but
-// still reachable.
+// still reachable; the word's clue over its board, the keys ringed and "Your turn!" on the player's
+// turn, and the call over the board as the turn becomes theirs.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
-import { HIDDEN_WORD_POINTS } from '@partydita/protocol';
+import { HIDDEN_WORD_POINTS, type HiddenWordPhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { CARO, contextOf, DANI, snapshotOf, translatorOf, VIEWS, ZOE } from './fixtures';
+import {
+	AUDIENCE_VIEWS,
+	audienceSnapshotOf,
+	CARO,
+	contextOf,
+	DANI,
+	kit,
+	MOVES,
+	SEATS,
+	snapshotOf,
+	translatorOf,
+	VIEWS,
+	ZOE,
+} from './fixtures';
 import Game from './Game.svelte';
+import Turn from './phases/Turn.svelte';
+import type { Play } from './play';
+import type { Called } from './turnCall';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -237,5 +254,118 @@ describe('a refusal', () => {
 		expect(html).toMatch(
 			/<div class="shake[^"]*"[^>]*><div class="said"><div class="note[^"]*" role="alert">/,
 		);
+	});
+});
+
+describe('the clue', () => {
+	/** The clue as drawn, whole, or nothing. */
+	const clueOf = (html: string): string =>
+		/<p class="clue[^"]*">[\s\S]*?<\/p>/.exec(html)?.[0] ?? '';
+
+	it('stands over the word’s board, its icon and its name, on its turns and its result, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const phase of ['turn', 'word_result'] as const) {
+				const html = draw(snapshotOf(phase), texts);
+				const said = `${language} ${phase}`;
+				expect(clueOf(html), said).toContain('<svg');
+				expect(clueOf(html), said).toContain(`>${VIEWS[phase].category.name}</span>`);
+				expect(html.indexOf('<p class="clue'), said).toBeLessThan(html.indexOf('class="cell'));
+			}
+		}
+	});
+
+	it('leaves the header’s line', () => {
+		for (const phase of ['turn', 'word_result'] as const) {
+			const header = /<header[\s\S]*?<\/header>/.exec(draw(snapshotOf(phase)))?.[0] ?? '';
+			expect(header, phase).not.toContain(VIEWS[phase].category.name);
+		}
+	});
+
+	it('is the same on every turn of the word, whoever’s it is', () => {
+		const clue = clueOf(draw(snapshotOf('turn')));
+		expect(clueOf(draw(snapshotOf('turn', { view: MOVES.hit })))).toBe(clue);
+		expect(clueOf(draw(snapshotOf('turn', { you: DANI })))).toBe(clue);
+	});
+});
+
+describe('the player’s turn, as it lasts', () => {
+	const lit = (html: string): boolean => /<div class="keys[^"]*\blit\b/.test(html);
+	const signOf = (html: string): string | undefined =>
+		/<span class="sign[^"]*">([^<]*)<\/span>/.exec(html)?.[1];
+
+	it('rings the keys and says it’s theirs beside “Risk the word”, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const html = draw(snapshotOf('turn', { you: DANI }), texts);
+			expect(lit(html), language).toBe(true);
+			expect(signOf(html.replace(keptOf(html), '')), language).toBe(texts('phase.yourTurn'));
+		}
+	});
+
+	it('rings nothing and says nothing on anyone else’s turn, the sign’s place kept with “Risk the word”', () => {
+		const html = draw(snapshotOf('turn'));
+		expect(lit(html)).toBe(false);
+		expect(signOf(html.replace(keptOf(html), ''))).toBeUndefined();
+		expect(signOf(keptOf(html))).toBe(t('phase.yourTurn'));
+		expect(lit(draw(snapshotOf('turn', { you: ZOE })))).toBe(false);
+	});
+
+	it('rings the keys for someone in the audience on its seat’s turn, whose line says to vote', () => {
+		expect(lit(draw(audienceSnapshotOf('turn')))).toBe(true);
+		expect(lit(draw(audienceSnapshotOf('turn', { view: AUDIENCE_VIEWS.asked })))).toBe(false);
+	});
+});
+
+describe('the call that the turn is the player’s', () => {
+	/** Dani's turn drawn alone, on her screen, with `called`. */
+	function drawTurn(called: Called | null, texts: GameTranslate<typeof en> = t): string {
+		const play: Play = {
+			t: texts,
+			kit,
+			clock: { now: () => 0 },
+			you: DANI,
+			seatOf: (id) => SEATS.find((seat) => seat.id === id),
+			nameOf: (id) => SEATS.find((seat) => seat.id === id)?.name ?? id,
+			labelOf: (id) => id,
+			send() {},
+			claimBack: () => () => {},
+			sound: { play() {} },
+		};
+		const risking = { typed: null, left: null, open() {}, cancel() {}, type() {}, erase() {} };
+		const view = VIEWS.turn as unknown as HiddenWordPhaseViews['turn'];
+		return render(Turn, {
+			props: { view, play, watching: false, mine: true, risking, short: false, called },
+		}).body.replace(/<!--.*?-->/g, '');
+	}
+
+	/** The call's place, a status for screen readers, whole. */
+	const placeOf = (html: string): string => divOf(html, /<div class="place[\s"]/);
+
+	it('says it over the board, as a status a screen reader hears, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const call of ['start', 'turn', 'vote'] as const) {
+				const place = placeOf(drawTurn({ turn: VIEWS.turn.turn, call }, texts));
+				expect(place, `${language} ${call}`).toMatch(/^<div class="place[^"]*" role="status">/);
+				expect(place, `${language} ${call}`).toContain(`>${texts(`call.${call}`)}</p>`);
+			}
+		}
+		const html = drawTurn({ turn: VIEWS.turn.turn, call: 'turn' });
+		expect(html.indexOf('class="place')).toBeGreaterThan(html.indexOf('class="cell'));
+	});
+
+	it('keeps its place empty with no call, or a call for another turn, and takes no focus', () => {
+		for (const called of [null, { turn: VIEWS.turn.turn - 1, call: 'turn' } as const]) {
+			const place = placeOf(drawTurn(called));
+			expect(place).toMatch(/^<div class="place[^"]*" role="status"><\/div>$/);
+		}
+		const call = placeOf(drawTurn({ turn: VIEWS.turn.turn, call: 'turn' }));
+		expect(call).not.toMatch(/tabindex|<button|<a\b/);
+	});
+
+	it('words each call in both languages, with no parameter', () => {
+		for (const call of ['start', 'turn', 'vote'] as const) {
+			expect(en[`call.${call}`].trim()).not.toBe('');
+			expect(es[`call.${call}`].trim()).not.toBe('');
+			expect(es[`call.${call}`]).not.toMatch(/\{/);
+		}
 	});
 });
