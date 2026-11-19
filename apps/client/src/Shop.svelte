@@ -18,7 +18,8 @@
 	// name, and can still be picked, to try it on. A piece picked shows on the preview, and its holder
 	// is told the character it shows, as each pick changes it, saved or not, so that the plaza dresses
 	// the player in it meanwhile, and that it shows none as it goes; a gesture picked, or picked again,
-	// is told too, for the plaza to play it on the player. Nothing goes out until the foot's button.
+	// plays on the preview from its start (`shopGesture.ts`), and is told too, for the plaza to play it
+	// on the player. Nothing goes out until the foot's button.
 	//
 	// The foot follows the tab (`shopFoot.ts`). On a piece's tab, every piece of the look the player
 	// doesn't own: "Save" where it's all theirs, which saves it to the profile, and the room the player
@@ -65,6 +66,7 @@
 	import { coinsOf } from './profile/numbers';
 	import { buyInTurn, earnedToSay, shopFoot, type FootPiece } from './shopFoot';
 	import ShopFrame from './ShopFrame.svelte';
+	import { firstPick, pickGesture, type GesturePick } from './shopGesture';
 	import { nextTab, SHOP_TABS, TAB_TITLES, type ShopTab } from './shopTabs';
 
 	let {
@@ -123,8 +125,10 @@
 	// What the player picked, until it's saved: the profile's character shows otherwise.
 	let picked = $state.raw<Character>();
 	const character = $derived(picked ?? startingCharacter(user));
-	// The gesture the player last picked, which the gestures' tab offers.
-	let gesture = $state<PlazaGesture | undefined>(untrack(() => picks));
+	// The gesture the player last picked, which the gestures' tab offers and the preview plays, each
+	// pick from its start.
+	let chosen = $state.raw<GesturePick>(untrack(() => firstPick(picks ?? null)));
+	const gesture = $derived(chosen.gesture ?? undefined);
 	let busy = $state(false);
 	let refused = $state<ProfileRefusal | Extract<Bought, { kind: 'refused' }>['text']>();
 	let failure = $state.raw<Extract<ProfileSave | Bought, { kind: 'note' }>>();
@@ -156,13 +160,13 @@
 		fresh();
 	};
 
-	/** Plays a gesture: on the player in the plaza, by its holder. */
+	/** Picks a gesture, again too: the preview plays it from its start, and the plaza on the player. */
 	const play = (choice: PlazaGesture) => {
+		chosen = pickGesture(chosen, choice);
 		onPlay(choice);
 	};
 
-	const pickGesture = (choice: PlazaGesture) => {
-		gesture = choice;
+	const pickOne = (choice: PlazaGesture) => {
 		fresh();
 		play(choice);
 	};
@@ -366,6 +370,8 @@
 			id={user.id}
 			{character}
 			{threeD}
+			gesture={chosen.gesture}
+			gestureKey={chosen.key}
 		/>
 		<div class="about">
 			<p class="name">{user.name}</p>
@@ -438,7 +444,7 @@
 						i18n.t(GESTURE_WORDS[each]),
 						gesture === each,
 						lockOn('gesture', each),
-						() => pickGesture(each),
+						() => pickOne(each),
 						() => play(each),
 					)}
 				{/each}
