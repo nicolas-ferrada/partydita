@@ -108,6 +108,8 @@ export const es: Messages = {
 	'shop.title': 'Tienda',
 	'shop.colors': 'Colores',
 	'shop.loading': 'Cargando la tienda…',
+	'shop.close': 'Cerrar',
+	'shop.backToMoments': 'Volver a gestos y frases',
 	'account.characterBody': 'Color del cuerpo',
 	'account.characterHead': 'Cabeza',
 	'account.characterFace': 'Cara',

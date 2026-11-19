@@ -1,9 +1,10 @@
 // The gestures' sheet drawn to HTML, in English and Spanish: a gesture the shop sells that the
 // player doesn't own carries a coin and its price, one gotten another way a padlock alone, and the
-// rest their word; under them, a region screen readers hear, empty until a press, which says a
-// gesture isn't the player's yet once the room refused one. Drawing it sends nothing.
+// rest their word; each one the player doesn't own says its press opens a dialog, the Shop; under
+// them, a region screen readers hear, empty, which says a gesture isn't the player's yet once the
+// room refused one. Drawing it sends nothing, and opens nothing.
 import { LOCALES, translator, type Locale } from '@partydita/core';
-import type { Shop } from '@partydita/protocol';
+import { PLAZA_GESTURES, PLAZA_PHRASES, type Shop } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -28,10 +29,10 @@ const textOf = (html: string): string =>
 		.trim();
 
 const unsent = (): never => {
-	throw new Error('drawing it sends nothing');
+	throw new Error('drawing it sends nothing, and opens nothing');
 };
 
-/** The sheet's gestures, each its words and whether it carries a padlock, and what's under them. */
+/** The sheet's gestures, each its words, whether it carries a padlock and whether it opens the Shop. */
 function drawn(locale: Locale, refused = false) {
 	const html = render(MomentsSheet, {
 		props: {
@@ -40,6 +41,7 @@ function drawn(locale: Locale, refused = false) {
 			refused,
 			onGesture: unsent,
 			onPhrase: unsent,
+			onShop: unsent,
 			onClose: unsent,
 		},
 	}).body;
@@ -47,29 +49,53 @@ function drawn(locale: Locale, refused = false) {
 	const gestures = html.slice(start, html.indexOf('</div>', start));
 	const region = html.slice(html.indexOf('role="status"'));
 	return {
-		gestures: [...gestures.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map(
-			([, inner = '']) => ({ text: textOf(inner), padlock: inner.includes('class="icon') }),
+		gestures: [...gestures.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map(
+			([, attributes = '', inner = '']) => ({
+				text: textOf(inner),
+				padlock: inner.includes('class="icon'),
+				shop: attributes.includes('aria-haspopup="dialog"'),
+			}),
 		),
-		offer: textOf(region.slice(region.indexOf('>') + 1, region.indexOf('</div>'))),
+		buttons: [...html.matchAll(/<button/g)].length,
+		said: textOf(region.slice(region.indexOf('>') + 1, region.indexOf('</div>'))),
 	};
 }
 
 describe.each(LOCALES)('MomentsSheet in %s', (locale) => {
 	const t = translator(locale);
 
-	it('marks a sold gesture with a coin and its price, and one earned another way with a padlock alone', () => {
+	it('marks a sold gesture with a coin and its price, and one earned another way with a padlock alone, both opening the Shop', () => {
 		const { gestures } = drawn(locale);
 		expect(gestures).toContainEqual({
 			text: `${t('moments.gesture.bow')} 50 ${t('profile.coins', { count: 50 })}`,
 			padlock: false,
+			shop: true,
 		});
-		expect(gestures).toContainEqual({ text: t('moments.gesture.cumbia'), padlock: true });
-		expect(gestures).toContainEqual({ text: t('moments.gesture.dance'), padlock: false });
-		expect(gestures).toContainEqual({ text: t('moments.gesture.wave'), padlock: false });
+		expect(gestures).toContainEqual({
+			text: t('moments.gesture.cumbia'),
+			padlock: true,
+			shop: true,
+		});
+		expect(gestures).toContainEqual({
+			text: t('moments.gesture.dance'),
+			padlock: false,
+			shop: false,
+		});
+		expect(gestures).toContainEqual({
+			text: t('moments.gesture.wave'),
+			padlock: false,
+			shop: false,
+		});
 	});
 
-	it('offers nothing before a press, and says a gesture isn’t the player’s once the room refused one', () => {
-		expect(drawn(locale).offer).toBe('');
-		expect(drawn(locale, true).offer).toBe(t('account.lockedCosmetic'));
+	it('buys nothing: its buttons are the gestures, the phrases, Close and the veil, and nothing is said under them', () => {
+		const { gestures, buttons, said } = drawn(locale);
+		expect(gestures).toHaveLength(PLAZA_GESTURES.length);
+		expect(buttons).toBe(PLAZA_GESTURES.length + PLAZA_PHRASES.length + 2);
+		expect(said).toBe('');
+	});
+
+	it('says a gesture isn’t the player’s once the room refused one', () => {
+		expect(drawn(locale, true).said).toBe(t('account.lockedCosmetic'));
 	});
 });

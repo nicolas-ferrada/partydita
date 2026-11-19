@@ -144,10 +144,13 @@ export const en = {
 	'account.avatarPhoto': '{provider} photo',
 	// The Shop, where the 3D character the plaza draws the player as is dressed, and what it wears
 	// and the plaza's gestures are tried on and bought: its title, which its row in "Your profile"
-	// says too; its first tab, the character's colors; and while it loads, as it shows.
+	// says too; its first tab, the character's colors; while it loads, as it shows; and over the
+	// gestures' sheet, its Close, and its Back, which goes back to that sheet.
 	'shop.title': 'Shop',
 	'shop.colors': 'Colors',
 	'shop.loading': 'Loading the shop…',
+	'shop.close': 'Close',
+	'shop.backToMoments': 'Back to gestures and phrases',
 	// The 3D character the plaza draws the player as: its body's color, what it wears on its head,
 	// face and neck, or none, its body's pattern, and the color of all it wears, with a preview of it.
 	'account.characterBody': 'Body color',

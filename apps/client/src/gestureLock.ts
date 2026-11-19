@@ -1,21 +1,13 @@
-// Whether the player may make a gesture, as the account's shop says, and what pressing one that's
-// locked offers: one it sells that they don't own is bought there with their coins, or says how many
-// more it takes; one gotten another way is only locked. Prices are the shop's: nothing here decides
-// one.
+// Whether the player may make a gesture, as the account's shop says, and how the gestures' sheet
+// marks one that's locked: one it sells that they don't own by its price, one gotten another way by
+// a padlock. Either opens the Shop, where it's bought or said how it's had. Prices are the shop's:
+// nothing here decides one.
 import { shopItem, type PlazaGesture, type Shop } from '@partydita/protocol';
 
-/** Why a gesture can't go out, and what its press offers. */
+/** Why a gesture can't go out. */
 export type GestureLock =
-	/**
-	 * Sold for `price` coins, `missing` more than the player has, none where they pay for it: `item`
-	 * is what buying it asks for.
-	 */
-	| {
-			readonly kind: 'sold';
-			readonly item: string;
-			readonly price: number;
-			readonly missing: number;
-	  }
+	/** Sold for `price` coins. */
+	| { readonly kind: 'sold'; readonly price: number }
 	/** Gotten some other way, never sold. */
 	| { readonly kind: 'earned' };
 
@@ -24,11 +16,8 @@ export function gestureLock(
 	shop: Shop | undefined,
 	gesture: PlazaGesture,
 ): GestureLock | undefined {
-	const item = `gesture:${gesture}`;
-	const line = shopItem(shop, item);
+	const line = shopItem(shop, `gesture:${gesture}`);
 	if (shop === undefined || line === undefined || line.wearable) return undefined;
 	const { price } = line;
-	return price === undefined
-		? { kind: 'earned' }
-		: { kind: 'sold', item, price, missing: Math.max(0, price - shop.coins) };
+	return price === undefined ? { kind: 'earned' } : { kind: 'sold', price };
 }

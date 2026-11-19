@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The avatar picker, in the account screen's step for the character: the account's own choices
+	// The avatar picker, on the account screen, after the nickname: the account's own choices
 	// first, the automatic one, the initial, the 3D character's portrait once the player has a
 	// character, and each linked account's photo, each named under it, then the presets, as one group
 	// of radio buttons with the current choice ringed, as anything picked is. A pick is saved at once,

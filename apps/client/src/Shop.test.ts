@@ -205,6 +205,17 @@ describe.each(LOCALES)('Shop in %s', (locale) => {
 		);
 	});
 
+	it('opened on a gesture, as from the gestures’ sheet, shows it picked on the gestures’ tab', () => {
+		const { html, tabs } = drawn(locale, bare, { tab: 'gestures', gesture: 'cumbia' });
+		expect(tabs.at(-1)).toEqual({ text: t('moments.gestures'), checked: true });
+		const picked = [...html.matchAll(/<label class="pill[\s\S]*?<\/label>/g)]
+			.map(([label]) => label)
+			.filter((label) => /\schecked/.test(label));
+		expect(picked.map((label) => textOf(label))).toEqual([
+			`${t('moments.gesture.cumbia')} 300 ${coins(300)}`,
+		]);
+	});
+
 	it('on the gestures’ tab, buys the gesture picked for its price, whatever the look', () => {
 		const look = { ...bare, accessory: 'flower' } as const;
 		const { line, buttons } = drawn(locale, look, { tab: 'gestures', gesture: 'bow' });
