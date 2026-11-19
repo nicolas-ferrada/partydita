@@ -17,7 +17,7 @@ import { createTableVisit } from '../tableVisit';
 import { closeUpFacing, closeUpSees, closeUpView, inTheWay, RAISE, stepsAside } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
-import { bandView, columnView, overFoot, stripView } from './strip';
+import { bandView, columnView, overFoot, wideView } from './strip';
 
 const DT = 1 / 60;
 
@@ -524,6 +524,7 @@ describe.each(
 			// The table's panel over the strip's foot, its rounded top, 26 px as the client lays it.
 			['a phone in portrait, under the panel', 390, 844, 'wide', 26],
 			['Discord on a phone, under the panel', 390, 677, 'wide', 26],
+			['a phone turned sideways, under the panel', 844, 390, 'wide', 26],
 		] as const)(
 			'moves in and back out without a jump or a lurch on %s',
 			(_, width, height, shape, panel) => {
@@ -563,8 +564,9 @@ describe.each(
 					shift: [0, 0],
 				});
 				const director = createDirector(plazaView);
-				// The strip's width, which the host keeps as it grows to the whole screen and back.
-				const foot = () => ({ pixels: panel, width });
+				// The strip's width, which the host keeps as it grows to the whole screen and back, and the
+				// strip along the top as it's laid out.
+				const foot = () => ({ foot: panel, width, home: { width, height: height * 0.3 } });
 				const visit = createTableVisit(
 					crowd,
 					director,
@@ -629,7 +631,7 @@ describe.each(
 				);
 				const back =
 					shape === 'wide'
-						? overFoot(stripView(TABLE, seats), foot)
+						? overFoot(wideView(TABLE, seats, foot), foot)
 						: shape === 'band'
 							? bandView(TABLE, seats)
 							: columnView(TABLE, seats);

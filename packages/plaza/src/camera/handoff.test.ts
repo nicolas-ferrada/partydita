@@ -13,7 +13,7 @@ import { boxView } from './box';
 import { createDirector, type View } from './director';
 import { createFollowCamera } from './follow';
 import { framedRun, framedSeats } from './framing';
-import { bandView, columnView, overFoot, stripView, type StripShape } from './strip';
+import { bandView, columnView, overFoot, wideView, type StripShape } from './strip';
 
 const DT = 1 / 60;
 const GAIT = { speed: 2.6, cadence: 13 };
@@ -120,18 +120,35 @@ describe('the plaza view handed to the director', () => {
 			let plazaShot: Shot | undefined;
 			const plazaView: View = (a) => (plazaShot ??= follow.update(0, player, a));
 			const director = createDirector(plazaView);
-			const visit = createTableVisit(crowd, director, TABLES, plazaView);
+			// The strip as wide as the screen, as the plaza tells the visit; a column the views don't read.
+			const visit = createTableVisit(
+				crowd,
+				director,
+				TABLES,
+				plazaView,
+				undefined,
+				undefined,
+				() => ({
+					width,
+				}),
+			);
 			visit.setShape(shapeOf(shape));
 			let time = 0;
 			const shots: Shot[] = [];
-			const run = (seconds: number, aspectAt: (t: number) => number = () => aspect): void => {
+			// As the plaza aims: while the host moves to its new shape, the camera's move goes to its
+			// view as framed for that shape (`toward`).
+			const run = (
+				seconds: number,
+				aspectAt: (t: number) => number = () => aspect,
+				toward?: number,
+			): void => {
 				for (let t = 0; t < seconds; t += DT) {
 					aspect = aspectAt(t);
 					time += DT;
 					crowd.step(DT, time);
 					plazaShot = follow.update(DT, player, aspect);
 					director.step(DT);
-					shots.push(director.shot(aspect));
+					shots.push(director.shot(aspect, t < LAYOUT_TIME ? (toward ?? aspect) : aspect));
 				}
 			};
 			// The strip along the top, 30% of the height, or the column at the left, the screen's height.
@@ -154,10 +171,10 @@ describe('the plaza view handed to the director', () => {
 
 			const before = shots.length;
 			visit.sitAt('games');
-			run(2.5, resizing(full, strip));
+			run(2.5, resizing(full, strip), strip.w / strip.h);
 			expect(director.settled).toBe(true);
 			visit.standUp();
-			run(2.5, resizing(strip, full));
+			run(2.5, resizing(strip, full), full.w / full.h);
 			expect(director.settled).toBe(true);
 
 			// Never a jump. Each move sets off from where the camera looked: a step of centimetres, where
@@ -200,7 +217,11 @@ describe('sitting down under the table’s panel', () => {
 		const full: Size = { w, h };
 		const strip: Size = { w, h: h * 0.3 };
 		let host = full;
-		const foot = () => ({ pixels: PANEL_TOP, width: host.w });
+		const foot = () => ({
+			foot: PANEL_TOP,
+			width: host.w,
+			home: { width: strip.w, height: strip.h },
+		});
 		const visit = createTableVisit(crowd, director, TABLES, plazaView, undefined, undefined, foot);
 		const toward = strip.w / strip.h;
 		let time = 0;
@@ -221,7 +242,7 @@ describe('sitting down under the table’s panel', () => {
 		// the strip's.
 		for (const end of ends) expect(end).toEqual(ends[0]);
 		const table = tableOf('games');
-		expect(shots.at(-1)).toEqual(overFoot(stripView(table, partySeats(count)), foot)(toward));
+		expect(shots.at(-1)).toEqual(overFoot(wideView(table, partySeats(count), foot), foot)(toward));
 	});
 });
 
@@ -287,7 +308,7 @@ describe('sitting down again on the way back to the plaza', () => {
 		);
 		const view =
 			kind === 'wide'
-				? stripView(table, seats)
+				? wideView(table, seats)
 				: kind === 'band'
 					? bandView(table, seats)
 					: columnView(table, seats);
@@ -321,11 +342,13 @@ describe('the strip changing shape at a table', () => {
 		const crowd = crowdWith(count - 1);
 		const plazaView: View = () => OVERVIEW;
 		const director = createDirector(plazaView);
-		const visit = createTableVisit(crowd, director, TABLES, plazaView);
 		const table = tableOf('games');
 		const top: Size = { w: width, h: height * 0.3 };
 		const column: Size = { w: COLUMN, h: height };
 		let host = top;
+		// The strip as wide as the host is now, as the plaza tells the visit.
+		const strip = () => ({ width: host.w });
+		const visit = createTableVisit(crowd, director, TABLES, plazaView, undefined, undefined, strip);
 		let time = 0;
 		const frames: { shot: Shot; aspect: number; host: Size }[] = [];
 		const run = (seconds: number, at: (t: number) => Size = () => host): void => {
@@ -358,7 +381,7 @@ describe('the strip changing shape at a table', () => {
 		visit.setShape(shapeOf('wide'));
 		run(3, resizing(column, top));
 		expect(director.settled).toBe(true);
-		expect(frames.at(-1)?.shot).toEqual(stripView(table, seats)(top.w / top.h));
+		expect(frames.at(-1)?.shot).toEqual(wideView(table, seats, strip)(top.w / top.h));
 
 		// Where the player, seated in the middle, shows on the host on each frame, in pixels.
 		const seat = table.seats[0];
@@ -405,11 +428,14 @@ describe('the strip changing shape at a table', () => {
 		// picture doesn't. A cut would halve the view in one frame, about 0.64 of its log, and leap
 		// the player across the strip: here the view changes by a sixth a frame at most, fastest as
 		// the host's shape does, which goes from about six times as wide as tall to about half as
-		// wide, and the player's pace on screen by a few pixels. Nobody seated at the table is ever
-		// cut off on the way.
+		// wide, and the player's pace on screen by a few pixels. On its way, the strip passes from
+		// the shapes that look from low to those that look from as high as the column (pitchOf), and
+		// its view turns up as it goes: the player's pace changes by up to 2.2% of the host's shorter
+		// side in a frame, where looking from low all the way it changed by under 1.7%. Nobody seated
+		// at the table is ever cut off on the way.
 		expect(widens).toBeLessThan(0.18);
 		expect(moved).toBeLessThan(Math.min(width, height) / 12);
-		expect(lurch).toBeLessThan(Math.min(width, height) / 60);
+		expect(lurch).toBeLessThan(Math.min(width, height) / 40);
 		for (let i = start; i < frames.length; i++) expect(seen[i], `frame ${i - start}`).toBe(true);
 	});
 });
@@ -440,7 +466,11 @@ describe('the strip shrinking to the band at a table', () => {
 			const strip: Size = { w: width, h: height * 0.3 };
 			const band: Size = { w: width - 120, h: 100 };
 			let host = strip;
-			const foot = () => ({ pixels: panel, width: host.w });
+			const foot = () => ({
+				foot: panel,
+				width: host.w,
+				home: { width: strip.w, height: strip.h },
+			});
 			const visit = createTableVisit(
 				crowd,
 				director,
@@ -483,7 +513,7 @@ describe('the strip shrinking to the band at a table', () => {
 			run(3, resizing(band, strip));
 			expect(director.settled).toBe(true);
 			expect(frames.at(-1)?.shot).toEqual(
-				overFoot(stripView(table, seats), foot)(strip.w / strip.h),
+				overFoot(wideView(table, seats, foot), foot)(strip.w / strip.h),
 			);
 
 			const camera = new PerspectiveCamera();
@@ -531,6 +561,19 @@ describe('the strip shrinking to the band at a table', () => {
 			expect(widens).toBeLessThan(0.1);
 			expect(moved).toBeLessThan(Math.min(width, height) / 12);
 			expect(lurch).toBeLessThan(Math.min(width, height) / 60);
+			// Nor does the camera itself change pace by more than a few centimetres from one frame to
+			// the next: the strip's view framed for each shape the picture passes, rather than for the
+			// strip as it's laid out, swung it by 40 cm a frame and back on a phone in portrait, while
+			// those seated still moved one way on screen.
+			const gap = (i: number): number => {
+				const p = cameraPosition(frames[i - 1]?.shot ?? OVERVIEW);
+				const q = cameraPosition(frames[i]?.shot ?? OVERVIEW);
+				return Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z);
+			};
+			let jolt = 0;
+			for (let i = start + 2; i < frames.length; i++)
+				jolt = Math.max(jolt, Math.abs(gap(i) - gap(i - 1)));
+			expect(jolt).toBeLessThan(0.15);
 		},
 	);
 });
@@ -643,7 +686,7 @@ describe('the framing as people sit down and get up at the table', () => {
 		expect(visit.settled).toBe(true);
 		const view =
 			kind === 'wide'
-				? stripView(table, party)
+				? wideView(table, party)
 				: kind === 'band'
 					? bandView(table, party)
 					: columnView(table, party);

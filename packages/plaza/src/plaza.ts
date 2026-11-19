@@ -184,6 +184,12 @@ export interface Plaza {
 	 * until it's set.
 	 */
 	setStripFoot(pixels: number): void;
+	/**
+	 * How many CSS pixels at the top of the wide strip along the top something covers, such as the
+	 * game screen's buttons over it: the strip keeps the names over those seated under it. The band and
+	 * the column frame the table as they always do. None until it's set.
+	 */
+	setStripTop(pixels: number): void;
 	/** The places of `table`'s seats, as its strip shows them from left to right, in any shape. */
 	seatsFromLeft(table: TableId): readonly number[];
 	/** Stands the player up, while the camera moves back, and draws on every refresh again. */
@@ -668,6 +674,12 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// seated over: of a picture as wide as it is now, which a phone's strip keeps as the host grows
 		// to the whole screen or shrinks back.
 		let stripFoot = 0;
+		// And at its top, which the names over those seated keep under.
+		let stripTop = 0;
+		// The strip as the client lays it out: the host's own box, as it last was the strip at a table.
+		// The host takes each new shape at once, and its picture moves there: the strip's view frames
+		// for this, whatever shape the picture has on its way.
+		let stripHome: { width: number; height: number } | undefined;
 		// How many of the host's pixels each of the interface's takes, which the names are set at.
 		let interfaceScale = 1;
 		// Whether the camera is asked to be in close on the player, and how many pixels at the host's
@@ -694,7 +706,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			plazaView,
 			(avatar) => members.givesUpSeat(avatar),
 			() => ({ height, top: topInset, scale: interfaceScale }),
-			() => ({ pixels: stripFoot, width }),
+			() => ({
+				width,
+				top: stripTop,
+				foot: stripFoot,
+				scale: interfaceScale,
+				...(stripHome ? { home: stripHome } : {}),
+			}),
 		);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
@@ -960,6 +978,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			const cut = seen !== windowSize || !drawing() || (options.reducedMotion ?? motion.matches);
 			windowSize = seen;
 			hostAspect = box.width / box.height;
+			if (visit.table !== null && visit.shape.kind === 'wide') {
+				stripHome = { width: box.width, height: box.height };
+			}
 			const was = framed;
 			framed = frames.at(box, cut);
 			const { canvas: around, frame } = framed;
@@ -1256,6 +1277,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			setStripShape: (shape) => visit.setShape(shape),
 			setStripFoot: (pixels) => {
 				stripFoot = pixels;
+			},
+			setStripTop: (pixels) => {
+				stripTop = pixels;
 			},
 			seatsFromLeft: (table) => seatsFromLeft(tableOf(table)),
 			standUp: () => {
