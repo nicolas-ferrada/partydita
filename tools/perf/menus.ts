@@ -57,6 +57,10 @@ export async function inFriends(page: Page, step: () => Promise<void>): Promise<
 	await closeLayer(page, 'Friends');
 }
 
+/** Presses Profile, in the bar, by its mark: its name goes on with the player's level and coins. */
+const pressingProfile = (page: Page) => () =>
+	page.locator('button.tab.profile').first().press('Enter');
+
 /** A row that opens a step in its sheet's place, as a setting's, by the end of its id. */
 const settingRow = (page: Page, which: string) => page.locator(`${LAYERS} [id$="-${which}"]`);
 
@@ -91,7 +95,7 @@ export const MENUS: readonly Menu[] = [
 	{
 		name: 'Your profile',
 		run: async (page) => {
-			await openLayer(page, pressingNamed(page, 'Profile'), 'your profile');
+			await openLayer(page, pressingProfile(page), 'your profile');
 			// "Your character", whose preview draws the character in 3D once its choices came.
 			await stepInAndBack(page, 'character', `${LAYERS} input:checked`);
 			await closeLayer(page, 'your profile');
@@ -100,7 +104,7 @@ export const MENUS: readonly Menu[] = [
 	{
 		name: 'Your account',
 		run: async (page) => {
-			await openLayer(page, pressingNamed(page, 'Profile'), 'your profile');
+			await openLayer(page, pressingProfile(page), 'your profile');
 			await openLayer(
 				page,
 				() => page.getByRole('button', { name: 'Edit your account' }).press('Enter'),

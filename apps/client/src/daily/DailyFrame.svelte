@@ -22,6 +22,7 @@
 	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import type { GestureShop } from '../gestureShop';
 	import type { Step } from '../maintenance';
 	import type { DailyShareWays } from './dailySharing';
 	import type { DailyStatusStore } from './dailyStatus';
@@ -35,6 +36,7 @@
 	let {
 		i18n,
 		session,
+		shop,
 		status,
 		share,
 		claimBack,
@@ -45,6 +47,8 @@
 		i18n: I18n;
 		/** The signed-in player's session, which plays with it. */
 		session: Pick<Session, 'send' | 'renew'>;
+		/** The account's shop, told what a finished play gave the player, for the coins it gave. */
+		shop: Pick<GestureShop, 'earned'>;
 		/** Today's Daily Trivia, which its card shows too. */
 		status: DailyStatusStore;
 		/** Where the day's page is, which a shared result links to, and the platform's ways to share it. */
@@ -169,6 +173,7 @@
 					<Screen
 						{i18n}
 						{session}
+						{shop}
 						{status}
 						{share}
 						{onMaintenance}

@@ -1,12 +1,15 @@
 // The card after a game, kept on its clock: the news each message of the stay's room brings, each
 // piece starting the clock again for as long as the card then stays, until it runs out, a press
 // closes it, a game starts or the stay changes. News that raised the player's level renews their
-// session once, since the session carries the level: the bar's ring and the next room show it then.
+// session once, since the session carries the level: the bar's ring and level and the next room show
+// it then; and news of what the player's game gave them goes to the account's shop, which asks for
+// their coins again where it gave some, for the bar to show.
 import type { RoomConnection, Session, Timers } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import type { ServerMessage } from '@partydita/protocol';
 import { followStay } from '../followStay';
 import { createStore } from '../gameHost/store';
+import type { GestureShop } from '../gestureShop';
 import type { Rooms } from '../rooms';
 import {
 	heardIn,
@@ -28,11 +31,13 @@ export interface AfterGameOptions {
 	readonly rooms: Pick<Rooms, 'subscribe'>;
 	/** The player's session, renewed after a level up. */
 	readonly session: Pick<Session, 'renew'>;
+	/** The account's shop, told what the player's game gave them, for the coins it gave. */
+	readonly shop: Pick<GestureShop, 'earned'>;
 	readonly timers: Timers;
 }
 
 /** For as long as the page lives. */
-export function followAfterGame({ rooms, session, timers }: AfterGameOptions): AfterGame {
+export function followAfterGame({ rooms, session, shop, timers }: AfterGameOptions): AfterGame {
 	const card = createStore<AfterGameNews | null>(null);
 	let clock: number | undefined;
 
@@ -49,9 +54,12 @@ export function followAfterGame({ rooms, session, timers }: AfterGameOptions): A
 				close();
 				continue;
 			}
-			// One renewal for each such news, never tried again: a failure leaves the level the session
-			// had, and the room's view still shows the new one.
-			if (heard.kind === 'mine' && raisedLevel(heard.progress)) session.renew().catch(() => {});
+			if (heard.kind === 'mine') {
+				// One renewal for each such news, never tried again: a failure leaves the level the
+				// session had, and the room's view still shows the new one.
+				if (raisedLevel(heard.progress)) session.renew().catch(() => {});
+				shop.earned(heard.progress);
+			}
 			const news = withNews(card.state ?? NO_NEWS, heard);
 			card.set(news);
 			if (clock !== undefined) timers.clearTimeout(clock);
