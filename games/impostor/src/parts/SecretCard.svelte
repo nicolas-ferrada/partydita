@@ -1,12 +1,12 @@
 <script lang="ts">
 	// The player's own card, on the design system's card: their word big in yellow under "Your
 	// word", or the masks in their disc and that they're the impostor, with the category only the
-	// impostor needs. Big at the role's reveal, its words centered with their hint; beside the clues
-	// and the discussion, a reminder on one line, the word at its end. Only ever drawn from their
-	// private view, on their own screen. Where the options hide it, it's face down until tapped, its
-	// back striped as the secret card's, and a tap turns it back, so that nobody beside them reads
-	// it: the whole card is the button, and the new face turns in. The big one, at the role's
-	// reveal, flips in as it shows.
+	// impostor needs, each part centered under the one before. Big at the role's reveal, with their
+	// hint; beside the clues and the discussion, a smaller reminder, as tall whichever face shows and
+	// whichever role it holds. Only ever drawn from their private view, on their own screen. Where
+	// the options hide it, it's face down until tapped, its back striped as the secret card's, and a
+	// tap turns it back, so that nobody beside them reads it: the whole card is the button, and the
+	// new face turns in. The big one, at the role's reveal, flips in as it shows.
 	import { Icon } from '@partydita/game-kit';
 	import type { HideWordMode } from '@partydita/protocol';
 	import { ICONS } from '../icons';
@@ -58,24 +58,37 @@
 {/snippet}
 
 {#snippet sides()}
-	{#key open}
-		<span class={{ side: true, turned }}>
-			{#if open}
-				{@render face()}
+	<span class="sides">
+		{#if !big}
+			<!-- The word's face, empty and unseen, so that nothing under the reminder moves as it
+			     turns or as the round's card comes, and its back is the same height for either role. -->
+			<span class="room" aria-hidden="true">
+				<span class="label">&nbsp;</span>
+				<span class="word">&nbsp;</span>
 				{#if hides}
-					<span class="hide">
-						<Icon icon={ICONS.eyeOff} size={16} />
-						{play.t('card.tapToHide')}
+					<span class="hide">&nbsp;</span>
+				{/if}
+			</span>
+		{/if}
+		{#key open}
+			<span class={{ side: true, turned }}>
+				{#if open}
+					{@render face()}
+					{#if hides}
+						<span class="hide">
+							<Icon icon={ICONS.eyeOff} size={16} />
+							{play.t('card.tapToHide')}
+						</span>
+					{/if}
+				{:else}
+					<span class="see">
+						<Icon icon={ICONS.eye} size={big ? 32 : 22} />
+						{play.t('card.tapToSee')}
 					</span>
 				{/if}
-			{:else}
-				<span class="see">
-					<Icon icon={ICONS.eye} size={big ? 32 : 22} />
-					{play.t('card.tapToSee')}
-				</span>
-			{/if}
-		</span>
-	{/key}
+			</span>
+		{/key}
+	</span>
 {/snippet}
 
 <div class={{ flip: big }}>
@@ -122,12 +135,11 @@
 		background: var(--ui-surface);
 		color: var(--ui-text);
 		font: var(--ui-text-body);
-		text-align: start;
+		text-align: center;
 	}
 
 	.big {
 		padding: var(--ui-space-6) var(--ui-space-5);
-		text-align: center;
 	}
 
 	/* Its back, face down: the secret card's stripes, in the theme's two surfaces. */
@@ -158,22 +170,32 @@
 		outline: none;
 	}
 
+	/* Its face and the reminder's kept place share one cell, so that it's as tall as the taller.
+	   Within the card rather than the card itself, a button where it turns, which older browsers
+	   don't lay out as a grid. */
+	.sides {
+		display: grid;
+	}
+
 	/* One face at a time: the new one turns in from the side, never edge-on, so it's tappable from
-	   the first frame. A reminder's on one line, its word or its category at its end, the rest
-	   under it where it doesn't fit; the big one's, each part under the one before. */
-	.side {
+	   the first frame. Each part under the one before, centered: the word, or that they're the
+	   impostor, is the card's main line. */
+	.side,
+	.room {
+		grid-area: 1 / 1;
 		display: flex;
-		flex-wrap: wrap;
+		flex-direction: column;
 		align-items: center;
-		justify-content: space-between;
-		gap: var(--ui-space-1) var(--ui-space-3);
-		min-height: calc(var(--ui-size-control) - 2 * var(--ui-space-3));
+		justify-content: center;
+		gap: var(--ui-space-1);
+		min-width: 0;
+	}
+
+	.room {
+		visibility: hidden;
 	}
 
 	.big .side {
-		flex-direction: column;
-		flex-wrap: nowrap;
-		justify-content: center;
 		gap: var(--ui-space-2);
 	}
 
@@ -269,15 +291,10 @@
 
 	.hide {
 		display: inline-flex;
-		flex-basis: 100%;
 		align-items: center;
 		justify-content: center;
 		gap: var(--ui-space-1);
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
-	}
-
-	.big .hide {
-		flex-basis: auto;
 	}
 </style>
