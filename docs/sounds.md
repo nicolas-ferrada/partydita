@@ -2,7 +2,7 @@
 
 The games' sound effects, in `packages/game-kit/src/sounds/`, and the room's, in `apps/client/src/sound/`: the production client's own files, so that the games and the room sound as they do there. Every one is in the public domain under **CC0 1.0** (https://creativecommons.org/publicdomain/zero/1.0/): all but one are from Kenney's packs (https://www.kenney.nl), and `your_turn.mp3` was made for the production client and dedicated to the public domain under the same license.
 
-The plaza's stunts' sounds, in `packages/plaza/src/stunts/sounds/`, were made for this app: synthesized from sine tones and noise, so that the seven go together, and under the repo's own license (`LICENSE`).
+The plaza's stunts' sounds, in `packages/plaza/src/stunts/sounds/`, were made for this app: synthesized from sine tones and noise, so that the nine go together, and under the repo's own license (`LICENSE`).
 
 Each was converted to mono MP3, which every browser decodes, Safari on an iPhone included, at 44.1 kHz and 96 kbps, as the others are, with its leading silence trimmed and its peak normalized to −3 dB. Each plays at the player's volume, except where it has its own gain under it (`SOUND_GAINS`, in `packages/game-kit/src/sound.ts`, and each of the stunts', in `packages/plaza/src/stunts/stunts.ts`).
 
@@ -31,5 +31,7 @@ Each was converted to mono MP3, which every browser decodes, Safari on an iPhone
 | `whistle.mp3`, there too | a balloon lifts someone | made for the app: a sine gliding up from 520 Hz to 1.5 kHz with a little vibrato and breath, a slide whistle, 0.8 s | `LICENSE` |
 | `boing.mp3`, there too | someone goes dizzy, or a spring throws someone out of their pouf | made for the app: a sine at about 170 Hz wobbling fast and dying down, with its overtones, 0.7 s | `LICENSE` |
 | `splat.mp3`, there too | a pie hits someone in the face | made for the app: a slap of low-passed noise, a squelch of noise through a band-pass sweeping down from 1.85 kHz to 350 Hz, a sine thumping down from 150 to 55 Hz under it, and a few wet crackles, 0.45 s | `LICENSE` |
+| `chirp.mp3`, there too | a cricket chirps, three times, while someone is alone with the crickets | made for the app: two chirps of four quick pulses of a sine at about 4.6 kHz gliding a little down, with a faint overtone and a soft echo, 0.6 s | `LICENSE` |
+| `rustle.mp3`, there too | a tumbleweed rolls past someone alone with the crickets | made for the app: noise through a band-pass round 3.5 kHz, swelling as it rolls by and louder as it lands from each of three hops, with sparse crackles, 1.5 s | `LICENSE` |
 
 These are all of the production client's effects, and the stunts'. A new one comes with its row in this table.

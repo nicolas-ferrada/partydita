@@ -2923,6 +2923,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Thrown from the camera's side, straight at the face:** the pie would fly away from the camera, shrinking, its arc hidden.
   - **The pie in place of the surprise for those who went over:** the surprise is the strip's reaction as it was, and the pie's own face comes over it while it plays.
 
+## 2026-11-19 · Whoever picks alone gets the crickets
+
+- **Decision:** under the founder's go for more of the table's moments worth clipping, Dilemma's reveal leaves whoever picked alone on their side against two or more alone with the crickets (`crickets`): a spotlight drops on them, they shrink into their seat, a cricket chirps, a tumbleweed rolls past before them, and the rest of their table turns to stare at them (`architecture.md` § 3.4, § 3.16). Awkward silence is a gag that reads in a clip without sound or context: one lit, everyone else turned to them. The pick, this stunt for this game, is the main agent's call within the founder's go, as is how it's built:
+  - **Who is alone is whom the screen already says is:** no points from the view, and two or more picks of the other side, the audience's seat's counted as any, as the sounds and their line ("Only you") tell it (`fareOf`). With the seat on their side, they aren't alone, though the only one at the table there; with the seat and one other against them, they are. The seat itself never gets it.
+  - **It takes the place of the surprise** whoever was alone had: its first beat is the same startled face, and both at once pulled their arms and lean two ways.
+  - **The table stares without a new kind of data:** the game names only whoever is alone; the plaza finds everyone else seated at their table from where the crowd seats them, the same on every screen, and plays the stunt on them as a stare, drawn over their own pose, turning them to the one alone, silent, drawing nothing besides, and keeping their own face, a reaction's included, so that those who scored still grin.
+  - **The spotlight draws with a program the plaza compiled already,** the street lamps' glows', a map's light added to what's behind it, so that nothing compiles as it plays: a mesh of its own for each alone at once, one draw each. It's dim where it falls on them, so that their face shows through it, and brightest over their head, where it reads from the column and the band.
+  - **The tumbleweed rolls round the table's top before them,** where the strip and its band both show it, and across the ground before one standing.
+  - **Its sounds were made for it,** as the other stunts' were: a cricket's chirp, three times, and the tumbleweed's rustle (`docs/sounds.md`).
+- **What it costs:** the stunts' chunk grows by 1.6 KB brotli and their sounds by 23 KB, all fetched after the plaza's first frame; while it plays, a draw for each spotlight, and two for the tumbleweeds and their ink line.
+- **Rejected alternatives:**
+  - **The plaza darkened round the spotlight,** as a stage: the clearest spotlight, but it changes the plaza's light for everyone, over the table's dressing's own, for a stunt that's drawn over a pose.
+  - **The spotlight as an instanced mesh:** one draw for any number at once, but a program of its own, compiled as the first one plays or ahead of it.
+  - **Those who stare named by the game:** a new kind of data each game would have to work out, where the plaza already knows who sits at the table.
+  - **Only who is alone at the table, the seat's pick aside:** the crickets would play under "1 picked like you", and not under "Only you".
+
 ## Open
 
 - **The final license,** when the repo opens.

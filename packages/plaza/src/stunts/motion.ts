@@ -124,6 +124,8 @@ export const STUNT_SOUNDS = [
 	'whistle',
 	'boing',
 	'splat',
+	'chirp',
+	'rustle',
 ] as const;
 export type StuntSound = (typeof STUNT_SOUNDS)[number];
 
@@ -240,6 +242,36 @@ export const PIE_AT = {
 } as const;
 
 /**
+ * Being alone with the crickets' times, in seconds: the spotlight drops on them and they start,
+ * wide-eyed (`start`); they shrink into their seat (`shrink`); a cricket chirps at each of
+ * `chirps`; a tumbleweed rolls past before them from `roll`, for `rolling`; and from `rise` they
+ * come back up as the spotlight closes on them, by the whole's `length`.
+ */
+export const CRICKETS = {
+	start: 0.3,
+	shrink: 0.35,
+	chirps: [0.35, 1.0, 1.65],
+	roll: 0.5,
+	rolling: 1.45,
+	rise: 2.0,
+	length: 2.4,
+} as const;
+
+/**
+ * How far one alone with the crickets shrinks: how far it sinks, in metres, how far it's squashed,
+ * how far it hunches forward and glances to each side, in radians, and how open its eyes stay.
+ */
+const SHRINK = { sink: 0.07, squash: 0.14, hunch: 0.14, glance: 0.3, eyes: 0.72 } as const;
+
+/**
+ * How those at the table look on at whoever is alone with the crickets: they turn to stare at them
+ * as `in` says, in seconds, most of the way (`share`) and no further than `most` radians, so that
+ * their face never turns from the camera, leaning in `lean` radians; and back from the crickets'
+ * `rise`.
+ */
+const STARE = { in: [0.1, 0.4], share: 0.85, most: 1.2, lean: 0.08 } as const;
+
+/**
  * How long `move` takes, in seconds, played at its own pace: a launch with its run back, `back`, or
  * without one, its hop back.
  */
@@ -259,6 +291,8 @@ export function stuntLength(move: StuntMove, back?: RunBack | null): number {
 			return DIZZY.length;
 		case 'pie':
 			return PIE_AT.end;
+		case 'crickets':
+			return CRICKETS.length;
 	}
 }
 
@@ -341,6 +375,11 @@ export function stuntBeats(move: StuntMove, back?: RunBack | null): readonly Bea
 				{ at: 0, sound: 'whoosh' },
 				{ at: PIE_AT.hit, sound: 'splat' },
 			];
+		case 'crickets': {
+			const beats: Beat[] = CRICKETS.chirps.map((at) => ({ at, sound: 'chirp' }));
+			beats.push({ at: CRICKETS.roll, sound: 'rustle' });
+			return beats.sort((a, b) => a.at - b.at);
+		}
 	}
 }
 
@@ -362,6 +401,8 @@ export function stuntMood(move: StuntMove, t: number): Mood {
 		case 'pie':
 			// Wide-eyed as it comes, and deadpan in the cream once its plate drops off.
 			return t < PIE_AT.drop ? 'wow' : 'sus';
+		case 'crickets':
+			return t < CRICKETS.start ? 'wow' : 'sus';
 	}
 }
 
@@ -370,12 +411,12 @@ export const sooty = (move: StuntMove): boolean => move.stunt === 'scorched';
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 /** Eases 0 to 1 in and out, as smoothstep does. */
-const smooth = (x: number): number => {
+export const smooth = (x: number): number => {
 	const u = clamp01(x);
 	return u * u * (3 - 2 * u);
 };
 /** Eases 0 to 1 out: quick off the mark, settling at the end. */
-const easeOut = (x: number): number => 1 - (1 - clamp01(x)) ** 2;
+export const easeOut = (x: number): number => 1 - (1 - clamp01(x)) ** 2;
 const mix = (a: number, b: number, w: number): number => a + (b - a) * w;
 
 /**
@@ -859,6 +900,63 @@ function pie(t: number, out: StuntPose): void {
 	out.eyes = mix(PIE_SQUEEZED, 1, v);
 }
 
+/** How far into shrinking one alone with the crickets is, `t` seconds in: 0 at both ends. */
+const shrinking = (t: number): number =>
+	smooth((t - CRICKETS.start * 0.6) / CRICKETS.shrink) *
+	(1 - smooth((t - CRICKETS.rise) / (CRICKETS.length - CRICKETS.rise)));
+
+/**
+ * Alone with the crickets: a start as the spotlight drops on it, wide-eyed, its arms flung a little
+ * out; then shrinking into its seat, hunched, its arms tucked in and its eyes lowered, glancing to
+ * one side and the other at those who stare; and back up as it ends.
+ */
+function crickets(t: number, out: StuntPose): void {
+	const jolt = t < CRICKETS.start ? Math.sin((Math.PI * t) / CRICKETS.start) : 0;
+	const shrunk = shrinking(t);
+	out.y = 0.05 * jolt - SHRINK.sink * shrunk;
+	out.squash = -0.1 * jolt + SHRINK.squash * shrunk;
+	out.lean = SHRINK.hunch * shrunk;
+	const settled = CRICKETS.start + CRICKETS.shrink;
+	out.turn =
+		SHRINK.glance * Math.sin(TAU * 0.75 * (t - settled)) * smooth((t - settled) / 0.25) * shrunk;
+	out.eyes = 1 - (1 - SHRINK.eyes) * shrunk;
+	holdArms(out, 0.7 * jolt, 0.7 * jolt, Math.max(jolt, shrunk));
+}
+
+/**
+ * How far one at the table turns to stare at whoever is alone with the crickets, sitting at
+ * `toward`, from where its own pose has it, `now`: most of the way, never so far that its face
+ * turns from the camera.
+ */
+function stareTurn(toward: Spot3, now: Place): number {
+	const way = wrapAngle(facingToward(now.x, now.z, toward.x, toward.z) - now.facing);
+	return Math.max(-STARE.most, Math.min(STARE.most, way * STARE.share));
+}
+
+/**
+ * Writes how one at the table looks on at whoever is alone with the crickets, sitting at `toward`,
+ * `t` seconds into it at its own pace, over its own pose at `now`, into `out`, and returns it: it
+ * turns to stare at them, leaning in, and back as it ends. Its face is its own.
+ */
+export function lookOnPose(t: number, toward: Spot3, now: Place, out: StuntPose): StuntPose {
+	clear(out);
+	if (!(t >= 0) || t >= CRICKETS.length) return out;
+	const [from, to] = STARE.in;
+	const w =
+		smooth((t - from) / (to - from)) *
+		(1 - smooth((t - CRICKETS.rise) / (CRICKETS.length - CRICKETS.rise)));
+	out.turn = stareTurn(toward, now) * w;
+	out.lean = STARE.lean * w;
+	return out;
+}
+
+/** Writes the still pose one looking on holds with less motion into `out`, and returns it. */
+export function stillLookOn(toward: Spot3, now: Place, out: StuntPose): StuntPose {
+	clear(out);
+	out.turn = stareTurn(toward, now);
+	return out;
+}
+
 /**
  * Writes `move`'s pose `t` seconds in, played at its own pace, at `place`, into `out`, and returns
  * it. Past its length, it's at rest.
@@ -889,6 +987,9 @@ export function stuntPose(
 			break;
 		case 'pie':
 			pie(t, out);
+			break;
+		case 'crickets':
+			crickets(t, out);
 			break;
 	}
 	return out;
@@ -927,6 +1028,12 @@ export function stillPose(move: StuntMove, out: StuntPose): StuntPose {
 			out.lean = -PIE_LEANING;
 			out.eyes = PIE_DEADPAN;
 			holdArms(out, PIE_DROOP, PIE_DROOP, 1);
+			break;
+		case 'crickets':
+			out.squash = SHRINK.squash;
+			out.lean = SHRINK.hunch;
+			out.eyes = SHRINK.eyes;
+			holdArms(out, 0, 0, 1);
 			break;
 	}
 	return out;

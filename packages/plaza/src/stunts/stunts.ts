@@ -22,11 +22,13 @@ const SOUND_FILES: Readonly<Record<StuntSound, string>> = {
 	whistle: new URL('./sounds/whistle.mp3', import.meta.url).href,
 	boing: new URL('./sounds/boing.mp3', import.meta.url).href,
 	splat: new URL('./sounds/splat.mp3', import.meta.url).href,
+	chirp: new URL('./sounds/chirp.mp3', import.meta.url).href,
+	rustle: new URL('./sounds/rustle.mp3', import.meta.url).href,
 };
 
 /**
  * Each sound's gain under the player's volume, from 0 to 1: under the games' own, which say what the
- * stunt is about, the whoosh and the whistle the softest.
+ * stunt is about, the whoosh, the whistle and the tumbleweed's rustle the softest.
  */
 const SOUND_GAINS: Readonly<Record<StuntSound, number>> = {
 	whoosh: 0.5,
@@ -36,6 +38,8 @@ const SOUND_GAINS: Readonly<Record<StuntSound, number>> = {
 	whistle: 0.55,
 	boing: 0.7,
 	splat: 0.75,
+	chirp: 0.6,
+	rustle: 0.45,
 };
 
 export interface StuntsOptions {

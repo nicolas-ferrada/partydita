@@ -1,7 +1,7 @@
 import type { StripCues } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { bestAtTable, cueStrip, reactionsBetween } from './cues';
+import { aloneAtTable, bestAtTable, cueStrip, reactionsBetween, stuntsBetween } from './cues';
 import { ANA, BETO, CARO, DANI, snapshotOf, VIEWS } from './fixtures';
 import { screenOf } from './screen';
 
@@ -45,6 +45,7 @@ function fakeStrip() {
 		point: (pointing) => void asked.push(['point', pointing]),
 		turn: (id) => void asked.push(['turn', id]),
 		react: (ids, reaction) => void asked.push(['react', ids, reaction]),
+		stunt: (stunt) => void asked.push(['stunt', stunt]),
 		moment: (moment) => {
 			asked.push(['moment', moment]);
 			return Promise.resolve();
@@ -92,18 +93,16 @@ describe('reactionsBetween', () => {
 		expect(reactionsBetween(gameIn('reveal'), gameIn('choose', NEXT))).toEqual([]);
 	});
 
-	it('is glad at the reveal for those who scored the most with it, and surprised for one alone against two or more', () => {
+	it('is glad at the reveal for those who scored the most with it, and leaves one alone to the crickets', () => {
 		expect(reactionsBetween(gameIn('choose'), gameIn('reveal'))).toEqual([
 			{ ids: [ANA, CARO], reaction: 'joy' },
-			{ ids: [BETO], reaction: 'surprise' },
 		]);
 		expect(reactionsBetween(gameIn('choose'), revealed(THREE_TO_ONE))).toEqual([
 			{ ids: [ANA, CARO, DANI], reaction: 'joy' },
-			{ ids: [BETO], reaction: 'surprise' },
 		]);
 	});
 
-	it('is glad for both sides of a tie where each scored, and surprised for nobody', () => {
+	it('is glad for both sides of a tie where each scored', () => {
 		expect(reactionsBetween(gameIn('choose'), revealed(TIE))).toEqual([
 			{ ids: EVERYONE, reaction: 'joy' },
 		]);
@@ -140,10 +139,7 @@ describe('reactionsBetween', () => {
 		};
 		expect(
 			reactionsBetween(gameIn('choose', { players }), revealed(withAudience, { players })),
-		).toEqual([
-			{ ids: [ANA], reaction: 'joy' },
-			{ ids: [BETO], reaction: 'surprise' },
-		]);
+		).toEqual([{ ids: [ANA], reaction: 'joy' }]);
 		// The audience's seat alone against everyone.
 		const alone = {
 			picks: { [ANA]: 0, [BETO]: 0, [CARO]: 0, [DANI]: 0, [AUDIENCE_SEAT]: 1 },
@@ -179,6 +175,92 @@ describe('reactionsBetween', () => {
 	});
 });
 
+describe('stuntsBetween', () => {
+	/** A reveal of `players` at the table, who picked as `picks` says, as the view counts them. */
+	const picked = (players: readonly string[], picks: Record<string, 0 | 1 | null>) => {
+		const counts: [number, number] = [0, 0];
+		for (const side of Object.values(picks)) if (side !== null) counts[side] += 1;
+		const points = Object.fromEntries(
+			Object.entries(picks).map(([id, side]) => [id, side === null ? 0 : counts[side] - 1]),
+		);
+		const total = counts[0] + counts[1];
+		const result = {
+			picks,
+			points,
+			counts,
+			shares: total === 0 ? [0, 0] : [(100 * counts[0]) / total, (100 * counts[1]) / total],
+			majority: counts[0] === counts[1] ? null : counts[0] > counts[1] ? 0 : 1,
+		};
+		return {
+			before: gameIn('choose', { players }),
+			now: revealed(result, { players, picked: players.filter((id) => picks[id] !== null) }),
+		};
+	};
+	const stuntsOf = ({ before, now }: ReturnType<typeof picked>) => stuntsBetween(before, now);
+
+	it('plays the crickets at the reveal for one alone on their side against two or more', () => {
+		const three = picked([ANA, BETO, CARO], { [ANA]: 0, [BETO]: 1, [CARO]: 0 });
+		expect(stuntsOf(three)).toEqual([{ stunt: 'crickets', ids: [BETO] }]);
+		expect(stuntsBetween(gameIn('choose'), revealed(THREE_TO_ONE))).toEqual([
+			{ stunt: 'crickets', ids: [BETO] },
+		]);
+	});
+
+	it('plays none for two at the table, one against one', () => {
+		expect(stuntsOf(picked([ANA, BETO], { [ANA]: 0, [BETO]: 1 }))).toEqual([]);
+	});
+
+	it('plays none where every side has two or more, or a side has nobody', () => {
+		const split = { [ANA]: 0, [BETO]: 1, [CARO]: 0, [DANI]: 1 } as const;
+		expect(stuntsOf(picked(EVERYONE, split))).toEqual([]);
+		expect(stuntsOf(picked(EVERYONE, { [ANA]: 0, [BETO]: 0, [CARO]: 0, [DANI]: 0 }))).toEqual([]);
+	});
+
+	it('counts one who didn’t pick for no side, and never plays it on them', () => {
+		// Ana and Caro on pizza, Beto alone on tacos, Dani nothing: Beto is alone, Dani isn't.
+		expect(stuntsBetween(gameIn('choose'), gameIn('reveal'))).toEqual([
+			{ stunt: 'crickets', ids: [BETO] },
+		]);
+		// One against one, the third not picking: nobody is alone against two.
+		expect(stuntsOf(picked([ANA, BETO, CARO], { [ANA]: 0, [BETO]: 1, [CARO]: null }))).toEqual([]);
+	});
+
+	it('counts the audience’s seat’s pick as any, and never plays it on the seat, which no one sits in', () => {
+		const players = [ANA, BETO, CARO, AUDIENCE_SEAT];
+		// The seat picked pizza with Ana: Beto is alone against two.
+		expect(
+			stuntsOf(picked(players, { [ANA]: 0, [BETO]: 1, [CARO]: null, [AUDIENCE_SEAT]: 0 })),
+		).toEqual([{ stunt: 'crickets', ids: [BETO] }]);
+		// The seat picked tacos with Beto: nobody is alone.
+		expect(
+			stuntsOf(picked(players, { [ANA]: 0, [BETO]: 1, [CARO]: 0, [AUDIENCE_SEAT]: 1 })),
+		).toEqual([]);
+		// The seat alone against everyone at the table: no one there to play it on.
+		expect(
+			stuntsOf(picked(players, { [ANA]: 0, [BETO]: 0, [CARO]: 0, [AUDIENCE_SEAT]: 1 })),
+		).toEqual([]);
+		expect(
+			aloneAtTable(players, {
+				picks: { [ANA]: 0, [BETO]: 0, [AUDIENCE_SEAT]: 1 },
+				points: { [ANA]: 1, [BETO]: 1, [AUDIENCE_SEAT]: 0 },
+				counts: [2, 1],
+				shares: [67, 33],
+				majority: 0,
+			}),
+		).toEqual([]);
+	});
+
+	it('plays nothing before the reveal, after it, at the end, nor on a screen that comes in on it', () => {
+		expect(
+			stuntsBetween(gameIn('choose'), gameIn('choose', { picked: [ANA, CARO, BETO] })),
+		).toEqual([]);
+		expect(stuntsBetween(gameIn('reveal'), gameIn('choose', NEXT))).toEqual([]);
+		expect(stuntsBetween(gameIn('reveal'), gameIn('game_over'))).toEqual([]);
+		expect(stuntsBetween(null, gameIn('reveal'))).toEqual([]);
+		expect(stuntsBetween(gameIn('reveal'), gameIn('reveal'))).toEqual([]);
+	});
+});
+
 describe('cueStrip', () => {
 	it('reacts once at each reveal and at the end, and never stands anyone out, points or plays a moment', () => {
 		const { strip, asked } = fakeStrip();
@@ -197,13 +279,13 @@ describe('cueStrip', () => {
 		see(gameIn('game_over'));
 		expect(asked).toEqual([
 			['react', [ANA, CARO], 'joy'],
-			['react', [BETO], 'surprise'],
+			['stunt', { stunt: 'crickets', ids: [BETO] }],
 			['react', EVERYONE, 'joy'],
 			['react', [ANA], 'joy'],
 		]);
 	});
 
-	it('reacts to nothing on a first screen that comes in on a reveal', () => {
+	it('reacts to nothing, and plays nothing, on a first screen that comes in on a reveal', () => {
 		const { strip, asked } = fakeStrip();
 		const see = cueStrip(strip);
 		see(gameIn('reveal'));
