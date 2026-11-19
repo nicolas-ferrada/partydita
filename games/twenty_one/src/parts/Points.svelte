@@ -1,31 +1,48 @@
 <script lang="ts">
-	// Everyone's points under a hand once every hand turned, as the production client's, on a card:
-	// "Points", then everyone at the table ranked in a compact list, a short row each, with their
-	// place, face, name, what the hand gave those it scored for and their total, two to a row on a
-	// phone and one on a computer, sliding from where they stood before the hand while their points
+	// Everyone's points under a hand, as the production client's, on a card: "Points", then everyone
+	// at the table ranked in a compact list, a short row each, with their place, face, name, what the
+	// hand gave those it scored for once every hand turned, and their total, two to a row on a phone
+	// and one on a computer. While the hand is played and until every hand turned, everyone stands
+	// where they were before it; then the same rows slide to their new places while their points
 	// count up to the server's totals. Equal totals go by more hands won, as the game's end ranks
 	// them. Every number is the server's.
-	import { Face, pointsOf, RankedList, totalsBefore } from '@partydita/game-kit';
-	import type { TwentyOnePhaseViews } from '@partydita/protocol';
+	import { Face, pointsOf, RankedList } from '@partydita/game-kit';
+	import type { TwentyOneGame } from '@partydita/protocol';
 	import type { Play } from '../play';
-	import { handPointsOf } from '../points';
-	import { rankingOf } from '../ranked';
+	import { pointsListOf } from '../points';
 	import { seatResultOf } from '../result';
 
-	let { play, view }: { play: Play; view: TwentyOnePhaseViews['result'] } = $props();
+	let {
+		play,
+		game,
+		turned,
+	}: {
+		play: Play;
+		/** The hand, as it's played or as it settles. */
+		game: Exclude<TwentyOneGame, { readonly phase: 'game_over' }>;
+		/** Every hand of the result turned face up, on the server's clock. */
+		turned: boolean;
+	} = $props();
 
 	/** A row's height, in CSS pixels. */
 	const ROW = 30;
 
-	const ids = $derived(rankingOf(view).order ?? view.players);
-	const before = $derived(totalsBefore(view.players, view, { points: handPointsOf(view) }));
+	const list = $derived(pointsListOf(game, turned));
+	// What the hand gave, once every hand turned: nothing of it shows before.
+	const ended = $derived(turned && game.phase === 'result' ? game.view : null);
 </script>
 
 <div class="points">
 	<p class="title">{play.kit('kit.scores')}</p>
-	<RankedList {ids} {before} after={view.scores} rowHeight={ROW}>
+	<RankedList
+		ids={list.ids}
+		before={list.before}
+		after={list.after}
+		rowHeight={ROW}
+		change={ended !== null}
+	>
 		{#snippet row(id, points, place)}
-			{@const gained = seatResultOf(view, id)?.points ?? 0}
+			{@const gained = ended === null ? 0 : (seatResultOf(ended, id)?.points ?? 0)}
 			<span class={{ row: true, you: id === play.you }}>
 				<span class="place">{place}</span>
 				<Face seat={play.seatOf(id)} {id} size={22} />

@@ -286,6 +286,11 @@ describe('RankedList', () => {
 		// Each row is handed its place, from 1, as its points count.
 		expect(html).toContain('<span class="row">a 0 3</span>');
 	});
+
+	it('draws them where they stood before on its first frame, whatever change it shows', () => {
+		const html = draw(RankedList, { ids, before, after, row: rowSnippet, change: 'turned' });
+		expect(placesOf(html)).toEqual({ b: [0, 0, 0], c: [1, 0, 1], a: [2, 1, 0] });
+	});
 });
 
 describe('points as a game words them', () => {

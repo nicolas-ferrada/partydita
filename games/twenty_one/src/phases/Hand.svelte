@@ -20,6 +20,13 @@
 	// once the room shows it.
 	// The same pieces on every layout: a computer puts the other tables and the points in a narrow
 	// column at the right of the player's table, and the well puts two rivals in a row where they fit.
+	// The points are there from the first moment of the hand, everyone where they stood before it,
+	// the same list sliding once every hand turned: a phone shows them only then, under the table,
+	// and a computer's column holds them all along, so that the table and its column stand centered
+	// together, the same size through the hand. On a computer too, where the hand sits in the middle
+	// of the height, every line the hand's result brings keeps its place from the start, unseen, so
+	// that nothing moves as the hand settles and turns: the player's hint and Hit and Stand, each
+	// other table's verdict, and the audience's line while its seat plays.
 	import {
 		AudienceLine,
 		namesList,
@@ -28,7 +35,7 @@
 		type ChoiceTap,
 		type PlaceFocus,
 	} from '@partydita/game-kit';
-	import type { TwentyOneGame } from '@partydita/protocol';
+	import { AUDIENCE_SEAT, type TwentyOneGame } from '@partydita/protocol';
 	import { decisionKeyOf, handVoteKeyOf, votedOf, voteWordOf } from '../audience';
 	import type { Cheer } from '../cheer';
 	import { dealPlaceOf, type DealPlace } from '../deal';
@@ -116,6 +123,8 @@
 	const voteKey = $derived(
 		ended === null ? null : handVoteKeyOf(screen.crowd?.last ?? null, view.hand),
 	);
+	// The audience's seat plays this hand, so that the line of its vote may come once it turned.
+	const seated = $derived(view.players.includes(AUDIENCE_SEAT));
 
 	const caption = $derived.by(() => {
 		if (settled !== null) return sayVerdict(play.t, play.nameOf, verdictOf(settled, seats, turned));
@@ -215,34 +224,37 @@
 				</div>
 			</Panel>
 		{/if}
-		{#if voteKey !== null}
-			<div class="audience">
+		<!-- While the audience's seat plays the hand, the line of its vote keeps its place, unseen
+		     until the room shows it, which only a computer's styles keep. -->
+		{#if seated || voteKey !== null}
+			<div class={{ audience: true, unsaid: voteKey === null }}>
 				<AudienceLine
 					kit={play.kit}
 					game={TWENTY_ONE}
 					{voteKey}
 					option={(index) => voteWordOf(play.t, index)}
+					keep={seated}
 				/>
 			</div>
 		{/if}
 	</div>
-	{#if lines.length > 0 || ended}
-		<div class="side">
-			{#if lines.length > 0}
-				<div class="tables">
-					<p class="others">{play.t('table.others')}</p>
-					<ul class="lines">
-						{#each lines as line (line.seats[0]?.id)}
-							<TableLine {play} {line} />
-						{/each}
-					</ul>
-				</div>
-			{/if}
-			{#if ended}
-				<Points {play} view={ended} />
-			{/if}
+	<!-- The other tables and the points: the points from the first moment of the hand, the same list
+	     sliding once every hand turned, which a phone's styles show only then. -->
+	<div class={{ side: true, quiet: lines.length === 0 && ended === null }}>
+		{#if lines.length > 0}
+			<div class="tables">
+				<p class="others">{play.t('table.others')}</p>
+				<ul class="lines">
+					{#each lines as line (line.seats[0]?.id)}
+						<TableLine {play} {line} />
+					{/each}
+				</ul>
+			</div>
+		{/if}
+		<div class={{ standings: true, turned: ended !== null }}>
+			<Points {play} {game} {turned} />
 		</div>
-	{/if}
+	</div>
 </div>
 
 <style>
@@ -263,8 +275,8 @@
 	}
 
 	/* The player's table, then the other tables and the points, one under another; on a computer,
-	   these in a narrow column at its right, which stays even while it holds nothing yet, so that
-	   the table never changes its width as the points come. */
+	   these in a narrow column at its right, the points there from the first moment of the hand, so
+	   that the table and the column stand as one block, centered, which never changes its size. */
 	.hand {
 		--side: 250px;
 		display: flex;
@@ -288,6 +300,17 @@
 		flex-direction: column;
 		gap: var(--ui-space-3);
 		min-width: 0;
+	}
+
+	/* On a phone, the table sits at the top, where what comes under it moves only what's under it,
+	   and a hand is short of room under the strip: the points show once every hand turned, as before
+	   then they'd only take room from the table, and the places of the lines that come with them are
+	   a computer's, where the hand sits in the middle of the height. */
+	:global(html:not([data-layout='computer'])) .side.quiet,
+	:global(html:not([data-layout='computer'])) .standings:not(.turned),
+	:global(html:not([data-layout='computer'])) .audience.unsaid,
+	:global(html:not([data-layout='computer'])) .audience :global(.kept) {
+		display: none;
 	}
 
 	/* The table's top: its title and caption, and the deck at the row's end. */

@@ -1,8 +1,9 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
 // watches. It's the third of ten hands: Beto plays against Ana, and Caro against Dani, and where the
-// audience's seat is dealt in, it plays at Caro and Dani's table. A fuller room, of five or nine,
-// seats Beto against Ana and Caro, and everyone else two to a table.
+// audience's seat is dealt in, it plays at Caro and Dani's table. A smaller room, of two or three, is
+// Beto's table alone, and a fuller one, of five or nine, seats Beto against Ana and Caro, and everyone
+// else two to a table.
 import {
 	FORGETFUL,
 	type GameContext,
@@ -205,6 +206,12 @@ function crowdedOf(tables: readonly (readonly string[])[]) {
 		seats: crowd.map(([id, name]) => seat(id, name)),
 	};
 }
+
+/** Two at the table: Beto against Ana, alone at the game. */
+export const TWO = crowdedOf([[ANA, BETO]]);
+
+/** Three at the table: Beto against Ana and Caro, alone at the game. */
+export const THREE = crowdedOf([[ANA, BETO, CARO]]);
 
 /** Five at the table: Beto against Ana and Caro, and Dani against Eli. */
 export const FIVE = crowdedOf([

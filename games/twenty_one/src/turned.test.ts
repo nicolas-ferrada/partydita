@@ -101,6 +101,23 @@ const totalsOf = (html: string): string[] =>
 const ownTotalOf = (html: string): string | undefined =>
 	/<p class="total[^"]*">([^<]*)<\/p>/.exec(html)?.[1]?.trim();
 
+/**
+ * What shows: the screen without the place the player's hint and Hit and Stand keep, unseen and out
+ * of reach, once the hand is done.
+ */
+function shownOf(html: string): string {
+	const start = html.search(/<div class="kept[\s"]/);
+	if (start < 0) return html;
+	const tags = /<div[\s>]|<\/div>/g;
+	tags.lastIndex = start + 1;
+	let depth = 1;
+	for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+		depth += tag[0] === '</div>' ? -1 : 1;
+		if (depth === 0) return html.slice(0, start) + html.slice(tag.index + tag[0].length);
+	}
+	return html.slice(0, start);
+}
+
 /** What the player's own hand says of how it stands, under its cards, or undefined for none. */
 const stateOf = (html: string): string | undefined =>
 	/<p class="state[^"]*">([^<]*)<\/p>/.exec(html)?.[1];
@@ -162,7 +179,15 @@ describe('a hand’s result before every hand turns', () => {
 				const at = `${language} at ${now}`;
 				expect(captionOf(html), at).toBe(texts('table.flipping'));
 				expect(lineOf(html), at).toBeUndefined();
-				expect(pointsRows(html), at).toBeUndefined();
+				// Everyone's points where they stood before the hand, as while it was played, equal
+				// ones by the hands won before it, with nothing the hand gave.
+				expect(pointsRows(html), at).toEqual([
+					`1 Ana ${pointsOf(kit, 2)}`,
+					`2 ${kit('kit.you', { name: 'Beto' })} ${pointsOf(kit, 1)}`,
+					`3 Caro ${pointsOf(kit, 1)}`,
+					`4 Dani ${pointsOf(kit, 0)}`,
+				]);
+				expect(pointsRows(html), at).toEqual(pointsRows(draw(snapshotOf('play'), 0, texts)));
 				for (const word of outcomeWords(texts)) expect(html, `${at}: ${word}`).not.toContain(word);
 			}
 		}
@@ -190,8 +215,12 @@ describe('a hand’s result before every hand turns', () => {
 			const html = draw(settled(), TURN - 1, texts);
 			expect(stateOf(html), language).toBe(texts('state.stood'));
 			expect(html, language).toContain(`aria-label="${rowLabel(texts, ['9S', '7D', '4H'])}"`);
-			expect(html, language).not.toContain(texts('hand.hit'));
-			expect(html, language).not.toContain(texts('hand.hint'));
+			// The hint and Hit and Stand only as their place, unseen and out of reach, which a
+			// computer keeps.
+			const shown = shownOf(html);
+			expect(shown, language).not.toContain(texts('hand.hit'));
+			expect(shown, language).not.toContain(texts('hand.hint'));
+			expect(html, language).not.toMatch(/data-place="(hit|stand)"/);
 		}
 		const busted = settled({
 			hands: { ...VIEWS.result.hands, [BETO]: { cards: ['9S', '7D', 'KH'], done: true } },

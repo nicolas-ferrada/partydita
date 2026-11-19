@@ -1082,6 +1082,25 @@ const TWENTY_ONE_MORE = [
 		},
 		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
 	),
+	// Two and three at the game, Beto's table alone, where a computer's column holds only the points:
+	// the hand played and its result once every hand turned.
+	...Object.entries({ two: twentyOne.TWO, three: twentyOne.THREE }).flatMap(([count, room]) => [
+		phase('twenty_one', 'play', {
+			view: room.play,
+			own: twentyOne.OWN,
+			clock: TWENTY_ONE_CLOCK,
+			deadline: twentyOne.DEADLINE,
+			people: room.seats,
+			variant: count,
+		}),
+		phase('twenty_one', 'result', {
+			view: room.result,
+			clock: room.result.revealAt + 1_000,
+			deadline: twentyOne.DEADLINE,
+			people: room.seats,
+			variant: `${count}-turned`,
+		}),
+	]),
 	// Five and nine at the game, Beto against Ana and Caro and everyone else two to a table: the
 	// hand played, its result once every hand turned, and Beto's hand in the secret card.
 	...Object.entries({ five: twentyOne.FIVE, nine: twentyOne.NINE }).flatMap(([count, room]) => [
