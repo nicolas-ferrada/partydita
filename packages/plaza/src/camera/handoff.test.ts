@@ -13,7 +13,7 @@ import { boxView } from './box';
 import { createDirector, type View } from './director';
 import { createFollowCamera } from './follow';
 import { framedRun, framedSeats } from './framing';
-import { bandView, columnView, overFoot, wideView, type StripShape } from './strip';
+import { bandView, columnView, framesAhead, overFoot, wideView, type StripShape } from './strip';
 
 const DT = 1 / 60;
 const GAIT = { speed: 2.6, cadence: 13 };
@@ -75,6 +75,9 @@ interface Size {
  * panel's radius over the strip, as the client lays it.
  */
 const PANEL_TOP = 26;
+
+/** How much of the strip's top the buttons over it cover on a phone, in CSS pixels, as the client lays it. */
+const BUTTONS = 56;
 
 /** How long the client's layout takes to shrink the host to the strip or grow it back, in seconds. */
 const LAYOUT_TIME = 0.7;
@@ -574,6 +577,160 @@ describe('the strip shrinking to the band at a table', () => {
 			for (let i = start + 2; i < frames.length; i++)
 				jolt = Math.max(jolt, Math.abs(gap(i) - gap(i - 1)));
 			expect(jolt).toBeLessThan(0.15);
+		},
+	);
+});
+
+// A game asking for the screen's height on a phone, and letting it go, as the plaza aims: between
+// the strip and the band (framesAhead), the camera goes from where it was as the host set off,
+// held, to the new strip's view as framed for the host's new shape, rather than both refit to each
+// shape the host passes, which turned its path back on a phone in portrait.
+describe('the strip shrinking to the band and back, as the plaza aims', () => {
+	it('frames ahead between the strip and the band, and refits to and from a computer’s column', () => {
+		const [wide, band, column] = (['wide', 'band', 'column'] as const).map(shapeOf);
+		if (!wide || !band || !column) throw new Error('no shape');
+		expect(framesAhead(wide, band)).toBe(true);
+		expect(framesAhead(band, wide)).toBe(true);
+		expect(framesAhead(wide, column)).toBe(false);
+		expect(framesAhead(column, band)).toBe(false);
+		expect(framesAhead(wide, wide)).toBe(false);
+	});
+
+	it.each([
+		['Discord on a phone', 390, 677, 2],
+		['Discord on a phone', 390, 677, 5],
+		['Discord on a phone', 390, 677, 9],
+		['a phone in portrait', 390, 844, 2],
+		['a phone in portrait', 390, 844, 5],
+		['a phone in portrait', 390, 844, 12],
+		['a phone turned sideways', 844, 390, 2],
+		['a phone turned sideways', 844, 390, 5],
+		['a phone turned sideways', 844, 390, 12],
+	] as const)(
+		'moves one way, both ways, on %s at %i×%i with %i seated',
+		(_, width, height, count) => {
+			const crowd = crowdWith(count - 1);
+			const plazaView: View = () => OVERVIEW;
+			const director = createDirector(plazaView);
+			const strip: Size = { w: width, h: height * 0.3 };
+			const band: Size = { w: width - 120, h: 100 };
+			let host = strip;
+			// The strip as the plaza tells the visit of it: the panel over its foot, the buttons over its
+			// top, and the strip as it's laid out.
+			const canvas = () => ({
+				width: host.w,
+				top: BUTTONS,
+				foot: PANEL_TOP,
+				home: { width: strip.w, height: strip.h },
+			});
+			const visit = createTableVisit(
+				crowd,
+				director,
+				TABLES,
+				plazaView,
+				undefined,
+				undefined,
+				canvas,
+			);
+			const table = tableOf('games');
+			const seats = partySeats(count);
+			let time = 0;
+			const frames: { shot: Shot; host: Size }[] = [];
+			// As the plaza moves it: while the host moves to its new shape, on the page's clock, as far
+			// along as the picture is (`pace`), to the new strip's view as framed for that shape.
+			const run = (seconds: number, at: (t: number) => Size, to: Size, paced = false): void => {
+				for (let t = 0; t < seconds; t += DT) {
+					host = at(t);
+					time += DT;
+					crowd.step(DT, time);
+					if (!paced) director.step(DT);
+					else director.pace(t < LAYOUT_TIME ? layoutEase(t / LAYOUT_TIME) : 1);
+					const aspect = host.w / host.h;
+					frames.push({
+						shot: director.shot(aspect, t < LAYOUT_TIME ? to.w / to.h : aspect),
+						host,
+					});
+				}
+			};
+			const resizing =
+				(from: Size, to: Size) =>
+				(t: number): Size => {
+					const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+					return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
+				};
+
+			visit.sitAt('games', 0);
+			run(4, () => strip, strip);
+			expect(director.settled).toBe(true);
+			const camera = new PerspectiveCamera();
+			const head = new Vector3();
+			for (const [from, to, kind] of [
+				[strip, band, 'band'],
+				[band, strip, 'wide'],
+			] as const) {
+				const start = frames.length;
+				visit.setShape(shapeOf(kind));
+				run(3, resizing(from, to), to, true);
+				expect(director.settled).toBe(true);
+				const end =
+					kind === 'band'
+						? bandView(table, seats)(to.w / to.h)
+						: overFoot(wideView(table, seats, canvas), canvas)(to.w / to.h);
+				expect(frames.at(-1)?.shot).toEqual(end);
+				// Each step of the camera, and of where it aims, goes on the way the one before went, never
+				// back: a step of under a millimetre counts for nothing.
+				const turn = (a: number[], b: number[]): number =>
+					(Math.acos(
+						Math.max(
+							-1,
+							Math.min(
+								1,
+								(a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!) /
+									(Math.hypot(...a) * Math.hypot(...b)),
+							),
+						),
+					) *
+						180) /
+					Math.PI;
+				const at = `${count} seated, ${width}×${height}, to the ${kind}`;
+				for (const of of [(shot: Shot) => cameraPosition(shot), (shot: Shot) => shot.target]) {
+					let last: number[] | undefined;
+					for (let i = start; i < frames.length; i++) {
+						const p = of(frames[i - 1]?.shot ?? end);
+						const q = of(frames[i]?.shot ?? end);
+						const step = [q.x - p.x, q.y - p.y, q.z - p.z];
+						if (Math.hypot(...step) < 1e-3) continue;
+						if (last) expect(turn(last, step), `${at}, frame ${i - start}`).toBeLessThan(5);
+						last = step;
+					}
+				}
+				// Those seated stay on screen, every one of them, and move one way on it, up or down, never
+				// back more than a fraction of a pixel from as far as they went: on the camera's own blend,
+				// which ran on after the picture had arrived, they went back by 2.4 to 5.5 px.
+				const ys: number[] = [];
+				for (let i = start; i < frames.length; i++) {
+					const frame = frames[i];
+					if (!frame) continue;
+					applyShot(camera, frame.shot, frame.host.w / frame.host.h);
+					const shown = seats.map(({ x, height: y, z }) =>
+						head
+							.set(x, y + 0.6, z)
+							.clone()
+							.project(camera),
+					);
+					for (const seen of shown)
+						expect(Math.abs(seen.x) < 1 && Math.abs(seen.y) < 1, at).toBe(true);
+					ys.push(((1 - (shown[0]?.y ?? 0)) / 2) * frame.host.h);
+				}
+				const way = Math.sign((ys.at(-1) ?? 0) - (ys[0] ?? 0));
+				let furthest = ys[0] ?? 0;
+				let back = 0;
+				for (const y of ys) {
+					furthest = way > 0 ? Math.max(furthest, y) : Math.min(furthest, y);
+					back = Math.max(back, way * (furthest - y));
+				}
+				expect(back, at).toBeLessThan(0.5);
+			}
 		},
 	);
 });

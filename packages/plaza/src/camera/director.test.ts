@@ -76,6 +76,27 @@ describe('createDirector', () => {
 		expect(director.shot(1.6)).toEqual(close(1.6));
 	});
 
+	it('moves along a move timed on another clock, never back, and arrives as it says', () => {
+		const director = createDirector(wide);
+		const before = director.shot(1.6);
+		director.go(close);
+		director.pace(0);
+		expect(director.shot(1.6)).toEqual(before);
+		director.pace(0.4);
+		const along = director.shot(1.6);
+		expect(gap(cameraPosition(along), cameraPosition(before))).toBeGreaterThan(0);
+		// Told less, it stays where it is.
+		director.pace(0.2);
+		expect(director.shot(1.6)).toEqual(along);
+		expect(director.settled).toBe(false);
+		director.pace(1);
+		expect(director.settled).toBe(true);
+		expect(director.shot(1.6)).toEqual(close(1.6));
+		// Settled, it's told nothing more.
+		director.pace(0.5);
+		expect(director.shot(1.6)).toEqual(close(1.6));
+	});
+
 	it('is nearly there within a second', () => {
 		const director = createDirector(wide);
 		director.go(close);

@@ -25,6 +25,19 @@ export type StripShape =
 	{ readonly kind: 'wide' } | { readonly kind: 'band' } | { readonly kind: 'column' };
 
 /**
+ * Whether the camera's move at a table from a strip of shape `from` to one of shape `to`, as the host
+ * changes shape along with it, goes from where it was as the host set off, held, to the new strip's
+ * view as framed for the host's new shape (Director.shot's `toward`), as between the plaza and a
+ * table: between the strip along the top and its band, whose shapes are near each other. Refit to
+ * each shape on the way, its path turned back on a phone in portrait. Between the strip and a
+ * computer's column, a shape about six times as wide as tall and one about half as wide, both refit:
+ * held, the strip's view would zoom in on the table's middle and cut its outer seats off.
+ */
+export function framesAhead(from: StripShape, to: StripShape): boolean {
+	return from.kind !== to.kind && from.kind !== 'column' && to.kind !== 'column';
+}
+
+/**
  * The tables' strip shots are framed for a strip this shape, 1440 by 400 pixels: tall enough for
  * those seated and the names stacked over them, which a strip wider than this shape keeps, as a
  * phone turned sideways.

@@ -28,6 +28,11 @@ export interface Director {
 	/** Moves the camera on by `dt` seconds. */
 	step(dt: number): void;
 	/**
+	 * Moves the camera `k` of the way along the move under way, from 0 to 1 once it's there, for a move
+	 * timed on another clock rather than its own blend, as the page's moves are: never back along it.
+	 */
+	pace(k: number): void;
+	/**
 	 * The camera's shot now, on a canvas of `aspect`. While the canvas moves to another shape,
 	 * `toward`'s, the camera's move goes from where it was as the canvas set off, held, to its view
 	 * as framed for that shape, rather than both ends refit to each shape on the way: as a computer's
@@ -116,6 +121,13 @@ export function createDirector(start: View, lessMotion: () => boolean = () => fa
 				progress = blendAt(1);
 				from = to;
 			}
+		},
+		pace(k) {
+			if (settled()) return;
+			if (k >= 1) {
+				progress = blendAt(1);
+				from = to;
+			} else if (k > progress.value) progress = blendAt(k);
 		},
 		shot,
 	};
