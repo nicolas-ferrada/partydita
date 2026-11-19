@@ -121,12 +121,16 @@ const GESTURES_TAB: Step = { press: named('moments.gestures', 'radio') };
 const FLOWER = 'accessory:flower';
 const GLASSES = 'face:glasses';
 const DOTS = 'pattern:dots';
-/** The gesture the faked shop sells that the player doesn't own, bought in the gestures' sheet. */
+/** The gesture the faked shop sells that the player doesn't own. */
 const BOW = 'gesture:bow';
 /** The bow, on the Shop's gestures' tab, after the five every player has. */
 const PICK_BOW: Step = {
 	press: '[role="dialog"] .pills > label:nth-child(6) input[name$="-gesture"]',
 };
+/** The bow in the gestures' sheet, by its price's mark: its name goes on with its price. */
+const LOCKED_GESTURE = '[role="dialog"] .choice.locked';
+/** Pressed, it opens the Shop over the sheet, on the bow. */
+const PRESS_LOCKED_GESTURE: Step = { press: LOCKED_GESTURE };
 const priceOf = (item: string): number => SHOP.items.find((line) => line.item === item)?.price ?? 0;
 /** Fewer coins than the bow costs. */
 const FEW_COINS = 20;
@@ -417,7 +421,7 @@ const SHELL: readonly State[] = [
 	stateOf('profile/achievements', named('achievements.group.pack'), {
 		steps: [OPEN_PROFILE, OPEN_ACHIEVEMENTS],
 	}),
-	// The Shop, from its row, in the profile's place, once its avatar's choices came: its tabs, the
+	// The Shop, from its row, in the profile's place, once the account's shop came: its tabs, the
 	// colors' showing.
 	stateOf('profile/shop', named('shop.title', 'radiogroup'), {
 		steps: [OPEN_PROFILE, OPEN_SHOP],
@@ -574,22 +578,23 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [OPEN_MOMENTS],
 	}),
-	// A gesture the shop sells that the player doesn't own, its price by a coin, pressed: the sheet
-	// stays, the focus on it, with the player's coins and "Buy" under the gestures.
-	stateOf('room/moments/buy', named('account.buyFor', 'button', { count: priceOf(BOW) }), {
+	// A gesture the shop sells that the player doesn't own, its price by a coin, pressed: the Shop
+	// over the sheet, on the gestures' tab with that gesture picked, its price on the foot's line and
+	// "Buy" for it. Escape and B go back to the sheet, the focus on the gesture.
+	stateOf('room/moments/shop', named('account.buyFor', 'button', { count: priceOf(BOW) }), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_MOMENTS, { press: '[role="dialog"] .choice.locked' }],
-		opener: 'button.tab.moments',
+		steps: [OPEN_MOMENTS, PRESS_LOCKED_GESTURE],
+		opener: LOCKED_GESTURE,
 	}),
 	// With fewer coins than it costs: how many more it takes, in "Buy"'s place.
 	stateOf(
-		'room/moments/short',
+		'room/moments/shop-short',
 		named('account.coinsShort', 'text', { count: priceOf(BOW) - FEW_COINS }),
 		{
 			room: LOBBY_ROOM,
 			coins: FEW_COINS,
-			steps: [OPEN_MOMENTS, { press: '[role="dialog"] .choice.locked' }],
-			opener: 'button.tab.moments',
+			steps: [OPEN_MOMENTS, PRESS_LOCKED_GESTURE],
+			opener: LOCKED_GESTURE,
 		},
 	),
 	// What Ana says, by her name in the 2D plaza, in the language on screen.

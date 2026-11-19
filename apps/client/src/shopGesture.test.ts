@@ -46,4 +46,12 @@ describe('a gesture picked in the Shop', () => {
 		expect(play).toMatchObject({ gesture: 'cumbia' });
 		expect(playAge(play, 0)).toBe(0);
 	});
+
+	it('plays the one the Shop opened with again from its start when it’s picked again', () => {
+		const opened = firstPick('cumbia');
+		const first = played(null, opened, 0);
+		const again = played(first, pickGesture(opened, 'cumbia'), SECOND);
+		expect(again).not.toBe(first);
+		expect(playAge(again, SECOND)).toBe(0);
+	});
 });

@@ -72,7 +72,9 @@
 	// in the bar, the dock or among the table's buttons, opens the gestures and quick phrases in a
 	// sheet, which covers everything as the sound menu does: a pick closes it, plays on the player's
 	// avatar at once and goes to the room, whose others' play on theirs, a phrase in a bubble over
-	// them, in the player's language, and by their name in the 2D plaza. The ball the room shares
+	// them, in the player's language, and by their name in the 2D plaza; a gesture the player doesn't
+	// own opens the Shop over the sheet instead, on that gesture, its code coming as it first opens,
+	// and its Back, Escape and B go back to the sheet, the focus on that gesture. The ball the room shares
 	// rolls in the 3D plaza, where the player kicks it, and nowhere else. While the room takes more than a moment to
 	// reconnect, a quiet note under the chip and the gear says so, in the plaza. As the room's host
 	// changes, a notice says who hosts it now for a few seconds, among the notices in the plaza, and
@@ -181,6 +183,7 @@
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
 	import type { Menu } from './menu';
+	import type { MomentsShop } from './momentsShop';
 	import { MOVE_EASE, MOVE_MS } from './move';
 	import PlatformFailed from './PlatformFailed.svelte';
 	import type { PageLayout } from './pageLayout';
@@ -204,6 +207,9 @@
 	import ProfileShape from './profile/ProfileShape.svelte';
 	import type { ProfileStep } from './profile/ProfileView.svelte';
 	import { profileShape, profileWaits } from './profile/profileWait';
+	// Its type alone: its code is a chunk of its own, fetched as the Shop first opens over the
+	// gestures' sheet (below).
+	import type ShopStepType from './profile/ShopStep.svelte';
 	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import RoomShape from './RoomShape.svelte';
@@ -224,6 +230,7 @@
 	import type ShareImageType from './share/ShareImage.svelte';
 	import type { Sharing } from './share/sharing';
 	import { imageSizeOf } from './share/sizes';
+	import ShopShape from './ShopShape.svelte';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
 	import SoftwareNotice from './SoftwareNotice.svelte';
@@ -384,11 +391,17 @@
 		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
 		plazaRoom: PlazaRoom;
 		/**
-		 * The gestures and quick phrases of the room the player is in, whether their sheet is open, and
-		 * the account's shop, which the Shop keeps up to date and buys with too: the gestures it sells,
-		 * and the player's coins, which the bar's Profile shows too.
+		 * The gestures and quick phrases of the room the player is in, whether their sheet is open, the
+		 * account's shop, which the Shop keeps up to date and buys with too: the gestures it sells, and
+		 * the player's coins, which the bar's Profile shows too; and the Shop over the sheet, on a
+		 * gesture the player doesn't own pressed there.
 		 */
-		moments: { readonly room: PlazaMoments; readonly menu: Menu; readonly shop: GestureShop };
+		moments: {
+			readonly room: PlazaMoments;
+			readonly menu: Menu;
+			readonly shop: GestureShop;
+			readonly shopSheet: MomentsShop;
+		};
 		/** The plaza's ball, as the room the player is in shares it. */
 		ball: PlazaBall;
 		/** The piñata the room breaks together in the 3D plaza, and the player's swings at it. */
@@ -670,20 +683,53 @@
 			? { open: momentsOpen, onOpen: () => moments.menu.setOpen(true) }
 			: undefined,
 	);
-	// A gesture from the sheet, or once bought there: the sheet closes first, so that the player sees
-	// it on their avatar.
+	// A gesture from the sheet: the sheet closes first, so that the player sees it on their avatar.
 	const makeGesture = (gesture: PlazaGesture) => {
 		moments.menu.setOpen(false);
 		moments.room.gesture(gesture);
 	};
+	// The gesture the Shop shows over the sheet, opened on it from there, while it does.
+	const shopSheetState = $derived(fromStore(moments.shopSheet));
+	const shopGesture = $derived(momentsOpen ? (shopSheetState.current ?? undefined) : undefined);
+	// The Shop's code over the sheet, the chunk "Your profile" shares it from, which the entry never
+	// carries: fetched as it first opens there, and again as it opens or on "Try again" after it
+	// failed to come. Meanwhile, its frame shows the Shop's shape, or says it couldn't connect; and
+	// where that shape showed, the Shop takes it on at once, so that it shows one shape throughout.
+	let ShopStep = $state.raw<typeof ShopStepType>();
+	let shopCodeFailed = $state(false);
+	let shopShaped = $state(false);
+	let fetchingShop = false;
+	const fetchShop = (): void => {
+		if (fetchingShop || ShopStep !== undefined) return;
+		fetchingShop = true;
+		shopCodeFailed = false;
+		import('./profile/ShopStep.svelte').then(
+			(module) => {
+				fetchingShop = false;
+				ShopStep = module.default;
+			},
+			() => {
+				fetchingShop = false;
+				shopCodeFailed = true;
+			},
+		);
+	};
+	// Each opening starts over.
+	$effect(() => {
+		if (shopGesture === undefined) return;
+		untrack(() => {
+			shopShaped = false;
+			fetchShop();
+		});
+	});
 	// The piñata's swing, in the bar or the dock, while the player stands within its reach.
 	const pinataState = $derived(fromStore(pinata));
 	const swing = $derived(pinataState.current.near ? pinata.swing : undefined);
-	// The code of the room's panel, which Friends holds in a room, of a member's menu, from its rows,
-	// and of "Buy" in the gestures' sheet for one the player doesn't own: a chunk of its own, which
-	// the entry never carries, fetched once the player is in a room or opens Friends, so that it's
-	// there as the panel shows, and again as Friends or the gestures open or on "Try again" after it
-	// failed to come. Meanwhile, Friends says the room is on its way, or that it couldn't connect.
+	// The code of the room's panel, which Friends holds in a room, and of a member's menu, from its
+	// rows: a chunk of its own, which the entry never carries, fetched once the player is in a room or
+	// opens Friends, so that it's there as the panel shows, and again as Friends opens or on "Try
+	// again" after it failed to come. Meanwhile, Friends says the room is on its way, or that it
+	// couldn't connect.
 	let roomParts = $state.raw<typeof RoomParts>();
 	let roomCodeFailed = $state(false);
 	let fetchingRoom = false;
@@ -705,9 +751,9 @@
 	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
 	// state, so that what follows it isn't run again on every change the room tells.
 	const inARoom = $derived(roomsNow.kind === 'room');
-	// Not again by itself after it failed, but as Friends or the gestures open.
+	// Not again by itself after it failed, but as Friends opens.
 	$effect(() => {
-		const opening = friendsOpen || momentsOpen;
+		const opening = friendsOpen;
 		const staying = inARoom;
 		untrack(() => {
 			if (opening || (staying && !roomCodeFailed)) fetchRoomParts();
@@ -1751,33 +1797,74 @@
 	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
-<!-- Closed by a pick, before it's made, so that the player sees it on their avatar; "Buy" for one
-     the player doesn't own from the room's parts. -->
-{#if momentsOpen && !halted}
-	<MomentsSheet
-		{i18n}
-		shop={gestureShopState.current.shop}
-		refused={gestureShopState.current.refused}
-		onGesture={makeGesture}
-		onPhrase={(phrase) => {
-			moments.menu.setOpen(false);
-			moments.room.phrase(phrase);
-		}}
-		onClose={() => moments.menu.setOpen(false)}
-	>
-		{#snippet buy(gesture, offer)}
-			<!-- Nothing until the room's parts come. -->
-			{@const Buy = roomParts?.GestureBuy}
-			<Buy
-				{i18n}
-				{gesture}
-				{offer}
-				onBuy={moments.shop.buy}
-				onGesture={makeGesture}
-				onMaintenance={(step) => maintenance.report(step)}
-			/>
-		{/snippet}
-	</MomentsSheet>
+<!-- Closed by a pick, before it's made, so that the player sees it on their avatar. Kept behind the
+     Shop opened from it, inert, and with the Shop behind the maintenance screen, so that the Shop
+     closes back to the gesture it was opened on. -->
+{#if momentsOpen && (!halted || shopGesture !== undefined)}
+	<div {@attach inertWhile(halted || shopGesture !== undefined)}>
+		<MomentsSheet
+			{i18n}
+			shop={gestureShopState.current.shop}
+			refused={gestureShopState.current.refused}
+			onGesture={makeGesture}
+			onPhrase={(phrase) => {
+				moments.menu.setOpen(false);
+				moments.room.phrase(phrase);
+			}}
+			onShop={moments.shopSheet.open}
+			onClose={() => moments.menu.setOpen(false)}
+		/>
+	</div>
+{/if}
+
+<!-- Over the gestures' sheet, on the gesture pressed there, whose tab it opens on: Back, Escape, B,
+     a tap outside and a save go back to the sheet. Kept behind the maintenance screen, inert, so that
+     a purchase that met it is what that screen's "Try again" runs again. -->
+{#if shopGesture !== undefined && player}
+	<div {@attach inertWhile(halted)}>
+		<Sheet
+			title={i18n.t('shop.title')}
+			close={i18n.t('shop.close')}
+			back={i18n.t('shop.backToMoments')}
+			onBack={moments.shopSheet.close}
+			fills
+			busy={ShopStep === undefined && !shopCodeFailed}
+			onClose={moments.shopSheet.close}
+		>
+			{#if shopCodeFailed}
+				<FailureNote
+					{i18n}
+					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					onRetry={fetchShop}
+				/>
+			{:else if ShopStep}
+				<ShopStep
+					{i18n}
+					{session}
+					{player}
+					threeD={plaza.kind !== '2d'}
+					shop={moments.shop}
+					opensOn="gestures"
+					picks={shopGesture}
+					shown={shopShaped}
+					onSaved={moments.shopSheet.close}
+					onTry={(character) => (wearing = character)}
+					onPlay={playOnPlayer}
+					onMaintenance={(step) => maintenance.report(step)}
+				/>
+			{:else}
+				<Wait
+					waiting
+					label={i18n.t('shop.loading')}
+					onLook={(look) => (shopShaped = look === 'shape')}
+				>
+					{#snippet shape()}
+						<ShopShape />
+					{/snippet}
+				</Wait>
+			{/if}
+		</Sheet>
+	</div>
 {/if}
 
 <!-- Behind the question before streamer mode goes off, inert. -->

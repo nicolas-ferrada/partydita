@@ -74,6 +74,7 @@ import { followLiveEnd } from './liveEnd';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
+import { createMomentsShop } from './momentsShop';
 import { MOVE_EASE, MOVE_MS } from './move';
 import { followLayout } from './pageLayout';
 import { afterPaintIdle } from './paint';
@@ -342,11 +343,13 @@ const plazaRoom = createPlazaRoom({
 });
 // The gestures and quick phrases of the room the player is in, and their sheet, from their button in
 // the bar, the dock or at a table, which closes once the player may make none, as out of the room.
-// The account's shop, whose coins the bar's Profile shows and whose gestures the sheet sells, comes
+// The account's shop, whose coins the bar's Profile shows and whose gestures the sheet marks, comes
 // once the player may play, or as the sheet opens where it couldn't then. A gesture the room refuses
-// as not the player's opens it again, to say why, with the shop asked for again.
+// as not the player's opens it again, to say why, with the shop asked for again. A gesture the player
+// doesn't own opens the Shop over the sheet, on it.
 const moments = createMenu();
 const gestureShop = createGestureShop(session, ready);
+const momentsShop = createMomentsShop(moments);
 const plazaMoments = createPlazaMoments({
 	rooms,
 	timers: window,
@@ -731,7 +734,7 @@ void i18n.ready.then(() => {
 			toAccount,
 			rooms,
 			plazaRoom,
-			moments: { room: plazaMoments, menu: moments, shop: gestureShop },
+			moments: { room: plazaMoments, menu: moments, shop: gestureShop, shopSheet: momentsShop },
 			ball: plazaBall,
 			pinata: plazaPinata,
 			reconnecting,

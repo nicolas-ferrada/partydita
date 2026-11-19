@@ -8,11 +8,11 @@
 	// first gesture, and gives it back to the button, as a sheet does.
 	//
 	// A gesture the shop sells that the player doesn't own carries its price by a coin, and one gotten
-	// another way a padlock alone. Pressing one makes nothing, and the focus stays on it, so that a
-	// second press buys nothing: under the gestures, the player's coins and, as its holder draws them
-	// (`GestureBuy.svelte`), "Buy for N coins" or how many more coins it takes; or, for one that no
-	// coins buy, that it isn't theirs yet, as the sheet says too when it opens again after the room
-	// refused one. Screen readers hear it as it changes.
+	// another way a padlock alone; screen readers hear the price after its name. Its press buys nothing
+	// here: its holder opens the Shop over the sheet, on that gesture, and the focus stays on it, for
+	// when the Shop closes back to the sheet. Under the gestures, a line screen readers hear as it
+	// changes says a gesture isn't the player's yet, once the room refused one the shop said was
+	// theirs and the sheet opened again to say so.
 	import {
 		PLAZA_GESTURES,
 		PLAZA_PHRASES,
@@ -21,8 +21,7 @@
 		type Shop,
 	} from '@partydita/protocol';
 	import { Icon, Sheet, type I18n } from '@partydita/ui';
-	import type { Snippet } from 'svelte';
-	import { gestureLock, type GestureLock } from './gestureLock';
+	import { gestureLock } from './gestureLock';
 	import { GESTURE_WORDS, PHRASE_WORDS } from './plazaMoments';
 	import Coins from './profile/Coins.svelte';
 	import { coinsOf } from './profile/coins';
@@ -33,8 +32,8 @@
 		refused,
 		onGesture,
 		onPhrase,
+		onShop,
 		onClose,
-		buy,
 	}: {
 		i18n: I18n;
 		/** The account's shop, as far as the app knows it: none, every gesture goes out. */
@@ -43,16 +42,12 @@
 		refused: boolean;
 		onGesture: (gesture: PlazaGesture) => void;
 		onPhrase: (phrase: PlazaPhrase) => void;
+		/** A gesture the player doesn't own, pressed: its holder opens the Shop over the sheet on it. */
+		onShop: (gesture: PlazaGesture) => void;
 		onClose: () => void;
-		/** "Buy" for the gesture pressed, or how many more coins it takes, by its lock. */
-		buy?: Snippet<[PlazaGesture, Extract<GestureLock, { kind: 'sold' }>]>;
 	} = $props();
 
 	const id = $props.id();
-	// The gesture the player last pressed that isn't theirs, and what its press offers.
-	let chosen = $state<PlazaGesture>();
-	const offer = $derived(chosen && gestureLock(shop, chosen));
-	const coins = $derived(coinsOf(i18n, shop?.coins ?? 0));
 
 	// Before the sheet takes the focus on itself, which it leaves where what it holds put it.
 	const focusFirst = (groups: HTMLElement): void => {
@@ -69,7 +64,8 @@
 				<button
 					type="button"
 					class={{ choice: true, locked: lock !== undefined }}
-					onclick={() => (lock ? (chosen = gesture) : onGesture(gesture))}
+					aria-haspopup={lock ? 'dialog' : undefined}
+					onclick={() => (lock ? onShop(gesture) : onGesture(gesture))}
 				>
 					{i18n.t(GESTURE_WORDS[gesture])}
 					{#if lock}
@@ -84,12 +80,9 @@
 				</button>
 			{/each}
 		</div>
-		<!-- Empty before, it takes no room, but stays, for screen readers to hear what it then says. -->
-		<div class="offer" role="status">
-			{#if chosen && offer?.kind === 'sold'}
-				<Coins text={coins} label={coins} />
-				{@render buy?.(chosen, offer)}
-			{:else if offer || refused}
+		<!-- Empty, it takes no room, but stays, for screen readers to hear what it then says. -->
+		<div class="said" role="status">
+			{#if refused}
 				{i18n.t('account.lockedCosmetic')}
 			{/if}
 		</div>
@@ -153,17 +146,12 @@
 		font: var(--ui-text-small);
 	}
 
-	/* The player's coins, then "Buy" or how many more coins it takes, or that the gesture isn't
-	   theirs. */
-	.offer {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--ui-space-2) var(--ui-space-3);
+	/* That a gesture isn't the player's yet. */
+	.said {
 		font: var(--ui-text-small);
 	}
 
-	.offer:empty {
+	.said:empty {
 		margin-top: calc(var(--ui-space-3) * -1);
 	}
 

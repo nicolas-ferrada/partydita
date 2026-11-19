@@ -1,11 +1,11 @@
 <script lang="ts">
-	// The Shop, a step of "Your profile", where every piece the character wears and every gesture of
-	// the plaza is tried on and bought, laid out as `ShopFrame` lays it out on each page: at its top,
-	// a preview of the character as the plaza draws it, which follows each pick at once, beside the
-	// player's name, their coins, as the server's shop says them, and what the character is in words;
-	// under it, six tabs, the character's colors, its head, its face, its neck, its pattern, and the
-	// gestures; the tab's choices, the only part that scrolls; and at its foot, a line and one button.
-	// Each tab's choices are a group of
+	// The Shop, a step of "Your profile", or over the gestures' sheet on a gesture pressed there, where
+	// every piece the character wears and every gesture of the plaza is tried on and bought, laid out
+	// as `ShopFrame` lays it out on each page: at its top, a preview of the character as the plaza
+	// draws it, which follows each pick at once, beside the player's name, their coins, as the server's
+	// shop says them, and what the character is in words; under it, six tabs, the character's colors,
+	// its head, its face, its neck, its pattern, and the gestures; the tab's choices, the only part
+	// that scrolls; and at its foot, a line and one button. Each tab's choices are a group of
 	// radio buttons that wraps onto as many lines as it needs, none hidden off the side: the colors'
 	// two, the body's and the one of all it wears, which waits while nothing worn shows it; a piece's;
 	// or the gestures. The tabs are a group of radio buttons too: the arrows go from one to the next,
@@ -19,7 +19,7 @@
 	// is told the character it shows, as each pick changes it, saved or not, so that the plaza dresses
 	// the player in it meanwhile, and that it shows none as it goes; a gesture picked, or picked again,
 	// plays on the preview from its start (`shopGesture.ts`), and is told too, for the plaza to play it
-	// on the player. Nothing goes out until the foot's button.
+	// on the player, as the one it opens on is as it opens. Nothing goes out until the foot's button.
 	//
 	// The foot follows the tab (`shopFoot.ts`). On a piece's tab, every piece of the look the player
 	// doesn't own: "Save" where it's all theirs, which saves it to the profile, and the room the player
@@ -112,8 +112,8 @@
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** The tab it opens on. */
-		opensOn?: ShopTab;
-		/** The gesture picked as it opens, which the gestures' tab offers. */
+		opensOn?: ShopTab | undefined;
+		/** The gesture picked as it opens, which the gestures' tab offers, and which plays. */
 		picks?: PlazaGesture | undefined;
 	} = $props();
 
@@ -183,6 +183,12 @@
 	// Two effects, so that a pick tells the new character alone, and only going tells none.
 	$effect(() => {
 		onTry(character);
+	});
+	// Opened on a gesture, it plays on the player in the plaza too, once, as a pick does.
+	$effect(() => {
+		untrack(() => {
+			if (chosen.gesture !== null) onPlay(chosen.gesture);
+		});
 	});
 	// Gone, a save still on its way takes no one back: its holder may show another step by then.
 	let gone = false;
