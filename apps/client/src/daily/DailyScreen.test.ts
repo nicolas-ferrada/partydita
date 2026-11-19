@@ -37,6 +37,7 @@ function draw(card: DailyCard, covered?: boolean): string {
 		props: {
 			i18n: { locale: 'en', t, setLocale() {} },
 			session: { send: <T>() => new Promise<T>(() => {}), renew: () => Promise.resolve(true) },
+			shop: { earned: () => {} },
 			status: statusOf(card),
 			share: SHARE,
 			onMaintenance: () => {},

@@ -64,14 +64,35 @@ function fakeSession() {
 	};
 }
 
+/** Whether the player may play, which the test says. */
+function fakeReady(start: boolean) {
+	let state = start;
+	const runs = new Set<(ready: boolean) => void>();
+	return {
+		ready: {
+			subscribe(run: (ready: boolean) => void) {
+				runs.add(run);
+				run(state);
+				return () => void runs.delete(run);
+			},
+		},
+		setReady(next: boolean) {
+			state = next;
+			for (const run of [...runs]) run(state);
+		},
+	};
+}
+
 /** Lets the answers given so far reach the store. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-function setUp() {
+/** Luna signed in, who may not play yet unless `may`. */
+function setUp(may = false) {
 	const fake = fakeSession();
+	const { ready, setReady } = fakeReady(may);
 	fake.signIn(LUNA);
-	const shop = createGestureShop(fake.session);
-	return { ...fake, shop };
+	const shop = createGestureShop(fake.session, ready);
+	return { ...fake, shop, setReady };
 }
 
 describe('createGestureShop', () => {
@@ -222,6 +243,56 @@ describe('createGestureShop', () => {
 		shop.replace(shopOf(true));
 		signIn({ ...LUNA });
 		expect(shop.state.shop).toEqual(shopOf(true));
+	});
+
+	it('asks for the shop once the player may play, for the coins the bar shows', async () => {
+		const { shop, asks, setReady } = setUp();
+		expect(asks).toHaveLength(0);
+		setReady(true);
+		expect(asks.map(({ path }) => path)).toEqual(['/api/me']);
+		asks[0]?.answer(meWith(shopOf(false, 245)));
+		await settle();
+		expect(shop.state.shop?.coins).toBe(245);
+		shop.want();
+		expect(asks).toHaveLength(1);
+	});
+
+	it('asks for a new player’s shop who may play, whichever says so first', async () => {
+		const fake = fakeSession();
+		const { ready, setReady } = fakeReady(false);
+		const shop = createGestureShop(fake.session, ready);
+		// The page's own order: may play is told before the shop hears who the player is.
+		setReady(true);
+		expect(fake.asks).toHaveLength(0);
+		fake.signIn(LUNA);
+		expect(fake.asks).toHaveLength(1);
+		fake.signIn({ ...SOL });
+		expect(fake.asks).toHaveLength(2);
+		fake.asks[1]?.answer(meWith(shopOf(false, 7)));
+		await settle();
+		expect(shop.state.shop?.coins).toBe(7);
+	});
+
+	it('asks for the shop again after a game gave coins, keeping the coins it had meanwhile', async () => {
+		const { shop, asks } = setUp(true);
+		asks[0]?.answer(meWith(shopOf(false, 60)));
+		await settle();
+		shop.earned({ coins: 0 });
+		shop.earned({});
+		expect(asks).toHaveLength(1);
+		shop.earned({ coins: 12 });
+		expect(asks).toHaveLength(2);
+		expect(shop.state.shop?.coins).toBe(60);
+		asks[1]?.answer(meWith(shopOf(false, 72)));
+		await settle();
+		expect(shop.state.shop?.coins).toBe(72);
+	});
+
+	it('asks for nothing a game gave once the player is signed out', () => {
+		const { shop, asks, signIn } = setUp();
+		signIn(null);
+		shop.earned({ coins: 12 });
+		expect(asks).toHaveLength(0);
 	});
 
 	it('tells each change to whoever follows it', () => {

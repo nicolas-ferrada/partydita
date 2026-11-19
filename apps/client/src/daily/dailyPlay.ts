@@ -3,13 +3,14 @@
 // halfway with "Continue", or a finished one's result; each question, read alone until the server's
 // reading time has passed since it came, then its options and its time to answer, both counted on
 // the device; the pick, sent once, as its place on screen; no pick as the time runs out, sent as
-// none; and the result, which the card then shows, and which renews the session once where it
-// raised the player's level. The server decides everything: when the options open, what counts,
-// every point. A play finished or moved on elsewhere shows what the server says of it now, and a
-// finished one never offers another start. A failure shows as any failed call does, and a day with
-// none says so. Nothing the player picks, and nothing the server sends to continue a play, is logged
-// or reported. Once the screen closes, nothing it asked for shows, and its clocks stop; a play it
-// leaves halfway has the card ask where it stands.
+// none; and the result, which the card then shows, which renews the session once where it raised
+// the player's level, and which the account's shop is told of, for the coins it gave. The server
+// decides everything: when the options open, what counts, every point. A play finished or moved on
+// elsewhere shows what the server says of it now, and a finished one never offers another start. A
+// failure shows as any failed call does, and a day with none says so. Nothing the player picks, and
+// nothing the server sends to continue a play, is logged or reported. Once the screen closes,
+// nothing it asked for shows, and its clocks stop; a play it leaves halfway has the card ask where
+// it stands.
 import { describeFailure, type Failure, type Session, type Timers } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import {
@@ -24,6 +25,7 @@ import {
 	type DailyStep,
 } from '@partydita/protocol';
 import { createStore } from '../gameHost/store';
+import type { GestureShop } from '../gestureShop';
 import type { Step } from '../maintenance';
 import { raisedLevel } from '../profile/afterGameNews';
 import {
@@ -75,6 +77,8 @@ export interface DailyPlayOptions {
 	readonly status: Pick<DailyStatusStore, 'state' | 'ask' | 'finished' | 'off'>;
 	/** The player's session, which starts and answers, and is renewed after a level up. */
 	readonly session: Pick<Session, 'send' | 'renew'>;
+	/** The account's shop, told what a finished play gave the player, for the coins it gave. */
+	readonly shop: Pick<GestureShop, 'earned'>;
 	/** The language on screen, which a play's questions come in. */
 	readonly lang: () => ContentLocale;
 	readonly timers: Timers;
@@ -139,6 +143,7 @@ export function costsAQuestion(shown: DailyShown): boolean {
 export function createDailyPlay({
 	status,
 	session,
+	shop,
 	lang,
 	timers,
 	now,
@@ -206,6 +211,7 @@ export function createDailyPlay({
 		status.finished(result);
 		// Once for this play, never tried again: a failure leaves the level the session had.
 		if (raisedLevel(result.progress)) session.renew().catch(() => {});
+		shop.earned(result.progress);
 		show({ kind: 'result', result });
 	};
 
