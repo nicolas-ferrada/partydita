@@ -8,6 +8,8 @@ const ADDRESS = 'https://example.com/terms?lang=en';
 // The buttons in the standard mapping that the tests press.
 const A = 0;
 const B = 1;
+const LB = 4;
+const RB = 5;
 const UP = 12;
 const RIGHT = 15;
 
@@ -298,6 +300,24 @@ describe('createGamepadNavigation', () => {
 		expect(moving.offered).toEqual(['right', 'up', 'a', 'b']);
 		expect(page.document.activeElement).toBe(moving);
 		expect(moving.click).not.toHaveBeenCalled();
+		expect(onBack).not.toHaveBeenCalled();
+		expect(onAction).not.toHaveBeenCalled();
+	});
+
+	it('offers the shoulder buttons to the focused control, and does nothing of its own with them', () => {
+		const page = fakePage();
+		const onAction = vi.fn();
+		const onBack = vi.fn();
+		start(page, { onAction, onBack });
+		const control = page.addButton({ left: 300, top: 280, right: 390, bottom: 320 });
+		page.addButton({ left: 400, top: 280, right: 490, bottom: 320 });
+		control.focus();
+		const pad = connect(page);
+		tap(page, pad, LB, 0);
+		tap(page, pad, RB, 100);
+		expect(control.offered).toEqual(['lb', 'rb']);
+		expect(page.document.activeElement).toBe(control);
+		expect(control.click).not.toHaveBeenCalled();
 		expect(onBack).not.toHaveBeenCalled();
 		expect(onAction).not.toHaveBeenCalled();
 	});

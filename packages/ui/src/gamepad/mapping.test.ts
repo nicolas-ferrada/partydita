@@ -16,8 +16,13 @@ describe('heldButtons', () => {
 		expect(heldButtons([pad([12, 13, 14, 15])])).toEqual(new Set(['up', 'down', 'left', 'right']));
 	});
 
+	it('reads the shoulder buttons from the standard mapping', () => {
+		expect(heldButtons([pad([4])])).toEqual(new Set(['lb']));
+		expect(heldButtons([pad([5])])).toEqual(new Set(['rb']));
+	});
+
 	it('ignores the buttons the app doesn’t use', () => {
-		expect(heldButtons([pad([2, 3, 4, 9, 16])])).toEqual(new Set());
+		expect(heldButtons([pad([2, 3, 6, 7, 9, 16])])).toEqual(new Set());
 	});
 
 	it('joins the buttons held across gamepads', () => {
