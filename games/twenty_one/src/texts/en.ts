@@ -20,15 +20,17 @@ export const en = {
 	// One who has no hand this deal.
 	watching: 'You’re watching this hand: you play from the next one',
 
-	// The table's top: whom the player plays against, or the goal; as every hand turns face up; and
-	// who won at the player's table, with the winner's total.
-	'table.title': 'Table',
+	// The player's table: whom they play against, or the goal; as every hand turns face up; and who
+	// won there, with the winner's total, as each other table's line says it too. Between those who
+	// play each other, "vs"; and the other tables' title.
+	'table.title': 'Your table',
 	'table.goal': 'The closest to 21 wins the hand',
 	'table.against': 'Against {names}',
 	'table.flipping': 'Let’s see the cards!',
 	'table.wins': '{names} wins the hand with {total}',
 	'table.tie': '{names} tie with {total}',
 	'table.allBust': 'Everyone went over',
+	'table.vs': 'vs',
 	'table.others': 'Other tables',
 	// Over the table, on the hand that counts double.
 	double: 'Last hand: double points',

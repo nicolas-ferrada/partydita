@@ -1,9 +1,11 @@
 <script lang="ts">
 	// Everyone's points under a hand once every hand turned, as the production client's, on a card:
-	// "Points", then everyone at the table ranked, sliding from where they stood before the hand while
-	// their points count up to the server's totals, with what the hand gave those it scored for. Equal
-	// totals go by more hands won, as the game's end ranks them. Every number is the server's.
-	import { pointsOf, RankedList, ScoreRow, totalsBefore } from '@partydita/game-kit';
+	// "Points", then everyone at the table ranked in a compact list, a short row each, with their
+	// place, face, name, what the hand gave those it scored for and their total, two to a row on a
+	// phone and one on a computer, sliding from where they stood before the hand while their points
+	// count up to the server's totals. Equal totals go by more hands won, as the game's end ranks
+	// them. Every number is the server's.
+	import { Face, pointsOf, RankedList, totalsBefore } from '@partydita/game-kit';
 	import type { TwentyOnePhaseViews } from '@partydita/protocol';
 	import type { Play } from '../play';
 	import { handPointsOf } from '../points';
@@ -12,37 +14,98 @@
 
 	let { play, view }: { play: Play; view: TwentyOnePhaseViews['result'] } = $props();
 
+	/** A row's height, in CSS pixels. */
+	const ROW = 30;
+
 	const ids = $derived(rankingOf(view).order ?? view.players);
 	const before = $derived(totalsBefore(view.players, view, { points: handPointsOf(view) }));
 </script>
 
 <div class="points">
 	<p class="title">{play.kit('kit.scores')}</p>
-	<RankedList {ids} {before} after={view.scores} rowHeight={36}>
-		{#snippet row(id, points)}
+	<RankedList {ids} {before} after={view.scores} rowHeight={ROW}>
+		{#snippet row(id, points, place)}
 			{@const gained = seatResultOf(view, id)?.points ?? 0}
-			<ScoreRow
-				seat={play.seatOf(id)}
-				{id}
-				name={play.labelOf(id, { away: false })}
-				gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
-				points={pointsOf(play.kit, points)}
-			/>
+			<span class={{ row: true, you: id === play.you }}>
+				<span class="place">{place}</span>
+				<Face seat={play.seatOf(id)} {id} size={22} />
+				<span class="name">{play.labelOf(id, { away: false })}</span>
+				{#if gained > 0}
+					<span class="gained">{play.kit('kit.gained', { points: gained })}</span>
+				{/if}
+				<span class="total" aria-hidden="true">{points}</span>
+				<span class="unseen">{pointsOf(play.kit, points)}</span>
+			</span>
 		{/snippet}
 	</RankedList>
 </div>
 
 <style>
-	/* On a card, as every ranked list: the points won read there, as they don't on the sky's foot. */
+	/* On a card, as every ranked list: the points won read there, as they don't on the sky's foot.
+	   Two to a row on a phone, one on a computer, whose column is narrow. */
 	.points {
-		margin-top: var(--ui-space-3);
+		--ranked-columns: 2;
 		padding: var(--ui-space-3) var(--ui-space-4);
 		border-radius: var(--ui-radius-card);
 		background: var(--ui-surface);
 	}
 
+	:global(html[data-layout='computer']) .points {
+		--ranked-columns: 1;
+	}
+
 	.title {
-		margin: 0 0 var(--ui-space-1);
+		margin: 0;
 		font: var(--ui-text-subheading);
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	.place {
+		flex: none;
+		min-width: 1ch;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+		font-weight: 700;
+	}
+
+	.name {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.you .name {
+		font-weight: 700;
+	}
+
+	.gained {
+		flex: none;
+		color: var(--ui-success);
+		font-weight: 700;
+	}
+
+	.total {
+		flex: none;
+		min-width: 1.2ch;
+		font-weight: 700;
+		text-align: right;
+	}
+
+	/* For screen readers alone: the total in words. */
+	.unseen {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 </style>

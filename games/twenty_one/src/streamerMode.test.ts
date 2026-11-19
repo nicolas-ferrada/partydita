@@ -43,10 +43,11 @@ const streaming = (
 	extra: Parameters<typeof snapshotOf>[1] = {},
 ): GameSnapshot => ({ ...snapshotOf(phase, extra), streamerMode: true });
 
-/** The player's own hand's panel. */
+/** The player's own hand, at the foot of their table's card, up to the other tables, if any. */
 const mineOf = (html: string): string => {
 	const start = html.indexOf('<div class="mine');
-	return html.slice(start, html.indexOf('<div class="rows', start));
+	const end = html.indexOf('<div class="side', start);
+	return html.slice(start, end < 0 ? undefined : end);
 };
 
 /** What a screen reader hears of the player's cards. */

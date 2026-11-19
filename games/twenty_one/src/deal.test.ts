@@ -1,6 +1,7 @@
 // How 21's cards come in, as the production client deals them: a hand's first two cards round the
-// table in the players' order, one after another, and a card hit later at once; only for a hand this
-// screen saw dealt, never on a screen that comes in mid-hand, nor as the room opens again.
+// table in the players' order, one after another, or round the seats whose cards the screen draws,
+// and a card hit later at once; only for a hand this screen saw dealt, never on a screen that comes
+// in mid-hand, nor as the room opens again.
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { NATURAL_NEWS_MS } from './cheer';
@@ -93,6 +94,26 @@ describe('the deal', () => {
 		expect(dealPlaceOf(view, BETO)).toBeNull();
 		expect(dealPlaceOf(view, 'p-gone')).toBeNull();
 		expect(dealPlaceOf(view, 'constructor')).toBeNull();
+	});
+
+	it('goes round the seats whose cards the screen draws alone, in the players’ order, where it says which', () => {
+		const nine = tableOf(9);
+		// The player's own table, three of nine, named out of the room's order.
+		const table = ['p-6', 'p-2', 'p-4'];
+		expect(table.map((id) => dealPlaceOf(nine, id, table))).toEqual([
+			{ seat: 2, seats: 3 },
+			{ seat: 0, seats: 3 },
+			{ seat: 1, seats: 3 },
+		]);
+		// Its first two cards go round those three, with no wait for anyone else's.
+		const waits = table.flatMap((id) => {
+			const place = dealPlaceOf(nine, id, table) as DealPlace;
+			return [dealDelay(place, 0), dealDelay(place, 1)];
+		});
+		expect(waits.sort((one, other) => one - other)).toEqual([0, 90, 180, 270, 360, 450]);
+		expect(dealPlaceOf(nine, 'p-1', table)).toBeNull();
+		expect(dealPlaceOf(nine, 'p-gone', [...table, 'p-gone'])).toBeNull();
+		expect(dealPlaceOf(nine, 'p-2', [])).toBeNull();
 	});
 });
 
