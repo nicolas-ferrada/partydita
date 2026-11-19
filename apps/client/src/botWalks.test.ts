@@ -210,4 +210,24 @@ describe('botPlace', () => {
 		expect(botPlace(seated(0), NOW)).toEqual(seatPlaces('games')[0]);
 		expect(botPlace(seated(seatPlaces('games').length), NOW)).toEqual(standPlace('games'));
 	});
+
+	it('places a bot on its way to sit along the paths any walk to a seat takes, into it', () => {
+		// From before the table to its middle seat, behind it: a stroll's paths keep off that seat.
+		const from = { x: -1.6, z: 2.6 };
+		const seat = seatPlaces('games')[0] ?? from;
+		const sitting: BotWalk = {
+			walk: { kind: 'sitting', at: from, seat: impostor(0) },
+			began: NOW,
+			until: null,
+		};
+		const apartFromStroll: number[] = [];
+		for (let second = 1; second <= 15; second++) {
+			const here = botPlace(sitting, NOW + second * 1_000);
+			expect(here).toEqual(walkedTo(from, seat, second, false));
+			const strolled = walkedTo(from, seat, second);
+			apartFromStroll.push(Math.hypot(here.x - strolled.x, here.z - strolled.z));
+		}
+		expect(botPlace(sitting, NOW + 60_000)).toEqual(seat);
+		expect(Math.max(...apartFromStroll)).toBeGreaterThan(0.1);
+	});
 });

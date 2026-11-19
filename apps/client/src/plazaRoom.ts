@@ -140,8 +140,10 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		for (const { id, name, away, you } of roster) {
 			// A key this app can't draw counts as none: the member wears their id's.
 			const character = readCharacterKey(characters.get(id) ?? null);
-			// A bot gives its seat up to a person, and every screen then moves it on.
-			if (!you) members.set(id, { name, away, character, givesUpSeat: isBot.has(id) });
+			// A bot gives its seat up to a person, and every screen then moves it on; and it strolls
+			// on its own, off the tables' seats.
+			const bot = isBot.has(id);
+			if (!you) members.set(id, { name, away, character, givesUpSeat: bot, strolls: bot });
 		}
 		for (const id of drawn.keys()) {
 			if (members.has(id)) continue;
@@ -154,6 +156,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 				was?.name === member.name &&
 				was.away === member.away &&
 				was.givesUpSeat === member.givesUpSeat &&
+				was.strolls === member.strolls &&
 				sameCharacter(was.character, member.character)
 			)
 				continue;
