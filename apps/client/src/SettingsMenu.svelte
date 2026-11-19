@@ -52,12 +52,14 @@
 		/** What the build says it is: the app's version and the commit it was made from. */
 		build: { readonly version: string; readonly commit: string };
 		/**
-		 * Streamer mode, for a signed-in player: the device's mode, the games whose secrets go into
-		 * the secret card, and the games with secrets for it, in this order. None for anyone else.
+		 * Streamer mode, for a signed-in player: the device's mode, what turns it as its switch asks or
+		 * asks first, the games whose secrets go into the secret card, and the games with secrets for
+		 * it, in this order. None for anyone else.
 		 */
 		streamer?:
 			| {
-					readonly mode: StreamerMode;
+					readonly mode: Pick<StreamerMode, 'subscribe'>;
+					readonly turn: (on: boolean) => void;
 					readonly secrets: SecretGames;
 					readonly games: readonly ListedGame[];
 			  }
@@ -170,6 +172,7 @@
 			<StreamerSettings
 				{i18n}
 				mode={streamer.mode}
+				onTurn={streamer.turn}
 				secrets={streamer.secrets}
 				games={streamer.games}
 			/>
@@ -218,7 +221,7 @@
 						title={i18n.t('streamer.title')}
 						opens
 						on={streaming}
-						onchange={(next) => streamer.mode.set(next)}
+						onchange={streamer.turn}
 						onclick={() => (step = 'streamer')}
 					/>
 				{/if}

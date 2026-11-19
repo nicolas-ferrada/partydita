@@ -582,6 +582,27 @@ export const en = {
 	'streamer.secretCard': 'Secret card',
 	'streamer.secretGames': 'Choose the games whose secrets go in the card.',
 	'streamer.close': 'Close',
+	// Turning streamer mode off as the room's last streamer, where its door closes with the stream
+	// and someone watches: the question, who's watching and what happens to them, by how many fit,
+	// with one more line during a game, and its buttons. Then what the room's stream ending tells
+	// its audience: to each one it seats, and to the rest during a game.
+	'liveOff.title': 'Turn off streamer mode?',
+	'liveOff.allFitOne': '1 person is watching from the audience. They’ll join the room as a player.',
+	'liveOff.allFit':
+		'{count} people are watching from the audience. They’ll join the room as players.',
+	'liveOff.someFitOne':
+		'{count} people are watching from the audience, and 1 place is free. The first one joins the room; the rest keep watching and can join as places free up.',
+	'liveOff.someFit':
+		'{count} people are watching from the audience, and {seats} places are free. The first {seats} join the room; the rest keep watching and can join as places free up.',
+	'liveOff.noneFitsOne':
+		'1 person is watching from the audience, and the room is full. They keep watching and can join when a place frees up.',
+	'liveOff.noneFits':
+		'{count} people are watching from the audience, and the room is full. They keep watching and can join as places free up.',
+	'liveOff.midGame': 'They join when this game ends.',
+	'liveOff.turnOff': 'Turn off',
+	'liveOff.cancel': 'Cancel',
+	'liveOff.seated': 'Streaming is over: you’re in the room now.',
+	'liveOff.later': 'Streaming is over: you’ll join the players when this game ends.',
 
 	// The plaza's controls: in a room, its chip at the top, with its code and how many are in it,
 	// which opens Friends; and the bar at the foot, with Friends, Play and Profile, and the first

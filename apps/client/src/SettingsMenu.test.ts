@@ -74,6 +74,7 @@ function settingsIn(
 						? undefined
 						: {
 								mode,
+								turn: (next: boolean) => mode.set(next),
 								secrets: createSecretGames(UNAVAILABLE),
 								games: secretCardGames(GAMES),
 							},

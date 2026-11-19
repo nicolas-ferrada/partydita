@@ -1,9 +1,9 @@
 // What the card of a player in the room's audience shows, from the room as the connection keeps it
 // and the server's clock: their points, as the room last sent them; what "Move to the players" does;
-// whether their hand is up; whether the room has no seat to give, or no person playing; and the
-// host's invitation to them, while it lasts. Nothing of it is worked out here: who gives the seats,
-// and how many there are, are the view's to say, and the invitation's time, as the API documents
-// it, only stops a stale one from showing, since taking it is the room's to decide.
+// whether their hand is up while the host picks; whether the room has no seat to give, or no person
+// playing; and the host's invitation to them, while it lasts. Nothing of it is worked out here: who
+// gives the seats, and how many there are, are the view's to say, and the invitation's time, as the
+// API documents it, only stops a stale one from showing, since taking it is the room's to decide.
 import type { RoomSnapshot, ServerClock, Timers } from '@partydita/core';
 import { readAt } from '@partydita/game-kit/serverMoment';
 import { audienceInviteEndsAt, type AudienceInvite } from '@partydita/protocol';
@@ -18,7 +18,11 @@ export interface AudienceCard {
 	 * hand where the host picks, or nothing where the audience takes them and the room has none.
 	 */
 	readonly play: 'take' | 'raise' | 'none';
-	/** The player's hand is up, among the view's raised hands. */
+	/**
+	 * The player's hand is up, among the view's raised hands, while the host picks: once the host no
+	 * longer does, as after the room's stream, a hand left up asks nothing, and the player takes a
+	 * free seat as anyone in the audience.
+	 */
 	readonly asked: boolean;
 	/** The room has no seat to give now. */
 	readonly full: boolean;
@@ -45,7 +49,7 @@ export function audienceCardOf(room: RoomSnapshot, now: number | null): Audience
 	return {
 		points: room.audience.points,
 		play: hostPicks ? 'raise' : seats > 0 ? 'take' : 'none',
-		asked: hands.some((hand) => hand.id === room.you),
+		asked: hostPicks && hands.some((hand) => hand.id === room.you),
 		full: seats === 0,
 		nobody: membersOf(room).every((member) => member.bot),
 		invited: invite !== null && now !== null && now < audienceInviteEndsAt(invite),

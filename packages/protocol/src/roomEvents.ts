@@ -35,6 +35,11 @@ export const LEAVE_REASONS = ['away', 'audience'] as const;
 
 export type LeaveReason = (typeof LEAVE_REASONS)[number];
 
+/** Why the room seated someone from its audience, when it wasn't their own doing or an invitation. */
+export const AUDIENCE_SEATED_REASONS = ['live_ended'] as const;
+
+export type AudienceSeatedReason = (typeof AUDIENCE_SEATED_REASONS)[number];
+
 export const GAME_END_REASONS = ['completed', 'not_enough_players', 'host_ended'] as const;
 
 export type GameEndReason = (typeof GAME_END_REASONS)[number];
@@ -82,8 +87,11 @@ export interface RoomEventData {
 	readonly audience_first: { readonly on: boolean };
 	/** The host offered a seat to someone in the audience. */
 	readonly audience_invite: Member;
-	/** Someone in the audience took a seat; a `player_joined` follows. */
-	readonly audience_seated: Member;
+	/**
+	 * Someone in the audience took a seat; a `player_joined` follows. `live_ended`: the room seated
+	 * them as its stream ended. Missing where they took it themselves or accepted an invitation.
+	 */
+	readonly audience_seated: { readonly id: string; readonly reason?: AudienceSeatedReason };
 	/** The one invited said no. */
 	readonly audience_declined: Member;
 	/** The audience's vote closed, and its seat played. */
@@ -149,7 +157,10 @@ const DATA: { readonly [Type in RoomEventType]: Reader<RoomEventData[Type]> } = 
 	})),
 	audience_first: object((data) => ({ on: data.required('on', oneOf([true, false])) })),
 	audience_invite: member,
-	audience_seated: member,
+	audience_seated: object((data) => ({
+		id: data.required('id', string),
+		...data.optional('reason', oneOf(AUDIENCE_SEATED_REASONS)),
+	})),
 	audience_declined: member,
 	audience_answered: vote,
 	audience_paid: vote,
