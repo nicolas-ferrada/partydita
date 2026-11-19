@@ -1,12 +1,14 @@
 // What the stunts draw besides their characters: the stars round a dizzy one's head, the flash and
 // the puffs of smoke of one scorched, the balloon one floats by, the spring that pops out of a pouf
 // and launches one, and the water it splashes up out of the fountain, shakes off, and drips running
-// back, with a short trail of drips on the ground; and the pie thrown in one's face, the cream it
-// leaves there, and the cream that splatters off. Each is one instanced mesh, drawn with the
+// back, with a short trail of drips on the ground; the pie thrown in one's face, the cream it
+// leaves there, and the cream that splatters off; and the tomatoes thrown at one, the red splats
+// they leave on them, and the juice they splash. Each is one instanced mesh, drawn with the
 // programs the plaza has compiled already, the instanced toon and the ink line, or for the flash,
 // the avatars' own unlit one, made once with room for a whole table's, and hidden while it has
 // nothing to draw. The lowest tier draws no water and less smoke. With less motion, nothing flies,
-// flashes, springs or circles: the stars and the balloon hold still, and the cream stays on the face.
+// flashes, springs or circles: the stars and the balloon hold still, and the cream and the splats
+// stay on the body.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BODY_PROFILE, SCALE, TIP_PIVOT } from '../avatars/body';
@@ -28,6 +30,9 @@ import {
 	onBody,
 	PIE,
 	PIE_AT,
+	TOMATO_HITS,
+	TOMATOES,
+	TOMATOES_AT,
 	SCORCHED,
 	SPRING,
 	stuntLength,
@@ -133,6 +138,36 @@ const CREAM = '#FFF4E2';
  */
 const SPLATTER = { dollops: 10, life: 0.45, out: 2.2 } as const;
 const SHAKEN = { dollops: 8, life: 0.4, out: 2, up: 1.1 } as const;
+
+/** A tomato's red, deeper than the balloons', and its green top. */
+const TOMATO = '#E5392B';
+const TOMATO_TOP = '#3E9B4F';
+/** How big a tomato is round, in metres: a big one, so that it reads in flight from afar. */
+const TOMATO_SIZE = 0.11;
+/**
+ * The volley's throws, in metres: how far from where each hits it's thrown from, on the camera's
+ * side, as from an audience before them; how far to either side each is thrown from; how much lower
+ * than where it hits; and how much higher than the higher end each arc rises.
+ */
+const VOLLEY = { out: 2.6, sides: [-0.7, 0.5, -0.3, 0.8, 0.1], low: 0.35, peak: 0.45 } as const;
+/**
+ * Where each tomato hits, as (across, up) on the body's front, in its own units, in the order they
+ * hit: the brow, the chest, a cheek, the chest again, the top of the head, all over a table's top. Those on the face are
+ * wiped off as it wipes it.
+ */
+const SPLATS: readonly (readonly [number, number])[] = [
+	[0.08, 0.53],
+	[-0.17, 0.3],
+	[-0.2, 0.43],
+	[0.2, 0.27],
+	[0.03, 0.62],
+];
+/** How high up the body a splat is on the face, in its own units, and wiped off with it. */
+const FACE_FROM = 0.35;
+/** How big a splat is across, in the body's own units. */
+const SPLAT_SIZE = 0.14;
+/** The juice each hit splashes: how many drops, how long each flies, and how fast. */
+const JUICE = { drops: 6, life: 0.3, out: 1.4 } as const;
 
 /** Every table's seats, whose poufs a spring pops out of. */
 const SEATS = TABLES.flatMap((table) => table.seats);
@@ -250,6 +285,16 @@ function creamPie(): THREE.BufferGeometry {
 	return whole;
 }
 
+/**
+ * Where a point `across` the body's front and `up` it lies on the body's surface, in its own units:
+ * how far before its middle, and the way it faces there, round from straight ahead.
+ */
+function onSurface(across: number, up: number): { readonly ahead: number; readonly way: number } {
+	const r = bodyRadiusAt(up);
+	const ahead = Math.sqrt(Math.max(0, r * r - across * across));
+	return { ahead, way: Math.atan2(across, ahead) };
+}
+
 /** The body's radius `y` up its outline, in its own units. */
 function bodyRadiusAt(y: number): number {
 	let below = BODY_PROFILE[0] ?? [0, 0];
@@ -307,9 +352,7 @@ const FACE_CREAM: readonly (readonly [number, number, number, number])[] = [
  */
 function faceCream(): THREE.BufferGeometry {
 	const parts = FACE_CREAM.map(([x, y, size, long]) => {
-		const r = bodyRadiusAt(y);
-		const z = Math.sqrt(Math.max(0, r * r - x * x));
-		const way = Math.atan2(x, z);
+		const { ahead: z, way } = onSurface(x, y);
 		const blob = new THREE.SphereGeometry(1, 7, 5);
 		blob.scale(size, size * long, size * 0.5).rotateY(way);
 		// Out of the body a little along the way it faces there, and dripping down where it's long.
@@ -322,6 +365,46 @@ function faceCream(): THREE.BufferGeometry {
 	});
 	const whole = mergeGeometries(parts);
 	if (!whole) throw new Error('The plaza could not merge the cream');
+	for (const part of parts) part.dispose();
+	return whole;
+}
+
+/** A tomato a metre round, its green top up: the fruit, and a flat star of leaves over it. */
+function tomato(): THREE.BufferGeometry {
+	const fruit = new THREE.SphereGeometry(1, 10, 7);
+	fruit.scale(1, 0.85, 1);
+	const top = new THREE.ConeGeometry(0.45, 0.25, 5);
+	top.translate(0, 0.9, 0);
+	const parts = [painted(fruit, TOMATO), painted(top, TOMATO_TOP)];
+	const whole = mergeGeometries(parts);
+	if (!whole) throw new Error('The plaza could not merge the tomato');
+	for (const part of parts) part.dispose();
+	return whole;
+}
+
+/**
+ * A splat of tomato, a unit across, flat and facing +z: a squashed middle, lobes round it, and a
+ * drip running down.
+ */
+function splat(): THREE.BufferGeometry {
+	const lobes: [number, number, number][] = [
+		[0, 0, 0.5],
+		[0.5, 0.15, 0.22],
+		[-0.42, 0.3, 0.2],
+		[-0.35, -0.38, 0.24],
+		[0.38, -0.36, 0.18],
+		[0.05, 0.52, 0.17],
+	];
+	const parts = lobes.map(([x, y, r]) => {
+		const lobe = new THREE.SphereGeometry(1, 7, 5);
+		lobe.scale(r, r, r * 0.3).translate(x, y, 0);
+		return painted(lobe, TOMATO);
+	});
+	const drip = new THREE.SphereGeometry(1, 7, 5);
+	drip.scale(0.12, 0.38, 0.06).translate(-0.12, -0.62, 0);
+	parts.push(painted(drip, TOMATO));
+	const whole = mergeGeometries(parts);
+	if (!whole) throw new Error('The plaza could not merge the splat');
 	for (const part of parts) part.dispose();
 	return whole;
 }
@@ -406,7 +489,29 @@ export function buildStuntEffects(
 		painted(new THREE.IcosahedronGeometry(0.065, 0), CREAM),
 		MOST * (SPLATTER.dollops + SHAKEN.dollops),
 	);
-	const pools = [stars, smoke, flash, balloons, drops, springs, trail, pies, creams, dollops];
+	const tomatoShape = tomato();
+	const tomatoes = pool(tomatoShape, MOST * TOMATO_HITS.length, tomatoShape);
+	const splatShape = splat();
+	const splats = pool(splatShape, MOST * SPLATS.length, splatShape);
+	const juice = pool(
+		painted(new THREE.IcosahedronGeometry(0.035, 0), TOMATO),
+		MOST * JUICE.drops * 2,
+	);
+	const pools = [
+		stars,
+		smoke,
+		flash,
+		balloons,
+		drops,
+		springs,
+		trail,
+		pies,
+		creams,
+		dollops,
+		tomatoes,
+		splats,
+		juice,
+	];
 
 	let puffs = PUFFS[tier];
 	let water = tier !== 'low';
@@ -766,6 +871,89 @@ export function buildStuntEffects(
 		}
 	};
 
+	/** Where splat `i` sticks on the body, in its own units, `k` times its size: on its surface. */
+	const splatOn = (i: number, k: number, out: THREE.Matrix4): THREE.Matrix4 => {
+		const [across, up] = SPLATS[i] ?? [0, 0];
+		const { ahead, way } = onSurface(across, up);
+		out.makeRotationY(way);
+		out.scale(bodySize.setScalar(SPLAT_SIZE * k));
+		return out.setPosition(across + Math.sin(way) * 0.01, up, ahead + Math.cos(way) * 0.01);
+	};
+	const hitAt = new THREE.Vector3();
+
+	/**
+	 * Tomatoes thrown at one, `t` seconds in: each from the camera's side, as from an audience
+	 * before them, low and to a side, along an arc onto where it hits, tumbling; a red splat stuck
+	 * there from then, those on the face wiped off as it wipes it and the rest gone as it settles; and
+	 * a few drops of juice splashing off each hit. With less motion, only the splats, all along.
+	 */
+	const tomatoesAt = (t: number, pose: Readonly<Pose>, weight: number, eye: Spot3): void => {
+		bodyOf(pose, placed);
+		for (let i = 0; i < SPLATS.length; i++) {
+			const hit = TOMATO_HITS[i] ?? 0;
+			const up = SPLATS[i]?.[1] ?? 0;
+			const gone =
+				up >= FACE_FROM
+					? smooth01((t - TOMATOES_AT.wipe) / TOMATOES.wipe)
+					: smooth01((t - TOMATOES_AT.settle) / (0.8 * TOMATOES.settle));
+			const k = reducedMotion
+				? 1
+				: t < hit
+					? 0
+					: Math.min(1.15, (t - hit) / 0.06) * (1 - 0.15 * clamp01((t - hit - 0.06) / 0.1));
+			const shown = k * (reducedMotion ? 1 : 1 - gone) * weight;
+			if (shown > 0) putAt(splats, framed.multiplyMatrices(placed, splatOn(i, shown, piece)));
+		}
+		if (reducedMotion) return;
+		// The camera's side of them, from before them: halfway between the way they face and the
+		// camera, so that a tomato never flies through them to their face.
+		const fx = Math.sin(pose.facing);
+		const fz = Math.cos(pose.facing);
+		const ex = eye.x - pose.x;
+		const ez = eye.z - pose.z;
+		const toEye = Math.hypot(ex, ez) || 1;
+		let wx = fx + ex / toEye;
+		let wz = fz + ez / toEye;
+		const both = Math.hypot(wx, wz);
+		if (both < 0.3) {
+			wx = fz;
+			wz = -fx;
+		} else {
+			wx /= both;
+			wz /= both;
+		}
+		for (let i = 0; i < SPLATS.length; i++) {
+			const thrown = TOMATOES.thrown[i] ?? 0;
+			const hit = TOMATO_HITS[i] ?? 0;
+			const [across, up] = SPLATS[i] ?? [0, 0];
+			const { ahead } = onSurface(across, up);
+			hitAt.set(across, up, ahead).applyMatrix4(placed);
+			if (t >= thrown && t < hit) {
+				const u = (t - thrown) / TOMATOES.fly;
+				const side = VOLLEY.sides[i] ?? 0;
+				const from = {
+					x: hitAt.x + wx * VOLLEY.out + wz * side,
+					y: hitAt.y - VOLLEY.low,
+					z: hitAt.z + wz * VOLLEY.out - wx * side,
+				};
+				put(tomatoes, arcAt(from, hitAt, VOLLEY.peak, u), TOMATO_SIZE * weight, 5 * u, 3 * u, 0);
+			}
+			// The juice, splashing off it across the body.
+			const s = t - hit;
+			if (s < 0 || s >= JUICE.life) continue;
+			for (let d = 0; d < JUICE.drops; d++) {
+				const a = (TAU * d) / JUICE.drops + i;
+				way.set(Math.cos(a), Math.sin(a), 0.8).transformDirection(placed);
+				const drop = {
+					x: hitAt.x + way.x * JUICE.out * s,
+					y: hitAt.y + way.y * JUICE.out * s - (GRAVITY / 2) * s * s,
+					z: hitAt.z + way.z * JUICE.out * s,
+				};
+				put(juice, drop, (1 - s / JUICE.life) * weight);
+			}
+		}
+	};
+
 	const eyeAt = { x: 0, y: 0, z: 0 };
 
 	return {
@@ -792,6 +980,9 @@ export function buildStuntEffects(
 						break;
 					case 'pie':
 						pie(r.t, pose, r.weight);
+						break;
+					case 'tomatoes':
+						tomatoesAt(r.t, pose, r.weight, eyeAt);
 						break;
 					case 'blownBack':
 						break;

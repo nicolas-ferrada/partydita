@@ -8,7 +8,18 @@ import { tableOf } from '../tables';
 import { buildStuntEffects } from './effects';
 import type { StuntMove } from './list';
 import { SCALE } from '../avatars/body';
-import { LAUNCH, launchTimes, PIE, PIE_AT, SPRING, type Place, type RunBack } from './motion';
+import {
+	LAUNCH,
+	launchTimes,
+	PIE,
+	PIE_AT,
+	SPRING,
+	TOMATO_HITS,
+	TOMATOES,
+	TOMATOES_AT,
+	type Place,
+	type RunBack,
+} from './motion';
 import type { PlayingStunt } from './play';
 
 /**
@@ -26,6 +37,9 @@ const KINDS = [
 	'pies',
 	'creams',
 	'dollops',
+	'tomatoes',
+	'splats',
+	'juice',
 ] as const;
 
 function build(reducedMotion = false, tier: 'high' | 'low' = 'high') {
@@ -225,6 +239,64 @@ describe('buildStuntEffects', () => {
 			expect(drawn('creams'), String(t)).toBe(1);
 			expect(drawn('pies'), String(t)).toBe(0);
 			expect(drawn('dollops'), String(t)).toBe(0);
+		}
+	});
+
+	it('throws tomatoes from the camera’s side, leaving a splat where each hits, wiped off at the end', () => {
+		const { effects, drawn, meshOf } = build();
+		const volley = (t: number): PlayingStunt => playing({ stunt: 'tomatoes' }, t);
+		const first = TOMATOES.thrown[0] ?? 0;
+		const hit = TOMATO_HITS[0] ?? 0;
+		// The first in flight, from the camera's side: the body faces +z from (1, 0, 4), the camera
+		// further along +z, so it comes from there, lower than where it hits.
+		effects.update([volley(first + 0.01)], poseOf, EYE);
+		expect(drawn('tomatoes')).toBe(1);
+		expect(drawn('splats')).toBe(0);
+		const matrix = new THREE.Matrix4();
+		meshOf('tomatoes')?.getMatrixAt(0, matrix);
+		const from = new THREE.Vector3().setFromMatrixPosition(matrix);
+		expect(from.z).toBeGreaterThan(POSE.z + 2);
+		expect(from.y).toBeLessThan(0.5 * SCALE);
+		// As it hits, its splat sticks on the body's front, and juice splashes off it.
+		effects.update([volley(hit + 0.05)], poseOf, EYE);
+		expect(drawn('splats')).toBe(1);
+		expect(drawn('juice')).toBeGreaterThan(3);
+		meshOf('splats')?.getMatrixAt(0, matrix);
+		const stuck = new THREE.Vector3().setFromMatrixPosition(matrix);
+		expect(stuck.z).toBeGreaterThan(POSE.z + 0.2 * SCALE);
+		expect(stuck.y).toBeGreaterThan(0.45 * SCALE);
+		// Every one in by the last hit, then those on the face wiped off, and the rest as it settles.
+		effects.update([volley((TOMATO_HITS.at(-1) ?? 0) + 0.1)], poseOf, EYE);
+		expect(drawn('splats')).toBe(TOMATO_HITS.length);
+		expect(drawn('tomatoes')).toBe(0);
+		effects.update([volley(TOMATOES_AT.settle)], poseOf, EYE);
+		expect(drawn('splats')).toBeGreaterThan(0);
+		expect(drawn('splats')).toBeLessThan(TOMATO_HITS.length);
+		effects.update([volley(TOMATOES_AT.end - 0.001)], poseOf, EYE);
+		expect(drawn('splats')).toBe(0);
+	});
+
+	it('never throws a tomato through them from behind: the camera behind them, from their side', () => {
+		const { effects, meshOf } = build();
+		const behind = { x: 1, z: -8 };
+		effects.update(
+			[playing({ stunt: 'tomatoes' }, (TOMATOES.thrown[0] ?? 0) + 0.01)],
+			poseOf,
+			behind,
+		);
+		const matrix = new THREE.Matrix4();
+		meshOf('tomatoes')?.getMatrixAt(0, matrix);
+		const from = new THREE.Vector3().setFromMatrixPosition(matrix);
+		expect(from.z).toBeGreaterThan(POSE.z - 0.5);
+	});
+
+	it('leaves the splats on with less motion, all along, and throws nothing', () => {
+		const { effects, drawn } = build(true);
+		for (const t of [0, 0.5, TOMATOES_AT.end - 0.05]) {
+			effects.update([playing({ stunt: 'tomatoes' }, t)], poseOf, EYE);
+			expect(drawn('splats'), String(t)).toBe(TOMATO_HITS.length);
+			expect(drawn('tomatoes'), String(t)).toBe(0);
+			expect(drawn('juice'), String(t)).toBe(0);
 		}
 	});
 

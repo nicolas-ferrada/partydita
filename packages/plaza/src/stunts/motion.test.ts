@@ -22,6 +22,9 @@ import {
 	paceWithin,
 	PIE,
 	PIE_AT,
+	TOMATO_HITS,
+	TOMATOES,
+	TOMATOES_AT,
 	restStunt,
 	rimFor,
 	RUN,
@@ -50,6 +53,7 @@ const EVERY: readonly StuntMove[] = [
 	{ stunt: 'floated' },
 	{ stunt: 'dizzy' },
 	{ stunt: 'pie' },
+	{ stunt: 'tomatoes' },
 ];
 
 /** A seat at the table, where a character sits facing the strip's camera. */
@@ -88,7 +92,15 @@ const times = (move: StuntMove, step = 1 / 120): number[] => {
 
 describe('the stunts', () => {
 	it('are a closed list, a launch to the fountain or its rim, and nothing else draws', () => {
-		expect(STUNTS).toEqual(['launched', 'blownBack', 'scorched', 'floated', 'dizzy', 'pie']);
+		expect(STUNTS).toEqual([
+			'launched',
+			'blownBack',
+			'scorched',
+			'floated',
+			'dizzy',
+			'pie',
+			'tomatoes',
+		]);
 		expect(LAUNCH_SPOTS).toEqual(['fountain', 'rim']);
 		expect(stuntMove({ stunt: 'dizzy' })).toEqual({ stunt: 'dizzy' });
 		expect(stuntMove({ stunt: 'launched', to: 'rim' })).toEqual({ stunt: 'launched', to: 'rim' });
@@ -308,6 +320,37 @@ describe('the stunts', () => {
 		expect(stuntLength(move)).toBeLessThanOrEqual(REACTION_SECONDS);
 	});
 
+	it('pelts a character with tomatoes: shielding its face, jolted by each hit, then wiping it', () => {
+		const move: StuntMove = { stunt: 'tomatoes' };
+		const place = at(SEATED);
+		const poses = times(move).map((t) => [t, pose(move, t, place)] as const);
+		// Never moved off its spot: the tomatoes come to it.
+		for (const [, p] of poses) expect(Math.hypot(p.x, p.y, p.z)).toBe(0);
+		// Its arms up and forward before its face, its head turned away, its eyes shut, as they come.
+		const shielding = pose(move, TOMATO_HITS[0] ?? 0, place);
+		expect(shielding.arming).toEqual([1, 1]);
+		expect(Math.min(...shielding.arms)).toBeGreaterThan(2);
+		expect(Math.min(...shielding.reach)).toBeGreaterThan(0.8);
+		expect(shielding.turn).toBeLessThan(-0.2);
+		expect(shielding.eyes).toBeLessThan(0.4);
+		// Each hit jolts it back, squashed, within a quarter second of it.
+		for (const hit of TOMATO_HITS) {
+			const jolts = poses.filter(([t]) => t > hit && t < hit + 0.25).map(([, p]) => p.squash);
+			expect(Math.max(...jolts)).toBeGreaterThan(0.05);
+		}
+		// Wiping its face with one hand, to and fro, the other down.
+		const wiping = poses.filter(([t]) => t >= TOMATOES_AT.wipe && t < TOMATOES_AT.settle);
+		const swings = wiping.map(([, p]) => p.reach[1]);
+		expect(Math.max(...swings) - Math.min(...swings)).toBeGreaterThan(0.4);
+		for (const [, p] of wiping) expect(p.arms[0]).toBeLessThan(p.arms[1]);
+		expect(stuntMood(move, 0)).toBe('wow');
+		expect(stuntMood(move, TOMATOES_AT.wipe)).toBe('sus');
+		// Every hit within the time it shields its face, and the whole within a reaction's time.
+		for (const hit of TOMATO_HITS) expect(hit).toBeLessThan(TOMATOES.shield);
+		expect(stuntLength(move)).toBeCloseTo(TOMATOES_AT.end, 9);
+		expect(stuntLength(move)).toBeLessThanOrEqual(REACTION_SECONDS);
+	});
+
 	it('shows no longer than the time it’s given, quickened to fit and never slowed', () => {
 		for (const move of EVERY) {
 			for (const within of [1.2, 2.5, 3.5]) {
@@ -355,6 +398,13 @@ describe('the stunts', () => {
 		const move: StuntMove = { stunt: 'launched', to: 'fountain' };
 		expect(stuntBeats(move, back).at(-1)?.at).toBe(launchTimes('fountain').back + 2);
 		expect(sounds({ stunt: 'dizzy' })).toEqual(['boing']);
+		// Tomatoes: a few soft whooshes, and a splat as each hits.
+		const volley = sounds({ stunt: 'tomatoes' });
+		expect(volley.filter((sound) => sound === 'splat')).toHaveLength(TOMATO_HITS.length);
+		expect(volley.filter((sound) => sound === 'whoosh').length).toBeLessThan(TOMATO_HITS.length);
+		expect(stuntBeats({ stunt: 'tomatoes' }).map(({ at: when }) => when)).toEqual(
+			[...stuntBeats({ stunt: 'tomatoes' })].map(({ at: when }) => when).sort((a, b) => a - b),
+		);
 		// A pie: the whoosh of its throw, and the splat as it hits.
 		expect(stuntBeats({ stunt: 'pie' })).toEqual([
 			{ at: 0, sound: 'whoosh' },

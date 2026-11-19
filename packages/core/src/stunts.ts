@@ -7,9 +7,18 @@
  * The stunts, by name: flung to the fountain and back (`launched`); blown back off their pouf, legs
  * up, and climbing back (`blownBack`); a flash, soot on the face, a puff of smoke and their hat
  * knocked up (`scorched`); lifted by a balloon and drifting back down (`floated`); wobbling with
- * stars round their head (`dizzy`); and a cream pie in the face (`pie`).
+ * stars round their head (`dizzy`); a cream pie in the face (`pie`); and a volley of tomatoes, as
+ * from an audience (`tomatoes`).
  */
-export const STUNTS = ['launched', 'blownBack', 'scorched', 'floated', 'dizzy', 'pie'] as const;
+export const STUNTS = [
+	'launched',
+	'blownBack',
+	'scorched',
+	'floated',
+	'dizzy',
+	'pie',
+	'tomatoes',
+] as const;
 export type StuntName = (typeof STUNTS)[number];
 
 /** Where a launch lands: in the fountain's water, or on its rim, on their feet. */
