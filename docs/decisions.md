@@ -2757,6 +2757,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The numbers under the word on a computer:** two lines in a 44 px tab, for no more than one line says.
   - **The word over the numbers on a phone:** three lines in the bar (above).
 
+## 2026-11-18 · The Impostor's reminder centers its word, and keeps its height
+
+- **Decision:** beside the clues and the discussion, the player's card draws each part centered under the one before, as the role's reveal does: "Your word" over the word, its main line, and how to hide it under them; the impostor's, that they're the impostor over the category. The founder, playing on a computer, found the word at the card's right edge, where it read as a label's value rather than the card's point. The card keeps the lines of the word's face in its place, empty and unseen (`visibility: hidden`), as a swapped line keeps the larger's place (2026-11-17, "What a phase swaps as the player acts keeps the larger's place"), so that it's as tall face down as face up, before the round's card comes as after, and for either role (`architecture.md` § 3.9). How is the main agent's call.
+- **Why:** the word is what the player looks at the card for, and the founder's rule is that nothing jumps: the card already grew by 16 to 38 px as it turned up, moving the clues under it, and with three lines it would grow by up to 49. Its back being as tall for either role keeps it from saying which the player is, which hiding the card is for.
+- **What it costs:** where the options hide the word, the reminder is 95 px tall, where it was 46 to 52 face down and 68 to 90 face up; where they don't, it's 73, where it was 46 to 68.
+- **Rejected alternatives:**
+  - **The label and the word side by side, centered as a pair:** the word stays a label's value, and a long word leaves no room for the label.
+  - **The height as a number:** the face's own lines hold it in any font, size and language, as the type scale changes them.
+  - **The face itself drawn unseen while the card is down:** the word would be on the page while it's hidden, and a civilian's back would be taller than the impostor's.
+  - **The same kept height at the role's reveal:** the impostor's big card is taller than a civilian's by the masks' disc and a longer hint, so a civilian's would stand much taller than its words. It keeps its own height, which grows as it turns up, as before.
+
 ## Open
 
 - **The final license,** when the repo opens.
