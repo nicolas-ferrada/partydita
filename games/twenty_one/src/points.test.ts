@@ -1,7 +1,7 @@
 import { readTwentyOneGame, type TwentyOneGame, type TwentyOnePhase } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, VIEWS } from './fixtures';
-import { beforeTheHand, handPointsOf, pointsShown, standingsShown } from './points';
+import { beforeTheHand, handPointsOf, pointsListOf, pointsShown, standingsShown } from './points';
 
 const gameOf = (phase: TwentyOnePhase, change: object = {}): TwentyOneGame => {
 	const game = readTwentyOneGame({ phase, view: { ...VIEWS[phase], ...change } });
@@ -136,5 +136,51 @@ describe('standingsShown', () => {
 		});
 		expect(ranked(game, false)).toEqual([`1. ${ANA} 1`, `1. ${BETO} 1`]);
 		expect(ranked(game, true)).toEqual([`1. ${BETO} 2`, `2. ${ANA} 1`]);
+	});
+});
+
+describe('pointsListOf', () => {
+	it('stands everyone where they were before the hand while it’s played, with nothing to slide', () => {
+		const list = pointsListOf(gameOf('play'), false);
+		expect(list.after).toEqual(VIEWS.play.scores);
+		expect(list.before).toEqual(VIEWS.play.scores);
+		expect(list.ids).toEqual([ANA, BETO, CARO, DANI]);
+	});
+
+	it('keeps them there through the result until it turned', () => {
+		const list = pointsListOf(gameOf('result'), false);
+		expect(list.after).toEqual(beforeTheHand(resultOf()).scores);
+		expect(list.before).toEqual(list.after);
+	});
+
+	it('slides them from where they stood to the server’s totals once it turned', () => {
+		const list = pointsListOf(gameOf('result'), true);
+		expect(list.before).toEqual(beforeTheHand(resultOf()).scores);
+		expect(list.after).toEqual(VIEWS.result.scores);
+	});
+
+	it('orders equal totals by the hands won before the hand until it turned, then by the server’s', () => {
+		// Ana and Beto stood level on points before the hand, Beto with more hands won. Ana won it,
+		// which levels their hands won, so that the room's order goes first.
+		const game = gameOf('result', {
+			players: [ANA, BETO],
+			scores: { [ANA]: 3, [BETO]: 2 },
+			wins: { [ANA]: 2, [BETO]: 2 },
+			hands: { [ANA]: VIEWS.result.hands[ANA], [BETO]: VIEWS.result.hands[BETO] },
+			tables: [[ANA, BETO]],
+			result: {
+				outcomes: { [ANA]: { outcome: 'win', points: 1 }, [BETO]: { outcome: 'lose', points: 0 } },
+			},
+		});
+		expect(pointsListOf(game, false)).toEqual({
+			ids: [BETO, ANA],
+			before: { [ANA]: 2, [BETO]: 2 },
+			after: { [ANA]: 2, [BETO]: 2 },
+		});
+		expect(pointsListOf(game, true)).toEqual({
+			ids: [ANA, BETO],
+			before: { [ANA]: 2, [BETO]: 2 },
+			after: { [ANA]: 3, [BETO]: 2 },
+		});
 	});
 });

@@ -2855,7 +2855,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **game-kit's ranked list lays itself out in one column or two by the game's styles alone** (`--ranked-columns`, 1 by default): each row knows its place in both, and slides across as well as down. Every other game keeps one column, as it was.
   - **A place for each row, from 1, in the list's order,** as everyone's points sheet numbers them, rather than a place that equal totals share; the total in numbers, which a screen reader hears in words.
   - **What a check means is heard too:** after each name in a table's line, a screen reader hears what that one's hand reads, "Stood" or "Thinking…", as the rows said.
-  - **The computer's narrow column stays while it holds nothing yet,** as with two at the game before every hand turned, so that the table never changes its width as the points come.
+  - **The computer's narrow column stays while it holds nothing yet,** as with two at the game before every hand turned, so that the table never changes its width as the points come. (Amended the same day: the column holds the points from the hand's first moment, everyone where they stood before it, the same list sliding once every hand turned, so that the table and its column sit centered together; a phone still shows them only then. On a computer, which sits the hand in the middle of the height, every line the hand's result brings keeps its place from the start, unseen, the player's hint and Hit and Stand's, each other table's verdict and the audience's line, so that the block keeps its size and nothing moves as the hand settles and turns: the main agent's call, where a phone gives those places up as before.)
   - **One who watches keeps "Other tables"** over every table's line, as before, rather than a title of its own.
   - **Spaces in the table's card come down a little,** under its top, around "vs" and in the rivals' rows, so that a phone at 390×844, under the plaza's band, holds five at the game, and their points, with no scroll.
 - **Why:** with every hand drawn alike, the player couldn't tell whom they played against: "Against Ana and Caro" sat at the table's top, and their hands three blocks lower; on a computer it read as one list, and with nine, a phone scrolled about 550 px once the points showed. One block says whom you play, and lines keep the rest in sight.
@@ -2878,6 +2878,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **The call as the strip's moment,** which moves the plaza's camera: the plaza is hidden or small on many screens, and the turn is the board's.
   - **The keys lit by color alone,** brighter or tinted: it would say whose turn it is by color only.
+
+## 2026-11-19 · The strip frames those seated over the table's panel
+
+- **Decision:** on a phone, where the table's panel goes under the strip along the top, its rounded top a panel's radius over the strip's foot, the plaza's camera frames those seated at the table in the part of the strip over the panel, rather than on the whole strip, behind the panel's top (`architecture.md` § 3.2, § 3.4). The client tells the plaza how much of the strip's foot the panel covers, from the theme's radius, and the strip's view is framed for the part over it, with more of the same picture under it, behind the panel's rounded corners. The main agent's call, which the founder may still change.
+- **Why:** framed on the whole strip, a few seated stood in its foot, as close as the strip lets them come, and the panel covered them from their eyes or their mouths down: at 390×677, as Discord's on a phone, two showed from their eyes up, and on a phone turned sideways, where the panel covers 26 px of a strip of 117, everyone did. Over the panel, every seated avatar shows whole, down to where the table's top hides it.
+- **What it costs:**
+  - In portrait, one or two seated show a little smaller, at 74 px a metre at 390×677 where they showed at 85; from four, as big as before, and higher.
+  - Turned sideways, the part over the panel is 91 px of the strip's 117, shorter than any strip the table's shot is framed for: everyone shows a fifth smaller, and the room for the names over them shrinks with it, so that long names side by side are cut short from about four seated, where ten showed whole.
+- **Rejected alternatives:**
+  - **The panel no longer over the strip,** its top at the strip's foot: its rounded corners would show the backdrop rather than the plaza, which the founder's boards draw behind them, and the game would lose 26 px of a phone's height.
+  - **The picture moved up by the panel's 26 px, at the same size:** the room over the seated for their names would lose all 26 px of them, and turned sideways keep less than a row.
+  - **The panel's 26 px in the plaza's own numbers:** the radius is the theme's, which the client knows, and the plaza knows nothing of what covers it, as with the bar's and the notices' covers.
 
 ## Open
 

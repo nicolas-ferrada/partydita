@@ -177,6 +177,13 @@ export interface Plaza {
 	 * close for the end-of-round moment, which then comes back to the new one. Wide until it's told.
 	 */
 	setStripShape(shape: StripShape): void;
+	/**
+	 * How many CSS pixels at the foot of the wide strip along the top something covers, such as the
+	 * rounded top of the table's panel over it: the strip frames those seated over it, and shows more
+	 * of the same picture under it. The band and the column frame the table as they always do. None
+	 * until it's set.
+	 */
+	setStripFoot(pixels: number): void;
 	/** The places of `table`'s seats, as its strip shows them from left to right, in any shape. */
 	seatsFromLeft(table: TableId): readonly number[];
 	/** Stands the player up, while the camera moves back, and draws on every refresh again. */
@@ -657,6 +664,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const cover = (): number => topInset / height;
 		const foot = (): number => bottomInset / height;
 		const side = (): number => leftInset / width;
+		// How many pixels at the foot of the wide strip the page covers, which the strip frames those
+		// seated over: of a picture as wide as it is now, which a phone's strip keeps as the host grows
+		// to the whole screen or shrinks back.
+		let stripFoot = 0;
 		// How many of the host's pixels each of the interface's takes, which the names are set at.
 		let interfaceScale = 1;
 		// Whether the camera is asked to be in close on the player, and how many pixels at the host's
@@ -683,6 +694,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			plazaView,
 			(avatar) => members.givesUpSeat(avatar),
 			() => ({ height, top: topInset, scale: interfaceScale }),
+			() => ({ pixels: stripFoot, width }),
 		);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
@@ -1242,6 +1254,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				visit.sitAt(table, seat);
 			},
 			setStripShape: (shape) => visit.setShape(shape),
+			setStripFoot: (pixels) => {
+				stripFoot = pixels;
+			},
 			seatsFromLeft: (table) => seatsFromLeft(tableOf(table)),
 			standUp: () => {
 				crossing = visit.table !== null;
