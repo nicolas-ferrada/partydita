@@ -2823,7 +2823,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **What it costs:** a civilian's card stands taller than its words, by the masks' disc and the impostor's longer hint: face up on a computer, 238 px where it was 179, and 212 where the options show the word, where it was 152; face down, as tall as face up, where it was 105. On a phone held sideways (640×360) and with the interface at twice its size on a big screen, "Got it" now starts under the fold, where only turning the card up had pushed it there: the page scrolls to it, and Tab and a controller's d-pad bring it into sight, as they did.
 - **Rejected alternatives:**
   - **The word kept in the place, unseen:** the word would be on the page while the card is down, and the place would differ by role.
-  - **The hints' lines kept blank, as the word's:** the impostor's hint takes two or three lines on a phone, which a blank line doesn't hold.
+  - **The hints' lines kept blank, as the word's:** the impostor's hint takes two lines on a phone, which a blank line doesn't hold.
   - **The round's category kept in the impostor's line:** the place would change as the player's card comes, and the longest categories take one line down to a 320 px phone.
   - **The height as a number:** the faces' own lines hold it in any font, size and language, as the reminder's do.
 
