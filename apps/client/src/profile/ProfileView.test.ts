@@ -4,8 +4,8 @@
 // community, which from the silver rank up, and for a founder, shows off the rank; the beta's
 // notice for everyone then; a guest's notice, with the sign-in buttons where the platform has them;
 // what a new player sees; each section, each recent game with when and where, in yellow for a win;
-// the achievements behind a row that says how many are unlocked, and "Your character" behind one
-// that says what it is, right under the head; who the player played with, their faces without a
+// the achievements behind a row that says how many are unlocked, and the Shop behind one that says
+// what the character is, right under the head; who the player played with, their faces without a
 // ring; loading and failing; and each part that takes the focus, so that Tab and a controller's
 // d-pad bring it into view.
 import { LOCALES, translator, type Locale, type Session } from '@partydita/core';
@@ -41,6 +41,16 @@ const unexpected = (): never => {
 const SESSION: Pick<Session, 'send' | 'replaceWith'> = {
 	send: unexpected,
 	replaceWith: unexpected,
+};
+
+/** The account's shop, as its store keeps it: none, and nothing bought from it here. */
+const NO_SHOP = {
+	subscribe(run: (state: { shop: undefined; refused: false }) => void) {
+		run({ shop: undefined, refused: false });
+		return () => {};
+	},
+	replace() {},
+	buy: unexpected,
 };
 
 /** A moment on the device's own clock, in milliseconds since the epoch. */
@@ -143,7 +153,8 @@ function draw({
 			claimBack: () => () => {},
 			onStep() {},
 			onTry: unexpected,
-			onShop: unexpected,
+			onPlay: unexpected,
+			shop: NO_SHOP,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
@@ -188,9 +199,9 @@ const achievementsRowOf = (html: string) => {
 	);
 };
 
-/** The row that opens "Your character", a button: its title and the line under it, or nothing. */
-const characterRowOf = (html: string) => {
-	const row = /<button[^>]*id="[^"]*-character"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+/** The row that opens the Shop, a button: its title and the line under it, or nothing. */
+const shopRowOf = (html: string) => {
+	const row = /<button[^>]*id="[^"]*-shop"[^>]*>([\s\S]*?)<\/button>/.exec(html);
 	return (
 		row && {
 			title: classText(row[1] ?? '', 'title')[0],
@@ -249,33 +260,33 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		// Right under the head, before the character's row, the way to the community and the numbers.
 		const label = t('achievements.label');
 		expect(text.indexOf(label)).toBeGreaterThan(text.indexOf('Luna'));
-		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('account.character')));
+		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('shop.title')));
 		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('community.join')));
 		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('profile.byGame')));
 	});
 
-	it('opens “Your character” from a row of its own, which says what it is, for an account and a guest', () => {
+	it('opens the Shop from a row of its own, which says what the character is, for an account and a guest', () => {
 		const line = characterLine({ t }, startingCharacter(LUNA), false);
 		for (const player of [LUNA, GUEST]) {
 			const html = draw({ locale, player });
-			expect(characterRowOf(html)).toEqual({ title: t('account.character'), detail: line });
+			expect(shopRowOf(html)).toEqual({ title: t('shop.title'), detail: line });
 			// Beside the achievements' row, before the way to the account and the numbers.
 			const text = textOf(html);
-			const title = t('account.character');
+			const title = t('shop.title');
 			expect(text.indexOf(title)).toBeGreaterThan(text.indexOf(t('achievements.label')));
 			expect(text.indexOf(title)).toBeLessThan(text.indexOf(t('profile.edit')));
 			expect(text.indexOf(title)).toBeLessThan(text.indexOf(t('profile.byGame')));
 		}
 		// A character the player picked, as the session has it.
 		const crowned = draw({ locale, player: { ...LUNA, character: 'lilac.crown.yellow' } });
-		expect(characterRowOf(crowned)?.detail).toBe(
+		expect(shopRowOf(crowned)?.detail).toBe(
 			characterLine({ t }, { body: 'lilac', accessory: 'crown', accent: 'yellow' }, false),
 		);
 		// One that wears every slot says each.
 		const key = 'lilac.crown.yellow.face=nose.neck=poncho.pattern=stripes';
 		const dressed = draw({ locale, player: { ...LUNA, character: key } });
 		const slots = { face: 'nose', neck: 'poncho', pattern: 'stripes' } as const;
-		expect(characterRowOf(dressed)?.detail).toBe(
+		expect(shopRowOf(dressed)?.detail).toBe(
 			characterLine(
 				{ t },
 				{ body: 'lilac', accessory: 'crown', accent: 'yellow', ...slots },
@@ -283,7 +294,7 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 			),
 		);
 		for (const name of [FACE_NAMES.nose, NECK_NAMES.poncho, PATTERN_NAMES.stripes]) {
-			expect(characterRowOf(dressed)?.detail).toContain(t(name));
+			expect(shopRowOf(dressed)?.detail).toContain(t(name));
 		}
 	});
 
@@ -447,7 +458,8 @@ describe('“Your profile”, while it loads', () => {
 				claimBack: () => () => {},
 				onStep() {},
 				onTry: unexpected,
-				onShop: unexpected,
+				onPlay: unexpected,
+				shop: NO_SHOP,
 			},
 		}).body;
 		const text = textOf(html);
@@ -459,8 +471,8 @@ describe('“Your profile”, while it loads', () => {
 		expect(text).toContain(t('profile.guestTitle'));
 		expect(text).toContain(t('profile.loading'));
 		expect(achievementsRowOf(html)).toBeNull();
-		// "Your character" needs no profile: the session says it.
-		expect(characterRowOf(html)?.title).toBe(t('account.character'));
+		// The Shop needs no profile: the session says the character.
+		expect(shopRowOf(html)?.title).toBe(t('shop.title'));
 	});
 });
 
@@ -523,7 +535,7 @@ describe('“Your profile”’s parts the d-pad reaches', () => {
 			'li.recent',
 		]);
 		expect(achievementsRowOf(html)).not.toBeNull();
-		expect(characterRowOf(html)).not.toBeNull();
+		expect(shopRowOf(html)).not.toBeNull();
 		const empty = [
 			...draw({ profile: NEW }).matchAll(/<(\w+)[^>]*class="([^"\s]*)[^"]*"[^>]*tabindex="0"/g),
 		];

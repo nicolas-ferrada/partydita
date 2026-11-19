@@ -84,40 +84,52 @@ const OPEN_PROFILE: Step = { press: 'button.tab.profile' };
 // The gestures and quick phrases, from Emotes: in the bar or the dock, and among a table's buttons.
 const OPEN_MOMENTS = press('moments.short');
 const EDIT_ACCOUNT = press('profile.edit');
-/** The profile's row for the character, by the end of its id: its name says what it is too. */
-const CHARACTER_ROW = '[role="dialog"] [id$="-character"]';
-const OPEN_CHARACTER: Step = { press: CHARACTER_ROW };
-/** What "Your character" offers for each piece a character wears, in the picker's order. */
+/** The profile's row for the Shop, by the end of its id: its name says what the character is too. */
+const SHOP_ROW = '[role="dialog"] [id$="-shop"]';
+const OPEN_SHOP: Step = { press: SHOP_ROW };
+/** What the Shop offers for each piece a character wears, in the picker's order. */
 const PIECE_LISTS = {
 	accessory: CHARACTER_ACCESSORIES,
 	face: CHARACTER_FACES,
 	neck: CHARACTER_NECKS,
 	pattern: CHARACTER_PATTERNS,
 } as const;
+/** The Shop's tab of each piece, a radio among its tabs, by its title. */
+const PIECE_TABS = {
+	accessory: 'account.characterHead',
+	face: 'account.characterFace',
+	neck: 'account.characterNeck',
+	pattern: 'account.characterPattern',
+} as const;
 /**
- * "Your character"'s `name` of `piece`, at its place in the piece's list, which the picker follows,
- * among its group's radios, which are named after the piece.
+ * The Shop's `name` of `piece`, on its piece's tab, at its place in the piece's list, which the
+ * picker follows, among its group's radios, which are named after the piece.
  */
 const pickPiece = <P extends keyof typeof PIECE_LISTS>(
 	piece: P,
 	name: (typeof PIECE_LISTS)[P][number],
-): Step => {
+): Step[] => {
 	const place = (PIECE_LISTS[piece] as readonly string[]).indexOf(name) + 1;
-	return {
-		press: `[role="dialog"] .pills > label:nth-child(${place}) input[name$="-${piece}"]`,
-	};
+	return [
+		{ press: named(PIECE_TABS[piece], 'radio') },
+		{ press: `[role="dialog"] .pills > label:nth-child(${place}) input[name$="-${piece}"]` },
+	];
 };
+/** The Shop's gestures' tab. */
+const GESTURES_TAB: Step = { press: named('moments.gestures', 'radio') };
 /** Pieces the faked shop sells that the player doesn't own. */
 const FLOWER = 'accessory:flower';
 const GLASSES = 'face:glasses';
 const DOTS = 'pattern:dots';
 /** The gesture the faked shop sells that the player doesn't own, bought in the gestures' sheet. */
 const BOW = 'gesture:bow';
+/** The bow, on the Shop's gestures' tab, after the five every player has. */
+const PICK_BOW: Step = {
+	press: '[role="dialog"] .pills > label:nth-child(6) input[name$="-gesture"]',
+};
 const priceOf = (item: string): number => SHOP.items.find((line) => line.item === item)?.price ?? 0;
 /** Fewer coins than the bow costs. */
 const FEW_COINS = 20;
-/** "Your character" read on to its foot, which says what the look takes. */
-const TO_FOOT: Step = { scrollEnd: '[role="dialog"] .foot' };
 /**
  * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
  * says how many are unlocked too.
@@ -405,72 +417,85 @@ const SHELL: readonly State[] = [
 	stateOf('profile/achievements', named('achievements.group.pack'), {
 		steps: [OPEN_PROFILE, OPEN_ACHIEVEMENTS],
 	}),
-	// The character's step, from its row, in the profile's place, once its avatar's choices came.
-	stateOf('profile/character', named('account.characterHint', 'text'), {
-		steps: [OPEN_PROFILE, OPEN_CHARACTER],
+	// The Shop, from its row, in the profile's place, once its avatar's choices came: its tabs, the
+	// colors' showing.
+	stateOf('profile/shop', named('shop.title', 'radiogroup'), {
+		steps: [OPEN_PROFILE, OPEN_SHOP],
 	}),
-	// Trying on two pieces the coins buy: each by its name and price at the foot, and "Buy and wear"
-	// for their total in "Save"'s place.
+	// Trying on two pieces the coins buy, each on its tab: each by its name and price on the foot's
+	// line, and "Buy and wear" for their total in "Save"'s place.
 	stateOf(
-		'profile/character/buy',
+		'profile/shop/buy',
 		named('account.buyAndWear', 'button', { count: priceOf(FLOWER) + priceOf(DOTS) }),
 		{
 			steps: [
 				OPEN_PROFILE,
-				OPEN_CHARACTER,
-				pickPiece('accessory', 'flower'),
-				pickPiece('pattern', 'dots'),
-				TO_FOOT,
+				OPEN_SHOP,
+				...pickPiece('accessory', 'flower'),
+				...pickPiece('pattern', 'dots'),
 			],
-			opener: CHARACTER_ROW,
+			opener: SHOP_ROW,
 		},
 	),
 	// Two the coins don't pay for together: no button, each by its name and price, and how many more
 	// coins they take.
 	stateOf(
-		'profile/character/short',
+		'profile/shop/short',
 		named('account.coinsShort', 'text', {
 			count: priceOf(FLOWER) + priceOf(GLASSES) - SHOP.coins,
 		}),
 		{
 			steps: [
 				OPEN_PROFILE,
-				OPEN_CHARACTER,
-				pickPiece('accessory', 'flower'),
-				pickPiece('face', 'glasses'),
-				TO_FOOT,
+				OPEN_SHOP,
+				...pickPiece('accessory', 'flower'),
+				...pickPiece('face', 'glasses'),
 			],
-			opener: CHARACTER_ROW,
+			opener: SHOP_ROW,
 		},
 	),
 	// A rank's, an achievement's and an event's pieces: no button, and how each is had.
-	stateOf('profile/character/earned', '[role="dialog"] .foot li:nth-child(3)', {
+	stateOf('profile/shop/earned', named('account.eventGives.night_winner', 'text'), {
 		steps: [
 			OPEN_PROFILE,
-			OPEN_CHARACTER,
-			pickPiece('accessory', 'crown'),
-			pickPiece('face', 'mask'),
-			pickPiece('neck', 'medal'),
-			TO_FOOT,
+			OPEN_SHOP,
+			...pickPiece('accessory', 'crown'),
+			...pickPiece('face', 'mask'),
+			...pickPiece('neck', 'medal'),
 		],
-		opener: CHARACTER_ROW,
+		opener: SHOP_ROW,
 	}),
 	// Dressed in every slot, the straw hat and the stripes bought already, and the glasses to buy,
 	// whose purchase the server refuses: it says why, and "Buy and wear" stays.
-	stateOf('profile/character/refused', named('account.buyTryAgain', 'text'), {
+	stateOf('profile/shop/refused', named('account.buyTryAgain', 'text'), {
 		answers: [{ method: 'POST', path: '/api/profile', status: 409, body: { error: 'try_again' } }],
 		steps: [
 			OPEN_PROFILE,
-			OPEN_CHARACTER,
-			pickPiece('accessory', 'straw'),
-			pickPiece('neck', 'poncho'),
-			pickPiece('pattern', 'stripes'),
-			pickPiece('face', 'glasses'),
+			OPEN_SHOP,
+			...pickPiece('accessory', 'straw'),
+			...pickPiece('neck', 'poncho'),
+			...pickPiece('pattern', 'stripes'),
+			...pickPiece('face', 'glasses'),
 			press('account.buyAndWear', { count: priceOf(GLASSES) }),
-			TO_FOOT,
 		],
-		opener: CHARACTER_ROW,
+		opener: SHOP_ROW,
 	}),
+	// The gestures' tab, the bow picked, which the shop sells: its price on the foot's line, and "Buy"
+	// for it.
+	stateOf('profile/shop/gesture', named('account.buyFor', 'button', { count: priceOf(BOW) }), {
+		steps: [OPEN_PROFILE, OPEN_SHOP, GESTURES_TAB, PICK_BOW],
+		opener: SHOP_ROW,
+	}),
+	// With fewer coins than it costs: how many more it takes, in "Buy"'s place.
+	stateOf(
+		'profile/shop/gesture-short',
+		named('account.coinsShort', 'text', { count: priceOf(BOW) - FEW_COINS }),
+		{
+			coins: FEW_COINS,
+			steps: [OPEN_PROFILE, OPEN_SHOP, GESTURES_TAB, PICK_BOW],
+			opener: SHOP_ROW,
+		},
+	),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
 	// one shape, laid out as the profile will be; the account. Not the character's choices: while
 	// they come, the focus is on the profile's sheet, which still shows once Escape has gone back

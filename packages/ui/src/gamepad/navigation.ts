@@ -1,4 +1,5 @@
-// Lets a gamepad drive the controls on screen: the d-pad moves the focus, A presses, B goes back.
+// Lets a gamepad drive the controls on screen: the d-pad moves the focus, A presses, B goes back,
+// and the shoulder buttons are a screen's own, as one with tabs goes through them.
 // The control with the focus may take a press as its own first, as a key goes to it before the
 // page, so that one that moves something with the arrows, as the secret card while it moves, moves
 // it with the d-pad too. A on a link to a new tab that the browser wouldn't open from the press goes
@@ -85,6 +86,8 @@ export function createGamepadNavigation({
 			else if (onBlockedLink && opensTab(control) && !mayOpenTab(window)) {
 				pressBlockedLink(window, control, onBlockedLink);
 			} else control.click();
+		} else if (button === 'lb' || button === 'rb') {
+			// Nothing of their own: a screen with tabs takes them, as its focused control's.
 		} else if (!scrollFocused(window, button)) moveFocus(window, button);
 	}
 

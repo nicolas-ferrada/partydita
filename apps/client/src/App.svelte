@@ -24,9 +24,10 @@
 	// Trivia's chip at the top opens its screen, which covers everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
 	// the top, with their notices, and the bar or the dock at the foot, as they change, and on a
-	// computer, clear of the entry's card at the left; and while "Your character" shows there, it
-	// comes in close on the player at the left of its panel, which then lets the plaza show unshaded,
-	// and the plaza dresses the player in each pick before it's saved, wherever it draws them. On a
+	// computer, clear of the entry's card at the left; and while the Shop shows there, it comes in
+	// close on the player at the left of its panel, which then lets the plaza show unshaded, and the
+	// plaza dresses the player in each pick before it's saved, and plays each gesture picked on them,
+	// wherever it draws them. On a
 	// phone held upright, a sheet over the plaza pushes it, 3D or 2D, into a framed box above it, the
 	// 3D one's camera on the table and who sits there, and it grows back as the sheet closes; the box
 	// steps out of sight while the phone's keyboard covers part of the page. At a table, the plaza
@@ -50,8 +51,8 @@
 	// terms, and the entry shows why it failed; where the page goes on to the account screen once
 	// the player is in, the entry says so over the providers' buttons, and after the player deleted
 	// their account, it says it's done. "Your profile" covers everything under the maintenance
-	// screen, as the settings menu does, its code coming as it first opens; "Your character" shows in
-	// its place, and its "Edit your account"
+	// screen, as the settings menu does, its code coming as it first opens; the Shop shows in its
+	// place, and its "Edit your account"
 	// opens the account screen over it, which covers everything under the maintenance screen the
 	// same way, and shows why a sign-in that came back to it failed, and closing that comes back to
 	// the profile. A signed-in session that doesn't carry the current terms gets "Before you play"
@@ -239,6 +240,7 @@
 	import TermsNotice from './TermsNotice.svelte';
 	import { capWhileHot } from './thermal';
 	import { titleCardCover } from './titleCard';
+	import { fetchChunk } from './version/chunk';
 	import type { VersionWatch } from './version/watch';
 	import VersionNotice from './VersionNotice.svelte';
 	import type { View, Views } from './views';
@@ -383,8 +385,8 @@
 		plazaRoom: PlazaRoom;
 		/**
 		 * The gestures and quick phrases of the room the player is in, whether their sheet is open, and
-		 * the account's shop, which "Your character" keeps up to date: the gestures it sells, and the
-		 * player's coins, which the bar's Profile shows too.
+		 * the account's shop, which the Shop keeps up to date and buys with too: the gestures it sells,
+		 * and the player's coins, which the bar's Profile shows too.
 		 */
 		moments: { readonly room: PlazaMoments; readonly menu: Menu; readonly shop: GestureShop };
 		/** The plaza's ball, as the room the player is in shares it. */
@@ -574,10 +576,15 @@
 	// The step the profile shows in its place, its achievements, while it does: its frame's head
 	// says it, with a round Back in Close's place.
 	let profileStep = $state.raw<ProfileStep>();
-	// The character "Your character" shows the player in while it does, picked or as saved, which the
-	// 3D plaza dresses them in meanwhile; null while it doesn't show.
+	// The character the Shop shows the player in while it does, picked or as saved, which the 3D
+	// plaza dresses them in meanwhile; null while it doesn't show.
 	let wearing = $state.raw<Character | null>(null);
 	const tryingOn = toStore(() => wearing);
+	// A gesture picked in the Shop, which the 3D plaza plays on the player, on their screen alone:
+	// nothing goes to the room. On a computer, the camera is in close on them meanwhile.
+	const playOnPlayer = (gesture: PlazaGesture) => {
+		if (plaza.kind === 'drawn' && player) plaza.plaza.gesture(player.id, gesture);
+	};
 	// The sign-in, or the signed-in session, waiting for the terms, which "Before you play" answers.
 	const asker = $derived(
 		signing?.kind === 'terms'
@@ -742,26 +749,27 @@
 	// The game's result the player shares as an image, while its dialog shows over the game. What
 	// the dialog holds, which draws the image and offers it, is a chunk of its own, which the entry
 	// never carries: fetched as it first opens, and again as it opens or on "Try again" after it
-	// failed to come. Meanwhile, the dialog says the image is on its way, or that it couldn't connect.
+	// failed to come. Meanwhile, the dialog says the image is on its way. Where it didn't come, the
+	// dialog says why once the version watch has answered: that a new version is ready, with the
+	// platform's relaunch, since this page can no longer fetch it (version/chunk.ts), or that it
+	// couldn't connect, with "Try again".
 	const sharingState = $derived(fromStore(sharing));
 	const shared = $derived(sharingState.current);
 	let ShareImage = $state.raw<typeof ShareImageType>();
-	let shareCodeFailed = $state(false);
+	let shareCodeFailed = $state<'outdated' | 'offline'>();
 	let fetchingShare = false;
 	const fetchShare = (): void => {
 		if (fetchingShare || ShareImage !== undefined) return;
 		fetchingShare = true;
-		shareCodeFailed = false;
-		import('./share/ShareImage.svelte').then(
-			(module) => {
-				fetchingShare = false;
-				ShareImage = module.default;
-			},
-			() => {
-				fetchingShare = false;
-				shareCodeFailed = true;
-			},
-		);
+		shareCodeFailed = undefined;
+		void fetchChunk(() => import('./share/ShareImage.svelte'), version).then((fetched) => {
+			fetchingShare = false;
+			if (fetched.kind === 'came') ShareImage = fetched.module.default;
+			else shareCodeFailed = fetched.kind;
+		});
+	};
+	const relaunch = (): void => {
+		if (platform.relaunch.available) platform.relaunch.run(i18n.t);
 	};
 	$effect(() => {
 		if (shared !== null) untrack(fetchShare);
@@ -1230,7 +1238,7 @@
 		if (plaza.kind === 'drawn') plaza.plaza.setInterfaceScale(scale);
 	});
 
-	// While "Your character" shows on a computer, the 3D plaza's camera comes in close on the player,
+	// While the Shop shows on a computer, the 3D plaza's camera comes in close on the player,
 	// in the plaza, clear of the panel at the right, where they see each pick on their avatar; and it
 	// goes back as it closes. The layout is read here, where the camera does something else: on a
 	// phone, the box over the sheet frames the table, as for any sheet. Without the 3D plaza, the
@@ -1887,6 +1895,7 @@
 			close={i18n.t('profile.close')}
 			back={profileStep && i18n.t('profile.backToProfile')}
 			onBack={profileStep?.back}
+			fills={profileStep?.fills ?? false}
 			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
 			onClose={() => myProfile.setOpen(false)}
 		>
@@ -1926,7 +1935,8 @@
 						claimBack={myProfile.claimBack}
 						onStep={(step) => (profileStep = step)}
 						onTry={(character) => (wearing = character)}
-						onShop={(shop) => moments.shop.replace(shop)}
+						onPlay={playOnPlayer}
+						shop={moments.shop}
 						onComing={(coming) => (profileComing = coming)}
 						covered={profileCovered}
 					/>
@@ -1964,11 +1974,15 @@
 		<Sheet
 			title={i18n.t('share.share')}
 			close={i18n.t('shareImage.close')}
-			busy={ShareImage === undefined && !shareCodeFailed}
+			busy={ShareImage === undefined && shareCodeFailed === undefined}
 			onClose={() => sharing.close()}
 		>
 			<!-- While its code comes, the image's shape, in its place. -->
-			<Wait value={ShareImage} waiting={!shareCodeFailed} label={i18n.t('shareImage.drawing')}>
+			<Wait
+				value={ShareImage}
+				waiting={shareCodeFailed === undefined}
+				label={i18n.t('shareImage.drawing')}
+			>
 				{#snippet shape()}
 					<div class="image-shape">
 						<ImagePlace size={imageSizeOf(shared.result)}>
@@ -1989,7 +2003,14 @@
 					{/key}
 				{/snippet}
 			</Wait>
-			{#if shareCodeFailed}
+			{#if shareCodeFailed === 'outdated'}
+				<FailureNote
+					{i18n}
+					note={{ text: 'newVersion.title', retry: platform.relaunch.available }}
+					retryLabel={platform.relaunch.available ? platform.relaunch.label : undefined}
+					onRetry={relaunch}
+				/>
+			{:else if shareCodeFailed === 'offline'}
 				<FailureNote
 					{i18n}
 					note={{ kind: 'note', text: 'failure.offline', retry: true }}

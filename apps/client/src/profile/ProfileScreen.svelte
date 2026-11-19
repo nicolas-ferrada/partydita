@@ -7,15 +7,14 @@
 	// once it closes, nothing it asked for shows (`profileLoad.ts`). It's the player's own: nothing of
 	// it is logged or reported. A chunk of its own, which the entry never carries. As it opens, its
 	// frame's one shape stands for it until the profile, or why it didn't come, is there: it draws
-	// nothing meanwhile, and says whether that's still on its way. Its achievements and "Your
-	// character" show in its place as steps of that frame, which says each one's title and goes back
-	// with Back.
+	// nothing meanwhile, and says whether that's still on its way. Its achievements and the Shop
+	// show in its place as steps of that frame, which says each one's title and goes back with Back.
 	import type { Session } from '@partydita/core';
 	import type {
 		Character,
 		OAuthStart,
+		PlazaGesture,
 		PublicUser,
-		Shop,
 		WebSignInProvider,
 	} from '@partydita/protocol';
 	import type { I18n } from '@partydita/ui';
@@ -23,6 +22,7 @@
 	import { fromStore } from 'svelte/store';
 	import type { CommunityLinks } from '../communityLinks';
 	import type { GameRegistry } from '../gameHost/registry';
+	import type { GestureShop } from '../gestureShop';
 	import type { Step } from '../maintenance';
 	import type { Departure } from '../webSignIn';
 	import { loadMyProfile } from './myProfile';
@@ -45,7 +45,8 @@
 		claimBack,
 		onStep,
 		onTry,
-		onShop,
+		onPlay,
+		shop,
 		onComing,
 		covered = false,
 	}: {
@@ -78,12 +79,14 @@
 		/** The step in the profile's place, as it changes: none once it's back. */
 		onStep: (step: ProfileStep | undefined) => void;
 		/**
-		 * The character "Your character" shows the player in, picked or as saved, on each change, and
-		 * null as it goes.
+		 * The character the Shop shows the player in, picked or as saved, on each change, and null as
+		 * it goes.
 		 */
 		onTry: (character: Character | null) => void;
-		/** The shop as "Your character" last had it from the server: as it loaded, or a purchase left it. */
-		onShop: (shop: Shop | undefined) => void;
+		/** A gesture picked in the Shop, or picked again: its holder plays it on the player. */
+		onPlay: (gesture: PlazaGesture) => void;
+		/** The account's shop, which the Shop loads, reads and buys with, as the gestures' sheet does. */
+		shop: Pick<GestureShop, 'subscribe' | 'replace' | 'buy'>;
 		/** Whether what it shows is still on its way, the profile or why it didn't come, as that changes. */
 		onComing?: ((coming: boolean) => void) | undefined;
 		/**
@@ -140,6 +143,7 @@
 		{claimBack}
 		{onStep}
 		{onTry}
-		{onShop}
+		{onPlay}
+		{shop}
 	/>
 {/if}

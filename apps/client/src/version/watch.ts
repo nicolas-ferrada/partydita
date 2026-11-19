@@ -37,9 +37,11 @@ export interface VersionWatch {
 	/**
 	 * Checks for a newer build now, however recent the last check, unless one is on its way, a
 	 * newer one is out already or the page is hidden: for what says this page is older than the
-	 * server, as a room naming a game this version doesn't have.
+	 * server, as a room naming a game this version doesn't have, or than the files the host serves,
+	 * as a chunk of the app's code that didn't come. Gives whether a newer version is out once
+	 * that check, or the one on its way, ends, after the subscribers heard it; and with none, at once.
 	 */
-	checkNow(): void;
+	checkNow(): Promise<boolean>;
 	/** Says at once that a newer version is out, as when the server's API says this app is out of date. */
 	outdated(): void;
 }
@@ -57,14 +59,16 @@ export function createVersionWatch({
 	now,
 }: VersionWatchOptions): VersionWatch {
 	let newer = false;
-	let checking = false;
+	// The check on its way, which gives whether a newer version is out as it ends.
+	let checking: Promise<boolean> | undefined;
 	let lastCheck = now();
 	let timer: number | undefined;
 	const runs = new Set<(newer: boolean) => void>();
 
 	// Whether a check could run: there's still something to find, none is on its way, whose end
 	// sets the next one, and the page shows.
-	const watching = (): boolean => !newer && !checking && document.visibilityState === 'visible';
+	const watching = (): boolean =>
+		!newer && checking === undefined && document.visibilityState === 'visible';
 
 	const disarm = (): void => {
 		if (timer === undefined) return;
@@ -103,19 +107,20 @@ export function createVersionWatch({
 	};
 
 	/** Fetches the file now, and sets the next check once it's read. */
-	const fetchNow = (): void => {
+	const fetchNow = (): Promise<boolean> => {
 		lastCheck = now();
-		checking = true;
 		disarm();
-		fetchFile()
+		checking = fetchFile()
 			.then((json) => isNewer(build, json))
 			// A file that couldn't be fetched or read says nothing about a newer build.
 			.catch(() => false)
 			.then((higher) => {
-				checking = false;
+				checking = undefined;
 				if (higher) found();
 				else arm();
+				return newer;
 			});
+		return checking;
 	};
 
 	const onVisibilityChange = (): void => {
@@ -141,7 +146,8 @@ export function createVersionWatch({
 		},
 		check,
 		checkNow() {
-			if (watching()) fetchNow();
+			if (watching()) return fetchNow();
+			return checking ?? Promise.resolve(newer);
 		},
 		outdated: found,
 	};

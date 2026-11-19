@@ -1,12 +1,12 @@
-// The account's shop, whose coins the bar's Profile shows and whose gestures the gestures' sheet
-// sells: asked for once the player may play, and as the sheet opens where it couldn't come then, and
-// kept; replaced as "Your character" loads it or a purchase leaves it, the sheet's own included; and
-// asked for again where a purchase found it out of date, after a game or the Daily Trivia gave the
-// player coins, and once the room refuses a gesture the shop said was the player's, which the sheet
-// then says as it opens again. Another player, or none, forgets it. Without it, as while it comes,
-// where it couldn't, or from a server that sells nothing, the bar shows no coins, every gesture goes
-// out, and the room refuses what isn't the player's. Which gesture is locked is `gestureLock.ts`'s
-// to say.
+// The account's shop, whose coins the bar's Profile shows, and which the gestures' sheet and the Shop
+// both read and buy with, so that they never disagree: asked for once the player may play, and as the
+// sheet opens where it couldn't come then, and kept; replaced as the Shop loads the account or a
+// purchase leaves it, the Shop's or the sheet's; and asked for again where a purchase found it out of
+// date, after a game or the Daily Trivia gave the player coins, and once the room refuses a gesture
+// the shop said was the player's, which the sheet then says as it opens again. Another player, or
+// none, forgets it. Without it, as while it comes, where it couldn't, or from a server that sells
+// nothing, the bar shows no coins, every gesture goes out, and the room refuses what isn't the
+// player's. Which gesture is locked is `gestureLock.ts`'s to say.
 import type { Session } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import type { Progress, Shop } from '@partydita/protocol';
@@ -24,11 +24,11 @@ export interface GestureShopState {
 export interface GestureShop extends Readable<GestureShopState> {
 	/** As the sheet opens: asks for the shop where none came yet, one ask at a time. */
 	want(): void;
-	/** The shop as the server last said it, as "Your character" loads it or a purchase leaves it. */
+	/** The shop as the server last said it, as the Shop loads it with the account. */
 	replace(shop: Shop | undefined): void;
 	/**
-	 * Buys a gesture with the player's coins: the shop the server answers replaces the one kept, and
-	 * one out of date is asked for again.
+	 * Buys an item, a piece or a gesture, with the player's coins: the shop the server answers
+	 * replaces the one kept, and one out of date is asked for again.
 	 */
 	buy(item: string): Promise<Bought>;
 	/** What a game or the Daily Trivia gave the player: where it gave coins, asks for the shop again. */

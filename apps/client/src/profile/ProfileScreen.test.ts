@@ -47,7 +47,15 @@ function draw(covered?: boolean): string {
 			claimBack: () => () => {},
 			onStep() {},
 			onTry() {},
-			onShop() {},
+			onPlay() {},
+			shop: {
+				subscribe(run: (state: { shop: undefined; refused: false }) => void) {
+					run({ shop: undefined, refused: false });
+					return () => {};
+				},
+				replace() {},
+				buy: () => Promise.reject(new Error('nothing is bought here')),
+			},
 			...(covered === undefined ? {} : { covered }),
 		},
 	}).body.replace(/<!--.*?-->/gs, '');

@@ -1,17 +1,19 @@
 <script module lang="ts">
-	/** A step "Your profile" shows in its place, as its achievements or "Your character". */
+	/** A step "Your profile" shows in its place, as its achievements or the Shop. */
 	export interface ProfileStep {
 		/** What heads the frame while it shows. */
 		readonly title: string;
 		/** Back to the profile, as the frame's round Back, Escape and B go. */
 		readonly back: () => void;
+		/** Whether it fills the frame, as the Shop, which keeps its parts in sight and scrolls within. */
+		readonly fills: boolean;
 	}
 </script>
 
 <script lang="ts">
 	// What "Your profile" shows, every number as the server sent it, none added up or worked out
 	// here: its head; a row for the achievements, once the profile is there, with how many are
-	// unlocked, and one for "Your character", with what it is in words, side by side on a computer
+	// unlocked, and one for the Shop, with what the character is in words, side by side on a computer
 	// and one under the other on a phone; for a guest, what that means, with the ways to sign in,
 	// then "Edit your account"; the way to the community's Discord server, which from the silver rank
 	// up, and for a founder, says their rank shows there; the beta's notice while the server still
@@ -27,19 +29,19 @@
 	// scrolls, down to the last.
 	//
 	// Each of the two rows shows a step in the profile's place, a step of the frame it's in, which its
-	// title heads with a round Back: the achievements, by group, which their count heads, and "Your
-	// character", which saving leaves. Each takes the focus as it shows, with the frame back at its
-	// top, the achievements on their first group and "Your character" on the frame until its choices
-	// show; and Back, Escape and B go back to the profile, the focus on its row again, as saving the
-	// character does.
+	// title heads with a round Back: the achievements, by group, which their count heads, and the
+	// Shop, which saving leaves, and which fills the frame. Each takes the focus as it shows, with the
+	// frame back at its top, the achievements on their first group and the Shop on the frame until its
+	// choices show; and Back, Escape and B go back to the profile, the focus on its row again, as
+	// saving the character does.
 	import type { Failure, Session } from '@partydita/core';
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import type {
 		Character,
 		MyProfile,
+		PlazaGesture,
 		OAuthStart,
 		PublicUser,
-		Shop,
 		WebSignInProvider,
 	} from '@partydita/protocol';
 	import {
@@ -59,18 +61,19 @@
 	import { characterLine, startingCharacter } from '../characterChoices';
 	import { followLink, type CommunityLinks } from '../communityLinks';
 	import type { GameRegistry } from '../gameHost/registry';
+	import type { GestureShop } from '../gestureShop';
 	import type { Step } from '../maintenance';
 	import DiscordSymbol from '../marks/DiscordSymbol.svelte';
 	import type { Departure } from '../webSignIn';
 	import AchievementList from './AchievementList.svelte';
 	import { achievementCount } from './achievements';
-	import CharacterStep from './CharacterStep.svelte';
 	import { communityLine } from './communityLine';
 	import { betaNotice } from './founders';
 	import GuestNotice from './GuestNotice.svelte';
 	import { gameColor, gameLine, gamesOf, gameTitle } from './numbers';
 	import ProfileHead from './ProfileHead.svelte';
 	import { endedWhen, placeLine } from './recent';
+	import ShopStep from './ShopStep.svelte';
 
 	let {
 		i18n,
@@ -90,10 +93,11 @@
 		claimBack,
 		onStep,
 		onTry,
-		onShop,
+		onPlay,
+		shop,
 	}: {
 		i18n: I18n;
-		/** The signed-in player's session, which "Your character" loads and saves with. */
+		/** The signed-in player's session, which the Shop loads and saves with. */
 		session: Pick<Session, 'send' | 'replaceWith'>;
 		/** The games this app has, which name the profile's. */
 		games: GameRegistry;
@@ -125,12 +129,14 @@
 		/** The step that shows in the profile's place, as it changes: none once it's back. */
 		onStep: (step: ProfileStep | undefined) => void;
 		/**
-		 * The character "Your character" shows the player in, picked or as saved, on each change, and
-		 * null as it goes.
+		 * The character the Shop shows the player in, picked or as saved, on each change, and null as
+		 * it goes.
 		 */
 		onTry: (character: Character | null) => void;
-		/** The shop as "Your character" last had it from the server: as it loaded, or a purchase left it. */
-		onShop: (shop: Shop | undefined) => void;
+		/** A gesture picked in the Shop, or picked again: its holder plays it on the player. */
+		onPlay: (gesture: PlazaGesture) => void;
+		/** The account's shop, which the Shop loads, reads and buys with, as the gestures' sheet does. */
+		shop: Pick<GestureShop, 'subscribe' | 'replace' | 'buy'>;
 	} = $props();
 
 	const id = $props.id();
@@ -151,12 +157,10 @@
 	const character = $derived(startingCharacter(player));
 	// The step that shows in the profile's place, from its row, until Back: the achievements only
 	// once the profile is there.
-	let step = $state<'achievements' | 'character'>();
-	const stepShows = $derived(
-		step === 'character' || (step === 'achievements' && profile !== undefined),
-	);
+	let step = $state<'achievements' | 'shop'>();
+	const stepShows = $derived(step === 'shop' || (step === 'achievements' && profile !== undefined));
 	/** The id of each step's row, which takes the focus again as it goes. */
-	const rowOf = { achievements: `${id}-achievements`, character: `${id}-character` } as const;
+	const rowOf = { achievements: `${id}-achievements`, shop: `${id}-shop` } as const;
 
 	/**
 	 * Back from a step to the profile, from the frame's top, where its rows stand under the head,
@@ -175,16 +179,16 @@
 	};
 
 	// The frame's head says the step, the achievements with their count, and its Back goes back,
-	// while it shows.
+	// while it shows; and the Shop fills it.
 	$effect(() => {
 		const title =
-			step === 'character'
-				? i18n.t('account.character')
+			step === 'shop'
+				? i18n.t('shop.title')
 				: step === 'achievements' && profile !== undefined
 					? i18n.t('achievements.title', achievementCount(profile.achievements))
 					: undefined;
 		if (title === undefined) return;
-		onStep({ title, back });
+		onStep({ title, back, fills: step === 'shop' });
 		return () => onStep(undefined);
 	});
 
@@ -203,9 +207,9 @@
 		return claimBack(back);
 	};
 
-	// "Your character" holds the focus on the frame until its choices show and take it, and Back
-	// from Escape and B while it shows.
-	const characterShows = (shown: HTMLElement) => {
+	// The Shop holds the focus on the frame until its choices show and take it, and Back from Escape
+	// and B while it shows.
+	const shopShows = (shown: HTMLElement) => {
 		frameTop(shown)?.focus({ preventScroll: true });
 		return claimBack(back);
 	};
@@ -248,17 +252,18 @@
 	<div class="step" {@attach achievementsShow}>
 		<AchievementList {i18n} {games} achievements={profile.achievements} />
 	</div>
-{:else if step === 'character'}
-	<div class="step" {@attach characterShows}>
-		<CharacterStep
+{:else if step === 'shop'}
+	<div class="step shop" {@attach shopShows}>
+		<ShopStep
 			{i18n}
 			{session}
 			{player}
 			{threeD}
+			{shop}
 			onSaved={back}
 			onSpent={onRetry}
 			{onTry}
-			{onShop}
+			{onPlay}
 			{onMaintenance}
 		/>
 	</div>
@@ -299,11 +304,11 @@
 		<div class="character">
 			<Rows>
 				<Row
-					id={rowOf.character}
-					title={i18n.t('account.character')}
+					id={rowOf.shop}
+					title={i18n.t('shop.title')}
 					detail={characterLine(i18n, character, false)}
 					mark={face}
-					onclick={() => (step = 'character')}
+					onclick={() => (step = 'shop')}
 				/>
 			</Rows>
 		</div>
@@ -407,6 +412,14 @@
 {/snippet}
 
 <style>
+	/* The Shop, as tall as the frame it fills leaves it. */
+	.shop {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		min-width: 0;
+	}
+
 	/* One part under the other, a step of the spacing apart, as the sheet's own. */
 	.view {
 		display: flex;

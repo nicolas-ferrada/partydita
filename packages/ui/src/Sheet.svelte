@@ -18,7 +18,8 @@
 	// back short of closing. While a question over it asks the player something, it's out of
 	// reach. It tells its holder how tall it is, as that changes. Where it shows a step within itself,
 	// as one setting's choices within the settings, a round Back heads it in Close's place, which its
-	// holder wires as it wires Escape.
+	// holder wires as it wires Escape. Where what it holds fills it, as the Shop, which pins its parts
+	// and scrolls within itself, it stands as tall as it may, whatever it holds.
 	//
 	// In the room the screen gives it (sheetRoom.svelte.ts), it tells the screen how tall it stands,
 	// and whether a keyboard covers part of the page; while the screen's box shows over it, as the
@@ -56,6 +57,7 @@
 		back,
 		onBack,
 		busy = false,
+		fills = false,
 		outsideCloses = true,
 		covered = false,
 		top,
@@ -93,6 +95,11 @@
 		onBack?: (() => void) | undefined;
 		/** Whether what it holds is still on its way. */
 		busy?: boolean;
+		/**
+		 * Whether what it holds fills it: it stands as tall as it may, and what it holds is as tall as
+		 * what's left of it, at least, to lay out and scroll within itself.
+		 */
+		fills?: boolean;
 		/** Whether a tap outside closes it: not where a stray tap would cost the player something. */
 		outsideCloses?: boolean;
 		/** Whether a question over it asks the player something, which keeps it out of reach. */
@@ -214,7 +221,7 @@
 {/if}
 
 <div
-	class={{ sheet: true, stays, boxed: box === 'shown', card: titleCard }}
+	class={{ sheet: true, stays, boxed: box === 'shown', card: titleCard, fills }}
 	role={stays ? 'region' : 'dialog'}
 	aria-modal={stays ? undefined : 'true'}
 	aria-labelledby={head ? undefined : `${id}-title`}
@@ -343,6 +350,18 @@
 				var(--ui-size-box),
 			var(--sheet-top, 0px)
 		);
+	}
+
+	/* One that its holder fills: as tall as it may stand, whatever it holds, and what it holds as tall
+	   as what's left of it, at least. Where that's more, all of it scrolls, as any sheet's. On a phone,
+	   less room at its foot, under what stays there rather than scrolls past it. */
+	.sheet.fills {
+		height: 100%;
+		padding-bottom: calc(var(--ui-space-3) + env(safe-area-inset-bottom));
+	}
+
+	.sheet.fills .body {
+		flex: 1 1 auto;
 	}
 
 	/* Its handle, which says it's a sheet: nothing to press, since a tap outside or "Close" close it,

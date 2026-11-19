@@ -1,7 +1,8 @@
 import type { Character, Shop } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Bought } from './account';
-import { buyInTurn, footOf } from './characterFoot';
+import { buyInTurn, earnedToSay, footOf, shopFoot } from './shopFoot';
+import { SHOP_TABS, type ShopTab } from './shopTabs';
 
 const SHOP: Shop = {
 	coins: 250,
@@ -16,6 +17,9 @@ const SHOP: Shop = {
 		{ item: 'pattern:dots', price: 100, wearable: false },
 		{ item: 'body:teal', price: 50, wearable: false },
 		{ item: 'accent:gold', price: 50, wearable: false },
+		{ item: 'gesture:bow', price: 50, wearable: false },
+		{ item: 'gesture:cumbia', price: 300, wearable: false },
+		{ item: 'gesture:laugh', rank: 'silver', wearable: false },
 	],
 };
 
@@ -147,6 +151,102 @@ describe('footOf', () => {
 			pieces: [{ item: 'face:glasses' }],
 		});
 		expect(footOf(buying(once, 'face:glasses'), look)).toEqual({ kind: 'save' });
+	});
+});
+
+describe('shopFoot', () => {
+	const PIECE_TABS = SHOP_TABS.filter((tab) => tab !== 'gestures');
+	const look = wearing({ accessory: 'flower', face: 'glasses' });
+
+	it('on every piece’s tab and the colors’, is the look’s, whichever gesture was picked', () => {
+		for (const tab of PIECE_TABS) {
+			expect(shopFoot(tab, SHOP, look, 'bow')).toEqual(footOf(SHOP, look));
+			expect(shopFoot(tab, SHOP, bare, undefined)).toEqual({ kind: 'save' });
+		}
+		expect(PIECE_TABS).toHaveLength(5);
+	});
+
+	it('on the gestures’, buys the gesture picked where the coins pay for it, whatever the look', () => {
+		expect(shopFoot('gestures', SHOP, look, 'bow')).toEqual({
+			kind: 'buyGesture',
+			piece: {
+				item: 'gesture:bow',
+				name: 'moments.gesture.bow',
+				lock: { kind: 'price', price: 50 },
+			},
+			price: 50,
+		});
+	});
+
+	it('on the gestures’, says how many more coins the one picked takes, with no button', () => {
+		expect(shopFoot('gestures', SHOP, bare, 'cumbia')).toEqual({
+			kind: 'blocked',
+			pieces: [
+				{
+					item: 'gesture:cumbia',
+					name: 'moments.gesture.cumbia',
+					lock: { kind: 'price', price: 300 },
+				},
+			],
+			missing: 50,
+		});
+	});
+
+	it('on the gestures’, says how one that no coins buy is had, with no button', () => {
+		expect(shopFoot('gestures', SHOP, bare, 'laugh')).toEqual({
+			kind: 'blocked',
+			pieces: [
+				{
+					item: 'gesture:laugh',
+					name: 'moments.gesture.laugh',
+					lock: { kind: 'rank', rank: 'silver' },
+				},
+			],
+			missing: 0,
+		});
+	});
+
+	it('on the gestures’, offers nothing for one that’s the player’s, for none picked, or without a shop', () => {
+		expect(shopFoot('gestures', SHOP, look, 'wave')).toEqual({ kind: 'none' });
+		expect(shopFoot('gestures', SHOP, look, undefined)).toEqual({ kind: 'none' });
+		expect(shopFoot('gestures', undefined, look, 'bow')).toEqual({ kind: 'none' });
+		expect(shopFoot('gestures', buying(SHOP, 'gesture:bow'), look, 'bow')).toEqual({
+			kind: 'none',
+		});
+	});
+});
+
+describe('earnedToSay', () => {
+	const look = wearing({ accessory: 'crown', face: 'mask', neck: 'medal', body: 'teal' });
+	const EARNED_TEAL: Shop = {
+		...SHOP,
+		items: SHOP.items.map((line) =>
+			line.item === 'body:teal' ? { item: 'body:teal', rank: 'silver', wearable: false } : line,
+		),
+	};
+	const pieces = (shop: Shop) => {
+		const foot = footOf(shop, look);
+		return foot.kind === 'blocked' ? foot.pieces : [];
+	};
+	const said = (tab: ShopTab) => earnedToSay(tab, pieces(EARNED_TEAL)).map(({ item }) => item);
+
+	it('says how the pieces of the tab that shows are had', () => {
+		expect(said('neck')).toEqual(['neck:medal']);
+		expect(said('face')).toEqual(['face:mask']);
+		expect(said('colors')).toEqual(['body:teal']);
+	});
+
+	it('says how the first is had on a tab with none of them, and nothing for pieces for sale', () => {
+		expect(said('pattern')).toEqual(['body:teal']);
+		expect(said('gestures')).toEqual(['body:teal']);
+		const bought = footOf(SHOP, wearing({ accessory: 'tophat' }));
+		expect(earnedToSay('accessory', bought.kind === 'blocked' ? bought.pieces : [])).toEqual([]);
+	});
+
+	it('says how the gesture picked is had, on its tab', () => {
+		const foot = shopFoot('gestures', SHOP, bare, 'laugh');
+		const items = earnedToSay('gestures', foot.kind === 'blocked' ? foot.pieces : []);
+		expect(items.map(({ item }) => item)).toEqual(['gesture:laugh']);
 	});
 });
 

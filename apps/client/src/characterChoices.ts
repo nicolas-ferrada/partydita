@@ -1,4 +1,4 @@
-// The 3D character a player picks in "Your character": the names each choice is read by, the pieces
+// The 3D character a player picks in the Shop: the names each choice is read by, the pieces
 // it wears in the picker's order, the character the picker starts from, what it is in words, and
 // the profile change that saves one, which never carries a key off the lists.
 import type { MessageKey } from '@partydita/core';

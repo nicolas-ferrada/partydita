@@ -2783,6 +2783,36 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The face itself drawn unseen while the card is down:** the word would be on the page while it's hidden, and a civilian's back would be taller than the impostor's.
   - **The same kept height at the role's reveal:** the impostor's big card is taller than a civilian's by the masks' disc and a longer hint, so a civilian's would stand much taller than its words. It keeps its own height, which grows as it turns up, as before.
 
+## 2026-11-18 · One Shop: every piece and gesture tried on and bought in one place [D]
+
+- **Decision [D]:** the founder decided on one place, named "Shop" / "Tienda", where everything is previewed and bought, with the preview always in sight and no page scroll on any platform, as games with a fixed catalog and earned coins do it: one screen, the character pinned, categories as tabs, trying on free, and one button that buys and wears. It amends "Buying is simpler: buy and wear in one press, and gestures bought where they're made" (2026-11-17) only where gestures were bought where they're made, and keeps the rest of it: one press buys and wears, no confirmation, the coins always in sight, the two lock looks, trying on sends nothing, "N more coins" with no button, a refusal partway keeps what was bought, the full words for screen readers, and the prices the server's. "Your character" becomes the Shop, the profile's row and the step titled "Shop" (`architecture.md` § 3.20, § 3.26). How is the main agent's call, which the founder may still change:
+  - **Six tabs as a group of radio buttons,** the colors, the head, the face, the neck, the pattern and the gestures: the arrows go from one to the next and a controller's d-pad reaches each, as the character's choices are reached; Tab goes from the tabs to the tab's choices and on to the foot. A controller's shoulder buttons, which the standard mapping reads as simply as A and B, go to the tab before or after from anywhere in the Shop, the focus on that tab.
+  - **The step fills the profile's sheet** (the sheet's `fills`), as tall as the sheet may stand, so that changing tabs moves nothing: the top, the tabs and the foot stay in sight, and the tab's choices scroll within their own place, which counts nothing toward the sheet's height, so that the sheet never asks for more than it has; where it still can't hold the rest and two rows of choices, all of it scrolls with the sheet.
+  - **The layout follows the page's shape, read on the page's root,** never a media query, as the app's other short pages: on a phone held upright and on a computer, one part under the other, the preview smaller on a computer, where the plaza shows the player in close beside the panel, and on a phone shorter than 700 px; on a page as short as a phone held sideways (500 px) and on a computer's under 700 px, the tabs across the top, the preview and the coins at the left of the choices, and the foot in one line, its button first; and on a phone's page from 600 px down that isn't that short, as a phone at 200% zoom, nothing pinned, one part under the other scrolling with the sheet, as WCAG's reflow asks. The page's root says the 600 px step too (`pageLayout.ts`'s `SHORT_AT`). A computer at 200% zoom, laid out at 640×360, is a phone held sideways, which keeps its two columns: nothing is cut or wider than the screen there.
+  - **The foot is a line and one button, by the tab:** on a piece's tab, the look's, as before, its pieces on the line, and in the button's place, how the tab's earned pieces are had, or the first's on a tab with none, rather than each one's, so that the foot stays a line or two; on the gestures', the gesture picked, its price on the line and "Buy for N coins", or how it's had or how many more coins it takes; nothing for one the player has or none picked, the line keeping its place. A refusal or a failure says why on the line, and the button, still there, tries again, so that the foot never grows a second button.
+  - **A gesture picked plays,** on the preview and on the player in the plaza, on the player's screen alone, on every layout: nothing reads the layout for it, and a computer, whose camera is in close on the player, shows it best. Picked again, it plays again.
+  - **One store for the account's shop** (`gestureShop.ts`), which the Shop and the gestures' sheet both read and buy with, so that a gesture bought in either is the player's in both at once.
+  - **The avatar's choices stay after the tab's choices,** on every tab, until they move to the account screen.
+- **Why:** one place to learn, where the player sees on their own character what they're about to buy, gestures included, as the games with a fixed catalog and earned coins do it: Overwatch's gallery, Apex's, Pokémon GO's style shop and Animal Crossing's fitting room.
+- **Rejected alternatives:**
+  - **Tabs as a strip that scrolls sideways, or down the list:** a tab out of sight is a tab a player never finds, and six short names fit a phone's width.
+  - **The top and the foot stuck to the sheet's own scroll:** what the focus or a zoomed walk scrolls into view would end under them.
+  - **Container queries for the layout:** the old iPhone's Safari, a reference device, has none.
+  - **"Save" on the gestures' tab:** a button there would save a look the tab doesn't show.
+
+## 2026-11-18 · A chunk an older page can't fetch says a new version is ready
+
+- **Decision:** where the share dialog's code doesn't come, the dialog asks the version watch for a check at once and waits for its answer: with a newer build out, it says "A new version is ready" with the platform's relaunch; otherwise, that it couldn't connect, with "Try again" (`architecture.md` § 3.24, § 4.1). The main agent's call, which the founder may still change.
+- **Why:**
+  - **The page can't get it any other way:** every build names its entry anew, and about half the chunks with it, and a deploy replaces every file the host serves, so a page older than the deploy asks for a name the host no longer has. "Try again" asked for the same name and got the same 404 forever, under a line that blamed the player's connection.
+  - **The check is the one the page already trusts:** the version file says whether a newer build is out, as the notice in the plaza does; a failed fetch of it says nothing, so a device that's really offline still hears that it couldn't connect, and its "Try again" works once it's back.
+  - **One answer, not two:** the dialog keeps the image's shape until the check answers, a moment, so that it never says one thing and then another.
+- **What it costs:** one fetch of the version file each time the dialog's code doesn't come.
+- **Rejected alternatives:**
+  - **Keeping the previous deploys' files on the host:** the dialog would open as before on a page one deploy old, but the deploy would have to fetch and upload the live build's files each time, and a page two deploys old, as the test build's often is, would fail all the same.
+  - **Reloading the page by itself:** it takes the player out of what they were doing without asking.
+  - **Fetching the dialog's code as a game starts:** it helps only a deploy that comes during the game, and costs a cheap phone the fetch in every game.
+
 ## Open
 
 - **The final license,** when the repo opens.

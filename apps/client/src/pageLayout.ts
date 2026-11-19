@@ -43,7 +43,7 @@ export const LEAST_LAID_OUT = { width: 320, height: 360 } as const;
  * otherwise asks the root rather than a media query, which the browser answers for the screen,
  * bigger than the page lays out at wherever the interface draws bigger.
  */
-export const SHORT_AT = [700, 500] as const;
+export const SHORT_AT = [700, 600, 500] as const;
 // The scale, rounded down to this step, so that the page never lays out a fraction under the size it
 // grows past, and the root says it in a few digits.
 const SCALE_STEP = 1000;
