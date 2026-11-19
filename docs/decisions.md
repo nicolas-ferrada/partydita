@@ -2789,6 +2789,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Container queries for the layout:** the old iPhone's Safari, a reference device, has none.
   - **"Save" on the gestures' tab:** a button there would save a look the tab doesn't show.
 
+## 2026-11-18 · A chunk an older page can't fetch says a new version is ready
+
+- **Decision:** where the share dialog's code doesn't come, the dialog asks the version watch for a check at once and waits for its answer: with a newer build out, it says "A new version is ready" with the platform's relaunch; otherwise, that it couldn't connect, with "Try again" (`architecture.md` § 3.24, § 4.1). The main agent's call, which the founder may still change.
+- **Why:**
+  - **The page can't get it any other way:** every build names its entry anew, and about half the chunks with it, and a deploy replaces every file the host serves, so a page older than the deploy asks for a name the host no longer has. "Try again" asked for the same name and got the same 404 forever, under a line that blamed the player's connection.
+  - **The check is the one the page already trusts:** the version file says whether a newer build is out, as the notice in the plaza does; a failed fetch of it says nothing, so a device that's really offline still hears that it couldn't connect, and its "Try again" works once it's back.
+  - **One answer, not two:** the dialog keeps the image's shape until the check answers, a moment, so that it never says one thing and then another.
+- **What it costs:** one fetch of the version file each time the dialog's code doesn't come.
+- **Rejected alternatives:**
+  - **Keeping the previous deploys' files on the host:** the dialog would open as before on a page one deploy old, but the deploy would have to fetch and upload the live build's files each time, and a page two deploys old, as the test build's often is, would fail all the same.
+  - **Reloading the page by itself:** it takes the player out of what they were doing without asking.
+  - **Fetching the dialog's code as a game starts:** it helps only a deploy that comes during the game, and costs a cheap phone the fetch in every game.
+
 ## Open
 
 - **The final license,** when the repo opens.

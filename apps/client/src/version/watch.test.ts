@@ -260,6 +260,43 @@ describe('createVersionWatch', () => {
 		expect(fetchFile).toHaveBeenCalledOnce();
 	});
 
+	it('gives whether a newer version is out once the check it asked for ends', async () => {
+		const { file, watch, told } = setUp();
+		await expect(watch.checkNow()).resolves.toBe(false);
+		file.deployed = { build: OWN + 1 };
+		const asked = watch.checkNow();
+		// Not before the subscribers hear it: what waits on the answer finds the watch saying so too.
+		expect(told).toEqual([false]);
+		await expect(asked).resolves.toBe(true);
+		expect(told).toEqual([false, true]);
+	});
+
+	it('gives the answer of the check on its way, and once a newer one is out, says so at once', async () => {
+		const { fetchFile, watch } = setUp();
+		let answer: (json: unknown) => void = () => {};
+		fetchFile.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+		const first = watch.checkNow();
+		const second = watch.checkNow();
+		answer({ build: OWN + 1 });
+		await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+		await expect(watch.checkNow()).resolves.toBe(true);
+		expect(fetchFile).toHaveBeenCalledOnce();
+	});
+
+	it('gives what it knows at once while the page is hidden, and no newer one where the file didn’t come', async () => {
+		const hidden = setUp();
+		hidden.show(false);
+		await expect(hidden.watch.checkNow()).resolves.toBe(false);
+		expect(hidden.fetchFile).not.toHaveBeenCalled();
+		const offline = setUp();
+		offline.fetchFile.mockReturnValueOnce(Promise.reject(new TypeError('offline')));
+		await expect(offline.watch.checkNow()).resolves.toBe(false);
+	});
+
 	it('says at once that a newer version is out when told the app is out of date', () => {
 		const { clock, fetchFile, watch, told } = setUp();
 		watch.outdated();
