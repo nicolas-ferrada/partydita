@@ -1,12 +1,12 @@
 <script lang="ts">
 	// Streamer mode's settings, in its own sheet and in the settings' step for it: one switch,
 	// "Streamer mode", which a finger, a mouse, the keyboard (Space, Enter) and a gamepad's A turn on
-	// and off, a press on its words too, and one line of help under it. While it's off, a picture of
-	// where the secret card goes on the screen; while it's on, under "Secret card", the card as it
-	// shows face down, and a switch for each game with secrets, by its name and its tile's color, on
-	// while that game's secrets go into the card, turned the same ways. Both pictures are only a look,
-	// which screen readers skip. The device keeps them all. It takes the focus on the mode's switch
-	// as it shows, before the sheet it's in would take it on itself.
+	// and off, a press on its words too, through whoever may ask first, and one line of help under it.
+	// While it's off, a picture of where the secret card goes on the screen; while it's on, under
+	// "Secret card", the card as it shows face down, and a switch for each game with secrets, by its
+	// name and its tile's color, on while that game's secrets go into the card, turned the same ways.
+	// Both pictures are only a look, which screen readers skip. The device keeps them all. It takes
+	// the focus on the mode's switch as it shows, before the sheet it's in would take it on itself.
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import { Icon, Row, Rows, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
@@ -17,12 +17,15 @@
 	let {
 		i18n,
 		mode,
+		onTurn,
 		secrets,
 		games,
 	}: {
 		i18n: I18n;
-		/** The device's streamer mode, which the switch shows and turns. */
-		mode: StreamerMode;
+		/** The device's streamer mode, which the switch shows. */
+		mode: Pick<StreamerMode, 'subscribe'>;
+		/** Turns it as the switch asks, or asks first. */
+		onTurn: (on: boolean) => void;
 		/** The games whose secrets go into the secret card, which their switches show and turn. */
 		secrets: SecretGames;
 		/** The games with secrets for the card, each with a switch, in this order. */
@@ -46,7 +49,7 @@
 			icon="camera"
 			title={i18n.t('streamer.title')}
 			{on}
-			onchange={(next) => mode.set(next)}
+			onchange={onTurn}
 			describedby="{id}-line"
 		/>
 	</Rows>
