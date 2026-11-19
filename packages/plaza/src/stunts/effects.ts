@@ -151,16 +151,18 @@ const SHAKEN = { dollops: 8, life: 0.4, out: 2, up: 1.1 } as const;
  * in metres, and how far over their head it falls from; worn as a helmet, in the body's own units,
  * how big round and tall, how high its cut face sits on the body, round the head over its eyes, and
  * how far it's cocked, in radians, and how far it lifts as it goes; and the half that rolls off:
- * where it lands, ahead of them on the table's top, and far enough to their right that it leaves
- * their face clear from a camera as low as the band's, in metres; how high it arcs, how long it
- * flies, in seconds, and how far it rocks once there, in radians.
+ * where it lands, ahead of them and to their right, in metres: on the middle of the table's top
+ * before one seated, nearer the camera than the faces, so that it covers none from the column's
+ * camera or the band's; how high it arcs, how long it flies, in seconds, and how far it rocks once
+ * there, in radians; and how small a share of their size they're gone at, as they go.
  */
 const MELON = {
 	round: 0.36,
 	tall: 0.4,
 	from: 2.4,
 	helmet: { round: 0.31, tall: 0.3, at: 0.5, cocked: 0.18, lift: 0.5 },
-	rolls: { ahead: 0.68, side: 0.62, peak: 0.35, flight: 0.35, rock: 0.3 },
+	rolls: { ahead: 1, side: 0.4, peak: 0.45, flight: 0.4, rock: 0.3 },
+	gone: 0.08,
 } as const;
 /** The watermelon's colors: its rind's dark and light stripes, its edge, its pale ring, its flesh. */
 const RIND = { dark: '#2E7A38', light: '#86C96B', edge: '#4F9A40' } as const;
@@ -1077,7 +1079,9 @@ export function buildStuntEffects(
 		const { hit, split, off } = WATERMELON_AT;
 		const going = reducedMotion ? 0 : smooth01((t - off) / WATERMELON.off);
 		const k = (1 - going) * weight;
-		if (k <= 0) return;
+		// Gone a little before nothing: an ink line is as thick however small what it outlines, so that
+		// a speck of it would stay.
+		if (k < MELON.gone) return;
 		if (reducedMotion || t >= split) {
 			const { round, tall, at, cocked, lift } = MELON.helmet;
 			bodyOf(pose, placed);
