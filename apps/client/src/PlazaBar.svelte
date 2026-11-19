@@ -322,8 +322,8 @@
 
 	/* Profile's numbers after its word, small: the player's level on its chip and their coins by a
 	   coin, which hold a place as wide as a coin and four digits, a thousands' mark included, from
-	   the first frame, so that nothing moves as they come. On a phone, a step apart, so that they fit
-	   a third of the narrowest phone's bar. */
+	   the first frame, so that nothing moves as they come. A step apart, so that they fit a third of
+	   the narrowest phone's bar. */
 	.numbers {
 		display: flex;
 		align-items: center;
@@ -334,12 +334,6 @@
 	.purse {
 		min-width: 7ch;
 		font-variant-numeric: tabular-nums;
-	}
-
-	/* A phone's bar is as tall as a picture over one line: the level and the coins take the word's,
-	   which stays the button's name. */
-	.controls:not(.computer) .profile .word {
-		display: none;
 	}
 
 	/* Play: the primary's square, its icon over its word. */
@@ -387,7 +381,9 @@
 		box-shadow: var(--ui-lift-1);
 	}
 
-	.controls:not(.computer) .moments .word {
+	/* Emotes' word, and Profile's, whose level and coins take its place: a phone's bar is as tall as
+	   a picture over one line. */
+	.controls:not(.computer) .word {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -550,10 +546,6 @@
 	.computer .face {
 		height: auto;
 		color: var(--ui-muted);
-	}
-
-	.computer .numbers {
-		gap: var(--ui-space-2);
 	}
 
 	/* Play at the line's end: its icon beside its word, and a key's hint after them while one shows,
