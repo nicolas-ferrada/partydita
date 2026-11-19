@@ -1,7 +1,7 @@
 // The bar's Profile drawn to HTML: the player's level on its chip and their coins by a coin, as each
-// language writes them, on a phone and a computer alike; the word that names it, which a phone's
-// bar leaves to screen readers; the level and the coins heard after its name; the place the coins
-// hold before they come; and each time it's drawn, the numbers it's given then.
+// language writes them, on a phone and a computer alike; its name, its word, which a phone's bar
+// leaves to screen readers, then the level and the coins in words; the place the coins hold before
+// they come; and each time it's drawn, the numbers it's given then.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import type { Layout } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -59,14 +59,6 @@ const heardIn = (html: string): string =>
 		.replace(/\s+/g, ' ')
 		.trim();
 
-/** The part of Profile its description points at. */
-function describedIn(button: string): string {
-	const id = /aria-describedby="([^"]+)"/.exec(button)?.[1];
-	const start = button.indexOf(`id="${id}"`);
-	expect(start).toBeGreaterThan(-1);
-	return button.slice(button.lastIndexOf('<span', start));
-}
-
 describe('the bar’s Profile', () => {
 	it.each(LOCALES)('shows the level and the coins as %s writes them', (locale) => {
 		const t = translator(locale);
@@ -82,14 +74,23 @@ describe('the bar’s Profile', () => {
 		expect(shownIn(profileOf(draw({ locale: 'es', coins: 12_500 })))).toContain('12.500');
 	});
 
-	it.each(LOCALES)('is named by its word alone, and described by the numbers, in %s', (locale) => {
-		const t = translator(locale);
-		const button = profileOf(draw({ locale }));
-		expect(button).toContain(`aria-label="${t('bar.profile')}"`);
-		expect(heardIn(describedIn(button))).toBe(
-			`${t('member.levelLabel', { level: 7 })} ${t('profile.coins', { count: 245 })}`,
-		);
-	});
+	it.each(LOCALES)(
+		'is named by its word, then the level and the coins in words, in %s',
+		(locale) => {
+			const t = translator(locale);
+			for (const layout of ['phone', 'computer'] as const) {
+				const button = profileOf(draw({ locale, layout }));
+				expect(button).not.toContain('aria-label');
+				expect(heardIn(button)).toBe(
+					[
+						t('bar.profile'),
+						t('member.levelLabel', { level: 7 }),
+						t('profile.coins', { count: 245 }),
+					].join(' '),
+				);
+			}
+		},
+	);
 
 	it('keeps its word, which a phone’s bar shows to screen readers alone', () => {
 		for (const layout of ['phone', 'computer'] as const) {
@@ -100,7 +101,7 @@ describe('the bar’s Profile', () => {
 	it('holds the coins’ place before they come, and shows the level meanwhile', () => {
 		const button = profileOf(draw({ coins: undefined }));
 		expect(button).toMatch(/<span class="purse[^"]*"><\/span>/);
-		expect(heardIn(describedIn(button))).toBe('Level 7');
+		expect(heardIn(button)).toBe('Profile Level 7');
 	});
 
 	it('shows a guest’s first level and no coins as they are', () => {

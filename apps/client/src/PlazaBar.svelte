@@ -116,13 +116,11 @@
 {/snippet}
 
 {#snippet profileTab()}
-	<!-- Named by its word alone, as Friends is, the level and the coins heard after it, as what it
-	     says of the player. -->
+	<!-- Named by what it shows: its word, then the level and the coins in words, "Profile Level 7
+	     245 coins". -->
 	<button
 		type="button"
 		class="tab profile"
-		aria-label={i18n.t('bar.profile')}
-		aria-describedby="{id}-numbers"
 		aria-haspopup="dialog"
 		aria-expanded={profileOpen}
 		onclick={onProfile}
@@ -136,7 +134,7 @@
 			/>
 		</span>
 		<span class="word">{i18n.t('bar.profile')}</span>
-		<span class="numbers" id="{id}-numbers">
+		<span class="numbers">
 			<Chip
 				text={i18n.t('member.level', { level: player.level })}
 				label={i18n.t('member.levelLabel', { level: player.level })}

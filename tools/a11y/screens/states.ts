@@ -79,7 +79,8 @@ const OPEN_SETTINGS = press('settings.title');
 const openSetting = (which: 'language' | 'sound' | 'graphics' | 'size' | 'streamer'): Step => ({
 	press: `[role="dialog"] [id$="-${which}"]`,
 });
-const OPEN_PROFILE = press('bar.profile');
+/** Profile, by its mark: its name goes on with the player's level and coins. */
+const OPEN_PROFILE: Step = { press: 'button.tab.profile' };
 // The gestures and quick phrases, from Emotes: in the bar or the dock, and among a table's buttons.
 const OPEN_MOMENTS = press('moments.short');
 const EDIT_ACCOUNT = press('profile.edit');
