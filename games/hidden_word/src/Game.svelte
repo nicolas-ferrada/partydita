@@ -4,8 +4,9 @@
 	// phase's title, the word's number, the player's points, the timer and the rules, and during the
 	// turns, who plays when, the phase the room is in, drawn from its public view alone, coming in as
 	// the phase or the word changes. The word's category, its only clue, stands big over its board in
-	// the phase. The host ends the game from the header, asked first. While the
-	// room opens again, a banner says so and nothing goes out. A game that started while the player
+	// the phase. As the turn becomes the player's, a call says so over the board, as the turn's sound
+	// plays. The host ends the game from the header, asked first. While the room opens again, a
+	// banner says so and nothing goes out. A game that started while the player
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
 	// foot, on a computer too, where the turn sits in the middle of what they leave, or beside the
 	// rest on a low place much wider than tall, a short place leaves the turn
@@ -61,6 +62,7 @@
 	import { createRisking } from './risking.svelte';
 	import { screenOf } from './screen';
 	import { hiddenWordSounds } from './sounds';
+	import { followCalls, type Called } from './turnCall';
 	import type { en } from './texts/en';
 	import { turnOrderOf } from './turnOrder';
 
@@ -80,9 +82,18 @@
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
 
-	// As the room's news comes, and the turn's last seconds a few times a second.
+	// The call that the turn has become the player's, once a turn, as the room's news brings it, or as
+	// the room says the game started here: told before the screen draws the turn, so that it shows as
+	// the turn does.
+	const calls = followCalls();
+	let called = $state.raw<Called | null>(null);
+	$effect.pre(() => {
+		called = calls(screen, room.current.started);
+	});
+
+	// As the room's news comes, the call included, and the turn's last seconds a few times a second.
 	const sounds = hiddenWordSounds(given.sound, given.clock);
-	$effect(() => sounds.hear(screen));
+	$effect(() => sounds.hear(screen, called));
 	$effect(() => {
 		const timer = window.setInterval(() => sounds.tick(screen), 250);
 		return () => window.clearInterval(timer);
@@ -342,6 +353,7 @@
 				{voteKey}
 				{risking}
 				short={layout.short}
+				{called}
 			/>
 		{:else if game.phase === 'word_result'}
 			<WordResult
