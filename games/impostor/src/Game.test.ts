@@ -102,6 +102,26 @@ function keptLinesOf(html: string): string[] {
 	);
 }
 
+/** Each place the role's big card keeps unseen, whole, in the order drawn. */
+function roomsOf(html: string): string[] {
+	const rooms: string[] = [];
+	const opens = /<span class="room[^"]*" aria-hidden="true">/g;
+	for (let open = opens.exec(html); open !== null; open = opens.exec(html)) {
+		const tags = /<span[\s>]|<\/span>/g;
+		tags.lastIndex = open.index + open[0].length;
+		let depth = 1;
+		for (let tag = tags.exec(html); tag !== null && depth > 0; tag = tags.exec(html)) {
+			depth += tag[0] === '</span>' ? -1 : 1;
+			if (depth === 0) rooms.push(html.slice(open.index, tag.index + tag[0].length));
+		}
+	}
+	return rooms;
+}
+
+/** The lines a kept place holds, by their class, in the order drawn. */
+const linesOf = (room: string): string[] =>
+	[...room.matchAll(/<span class="(label|word|hint|you|hide)[\s"]/g)].map(([, line]) => line ?? '');
+
 /** The view of `phase` with the word card hidden until tapped, as the options may say. */
 const hidden = (phase: ImpostorPhase): object => ({
 	...VIEWS[phase],
@@ -188,6 +208,24 @@ describe('Game', () => {
 				const up = draw(snapshotOf(phase, { own }));
 				expect(keptLinesOf(up), `${phase} ${own.role}`).toEqual(['label', 'word']);
 			}
+		}
+	});
+
+	it('keeps the role’s big card as tall for either role, whichever face shows', () => {
+		for (const [view, hide] of [
+			[hidden('role_reveal'), ['hide']],
+			[VIEWS.role_reveal, []],
+		] as const) {
+			const draws = [PRIVATE.civilian(), PRIVATE.impostor(), PRIVATE.civilian(1)].map((own) =>
+				roomsOf(draw(snapshotOf('role_reveal', { view, own }))),
+			);
+			const [civilian = []] = draws;
+			expect(civilian.map(linesOf)).toEqual([
+				['label', 'word', 'hint', ...hide],
+				['you', 'hint', 'label', ...hide],
+			]);
+			for (const kept of draws) expect(kept).toEqual(civilian);
+			for (const room of civilian) expect(room).not.toContain(WORD);
 		}
 	});
 
