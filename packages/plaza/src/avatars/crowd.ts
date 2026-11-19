@@ -127,6 +127,11 @@ export interface Avatar {
 	readonly design: Design;
 	readonly wanders: boolean;
 	readonly stays: boolean;
+	/**
+	 * Whether it keeps off the tables' seats, as whoever strolls on their own does: a walker always,
+	 * and anyone else while it's told to (Crowd.setStrolls).
+	 */
+	strolls: boolean;
 	/** Its place in the order that says who steps aside (Crowd.rank). */
 	rank: number;
 	/** Where it stands of its own accord, to the centimetre, while it stands still; null as it moves. */
@@ -220,6 +225,12 @@ export interface Crowd {
 	 */
 	setPace(id: number, pace: number): void;
 	/**
+	 * Has avatar `id` keep off the tables' seats from now on, as whoever strolls on their own does,
+	 * or no longer: its walks go around them, as around whatever is in the way, but for a seat it
+	 * walks to and sits in, and it never stands on one. A walker always does.
+	 */
+	setStrolls(id: number, strolls: boolean): void;
+	/**
 	 * Puts avatar `id` at `rank` in the order that says who steps aside, lowest first, as the room's
 	 * order does: of two standing still too close, the later one steps aside, the way their ranks
 	 * give when they stand on one spot, so that every screen parts them alike. One that moves goes
@@ -240,8 +251,8 @@ export interface Crowd {
 	 */
 	standAt(id: number, x: number, z: number): void;
 	/**
-	 * Walks avatar `id` to the free point nearest (x, z), around whatever is in the way, standing
-	 * up first if it sits, and returns that point. `onArrive` is called once it gets there, and
+	 * Walks avatar `id` to the free point nearest (x, z), around whatever is in the way, and off the
+	 * tables' seats while it strolls, standing up first if it sits, and returns that point. `onArrive` is called once it gets there, and
 	 * never if it can't.
 	 */
 	walkTo(id: number, x: number, z: number, onArrive?: () => void): Point;
@@ -283,6 +294,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			design: m.design,
 			wanders: m.wanders,
 			stays: m.stays ?? false,
+			strolls: m.wanders,
 			rank: Number.POSITIVE_INFINITY,
 			anchor: { x: m.x, z: m.z },
 			target: null,
@@ -350,6 +362,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	const isSeated = (a: Avatar): boolean => a.seat !== null && a.sit.goal === 1;
 	/** Whether it goes anywhere: walking, about to, or steered, or let go and still sliding. */
 	const isMoving = (a: Avatar): boolean => isWalking(a) || a.pending !== null || a.steer !== null;
+	/** The ground it keeps to: off the tables' seats while it strolls, but for the one it sits in. */
+	const groundOf = (a: Avatar): NavGrid => (a.strolls && a.seat === null ? grid.strolling : grid);
 
 	/** It stands of its own accord at `at`, as it comes to a stop there. */
 	const anchorAt = (a: Avatar, at: Point): void => {
@@ -374,9 +388,17 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		a.sit.goal = 0;
 	};
 
-	const walkTo = (a: Avatar, x: number, z: number, onArrive: (() => void) | null): Point => {
+	/** Walks it to the free point nearest (x, z), or to `seat` to sit there, standing up first. */
+	const walkTo = (
+		a: Avatar,
+		x: number,
+		z: number,
+		onArrive: (() => void) | null,
+		seat: Seat | null = null,
+	): Point => {
 		if (a.seat) standUp(a);
-		const goal = grid.nearestFree(x, z);
+		a.seat = seat;
+		const goal = groundOf(a).nearestFree(x, z);
 		request(a, goal, onArrive);
 		return goal;
 	};
@@ -474,13 +496,14 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	};
 
 	const pickStroll = (a: Avatar): void => {
-		const { x0, x1, z0, z1 } = grid.bounds;
+		const ground = groundOf(a);
+		const { x0, x1, z0, z1 } = ground.bounds;
 		for (let tries = 0; tries < 20; tries++) {
 			// Mostly nearby, sometimes across the plaza.
 			const far = random() < 0.3;
 			const x = far ? between(random, x0, x1) : a.x + between(random, -4, 4);
 			const z = far ? between(random, z0, z1) : a.z + between(random, -3, 3);
-			if (grid.isFree(x, z)) {
+			if (ground.isFree(x, z)) {
 				request(a, { x, z }, null);
 				return;
 			}
@@ -616,7 +639,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			const x = Math.cos(base + turn) * push;
 			const z = Math.sin(base + turn) * push;
 			return (
-				(!aSteps || grid.isFree(a.x - x, a.z - z)) && (!bSteps || grid.isFree(b.x + x, b.z + z))
+				(!aSteps || groundOf(a).isFree(a.x - x, a.z - z)) &&
+				(!bSteps || groundOf(b).isFree(b.x + x, b.z + z))
 			);
 		};
 		const turn = TURNS.find(steps) ?? 0;
@@ -643,7 +667,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			x -= uz * side * push;
 			z += ux * side * push;
 		}
-		if (!grid.isFree(a.x + x, a.z + z)) return;
+		if (!groundOf(a).isFree(a.x + x, a.z + z)) return;
 		a.x += x;
 		a.z += z;
 	};
@@ -677,18 +701,18 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	};
 
 	/**
-	 * Whether the straight way from `from` to `to` crosses no blocked cell, but for the blocked ground
-	 * it sets off from, as one standing by a seat at a table does.
+	 * Whether the straight way from `from` to `to` crosses no blocked cell of `ground`, but for the
+	 * blocked ground it sets off from, as one standing by a seat at a table does.
 	 */
-	const routeFree = (from: Point, to: Point): boolean => {
-		if (grid.isFree(from.x, from.z)) return grid.lineFree(from, to);
-		const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / (grid.cell / 2));
+	const routeFree = (ground: NavGrid, from: Point, to: Point): boolean => {
+		if (ground.isFree(from.x, from.z)) return ground.lineFree(from, to);
+		const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / (ground.cell / 2));
 		for (let k = 1; k <= steps; k++) {
 			const out = {
 				x: from.x + ((to.x - from.x) * k) / steps,
 				z: from.z + ((to.z - from.z) * k) / steps,
 			};
-			if (grid.isFree(out.x, out.z)) return grid.lineFree(out, to);
+			if (ground.isFree(out.x, out.z)) return ground.lineFree(out, to);
 		}
 		return false;
 	};
@@ -712,7 +736,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				at.x + Math.cos(base + turn) * PERSONAL_SPACE,
 				at.z + Math.sin(base + turn) * PERSONAL_SPACE,
 			);
-			if (routeFree(from, spot)) return spot;
+			if (routeFree(groundOf(then), from, spot)) return spot;
 		}
 		return null;
 	};
@@ -730,8 +754,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			const move = Math.max(gap * Math.min(1, dt * STEP_RATE), STEP_CREEP * dt);
 			let next: Point =
 				move >= gap ? to : { x: a.x + (dx / gap) * move, z: a.z + (dz / gap) * move };
-			if (grid.isFree(a.x, a.z) && grid.isFree(to.x, to.z) && !grid.lineFree(a, next))
-				next = slide(grid, a, next.x - a.x, next.z - a.z);
+			const ground = groundOf(a);
+			if (ground.isFree(a.x, a.z) && ground.isFree(to.x, to.z) && !ground.lineFree(a, next))
+				next = slide(ground, a, next.x - a.x, next.z - a.z);
 			a.x = next.x;
 			a.z = next.z;
 			return;
@@ -831,6 +856,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		setPace(id, pace) {
 			avatar(id).pace = pace;
 		},
+		setStrolls(id, strolls) {
+			avatar(id).strolls = strolls;
+		},
 		rank(id, rank) {
 			const a = byId.get(id);
 			if (!a || a.rank === rank) return;
@@ -893,9 +921,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			avatar(id).facing.goal = angle;
 		},
 		sit(id, seat) {
-			const a = avatar(id);
-			walkTo(a, seat.x, seat.z, null);
-			a.seat = seat;
+			walkTo(avatar(id), seat.x, seat.z, null, seat);
 		},
 		stand(id) {
 			standUp(avatar(id));
@@ -914,8 +940,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				// A seat may stand closer to its table than walking keeps: the last step goes in, and
 				// the first step from there goes out to the nearest free ground.
 				const here = { x: a.x, z: a.z };
-				const start = grid.isFree(a.x, a.z) ? here : grid.nearestFree(a.x, a.z);
-				const path = grid.findPath(start, goal);
+				const ground = groundOf(a);
+				const start = ground.isFree(a.x, a.z) ? here : ground.nearestFree(a.x, a.z);
+				const path = ground.findPath(start, goal);
 				if (path.length > 0 && start !== here) path.unshift(start);
 				if (path.length > 0 && a.seat && (goal.x !== a.seat.x || goal.z !== a.seat.z))
 					path.push(a.seat);

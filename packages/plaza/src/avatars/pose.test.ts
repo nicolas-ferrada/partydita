@@ -11,6 +11,7 @@ function standing(speed = 0): AvatarView {
 		design: PLAYER,
 		wanders: false,
 		stays: false,
+		strolls: false,
 		rank: 0,
 		anchor: { x: 0, z: 0 },
 		target: null,

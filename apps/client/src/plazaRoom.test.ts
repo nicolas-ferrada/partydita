@@ -291,6 +291,8 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 	const latest = new Map<string, Moved>();
 	// Whether each member gives their seat up to the player, as the plaza was last told it.
 	const givesUp = new Map<string, boolean | undefined>();
+	// Whether each member strolls on their own, off the tables' seats, as the plaza was last told it.
+	const strolls = new Map<string, boolean | undefined>();
 	let walk = start;
 	// The room's order, as the plaza was last told it.
 	let order: readonly string[] = [];
@@ -301,10 +303,11 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 			listeners.add(listener);
 			return () => void listeners.delete(listener);
 		},
-		setMember: (id, { name, away, character, givesUpSeat }) => {
-			calls.push(['set', id, name, away]);
-			characters.set(id, character);
-			givesUp.set(id, givesUpSeat);
+		setMember: (id, member) => {
+			calls.push(['set', id, member.name, member.away]);
+			characters.set(id, member.character);
+			givesUp.set(id, member.givesUpSeat);
+			strolls.set(id, member.strolls);
 		},
 		moveMember: (id, moved, since) => {
 			calls.push(['move', id, moved, since]);
@@ -323,6 +326,7 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 		characters,
 		latest,
 		givesUp,
+		strolls,
 		/** The player's walk changes, as the plaza tells it. */
 		report(next: Walk) {
 			walk = next;
@@ -1536,6 +1540,15 @@ describe('createPlazaRoom: the room’s bots', () => {
 		const room = enter();
 		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', 'cata'] }));
 		expect(Object.fromEntries(plaza.givesUp)).toEqual({ ana: false, '@bot:1': true, cata: false });
+	});
+
+	it('tells the plaza that each bot, and nobody else, strolls on its own, off the tables’ seats', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', 'cata'] }));
+		expect(Object.fromEntries(plaza.strolls)).toEqual({ ana: false, '@bot:1': true, cata: false });
 	});
 
 	it('sits a person at a lobby table full of people and bots in a bot’s seat, and moves the bot on', () => {

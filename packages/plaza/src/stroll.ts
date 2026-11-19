@@ -44,9 +44,12 @@ export interface StrollStep {
 let built: NavGrid | undefined;
 const plazaGrid = (): NavGrid => (built ??= createPlazaGrid());
 
-/** A free place off the tables, or failing that any free one, as `random` picks it. */
+/**
+ * A place off the tables, on the ground a stroll keeps to, off the tables' seats, or failing that
+ * any place on it, as `random` picks it.
+ */
 function placeFor(random: Random): Place {
-	const grid = plazaGrid();
+	const grid = plazaGrid().strolling;
 	const { x0, x1, z0, z1 } = grid.bounds;
 	let free: Place | undefined;
 	for (let tries = 0; tries < TRIES; tries++) {
@@ -95,16 +98,19 @@ export function strollAt(seed: string, time: number): StrollStep {
 
 /**
  * Where someone walking from `from` to `to` has got `seconds` after setting off: along the plaza's
- * paths, at the pace the plaza walks the room's members, and at `to` once they're there.
+ * paths, at the pace the plaza walks the room's members, and at `to` once they're there. Strolling,
+ * as a stroll's walks do, the paths keep off the tables' seats; on the way to sit in one, not
+ * `strolling`, they're those any walk takes.
  */
-export function walkedTo(from: Place, to: Place, seconds: number): Place {
-	return pointAlong(plazaGrid(), from, to, seconds * PLAYER_GAIT.speed);
+export function walkedTo(from: Place, to: Place, seconds: number, strolling = true): Place {
+	const grid = plazaGrid();
+	return pointAlong(strolling ? grid.strolling : grid, from, to, seconds * PLAYER_GAIT.speed);
 }
 
 /**
- * How long walking from `from` to `to` takes along the plaza's paths, at the pace the plaza walks
- * the room's members, in milliseconds: when `walkedTo` has them there.
+ * How long strolling from `from` to `to` takes along the plaza's paths, off the tables' seats, at
+ * the pace the plaza walks the room's members, in milliseconds: when `walkedTo` has them there.
  */
 export function walkTime(from: Place, to: Place): number {
-	return (pathLength(plazaGrid(), from, to) / PLAYER_GAIT.speed) * 1000;
+	return (pathLength(plazaGrid().strolling, from, to) / PLAYER_GAIT.speed) * 1000;
 }

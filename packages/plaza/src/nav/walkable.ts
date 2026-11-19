@@ -1,5 +1,6 @@
 // The plaza's walkable ground: the paving between the houses, the stage and the lawns, what takes
 // room on it, and how high it stands, all from the plaza's layout.
+import { BODY_RADIUS } from '../avatars/body';
 import { FOUNTAIN, LAWN_CORNER, LAWN_HEIGHT, LAWNS, PROPS, STAGE, type Prop } from '../layout';
 import { TABLES } from '../tables';
 import { createNavGrid, type Bounds, type NavGrid, type Obstacle } from './grid';
@@ -71,9 +72,21 @@ export const OBSTACLES: readonly Obstacle[] = [
 /** Where the tables' seats are: walkable, however near their tables they stand. */
 const SEATS = TABLES.flatMap((table) => table.seats);
 
-/** The plaza's walkable grid. Each plaza builds its own, as it holds the search's working memory. */
+/**
+ * The ground each of the tables' seats takes up: the body of whoever sits there, wider than the pouf
+ * under it. Whoever strolls on their own keeps the clearance from it, as from what stands on the
+ * paving, so that they never walk over a seat nor through whoever sits in it.
+ */
+export const SEAT_FOOTPRINTS: readonly Obstacle[] = SEATS.map(({ x, z }) =>
+	circle(x, z, BODY_RADIUS),
+);
+
+/**
+ * The plaza's walkable grid, and its `strolling` ground, off the seats too. Each plaza builds its
+ * own, as it holds the search's working memory.
+ */
 export const createPlazaGrid = (): NavGrid =>
-	createNavGrid(BOUNDS, OBSTACLES, CLEARANCE, CELL, SEATS);
+	createNavGrid(BOUNDS, OBSTACLES, CLEARANCE, CELL, SEATS, SEAT_FOOTPRINTS);
 
 /** Whether (x, z) is on a lawn, whose corners are rounded. */
 function onLawn(x: number, z: number): boolean {

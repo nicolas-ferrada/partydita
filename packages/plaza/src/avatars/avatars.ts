@@ -185,7 +185,7 @@ export function buildAvatars(
 		{ design: PLAYER, ...PLAYER_START, wanders: false, gait: PLAYER_GAIT, stays: true },
 	];
 	for (const design of walkerDesigns(walkers, random)) {
-		const spot = startSpot(grid, random, members);
+		const spot = startSpot(grid.strolling, random, members);
 		const facing = between(random, -Math.PI, Math.PI);
 		members.push({ design, ...spot, facing, wanders: true, gait: WALKER_GAIT });
 	}

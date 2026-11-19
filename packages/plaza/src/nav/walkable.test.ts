@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { BODY_RADIUS } from '../avatars/body';
 import { P } from '../kit/palette';
 import { FOUNTAIN, LAWN_HEIGHT, onArm, onTable, PROPS, STAGE, TABLE, type Prop } from '../layout';
+import { createRandom } from '../random';
 import { distanceTo } from '../reach';
 import { TABLES } from '../tables';
 import { pathLength } from './along';
@@ -13,6 +15,7 @@ import {
 	footprint,
 	groundHeight,
 	OBSTACLES,
+	SEAT_FOOTPRINTS,
 } from './walkable';
 
 describe("the plaza's walkable ground", () => {
@@ -151,6 +154,101 @@ describe("the plaza's walkable ground", () => {
 				}
 		}
 		expect(shut).toEqual([]);
+	});
+});
+
+describe('the ground whoever strolls keeps to', () => {
+	const grid = createPlazaGrid();
+	const strolling = grid.strolling;
+	const seats = TABLES.flatMap((table) => table.seats);
+	/**
+	 * The least a stroll keeps from a seat's footprint: the clearance, but for half a cell's
+	 * diagonal, as far as a straight line crossing only free cells may pass from their middles.
+	 */
+	const KEEPS = CLEARANCE - (grid.cell * Math.SQRT2) / 2;
+	/** How near (x, z) comes to any seat's footprint: 0 on one. */
+	const toSeats = (x: number, z: number): number =>
+		Math.min(...SEAT_FOOTPRINTS.map((seat) => distanceTo(seat, x, z)));
+
+	it('has a footprint for every seat of every table: whoever sits there, round them', () => {
+		expect(SEAT_FOOTPRINTS).toHaveLength(seats.length);
+		for (const seat of seats) {
+			expect(toSeats(seat.x, seat.z)).toBe(0);
+			expect(toSeats(seat.x + BODY_RADIUS * 0.99, seat.z)).toBe(0);
+		}
+	});
+
+	it('keeps whoever strolls off every seat, while a walk to sit still reaches each', () => {
+		const before = { x: TABLES[0]?.at.x ?? 0, z: 3 };
+		const behind = grid.nearestFree(TABLES[0]?.at.x ?? 0, -4.5);
+		for (const [k, seat] of seats.entries()) {
+			expect(strolling.isFree(seat.x, seat.z), `seat ${k}`).toBe(false);
+			expect(grid.isFree(seat.x, seat.z), `seat ${k}`).toBe(true);
+			for (const from of [before, behind]) expect(grid.findPath(from, seat).at(-1)).toEqual(seat);
+			expect(strolling.findPath(behind, seat), `seat ${k}`).toEqual([]);
+			// Round it, nothing a stroll stands on comes nearer it than it keeps.
+			for (let dx = -1.2; dx <= 1.2; dx += 0.05)
+				for (let dz = -1.2; dz <= 1.2; dz += 0.05) {
+					const x = seat.x + dx;
+					const z = seat.z + dz;
+					if (strolling.isFree(x, z)) expect(toSeats(x, z)).toBeGreaterThanOrEqual(KEEPS);
+				}
+		}
+	});
+
+	it('connects the whole plaza still: from the front, the stage, the fountain, both corners and behind the seats', () => {
+		const from = { x: TABLE.centre.x, z: 3 };
+		for (const to of [
+			{ x: STAGE.cx, z: STAGE.zf + 1 },
+			{ x: FOUNTAIN.x + 2.3, z: FOUNTAIN.z },
+			{ x: BOUNDS.x0 + 0.5, z: BOUNDS.z0 + 0.5 },
+			{ x: BOUNDS.x1 - 2, z: BOUNDS.z0 + 2.5 },
+			{ x: TABLE.centre.x, z: -4.5 },
+		]) {
+			const goal = strolling.nearestFree(to.x, to.z);
+			expect(strolling.findPath(from, goal).at(-1)).toEqual(goal);
+		}
+	});
+
+	it('strolls across the plaza never over a seat: every path keeps the clearance from them all', () => {
+		const random = createRandom(853);
+		const { x0, x1, z0, z1 } = BOUNDS;
+		const spot = (): Point =>
+			strolling.nearestFree(x0 + random() * (x1 - x0), z0 + random() * (z1 - z0));
+		let closest = Infinity;
+		let crossings = 0;
+		for (let walk = 0; walk < 200; walk++) {
+			const from = spot();
+			const to = spot();
+			const path = strolling.findPath(from, to);
+			expect(path.at(-1)).toEqual(to);
+			let at = from;
+			for (const next of path) {
+				const n = Math.ceil(Math.hypot(next.x - at.x, next.z - at.z) / 0.02);
+				for (let k = 0; k <= n; k++) {
+					const x = at.x + ((next.x - at.x) * k) / n;
+					const z = at.z + ((next.z - at.z) * k) / n;
+					closest = Math.min(closest, toSeats(x, z));
+				}
+				at = next;
+			}
+			// The same walk on the walking grid, for whoever walks there: straight over the seats at times.
+			let on = from;
+			for (const next of grid.findPath(from, to)) {
+				const n = Math.ceil(Math.hypot(next.x - on.x, next.z - on.z) / 0.02);
+				for (let k = 0; k <= n; k++) {
+					const x = on.x + ((next.x - on.x) * k) / n;
+					const z = on.z + ((next.z - on.z) * k) / n;
+					if (toSeats(x, z) === 0) {
+						crossings++;
+						break;
+					}
+				}
+				on = next;
+			}
+		}
+		expect(closest).toBeGreaterThanOrEqual(KEEPS);
+		expect(crossings).toBeGreaterThan(0);
 	});
 });
 
