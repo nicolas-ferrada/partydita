@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ARM, MOODS } from './design';
 import {
+	GESTURE_LIFT,
+	GESTURE_PEAK,
 	GESTURE_SECONDS,
+	gestureBody,
 	gestureMood,
 	gesturePose,
 	GESTURES,
@@ -33,6 +36,7 @@ describe('gestureWeight', () => {
 		expect(gestureWeight(GESTURE_SECONDS)).toBe(0);
 		expect(gestureWeight(GESTURE_SECONDS + 1)).toBe(0);
 		expect(gestureWeight(MIDDLE)).toBe(1);
+		expect(gestureWeight(GESTURE_PEAK)).toBe(1);
 		expect(gestureWeight(0.05)).toBeGreaterThan(0);
 		expect(gestureWeight(0.05)).toBeLessThan(gestureWeight(0.15));
 		expect(gestureWeight(GESTURE_SECONDS - 0.05)).toBeLessThan(
@@ -125,6 +129,42 @@ describe('gesturePose', () => {
 		expect(Math.max(...sways)).toBeGreaterThan(0.1);
 		expect(Math.min(...sways)).toBeLessThan(-0.1);
 		expect(cumbia.sway).toBe(0);
+	});
+});
+
+describe('GESTURE_LIFT', () => {
+	it('is the highest any gesture lifts a standing avatar', () => {
+		let highest = 0;
+		for (const gesture of GESTURES) {
+			for (let age = 0; age <= GESTURE_SECONDS; age += 1 / 240) {
+				highest = Math.max(highest, posed(gesture, age).hop);
+			}
+		}
+		expect(highest).toBeLessThanOrEqual(GESTURE_LIFT);
+		expect(highest).toBeGreaterThan(GESTURE_LIFT - 0.01);
+	});
+});
+
+describe('gestureBody', () => {
+	it('is how the gesture lifts, leans and sways a standing avatar', () => {
+		for (const gesture of GESTURES) {
+			for (const age of [0, 0.1, 0.5, GESTURE_PEAK, 2, GESTURE_SECONDS]) {
+				for (const still of [false, true]) {
+					const { hop, lean, sway } = posed(gesture, age, still);
+					expect(gestureBody(gesture, age, still)).toEqual({ hop, lean, sway });
+				}
+			}
+		}
+	});
+
+	it('moves the body of some gestures, and leaves it alone before and after', () => {
+		expect(gestureBody('cheer', 0.3, false).hop).toBeGreaterThan(0.1);
+		expect(Math.abs(gestureBody('wave', 0.5, false).sway)).toBeGreaterThan(0.05);
+		expect(gestureBody('bow', GESTURE_PEAK, true).lean).toBeGreaterThan(0.2);
+		for (const gesture of GESTURES) {
+			expect(gestureBody(gesture, 0, false)).toEqual({ hop: 0, lean: 0, sway: 0 });
+			expect(gestureBody(gesture, GESTURE_SECONDS, false)).toEqual({ hop: 0, lean: 0, sway: 0 });
+		}
 	});
 });
 

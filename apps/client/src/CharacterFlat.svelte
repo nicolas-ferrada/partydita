@@ -1,3 +1,11 @@
+<script module lang="ts">
+	/** The drawing's frame, in units of which 120 make one of the avatar's own (`BODY_PROFILE`'s). */
+	const VIEW = { width: 120, height: 136, perUnit: 120 } as const;
+
+	/** How tall the drawing stands, in the avatar's own units. */
+	export const FLAT_HEIGHT = VIEW.height / VIEW.perUnit;
+</script>
+
 <script lang="ts">
 	// A character drawn flat, from the front, where the 3D one can't be: the same body, pattern and
 	// pieces on its head, face and neck, and their colors, as the plaza draws, in its ink, from the
@@ -76,7 +84,12 @@
 </script>
 
 <!-- In the avatar's own proportions, standing on the bottom edge, 120 units to each of its own. -->
-<svg viewBox="0 0 120 136" aria-hidden="true" stroke={INK} stroke-linejoin="round">
+<svg
+	viewBox="0 0 {VIEW.width} {VIEW.height}"
+	aria-hidden="true"
+	stroke={INK}
+	stroke-linejoin="round"
+>
 	<!-- The feet, in a shade of the body, and the arms, behind it. -->
 	{#each [44.4, 75.6] as x (x)}
 		<ellipse cx={x} cy="126" rx="12" ry="7" fill={body} stroke-width="2.5" />
