@@ -95,11 +95,21 @@ describe('the audience’s card', () => {
 		expect(audienceCardOf(inAudience({ seats: 1 }), AT)?.full).toBe(false);
 	});
 
-	it('follows the view’s raised hands for the player’s own', () => {
+	it('follows the view’s raised hands for the player’s own, while the host picks', () => {
 		const others = [hand(CARO, 'Caro')];
-		expect(audienceCardOf(inAudience({ hands: others }), AT)?.asked).toBe(false);
+		expect(audienceCardOf(inAudience({ hostPicks: true, hands: others }), AT)?.asked).toBe(false);
 		const mine = [hand(CARO, 'Caro'), hand(BETO, 'Beto')];
-		expect(audienceCardOf(inAudience({ hands: mine }), AT)?.asked).toBe(true);
+		expect(audienceCardOf(inAudience({ hostPicks: true, hands: mine }), AT)?.asked).toBe(true);
+	});
+
+	it('asks nothing with a hand left up once the host no longer picks, and takes a free seat', () => {
+		const mine = [hand(BETO, 'Beto')];
+		const after = audienceCardOf(inAudience({ hostPicks: false, hands: mine }), AT);
+		expect(after?.asked).toBe(false);
+		expect(after?.play).toBe('take');
+		const full = audienceCardOf(inAudience({ hostPicks: false, hands: mine, seats: 0 }), AT);
+		expect(full?.asked).toBe(false);
+		expect(full?.play).toBe('none');
 	});
 
 	it('says nobody is playing while no person is one of the room’s members, bots aside', () => {
