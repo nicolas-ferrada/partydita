@@ -321,17 +321,18 @@
 	}
 
 	/* Profile's numbers after its word, small: the player's level on its chip and their coins by a
-	   coin, which hold a place as wide as a coin and four digits from the first frame, so that
-	   nothing moves as they come. */
+	   coin, which hold a place as wide as a coin and four digits, a thousands' mark included, from
+	   the first frame, so that nothing moves as they come. On a phone, a step apart, so that they fit
+	   a third of the narrowest phone's bar. */
 	.numbers {
 		display: flex;
 		align-items: center;
-		gap: var(--ui-space-2);
+		gap: var(--ui-space-1);
 		font: var(--ui-text-chip);
 	}
 
 	.purse {
-		min-width: 6.5ch;
+		min-width: 7ch;
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -549,6 +550,10 @@
 	.computer .face {
 		height: auto;
 		color: var(--ui-muted);
+	}
+
+	.computer .numbers {
+		gap: var(--ui-space-2);
 	}
 
 	/* Play at the line's end: its icon beside its word, and a key's hint after them while one shows,
