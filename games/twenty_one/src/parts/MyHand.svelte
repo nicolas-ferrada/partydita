@@ -9,7 +9,9 @@
 	// place, kept unseen while the hand is played, so that nothing moves as the player decides; over
 	// it, a 21 on the deal cheered with its words and confetti, or one a hit made with its own, only as
 	// news. Once the hand settled, how it stands alone, until every hand turned, then how it ended,
-	// with the points it scored, in place of the cheer's words.
+	// with the points it scored, in place of the cheer's words: on a computer, where the table sits in
+	// the middle of the height, over the hint's and Hit and Stand's place, still kept, so that the
+	// table keeps its height as the hand settles and turns.
 	// In the audience, it's the audience's seat's, "The audience's hand", whose Hit and Stand vote,
 	// under what the member votes: that the most voted is played, and once they voted, what.
 	// On a computer, its cards are bigger, and Hit and Stand taller, both still the same size.
@@ -138,33 +140,39 @@
 	{/if}
 	{#if open}
 		<div class="then">{@render decisions(true)}</div>
-	{:else if result}
-		<div class="result">
-			<HandResult {play} {result} {hand} />
-		</div>
 	{:else}
-		<!-- How it stands, cheered where it's news, over Hit and Stand's place, kept unseen while
-		     the hand is played, so that nothing moves as the player decides. -->
+		<!-- How it stands, cheered where it's news, or how it ended, over Hit and Stand's place, kept
+		     unseen while the hand is played, so that nothing moves as the player decides; once it
+		     settled, over the hint's too, which only a computer's styles keep. -->
 		<div class="then">
-			<div class="said">
-				{#if cheered === 'natural'}
-					<div class="cheer">
-						<Pop trigger={hand} to={1.4} duration={700}>
-							<p class="natural">{play.t('state.natural')}</p>
-						</Pop>
-					</div>
-				{:else if cheered === 'twentyOne'}
-					<div class="cheer">
-						<Pop trigger={hand} to={1.3}>
-							<p class="twenty-one">{play.t('state.twentyOne')}</p>
-						</Pop>
-					</div>
-				{/if}
-				<p class="state">{settled ? state : play.t('hand.waiting', { state })}</p>
-			</div>
-			{#if !settled}
-				<div class="kept" aria-hidden="true" inert>{@render decisions(false)}</div>
+			{#if result}
+				<div class="result">
+					<HandResult {play} {result} {hand} />
+				</div>
+			{:else}
+				<div class="said">
+					{#if cheered === 'natural'}
+						<div class="cheer">
+							<Pop trigger={hand} to={1.4} duration={700}>
+								<p class="natural">{play.t('state.natural')}</p>
+							</Pop>
+						</div>
+					{:else if cheered === 'twentyOne'}
+						<div class="cheer">
+							<Pop trigger={hand} to={1.3}>
+								<p class="twenty-one">{play.t('state.twentyOne')}</p>
+							</Pop>
+						</div>
+					{/if}
+					<p class="state">{settled ? state : play.t('hand.waiting', { state })}</p>
+				</div>
 			{/if}
+			<div class={{ kept: true, settled }} aria-hidden="true" inert>
+				{#if settled}
+					<p class="hint">{play.t('hand.hint')}</p>
+				{/if}
+				{@render decisions(false)}
+			</div>
 		</div>
 	{/if}
 	{#if cheer === 'natural'}
@@ -216,6 +224,12 @@
 
 	.kept {
 		visibility: hidden;
+	}
+
+	/* On a phone, the table sits at the top, where it's short of room under the strip: once the hand
+	   settled, it gives up the hint's and Hit and Stand's place. */
+	:global(html:not([data-layout='computer'])) .kept.settled {
+		display: none;
 	}
 
 	/* Over how the hand stands, where Hit and Stand were: as far under the hint as they were, and its
