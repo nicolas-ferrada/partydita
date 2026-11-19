@@ -241,6 +241,7 @@
 	import type { StreamerMode } from './streamerMode';
 	import StreamerSheet from './StreamerSheet.svelte';
 	import { stripFoot } from './stripFoot';
+	import { stripTop } from './stripTop';
 	import { stripShape } from './stripShape';
 	import { dressingOf } from './tableDressing';
 	import { TABLE } from './tables';
@@ -1076,6 +1077,12 @@
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setStripFoot(stripCover);
 	});
+	// And what the buttons over it cover of its top, in the row of the room's chip and the gear's place,
+	// which the camera keeps the names over those seated under.
+	const stripRow = $derived(inPlaza(stripTop(layout, barHeight)));
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.setStripTop(stripRow);
+	});
 
 	// On a phone held upright, a sheet over the plaza, 3D or 2D, pushes it into a box above it,
 	// which frames the table: the sheets tell how tall they stand, and the box takes what they leave.
@@ -1121,6 +1128,7 @@
 		// and as the layout changes, above.
 		created.setStripShape(untrack(() => shape));
 		created.setStripFoot(untrack(() => stripCover));
+		created.setStripTop(untrack(() => stripRow));
 		let disconnect: (() => void) | undefined = views.connect(created, play.sit);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
