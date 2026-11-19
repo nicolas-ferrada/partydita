@@ -23,6 +23,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		stop() {},
 		sitAt() {},
 		setStripShape() {},
+		setStripFoot() {},
 		seatsFromLeft: () => [],
 		standUp() {},
 		frameTable() {},

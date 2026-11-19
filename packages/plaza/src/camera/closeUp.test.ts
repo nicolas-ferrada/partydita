@@ -17,7 +17,7 @@ import { createTableVisit } from '../tableVisit';
 import { closeUpFacing, closeUpSees, closeUpView, inTheWay, RAISE, stepsAside } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
-import { bandView, columnView, stripView } from './strip';
+import { bandView, columnView, overFoot, stripView } from './strip';
 
 const DT = 1 / 60;
 
@@ -513,17 +513,20 @@ describe.each(
 	'the close-up on seat %i handed to the director, with %s, the host growing and shrinking',
 	(place, party) => {
 		it.each([
-			['a phone in portrait', 390, 844, 'wide'],
-			['a phone in portrait, with the band', 390, 844, 'band'],
-			['a small phone, with the band', 360, 640, 'band'],
-			['a wide window with the strip on top', 1440, 900, 'wide'],
-			['a 16:10 computer, with the column', 1280, 800, 'column'],
-			['a 16:9 computer, with the column', 1366, 768, 'column'],
-			['a big 16:9 computer, with the column', 1920, 1080, 'column'],
-			['a Discord window on a laptop, with the column', 1000, 600, 'column'],
+			['a phone in portrait', 390, 844, 'wide', 0],
+			['a phone in portrait, with the band', 390, 844, 'band', 0],
+			['a small phone, with the band', 360, 640, 'band', 0],
+			['a wide window with the strip on top', 1440, 900, 'wide', 0],
+			['a 16:10 computer, with the column', 1280, 800, 'column', 0],
+			['a 16:9 computer, with the column', 1366, 768, 'column', 0],
+			['a big 16:9 computer, with the column', 1920, 1080, 'column', 0],
+			['a Discord window on a laptop, with the column', 1000, 600, 'column', 0],
+			// The table's panel over the strip's foot, its rounded top, 26 px as the client lays it.
+			['a phone in portrait, under the panel', 390, 844, 'wide', 26],
+			['Discord on a phone, under the panel', 390, 677, 'wide', 26],
 		] as const)(
 			'moves in and back out without a jump or a lurch on %s',
-			(_, width, height, shape) => {
+			(_, width, height, shape, panel) => {
 				const seat = TABLE.seats[place];
 				if (!seat) throw new Error('no seat');
 				// With every seat taken, members in all but the best framed one left, the player's.
@@ -560,7 +563,17 @@ describe.each(
 					shift: [0, 0],
 				});
 				const director = createDirector(plazaView);
-				const visit = createTableVisit(crowd, director, [TABLE], plazaView);
+				// The strip's width, which the host keeps as it grows to the whole screen and back.
+				const foot = () => ({ pixels: panel, width });
+				const visit = createTableVisit(
+					crowd,
+					director,
+					[TABLE],
+					plazaView,
+					undefined,
+					undefined,
+					foot,
+				);
 				visit.setShape({ kind: shape });
 				// The strip along the top, 30% of the height; the band there, 100 px tall, with a side
 				// for the screen's buttons on each; or the column at the left, 30% of the screen's width
@@ -616,7 +629,7 @@ describe.each(
 				);
 				const back =
 					shape === 'wide'
-						? stripView(TABLE, seats)
+						? overFoot(stripView(TABLE, seats), foot)
 						: shape === 'band'
 							? bandView(TABLE, seats)
 							: columnView(TABLE, seats);

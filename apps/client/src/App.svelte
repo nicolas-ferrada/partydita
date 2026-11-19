@@ -240,6 +240,7 @@
 	import StreamerChip from './StreamerChip.svelte';
 	import type { StreamerMode } from './streamerMode';
 	import StreamerSheet from './StreamerSheet.svelte';
+	import { stripFoot } from './stripFoot';
 	import { stripShape } from './stripShape';
 	import { dressingOf } from './tableDressing';
 	import { TABLE } from './tables';
@@ -1069,6 +1070,12 @@
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setStripShape(shape);
 	});
+	// What the table's panel covers of the strip's foot, which the plaza's camera keeps those seated
+	// over, in the plaza's own pixels.
+	const stripCover = $derived(inPlaza(stripFoot(layout)));
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.setStripFoot(stripCover);
+	});
 
 	// On a phone held upright, a sheet over the plaza, 3D or 2D, pushes it into a box above it,
 	// which frames the table: the sheets tell how tall they stand, and the box takes what they leave.
@@ -1109,9 +1116,11 @@
 	 * as the views allow. Returns the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
-		// Before the views, so that a table they take it to is framed for the strip it rests in. Then
-		// it's told again as the strip changes shape, or the game's width, above.
+		// Before the views, so that a table they take it to is framed for the strip it rests in, and
+		// what covers its foot. Then it's told again as the strip changes shape, or the game's width,
+		// and as the layout changes, above.
 		created.setStripShape(untrack(() => shape));
+		created.setStripFoot(untrack(() => stripCover));
 		let disconnect: (() => void) | undefined = views.connect(created, play.sit);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
