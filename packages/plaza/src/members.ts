@@ -34,6 +34,12 @@ export interface PlazaMember {
 	 * bots do, which every screen then moves on. Left out, they don't.
 	 */
 	readonly givesUpSeat?: boolean;
+	/**
+	 * Whether they stroll the plaza on their own, as a room's bots do: walking about or standing
+	 * still, they keep off the tables' seats, around them as around whatever is in the way, but not
+	 * on their way to sit. Left out, they don't. A change holds from their next walk.
+	 */
+	readonly strolls?: boolean;
 }
 
 /** What the members need of the avatars beyond the crowd (see Avatars). */
@@ -160,6 +166,7 @@ interface Record {
 	away: boolean;
 	character: Character | null;
 	givesUpSeat: boolean;
+	strolls: boolean;
 	placed: boolean;
 	word: Word | null;
 	steering: Steering | null;
@@ -243,6 +250,11 @@ export function createMembers(options: MembersOptions): Members {
 	const play = (r: Record, a: AvatarView, word: Word, appearing: boolean, dt: number): void => {
 		const { walk } = word;
 		const age = Math.max(0, word.since) + Math.max(0, now() - word.came);
+		// Off the seats as they walk about or stand, but not on their way to sit, nor by a table past
+		// its seats.
+		const strolls = r.strolls && (walk.kind === 'walking' || walk.kind === 'standing');
+		crowd.setStrolls(r.avatar, strolls);
+		const ground = strolls ? grid.strolling : grid;
 		const before = r.steering;
 		r.steering = null;
 		r.catching = null;
@@ -268,7 +280,7 @@ export function createMembers(options: MembersOptions): Members {
 				const placing = appearing || off > VERY_FAR;
 				// Arrived by now, as a walk that began long ago has: they're there. One placed anew
 				// has gone the path's length, longer than the straight line around what's in the way.
-				const way = placing ? Math.max(left, pathLength(grid, at, to)) : left;
+				const way = placing ? Math.max(left, pathLength(ground, at, to)) : left;
 				if (age * a.cruise >= way) {
 					goTo(r, a, to, seat, appearing);
 					return;
@@ -276,7 +288,7 @@ export function createMembers(options: MembersOptions): Members {
 				if (placing) {
 					// As far along their way as they'd have got by now. The path is worked out only
 					// here: one drawn near where the walk set off walks it as the crowd finds it.
-					const now = age > 0 ? pointAlong(grid, at, to, age * a.cruise) : at;
+					const now = age > 0 ? pointAlong(ground, at, to, age * a.cruise) : at;
 					if (appearing || distance(a, now) > VERY_FAR) appearAt(r, now);
 				}
 				if (seat) crowd.sit(r.avatar, seat);
@@ -379,6 +391,7 @@ export function createMembers(options: MembersOptions): Members {
 					away: member.away,
 					character: member.character,
 					givesUpSeat: member.givesUpSeat ?? false,
+					strolls: member.strolls ?? false,
 					placed: false,
 					word: null,
 					steering: null,
@@ -392,6 +405,7 @@ export function createMembers(options: MembersOptions): Members {
 			}
 			r.name = member.name;
 			r.givesUpSeat = member.givesUpSeat ?? false;
+			r.strolls = member.strolls ?? false;
 			if (!sameCharacter(r.character, member.character)) {
 				r.character = member.character;
 				avatars.redress(r.avatar, designFor(id, member.character));
