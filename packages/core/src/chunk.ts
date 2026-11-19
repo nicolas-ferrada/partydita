@@ -3,7 +3,6 @@
 // entry anew, its number being in it, and with it each chunk that imports from it: a page older
 // than the deploy can't fetch one it hadn't yet, however often it tries, and only leaving its
 // version for the new one helps. Otherwise, the device couldn't connect, and fetching it again may.
-import type { VersionWatch } from './watch';
 
 /** What fetching a chunk came to. */
 export type FetchedChunk<Module> =
@@ -14,13 +13,22 @@ export type FetchedChunk<Module> =
 	/** It didn't, and no newer build is out: fetching it again may get it. */
 	| { readonly kind: 'offline' };
 
+/** Why a chunk didn't come. */
+export type ChunkFailure = Exclude<FetchedChunk<unknown>, { kind: 'came' }>['kind'];
+
+/** Whether a newer build is out, as the page's version watch tells it. */
+export interface VersionCheck {
+	/** Checks at once, and gives whether a newer build is out once the check has answered. */
+	checkNow(): Promise<boolean>;
+}
+
 /**
  * Fetches the chunk with `load`, the dynamic import that names it. Where it fails, asks the version
  * watch for a check at once, and says what it came to only once that check answers.
  */
 export async function fetchChunk<Module>(
 	load: () => Promise<Module>,
-	version: Pick<VersionWatch, 'checkNow'>,
+	version: VersionCheck,
 ): Promise<FetchedChunk<Module>> {
 	try {
 		return { kind: 'came', module: await load() };

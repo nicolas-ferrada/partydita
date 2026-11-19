@@ -1,7 +1,7 @@
 // The account screen drawn to HTML, in English and Spanish: at its foot, last, the terms of use and
 // the privacy notice, each linking its page in the language on screen, whatever the account's
 // answer; and drawing it sends nothing.
-import { LOCALES, translator, type Locale, type Session } from '@partydita/core';
+import { LOCALES, translator, UNAVAILABLE, type Locale, type Session } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +28,8 @@ function drawn(locale: Locale): string {
 			pickUpAgain: undefined,
 			claimBack: () => () => {},
 			openPage: unexpected,
+			version: { checkNow: unexpected },
+			relaunch: UNAVAILABLE,
 			onClose: unexpected,
 			onDeleted: unexpected,
 			onMaintenance: unexpected,

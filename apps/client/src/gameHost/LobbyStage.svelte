@@ -2,10 +2,11 @@
 	// A game's lobby for one stay in the room: the element the game draws it in, as wide as the place
 	// it shows in and as tall as what the place leaves it, and while the game's module loads, a line
 	// that says so, with the shape of a game's lobby where that lasts, where the lobby then fades in,
-	// or, once it failed, why, with "Try again". Where the place's own shape stands for the lobby's
-	// while it loads, as the table's as it opens, it shows none of its own and doesn't fade in: it comes
-	// in with the place, which it tells whether it's still on its way.
-	import type { RoomConnection, WaitLook } from '@partydita/core';
+	// or, once it failed, why, with "Try again", or, where a newer build took the game's module away,
+	// that a new version is ready, with the platform's relaunch. Where the place's own shape stands
+	// for the lobby's while it loads, as the table's as it opens, it shows none of its own and doesn't
+	// fade in: it comes in with the place, which it tells whether it's still on its way.
+	import type { Platform, RoomConnection, WaitLook } from '@partydita/core';
 	import { Button, fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
@@ -22,6 +23,7 @@
 		pickedBy = false,
 		covered = false,
 		onComing,
+		relaunch,
 	}: {
 		i18n: I18n;
 		game: ListedGame;
@@ -36,7 +38,13 @@
 		covered?: boolean;
 		/** Whether the lobby is still on its way, its module loading, each time that may change. */
 		onComing?: ((coming: boolean) => void) | undefined;
+		/** The platform's way to leave this version for the newer one. */
+		relaunch: Platform['relaunch'];
 	} = $props();
+
+	const leave = (): void => {
+		if (relaunch.available) relaunch.run(i18n.t);
+	};
 
 	const launched = untrack(() => launch(game, connection));
 	const shown = fromStore(launched);
@@ -71,6 +79,13 @@
 	<div class="failed" role="alert">
 		<p>{i18n.t('game.loadFailed')}</p>
 		<Button variant="secondary" onclick={launched.retry}>{i18n.t('failure.retry')}</Button>
+	</div>
+{:else if shown.current === 'outdated' && !covered}
+	<div class="failed" role="alert">
+		<p>{i18n.t('newVersion.title')}</p>
+		{#if relaunch.available}
+			<Button variant="secondary" onclick={leave}>{i18n.t(relaunch.label)}</Button>
+		{/if}
 	</div>
 {/if}
 <div

@@ -10,7 +10,7 @@
 	// several, the host's pick and its lobby. Its code is a chunk of its own, which the place fetches,
 	// showing the table's shape meanwhile: where it did, the same shape carries on. The place knows
 	// nothing of the games, and the games nothing of the place.
-	import type { RoomConnection, RoomSnapshot, WaitLook } from '@partydita/core';
+	import type { Platform, RoomConnection, RoomSnapshot, WaitLook } from '@partydita/core';
 	import { fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
@@ -28,6 +28,7 @@
 		launch,
 		creating,
 		shaped = false,
+		relaunch,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, one at least. */
@@ -43,6 +44,8 @@
 		creating?: boolean | undefined;
 		/** Whether the table's shape showed already while this code came: it shows at once. */
 		shaped?: boolean;
+		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
+		relaunch: Platform['relaunch'];
 	} = $props();
 
 	const stay = $derived(connection && fromStore(connection));
@@ -130,6 +133,7 @@
 						pickedBy={room.view.hostId !== room.you}
 						covered={held}
 						onComing={report}
+						{relaunch}
 					/>
 				{:else}
 					<GameChoice
@@ -141,6 +145,7 @@
 						{launch}
 						covered={held}
 						onComing={report}
+						{relaunch}
 					/>
 				{/if}
 			{/key}

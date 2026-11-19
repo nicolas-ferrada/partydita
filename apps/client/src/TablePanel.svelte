@@ -6,7 +6,8 @@
 	// phrases' button; what the room needs the player to know first; and its games before one starts,
 	// whose code its holder fetches, a chunk of its own: until it's there, the table's shape, as their
 	// own wait begins with it, which carries on where it stood, or that it couldn't connect, with
-	// "Try again".
+	// "Try again", or, where a newer build took it away, that a new version is ready, with the
+	// platform's relaunch.
 	// Every game this app has is launched from here, the host's pick among them and its lobby
 	// included, each headed by its own step, and while one runs, the panel says the game will appear
 	// there. The table's
@@ -15,9 +16,9 @@
 	// its words; and with no plaza to show, in a row at its head, on a computer where they'd be over
 	// the column. Never at its foot, which is a lobby's Start's alone. They're the same buttons
 	// wherever they go, so that the focus stays on one as the plaza hides or shows again.
-	import type { RoomConnection } from '@partydita/core';
+	import type { ChunkFailure, Platform, RoomConnection } from '@partydita/core';
 	import { PALETTE } from '@partydita/game-kit/palette';
-	import { FailureNote, Icon, IconButton, Wait, type I18n } from '@partydita/ui';
+	import { ChunkFailureNote, Icon, IconButton, Wait, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type GameLobby from './gameHost/GameLobby.svelte';
@@ -34,8 +35,9 @@
 		creating,
 		launch,
 		lobby,
-		lobbyFailed = false,
+		lobbyFailed,
 		onRetryLobby,
+		relaunch,
 		canHide,
 		plazaHidden,
 		beside = false,
@@ -59,10 +61,12 @@
 		launch: LobbyLauncher;
 		/** What shows its games before one starts, once its code is there. */
 		lobby: typeof GameLobby | undefined;
-		/** Whether its code failed to come, until "Try again". */
-		lobbyFailed?: boolean;
+		/** Why its code didn't come, until "Try again". */
+		lobbyFailed?: ChunkFailure | undefined;
 		/** Asks for its code once more. */
 		onRetryLobby: () => void;
+		/** The platform's way to leave this version for the newer one. */
+		relaunch: Platform['relaunch'];
 		/** Whether there is a plaza to hide or show. */
 		canHide: boolean;
 		plazaHidden: boolean;
@@ -133,13 +137,9 @@
 	{@render notice?.()}
 	{#if lobby}
 		{@const Lobby = lobby}
-		<Lobby {i18n} {games} {connection} {creating} {launch} {shaped} />
+		<Lobby {i18n} {games} {connection} {creating} {launch} {shaped} {relaunch} />
 	{:else if lobbyFailed}
-		<FailureNote
-			{i18n}
-			note={{ kind: 'note', text: 'failure.offline', retry: true }}
-			onRetry={onRetryLobby}
-		/>
+		<ChunkFailureNote {i18n} failed={lobbyFailed} {relaunch} onRetry={onRetryLobby} />
 	{:else}
 		<!-- The wait the games' own begins with: the same words, and the same shape, laid out alike. -->
 		<Wait

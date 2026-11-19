@@ -3,7 +3,7 @@
 // their account, the line that says it's done, under the heading; and the brand's logo over the
 // title, the same title card on a phone and a computer, marked where a phone shows it too.
 // Drawing it sends nothing.
-import { LOCALES, translator, type Locale } from '@partydita/core';
+import { LOCALES, translator, UNAVAILABLE, type Locale } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -48,6 +48,7 @@ function drawn(
 			deleted,
 			onMaintenance: unexpected,
 			onOutdated: unexpected,
+			relaunch: UNAVAILABLE,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 	const status = [...html.matchAll(/<p[^>]*role="status"[^>]*>([\s\S]*?)<\/p>/g)]

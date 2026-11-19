@@ -162,6 +162,8 @@ function panelIn(
 			daily: { ...holding(daily), state: daily },
 			onDaily() {},
 			onWatch,
+			version: { checkNow: () => Promise.resolve(false) },
+			relaunch: UNAVAILABLE,
 		},
 	}).body.replace(/<!--.*?-->/g, '');
 }

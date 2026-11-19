@@ -2971,6 +2971,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The hat sunk into the head under the helmet,** with the pose's `hat`: wide brims poked out of the body.
   - **The helmet perched on whatever they wear:** each hat its own height, and a top hat's would stand it a hat over their head.
 
+## 2026-11-19 · Every chunk an older page can't fetch goes one way
+
+- **Decision:** every place that fetches a chunk of its own says, where it doesn't come, what the share dialog says (2026-11-18, "A chunk an older page can't fetch says a new version is ready"): "A new version is ready" with the platform's relaunch where a newer build is out, and its own words with "Try again" otherwise (`architecture.md` § 4.1). The main agent's call, which the founder may still change:
+  - **One way, not a copy per place:** `core`'s `fetchChunk` tells the two apart, `createChunk` holds a chunk a place draws, and `ui`'s `ChunkFailureNote` says it. `fetchChunk` moved from the client to `core`, so that a switch of language, whose state is `ui`'s, goes the same way.
+  - **Outdated stays:** once a newer build took a chunk away, the place never fetches it again, as it opens again or otherwise, so that what says so never turns back into the wait for a fetch that can't work.
+  - **Over the place's other failures:** where the account screen's parts or a member's card's code are gone, the screen and the card say a new version is ready whatever else failed, since the relaunch asks for the rest anew.
+  - **The games keep their own note's look:** a game's screen, its lobby and a round's place say it where they say "Couldn't load the game.", with their own button.
+- **Why:**
+  - **Production deploys from now on:** after each release, every open page is older than the files the host serves, and at each place a "Try again" that asks for the same name gets the same 404.
+  - **One way is one place to get right,** and a new place takes it by fetching through it.
+- **What it costs:** one fetch of the version file the first time each chunk doesn't come, and none once a newer build is out; and 0.41 KB brotli in the entry, 238.89 to 239.30 KB (`architecture.md` § 4.1).
+- **Rejected alternatives:**
+  - **The plaza's notice alone,** which says a new version is ready as the check finds one: the place would still say it couldn't connect, with a "Try again" that can't work, under it.
+  - **Keeping the previous deploys' files on the host:** as 2026-11-18 says.
+
 ## Open
 
 - **The final license,** when the repo opens.

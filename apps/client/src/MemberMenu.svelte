@@ -4,7 +4,8 @@
 	// the host, under it, handing them the role, removing them, blocking them and reporting them, a
 	// row each; then their card; and for anyone else, at its foot, "Report". The card is asked for as
 	// it opens. While it loads, its place says so, and shows its shape where that lasts, where the
-	// card then fades in; a failure says why there, with "Try again"; the choices work all the
+	// card then fades in; a failure says why there, with "Try again", or that a new version is ready,
+	// with the platform's relaunch, where a newer build took its code away; the choices work all the
 	// while. A member with no card has none, and nothing says so. Each of the
 	// host's asks first in a dialog over the card, who over the question and what it means, a
 	// removal or a block while a game runs with them seated saying their points still count, its
@@ -18,11 +19,12 @@
 	// the screen goes, the one showing then does. While the card's achievements show in its place,
 	// under who they are, the choices wait, and a round Back in Close's place, as Escape and B, goes
 	// back to the card.
-	import type { MessageKey, RoomConnection } from '@partydita/core';
+	import type { MessageKey, Platform, RoomConnection } from '@partydita/core';
 	import { REPORT_REASONS, type ReportReason, type RoomView } from '@partydita/protocol';
 	import {
 		Avatar,
 		Button,
+		ChunkFailureNote,
 		Dialog,
 		FailureNote,
 		Icon,
@@ -51,6 +53,7 @@
 		cardOf,
 		claimBack,
 		covered = false,
+		relaunch,
 		onClose,
 	}: {
 		i18n: I18n;
@@ -66,6 +69,8 @@
 		claimBack: (onBack: () => void) => () => void;
 		/** Whether the maintenance screen covers it, which then has the focus. */
 		covered?: boolean;
+		/** The platform's way to leave this version for the newer one, where the card's code is gone. */
+		relaunch: Platform['relaunch'];
 		onClose: () => void;
 	} = $props();
 
@@ -225,6 +230,8 @@
 		<div class="card" aria-busy={place.current.kind === 'loading'}>
 			{#if place.current.kind === 'failed'}
 				<FailureNote {i18n} note={place.current.note} onRetry={card.retry} />
+			{:else if place.current.kind === 'outdated'}
+				<ChunkFailureNote {i18n} failed="outdated" {relaunch} onRetry={card.retry} />
 			{:else}
 				<Wait
 					value={place.current.kind === 'shown' ? place.current : undefined}

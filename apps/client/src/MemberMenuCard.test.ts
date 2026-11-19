@@ -1,12 +1,13 @@
 // A member's card drawn to HTML, in English and Spanish, with their card in each place it can be:
-// who they are, as the room shows them, then the card's place, loading, failed, shown or not there
-// at all, and at the foot, the choices, the host's rows, blocking in danger's words, or anyone's
-// "Report", which are there whatever the card does. And the card's call: asked for a player as the
-// menu opens, never for a bot or the audience's seat.
+// who they are, as the room shows them, then the card's place, loading, failed, its code gone with
+// a newer build, shown or not there at all, and at the foot, the choices, the host's rows, blocking
+// in danger's words, or anyone's "Report", which are there whatever the card does. And the card's
+// call: asked for a player as the menu opens, never for a bot or the audience's seat.
 import {
 	LOCALES,
 	translator,
 	type Locale,
+	type Platform,
 	type RoomConnection,
 	type RoomSnapshot,
 } from '@partydita/core';
@@ -105,6 +106,13 @@ const staying = (place: CardPlace<typeof PlayerCard>): MemberCard<typeof PlayerC
 
 const t = (locale: Locale) => translator(locale);
 
+const RELOAD: Platform['relaunch'] = {
+	available: true,
+	label: 'newVersion.reload',
+	missingGame: 'newVersion.missingGame',
+	run() {},
+};
+
 // The menu notes what had the focus as it opens, to give it back: here, nothing had it.
 beforeAll(() => {
 	vi.stubGlobal('document', { activeElement: null });
@@ -134,6 +142,7 @@ function menuOf(
 			games: GAMES,
 			cardOf,
 			claimBack: () => () => {},
+			relaunch: RELOAD,
 			onClose() {},
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
@@ -188,6 +197,15 @@ describe.each(LOCALES)('a member’s card, in %s', (locale) => {
 		const card = html.slice(placeOf(html).card);
 		expect(card).toContain(say('failure.offline'));
 		expect(card).toContain(say('failure.retry'));
+		expect(choicesIn(html)).toEqual(hosts);
+	});
+
+	it('says a new version is ready in its place, with the platform’s relaunch, where a newer build took the card’s code away, and keeps the choices', () => {
+		const html = menuOf(() => staying({ kind: 'outdated' }), { locale, host: true });
+		const card = html.slice(placeOf(html).card);
+		expect(card).toContain(say('newVersion.title'));
+		expect(card).toContain(say('newVersion.reload'));
+		expect(card).not.toContain(say('failure.retry'));
 		expect(choicesIn(html)).toEqual(hosts);
 	});
 
@@ -257,6 +275,7 @@ describe('the card’s call', () => {
 					member: id,
 					session,
 					loadView: () => new Promise<typeof PlayerCard>(() => {}),
+					version: { checkNow: () => Promise.resolve(false) },
 					onMaintenance() {},
 				}),
 			{ member },

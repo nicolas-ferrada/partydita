@@ -10,9 +10,10 @@
 	// a finger, a mouse, the keyboard (Tab, the arrows, Space) and a gamepad's d-pad and A pick from,
 	// the picked one taking the focus as the step shows, and streamer mode's step takes it on the
 	// mode's switch. A language picked stays unpicked until its texts come, and says so under the
-	// choices if they can't, with "Try again". A tap outside closes the whole sheet, and the focus
+	// choices if they can't, with "Try again", or that a new version is ready, with the platform's
+	// relaunch, where a newer build took them away. A tap outside closes the whole sheet, and the focus
 	// goes back to what had it.
-	import { LOCALES, localeName } from '@partydita/core';
+	import { LOCALES, localeName, type Platform } from '@partydita/core';
 	import { ChoiceRows, LanguageFailure, Row, Rows, Sheet, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import { fromStore } from 'svelte/store';
@@ -33,6 +34,7 @@
 
 	let {
 		i18n,
+		relaunch,
 		graphics,
 		size,
 		volume,
@@ -44,6 +46,8 @@
 		onClose,
 	}: {
 		i18n: I18n;
+		/** The platform's way to leave this version for the newer one, where a language's texts are gone. */
+		relaunch: Platform['relaunch'];
 		graphics: GraphicsSetting;
 		/** How big the player makes the interface, where the browser can draw it. */
 		size?: InterfaceSizeSetting | undefined;
@@ -132,7 +136,7 @@
 				label={i18n.t('language.label')}
 				onchange={(locale) => i18n.setLocale(locale)}
 			/>
-			<LanguageFailure {i18n} />
+			<LanguageFailure {i18n} {relaunch} />
 			<p class="small">{i18n.t('settings.languageHint')}</p>
 		</div>
 	{:else if step === 'sound'}

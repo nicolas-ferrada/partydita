@@ -149,11 +149,14 @@ const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 function setUp({
 	failing = false,
 	loads = (module: GameModule) => Promise.resolve(module),
+	newer = false,
 	picture,
 	invite,
 }: {
 	failing?: boolean;
 	loads?: (module: GameModule) => Promise<GameModule>;
+	/** Whether the version watch finds a newer build out, as a check it's asked for answers. */
+	newer?: boolean;
 	picture?: (game: ListedGame, target: HTMLElement) => () => void;
 	invite?: () => Promise<string>;
 } = {}) {
@@ -171,6 +174,7 @@ function setUp({
 		// The app's translation in the language on screen, which game-kit's texts follow.
 		kit: (key, ...args) => translator(locale)(key, ...args),
 		report: (error) => reported.push(error),
+		version: { checkNow: () => Promise.resolve(newer) },
 		back,
 		start,
 		...(picture && { picture }),
@@ -312,6 +316,24 @@ describe('a game’s lobby where it’s launched from', () => {
 		await settled();
 		expect(launched.state).toBe('shown');
 		expect(quiz.lobbies).toHaveLength(1);
+	});
+
+	it('says a new version is ready where a newer build took the game’s module away, and loads nothing again on "Try again"', async () => {
+		let attempts = 0;
+		const { quiz, launched } = setUp({
+			newer: true,
+			loads: () => {
+				attempts += 1;
+				return Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
+			},
+		});
+		launched.attach(target());
+		await settled();
+		expect(launched.state).toBe('outdated');
+		launched.retry();
+		expect(launched.state).toBe('outdated');
+		expect(attempts).toBe(1);
+		expect(quiz.lobbies).toHaveLength(0);
 	});
 
 	it('says a lobby that failed to mount failed, and reports why', async () => {

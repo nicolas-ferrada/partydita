@@ -8,11 +8,12 @@
 	// focus with it; what it shows is a chunk of its own, the ask included, fetched as it first
 	// opens, and from the press until that code and today's status are there, one wait, which says
 	// it's loading, with its start's one shape where that lasts, where what it shows then fades in
-	// once; or that the device couldn't connect, with "Try again", which fetches it again.
-	import type { Session, WaitLook } from '@partydita/core';
+	// once; or that the device couldn't connect, with "Try again", which fetches it again, or, where
+	// a newer build took its code away, that a new version is ready, with the platform's relaunch.
+	import type { Platform, Session, VersionCheck, WaitLook } from '@partydita/core';
 	import { COLUMN_WIDTH, WIDEST_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import {
-		FailureNote,
+		ChunkFailureNote,
 		focusedNow,
 		holdFocus,
 		IconButton,
@@ -24,14 +25,14 @@
 	import { fromStore } from 'svelte/store';
 	import type { GestureShop } from '../gestureShop';
 	import type { Step } from '../maintenance';
+	import { createChunk } from '../version/chunk.svelte';
 	import type { DailyShareWays } from './dailySharing';
 	import type { DailyStatusStore } from './dailyStatus';
 	import DailyShape from './DailyShape.svelte';
 	import { dailyTitle } from './dailyTexts';
 	import { dailyWaits, shapeStreak } from './dailyWait';
 	// Their types alone: their code is a chunk of its own.
-	import type DailyLeaveType from './DailyLeave.svelte';
-	import type DailyScreenType from './DailyScreen.svelte';
+	import type * as DailyScreenModule from './DailyScreen.svelte';
 
 	let {
 		i18n,
@@ -40,6 +41,8 @@
 		status,
 		share,
 		claimBack,
+		version,
+		relaunch,
 		onClose,
 		onMaintenance,
 		onTerms,
@@ -55,6 +58,10 @@
 		share: DailyShareWays;
 		/** Takes Back (Escape, B) from the screen, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
+		/** Asked where the screen's code didn't come, whether a newer build took it away. */
+		version: VersionCheck;
+		/** The platform's way to leave this version for the newer one. */
+		relaunch: Platform['relaunch'];
 		onClose: () => void;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
@@ -69,27 +76,13 @@
 	// once, so that the shape never moves while it shows.
 	const streak = untrack(() => shapeStreak(card));
 
-	let Screen = $state.raw<typeof DailyScreenType>();
-	let Leave = $state.raw<typeof DailyLeaveType>();
-	let failed = $state(false);
-	let fetching = false;
-	const fetchScreen = (): void => {
-		if (fetching || Screen !== undefined) return;
-		fetching = true;
-		failed = false;
-		import('./DailyScreen.svelte').then(
-			(module) => {
-				fetching = false;
-				Leave = module.DailyLeave;
-				Screen = module.default;
-			},
-			() => {
-				fetching = false;
-				failed = true;
-			},
-		);
-	};
-	$effect(() => untrack(fetchScreen));
+	const code = untrack(() =>
+		createChunk((): Promise<typeof DailyScreenModule> => import('./DailyScreen.svelte'), version),
+	);
+	const Screen = $derived(code.module?.default);
+	const Leave = $derived(code.module?.DailyLeave);
+	const failed = $derived(code.failed);
+	$effect(() => untrack(code.fetch));
 	// Whether the screen says what it shows is still on its way, today's status: undefined until it
 	// says, as it mounts under the shape.
 	let coming = $state<boolean>();
@@ -136,7 +129,7 @@
 	role="dialog"
 	aria-modal="true"
 	aria-labelledby="{id}-title"
-	aria-busy={(Screen === undefined && !failed) || waiting}
+	aria-busy={(Screen === undefined && failed === undefined) || waiting}
 	tabindex="-1"
 	{@attach inertWhile(asking)}
 	{@attach open}
@@ -154,11 +147,7 @@
 		</div>
 		<div class="body">
 			{#if failed}
-				<FailureNote
-					{i18n}
-					note={{ kind: 'note', text: 'failure.offline', retry: true }}
-					onRetry={fetchScreen}
-				/>
+				<ChunkFailureNote {i18n} {failed} {relaunch} onRetry={code.fetch} />
 			{:else}
 				<!-- One shape, from the press until the screen's code and what it shows are both there:
 				     the screen mounts under it as its code comes, to ask for today's status, and draws

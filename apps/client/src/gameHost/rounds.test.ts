@@ -155,8 +155,12 @@ function fakeGame(id: 'quiz' | 'rate') {
 /**
  * The rounds, with fake games, and what their places say. Its shape held (`held`), a place's wait
  * is over only once the test says; otherwise as soon as its game came, as with nothing drawn there.
+ * The version watch finds a newer build out where `newer` says so.
  */
-function setUp({ held = false }: { readonly held?: boolean } = {}) {
+function setUp({
+	held = false,
+	newer = false,
+}: { readonly held?: boolean; readonly newer?: boolean } = {}) {
 	const quiz = fakeGame('quiz');
 	const rate = fakeGame('rate');
 	// Each fetch of a game's module, which the test settles.
@@ -230,6 +234,7 @@ function setUp({ held = false }: { readonly held?: boolean } = {}) {
 			};
 		},
 		missing: () => void (missing += 1),
+		version: { checkNow: () => Promise.resolve(newer) },
 		report: (error) => void reported.push(error),
 		covered: createStore(false),
 		secretGames: choice,
@@ -421,6 +426,19 @@ describe('createRounds: a round whose game doesn’t come', () => {
 		expect(quiz.mounts).toHaveLength(1);
 		expect(noteOf(place).said).toEqual(['loading', 'failed', 'loading', 'came']);
 		expect(noteOf(place).drawn).toBe(false);
+	});
+
+	it('says a new version is ready where a newer build took its module away, and loads nothing again on “Try again”', async () => {
+		const { rounds, quiz, loads, load, noteOf } = setUp({ newer: true });
+		const place = fakePlace();
+		rounds.player.play('quiz', asElement(place), ROOM);
+		await load('quiz', false);
+		expect(noteOf(place).said).toEqual(['loading', 'outdated']);
+		expect(place.children).toEqual([]);
+		noteOf(place).retry();
+		expect(noteOf(place).said).toEqual(['loading', 'outdated']);
+		expect(loads).toEqual([]);
+		expect(quiz.mounts).toHaveLength(0);
 	});
 
 	it('fetches again for a round a game whose fetch ahead failed', async () => {

@@ -5,17 +5,22 @@
 	// Escape and B close it too, and the focus goes back to what had it. The frame comes with the
 	// entry, so that it opens at once, its focus with it; the encoder is a chunk of its own, fetched
 	// as it first opens, and meanwhile the code's place stays blank. Where it couldn't come, it says
-	// the device couldn't connect, with "Try again", which fetches it again. The code is drawn on the
-	// device: nothing else is asked of the network.
-	import { FailureNote, Sheet, type I18n } from '@partydita/ui';
+	// the device couldn't connect, with "Try again", which fetches it again, or, where a newer build
+	// took it away, that a new version is ready, with the platform's relaunch. The code is drawn on
+	// the device: nothing else is asked of the network.
+	import type { Platform, VersionCheck } from '@partydita/core';
+	import { ChunkFailureNote, Sheet, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
-	// Its type alone: its code is a chunk of its own.
-	import type { qrSquares as QrSquaresOf } from './qrCode';
+	// Its types alone: its code is a chunk of its own.
+	import type * as QrCode from './qrCode';
+	import { createChunk } from './version/chunk.svelte';
 
 	let {
 		i18n,
 		code,
 		link,
+		version,
+		relaunch,
 		onClose,
 	}: {
 		i18n: I18n;
@@ -23,43 +28,29 @@
 		code: string;
 		/** The room's link, which the QR code carries. */
 		link: string;
+		/** Asked where the encoder didn't come, whether a newer build took it away. */
+		version: VersionCheck;
+		/** The platform's way to leave this version for the newer one. */
+		relaunch: Platform['relaunch'];
 		onClose: () => void;
 	} = $props();
 
-	let encode = $state.raw<typeof QrSquaresOf>();
-	let failed = $state(false);
-	let fetching = false;
-	const fetchEncoder = (): void => {
-		if (fetching || encode !== undefined) return;
-		fetching = true;
-		failed = false;
-		import('./qrCode').then(
-			(module) => {
-				fetching = false;
-				encode = module.qrSquares;
-			},
-			() => {
-				fetching = false;
-				failed = true;
-			},
-		);
-	};
-	$effect(() => untrack(fetchEncoder));
-	const squares = $derived(encode?.(link));
+	const encoder = untrack(() =>
+		createChunk((): Promise<typeof QrCode> => import('./qrCode'), version),
+	);
+	$effect(() => untrack(encoder.fetch));
+	const failed = $derived(encoder.failed);
+	const squares = $derived(encoder.module?.qrSquares(link));
 </script>
 
 <Sheet
 	title={i18n.t('room.qrTitle')}
 	close={i18n.t('room.qrClose')}
-	busy={squares === undefined && !failed}
+	busy={squares === undefined && failed === undefined}
 	{onClose}
 >
 	{#if failed}
-		<FailureNote
-			{i18n}
-			note={{ kind: 'note', text: 'failure.offline', retry: true }}
-			onRetry={fetchEncoder}
-		/>
+		<ChunkFailureNote {i18n} {failed} {relaunch} onRetry={encoder.fetch} />
 	{:else}
 		<!-- The light square first, quiet zone and all, and the dark modules over it once the encoder
 		     is there: never light on dark, which many cameras can't read. Crisp edges, so that no

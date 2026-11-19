@@ -65,6 +65,7 @@ function settingsIn(
 		render(SettingsMenu, {
 			props: {
 				i18n: i18nIn(locale),
+				relaunch: UNAVAILABLE,
 				graphics: createGraphicsSetting(storage),
 				size,
 				volume: volume ?? createVolumeSetting(storage),

@@ -1,5 +1,6 @@
 // A switch of language: the language on screen stays until the texts of the one picked come, and
-// says so if they couldn't, until the player picks again.
+// says so if they couldn't, and why, until the player picks again.
+import type { ChunkFailure } from '../chunk';
 import type { Locale } from './locale';
 
 /** The language on screen, and a switch from it. */
@@ -10,6 +11,11 @@ export interface LocaleState {
 	readonly coming?: Locale | undefined;
 	/** The language picked whose texts couldn't come, until the next pick. */
 	readonly failed?: Locale | undefined;
+	/**
+	 * Whether those texts couldn't come because a newer build took them away, which only the
+	 * platform's relaunch gets, rather than for the connection.
+	 */
+	readonly outdated?: boolean | undefined;
 }
 
 /**
@@ -26,7 +32,10 @@ export function languageCame(state: LocaleState, locale: Locale): LocaleState {
 	return state.coming === locale ? { current: locale } : state;
 }
 
-/** The texts of `locale` couldn't come: the language on screen stays, and says so. */
-export function languageFailed(state: LocaleState, locale: Locale): LocaleState {
-	return state.coming === locale ? { current: state.current, failed: locale } : state;
+/** The texts of `locale` couldn't come, for `why`: the language on screen stays, and says so. */
+export function languageFailed(state: LocaleState, locale: Locale, why: ChunkFailure): LocaleState {
+	if (state.coming !== locale) return state;
+	return why === 'outdated'
+		? { current: state.current, failed: locale, outdated: true }
+		: { current: state.current, failed: locale };
 }

@@ -104,15 +104,15 @@
 	// everything as "Your profile" does, its code coming as it first opens.
 	// A controller's A on a link to a new tab that the browser won't open from it shows the link's
 	// address in a dialog over the screen it was on, under the maintenance screen.
-	import type { InviteOutcome, Platform, Session } from '@partydita/core';
+	import type { InviteOutcome, Platform, Session, VersionCheck } from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import type { Character, PlazaGesture } from '@partydita/protocol';
 	import {
 		borderHeight,
+		ChunkFailureNote,
 		createSheetRoom,
-		FailureNote,
 		IconButton,
 		inertWhile,
 		Notice,
@@ -249,7 +249,7 @@
 	import TermsNotice from './TermsNotice.svelte';
 	import { capWhileHot } from './thermal';
 	import { titleCardCover } from './titleCard';
-	import { fetchChunk } from './version/chunk';
+	import { createChunk } from './version/chunk.svelte';
 	import type { VersionWatch } from './version/watch';
 	import VersionNotice from './VersionNotice.svelte';
 	import type { View, Views } from './views';
@@ -554,25 +554,16 @@
 	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
 	// opens, and again as it opens or on "Try again" after it failed to come. From the press until
 	// that code and the profile are both there, its frame says it's loading, with the profile's one
-	// shape where that lasts; or that it couldn't connect.
-	let ProfileScreen = $state.raw<typeof ProfileScreenType>();
-	let profileCodeFailed = $state(false);
-	let fetchingProfile = false;
-	const fetchProfile = (): void => {
-		if (fetchingProfile || ProfileScreen !== undefined) return;
-		fetchingProfile = true;
-		profileCodeFailed = false;
-		import('./profile/ProfileScreen.svelte').then(
-			(module) => {
-				fetchingProfile = false;
-				ProfileScreen = module.default;
-			},
-			() => {
-				fetchingProfile = false;
-				profileCodeFailed = true;
-			},
-		);
-	};
+	// shape where that lasts; or why the code didn't come (version/chunk.svelte.ts): a new version
+	// is ready, or the device couldn't connect. Each chunk asks the page's version watch, which lives
+	// as long as the page.
+	const versionCheck: VersionCheck = { checkNow: () => version.checkNow() };
+	const profileCode = createChunk(
+		(): Promise<{ default: typeof ProfileScreenType }> => import('./profile/ProfileScreen.svelte'),
+		versionCheck,
+	);
+	const ProfileScreen = $derived(profileCode.module?.default);
+	const fetchProfile = profileCode.fetch;
 	// Whether the profile says what it shows is still on its way: undefined until it says, as it
 	// mounts under the shape. And whether the shape still stands for what it shows, which stays a
 	// least time once it showed: until the code and what it shows are both there. Each opening
@@ -658,6 +649,7 @@
 			member: id,
 			session,
 			loadView: async () => (await import('./profile/PlayerCard.svelte')).default,
+			version,
 			onMaintenance: (step) => maintenance.report(step),
 		});
 	// Only from a room, too.
@@ -695,27 +687,15 @@
 	const shopGesture = $derived(momentsOpen ? (shopSheetState.current ?? undefined) : undefined);
 	// The Shop's code over the sheet, the chunk "Your profile" shares it from, which the entry never
 	// carries: fetched as it first opens there, and again as it opens or on "Try again" after it
-	// failed to come. Meanwhile, its frame shows the Shop's shape, or says it couldn't connect; and
+	// failed to come. Meanwhile, its frame shows the Shop's shape, or says why it didn't come; and
 	// where that shape showed, the Shop takes it on at once, so that it shows one shape throughout.
-	let ShopStep = $state.raw<typeof ShopStepType>();
-	let shopCodeFailed = $state(false);
+	const shopCode = createChunk(
+		(): Promise<{ default: typeof ShopStepType }> => import('./profile/ShopStep.svelte'),
+		versionCheck,
+	);
+	const ShopStep = $derived(shopCode.module?.default);
 	let shopShaped = $state(false);
-	let fetchingShop = false;
-	const fetchShop = (): void => {
-		if (fetchingShop || ShopStep !== undefined) return;
-		fetchingShop = true;
-		shopCodeFailed = false;
-		import('./profile/ShopStep.svelte').then(
-			(module) => {
-				fetchingShop = false;
-				ShopStep = module.default;
-			},
-			() => {
-				fetchingShop = false;
-				shopCodeFailed = true;
-			},
-		);
-	};
+	const fetchShop = shopCode.fetch;
 	// Each opening starts over.
 	$effect(() => {
 		if (shopGesture === undefined) return;
@@ -730,26 +710,14 @@
 	// The code of the room's panel, which Friends holds in a room, and of a member's menu, from its
 	// rows: a chunk of its own, which the entry never carries, fetched once the player is in a room or
 	// opens Friends, so that it's there as the panel shows, and again as Friends opens or on "Try
-	// again" after it failed to come. Meanwhile, Friends says the room is on its way, or that it
-	// couldn't connect.
-	let roomParts = $state.raw<typeof RoomParts>();
-	let roomCodeFailed = $state(false);
-	let fetchingRoom = false;
-	const fetchRoomParts = (): void => {
-		if (fetchingRoom || roomParts !== undefined) return;
-		fetchingRoom = true;
-		roomCodeFailed = false;
-		import('./roomParts').then(
-			(module) => {
-				fetchingRoom = false;
-				roomParts = module;
-			},
-			() => {
-				fetchingRoom = false;
-				roomCodeFailed = true;
-			},
-		);
-	};
+	// again" after it failed to come. Meanwhile, Friends says the room is on its way, or why it didn't
+	// come.
+	const roomCode = createChunk(
+		(): Promise<typeof RoomParts> => import('./roomParts'),
+		versionCheck,
+	);
+	const roomParts = $derived(roomCode.module);
+	const fetchRoomParts = roomCode.fetch;
 	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
 	// state, so that what follows it isn't run again on every change the room tells.
 	const inARoom = $derived(roomsNow.kind === 'room');
@@ -758,40 +726,28 @@
 		const opening = friendsOpen;
 		const staying = inARoom;
 		untrack(() => {
-			if (opening || (staying && !roomCodeFailed)) fetchRoomParts();
+			if (opening || (staying && roomCode.failed === undefined)) fetchRoomParts();
 		});
 	});
 	// How many are in the room's audience, which the game's screen shows.
 	const audienceCount = $derived(stayRoom?.view.audience.count ?? 0);
 	// The host's audience list's code, a chunk of its own, which the entry never carries: fetched
 	// once the player hosts a room, so that it's there as they open it, and again as it opens or on
-	// "Try again" after it failed to come. Meanwhile, a frame says it's loading, or that it couldn't
-	// connect.
+	// "Try again" after it failed to come. Meanwhile, a frame says it's loading, or why it didn't
+	// come.
 	const hosting = $derived(stayRoom !== undefined && stayRoom.view.hostId === stayRoom.you);
-	let AudienceList = $state.raw<typeof AudienceListType>();
-	let audienceCodeFailed = $state(false);
-	let fetchingAudience = false;
-	const fetchAudienceList = (): void => {
-		if (fetchingAudience || AudienceList !== undefined) return;
-		fetchingAudience = true;
-		audienceCodeFailed = false;
-		import('./AudienceList.svelte').then(
-			(module) => {
-				fetchingAudience = false;
-				AudienceList = module.default;
-			},
-			() => {
-				fetchingAudience = false;
-				audienceCodeFailed = true;
-			},
-		);
-	};
+	const audienceCode = createChunk(
+		(): Promise<{ default: typeof AudienceListType }> => import('./AudienceList.svelte'),
+		versionCheck,
+	);
+	const AudienceList = $derived(audienceCode.module?.default);
+	const fetchAudienceList = audienceCode.fetch;
 	// Not again by itself after it failed, but as the list opens.
 	$effect(() => {
 		const opening = audienceOpen;
 		const host = hosting;
 		untrack(() => {
-			if (opening || (host && !audienceCodeFailed)) fetchAudienceList();
+			if (opening || (host && audienceCode.failed === undefined)) fetchAudienceList();
 		});
 	});
 	// The game's result the player shares as an image, while its dialog shows over the game. What
@@ -799,26 +755,16 @@
 	// never carries: fetched as it first opens, and again as it opens or on "Try again" after it
 	// failed to come. Meanwhile, the dialog says the image is on its way. Where it didn't come, the
 	// dialog says why once the version watch has answered: that a new version is ready, with the
-	// platform's relaunch, since this page can no longer fetch it (version/chunk.ts), or that it
-	// couldn't connect, with "Try again".
+	// platform's relaunch, since this page can no longer fetch it (version/chunk.svelte.ts), or that
+	// it couldn't connect, with "Try again".
 	const sharingState = $derived(fromStore(sharing));
 	const shared = $derived(sharingState.current);
-	let ShareImage = $state.raw<typeof ShareImageType>();
-	let shareCodeFailed = $state<'outdated' | 'offline'>();
-	let fetchingShare = false;
-	const fetchShare = (): void => {
-		if (fetchingShare || ShareImage !== undefined) return;
-		fetchingShare = true;
-		shareCodeFailed = undefined;
-		void fetchChunk(() => import('./share/ShareImage.svelte'), version).then((fetched) => {
-			fetchingShare = false;
-			if (fetched.kind === 'came') ShareImage = fetched.module.default;
-			else shareCodeFailed = fetched.kind;
-		});
-	};
-	const relaunch = (): void => {
-		if (platform.relaunch.available) platform.relaunch.run(i18n.t);
-	};
+	const shareCode = createChunk(
+		(): Promise<{ default: typeof ShareImageType }> => import('./share/ShareImage.svelte'),
+		versionCheck,
+	);
+	const ShareImage = $derived(shareCode.module?.default);
+	const fetchShare = shareCode.fetch;
 	$effect(() => {
 		if (shared !== null) untrack(fetchShare);
 	});
@@ -1212,31 +1158,19 @@
 	// The table's games before one starts, its choice and a game's lobby, a chunk of its own, which
 	// the entry never carries: fetched once the player is in a room or at the table, so that it's
 	// there as the panel first paints, and again as the table opens or on "Try again" after it failed
-	// to come. Meanwhile, the panel shows the table's shape, or that it couldn't connect.
-	let GameLobby = $state.raw<typeof GameLobbyType>();
-	let lobbyCodeFailed = $state(false);
-	let fetchingLobby = false;
-	const fetchLobby = (): void => {
-		if (fetchingLobby || GameLobby !== undefined) return;
-		fetchingLobby = true;
-		lobbyCodeFailed = false;
-		import('./gameHost/GameLobby.svelte').then(
-			(module) => {
-				fetchingLobby = false;
-				GameLobby = module.default;
-			},
-			() => {
-				fetchingLobby = false;
-				lobbyCodeFailed = true;
-			},
-		);
-	};
+	// to come. Meanwhile, the panel shows the table's shape, or why it didn't come.
+	const lobbyCode = createChunk(
+		(): Promise<{ default: typeof GameLobbyType }> => import('./gameHost/GameLobby.svelte'),
+		versionCheck,
+	);
+	const GameLobby = $derived(lobbyCode.module?.default);
+	const fetchLobby = lobbyCode.fetch;
 	// Not again by itself after it failed, but as the table opens.
 	$effect(() => {
 		const opening = atTable;
 		const staying = inStay;
 		untrack(() => {
-			if (opening || (staying && !lobbyCodeFailed)) fetchLobby();
+			if (opening || (staying && lobbyCode.failed === undefined)) fetchLobby();
 		});
 	});
 
@@ -1628,6 +1562,7 @@
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 			onSound={() => soundMenu.setOpen(true)}
 			moments={momentsButton}
+			relaunch={platform.relaunch}
 		/>
 		{#if panelTable && !gameShown}
 			<TablePanel
@@ -1637,8 +1572,9 @@
 				creating={roomsNow.kind !== 'room' || roomsNow.way === 'create'}
 				launch={launchLobby}
 				lobby={GameLobby}
-				lobbyFailed={lobbyCodeFailed}
+				lobbyFailed={lobbyCode.failed}
 				onRetryLobby={fetchLobby}
+				relaunch={platform.relaunch}
 				canHide={shown && !watching}
 				{plazaHidden}
 				{beside}
@@ -1687,6 +1623,7 @@
 			deleted={deletedState.current}
 			onMaintenance={(step) => maintenance.report(step)}
 			onOutdated={() => version.outdated()}
+			relaunch={platform.relaunch}
 		/>
 	</div>
 {:else if asker}
@@ -1726,7 +1663,7 @@
 		room={roomsNow.kind === 'room' ? roomsNow : undefined}
 		lastRoom={inRoom.lastRoom}
 		covered={layered}
-		busy={roomsNow.kind === 'room' && roomParts === undefined && !roomCodeFailed}
+		busy={roomsNow.kind === 'room' && roomParts === undefined && roomCode.failed === undefined}
 		onLeave={() => leaving.setOpen(true)}
 		onLeaveNow={() => rooms.leave()}
 		onClose={() => friends.setOpen(false)}
@@ -1757,11 +1694,14 @@
 					onQr={() => inRoom.qr.setOpen(true)}
 					onLeaveNow={() => rooms.leave()}
 					onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
+					{version}
+					relaunch={platform.relaunch}
 				/>
-			{:else if roomsNow.kind === 'room' && roomCodeFailed}
-				<FailureNote
+			{:else if roomsNow.kind === 'room' && roomCode.failed}
+				<ChunkFailureNote
 					{i18n}
-					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					failed={roomCode.failed}
+					relaunch={platform.relaunch}
 					onRetry={fetchRoomParts}
 				/>
 			{:else if roomsNow.kind === 'room'}
@@ -1790,6 +1730,7 @@
 	<div {@attach inertWhile(liveOffOpen)}>
 		<SettingsMenu
 			{i18n}
+			relaunch={platform.relaunch}
 			{graphics}
 			size={interfaceSize.available ? interfaceSize : undefined}
 			{volume}
@@ -1845,13 +1786,14 @@
 			back={i18n.t('shop.backToMoments')}
 			onBack={moments.shopSheet.close}
 			fills
-			busy={ShopStep === undefined && !shopCodeFailed}
+			busy={ShopStep === undefined && shopCode.failed === undefined}
 			onClose={moments.shopSheet.close}
 		>
-			{#if shopCodeFailed}
-				<FailureNote
+			{#if shopCode.failed}
+				<ChunkFailureNote
 					{i18n}
-					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					failed={shopCode.failed}
+					relaunch={platform.relaunch}
 					onRetry={fetchShop}
 				/>
 			{:else if ShopStep}
@@ -1928,6 +1870,8 @@
 		{i18n}
 		code={roomsNow.room.code}
 		link={inRoom.linkTo(roomsNow.room.code)}
+		{version}
+		relaunch={platform.relaunch}
 		onClose={() => inRoom.qr.setOpen(false)}
 	/>
 {/if}
@@ -1945,6 +1889,7 @@
 			{cardOf}
 			claimBack={inRoom.members.claimBack}
 			covered={halted}
+			relaunch={platform.relaunch}
 			onClose={() => inRoom.members.setOpen(false)}
 		/>
 	</div>
@@ -1969,13 +1914,14 @@
 				back={i18n.t('roomAudience.back')}
 				onBack={() => inRoom.audience.setOpen(false)}
 				close={i18n.t('member.close')}
-				busy={!audienceCodeFailed}
+				busy={audienceCode.failed === undefined}
 				onClose={() => inRoom.audience.setOpen(false)}
 			>
-				{#if audienceCodeFailed}
-					<FailureNote
+				{#if audienceCode.failed}
+					<ChunkFailureNote
 						{i18n}
-						note={{ kind: 'note', text: 'failure.offline', retry: true }}
+						failed={audienceCode.failed}
+						relaunch={platform.relaunch}
 						onRetry={fetchAudienceList}
 					/>
 				{:else}
@@ -2000,13 +1946,14 @@
 			back={profileStep && i18n.t('profile.backToProfile')}
 			onBack={profileStep?.back}
 			fills={profileStep?.fills ?? false}
-			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
+			busy={(ProfileScreen === undefined && profileCode.failed === undefined) || profileLoading}
 			onClose={() => myProfile.setOpen(false)}
 		>
-			{#if profileCodeFailed}
-				<FailureNote
+			{#if profileCode.failed}
+				<ChunkFailureNote
 					{i18n}
-					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					failed={profileCode.failed}
+					relaunch={platform.relaunch}
 					onRetry={fetchProfile}
 				/>
 			{:else}
@@ -2061,6 +2008,8 @@
 			status={daily.status}
 			share={daily.share}
 			claimBack={daily.screen.claimBack}
+			{version}
+			relaunch={platform.relaunch}
 			onClose={() => daily.screen.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
 			onTerms={() => {
@@ -2078,13 +2027,13 @@
 		<Sheet
 			title={i18n.t('share.share')}
 			close={i18n.t('shareImage.close')}
-			busy={ShareImage === undefined && shareCodeFailed === undefined}
+			busy={ShareImage === undefined && shareCode.failed === undefined}
 			onClose={() => sharing.close()}
 		>
 			<!-- While its code comes, the image's shape, in its place. -->
 			<Wait
 				value={ShareImage}
-				waiting={shareCodeFailed === undefined}
+				waiting={shareCode.failed === undefined}
 				label={i18n.t('shareImage.drawing')}
 			>
 				{#snippet shape()}
@@ -2107,17 +2056,11 @@
 					{/key}
 				{/snippet}
 			</Wait>
-			{#if shareCodeFailed === 'outdated'}
-				<FailureNote
+			{#if shareCode.failed}
+				<ChunkFailureNote
 					{i18n}
-					note={{ text: 'newVersion.title', retry: platform.relaunch.available }}
-					retryLabel={platform.relaunch.available ? platform.relaunch.label : undefined}
-					onRetry={relaunch}
-				/>
-			{:else if shareCodeFailed === 'offline'}
-				<FailureNote
-					{i18n}
-					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					failed={shareCode.failed}
+					relaunch={platform.relaunch}
 					onRetry={fetchShare}
 				/>
 			{/if}
@@ -2141,6 +2084,8 @@
 			pickUpAgain={webSignIn?.pickUpAgain}
 			claimBack={account.claimBack}
 			{openPage}
+			{version}
+			relaunch={platform.relaunch}
 			onClose={() => account.setOpen(false)}
 			onDeleted={deletedNotice.deleted}
 			onMaintenance={(step) => maintenance.report(step)}
