@@ -239,6 +239,7 @@
 	import TermsNotice from './TermsNotice.svelte';
 	import { capWhileHot } from './thermal';
 	import { titleCardCover } from './titleCard';
+	import { fetchChunk } from './version/chunk';
 	import type { VersionWatch } from './version/watch';
 	import VersionNotice from './VersionNotice.svelte';
 	import type { View, Views } from './views';
@@ -742,26 +743,27 @@
 	// The game's result the player shares as an image, while its dialog shows over the game. What
 	// the dialog holds, which draws the image and offers it, is a chunk of its own, which the entry
 	// never carries: fetched as it first opens, and again as it opens or on "Try again" after it
-	// failed to come. Meanwhile, the dialog says the image is on its way, or that it couldn't connect.
+	// failed to come. Meanwhile, the dialog says the image is on its way. Where it didn't come, the
+	// dialog says why once the version watch has answered: that a new version is ready, with the
+	// platform's relaunch, since this page can no longer fetch it (version/chunk.ts), or that it
+	// couldn't connect, with "Try again".
 	const sharingState = $derived(fromStore(sharing));
 	const shared = $derived(sharingState.current);
 	let ShareImage = $state.raw<typeof ShareImageType>();
-	let shareCodeFailed = $state(false);
+	let shareCodeFailed = $state<'outdated' | 'offline'>();
 	let fetchingShare = false;
 	const fetchShare = (): void => {
 		if (fetchingShare || ShareImage !== undefined) return;
 		fetchingShare = true;
-		shareCodeFailed = false;
-		import('./share/ShareImage.svelte').then(
-			(module) => {
-				fetchingShare = false;
-				ShareImage = module.default;
-			},
-			() => {
-				fetchingShare = false;
-				shareCodeFailed = true;
-			},
-		);
+		shareCodeFailed = undefined;
+		void fetchChunk(() => import('./share/ShareImage.svelte'), version).then((fetched) => {
+			fetchingShare = false;
+			if (fetched.kind === 'came') ShareImage = fetched.module.default;
+			else shareCodeFailed = fetched.kind;
+		});
+	};
+	const relaunch = (): void => {
+		if (platform.relaunch.available) platform.relaunch.run(i18n.t);
 	};
 	$effect(() => {
 		if (shared !== null) untrack(fetchShare);
@@ -1964,11 +1966,15 @@
 		<Sheet
 			title={i18n.t('share.share')}
 			close={i18n.t('shareImage.close')}
-			busy={ShareImage === undefined && !shareCodeFailed}
+			busy={ShareImage === undefined && shareCodeFailed === undefined}
 			onClose={() => sharing.close()}
 		>
 			<!-- While its code comes, the image's shape, in its place. -->
-			<Wait value={ShareImage} waiting={!shareCodeFailed} label={i18n.t('shareImage.drawing')}>
+			<Wait
+				value={ShareImage}
+				waiting={shareCodeFailed === undefined}
+				label={i18n.t('shareImage.drawing')}
+			>
 				{#snippet shape()}
 					<div class="image-shape">
 						<ImagePlace size={imageSizeOf(shared.result)}>
@@ -1989,7 +1995,14 @@
 					{/key}
 				{/snippet}
 			</Wait>
-			{#if shareCodeFailed}
+			{#if shareCodeFailed === 'outdated'}
+				<FailureNote
+					{i18n}
+					note={{ text: 'newVersion.title', retry: platform.relaunch.available }}
+					retryLabel={platform.relaunch.available ? platform.relaunch.label : undefined}
+					onRetry={relaunch}
+				/>
+			{:else if shareCodeFailed === 'offline'}
 				<FailureNote
 					{i18n}
 					note={{ kind: 'note', text: 'failure.offline', retry: true }}
