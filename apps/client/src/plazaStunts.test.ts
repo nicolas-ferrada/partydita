@@ -19,6 +19,7 @@ describe('plazaStuntsIn', () => {
 			{ stunt: 'scorched' },
 			{ stunt: 'floated' },
 			{ stunt: 'dizzy' },
+			{ stunt: 'crickets' },
 		]);
 	});
 

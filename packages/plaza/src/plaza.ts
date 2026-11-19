@@ -289,8 +289,10 @@ export interface Plaza {
 	 * a short slapstick motion with its sound, drawn over their own pose from where each is as it
 	 * starts, so that each ends where the room has them, seated where they sat. A launch's run back
 	 * on foot only sets off within `within`, and goes on after it, back by `until` seconds when given,
-	 * quicker if it must be. A new one of a kind takes over from one under way on them, and one of
-	 * another kind plays over it. With less motion, it's a still pose for its time, with its sound.
+	 * quicker if it must be. Everyone else seated at the table of one alone with the crickets
+	 * turns to stare at them meanwhile. A new one of a kind takes over from one under way on them,
+	 * and one of another kind plays over it. With less motion, it's a still pose for its time, with
+	 * its sound.
 	 * Someone the plaza doesn't have shows nothing, and neither does a stunt it doesn't draw, nor one
 	 * asked while it's stopped or before the stunts' piece has come, after the first frame. Returns
 	 * the function that ends it early, easing each back to their own pose.
@@ -1372,8 +1374,19 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 						? closeUpFacing(tableOf(table), { x: a.x, y: a.height.value, z: a.z })
 						: null;
 				};
+				// Those at the table of one alone with the crickets turn to stare at them: everyone
+				// else seated at it, as the crowd seats them, the same on every screen.
+				const onlookers = (avatar: number): number[] => {
+					const seat = avatars.crowd.find(avatar)?.seat;
+					const table = seat ? TABLES.find((t) => t.seats.includes(seat)) : undefined;
+					if (!table) return [];
+					return avatars.crowd.avatars
+						.filter((a) => a.id !== avatar && a.seat !== null && table.seats.includes(a.seat))
+						.map((a) => a.id);
+				};
 				return stunts.play(cast, move, within, {
 					...(move.stunt === 'launched' ? { shownTo } : {}),
+					...(move.stunt === 'crickets' ? { onlookers } : {}),
 					...(until === undefined ? {} : { until }),
 				});
 			},

@@ -1,32 +1,40 @@
 // What the stunts draw besides their characters: the stars round a dizzy one's head, the flash and
 // the puffs of smoke of one scorched, the balloon one floats by, the spring that pops out of a pouf
 // and launches one, and the water it splashes up out of the fountain, shakes off, and drips running
-// back, with a short trail of drips on the ground. Each is one instanced mesh, drawn with the
-// programs the plaza has compiled already, the instanced toon and the ink line, or for the flash,
-// the avatars' own unlit one, made once with room for a whole table's, and hidden while it has
-// nothing to draw. The lowest tier draws no water and less smoke. With less motion, nothing flies,
-// flashes, springs or circles: the stars and the balloon hold still.
+// back, with a short trail of drips on the ground; and the spotlight on one alone with the
+// crickets, and the tumbleweed that rolls past before them. Each is one instanced mesh, drawn with
+// the programs the plaza has compiled already, the instanced toon and the ink line, or for the
+// flash, the avatars' own unlit one, made once with room for a whole table's, and hidden while it
+// has nothing to draw; but the spotlights, each a mesh of its own, since no instanced program draws
+// light added to what's behind it, drawn with the one the street lamps' glows are. The lowest tier
+// draws no water and less smoke. With less motion, nothing flies, flashes, springs, rolls or
+// circles: the stars, the balloon and the spotlight hold still.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BODY_PROFILE, SCALE } from '../avatars/body';
 import type { Pose } from '../avatars/pose';
+import { backFaces } from '../kit/backFaces';
 import { instancedToon } from '../kit/instancedToon';
 import { dynamic } from '../kit/marks';
 import { INK, P } from '../kit/palette';
-import { BASIN, POUF } from '../layout';
+import { BASIN, POUF, TABLE } from '../layout';
 import { TIERS, type Tier } from '../quality/tiers';
 import type { SceneKit } from '../sceneKit';
 import { tableOf, TABLES } from '../tables';
 import {
+	CRICKETS,
 	dizziness,
+	easeOut,
 	FLOATED,
 	LAUNCH,
 	launchTimes,
 	landing,
 	onBody,
 	SCORCHED,
+	smooth,
 	SPRING,
 	stuntLength,
+	type Place,
 	type Spot3,
 } from './motion';
 import type { PlayingStunt } from './play';
@@ -94,6 +102,57 @@ const springFoot = (from: Spot3): number =>
 
 /** How long floating takes, which the balloon shrinks away at the end of. */
 const FLOATING = stuntLength({ stunt: 'floated' });
+
+/**
+ * The spotlight on one alone with the crickets: its color, how bright it adds at its brightest, how
+ * high over the ground it shines from and how wide it lands there, in metres; how high over the
+ * ground it falls on whoever is in it, a seated head's top, and how bright it is there, as a share
+ * of its brightest; how long it takes to drop on them, and to close on them as they come back up,
+ * in seconds.
+ */
+const SPOTLIGHT = {
+	color: '#FFE9A8',
+	opacity: 0.95,
+	high: 3.6,
+	wide: 0.8,
+	over: 1.15,
+	dim: 0.35,
+	drop: 0.15,
+	close: 0.35,
+} as const;
+
+/**
+ * How bright the spotlight's beam is `up` metres over its foot, as a share of its brightest: dim
+ * where it falls on whoever is in it, so that their face shows through it, brightest just over
+ * their head, and fading toward its tip, out of sight.
+ */
+function glowAt(up: number): number {
+	const { over, dim, high } = SPOTLIGHT;
+	const rise = 0.4;
+	if (up <= over) return mix(dim, dim + 0.1, up / over);
+	if (up <= over + rise) return mix(dim + 0.1, 1, (up - over) / rise);
+	return mix(1, 0.1, (up - over - rise) / (high - over - rise));
+}
+
+/**
+ * The tumbleweed that rolls past before them: how big it is round, how far either side of them it
+ * rolls from and to, how far in from the outer edge of the table's top it rolls before one seated
+ * there and how far before one standing elsewhere, in metres; how many hops it makes, how high, and
+ * how quickly it grows in and shrinks away, as a share of its way.
+ */
+const WEED = {
+	size: 0.5,
+	across: 1.4,
+	in: 0.24,
+	ahead: 1,
+	hops: 3,
+	hop: 0.09,
+	ends: 0.1,
+} as const;
+
+/** The table's half circle, in radians round its centre: its middle, and how far either side. */
+const MIDDLE = (TABLE.middle * Math.PI) / 180;
+const SWEEP = (TABLE.sweep * Math.PI) / 180;
 
 export interface StuntEffects {
 	/** Everything they draw, to put in the scene. */
@@ -171,6 +230,59 @@ function coil(): THREE.BufferGeometry {
 	return painted(new THREE.TubeGeometry(curve, steps, COIL.wire, 5, false), '#B9BFCB');
 }
 
+/**
+ * The spotlight's beam, its tip at the origin: an open cone a metre tall to its foot at -y and a
+ * metre round there, inside and out, so that a one-sided material draws both, as bright up its
+ * height as `glowAt` says, drawn `SPOTLIGHT.high` tall; and the pool of light at its foot. Its
+ * brightness is the fade's, by its height on it.
+ */
+function beam(): THREE.BufferGeometry {
+	const cone = new THREE.ConeGeometry(1, 1, 24, 12, true);
+	cone.translate(0, -0.5, 0);
+	// Each ring's height on it, from its foot up, as the cone's own texture height has it.
+	const uv = cone.getAttribute('uv');
+	for (let i = 0; i < uv.count; i++) uv.setY(i, glowAt(uv.getY(i) * SPOTLIGHT.high));
+	const pool = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
+	pool.translate(0, -1, 0);
+	const spread = pool.getAttribute('uv');
+	const at = pool.getAttribute('position');
+	for (let i = 0; i < spread.count; i++) {
+		const out = Math.hypot(at.getX(i), at.getZ(i));
+		spread.setXY(i, 0.5, 0.9 - 0.55 * out);
+	}
+	const whole = mergeGeometries([cone, backFaces(cone), pool]);
+	if (!whole) throw new Error('The plaza could not merge the spotlight');
+	cone.dispose();
+	pool.dispose();
+	return whole;
+}
+
+/** A tumbleweed a metre round about its middle: a tangle of dry loops, each turned its own way. */
+function tumbleweed(): THREE.BufferGeometry {
+	const turns: readonly (readonly [number, number, number, number])[] = [
+		[0, 0, 0, 0.46],
+		[Math.PI / 2, 0, 0, 0.44],
+		[0, Math.PI / 2, 0, 0.45],
+		[0.8, 0.8, 0, 0.4],
+		[-0.8, 0.3, 1.05, 0.43],
+		[1.05, -0.6, 0.8, 0.38],
+	];
+	const loops = turns.map(([x, y, z, r], i) =>
+		painted(new THREE.TorusGeometry(r, 0.045, 5, 20), i % 2 ? '#C89A5A' : '#E2C07E')
+			.rotateX(x)
+			.rotateY(y)
+			.rotateZ(z),
+	);
+	const whole = mergeGeometries(loops);
+	if (!whole) throw new Error('The plaza could not merge the tumbleweed');
+	for (const loop of loops) loop.dispose();
+	return whole;
+}
+
+/** `angle` turned whole turns to within half a turn of `near`, in radians. */
+const wrapNear = (angle: number, near: number): number =>
+	near + ((((angle - near + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+
 /** One kind of effect: its instanced mesh, maybe its ink line, and how many it draws this frame. */
 interface Pool {
 	readonly mesh: THREE.InstancedMesh;
@@ -180,7 +292,12 @@ interface Pool {
 
 /** Builds the effects into `parent`, drawn at `tier`. They're freed with the plaza's scene. */
 export function buildStuntEffects(
-	{ materials, outline, reducedMotion }: Pick<SceneKit, 'materials' | 'outline' | 'reducedMotion'>,
+	{
+		materials,
+		outline,
+		reducedMotion,
+		textures,
+	}: Pick<SceneKit, 'materials' | 'outline' | 'reducedMotion' | 'textures'>,
 	tier: Tier,
 ): StuntEffects {
 	const material = instancedToon(materials.gradientMap);
@@ -243,7 +360,29 @@ export function buildStuntEffects(
 	const springs = pool(spring, MOST, spring);
 	const spot = painted(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2), '#7CCBE8');
 	const trail = pool(spot, SPLASHES * TRAIL_SPOTS);
-	const pools = [stars, smoke, flash, balloons, drops, springs, trail];
+	const weed = tumbleweed();
+	const weeds = pool(weed, MOST, weed);
+	const pools = [stars, smoke, flash, balloons, drops, springs, trail, weeds];
+
+	// As the street lamps' glows are drawn, a map's light added to what's behind it, so that the
+	// same program draws it: as an instanced mesh, it would need one of its own.
+	const light = new THREE.MeshBasicMaterial({
+		color: SPOTLIGHT.color,
+		map: textures.fade,
+		transparent: true,
+		opacity: SPOTLIGHT.opacity,
+		depthWrite: false,
+		blending: THREE.AdditiveBlending,
+	});
+	const shape = beam();
+	const spotlights = Array.from({ length: MOST }, () => {
+		const mesh = new THREE.Mesh(shape, light);
+		mesh.castShadow = mesh.receiveShadow = false;
+		mesh.visible = false;
+		object.add(mesh);
+		return mesh;
+	});
+	let lit = 0;
 
 	let puffs = PUFFS[tier];
 	let water = tier !== 'low';
@@ -251,6 +390,7 @@ export function buildStuntEffects(
 
 	// Made once, as everything here, rather than on every frame.
 	const onWay = { x: 0, z: 0 };
+	const axis = new THREE.Vector3();
 	const matrix = new THREE.Matrix4();
 	const at = new THREE.Vector3();
 	const turn = new THREE.Quaternion();
@@ -448,17 +588,79 @@ export function buildStuntEffects(
 		drippingOf(r, 0);
 	};
 
+	/**
+	 * The spotlight on one alone with the crickets, `t` seconds in, where they were as it started:
+	 * dropping on them from over their head, and closing on them as they come back up.
+	 */
+	const spotlight = (t: number, from: Place, weight: number): void => {
+		const mesh = spotlights[lit];
+		if (!mesh) return;
+		lit++;
+		const drop = reducedMotion ? 1 : easeOut(t / SPOTLIGHT.drop);
+		const open = reducedMotion ? 1 : 1 - smooth((t - CRICKETS.rise) / SPOTLIGHT.close);
+		const wide = SPOTLIGHT.wide * drop * open * weight;
+		mesh.visible = wide > 1e-3;
+		mesh.position.set(from.x, SPOTLIGHT.high, from.z);
+		mesh.scale.set(Math.max(wide, 1e-3), SPOTLIGHT.high * drop, Math.max(wide, 1e-3));
+	};
+
+	/**
+	 * The tumbleweed rolling past before one alone with the crickets, `t` seconds in, where they
+	 * were as it started: round the table's top before one seated at it, or across the ground
+	 * before one standing, hopping, from one side of them to the other.
+	 */
+	const tumbling = (t: number, from: Place, weight: number): void => {
+		const u = (t - CRICKETS.roll) / CRICKETS.rolling;
+		if (reducedMotion || u < 0 || u >= 1) return;
+		const s = WEED.size * Math.min(1, u / WEED.ends, (1 - u) / WEED.ends) * weight;
+		if (s <= 0 || weeds.count >= weeds.mesh.instanceMatrix.count) return;
+		let floor = 0;
+		let length = 2 * WEED.across;
+		if (SEATS.some((seat) => Math.hypot(seat.x - from.x, seat.z - from.z) < POUF.top)) {
+			// Round the table's curve before them, kept on its top.
+			const round = TABLE.radius + TABLE.half - WEED.in;
+			const middle = wrapNear(Math.atan2(from.z - TABLE.centre.z, from.x - TABLE.centre.x), MIDDLE);
+			const start = Math.max(MIDDLE - SWEEP, middle - WEED.across / round);
+			const end = Math.min(MIDDLE + SWEEP, middle + WEED.across / round);
+			const a = mix(start, end, u);
+			at.set(TABLE.centre.x + Math.cos(a) * round, 0, TABLE.centre.z + Math.sin(a) * round);
+			onWay.x = -Math.sin(a);
+			onWay.z = Math.cos(a);
+			floor = TABLE.top;
+			length = (end - start) * round;
+		} else {
+			// Across before them, from their right to their left.
+			onWay.x = Math.cos(from.facing);
+			onWay.z = -Math.sin(from.facing);
+			const along = mix(-WEED.across, WEED.across, u);
+			at.set(
+				from.x + Math.sin(from.facing) * WEED.ahead + onWay.x * along,
+				0,
+				from.z + Math.cos(from.facing) * WEED.ahead + onWay.z * along,
+			);
+		}
+		const r = WEED.size / 2;
+		at.y = floor + r + WEED.hop * Math.abs(Math.sin(Math.PI * WEED.hops * u));
+		// Rolled as far round as it has come, about the level line across its way.
+		axis.set(onWay.z, 0, -onWay.x);
+		turn.setFromAxisAngle(axis, (u * length) / r);
+		matrix.compose(at, turn, size.set(s, s, s));
+		weeds.mesh.setMatrixAt(weeds.count++, matrix);
+	};
+
 	const eyeAt = { x: 0, y: 0, z: 0 };
 
 	return {
 		object,
 		update(playing, poseOf, eye) {
 			for (const p of pools) p.count = 0;
+			lit = 0;
 			eyeAt.x = eye.x;
 			eyeAt.z = eye.z;
 			for (const r of playing) {
 				const pose = poseOf(r.avatar);
-				if (!pose || r.weight <= 0) continue;
+				// One looking on at another's stunt draws nothing of it.
+				if (!pose || r.weight <= 0 || r.watching !== null) continue;
 				switch (r.move.stunt) {
 					case 'dizzy':
 						dizzy(r.t, pose, r.weight);
@@ -472,9 +674,18 @@ export function buildStuntEffects(
 					case 'launched':
 						launched(r, pose);
 						break;
+					case 'crickets':
+						if (r.from === null) break;
+						spotlight(r.t, r.from, r.weight);
+						tumbling(r.t, r.from, r.weight);
+						break;
 					case 'blownBack':
 						break;
 				}
+			}
+			for (let i = lit; i < spotlights.length; i++) {
+				const mesh = spotlights[i];
+				if (mesh) mesh.visible = false;
 			}
 			for (const p of pools) {
 				const shows = p.count > 0;

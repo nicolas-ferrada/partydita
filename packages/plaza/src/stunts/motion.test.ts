@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TIP_PIVOT } from '../avatars/body';
 import { PLAYER_GAIT } from '../avatars/gait';
-import { wrapAngle } from '../blend';
+import { facing, wrapAngle } from '../blend';
 import { restPose } from '../avatars/pose';
 import { closeUpFacing, closeUpSees } from '../camera/closeUp';
 import { BASIN, FOUNTAIN, TABLE } from '../layout';
@@ -12,11 +12,13 @@ import {
 	applyStunt,
 	arcAt,
 	BLOWN,
+	CRICKETS,
 	DIZZY,
 	FLOATED,
 	LAUNCH,
 	launchTimes,
 	landing,
+	lookOnPose,
 	onBody,
 	paceWithin,
 	restStunt,
@@ -26,6 +28,7 @@ import {
 	SCORCHED,
 	shownLength,
 	SPRING,
+	stillLookOn,
 	stillPose,
 	stuntBeats,
 	stuntLength,
@@ -46,6 +49,7 @@ const EVERY: readonly StuntMove[] = [
 	{ stunt: 'scorched' },
 	{ stunt: 'floated' },
 	{ stunt: 'dizzy' },
+	{ stunt: 'crickets' },
 ];
 
 /** A seat at the table, where a character sits facing the strip's camera. */
@@ -84,7 +88,7 @@ const times = (move: StuntMove, step = 1 / 120): number[] => {
 
 describe('the stunts', () => {
 	it('are a closed list, a launch to the fountain or its rim, and nothing else draws', () => {
-		expect(STUNTS).toEqual(['launched', 'blownBack', 'scorched', 'floated', 'dizzy']);
+		expect(STUNTS).toEqual(['launched', 'blownBack', 'scorched', 'floated', 'dizzy', 'crickets']);
 		expect(LAUNCH_SPOTS).toEqual(['fountain', 'rim']);
 		expect(stuntMove({ stunt: 'dizzy' })).toEqual({ stunt: 'dizzy' });
 		expect(stuntMove({ stunt: 'launched', to: 'rim' })).toEqual({ stunt: 'launched', to: 'rim' });
@@ -266,6 +270,29 @@ describe('the stunts', () => {
 		expect(stuntLength(move)).toBe(DIZZY.length);
 	});
 
+	it('shrinks one alone with the crickets into its seat, hunched and glancing round, never off its spot', () => {
+		const move: StuntMove = { stunt: 'crickets' };
+		const place = at(SEATED);
+		const poses = times(move).map((t) => pose(move, t, place));
+		const shrunk = pose(move, CRICKETS.start + CRICKETS.shrink + 0.2, place);
+		expect(shrunk.y).toBeLessThan(-0.05);
+		expect(shrunk.squash).toBeGreaterThan(0.1);
+		expect(shrunk.lean).toBeGreaterThan(0.1);
+		expect(shrunk.eyes).toBeLessThan(0.8);
+		// Its arms tucked in at its sides.
+		expect(shrunk.arms).toEqual([0, 0]);
+		expect(Math.min(...shrunk.arming)).toBeGreaterThan(0.9);
+		// Glancing to one side and the other.
+		const turns = poses.map((p) => p.turn);
+		expect(Math.max(...turns)).toBeGreaterThan(0.2);
+		expect(Math.min(...turns)).toBeLessThan(-0.2);
+		for (const p of poses) expect(Math.hypot(p.x, p.z)).toBe(0);
+		// Startled as the spotlight drops on it, then sheepish.
+		expect(stuntMood(move, 0)).toBe('wow');
+		expect(stuntMood(move, CRICKETS.start + 0.1)).toBe('sus');
+		expect(stuntLength(move)).toBe(CRICKETS.length);
+	});
+
 	it('shows no longer than the time it’s given, quickened to fit and never slowed', () => {
 		for (const move of EVERY) {
 			for (const within of [1.2, 2.5, 3.5]) {
@@ -313,6 +340,11 @@ describe('the stunts', () => {
 		const move: StuntMove = { stunt: 'launched', to: 'fountain' };
 		expect(stuntBeats(move, back).at(-1)?.at).toBe(launchTimes('fountain').back + 2);
 		expect(sounds({ stunt: 'dizzy' })).toEqual(['boing']);
+		// A cricket chirping again and again, and the tumbleweed's rustle as it rolls past.
+		expect(sounds({ stunt: 'crickets' })).toEqual(['chirp', 'rustle', 'chirp', 'chirp']);
+		expect(stuntBeats({ stunt: 'crickets' }).find(({ sound }) => sound === 'rustle')?.at).toBe(
+			CRICKETS.roll,
+		);
 	});
 
 	it('holds a still pose with less motion: where the character is, never moved off it', () => {
@@ -386,6 +418,68 @@ describe('the stunts', () => {
 		let top = -Infinity;
 		for (let u = 0; u <= 1; u += 0.01) top = Math.max(top, arcAt(a, b, 2, u).y);
 		expect(top).toBeCloseTo(2.16, 2);
+	});
+});
+
+describe('looking on at one alone with the crickets', () => {
+	const PLACES: readonly Place[] = tableOf('games').seats.map((s) => ({
+		x: s.x,
+		y: s.height,
+		z: s.z,
+		facing: s.facing,
+	}));
+	/** Each seat that looks on at the one at `alone`, with where it sits. */
+	const lookingOn = (alone: number) =>
+		PLACES.flatMap((now, i) => (i === alone ? [] : [{ now, i }]));
+
+	it('turns everyone else at the table to stare at them, its face never turned from the camera, and back', () => {
+		for (const alone of [0, 3, PLACES.length - 1]) {
+			const toward = PLACES[alone];
+			if (!toward) continue;
+			for (const { now, i } of lookingOn(alone)) {
+				const said = `seat ${i} at seat ${alone}`;
+				expect(away(lookOnPose(0, toward, now, restStunt())), said).toBe(0);
+				const staring = lookOnPose(CRICKETS.rise - 0.1, toward, now, restStunt());
+				const way = facing(now.x, now.z, toward.x, toward.z);
+				// Nearer facing them than it sat, and well round.
+				expect(Math.abs(wrapAngle(now.facing + staring.turn - way)), said).toBeLessThan(
+					Math.abs(wrapAngle(now.facing - way)),
+				);
+				expect(Math.abs(staring.turn), said).toBeGreaterThan(0.4);
+				expect(Math.abs(staring.turn), said).toBeLessThanOrEqual(1.2);
+				expect(staring.lean, said).toBeGreaterThan(0);
+				expect(Math.hypot(staring.x, staring.y, staring.z), said).toBe(0);
+				// Back as they come back up.
+				const end = lookOnPose(CRICKETS.length - 1e-6, toward, now, restStunt());
+				expect(away(end), said).toBeLessThan(1e-3);
+				expect(away(lookOnPose(CRICKETS.length, toward, now, restStunt())), said).toBe(0);
+			}
+		}
+	});
+
+	it('turns without a snap', () => {
+		const toward = PLACES[0];
+		if (!toward) throw new Error('no seat');
+		for (const { now } of lookingOn(0)) {
+			let before = lookOnPose(0, toward, now, restStunt()).turn;
+			for (let t = 1 / 120; t < CRICKETS.length; t += 1 / 120) {
+				const turn = lookOnPose(t, toward, now, restStunt()).turn;
+				expect(Math.abs(turn - before)).toBeLessThan(0.1);
+				before = turn;
+			}
+		}
+	});
+
+	it('holds the stare still with less motion, never moved off its spot', () => {
+		const toward = PLACES[0];
+		const now = PLACES[1];
+		if (!toward || !now) throw new Error('no seat');
+		const still = stillLookOn(toward, now, restStunt());
+		expect(Math.hypot(still.x, still.y, still.z)).toBe(0);
+		expect(still.turn).toBeCloseTo(
+			lookOnPose(CRICKETS.rise - 0.1, toward, now, restStunt()).turn,
+			6,
+		);
 	});
 });
 
