@@ -51,8 +51,8 @@ export interface TableVisit {
 	 * or past the table's seats, stands by the table. Left out, it's the best framed seat that no one
 	 * else holds, or with none, the worst framed one held only by those who give it up. The camera
 	 * moves to the strip's view of the table, framing the seats taken there, the player's included,
-	 * and its middle, and stays there when the player is at the table already: given a seat, they
-	 * move to it.
+	 * and its middle, and those taken by its first step, and stays there when the player is at the
+	 * table already: given a seat, they move to it.
 	 */
 	sitAt(table: TableId, seat?: number): void;
 	/** Stands the player up where they are, while the camera moves back to the plaza view. */
@@ -183,6 +183,8 @@ export function createTableVisit(
 	let at: TableId | null = null;
 	let framed: TableId | null = null;
 	let close: View | null = null;
+	// The table the player sat down at, framed at once as the camera set off, until its first step.
+	let setting: TableId | null = null;
 	/**
 	 * What the camera frames away from a table: the table it looks at, or the close-up there, or the
 	 * plaza view.
@@ -230,7 +232,11 @@ export function createTableVisit(
 			// there once. Unless the camera is still on its way back from the table: that move sets
 			// off from the strip's view, which reads the framing, so the framing eases from where it
 			// is, and the camera turns back from where it is. And unless the camera looks at the
-			// table from the plaza already: it reads the framing too.
+			// table from the plaza already: it reads the framing too. Framed at once, so is whoever
+			// sits there by the camera's first step, as the room's bots do once told the player sat:
+			// eased in, the camera set off for the player's seat and the middle ones, and stepped back
+			// for theirs on its way, turning as it passed each seat.
+			setting = director.settled && framed !== id ? id : null;
 			frameNow(table, framed === id);
 			director.go(strip);
 		},
@@ -288,8 +294,10 @@ export function createTableVisit(
 			const looked = at ?? framed;
 			const table = tables.find((t) => t.id === looked);
 			const framing = looked === null ? undefined : atTables.get(looked)?.framing;
+			const setOff = setting !== null && setting === at;
+			setting = null;
 			if (!table || !framing) return;
-			framing.frame(framedRun(table, held));
+			framing.frame(framedRun(table, held), setOff);
 			framing.step(dt);
 		},
 	};
