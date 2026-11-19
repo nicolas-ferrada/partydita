@@ -2757,6 +2757,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The numbers under the word on a computer:** two lines in a 44 px tab, for no more than one line says.
   - **The word over the numbers on a phone:** three lines in the bar (above).
 
+## 2026-11-18 · The character's preview plays a gesture, with room for it
+
+- **Decision:** the character's preview plays a gesture when asked, for the Shop, where picking one plays it (`architecture.md` § 3.4, § 3.20). The ticket set what it plays; how it shows is the main agent's call:
+  - **Framed with room over its head for the highest a gesture lifts it,** a cheer's jump, worked out from the gestures' own shapes (`GESTURE_LIFT`), so that a top hat's crown stays in the frame at the jump's top. Still, the character stands about an eighth smaller in today's 120×144 preview, with that room over it.
+  - **The flat drawing moves its whole body as the plaza moves it,** seen from the front, from the same poses (`gestureBody`): its lift a hop, its sway a roll about its feet, its lean the body shortening toward them, with the same room over it, so that it stands as tall as the 3D character in the same frame. Its arms stay. Keyframes the graphics card plays, a thirtieth of a second apart, so that nothing runs on the page while it plays, nor once it's over.
+  - **With less motion, the shape the gesture holds, drawn once,** and the character as it stands at its end, with nothing eased in or out, and no frame in between: on the flat drawing, only the body's part of it, which only a bow and a laugh move, a little.
+  - **Asked by a gesture and a key,** as the ticket has it: another gesture, or the same one with another key, plays from its start; none asked lets one under way end, so that a Shop that clears its pick on leaving a tab doesn't cut a gesture short.
+- **Why:** framed as before, a cheer's jump took the top of whatever the character wears out of the frame, a top hat's crown and half its height; and a flat drawing moving by rules of its own would be a second record of how each gesture moves.
+- **What it costs:** the still character is smaller in its frame; on the flat drawing, with less motion, a gesture whose shape is in its arms, as a wave, shows nothing.
+- **Rejected alternatives:**
+  - **The frame as before:** the jump left it.
+  - **The camera following the jump:** with nothing in the frame but the character, the jump wouldn't show.
+  - **A fixed sway or hop for each gesture on the flat drawing:** a second record of how each moves, to keep in step with the plaza's.
+  - **Moving the flat drawing's arms too:** each frame would move parts of its SVG, which old Safari, on a reference device, doesn't move on the graphics card; the ticket asked for a sway or a hop.
+
 ## 2026-11-18 · One Shop: every piece and gesture tried on and bought in one place [D]
 
 - **Decision [D]:** the founder decided on one place, named "Shop" / "Tienda", where everything is previewed and bought, with the preview always in sight and no page scroll on any platform, as games with a fixed catalog and earned coins do it: one screen, the character pinned, categories as tabs, trying on free, and one button that buys and wears. It amends "Buying is simpler: buy and wear in one press, and gestures bought where they're made" (2026-11-17) only where gestures were bought where they're made, and keeps the rest of it: one press buys and wears, no confirmation, the coins always in sight, the two lock looks, trying on sends nothing, "N more coins" with no button, a refusal partway keeps what was bought, the full words for screen readers, and the prices the server's. "Your character" becomes the Shop, the profile's row and the step titled "Shop" (`architecture.md` § 3.20, § 3.26). How is the main agent's call, which the founder may still change:

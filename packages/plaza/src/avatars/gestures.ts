@@ -3,7 +3,7 @@
 // that nothing snaps, as a function of the time since it started. With less motion, a gesture holds
 // its shape still rather than move to and fro, and never lifts the avatar.
 import { ARM, type Mood } from './design';
-import type { Pose } from './pose';
+import { restPose, type Pose } from './pose';
 
 /** The gestures the plaza draws, by name. */
 export const GESTURES = ['wave', 'clap', 'dance', 'laugh', 'cheer', 'bow', 'cumbia'] as const;
@@ -15,6 +15,9 @@ export const GESTURE_SECONDS = 2.4;
 /** How long it takes to ease in from the avatar's own pose, and back out to it, in seconds. */
 const EASE_IN = 0.2;
 const EASE_OUT = 0.35;
+
+/** How far into a gesture its shape is all the way in, in seconds: halfway. */
+export const GESTURE_PEAK = GESTURE_SECONDS / 2;
 
 /** How a gesture holds the body at one moment: what it eases toward from the avatar's own pose. */
 interface Shape {
@@ -137,6 +140,12 @@ const SHAPES: {
 	},
 };
 
+/**
+ * The highest a gesture lifts a standing avatar, in metres: the room a frame that shows it whole
+ * keeps over its head.
+ */
+export const GESTURE_LIFT = Math.max(...GESTURES.map((gesture) => SHAPES[gesture].shape(1, 1).hop));
+
 /** Whether `name` is a gesture the plaza draws. */
 export function isGesture(name: string): name is GestureName {
 	return (GESTURES as readonly string[]).includes(name);
@@ -183,6 +192,21 @@ export function gesturePose(
 	out.sway = mix(out.sway, s.sway, w);
 	out.hop += w * s.hop * (1 - Math.min(1, Math.max(0, sit)));
 	out.facing += w * s.turn;
+}
+
+/**
+ * How `gesture` moves a standing avatar's whole body `age` seconds in, as `gesturePose` writes it over
+ * one at rest: how far it lifts it, in metres, and leans and sways it, in radians. With `still`, as
+ * `gesturePose`.
+ */
+export function gestureBody(
+	gesture: GestureName,
+	age: number,
+	still: boolean,
+): Pick<Pose, 'hop' | 'lean' | 'sway'> {
+	const pose = restPose();
+	gesturePose(gesture, age, still, pose, 0);
+	return { hop: pose.hop, lean: pose.lean, sway: pose.sway };
 }
 
 const mix = (from: number, to: number, w: number): number => from + (to - from) * w;
