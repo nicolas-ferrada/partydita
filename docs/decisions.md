@@ -2906,6 +2906,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The pitch by the strip's height in pixels rather than its shape:** the strip shrinking to the band would pass from high to low on every game that asks for the height.
   - **The strip's view framed for each shape its picture passes:** on its way to the band, the names' rows took a greater share of a shorter picture, and the camera swung by up to 40 cm a frame and back.
 
+## 2026-11-19 · A pie in the face of whoever goes over at 21 [D]
+
+- **Decision [D]:** the founder's go for more of the table's moments worth clipping, as the clips that travel are short, read without context or sound, and show a character's comic failure; within it, the pick is the main agent's: 21 throws a cream pie in the face of each one at the table whose hand went over, as every hand turns face up. A new stunt on the plaza's list, `pie` (`architecture.md` § 3.4, § 3.17).
+- **How it's built,** the main agent's calls within it:
+  - **As news, at the turn, never before:** a bust is its owner's until the hands turn for everyone, so the game asks for it as it reacts, from the view's outcomes once the turn came on this screen, beside the surprise those who went over already showed, which stays under it. A screen that comes in after the turn throws none, and streamer mode changes nothing, since nothing of a player's own cards reaches the strip.
+  - **In a reaction's time:** 2.4 s from the turn, within the reaction's 2.5 s a game's news gets, so it plays at its own pace, and nothing waits for it: the result lasts what the room says, and the stunt is quickened to fit, as every one is, should it ever get less.
+  - **Thrown from before them and to their side, flat with its cream and its cherry up,** turning its cream to their face only over the last of its flight: so it crosses the camera's view rather than coming down it, and from a camera above the table it reads as a pie before it hits. Then the tin stuck on the face, which the camera at the table sees square on.
+  - **A light aluminium tin with its cream over the rim, 60 cm across:** a crust's brown tin read as a cookie on a face, and a smaller one was lost in a phone's band; light and as wide as a face and its cheeks, it shows on any character's color.
+  - **The cream over the whole face but the eyes,** dollops on the body's own curve, drawn on the body as the avatars' meshes place it, so that it follows the head knocked back and the shake; the eyes look out of it, half shut and blinking, the deadpan the gag ends on. Round the eyes and the mouth only, it read as a white beard.
+  - **Three pieces of the stunts' own,** the pie, the cream on a face and the cream that splatters, each one instanced mesh drawn with the programs the plaza has compiled already, the first two with their ink line; and a splat of its own, synthesized as the others are, the throw's whoosh the one the stunts have.
+- **Why:** a pie in the face is the best known of slapstick's failures, a birthday tradition across Latin America, and going over 21 is the hand's failure; until now 21 asked for no stunt.
+- **Rejected alternatives:**
+  - **The cream as soot is, the body's color:** it would whiten the whole character, not the face.
+  - **The cream as a picture on the face:** a texture, and a program to draw it, for what a few dollops draw with the programs the plaza has.
+  - **Thrown from the camera's side, straight at the face:** the pie would fly away from the camera, shrinking, its arc hidden.
+  - **The pie in place of the surprise for those who went over:** the surprise is the strip's reaction as it was, and the pie's own face comes over it while it plays.
+
 ## Open
 
 - **The final license,** when the repo opens.
