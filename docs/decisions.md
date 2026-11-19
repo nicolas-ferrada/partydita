@@ -2749,7 +2749,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A phone's word gives way:** under the avatar, the word and the numbers would make three lines in a bar sized for two, and Profile's avatar would no longer line up with Friends' icon. The avatar says whose button it is, and screen readers still hear the word first.
   - **Its name says what it shows:** its word, then the level and the coins in words, so that it holds the words on the button, as WCAG 2.5.3 asks and the accessibility check's audit holds it to. It changes after a game, so the checks find the button by its mark.
   - **Nothing moves as the coins come:** in Discord, the bar shows as the sign-in ends, with the shop still on its way, so the coins hold their place from the first frame.
-- **What it costs:** one more call to the API at each start, and the entry grows about 0.24 KB brotli.
+- **What it costs:** one more call to the API at each start, and the entry grows about 0.2 KB brotli.
 - **Rejected alternatives:**
   - **"Your profile" asked for at each start** (`GET /api/profile`): it carries the player's history and achievements too, which the bar doesn't need.
   - **The coins a game gave added to the ones kept:** the count would drift from the server's after a purchase on another device, or an answer that already counted them.
