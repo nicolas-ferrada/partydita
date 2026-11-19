@@ -35,7 +35,10 @@ const EVENTS: { readonly [Type in RoomEventType]: { good: object; offShape: unkn
 	},
 	audience_first: { good: { on: true }, offShape: { on: 1 } },
 	audience_invite: { good: member, offShape: [] },
-	audience_seated: { good: member, offShape: 'luna' },
+	audience_seated: {
+		good: { id: luna, reason: 'live_ended' },
+		offShape: { id: luna, reason: 'bored' },
+	},
 	audience_declined: { good: member, offShape: { name: 'Luna' } },
 	audience_answered: { good: { key: 'r2:q1' }, offShape: { key: 3 } },
 	audience_paid: { good: { key: 'r2:q1' }, offShape: {} },
@@ -65,6 +68,13 @@ describe('readRoomEvent', () => {
 		const left = readRoomEvent({ type: 'player_left', data: { id: luna, at: 1 } });
 		expect(left).toEqual({ type: 'player_left', data: { id: luna } });
 		expect(left !== null && 'reason' in left.data).toBe(false);
+	});
+
+	it('reads a seat taken from the audience with no reason, as one taken by the player or an invitation', () => {
+		const seated = readRoomEvent({ type: 'audience_seated', data: member });
+		expect(seated).toEqual({ type: 'audience_seated', data: member });
+		expect(seated !== null && 'reason' in seated.data).toBe(false);
+		expect(() => readRoomEvent({ type: 'audience_seated', data: 'luna' })).toThrow(ProtocolError);
 	});
 
 	it('leaves a game’s own event, or a newer one, to someone else', () => {

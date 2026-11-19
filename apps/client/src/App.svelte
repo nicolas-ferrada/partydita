@@ -78,7 +78,10 @@
 	// over the game's screen or the table's panel at a table, which screen readers hear once,
 	// wherever it shows. As the room goes live with the player in it, a notice there says who
 	// streams, until "Got it", and waits for the plaza at a table, where the game's screen marks the
-	// room as live. While the player streams there, "Your profile" leaves out who they played with.
+	// room as live. Turning streamer mode off where it would end the room's stream with someone
+	// watching, and bring them in, asks first in a dialog over the switch, the settings or the
+	// camera's sheet waiting behind it; and as a stream ends, a notice tells those it brings in from
+	// the audience for a few seconds, where the host's does and as screen readers hear it. While the player streams there, "Your profile" leaves out who they played with.
 	// While a game this app has runs, its screen takes the place of its table's panel, and its
 	// speaker opens the sound menu, which covers everything as the settings menu does. Where the room
 	// names a game this app doesn't have, running or picked, a notice in the plaza, and on the table's
@@ -161,8 +164,11 @@
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
+	import type { LiveEnd } from './liveEnd';
 	import type { LiveNote } from './liveNote';
 	import LiveNotice from './LiveNotice.svelte';
+	import LiveOff from './LiveOff.svelte';
+	import { turnStreamerMode } from './liveOff';
 	import { isLive, streamsHere } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
@@ -253,6 +259,7 @@
 		soundMenu,
 		streamerSheet,
 		streamerMode,
+		liveOff,
 		secretGames,
 		myProfile,
 		account,
@@ -277,6 +284,7 @@
 		reconnecting,
 		liveNote,
 		hostNote,
+		liveEnd,
 		leaving,
 		blockedLink,
 		friends,
@@ -325,6 +333,11 @@
 		streamerSheet: Menu;
 		/** The device's streamer mode, which its chip shows, and its sheet and the settings turn. */
 		streamerMode: StreamerMode;
+		/**
+		 * Whether the question before streamer mode goes off, where it would end the room's stream with
+		 * someone watching, is open.
+		 */
+		liveOff: Menu;
 		/** The games whose secrets go into the secret card in streamer mode, which its sheet turns. */
 		secretGames: SecretGames;
 		/** Whether "Your profile" is open. */
@@ -384,6 +397,8 @@
 		liveNote: LiveNote;
 		/** Who hosts the room now, while the notice that its host changed shows. */
 		hostNote: Readable<NewHost | null>;
+		/** What the room's stream ending brings the player to, while its notice shows. */
+		liveEnd: Readable<LiveEnd | null>;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
 		/**
@@ -512,6 +527,13 @@
 	const dailyOpen = $derived(dailyScreenState.current && player !== undefined);
 	// Streamer mode's sheet, for a player who's in, as its chip and its row in the settings are.
 	const streamerOpen = $derived(streamerSheetState.current && player !== undefined);
+	const liveOffState = $derived(fromStore(liveOff));
+	// The question before streamer mode goes off, for a player who's in, as the switch that asks it.
+	const liveOffOpen = $derived(liveOffState.current && player !== undefined);
+	// Streamer mode as its switches turn it: at once, but off where it would end the room's stream
+	// with someone watching, which asks first.
+	const turnStreamer = (on: boolean) =>
+		turnStreamerMode(on, stayRoom, streamerMode, () => liveOff.setOpen(true));
 	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
 	// opens, and again as it opens or on "Try again" after it failed to come. From the press until
 	// that code and the profile are both there, its frame says it's loading, with the profile's one
@@ -744,8 +766,8 @@
 	$effect(() => {
 		if (shared !== null) untrack(fetchShare);
 	});
-	// Whether the settings menu, the sound menu, streamer mode's sheet, "Your profile", the account
-	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
+	// Whether the settings menu, the sound menu, streamer mode's sheet, the question before it goes
+	// off, "Your profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
 	// member's menu, the host's audience list, the gestures and quick phrases, the dialog that shares a
 	// game's result, the dialog with a link's address, the maintenance screen or the platform's error covers the screen, Friends left
 	// out: over Friends, which opens most of them, they keep it out of reach.
@@ -754,6 +776,7 @@
 			menuOpen ||
 			soundOpen ||
 			streamerOpen ||
+			liveOffOpen ||
 			profileOpen ||
 			accountOpen ||
 			dailyOpen ||
@@ -845,6 +868,14 @@
 		if (now === null) return '';
 		return now.you ? i18n.t('room.hostNowYou') : i18n.t('room.hostNow', { name: now.name });
 	});
+	const liveEndState = $derived(fromStore(liveEnd));
+	// What the notice that the room's stream ended says while it shows, or nothing, where the host's
+	// shows.
+	const liveEndText = $derived(
+		liveEndState.current === null
+			? ''
+			: i18n.t(liveEndState.current === 'seated' ? 'liveOff.seated' : 'liveOff.later'),
+	);
 	// The notices' height, which the 2D plaza leaves clear under the chip and the gear while they show.
 	let noticeHeight = $state(0);
 	// The bar at the foot, for a player who's in, in the plaza: not at a table, nor under the entry or
@@ -1400,6 +1431,9 @@
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
 	{/if}
+	{#if liveEndText && !atTable}
+		<Notice aria-hidden="true" icon="camera" title={liveEndText} />
+	{/if}
 	{#if invitedNote}
 		<Notice icon="share" title={invitedNote} />
 	{/if}
@@ -1411,6 +1445,8 @@
 <!-- The new host, for screen readers, here alone, so that they hear it once wherever it shows, and
      as the player sits or stands up meanwhile. There before it, and never inert. -->
 <p class="spoken" role="status">{newHost}</p>
+<!-- The same for the notice that the room's stream ended. -->
+<p class="spoken" role="status">{liveEndText}</p>
 
 {#if flat}
 	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
@@ -1544,10 +1580,15 @@
 		{/if}
 		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
 		     every press through to it. -->
-		{#if newHost && atTable}
+		{#if (newHost || liveEndText) && atTable}
 			<div class="over-table">
 				<div class="foot">
-					<HostNotice text={newHost} />
+					{#if newHost}
+						<HostNotice text={newHost} />
+					{/if}
+					{#if liveEndText}
+						<Notice aria-hidden="true" icon="camera" title={liveEndText} />
+					{/if}
 				</div>
 			</div>
 		{/if}
@@ -1673,22 +1714,29 @@
 {/if}
 
 <!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the
-     controls' reach. -->
+     controls' reach; and behind the question before streamer mode goes off, inert. -->
 {#if menuOpen && !halted}
-	<SettingsMenu
-		{i18n}
-		{graphics}
-		size={interfaceSize.available ? interfaceSize : undefined}
-		{volume}
-		{build}
-		streamer={player === undefined
-			? undefined
-			: { mode: streamerMode, secrets: secretGames, games: secretCardGames(games) }}
-		community={community.links}
-		{openPage}
-		claimBack={menu.claimBack}
-		onClose={() => menu.setOpen(false)}
-	/>
+	<div {@attach inertWhile(liveOffOpen)}>
+		<SettingsMenu
+			{i18n}
+			{graphics}
+			size={interfaceSize.available ? interfaceSize : undefined}
+			{volume}
+			{build}
+			streamer={player === undefined
+				? undefined
+				: {
+						mode: streamerMode,
+						turn: turnStreamer,
+						secrets: secretGames,
+						games: secretCardGames(games),
+					}}
+			community={community.links}
+			{openPage}
+			claimBack={menu.claimBack}
+			onClose={() => menu.setOpen(false)}
+		/>
+	</div>
 {/if}
 
 {#if soundOpen && !halted}
@@ -1724,13 +1772,30 @@
 	</MomentsSheet>
 {/if}
 
+<!-- Behind the question before streamer mode goes off, inert. -->
 {#if streamerOpen && !halted}
-	<StreamerSheet
+	<div {@attach inertWhile(liveOffOpen)}>
+		<StreamerSheet
+			{i18n}
+			mode={streamerMode}
+			onTurn={turnStreamer}
+			secrets={secretGames}
+			games={secretCardGames(games)}
+			onClose={() => streamerSheet.setOpen(false)}
+		/>
+	</div>
+{/if}
+
+<!-- Over the switch that asked it, in the settings or streamer mode's sheet. -->
+{#if liveOffOpen && !halted}
+	<LiveOff
 		{i18n}
-		mode={streamerMode}
-		secrets={secretGames}
-		games={secretCardGames(games)}
-		onClose={() => streamerSheet.setOpen(false)}
+		room={stayRoom}
+		onTurnOff={() => {
+			liveOff.setOpen(false);
+			streamerMode.set(false);
+		}}
+		onCancel={() => liveOff.setOpen(false)}
 	/>
 {/if}
 
@@ -2607,11 +2672,15 @@
 		pointer-events: none;
 	}
 
+	/* The host's notice over the stream's, where both show. */
 	.over-table .foot {
 		position: absolute;
 		right: 12px;
 		bottom: 0;
 		left: 12px;
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-2);
 	}
 
 	/* Over the bar at the foot, where it shows. */

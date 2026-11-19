@@ -163,6 +163,7 @@ export function roomView(game: GameRun | null, seq: number): unknown {
 			hands: [],
 			seats: 0,
 			hostPicks: true,
+			closesWithStream: false,
 		},
 	};
 }

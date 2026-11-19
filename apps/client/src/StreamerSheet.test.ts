@@ -20,7 +20,14 @@ function sheetIn(
 	const mode = createStreamerMode(UNAVAILABLE);
 	mode.set(on);
 	return render(StreamerSheet, {
-		props: { i18n, mode, secrets, games: secretCardGames(GAMES), onClose() {} },
+		props: {
+			i18n,
+			mode,
+			onTurn: (next: boolean) => mode.set(next),
+			secrets,
+			games: secretCardGames(GAMES),
+			onClose() {},
+		},
 	}).body.replace(/<!--.*?-->/g, '');
 }
 

@@ -58,6 +58,12 @@ When something flashy clashes with running on more devices, running wins. The fl
   - The player switches it in the settings, or on the entry, at any time, and the device remembers the pick.
   - More languages join after Threshold 10, one at a time (`decisions.md`, 2026-11-10, "How a new language joins").
 
+## Streaming
+
+- **Streamer mode is one switch,** in the settings, which the device remembers: the secrets that would break a game go face down into a card the streamer covers with their webcam.
+- **A live room sends newcomers to its audience,** which watches and votes as one more seat, and the host picks who plays, so that a code seen on stream seats nobody.
+- **Streamer mode off is the audience off:** when the room's last streamer turns it off, the audience comes into the room as players, as many as fit, and the rest as places free up. The streamer is warned first, with how many are watching (`decisions.md`, 2026-11-18, "Streamer mode off brings the audience into the room, warned first").
+
 ## The Daily Trivia
 
 - **Five questions a day, the same for everyone,** and one try per player per day. Each question is read alone for a moment, then its four options open with the time to answer; the result says how many were right, the points and the streak of days played in a row, and what the play gave toward the player's level.

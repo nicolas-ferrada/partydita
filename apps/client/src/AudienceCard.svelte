@@ -3,8 +3,8 @@
 	// the audience's eye in a disc and that they're in it, that they vote in every game and earn
 	// their own points, and theirs, as the room last sent them, on a chip with a trophy. Then "Move
 	// to the players", the primary, which takes a free seat where the audience takes them, or raises
-	// the player's hand where the host picks, as the room's view says; while the hand is up, that
-	// they asked and the host picks, with "Cancel", a secondary, in the same place, which lowers it;
+	// the player's hand where the host picks, as the room's view says; while the hand is up and the
+	// host picks, that they asked, with "Cancel", a secondary, in the same place, which lowers it;
 	// and under it, that the room is full while it has no seat to give, or that nobody is playing.
 	// Over it, the host's invitation to the player while it lasts on the server's clock, with "No,
 	// thanks" and "Play", the primary, which "Move to the players" then gives way to. A refusal says

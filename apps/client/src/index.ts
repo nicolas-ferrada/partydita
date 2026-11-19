@@ -70,6 +70,7 @@ import { createInterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
+import { followLiveEnd } from './liveEnd';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
@@ -206,6 +207,9 @@ const sound = createPageSound({
 const streamerMode = createStreamerMode(platform.storage);
 const secretGames = createSecretGames(platform.storage);
 const streamerSheet = createMenu();
+// The question before streamer mode goes off where it ends the room's stream and brings its
+// audience in, over its switch.
+const liveOff = createMenu();
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
 const account = createMenu();
@@ -243,6 +247,7 @@ session.subscribe((state) => {
 		account.setOpen(false);
 		myProfile.setOpen(false);
 		streamerSheet.setOpen(false);
+		liveOff.setOpen(false);
 		daily.setOpen(false);
 		friends.setOpen(false);
 	}
@@ -452,11 +457,12 @@ const preloadGames = createPreload({
 });
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
 // to it, and only that one. Out of a room, there's nothing to confirm leaving, no QR code, no
-// member's menu and no audience's list.
+// member's menu, no audience's list and no stream of the room's to end.
 rooms.subscribe((state) => {
 	showRoomInAddress(window, addressedRoom(state));
 	if (state.kind !== 'room') {
 		leaving.setOpen(false);
+		liveOff.setOpen(false);
 		qr.setOpen(false);
 		members.setOpen(false);
 		audience.setOpen(false);
@@ -501,6 +507,8 @@ const dailyShare: DailyShareWays = {
 const liveNote = createLiveNote(rooms);
 // A room whose host changes tells everyone in it who hosts it now, for a few seconds.
 const hostNote = followHostChanges({ rooms, timers: window });
+// A room whose stream ended tells those it brings in from its audience, for a few seconds.
+const liveEnd = followLiveEnd({ rooms, mode: streamerMode, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
 // that names a game this version doesn't have is on a newer server: it checks at once.
 checkVersionOnReconnect(rooms, version);
@@ -557,6 +565,7 @@ function plazaCovered(): boolean {
 		soundMenu.open ||
 		friends.open ||
 		streamerSheet.open ||
+		liveOff.open ||
 		myProfile.open ||
 		account.open ||
 		daily.open ||
@@ -588,11 +597,14 @@ function plazaCovered(): boolean {
 // Play's do in the plaza. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
 // the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
-// link's address that a controller pressed comes over all of these, and B and Escape close it first.
+// link's address that a controller pressed comes over all of these, and B and Escape close it first;
+// then the question before streamer mode goes off, over its switch in the settings or the camera's
+// sheet, which they cancel.
 const back = (): void => {
 	if (platformFailure.state || maintenance.state.shown) return;
 	if (
 		blockedLink.back() ||
+		liveOff.back() ||
 		menu.back() ||
 		soundMenu.back() ||
 		streamerSheet.back() ||
@@ -700,6 +712,7 @@ void i18n.ready.then(() => {
 			soundMenu,
 			streamerSheet,
 			streamerMode,
+			liveOff,
 			secretGames,
 			myProfile,
 			account,
@@ -724,6 +737,7 @@ void i18n.ready.then(() => {
 			reconnecting,
 			liveNote,
 			hostNote,
+			liveEnd,
 			leaving,
 			blockedLink,
 			friends,

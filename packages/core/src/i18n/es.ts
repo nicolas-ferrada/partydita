@@ -445,6 +445,22 @@ export const es: Messages = {
 	'streamer.secretCard': 'Carta secreta',
 	'streamer.secretGames': 'Elige los juegos cuyos secretos van en la carta.',
 	'streamer.close': 'Cerrar',
+	'liveOff.title': '¿Desactivar el modo streamer?',
+	'liveOff.allFitOne': '1 persona está mirando desde el público. Pasará a jugar en la sala.',
+	'liveOff.allFit': '{count} personas están mirando desde el público. Pasarán a jugar en la sala.',
+	'liveOff.someFitOne':
+		'{count} personas están mirando desde el público, y hay 1 lugar libre. La primera pasa a jugar en la sala; las demás siguen mirando y pueden pasar a jugar cuando se liberen lugares.',
+	'liveOff.someFit':
+		'{count} personas están mirando desde el público, y hay {seats} lugares libres. Las primeras {seats} pasan a jugar en la sala; las demás siguen mirando y pueden pasar a jugar cuando se liberen lugares.',
+	'liveOff.noneFitsOne':
+		'1 persona está mirando desde el público, y la sala está llena. Sigue mirando y puede pasar a jugar cuando se libere un lugar.',
+	'liveOff.noneFits':
+		'{count} personas están mirando desde el público, y la sala está llena. Siguen mirando y pueden pasar a jugar cuando se liberen lugares.',
+	'liveOff.midGame': 'Será cuando termine esta partida.',
+	'liveOff.turnOff': 'Desactivar',
+	'liveOff.cancel': 'Cancelar',
+	'liveOff.seated': 'La transmisión terminó: ahora estás en la sala.',
+	'liveOff.later': 'La transmisión terminó: pasarás a jugar cuando termine esta partida.',
 
 	'bar.room': 'Sala {code}',
 	'bar.friends': 'Amigos',

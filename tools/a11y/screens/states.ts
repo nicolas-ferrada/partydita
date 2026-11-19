@@ -182,6 +182,29 @@ const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
 	own: impostor.PRIVATE.civilian(),
 };
 
+/** Ana streams, and the door that going live turned on is on, which closes with the stream. */
+const STREAMING: Pick<Room, 'live' | 'audience'> = {
+	live: [ANA],
+	audience: { first: true, closesWithStream: true, hostPicks: true, count: 1, seats: 1 },
+};
+
+/** Ana's stream ended: the door it opened is off, and the host no longer picks who plays. */
+const STREAM_ENDED: Pick<Room, 'live' | 'audience'> = {
+	live: [],
+	audience: { first: false, closesWithStream: false, hostPicks: false, count: 1, seats: 1 },
+};
+
+/** The Impostor's first step, as Zoe watches it from the room's audience. */
+const WATCHED_ROLE_REVEAL: Pick<Room, 'game' | 'viewer'> = {
+	game: {
+		id: 'impostor',
+		phase: 'role_reveal',
+		deadline: 60_000,
+		view: impostor.seatedView('role_reveal'),
+	},
+	viewer: 'audience',
+};
+
 /** Beto's own answer to a GET, still on its way, which the state shows the wait for. */
 function heldGet(path: string): Answer {
 	const answer = sessionAnswers(BETO, 'account').find((each) => each.path === path);
@@ -310,6 +333,18 @@ const SHELL: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [{ send: changeTo({ ...LOBBY_ROOM, host: BETO }) }],
 	}),
+	// Ana's stream ended, and the room seated Zoe from its audience, for a few seconds.
+	stateOf('notice/live-ended', named('liveOff.seated', 'text'), {
+		room: { ...LOBBY_ROOM, viewer: 'audience', ...STREAMING },
+		steps: [
+			{
+				send: {
+					...changeTo({ ...LOBBY_ROOM, viewer: 'audience', ...STREAM_ENDED }),
+					events: [{ type: 'audience_seated', data: { id: ZOE, reason: 'live_ended' } }],
+				},
+			},
+		],
+	}),
 	stateOf('maintenance', named('maintenance.title'), {
 		room: LOBBY_ROOM,
 		answers: [
@@ -343,6 +378,17 @@ const SHELL: readonly State[] = [
 	stateOf('streamer/sheet-on', named('streamer.secretCard'), {
 		storage: { 'partydita.streamerMode': 'on' },
 		steps: [press('streamer.on')],
+	}),
+	// Turned off by Beto, the room's last streamer, with three watching and two places free: the
+	// question before it goes off, over its sheet. Escape goes back to the switch, still on.
+	stateOf('streamer/live-off', named('liveOff.title', 'alertdialog'), {
+		storage: { 'partydita.streamerMode': 'on' },
+		room: {
+			...LOBBY_ROOM,
+			live: [BETO],
+			audience: { first: true, closesWithStream: true, hostPicks: true, count: 3, seats: 2 },
+		},
+		steps: [press('streamer.on'), { press: named('streamer.title', 'switch') }],
 	}),
 	stateOf('profile', named('profile.byGame'), { steps: [OPEN_PROFILE] }),
 	stateOf('profile/guest', named('profile.guestTitle'), {
@@ -670,6 +716,12 @@ const ROOM: readonly State[] = [
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
 		room: ROLE_REVEAL,
 		steps: [{ send: changeTo({ ...ROLE_REVEAL, host: CARO }) }],
+	}),
+	// Ana's stream ended mid-game, for a few seconds over the game Zoe watches from the audience: she
+	// joins the players as it ends.
+	stateOf('table/live-ended', named('liveOff.later', 'text'), {
+		room: { ...WATCHED_ROLE_REVEAL, ...STREAMING },
+		steps: [{ send: changeTo({ ...WATCHED_ROLE_REVEAL, ...STREAM_ENDED }) }],
 	}),
 	// A game the room picked that this version doesn't have: its notice, over the choice.
 	stateOf('table/missing-game', named('newVersion.missingGame', 'text'), {
