@@ -337,10 +337,11 @@ const plazaRoom = createPlazaRoom({
 });
 // The gestures and quick phrases of the room the player is in, and their sheet, from their button in
 // the bar, the dock or at a table, which closes once the player may make none, as out of the room.
-// What the sheet knows of the gestures the shop sells comes as it first opens. A gesture the room
-// refuses as not the player's opens it again, to say why, with the shop asked for again.
+// The account's shop, whose coins the bar's Profile shows and whose gestures the sheet sells, comes
+// once the player may play, or as the sheet opens where it couldn't then. A gesture the room refuses
+// as not the player's opens it again, to say why, with the shop asked for again.
 const moments = createMenu();
-const gestureShop = createGestureShop(session);
+const gestureShop = createGestureShop(session, ready);
 const plazaMoments = createPlazaMoments({
 	rooms,
 	timers: window,
@@ -508,9 +509,9 @@ checkVersionOnMissingGame(rooms, GAMES, version);
 tellRoomLive({ mode: streamerMode, rooms, timers: window, random: () => Math.random() });
 // A nickname or avatar saved on the account screen in a room reaches the room.
 const profile = followProfile({ session, rooms });
-// What a game gave the player and who else went up a level, on a card for a few seconds, and the
-// session renewed after a level up, which it carries.
-const afterGame = followAfterGame({ rooms, session, timers: window });
+// What a game gave the player and who else went up a level, on a card for a few seconds, the
+// session renewed after a level up, which it carries, and the shop asked for again after coins.
+const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
 // How an invite from the room's chip went, for a few seconds among the notices.
 const invited = createInviteNotes(window);
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
