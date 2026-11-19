@@ -8,8 +8,9 @@
  * up, and climbing back (`blownBack`); a flash, soot on the face, a puff of smoke and their hat
  * knocked up (`scorched`); lifted by a balloon and drifting back down (`floated`); wobbling with
  * stars round their head (`dizzy`); a cream pie in the face (`pie`); alone in a spotlight,
- * shrinking in their seat, while crickets chirp and a tumbleweed rolls past (`crickets`); and a
- * watermelon dropped on their head, half of it left on as a helmet (`watermelon`).
+ * shrinking in their seat, while crickets chirp and a tumbleweed rolls past (`crickets`); a
+ * volley of tomatoes, as from an audience (`tomatoes`); and a watermelon dropped on their head,
+ * half of it left on as a helmet (`watermelon`).
  */
 export const STUNTS = [
 	'launched',
@@ -19,6 +20,7 @@ export const STUNTS = [
 	'dizzy',
 	'pie',
 	'crickets',
+	'tomatoes',
 	'watermelon',
 ] as const;
 export type StuntName = (typeof STUNTS)[number];

@@ -82,6 +82,8 @@ export interface StuntPose {
 	readonly feet: [number, number];
 	/** How the stunt holds its arms, raised from its sides, in radians: left, then right. */
 	readonly arms: [number, number];
+	/** How far each arm it holds swings forward, in radians, as `Pose.reach`: left, then right. */
+	readonly reach: [number, number];
 	/** How far each arm goes from its own toward the stunt's, from 0 to 1. */
 	readonly arming: [number, number];
 	/** How open its eyes are at most, from 0 to 1. */
@@ -100,6 +102,7 @@ export const restStunt = (): StuntPose => ({
 	hat: 0,
 	feet: [0, 0],
 	arms: [0, 0],
+	reach: [0, 0],
 	arming: [0, 0],
 	eyes: 1,
 });
@@ -110,6 +113,7 @@ function clear(out: StuntPose): StuntPose {
 	out.turn = out.tip = out.lean = out.roll = out.squash = out.hat = 0;
 	out.feet[0] = out.feet[1] = 0;
 	out.arms[0] = out.arms[1] = 0;
+	out.reach[0] = out.reach[1] = 0;
 	out.arming[0] = out.arming[1] = 0;
 	out.eyes = 1;
 	return out;
@@ -309,6 +313,34 @@ const MELON_SQUASH = { squash: 0.36, sink: 0.08, shut: 0.12, deadpan: 0.6 } as c
 const STARE = { in: [0.1, 0.4], share: 0.85, most: 1.2, lean: 0.08 } as const;
 
 /**
+ * A volley of tomatoes' times, in seconds: when each is thrown, from the stunt's start, and how long
+ * each flies; how long it shields its face, from its start; and how long it takes to peek out, to
+ * wipe its face, and to settle.
+ */
+export const TOMATOES = {
+	thrown: [0.3, 0.47, 0.63, 0.78, 0.92],
+	fly: 0.36,
+	shield: 1.45,
+	peek: 0.2,
+	wipe: 0.55,
+	settle: 0.2,
+} as const;
+
+/** When each tomato hits, in seconds from the stunt's start. */
+export const TOMATO_HITS: readonly number[] = TOMATOES.thrown.map((at) => at + TOMATOES.fly);
+
+/**
+ * When a volley of tomatoes moves on, in seconds from its start: it peeks out from behind its arms,
+ * wipes its face, settles, and it's over.
+ */
+export const TOMATOES_AT = {
+	peek: TOMATOES.shield,
+	wipe: TOMATOES.shield + TOMATOES.peek,
+	settle: TOMATOES.shield + TOMATOES.peek + TOMATOES.wipe,
+	end: TOMATOES.shield + TOMATOES.peek + TOMATOES.wipe + TOMATOES.settle,
+} as const;
+
+/**
  * How long `move` takes, in seconds, played at its own pace: a launch with its run back, `back`, or
  * without one, its hop back.
  */
@@ -330,6 +362,8 @@ export function stuntLength(move: StuntMove, back?: RunBack | null): number {
 			return PIE_AT.end;
 		case 'crickets':
 			return CRICKETS.length;
+		case 'tomatoes':
+			return TOMATOES_AT.end;
 		case 'watermelon':
 			return WATERMELON.length;
 	}
@@ -419,6 +453,14 @@ export function stuntBeats(move: StuntMove, back?: RunBack | null): readonly Bea
 			beats.push({ at: CRICKETS.roll, sound: 'rustle' });
 			return beats.sort((a, b) => a.at - b.at);
 		}
+		case 'tomatoes':
+			// A whoosh every other throw, softer than one each, and a splat at each hit.
+			return [
+				...TOMATOES.thrown.flatMap((at, i): Beat[] =>
+					i % 2 === 0 ? [{ at, sound: 'whoosh' }] : [],
+				),
+				...TOMATO_HITS.map((at): Beat => ({ at, sound: 'splat' })),
+			].sort((a, b) => a.at - b.at);
 		case 'watermelon':
 			return [
 				{ at: 0, sound: 'fall' },
@@ -448,6 +490,9 @@ export function stuntMood(move: StuntMove, t: number): Mood {
 			return t < PIE_AT.drop ? 'wow' : 'sus';
 		case 'crickets':
 			return t < CRICKETS.start ? 'wow' : 'sus';
+		case 'tomatoes':
+			// Aghast behind its arms, then sour as it wipes its face.
+			return t < TOMATOES_AT.peek ? 'wow' : 'sus';
 		case 'watermelon':
 			// Wide-eyed as they look up at it, and dazed, then deadpan, under it.
 			return t < WATERMELON_AT.hit ? 'wow' : 'sus';
@@ -867,6 +912,78 @@ function floated(t: number, { now }: StuntPlace, out: StuntPose): void {
 	if (t >= landed) out.squash = 0.18 * (1 - clamp01((t - landed) / land)) ** 2;
 }
 
+/**
+ * Its arms shielding its face from a volley: raised high and swung forward, as far as the arms
+ * reach, in radians; and its head turned away from it, its eyes squeezed shut.
+ */
+const SHIELD = { arms: 2.3, reach: 0.95, turn: -0.3 } as const;
+const SQUINT = 0.3;
+/** The hand that wipes its face, raised and swung forward toward it, and the other, in radians. */
+const WIPE = { arms: 2, reach: 1.15, sweep: 0.35, other: 1, otherReach: 0.3 } as const;
+/** How open its eyes are as it peeks out and wipes its face, sour. */
+const SOUR = 0.75;
+
+/** Holds its arms up before its face, as far as `w`. */
+function shielding(out: StuntPose, w: number): void {
+	holdArms(out, SHIELD.arms, SHIELD.arms, w);
+	out.reach[0] = out.reach[1] = SHIELD.reach;
+}
+
+/** How hard the hit at `at` jolts it `t` seconds in: from 0 to 1 and back, over a quarter second. */
+const jolt = (t: number, at: number): number => {
+	const s = (t - at) / 0.25;
+	return s > 0 && s < 1 ? Math.sin(Math.PI * s) * (1 - s) : 0;
+};
+
+/**
+ * Pelted by a volley of tomatoes: its arms up before its face and its head turned away as the first
+ * comes, each hit jolting it, then peeking out, wiping its face with one hand, and settling.
+ */
+function tomatoes(t: number, out: StuntPose): void {
+	const { peek, wipe, settle, end } = TOMATOES_AT;
+	// Each hit knocks it back a little and squashes it, rolling it to one side then the other.
+	for (let i = 0; i < TOMATO_HITS.length; i++) {
+		const j = jolt(t, TOMATO_HITS[i] ?? 0);
+		out.lean -= 0.18 * j;
+		out.squash += 0.16 * j;
+		out.roll += (i % 2 === 0 ? 0.1 : -0.1) * j;
+	}
+	if (t < peek) {
+		const up = smooth(t / 0.25);
+		shielding(out, up);
+		out.turn = SHIELD.turn * up;
+		out.eyes = mix(1, SQUINT, up);
+		return;
+	}
+	if (t < wipe) {
+		// Peeking out, its arms coming down, one to wipe.
+		const u = smooth((t - peek) / TOMATOES.peek);
+		holdArms(out, mix(SHIELD.arms, WIPE.other, u), mix(SHIELD.arms, WIPE.arms, u), 1);
+		out.reach[0] = mix(SHIELD.reach, WIPE.otherReach, u);
+		out.reach[1] = mix(SHIELD.reach, WIPE.reach, u);
+		out.turn = SHIELD.turn * (1 - u);
+		out.eyes = mix(SQUINT, SOUR, u);
+		return;
+	}
+	if (t < settle) {
+		// Wiping its face with one hand, to and fro.
+		const u = (t - wipe) / TOMATOES.wipe;
+		const sweep = Math.sin(TAU * 2.5 * u) * Math.sin(Math.PI * u);
+		holdArms(out, WIPE.other, WIPE.arms, 1);
+		out.reach[0] = WIPE.otherReach;
+		out.reach[1] = WIPE.reach + WIPE.sweep * sweep;
+		out.roll -= 0.06 * sweep;
+		out.eyes = SOUR;
+		return;
+	}
+	// Itself again.
+	const v = smooth((t - settle) / (end - settle));
+	holdArms(out, WIPE.other, WIPE.arms, 1 - v);
+	out.reach[0] = WIPE.otherReach;
+	out.reach[1] = WIPE.reach;
+	out.eyes = mix(SOUR, 1, v);
+}
+
 /** How far into being dizzy its wobble is, `t` seconds in: 0 at its start and end, 1 between. */
 export const dizziness = (t: number): number =>
 	smooth(Math.min(t / DIZZY.in, (DIZZY.length - t) / DIZZY.out));
@@ -1091,6 +1208,9 @@ export function stuntPose(
 		case 'crickets':
 			crickets(t, out);
 			break;
+		case 'tomatoes':
+			tomatoes(t, out);
+			break;
 		case 'watermelon':
 			watermelon(t, out);
 			break;
@@ -1138,6 +1258,11 @@ export function stillPose(move: StuntMove, out: StuntPose): StuntPose {
 			out.eyes = SHRINK.eyes;
 			holdArms(out, 0, 0, 1);
 			break;
+		case 'tomatoes':
+			// Shielding its face, its eyes shut, the splats its effects hold on it.
+			shielding(out, 1);
+			out.eyes = SQUINT;
+			break;
 		case 'watermelon':
 			// Deadpan under the half on its head, which its effects hold there.
 			out.squash = 0.08;
@@ -1166,7 +1291,7 @@ export function applyStunt(stunt: StuntPose, pose: Pose, w: number): void {
 		const arming = stunt.arming[k] * w;
 		if (arming <= 0) continue;
 		pose.arms[k] = mix(pose.arms[k], stunt.arms[k], arming);
-		pose.reach[k] = mix(pose.reach[k], 0, arming);
+		pose.reach[k] = mix(pose.reach[k], stunt.reach[k], arming);
 	}
 }
 

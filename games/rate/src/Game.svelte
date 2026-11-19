@@ -8,7 +8,8 @@
 	// while the player writes, under the field, which takes it along over the phone's keyboard. From
 	// the writing to each but's reveal, the screen needs its height. The strip over it stands out each
 	// but's author as it's revealed and reacts as the game goes, and as a round's result comes, its
-	// moment moves in on the clearest clue's author, which the ranking waits for. Its sounds play as
+	// moment moves in on the clearest clue's author, which the ranking waits for, and once it gives
+	// the screen back, tomatoes fly at the author of the but the table missed most. Its sounds play as
 	// the room's news comes. In streamer mode, the player's number shows only in the secret card, where
 	// they put it. On a computer, the table's row goes under the header while everyone writes, a but
 	// is guessed and it's revealed, with who wrote theirs or guessed it, and everyone's points; a
@@ -56,6 +57,7 @@
 	import { rateSounds } from './sounds';
 	import { rowIn } from './table';
 	import type { en } from './texts/en';
+	import { followTomatoes } from './tomatoes';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -132,6 +134,11 @@
 		(on) => (held = on),
 	);
 	$effect.pre(() => moments(game, screen.deadline));
+
+	// The round's tomatoes, at the author of the but the table missed most, once the moment gives the
+	// screen back, so that the strip shows them, over by the result's end.
+	const tomatoes = followTomatoes(given.strip);
+	$effect(() => tomatoes(game, screen.deadline, held));
 
 	// The game's line as it starts, where the room said it started while the player was in it: it
 	// shows once, for its few seconds, and the game stays mounted for the rest of it.
