@@ -1364,7 +1364,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** both games take the new look on game-kit's pieces (`architecture.md` § 3.12, § 3.15), as the design boards draw them, with everything today's screens show. Where the boards leave a choice open, or draw something the design system keeps for another role, these are the main agent's calls, which the founder may still change:
   - **Whose turn it is, in the tip's pink:** "Your turn!" a pink chip with ink words, and the turn order's ring pink, as game-kit marks whose turn it is, where the boards drew them in the links' peach, and today in the primary's yellow, which is for a screen's main action.
-  - **Hidden Word's category on the header's own line,** as the boards draw it and as Trivia's, rather than over the board: the turn keeps more room for its keys on a phone.
+  - **Hidden Word's category on the header's own line,** as the boards draw it and as Trivia's, rather than over the board: the turn keeps more room for its keys on a phone. (Replaced on 2026-11-19 by "Hidden Word's clue over the board, and a call as the turn becomes the player's": the category big over the board, out of the header.)
   - **A found letter in success:** a key asked and in the word filled in the mint, as the ticket asks, and an uncovered tile lined in it too, where the boards lined it in peach; one asked and not in it struck out in danger's words, only its edge drawn. A letter typed while the word is risked is drawn as a field. (Replaced on 2026-11-15 at the founder's test: a found letter in the primary's yellow and a missed one in danger, "Hidden Word in the games' colors, and its turn order sized for how many play".)
   - **On anyone else's turn, the keys at the one look of what can't be used** (40%), where the boards faded them to 55%.
   - **The balloon stays,** the production client's, smaller, in a row with how many mistakes and the last move, and the boards' dots, one for each mistake it takes. Its full color is the palette's coral, rather than a red of its own.
@@ -2865,6 +2865,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"You against them" pinned under the header,** the other tables folded into one line that opens a sheet, and the points as tiles.
   - **The two-column list as a game's own markup:** the slide and the count-up are the ranked list's, which every game shares.
   - **The column count read in code:** the layout is the page's styles', as every screen's.
+
+## 2026-11-19 · Hidden Word's clue over the board, and a call as the turn becomes the player's
+
+- **Decision:** in Hidden Word, the word's category, its only clue, leaves the header's line for the phase, big over the board, its icon and its name in a heading's size, on every turn of the word and over the word's result. As the turn becomes the player's, a call says so over the middle of the board, "You start!" on the word's first move, "Your turn!" after it, and to someone in the audience on its seat's turn, "Vote a letter!", then fades; and while the turn is theirs, the keys are ringed in pink, with "Your turn!" beside "Risk the word" (`architecture.md` § 3.12). How is the main agent's call, which the founder may still change:
+  - **The clue in the phase, over the board,** rather than in the header's region over the turn order, where it would stay put from the turns to the result: there it would sit two rows from the board, and on a computer far from it. It holds its place on every turn of the word; the word's result is a phase of its own, which comes in anew with the clue over its board.
+  - **The call reuses game-kit's beat** (`Pop`) and the pink game-kit marks whose turn it is with, in a display size, as its own small piece in the game (`parts/TurnCall.svelte`): no other game calls a turn yet, so it isn't game-kit's.
+  - **The call follows the room's news, as the turn's sound does,** once a turn, and also on the game's first turn once the room says the game started here, which the news alone doesn't tell; the turn's sound plays then too. A screen that comes mid-turn, as on coming back to a game, makes no call: the lasting sign says whose turn it is.
+  - **The lasting sign** is the keys' ring with "Your turn!" in words beside "Risk the word", so that it isn't told by color alone; the header's chip stays.
+  - **A little less room between the turn's parts,** 12 px over the balloon's row and over what the turn says rather than 16, and 8 px between the clue and the board, so that a computer's turn still fits what its keys leave at 1280×720, as it did with no clue.
+- **Why:** the clue sat in small, quieter words at the header's top left, and "Your turn!" was a small chip there too: whoever started a word didn't notice it was them.
+- **Rejected alternatives:**
+  - **The call as the strip's moment,** which moves the plaza's camera: the plaza is hidden or small on many screens, and the turn is the board's.
+  - **The keys lit by color alone,** brighter or tinted: it would say whose turn it is by color only.
 
 ## Open
 
