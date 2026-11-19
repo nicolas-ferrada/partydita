@@ -12,6 +12,7 @@ import {
 	rimFor,
 	shownLength,
 	stuntLength,
+	WATERMELON_AT,
 	type StuntSound,
 } from './motion';
 import { createStuntPlayer, EASE_BACK } from './play';
@@ -299,6 +300,27 @@ describe('createStuntPlayer', () => {
 			expect(overlays.size).toBe(0);
 			end();
 		}
+	});
+
+	it('covers what a character wears on its head while a watermelon’s half sits on it, and gives it back', () => {
+		const { player, overlays, run } = setUp();
+		const melon: StuntMove = { stunt: 'watermelon' };
+		player.play([1], melon, Number.POSITIVE_INFINITY);
+		expect(overlays.get(1)?.bare).toBe(false);
+		run(WATERMELON_AT.split + 0.05);
+		expect(overlays.get(1)?.bare).toBe(true);
+		run(WATERMELON_AT.off - WATERMELON_AT.split);
+		expect(overlays.get(1)?.bare).toBe(false);
+		// Ended early, it gives it back as it eases back.
+		const end = player.play([1], melon, Number.POSITIVE_INFINITY);
+		run(WATERMELON_AT.split + 0.05);
+		expect(overlays.get(1)?.bare).toBe(true);
+		end();
+		expect(overlays.get(1)?.bare).toBe(false);
+		// With less motion, covered all along.
+		const still = setUp(true);
+		still.player.play([1], melon, Number.POSITIVE_INFINITY);
+		expect(still.overlays.get(1)?.bare).toBe(true);
 	});
 
 	it('draws nothing more for a character it plays no stunt on', () => {

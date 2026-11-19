@@ -254,6 +254,28 @@ describe('buildAvatars', () => {
 		expect(wearers('tophat')).toBe(tophats + 2);
 	});
 
+	it('hides what an avatar wears on its head while a stunt covers it, and gives it back after', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const member = avatars.join({ ...designFor('ana'), accessory: 'tophat' }, 6, -1);
+		avatars.appear(member);
+		run(1);
+		const wearers = (): number => {
+			const holder = parent.children[0]?.children[PARTS.findIndex((p) => p.key === 'tophat')];
+			const mesh = holder?.children[0];
+			return mesh instanceof THREE.InstancedMesh ? mesh.count : -1;
+		};
+		const worn = wearers();
+		const covering = { mood: null, sooty: false, bare: true, pose: () => {} };
+		avatars.overlay(member, covering);
+		expect(wearers()).toBe(worn - 1);
+		avatars.overlay(member, { ...covering, bare: false });
+		expect(wearers()).toBe(worn);
+		avatars.overlay(member, covering);
+		avatars.overlay(member, null);
+		expect(wearers()).toBe(worn);
+	});
+
 	it('gives avatars a mood for a moment, their face alone, and their own back after', () => {
 		const parent = new THREE.Group();
 		const { avatars, run } = build(0, false, parent);
@@ -336,6 +358,7 @@ describe('buildAvatars', () => {
 		avatars.overlay(member, {
 			mood: 'wow',
 			sooty: true,
+			bare: false,
 			pose: (pose) => {
 				pose.y += 1;
 			},

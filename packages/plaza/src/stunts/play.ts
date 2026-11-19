@@ -12,6 +12,7 @@ import type { Point } from '../nav/grid';
 import type { StuntMove, StuntName } from './list';
 import {
 	applyStunt,
+	covered,
 	launchTimes,
 	lookOnPose,
 	paceWithin,
@@ -142,8 +143,11 @@ export function createStuntPlayer({
 	route,
 }: StuntPlayerOptions): StuntPlayer {
 	const running: Running[] = [];
-	/** The face and the soot each character with a stunt shows, by its id in the crowd. */
-	const shown = new Map<number, { readonly mood: Overlay['mood']; readonly sooty: boolean }>();
+	/**
+	 * The face, the soot and whether what it wears on its head is covered, that each character with a
+	 * stunt shows, by its id in the crowd.
+	 */
+	const shown = new Map<number, Omit<Overlay, 'pose'>>();
 	let names = '';
 	// Kept from frame to frame, so that drawing and stepping make no garbage.
 	const moves = restStunt();
@@ -184,14 +188,20 @@ export function createStuntPlayer({
 		}
 	};
 
-	/** Gives `avatar` the face and the soot of its stunts now, if they changed, or itself back. */
+	/**
+	 * Gives `avatar` the face and the soot of its stunts now, and what they cover of its head, if
+	 * that changed, or itself back.
+	 */
 	const show = (avatar: number): void => {
 		let latest: Running | undefined;
 		let dark = false;
+		let bare = false;
 		for (const r of running) {
 			if (r.avatar !== avatar) continue;
 			latest = r;
 			dark ||= sooty(r.move);
+			// Uncovered as one ended early eases back, so that what it wears shows again with it.
+			bare ||= r.easing === null && covered(r.move, r.t, still);
 		}
 		if (!latest) {
 			if (shown.delete(avatar)) overlay(avatar, null);
@@ -200,9 +210,9 @@ export function createStuntPlayer({
 		// One looking on keeps its own face, a reaction's included.
 		const mood = latest.watched ? null : stuntMood(latest.move, still ? 0 : latest.t);
 		const was = shown.get(avatar);
-		if (was && was.mood === mood && was.sooty === dark) return;
-		shown.set(avatar, { mood, sooty: dark });
-		overlay(avatar, { mood, sooty: dark, pose: (out) => drawOn(avatar, out) });
+		if (was && was.mood === mood && was.sooty === dark && was.bare === bare) return;
+		shown.set(avatar, { mood, sooty: dark, bare });
+		overlay(avatar, { mood, sooty: dark, bare, pose: (out) => drawOn(avatar, out) });
 	};
 
 	/** Says which stunts play, by name, if that changed. */

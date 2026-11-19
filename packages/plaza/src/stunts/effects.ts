@@ -10,6 +10,8 @@
 // light added to what's behind it, drawn with the one the street lamps' glows are. The lowest tier
 // draws no water and less smoke. With less motion, nothing flies, flashes, springs, rolls or
 // circles: the stars, the balloon and the spotlight hold still, and the cream stays on the face.
+// And the watermelon dropped on one's head, half of it worn as a helmet and half rolling off; with
+// less motion, the helmet alone, still.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BODY_PROFILE, SCALE, TIP_PIVOT } from '../avatars/body';
@@ -38,6 +40,8 @@ import {
 	smooth,
 	SPRING,
 	stuntLength,
+	WATERMELON,
+	WATERMELON_AT,
 	type Place,
 	type Spot3,
 } from './motion';
@@ -142,6 +146,29 @@ const CREAM = '#FFF4E2';
 const SPLATTER = { dollops: 10, life: 0.45, out: 2.2 } as const;
 const SHAKEN = { dollops: 8, life: 0.4, out: 2, up: 1.1 } as const;
 
+/**
+ * The watermelon: its halves, falling and thrown off, how big round and how tall to a dome's top,
+ * in metres, and how far over their head it falls from; worn as a helmet, in the body's own units,
+ * how big round and tall, how high its cut face sits on the body, round the head over its eyes, and
+ * how far it's cocked, in radians, and how far it lifts as it goes; and the half that rolls off:
+ * where it lands, ahead of them on the table's top, and far enough to their right that it leaves
+ * their face clear from a camera as low as the band's, in metres; how high it arcs, how long it
+ * flies, in seconds, and how far it rocks once there, in radians.
+ */
+const MELON = {
+	round: 0.36,
+	tall: 0.4,
+	from: 2.4,
+	helmet: { round: 0.31, tall: 0.3, at: 0.5, cocked: 0.18, lift: 0.5 },
+	rolls: { ahead: 0.68, side: 0.62, peak: 0.35, flight: 0.35, rock: 0.3 },
+} as const;
+/** The watermelon's colors: its rind's dark and light stripes, its edge, its pale ring, its flesh. */
+const RIND = { dark: '#2E7A38', light: '#86C96B', edge: '#4F9A40' } as const;
+const FLESH = { pale: '#F4EFC9', red: '#EE4458', seed: '#2A1A14' } as const;
+/** How many stripes its rind has round it, and how many seeds show on its cut face. */
+const STRIPES = 10;
+const SEEDS = 7;
+
 /** Every table's seats, whose poufs a spring pops out of. */
 const SEATS = TABLES.flatMap((table) => table.seats);
 
@@ -229,6 +256,63 @@ function painted(geometry: THREE.BufferGeometry, color: string): THREE.BufferGeo
 	geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 	geometry.setAttribute('aSlot', new THREE.BufferAttribute(new Float32Array(n).fill(-1), 1));
 	return geometry;
+}
+
+/** `geometry` without its index, each triangle painted the color `colorOf` gives its middle. */
+function paintedBy(
+	geometry: THREE.BufferGeometry,
+	colorOf: (x: number, y: number, z: number) => string,
+): THREE.BufferGeometry {
+	const flat = painted(geometry.toNonIndexed(), '#FFFFFF');
+	geometry.dispose();
+	const at = flat.getAttribute('position');
+	const colors = flat.getAttribute('color');
+	const c = new THREE.Color();
+	for (let i = 0; i + 2 < at.count; i += 3) {
+		const x = (at.getX(i) + at.getX(i + 1) + at.getX(i + 2)) / 3;
+		const y = (at.getY(i) + at.getY(i + 1) + at.getY(i + 2)) / 3;
+		const z = (at.getZ(i) + at.getZ(i + 1) + at.getZ(i + 2)) / 3;
+		c.set(colorOf(x, y, z));
+		for (let k = 0; k < 3; k++) colors.setXYZ(i + k, c.r, c.g, c.b);
+	}
+	return flat;
+}
+
+/**
+ * Half a watermelon, its dome up: a metre round and a metre tall to its dome's top, its cut face at
+ * the origin facing down. Its rind striped dark and light over its dome; on its face, its red flesh,
+ * a pale ring and the rind's edge round it, and its black seeds, just out of it.
+ */
+function melonHalf(): THREE.BufferGeometry {
+	const dome = paintedBy(new THREE.SphereGeometry(1, 30, 8, 0, TAU, 0, Math.PI / 2), (x, _y, z) => {
+		const stripe = Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * STRIPES * 2);
+		return stripe % 2 === 0 ? RIND.dark : RIND.light;
+	});
+	// Facing down, as the dome's open side.
+	const flesh = painted(
+		new THREE.CircleGeometry(0.82, 30).rotateX(Math.PI / 2).toNonIndexed(),
+		FLESH.red,
+	);
+	const pale = painted(
+		new THREE.RingGeometry(0.82, 0.92, 30).rotateX(Math.PI / 2).toNonIndexed(),
+		FLESH.pale,
+	);
+	const edge = painted(
+		new THREE.RingGeometry(0.92, 1, 30).rotateX(Math.PI / 2).toNonIndexed(),
+		RIND.edge,
+	);
+	const seeds = Array.from({ length: SEEDS }, (_, i) => {
+		const a = (TAU * i) / SEEDS + 0.3;
+		const out = i % 2 === 0 ? 0.52 : 0.38;
+		const seed = new THREE.SphereGeometry(1, 6, 4).scale(0.05, 0.03, 0.09).rotateY(-a);
+		seed.translate(Math.cos(a) * out, -0.02, Math.sin(a) * out);
+		return painted(seed.toNonIndexed(), FLESH.seed);
+	});
+	const parts = [dome, flesh, pale, edge, ...seeds];
+	const whole = mergeGeometries(parts);
+	if (!whole) throw new Error('The plaza could not merge the watermelon');
+	for (const part of parts) part.dispose();
+	return whole;
 }
 
 /**
@@ -525,6 +609,9 @@ export function buildStuntEffects(
 	);
 	const weed = tumbleweed();
 	const weeds = pool(weed, MOST, weed);
+	const melonShape = melonHalf();
+	// Two halves for each: falling face to face as a whole, then one worn and one rolling off.
+	const melons = pool(melonShape, MOST * 2, melonShape);
 	const pools = [
 		stars,
 		smoke,
@@ -537,6 +624,7 @@ export function buildStuntEffects(
 		creams,
 		dollops,
 		weeds,
+		melons,
 	];
 
 	// As the street lamps' glows are drawn, a map's light added to what's behind it, so that the
@@ -978,6 +1066,68 @@ export function buildStuntEffects(
 		weeds.mesh.setMatrixAt(weeds.count++, matrix);
 	};
 
+	/**
+	 * A watermelon on one's head, `t` seconds in, where they were as it started: falling whole from
+	 * over their head, its two halves face to face, and squashed on it as it hits; split, one half
+	 * turning dome up onto their head, cocked, a helmet over what they wore there, and the other
+	 * thrown off to their right, landing cut face up before them and rocking there; and both going
+	 * as the stunt ends, the helmet lifting off. With less motion, only the helmet, still, all along.
+	 */
+	const melon = (t: number, pose: Readonly<Pose>, from: Place, weight: number): void => {
+		const { hit, split, off } = WATERMELON_AT;
+		const going = reducedMotion ? 0 : smooth01((t - off) / WATERMELON.off);
+		const k = (1 - going) * weight;
+		if (k <= 0) return;
+		if (reducedMotion || t >= split) {
+			const { round, tall, at, cocked, lift } = MELON.helmet;
+			bodyOf(pose, placed);
+			const on = reducedMotion ? 1 : smooth01((t - split) / 0.1);
+			piece.makeRotationZ(mix(-Math.PI / 2, cocked, on));
+			piece.scale(size.set(round * k, tall * k, round * k));
+			piece.setPosition(0, at + lift * going * going, 0);
+			putAt(melons, framed.multiplyMatrices(placed, piece));
+		}
+		if (reducedMotion) return;
+		if (t < split) {
+			// Whole, as two halves face to face across them, spinning a little as it falls.
+			const u = Math.min(1, t / hit);
+			const squashed = t < hit ? 1 : 0.8;
+			const top = onBody(pose, HEAD_TOP + MELON.round * squashed);
+			for (const side of [-1, 1] as const) {
+				piece.makeRotationY(pose.facing + 1.2 * (1 - u));
+				piece.multiply(spin.makeRotationZ((side * Math.PI) / 2));
+				piece.scale(
+					size.set(MELON.round * weight, MELON.tall * weight * squashed, MELON.round * weight),
+				);
+				piece.setPosition(top.x, top.y + MELON.from * (1 - u * u), top.z);
+				putAt(melons, piece);
+			}
+			return;
+		}
+		// The other half, thrown off to their right, landing cut face up before them, and rocking.
+		const { ahead, side, peak, flight, rock } = MELON.rolls;
+		const seated = SEATS.some((seat) => Math.hypot(seat.x - from.x, seat.z - from.z) < POUF.top);
+		const floor = seated ? TABLE.top : 0;
+		const sin = Math.sin(from.facing);
+		const cos = Math.cos(from.facing);
+		const end = {
+			x: from.x + sin * ahead - cos * side,
+			y: floor + MELON.tall,
+			z: from.z + cos * ahead + sin * side,
+		};
+		const u = Math.min(1, (t - split) / flight);
+		const start = onBody(pose, HEAD_TOP + MELON.round);
+		const now = arcAt(start, end, peak, u);
+		const landed = Math.max(0, t - split - flight);
+		const rocking = rock * Math.sin(TAU * 2.5 * landed) * Math.exp(-4 * landed);
+		piece.makeRotationY(from.facing);
+		// From its dome toward their right, over once as it flies, to its dome down.
+		piece.multiply(spin.makeRotationZ(mix(Math.PI / 2, Math.PI + TAU, u) + rocking));
+		piece.scale(size.set(MELON.round * k, MELON.tall * k, MELON.round * k));
+		piece.setPosition(now.x, now.y, now.z);
+		putAt(melons, piece);
+	};
+
 	const eyeAt = { x: 0, y: 0, z: 0 };
 
 	return {
@@ -1011,6 +1161,9 @@ export function buildStuntEffects(
 						if (r.from === null) break;
 						spotlight(r.t, r.from, r.weight);
 						tumbling(r.t, r.from, r.weight);
+						break;
+					case 'watermelon':
+						if (r.from !== null) melon(r.t, pose, r.from, r.weight);
 						break;
 					case 'blownBack':
 						break;

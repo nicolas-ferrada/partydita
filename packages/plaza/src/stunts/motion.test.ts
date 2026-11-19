@@ -13,6 +13,7 @@ import {
 	applyStunt,
 	arcAt,
 	BLOWN,
+	covered,
 	CRICKETS,
 	DIZZY,
 	FLOATED,
@@ -41,6 +42,8 @@ import {
 	type StuntPlace,
 	type StuntPose,
 	type RunBack,
+	WATERMELON,
+	WATERMELON_AT,
 } from './motion';
 import { routeBack, routeLength } from './route';
 
@@ -54,6 +57,7 @@ const EVERY: readonly StuntMove[] = [
 	{ stunt: 'dizzy' },
 	{ stunt: 'pie' },
 	{ stunt: 'crickets' },
+	{ stunt: 'watermelon' },
 ];
 
 /** A seat at the table, where a character sits facing the strip's camera. */
@@ -100,6 +104,7 @@ describe('the stunts', () => {
 			'dizzy',
 			'pie',
 			'crickets',
+			'watermelon',
 		]);
 		expect(LAUNCH_SPOTS).toEqual(['fountain', 'rim']);
 		expect(stuntMove({ stunt: 'dizzy' })).toEqual({ stunt: 'dizzy' });
@@ -320,6 +325,46 @@ describe('the stunts', () => {
 		expect(stuntLength(move)).toBeLessThanOrEqual(REACTION_SECONDS);
 	});
 
+	it('drops a watermelon on a character: looking up, squashed into its seat, popping back up under half of it', () => {
+		const move: StuntMove = { stunt: 'watermelon' };
+		const place = at(SEATED);
+		const { hit, split, up, worn, off } = WATERMELON_AT;
+		const poses = times(move).map((t) => [t, pose(move, t, place)] as const);
+		// Never moved off its spot: the watermelon comes to it.
+		for (const [, p] of poses) expect(Math.hypot(p.x, p.z)).toBe(0);
+		// Looking up at it as it falls, wide-eyed.
+		const looking = pose(move, hit - 0.02, place);
+		expect(looking.lean).toBeLessThan(-0.12);
+		expect(stuntMood(move, hit - 0.02)).toBe('wow');
+		// Squashed into its seat as it hits, its eyes shut.
+		const squashed = pose(move, (split + up) / 2, place);
+		expect(squashed.squash).toBeGreaterThan(0.3);
+		expect(squashed.y).toBeLessThan(-0.05);
+		expect(squashed.eyes).toBeLessThan(0.2);
+		// Popping back up, stretched past its height.
+		const popping = poses.filter(([t]) => t >= up && t < worn).map(([, p]) => p.squash);
+		expect(Math.min(...popping)).toBeLessThan(-0.05);
+		// Deadpan under it, then itself again as it goes.
+		expect(pose(move, (worn + off) / 2, place).eyes).toBeLessThan(0.7);
+		expect(stuntMood(move, worn + 0.1)).toBe('sus');
+		expect(stuntLength(move)).toBe(WATERMELON.length);
+		expect(stuntLength(move)).toBeLessThanOrEqual(REACTION_SECONDS);
+	});
+
+	it('covers what a character wears on its head while the half sits on it, or all along with less motion', () => {
+		const move: StuntMove = { stunt: 'watermelon' };
+		const { split, off } = WATERMELON_AT;
+		expect(covered(move, split - 0.01, false)).toBe(false);
+		expect(covered(move, split, false)).toBe(true);
+		expect(covered(move, off - 0.01, false)).toBe(true);
+		expect(covered(move, off, false)).toBe(false);
+		expect(covered(move, 0, true)).toBe(true);
+		for (const other of EVERY.filter(({ stunt }) => stunt !== 'watermelon')) {
+			expect(covered(other, 1, false)).toBe(false);
+			expect(covered(other, 1, true)).toBe(false);
+		}
+	});
+
 	it('shrinks one alone with the crickets into its seat, hunched and glancing round, never off its spot', () => {
 		const move: StuntMove = { stunt: 'crickets' };
 		const place = at(SEATED);
@@ -397,6 +442,12 @@ describe('the stunts', () => {
 		]);
 		// A cricket chirping again and again, and the tumbleweed's rustle as it rolls past.
 		expect(sounds({ stunt: 'crickets' })).toEqual(['chirp', 'rustle', 'chirp', 'chirp']);
+		// A watermelon: the whistle as it falls, the bonk as it hits, and the crack as it splits.
+		expect(stuntBeats({ stunt: 'watermelon' })).toEqual([
+			{ at: 0, sound: 'fall' },
+			{ at: WATERMELON_AT.hit, sound: 'bonk' },
+			{ at: WATERMELON_AT.split, sound: 'crack' },
+		]);
 		expect(stuntBeats({ stunt: 'crickets' }).find(({ sound }) => sound === 'rustle')?.at).toBe(
 			CRICKETS.roll,
 		);

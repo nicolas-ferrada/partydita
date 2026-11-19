@@ -126,6 +126,9 @@ export const STUNT_SOUNDS = [
 	'splat',
 	'chirp',
 	'rustle',
+	'fall',
+	'bonk',
+	'crack',
 ] as const;
 export type StuntSound = (typeof STUNT_SOUNDS)[number];
 
@@ -264,6 +267,40 @@ export const CRICKETS = {
 const SHRINK = { sink: 0.07, squash: 0.14, hunch: 0.14, glance: 0.3, eyes: 0.72 } as const;
 
 /**
+ * A watermelon on the head's times, in seconds: it falls on them from over their head, as they look
+ * up (`fall`); it hits, and splits a moment later (`crack`); they're squashed into their seat
+ * (`squashed`), then pop back up wearing half of it as a helmet (`pop`); they sit deadpan in it,
+ * and it goes as the stunt ends (`off`), by the whole's `length`.
+ */
+export const WATERMELON = {
+	fall: 0.5,
+	crack: 0.06,
+	squashed: 0.4,
+	pop: 0.3,
+	off: 0.35,
+	length: 2.4,
+} as const;
+
+/**
+ * When a watermelon on the head gets going, in seconds from its start: they look up, it hits, it
+ * splits, they pop back up, they sit wearing it, and it goes.
+ */
+export const WATERMELON_AT = {
+	look: WATERMELON.fall * 0.45,
+	hit: WATERMELON.fall,
+	split: WATERMELON.fall + WATERMELON.crack,
+	up: WATERMELON.fall + WATERMELON.crack + WATERMELON.squashed,
+	worn: WATERMELON.fall + WATERMELON.crack + WATERMELON.squashed + WATERMELON.pop,
+	off: WATERMELON.length - WATERMELON.off,
+} as const;
+
+/**
+ * How a watermelon squashes them: how far, how far it sinks them into their seat, in metres, and
+ * how open their eyes are, squashed and then deadpan in it.
+ */
+const MELON_SQUASH = { squash: 0.36, sink: 0.08, shut: 0.12, deadpan: 0.6 } as const;
+
+/**
  * How those at the table look on at whoever is alone with the crickets: they turn to stare at them
  * as `in` says, in seconds, most of the way (`share`) and no further than `most` radians, so that
  * their face never turns from the camera, leaning in `lean` radians; and back from the crickets'
@@ -293,6 +330,8 @@ export function stuntLength(move: StuntMove, back?: RunBack | null): number {
 			return PIE_AT.end;
 		case 'crickets':
 			return CRICKETS.length;
+		case 'watermelon':
+			return WATERMELON.length;
 	}
 }
 
@@ -380,6 +419,12 @@ export function stuntBeats(move: StuntMove, back?: RunBack | null): readonly Bea
 			beats.push({ at: CRICKETS.roll, sound: 'rustle' });
 			return beats.sort((a, b) => a.at - b.at);
 		}
+		case 'watermelon':
+			return [
+				{ at: 0, sound: 'fall' },
+				{ at: WATERMELON_AT.hit, sound: 'bonk' },
+				{ at: WATERMELON_AT.split, sound: 'crack' },
+			];
 	}
 }
 
@@ -403,11 +448,22 @@ export function stuntMood(move: StuntMove, t: number): Mood {
 			return t < PIE_AT.drop ? 'wow' : 'sus';
 		case 'crickets':
 			return t < CRICKETS.start ? 'wow' : 'sus';
+		case 'watermelon':
+			// Wide-eyed as they look up at it, and dazed, then deadpan, under it.
+			return t < WATERMELON_AT.hit ? 'wow' : 'sus';
 	}
 }
 
 /** Whether `move` leaves the character sooty while it plays. */
 export const sooty = (move: StuntMove): boolean => move.stunt === 'scorched';
+
+/**
+ * Whether `move` covers what the character wears on its head `t` seconds in, at its own pace, or
+ * with less motion (`still`) for its whole time: a watermelon's half, worn as a helmet from when it
+ * splits until it goes.
+ */
+export const covered = (move: StuntMove, t: number, still: boolean): boolean =>
+	move.stunt === 'watermelon' && (still || (t >= WATERMELON_AT.split && t < WATERMELON_AT.off));
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 /** Eases 0 to 1 in and out, as smoothstep does. */
@@ -924,6 +980,50 @@ function crickets(t: number, out: StuntPose): void {
 }
 
 /**
+ * A watermelon dropped on its head: looking up at it, wide-eyed, as it falls; squashed into its seat
+ * as it hits, its eyes shut and its arms flung out; popping back up, stretched and wobbling, wearing
+ * half of it; and deadpan in it, blinking once, until it goes.
+ */
+function watermelon(t: number, out: StuntPose): void {
+	const { look, hit, up, worn, off } = WATERMELON_AT;
+	const { squash, sink, shut, deadpan } = MELON_SQUASH;
+	if (t < hit) {
+		// Looking up at it as it comes: leaning back, its arms coming up a little.
+		const u = smooth((t - look) / (hit - look));
+		out.lean = -0.16 * u;
+		holdArms(out, 0.6, 0.6, u);
+		return;
+	}
+	const s = t - hit;
+	if (t < up) {
+		// Squashed into its seat as it hits, wobbling as it settles, its eyes shut.
+		const hitting = smooth(s / 0.05);
+		out.squash = squash * hitting + 0.05 * Math.sin(TAU * 7 * s) * Math.exp(-8 * s);
+		out.y = -sink * hitting;
+		out.lean = -0.16 * (1 - hitting);
+		out.eyes = mix(1, shut, hitting);
+		const flung = mix(0.6, ARM.out, hitting);
+		holdArms(out, flung, flung, 1);
+		return;
+	}
+	if (t < worn) {
+		// Popping back up, stretched past its height and back, its eyes opening.
+		const u = (t - up) / (worn - up);
+		out.squash = mix(squash, 0, smooth(u)) - 0.24 * Math.sin(Math.PI * u);
+		out.y = -sink * (1 - smooth(u)) + 0.05 * Math.sin(Math.PI * u);
+		out.eyes = mix(shut, deadpan, smooth(u));
+		holdArms(out, ARM.out, ARM.out, 1 - 0.5 * smooth(u));
+		return;
+	}
+	// Deadpan in it, a wobble dying down and a blink, then itself again as it goes.
+	const d = t - worn;
+	const going = smooth((t - off) / (WATERMELON.length - off));
+	out.squash = 0.05 * Math.sin(TAU * 4 * d) * Math.exp(-7 * d) * (1 - going);
+	out.eyes = mix(deadpan, 1, going) * (1 - 0.85 * blinking(d, 0.35));
+	holdArms(out, ARM.out, ARM.out, 0.5 * (1 - going));
+}
+
+/**
  * How far one at the table turns to stare at whoever is alone with the crickets, sitting at
  * `toward`, from where its own pose has it, `now`: most of the way, never so far that its face
  * turns from the camera.
@@ -991,6 +1091,9 @@ export function stuntPose(
 		case 'crickets':
 			crickets(t, out);
 			break;
+		case 'watermelon':
+			watermelon(t, out);
+			break;
 	}
 	return out;
 }
@@ -1034,6 +1137,12 @@ export function stillPose(move: StuntMove, out: StuntPose): StuntPose {
 			out.lean = SHRINK.hunch;
 			out.eyes = SHRINK.eyes;
 			holdArms(out, 0, 0, 1);
+			break;
+		case 'watermelon':
+			// Deadpan under the half on its head, which its effects hold there.
+			out.squash = 0.08;
+			out.eyes = MELON_SQUASH.deadpan;
+			holdArms(out, ARM.out, ARM.out, 0.5);
 			break;
 	}
 	return out;
