@@ -2824,6 +2824,22 @@ On the test build under Discord's CSP, the room faked in the page with the playe
 - **`npm run check:perf`,** the plaza drawn on the CPU as the check draws it, the stunts in turn on six of the 30 avatars, the crickets among them, at the table in a game on a phone, its processor 4× slower: 30.0 fps, its cap, p95 33.4 ms and none over 50 ms, as without them. No leak: the JS heap 3.1 MB more after the soak, and the WebGL programs, textures and geometries holding at 20, 12 and 64, the spotlight's and the tumbleweed's two geometries among them.
 - **Not tested:** Discord on any device; the reference devices; the sounds by ear, which were checked only by their shape: the chirp's pulses 34 ms apart in two chirps, and the rustle's swells as the tumbleweed lands.
 
+### 7.47 The tomatoes (2026-11-19)
+
+On the test build under Discord's CSP, the room faked as `npm run check:perf` fakes it, twelve at the table, the 3D plaza on the graphics card through Direct3D 11, on the high tier, the page's own frames recorded as it drew them, on the PC of § 7.2 (`decisions.md`, 2026-11-19, "Tomatoes for the but the table missed most") [M]:
+
+- **Rate, a round's result whose missed but is a bot's at the right of the table, its clearest clue another's,** at 1280×720 with the column beside the game and at 390×844 with touch: the moment moved in on the clearest clue's author as before, and gave the screen back; the volley started 3.51 s after the result came, as the camera moved back to the strip, and was over 2.41 s later. The first tomato hit as the strip framed the table again; red tomatoes with green tops rose from the camera's side onto them, a red splat stuck where each hit, on the brow, the chest and a cheek, and they wiped their face; nothing played after it.
+- **With no clear but at the table,** no moment: the volley started 10 to 14 ms after the result came.
+- **A result too short after its moment,** its deadline 5 s after it came: no volley.
+- **As a round of the Zapping:** the same, 3.51 s after the result came.
+- **With less motion:** the card, then the splats on them, still, their arms up, for its time, 3.01 s after the result came.
+- **A screen that came in on the result,** 1.5 s after it: no volley.
+- **The test build's show** (`?plazaStunts=tomatoes`), on the player and five others, in the plaza, at both sizes: 2.40 to 2.42 s each time, the tomatoes rising from the foot of the picture.
+- **Its weight,** `npm run check:size`, `dev` at ab8537c1 against the head: the stunts' chunk from 11.15 to 12.31 KB brotli, and no new sound; the entry's code from 322.14 to 322.29 KB, the host's deadline for a stunt and the list's new name, 238.87 and 238.91 KB brotli; the plaza 227.34 and 227.29 KB.
+- **Its frames,** a phone 4× slower at the table in a game, 30 avatars, as `npm run check:perf` measures them: on the graphics card, 32.9 fps with no stunt and 33.3 with the tomatoes on six, by the show, p95 33.4 ms both and none over 50 ms; on the CPU, 29.9 and 33.4 fps, p95 33.4 ms both.
+- **`npm run check:perf`:** no leak, the heap 3.2 MB more after the soak, and the WebGL programs, textures and geometries holding at 20, 12 and 70.
+- **Not tested:** Discord on any device; the reference devices; the volley heard by a person; everyone tapping Ready before the result's deadline.
+
 ## 8. Accessibility
 
 - **The target:** WCAG 2.2 at level AA, on every screen, with two exceptions (`decisions.md`, 2026-11-11). It's the app's own aim, with no public claim of conformance.
