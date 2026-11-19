@@ -1,7 +1,9 @@
 // The app's translations as Svelte state: switching the locale redraws every text at once, once its
 // texts have come. Only the texts of the language on screen are fetched, and another's as the
-// player picks it; the first screen's number format is made while its texts come.
+// player picks it, saying why where they don't come; the first screen's number format is made while
+// its texts come.
 import {
+	fetchChunk,
 	languageCame,
 	languageFailed,
 	pickLanguage,
@@ -17,6 +19,7 @@ import {
 	type Platform,
 	type Timers,
 	type TranslateArgs,
+	type VersionCheck,
 } from '@partydita/core';
 
 export interface I18n {
@@ -24,13 +27,18 @@ export interface I18n {
 	t<Key extends MessageKey>(key: Key, ...args: TranslateArgs<Key>): string;
 	/**
 	 * Switches every text to a locale once its texts are there, and remembers it on the device.
-	 * Until they come, the locale on screen stays; if they can't, it says which failed.
+	 * Until they come, the locale on screen stays; if they can't, it says which failed, and why.
 	 */
 	setLocale(locale: Locale): void;
 	/** The locale picked while its texts are on their way. */
 	readonly coming?: Locale | undefined;
 	/** The locale picked whose texts couldn't come, until the next pick. */
 	readonly failed?: Locale | undefined;
+	/**
+	 * Whether those texts couldn't come because a newer build took them away, which only the
+	 * platform's relaunch gets, rather than for the connection.
+	 */
+	readonly outdated?: boolean | undefined;
 }
 
 /** The translations as the page starts them, with the wait for the first screen's texts. */
@@ -45,6 +53,8 @@ export interface I18nOptions {
 	readonly languages: readonly string[];
 	/** Fetches a locale's texts. */
 	readonly load: (locale: Locale) => Promise<Messages>;
+	/** Asked where a switch's texts didn't come, whether a newer build took them away. */
+	readonly version: VersionCheck;
 	readonly timers: Pick<Timers, 'setTimeout'>;
 }
 
@@ -53,7 +63,13 @@ export interface I18nOptions {
  * languages, then English, whose texts it fetches at once. Until they come, a text is empty: the
  * first screen waits for `ready`.
  */
-export function createI18n({ platform, languages, load, timers }: I18nOptions): StartedI18n {
+export function createI18n({
+	platform,
+	languages,
+	load,
+	version,
+	timers,
+}: I18nOptions): StartedI18n {
 	const first = pickLocale({
 		saved: savedLocale(platform.storage),
 		platform: platform.locale,
@@ -98,6 +114,9 @@ export function createI18n({ platform, languages, load, timers }: I18nOptions): 
 		get failed() {
 			return state.failed;
 		},
+		get outdated() {
+			return state.outdated;
+		},
 		ready,
 		t(key, ...args) {
 			return translate?.(key, ...args) ?? '';
@@ -109,17 +128,16 @@ export function createI18n({ platform, languages, load, timers }: I18nOptions): 
 				saveLocale(platform.storage, next);
 				return;
 			}
-			load(next).then(
-				(messages) => {
-					loaded = { ...loaded, [next]: messages };
-					const before = state;
-					state = languageCame(state, next);
-					if (state !== before) saveLocale(platform.storage, next);
-				},
-				() => {
-					state = languageFailed(state, next);
-				},
-			);
+			void fetchChunk(() => load(next), version).then((fetched) => {
+				if (fetched.kind !== 'came') {
+					state = languageFailed(state, next, fetched.kind);
+					return;
+				}
+				loaded = { ...loaded, [next]: fetched.module };
+				const before = state;
+				state = languageCame(state, next);
+				if (state !== before) saveLocale(platform.storage, next);
+			});
 		},
 	};
 }

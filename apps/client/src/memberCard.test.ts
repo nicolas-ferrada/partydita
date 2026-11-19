@@ -36,10 +36,11 @@ const settle = () => new Promise<void>((done) => setTimeout(done, 0));
 
 /**
  * A member's card over a session whose calls the test answers one by one, and code that comes when
- * the test says. It records each call's path, every place the card goes through, and the steps that
- * met maintenance, which it also hands `report`, if any.
+ * the test says, with a newer build out where `newer` says so. It records each call's path, every
+ * place the card goes through, and the steps that met maintenance, which it also hands `report`,
+ * if any.
  */
-function setup(member: string, report?: (step: Step) => void) {
+function setup(member: string, report?: (step: Step) => void, newer = false) {
 	const calls: { path: string; answer: ReturnType<typeof deferred<unknown>> }[] = [];
 	const views: ReturnType<typeof deferred<typeof VIEW>>[] = [];
 	const steps: Step[] = [];
@@ -57,6 +58,7 @@ function setup(member: string, report?: (step: Step) => void) {
 			views.push(view);
 			return view.promise;
 		},
+		version: { checkNow: () => Promise.resolve(newer) },
 		onMaintenance: (step) => {
 			steps.push(step);
 			report?.(step);
@@ -157,6 +159,33 @@ describe('a member’s card', () => {
 		});
 		card.retry();
 		expect(views).toHaveLength(2);
+	});
+
+	it('says a new version is ready where a newer build took the code that draws it away, and "Try again" is no way past it', async () => {
+		const { calls, views, card } = setup(LUNA, undefined, true);
+		calls[0]?.answer.resolve(CARD);
+		views[0]?.reject(new TypeError('Failed to fetch dynamically imported module'));
+		await settle();
+		expect(card.place).toEqual({ kind: 'outdated' });
+		card.retry();
+		expect(calls).toHaveLength(1);
+		expect(views).toHaveLength(1);
+	});
+
+	it('says a new version is ready over the card’s own failure, which the relaunch asks again', async () => {
+		const { calls, views, card } = setup(LUNA, undefined, true);
+		calls[0]?.answer.reject(new NetworkError());
+		views[0]?.reject(new TypeError('Failed to fetch dynamically imported module'));
+		await settle();
+		expect(card.place).toEqual({ kind: 'outdated' });
+	});
+
+	it('still shows nothing for a member with no profile, whatever came of its code', async () => {
+		const { calls, views, card } = setup(LUNA, undefined, true);
+		calls[0]?.answer.reject(new ApiError(404, { error: 'no_profile' }));
+		views[0]?.reject(new TypeError('Failed to fetch dynamically imported module'));
+		await settle();
+		expect(card.place).toEqual({ kind: 'none' });
 	});
 
 	it('asks nothing more while one ask is on its way', () => {

@@ -16,8 +16,16 @@
 // its own screen: each round is given what a game is, for the round alone, its layers taking Back
 // first and its asks for the height counting with the game's, and all of it goes as the round does,
 // or as the match ends. The game running is offered sharing its result as an image, while it runs,
-// and a round of it never is.
-import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
+// and a round of it never is. A module that didn't come is told apart once the version watch has
+// answered: a newer build took it away, or the device couldn't connect, and fetching it again may.
+import {
+	fetchChunk,
+	type Locale,
+	type RoomConnection,
+	type RoomConnectionState,
+	type Timers,
+	type VersionCheck,
+} from '@partydita/core';
 import type {
 	GameContext,
 	GameLocales,
@@ -73,10 +81,11 @@ export type HostState =
 	| { readonly kind: 'missing' }
 	/**
 	 * A game this app has, played at `table`: its module loading, in but waiting for a stage to
-	 * show it in (`came`), failed to load or mount, mounted, or its exit playing once it ended.
+	 * show it in (`came`), failed to load or mount, its module gone with a newer build
+	 * (`outdated`), mounted, or its exit playing once it ended.
 	 */
 	| {
-			readonly kind: 'loading' | 'came' | 'failed' | 'playing' | 'ending';
+			readonly kind: 'loading' | 'came' | 'failed' | 'outdated' | 'playing' | 'ending';
 			readonly table: TableId;
 	  };
 
@@ -104,7 +113,7 @@ export interface GameHost {
 	 * Returns the function that lets it go.
 	 */
 	attach(stage: HTMLElement): () => void;
-	/** Loads the game's module again, after it failed to load. */
+	/** Loads the game's module again, after it failed to load, but not once a newer build took it. */
 	retry(): void;
 	/**
 	 * Tells the host whether the strip shows over the game, and what draws the game's cues on it, or
@@ -179,6 +188,8 @@ export interface GameHostOptions {
 	readonly roundNotes?: RoundNotes;
 	/** A round of a game this app doesn't have was played: a newer build may have it. */
 	readonly onMissingRound?: () => void;
+	/** Asked where a game's module, or a round's, didn't come, whether a newer build took it away. */
+	readonly version: VersionCheck;
 	/**
 	 * Shares the result the game running hands over, as an image, saying which game it is: the game
 	 * is offered sharing it while it runs. No game is when left out.
@@ -208,7 +219,7 @@ interface Hosted {
 	view: RoomView;
 	/** The room said it started while the player was in it. */
 	started: boolean;
-	status: 'loading' | 'came' | 'failed' | 'playing';
+	status: 'loading' | 'came' | 'failed' | 'outdated' | 'playing';
 	loaded?: LoadedGame;
 	mounted?: Mounted;
 	/** What the game mounted asks of the app. */
@@ -275,6 +286,7 @@ export function createGameHost({
 	roundNotes = NO_NOTES,
 	onMissingRound = () => {},
 	share,
+	version,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	const height = createStore(false);
@@ -448,6 +460,7 @@ export function createGameHost({
 					scope: (id, module, room) => scopeFor(hosted, id, module.texts, room),
 					notes: roundNotes,
 					missing: onMissingRound,
+					version,
 					report,
 					covered: hosted.covered,
 					secretGames,
@@ -475,19 +488,16 @@ export function createGameHost({
 	const load = (hosted: Hosted): void => {
 		hosted.status = 'loading';
 		tell();
-		loadGame(hosted.entry).then(
-			(loaded) => {
-				if (current !== hosted) return;
-				hosted.loaded = loaded;
+		void fetchChunk(() => loadGame(hosted.entry), version).then((fetched) => {
+			if (current !== hosted) return;
+			if (fetched.kind === 'came') {
+				hosted.loaded = fetched.module;
 				mount(hosted);
-				tell();
-			},
-			() => {
-				if (current !== hosted) return;
-				hosted.status = 'failed';
-				tell();
-			},
-		);
+			} else {
+				hosted.status = fetched.kind === 'outdated' ? 'outdated' : 'failed';
+			}
+			tell();
+		});
 	};
 
 	/**

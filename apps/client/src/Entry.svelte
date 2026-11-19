@@ -16,13 +16,14 @@
 	// screen once the player is in, a line over the buttons says so, and their sign-in comes back to
 	// it. After the player deleted their account, a line under the heading says it's done. The
 	// language's small switch sits at its top's end; a language whose texts couldn't come says so
-	// under the heading, with "Try again". It opens with the focus on the field, the
+	// under the heading, with "Try again", or that a new version is ready, with the platform's
+	// relaunch, where a newer build took them away. It opens with the focus on the field, the
 	// nickname selected, and keeps "Play" in view under it while a phone's keyboard is open.
 	//
 	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
 	// atop it, with the plaza alive at its right, and its language switch pinned at the screen's top
 	// right, beside the gear: the same pieces, which CSS places.
-	import type { Failure, Session } from '@partydita/core';
+	import type { Failure, Platform, Session } from '@partydita/core';
 	import {
 		NICKNAME_MAX_LENGTH,
 		WEB_SIGN_IN_PROVIDERS,
@@ -63,6 +64,7 @@
 		deleted = false,
 		onMaintenance,
 		onOutdated,
+		relaunch,
 	}: {
 		i18n: I18n;
 		/** Keeps the guest's session once the server answers it. */
@@ -91,6 +93,8 @@
 		onMaintenance: (step: Step) => void;
 		/** The server says this version is out of date, which the new-version notice then says too. */
 		onOutdated: () => void;
+		/** The platform's way to leave this version for the newer one, where a language's texts are gone. */
+		relaunch: Platform['relaunch'];
 	} = $props();
 
 	const id = $props.id();
@@ -227,7 +231,7 @@
 		{#if deleted}
 			<p class="deleted" role="status">{i18n.t('entry.deleted')}</p>
 		{/if}
-		<LanguageFailure {i18n} />
+		<LanguageFailure {i18n} {relaunch} />
 		<Field
 			label={i18n.t('entry.nickname')}
 			value={nickname}

@@ -1,5 +1,6 @@
 // The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface,
-// the version file, how a wait shows, and the previous client's data carried over.
+// the version file and the chunks a newer build took away, how a wait shows, and the previous
+// client's data carried over.
 export {
 	createApiClient,
 	type ApiClient,
@@ -10,6 +11,7 @@ export {
 export { ApiError, NetworkError } from './api/errors';
 export { describeErrorCode, describeFailure, type Failure, type OwnCode } from './api/failure';
 export { carryOver, type CarryOverTargets } from './carryOver';
+export { fetchChunk, type ChunkFailure, type FetchedChunk, type VersionCheck } from './chunk';
 export { clamp } from './clamp';
 export { UNAVAILABLE, type Capability, type Unavailable } from './capability';
 export {

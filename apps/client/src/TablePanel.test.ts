@@ -8,7 +8,9 @@
 // room needs the player to know first shows under its name.
 import {
 	translator,
+	type ChunkFailure,
 	type Locale,
+	type Platform,
 	type RoomConnection,
 	type RoomConnectionState,
 	type RoomSnapshot,
@@ -131,8 +133,15 @@ interface Plaza {
 /** The code of what shows the games, which the app fetches: there, unless said otherwise. */
 interface Code {
 	readonly lobby?: typeof GameLobby | undefined;
-	readonly failed?: boolean;
+	readonly failed?: ChunkFailure;
 }
+
+const RELOAD: Platform['relaunch'] = {
+	available: true,
+	label: 'newVersion.reload',
+	missingGame: 'newVersion.missingGame',
+	run() {},
+};
 
 function draw(
 	registry: GameRegistry,
@@ -162,8 +171,9 @@ function draw(
 			connection,
 			launch,
 			lobby: 'lobby' in code ? code.lobby : GameLobby,
-			lobbyFailed: code.failed ?? false,
+			lobbyFailed: code.failed,
 			onRetryLobby() {},
+			relaunch: RELOAD,
 			canHide,
 			plazaHidden,
 			beside,
@@ -292,10 +302,30 @@ describe('the table’s panel', () => {
 				locale,
 				undefined,
 				{},
-				{ lobby: undefined, failed: true },
+				{ lobby: undefined, failed: 'offline' },
 			);
 			expect(heard(html)).toContain(said('failure.offline'));
 			expect(buttons(html).map(({ text }) => text)).toContain(said('failure.retry'));
+			expect(html).not.toContain('class="shape');
+		}
+	});
+
+	it('says a new version is ready, with the platform’s relaunch, where a newer build took that code away', () => {
+		for (const locale of ['en', 'es'] as const) {
+			const said = translator(locale);
+			const { html } = draw(
+				WORDS,
+				inRoom(),
+				locale,
+				undefined,
+				{},
+				{ lobby: undefined, failed: 'outdated' },
+			);
+			expect(heard(html)).toContain(said('newVersion.title'));
+			expect(heard(html)).not.toContain(said('failure.offline'));
+			const pressed = buttons(html).map(({ text }) => text);
+			expect(pressed).toContain(said('newVersion.reload'));
+			expect(pressed).not.toContain(said('failure.retry'));
 			expect(html).not.toContain('class="shape');
 		}
 	});

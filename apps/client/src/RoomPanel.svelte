@@ -28,7 +28,13 @@
 	// when it copied, and shows the code to tell when it couldn't. A nickname or avatar the room
 	// didn't take says so, with "Try again" where that can work. A screen reader reads each of them
 	// as it changes.
-	import type { InviteOutcome, RoomConnection, WaitLook } from '@partydita/core';
+	import type {
+		InviteOutcome,
+		Platform,
+		RoomConnection,
+		VersionCheck,
+		WaitLook,
+	} from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
 	import {
@@ -84,6 +90,8 @@
 		onLeaveNow,
 		onDaily,
 		onWatch,
+		version,
+		relaunch,
 	}: {
 		i18n: I18n;
 		room: RoomRef;
@@ -131,6 +139,10 @@
 		 * left out while there's none of this app's to watch, or they're one of the room's members.
 		 */
 		onWatch?: (() => void) | undefined;
+		/** Asked where the audience's card's code didn't come, whether a newer build took it away. */
+		version: VersionCheck;
+		/** The platform's way to leave this version for the newer one. */
+		relaunch: Platform['relaunch'];
 	} = $props();
 
 	const id = $props.id();
@@ -311,7 +323,7 @@
 			</div>
 		{/if}
 		{#if inAudience}
-			<AudiencePlace {i18n} {connection} room={inAudience} />
+			<AudiencePlace {i18n} {connection} room={inAudience} {version} {relaunch} />
 		{/if}
 		{#if !door}
 			<section class="people" aria-labelledby="{id}-people">

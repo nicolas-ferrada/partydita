@@ -349,6 +349,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	// What the app says in each round's place, as it changes, while it's drawn there.
 	const notes: { readonly said: RoundNote[]; drawn: boolean; readonly retry: () => void }[] = [];
 	let missingRounds = 0;
+	// Whether the version watch finds a newer build out, as a check it's asked for answers.
+	let newer = false;
 	// What the app was asked to share, in order.
 	const shared: SharedGame[] = [];
 	const streamerMode = createStreamerMode(storage);
@@ -386,6 +388,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		},
 		onMissingRound: () => void (missingRounds += 1),
 		share: (game) => void shared.push(game),
+		version: { checkNow: () => Promise.resolve(newer) },
 	});
 	const states: HostState[] = [];
 	host.subscribe((state) => states.push(state));
@@ -409,6 +412,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		rooms,
 		clock,
 		states,
+		/** A newer build is out from now on, as the version watch will answer. */
+		newerOut: () => void (newer = true),
 		stage,
 		enter,
 		loaded,
@@ -520,6 +525,19 @@ describe('createGameHost: loading and mounting', () => {
 		await loaded();
 		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 		expect(game.mounts).toHaveLength(1);
+	});
+
+	it('says a new version is ready where a newer build took the module away, and loads nothing again on a press', async () => {
+		const { host, game, loads, enter, newerOut } = setUp();
+		newerOut();
+		enter().in(roomWith());
+		loads.shift()?.reject(new TypeError('Failed to fetch dynamically imported module'));
+		await settled();
+		expect(host.state).toEqual({ kind: 'outdated', table: 'games' });
+		host.retry();
+		expect(host.state).toEqual({ kind: 'outdated', table: 'games' });
+		expect(loads).toHaveLength(0);
+		expect(game.mounts).toHaveLength(0);
 	});
 
 	it('loads nothing again on a press while nothing failed', async () => {

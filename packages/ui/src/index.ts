@@ -19,6 +19,7 @@ export { borderHeight } from './borderHeight';
 export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
 export { default as Chip } from './Chip.svelte';
+export { default as ChunkFailureNote } from './ChunkFailureNote.svelte';
 export { default as ChoiceRows } from './ChoiceRows.svelte';
 export { default as Dialog } from './Dialog.svelte';
 export { fadeIn } from './fadeIn';

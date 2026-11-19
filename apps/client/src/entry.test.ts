@@ -101,6 +101,7 @@ describe('the entry drawn', () => {
 				pickUpAgain: undefined,
 				onMaintenance: unexpected,
 				onOutdated: unexpected,
+				relaunch: UNAVAILABLE,
 			},
 		}).body.replace(/<!--.*?-->/gs, '');
 	}

@@ -2,7 +2,7 @@
 // its mark and its colors, Google's always saying one of the texts its guidelines allow, even while
 // the page leaves, when a line under the button says so; and on every screen that offers them, the
 // entry, the account screen and a guest's "Your profile", with each linked account's own mark.
-import { LOCALES, translator, type Locale, type Session } from '@partydita/core';
+import { LOCALES, translator, UNAVAILABLE, type Locale, type Session } from '@partydita/core';
 import {
 	WEB_SIGN_IN_PROVIDERS,
 	type Me,
@@ -173,6 +173,7 @@ describe.each(LOCALES)('the providers’ buttons on every screen, in %s', (local
 				pickUpAgain: undefined,
 				onMaintenance() {},
 				onOutdated() {},
+				relaunch: UNAVAILABLE,
 			});
 		expect(buttonsIn(entry(true))).toEqual(
 			WEB_SIGN_IN_PROVIDERS.map((provider) => button(provider, 'continue')),

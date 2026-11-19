@@ -1,9 +1,16 @@
 // A member's card, in their menu: asked for as the menu opens, where the member has one, along with
 // the code that draws it, which the entry never carries. Until both have come, its place says it's
 // loading. A failure says why there, with "Try again" where that can work, and maintenance shows its
-// screen. A member with no profile has no card, and nothing says so. Nothing is asked again by
+// screen; code a newer build took away says a new version is ready, once the version watch has
+// answered. A member with no profile has no card, and nothing says so. Nothing is asked again by
 // itself, and nothing once the menu closed.
-import { describeFailure, type Failure, type Session } from '@partydita/core';
+import {
+	describeFailure,
+	fetchChunk,
+	type Failure,
+	type Session,
+	type VersionCheck,
+} from '@partydita/core';
 import {
 	getProfileCard,
 	hasCard,
@@ -21,7 +28,9 @@ export type CardPlace<View> =
 	/** The card the server answered, and what draws it. */
 	| { readonly kind: 'shown'; readonly card: ProfileCard; readonly view: View }
 	/** Why it failed, and whether "Try again" can work. */
-	| { readonly kind: 'failed'; readonly note: Extract<Failure, { kind: 'note' }> };
+	| { readonly kind: 'failed'; readonly note: Extract<Failure, { kind: 'note' }> }
+	/** The code that draws it is gone with a newer build, which only the platform's relaunch gets. */
+	| { readonly kind: 'outdated' };
 
 export interface MemberCard<View> {
 	/** A store's subscribe: calls `run` with the place now and on every change. */
@@ -40,6 +49,8 @@ export interface MemberCardOptions<View> {
 	readonly session: Pick<Session, 'send'>;
 	/** Fetches the code that draws a card. */
 	readonly loadView: () => Promise<View>;
+	/** Asked where that code didn't come, whether a newer build took it away. */
+	readonly version: VersionCheck;
 	/** The call met the server's maintenance: its screen's "Try again" runs `step` again. */
 	readonly onMaintenance: (step: Step) => void;
 }
@@ -47,11 +58,13 @@ export interface MemberCardOptions<View> {
 const NONE = { kind: 'none' } as const;
 const LOADING = { kind: 'loading' } as const;
 const UNEXPECTED = { kind: 'note', text: 'failure.unexpected', retry: true } as const;
+const OUTDATED = { kind: 'outdated' } as const;
 
 export function createMemberCard<View>({
 	member,
 	session,
 	loadView,
+	version,
 	onMaintenance,
 }: MemberCardOptions<View>): MemberCard<View> {
 	let place: CardPlace<View> = hasCard(member) ? LOADING : NONE;
@@ -71,21 +84,28 @@ export function createMemberCard<View>({
 		// Side by side, so that the card's code comes while the server answers.
 		const [card, view] = await Promise.allSettled([
 			session.send(getProfileCard(member)),
-			loadView(),
+			fetchChunk(loadView, version),
 		]);
 		asking = false;
 		if (stopped) return;
+		// The code's fetch never rejects: what it came to says why it didn't come.
+		const drawn = view.status === 'fulfilled' ? view.value : ({ kind: 'offline' } as const);
+		// Where only the newer build has the code, whatever else failed: its relaunch asks for the
+		// card again too.
 		if (card.status === 'rejected') {
 			const failure = describeFailure(card.reason, PROFILE_CARD_ERROR_CODES);
 			// The only code of the card's own: the member has no profile.
 			if (failure.kind === 'own') set(NONE);
 			else if (failure.kind === 'maintenance') onMaintenance(ask);
+			else if (drawn.kind === 'outdated') set(OUTDATED);
 			else set({ kind: 'failed', note: failure });
-		} else if (view.status === 'rejected') {
+		} else if (drawn.kind === 'outdated') {
+			set(OUTDATED);
+		} else if (drawn.kind === 'offline') {
 			// The code didn't come, as when the connection dropped: "Try again" fetches it again.
 			set({ kind: 'failed', note: UNEXPECTED });
 		} else {
-			set({ kind: 'shown', card: card.value, view: view.value });
+			set({ kind: 'shown', card: card.value, view: drawn.module });
 		}
 	};
 

@@ -3,9 +3,11 @@
 // app ships; and none while nobody does. And how many are in the room's audience, before the sound's
 // button, while anyone is. And the way back, the sound and the plaza's eye named by their words, the
 // eye crossed out to hide the plaza and open to show it; and where they go, as the plaza beside the
-// game says. Whether a computer shows the way back's words is the page's layout, which only a
-// browser can tell: the headless checks measure it.
-import { LOCALES, translator, type Locale } from '@partydita/core';
+// game says. And a game whose module didn't come: why, with "Try again", or, where a newer build
+// took it away, that a new version is ready, with the platform's relaunch. Whether a computer shows
+// the way back's words is the page's layout, which only a browser can tell: the headless checks
+// measure it.
+import { LOCALES, translator, type Locale, type Platform } from '@partydita/core';
 import { ICONS, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -19,16 +21,30 @@ type Strip = 'wide' | 'band' | 'column' | null;
 
 const STRIPS: readonly Strip[] = ['wide', 'band', 'column', null];
 
+const RELOAD: Platform['relaunch'] = {
+	available: true,
+	label: 'newVersion.reload',
+	missingGame: 'newVersion.missingGame',
+	run() {},
+};
+
 function screenIn(
 	locale: Locale,
-	{ live = false, strip = 'wide' as Strip, audience = 0, plazaHidden = false, muted = false } = {},
+	{
+		live = false,
+		strip = 'wide' as Strip,
+		audience = 0,
+		plazaHidden = false,
+		muted = false,
+		kind = 'playing' as 'playing' | 'failed' | 'outdated',
+	} = {},
 ): string {
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
 	return render(GameScreen, {
 		props: {
 			i18n,
 			host: { attach: () => () => {}, retry() {} },
-			state: { kind: 'playing', table: 'games' },
+			state: { kind, table: 'games' },
 			shown: true,
 			strip,
 			canHide: true,
@@ -40,9 +56,43 @@ function screenIn(
 			onBack() {},
 			onTogglePlaza() {},
 			onSound() {},
+			relaunch: RELOAD,
 		},
 	}).body.replace(/<!--.*?-->/g, '');
 }
+
+/** Why the game isn't there, in words, and its button's. */
+const noteOf = (html: string) => {
+	const note = /<div class="note failed[^"]*" role="alert">(.*?)<\/div>/s.exec(html)?.[1] ?? '';
+	return {
+		said: /<p[^>]*>(.*?)<\/p>/s.exec(note)?.[1] ?? '',
+		buttons: [...note.matchAll(/<button[^>]*>(.*?)<\/button>/gs)].map(([, inside = '']) =>
+			inside.replace(/<[^>]+>/g, '').trim(),
+		),
+	};
+};
+
+describe.each(LOCALES)('a game whose module didn’t come, in %s', (locale) => {
+	const t = translator(locale);
+
+	it('says it couldn’t load the game, with “Try again”', () => {
+		expect(noteOf(screenIn(locale, { kind: 'failed' }))).toEqual({
+			said: t('game.loadFailed'),
+			buttons: [t('failure.retry')],
+		});
+	});
+
+	it('says a new version is ready, with the platform’s relaunch, where a newer build took it away', () => {
+		expect(noteOf(screenIn(locale, { kind: 'outdated' }))).toEqual({
+			said: t('newVersion.title'),
+			buttons: [t('newVersion.reload')],
+		});
+	});
+
+	it('says nothing of either while it plays', () => {
+		expect(noteOf(screenIn(locale))).toEqual({ said: '', buttons: [] });
+	});
+});
 
 /** The way back, as HTML. */
 const backOf = (html: string): string =>

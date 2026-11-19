@@ -1,7 +1,7 @@
 // The room's QR code drawn to HTML, in every language the app ships: a sheet titled "Scan it with
 // your phone's camera", with "Close", the code's light square named by the room's link, and the
 // room's code under it. A page drawn to HTML never fetches the encoder, so no dark module shows.
-import { LOCALES, translator, type Locale } from '@partydita/core';
+import { LOCALES, translator, UNAVAILABLE, type Locale } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,14 @@ const LINK = 'https://partydita.com/?room=KMRT&lang=en';
 function dialogIn(locale: Locale): string {
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
 	return render(RoomQr, {
-		props: { i18n, code: 'KMRT', link: LINK, onClose() {} },
+		props: {
+			i18n,
+			code: 'KMRT',
+			link: LINK,
+			version: { checkNow: () => Promise.resolve(false) },
+			relaunch: UNAVAILABLE,
+			onClose() {},
+		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
 

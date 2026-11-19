@@ -135,21 +135,23 @@ errorReports.setPlatform(platform.id);
 // The room the page was opened with, read before a provider's sign-in that came back with it takes
 // its parameters out of the address.
 const linked = roomInAddress(window.location.search);
-// The texts of the player's language are asked for now, so that they come while the rest starts,
-// and the first screen waits for them. Some web views list no languages and only name one.
-const i18n = createI18n({
-	platform,
-	languages: [...navigator.languages, navigator.language],
-	load: loadMessages,
-	timers: window,
-});
-// For as long as the page lives. The room's reconnecting and a game's end call its check().
+// For as long as the page lives. The room's reconnecting and a game's end call its check(), and a
+// chunk of the app's code that didn't come its checkNow().
 const version = createVersionWatch({
 	build: __BUILD_NUMBER__,
 	fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
 	document,
 	timers: window,
 	now: () => performance.now(),
+});
+// The texts of the player's language are asked for now, so that they come while the rest starts,
+// and the first screen waits for them. Some web views list no languages and only name one.
+const i18n = createI18n({
+	platform,
+	languages: [...navigator.languages, navigator.language],
+	load: loadMessages,
+	version,
+	timers: window,
 });
 const session = createSession({
 	api: hearOutdated(
@@ -385,8 +387,9 @@ const reportGame = (error: unknown): void =>
 // mode is on and they keep its secrets there, as either is switched. A round of another game, in the
 // game that plays them, says in its place while its game loads or failed to, and for a game this
 // version doesn't have, the version watch checks for a newer build at once, and the card there
-// offers the platform's way to one. Its "Share" opens the dialog that shares its result, which
-// closes as the game ends.
+// offers the platform's way to one. A game's module, or a round's, that didn't come has the version
+// watch check at once too, and says a new version is ready where a newer build took it away. Its
+// "Share" opens the dialog that shares its result, which closes as the game ends.
 const memory = gameMemories(platform.storage);
 const host = createGameHost({
 	rooms,
@@ -414,6 +417,7 @@ const host = createGameHost({
 	},
 	onMissingRound: () => version.checkNow(),
 	share: sharing.open,
+	version,
 });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room
 // and the line that says what it is, in the language on screen as the player invites. The room's QR
@@ -425,7 +429,8 @@ const { invite, copyLink, linkTo } = roomInvites(
 );
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
 // Start Enter and A, its picture, its card's scene whole, and its invite, to the room the player is
-// in, saying how it went where the platform doesn't.
+// in, saying how it went where the platform doesn't. Where the game's module didn't come, the
+// version watch checks at once, for the lobby to say whether a new version is ready.
 const lobbyLayers = lobbyBack();
 const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
@@ -436,6 +441,7 @@ const launchLobby = lobbyLauncher({
 	memory,
 	back: lobbyLayers,
 	start: lobbyStarts,
+	version,
 	picture: (game, target) => {
 		const art = mount(GameArt, { target, props: { game } });
 		return () => void unmount(art);

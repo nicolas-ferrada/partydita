@@ -4,8 +4,16 @@
 // layer of its own shows, Enter and a controller's A for the host's Start, the game's picture, its
 // name and its card's line, and the other games by name, until the place lets it go. The room's
 // lobby is the room's view and who's online, as the stay keeps them. A module that failed to load,
-// or a lobby to mount, says so, and loads or mounts again on "Try again".
-import type { Locale, RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
+// or a lobby to mount, says so, and loads or mounts again on "Try again"; a module a newer build
+// took away, once the version watch has answered, says a new version is ready instead.
+import {
+	fetchChunk,
+	type Locale,
+	type RoomConnection,
+	type RoomConnectionState,
+	type RoomSnapshot,
+	type VersionCheck,
+} from '@partydita/core';
 import type {
 	GameModule,
 	KitTranslate,
@@ -37,8 +45,11 @@ export function lobbySnapshot(room: RoomSnapshot, game: string): LobbySnapshot {
 	};
 }
 
-/** How a game's lobby shows: its module loading, failed to load or to mount, or mounted. */
-export type LobbyShown = 'loading' | 'failed' | 'shown';
+/**
+ * How a game's lobby shows: its module loading, failed to load or to mount, its module gone with a
+ * newer build (`outdated`), or mounted.
+ */
+export type LobbyShown = 'loading' | 'failed' | 'outdated' | 'shown';
 
 /** A game's lobby, launched for one stay in the room. */
 export interface LaunchedLobby {
@@ -50,7 +61,10 @@ export interface LaunchedLobby {
 	 * function that takes it away, as the place lets it go.
 	 */
 	attach(target: HTMLElement): () => void;
-	/** Loads the game's module again, or mounts its lobby again, after it failed. */
+	/**
+	 * Loads the game's module again, or mounts its lobby again, after it failed, but not once a newer
+	 * build took the module away.
+	 */
 	retry(): void;
 }
 
@@ -114,6 +128,8 @@ export interface LobbyLauncherOptions {
 	readonly kit: KitTranslate;
 	/** Reports why a lobby failed to mount, a mistake in its game, for the error reports to send. */
 	readonly report: (error: unknown) => void;
+	/** Asked where a game's module didn't come, whether a newer build took it away. */
+	readonly version: VersionCheck;
 	/** What each game keeps on the device. Nothing is kept when left out. */
 	readonly memory?: GameMemories;
 	/** Back for the lobbies' own layers. None takes it when left out. */
@@ -140,6 +156,7 @@ export function lobbyLauncher({
 	locale,
 	kit,
 	report,
+	version,
 	memory = () => FORGETFUL,
 	back = lobbyBack(),
 	start = lobbyStart(),
@@ -205,17 +222,15 @@ export function lobbyLauncher({
 		const load = (): void => {
 			loading = true;
 			state.set('loading');
-			game.entry.load().then(
-				(loaded) => {
-					loading = false;
-					module = loaded;
+			void fetchChunk(() => game.entry.load(), version).then((fetched) => {
+				loading = false;
+				if (fetched.kind === 'came') {
+					module = fetched.module;
 					mount();
-				},
-				() => {
-					loading = false;
-					state.set('failed');
-				},
-			);
+				} else {
+					state.set(fetched.kind === 'outdated' ? 'outdated' : 'failed');
+				}
+			});
 		};
 
 		return {

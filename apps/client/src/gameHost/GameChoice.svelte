@@ -11,7 +11,7 @@
 	// played enough counts the games it waits for, then tells the host how many the night played.
 	// Where the table's shape stands for the choice, as the table opens, it shows no shape of its own,
 	// and tells the table whether it's still on its way: the host's pick, or the pick's lobby.
-	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
+	import type { Platform, RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { MemberFace, Notice, Wait, type I18n } from '@partydita/ui';
@@ -45,6 +45,7 @@
 		launch,
 		covered = false,
 		onComing,
+		relaunch,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, locked ones included. */
@@ -60,6 +61,8 @@
 		covered?: boolean;
 		/** Whether the choice is still on its way, each time that may change: the host's pick or its lobby. */
 		onComing?: ((coming: boolean) => void) | undefined;
+		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
+		relaunch: Platform['relaunch'];
 	} = $props();
 
 	const hosting = $derived(room.view.hostId === room.you);
@@ -181,6 +184,7 @@
 				pickedBy={!hosting}
 				{covered}
 				onComing={(lobby) => (lobbyComing = lobby)}
+				{relaunch}
 			/>
 		{/key}
 	{:else if hosting && !covered}

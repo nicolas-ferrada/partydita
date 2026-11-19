@@ -8,15 +8,17 @@
 	// says so, and shows its shape where that lasts, where the account then fades in; and a failure
 	// says why, with "Try again", or shows as the maintenance screen. What shows the account but who
 	// the player is comes as a chunk of its own, asked for as it opens, while the account loads: the
-	// same shape stands for both, and its failure says it couldn't connect, with "Try again". It's a
-	// sheet, which opens with the focus on itself and gives it back to what had it: "Close", or Back
-	// where it opened from "Your profile", a tap outside, Escape and B close it, but while unlinking
-	// an account or a way out asks to confirm, in a dialog over it, Escape and B cancel that instead,
-	// and the rest of the screen waits.
-	import type { Session } from '@partydita/core';
+	// same shape stands for both, and its failure says it couldn't connect, with "Try again", or,
+	// where a newer build took it away, that a new version is ready, with the platform's relaunch.
+	// It's a sheet, which opens with the focus on itself and gives it back to what had it: "Close", or
+	// Back where it opened from "Your profile", a tap outside, Escape and B close it, but while
+	// unlinking an account or a way out asks to confirm, in a dialog over it, Escape and B cancel that
+	// instead, and the rest of the screen waits.
+	import type { Platform, Session, VersionCheck } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
 	import {
 		Avatar,
+		ChunkFailureNote,
 		FailureNote,
 		Sheet,
 		Skeleton,
@@ -33,6 +35,7 @@
 	import GuestBadge from './profile/GuestBadge.svelte';
 	import { levelLine } from './profile/level';
 	import type { OpenPage } from './siteLinks';
+	import { createChunk } from './version/chunk.svelte';
 	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
@@ -45,6 +48,8 @@
 		pickUpAgain,
 		claimBack,
 		openPage,
+		version,
+		relaunch,
 		onClose,
 		onDeleted,
 		onMaintenance,
@@ -70,6 +75,10 @@
 		claimBack: (onBack: () => void) => () => void;
 		/** Opens the terms outside the app, where a plain link can't. */
 		openPage: OpenPage | undefined;
+		/** Asked where its parts' code didn't come, whether a newer build took it away. */
+		version: VersionCheck;
+		/** The platform's way to leave this version for the newer one. */
+		relaunch: Platform['relaunch'];
 		onClose: () => void;
 		/** The account was deleted, and the device forgot its session. */
 		onDeleted: () => void;
@@ -109,41 +118,30 @@
 	};
 
 	// What shows the account but who the player is, a chunk of its own: asked for as the screen
-	// opens, and again on "Try again" after it failed to come, which says the page couldn't connect.
+	// opens, and again on "Try again" after it failed to come, which says the page couldn't connect;
+	// or, where a newer build took it away, that a new version is ready, whatever else failed, since
+	// only the platform's relaunch gets it.
 	const OFFLINE: Extract<Loaded, { kind: 'note' }> = {
 		kind: 'note',
 		text: 'failure.offline',
 		retry: true,
 	};
-	let parts = $state.raw<typeof AccountParts>();
-	let partsFailed = $state(false);
-	let fetchingParts = false;
-	const fetchParts = (): void => {
-		if (fetchingParts || parts !== undefined) return;
-		fetchingParts = true;
-		partsFailed = false;
-		import('./accountParts').then(
-			(module) => {
-				fetchingParts = false;
-				parts = module;
-			},
-			() => {
-				fetchingParts = false;
-				partsFailed = true;
-			},
-		);
-	};
+	const partsCode = untrack(() =>
+		createChunk((): Promise<typeof AccountParts> => import('./accountParts'), version),
+	);
+	const parts = $derived(partsCode.module);
+	const partsFailed = $derived(partsCode.failed);
 
 	/** "Try again": whatever failed to come, the account or what shows it, is asked for again. */
 	const retry = (): void => {
-		if (partsFailed) fetchParts();
+		partsCode.fetch();
 		if (failure) void load();
 	};
 
 	// As it opens. Untracked, so that what the load changes never loads it again.
 	$effect(() =>
 		untrack(() => {
-			fetchParts();
+			partsCode.fetch();
 			void load();
 		}),
 	);
@@ -154,16 +152,18 @@
 	close={i18n.t('account.close')}
 	back={fromProfile ? i18n.t('account.backToProfile') : undefined}
 	onBack={onClose}
-	busy={loading || (parts === undefined && !partsFailed)}
+	busy={loading || (parts === undefined && partsFailed === undefined)}
 	covered={asking !== undefined || question !== undefined}
 	{onClose}
 >
-	{#if failure || partsFailed}
+	{#if partsFailed === 'outdated'}
+		<ChunkFailureNote {i18n} failed={partsFailed} {relaunch} onRetry={retry} />
+	{:else if failure || partsFailed}
 		<FailureNote {i18n} note={failure ?? OFFLINE} onRetry={retry} />
 	{/if}
 	<Wait
 		value={parts && me && { me, parts }}
-		waiting={failure === undefined && !partsFailed}
+		waiting={failure === undefined && partsFailed === undefined}
 		label={i18n.t('account.loading')}
 	>
 		{#snippet shape()}

@@ -1,12 +1,13 @@
 <script lang="ts">
-	// What the app says in a round's place while the round's game isn't there, inside the screen of the
-	// game that plays it: that its module loads, with the shape of a game's screen where that lasts,
-	// where the round's game will be, which stays its least once it showed, the game coming in once it
-	// has gone; that it failed to, with "Try again", or, for a game this version doesn't have, the card
-	// that says so, with the platform's way to a version that has it, in the platform's words, as
-	// wherever the room names such a game; where the platform has no way, it only tells. The room goes
-	// on meanwhile. A screen reader reads it as it shows, and the card's button takes the focus as it
-	// does.
+	// What the app says in a round's place while the round's game isn't there, inside the screen of
+	// the game that plays it: that its module loads, with the shape of a game's screen where that
+	// lasts, where the round's game will be, which stays its least once it showed, the game coming in
+	// once it has gone; that it failed to, with "Try again", or, where a newer build took its module
+	// away, that a new version is ready, with the platform's relaunch; or, for a game this version
+	// doesn't have, the card that says so, with the platform's way to a version that has it, in the
+	// platform's words, as wherever the room names such a game; where the platform has no way, it only
+	// tells. The room goes on meanwhile. A screen reader reads it as it shows, and the card's button
+	// takes the focus as it does.
 	import type { Platform, WaitLook } from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { Button, Wait, type I18n } from '@partydita/ui';
@@ -72,6 +73,13 @@
 		<div class="note failed" role="alert">
 			<p>{i18n.t('game.loadFailed')}</p>
 			<Button onclick={retry}>{i18n.t('failure.retry')}</Button>
+		</div>
+	{:else if said.current === 'outdated'}
+		<div class="note failed" role="alert">
+			<p>{i18n.t('newVersion.title')}</p>
+			{#if relaunch.available}
+				<Button onclick={leave}>{i18n.t(relaunch.label)}</Button>
+			{/if}
 		</div>
 	{:else if said.current === 'missing' && relaunch.available}
 		<div class="note missing" role="status" {@attach takeFocus}>

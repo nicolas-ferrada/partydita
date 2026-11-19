@@ -4,7 +4,7 @@
 // age, and the terms and the privacy notice as links within it, to their pages in the language on
 // screen. The button is described by the line, whose words leave out what only the links' own
 // descriptions say.
-import { LOCALES, translator, type Locale } from '@partydita/core';
+import { LOCALES, translator, UNAVAILABLE, type Locale } from '@partydita/core';
 import { CONSENT_MINIMUM_AGE } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import type { Component } from 'svelte';
@@ -73,6 +73,7 @@ const SCREENS = {
 				pickUpAgain: undefined,
 				onMaintenance: unexpected,
 				onOutdated: unexpected,
+				relaunch: UNAVAILABLE,
 			}),
 	},
 	'“Before you play”': {

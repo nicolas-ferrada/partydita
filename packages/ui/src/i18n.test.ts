@@ -1,7 +1,8 @@
 // The translations as the page starts them and as the player switches: only the texts of the
 // language on screen are asked for, the first screen waits for them, asking again until they come,
 // and its number format is made meanwhile; and a switch keeps the language on screen until the new
-// one's texts come, says so if they can't, and is tried again by picking again.
+// one's texts come, says so if they can't, and why, once the version watch answers, and is tried
+// again by picking again.
 import { loadMessages, translator, type Locale, type Messages } from '@partydita/core';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from './i18n.svelte';
@@ -22,9 +23,16 @@ function storage(saved?: string) {
 	};
 }
 
-/** The translations over texts the test lets come or fail, one request at a time, and its timers. */
+/**
+ * The translations over texts the test lets come or fail, one request at a time, its timers, and a
+ * version watch whose checks the test answers.
+ */
 function started({ saved, languages = ['en-US'] }: { saved?: string; languages?: string[] } = {}) {
 	const asked: Asked[] = [];
+	const checks: ((newer: boolean) => void)[] = [];
+	const version = {
+		checkNow: () => new Promise<boolean>((resolve) => checks.push(resolve)),
+	};
 	const load = (locale: Locale) =>
 		new Promise<Messages>((resolve, reject) =>
 			asked.push({
@@ -41,9 +49,10 @@ function started({ saved, languages = ['en-US'] }: { saved?: string; languages?:
 		platform: { storage: device, locale: undefined },
 		languages,
 		load,
+		version,
 		timers,
 	});
-	return { i18n, asked, waits, device };
+	return { i18n, asked, waits, device, checks };
 }
 
 /** Lets the promises that settled run on. */
@@ -142,12 +151,19 @@ describe('a switch of language', () => {
 	});
 
 	it('says which failed, in the language on screen, and tries again as it’s picked again', async () => {
-		const { i18n, asked, device } = await inEnglish();
+		const { i18n, asked, device, checks } = await inEnglish();
 		i18n.setLocale('es');
 		asked[1]!.settle(false);
 		await settled();
+		// Nothing said until the version watch answers that no newer build is out.
+		expect(i18n.coming).toBe('es');
+		expect(i18n.failed).toBeUndefined();
+		checks[0]!(false);
+		await settled();
 		expect(i18n.locale).toBe('en');
+		expect(i18n.coming).toBeUndefined();
 		expect(i18n.failed).toBe('es');
+		expect(i18n.outdated).toBeUndefined();
 		expect(i18n.t('language.failed')).toBe(translator('en')('language.failed'));
 		i18n.setLocale('es');
 		expect(i18n.failed).toBeUndefined();
@@ -156,6 +172,28 @@ describe('a switch of language', () => {
 		await settled();
 		expect(i18n.locale).toBe('es');
 		expect(device.items.get('locale')).toBe('es');
+	});
+
+	it('says a newer build took its texts away, where the version watch finds one out', async () => {
+		const { i18n, asked, device, checks } = await inEnglish();
+		i18n.setLocale('es');
+		asked[1]!.settle(false);
+		await settled();
+		checks[0]!(true);
+		await settled();
+		expect(i18n.locale).toBe('en');
+		expect(i18n.failed).toBe('es');
+		expect(i18n.outdated).toBe(true);
+		expect(device.items.has('locale')).toBe(false);
+	});
+
+	it('asks the version watch nothing where the texts came', async () => {
+		const { i18n, asked, checks } = await inEnglish();
+		i18n.setLocale('es');
+		asked[1]!.settle(true);
+		await settled();
+		expect(i18n.locale).toBe('es');
+		expect(checks).toHaveLength(0);
 	});
 
 	it('drops a switch on its way when the player picks the language on screen again', async () => {

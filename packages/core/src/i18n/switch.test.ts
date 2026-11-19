@@ -20,6 +20,8 @@ describe('pickLanguage', () => {
 		const failedBefore: LocaleState = { current: 'en', failed: 'es' };
 		expect(pickLanguage(failedBefore, 'es', false)).toEqual({ current: 'en', coming: 'es' });
 		expect(pickLanguage(failedBefore, 'en', true)).toEqual({ current: 'en' });
+		const outdatedBefore: LocaleState = { current: 'en', failed: 'es', outdated: true };
+		expect(pickLanguage(outdatedBefore, 'es', false)).toEqual({ current: 'en', coming: 'es' });
 	});
 });
 
@@ -35,13 +37,22 @@ describe('languageCame', () => {
 
 describe('languageFailed', () => {
 	it('keeps the language on screen, and says which couldn’t come', () => {
-		expect(languageFailed({ current: 'en', coming: 'es' }, 'es')).toEqual({
+		expect(languageFailed({ current: 'en', coming: 'es' }, 'es', 'offline')).toEqual({
 			current: 'en',
 			failed: 'es',
 		});
 	});
 
+	it('says so too where a newer build took its texts away', () => {
+		expect(languageFailed({ current: 'en', coming: 'es' }, 'es', 'outdated')).toEqual({
+			current: 'en',
+			failed: 'es',
+			outdated: true,
+		});
+	});
+
 	it('leaves alone a switch a later pick dropped', () => {
-		expect(languageFailed(ENGLISH, 'es')).toEqual(ENGLISH);
+		expect(languageFailed(ENGLISH, 'es', 'offline')).toEqual(ENGLISH);
+		expect(languageFailed(ENGLISH, 'es', 'outdated')).toEqual(ENGLISH);
 	});
 });

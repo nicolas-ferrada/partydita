@@ -18,13 +18,14 @@
 	// place eases from where it was as they change the room they take, never jumping. While the
 	// game's module loads, it says so, and shows the shape of a game's screen where that lasts, where
 	// the game then fades in, mounted only then, so that a field it focuses as it mounts takes the
-	// focus; and one that failed to load says why, with "Try again". It
-	// stays on the page, hidden while the game isn't what the player looks at, so that the game stays
-	// mounted while they're elsewhere. It tells whether the player types in the game, and while they
+	// focus; and one that failed to load says why, with "Try again", or, where a newer build took its
+	// module away, that a new version is ready, with the platform's relaunch. It stays on the page,
+	// hidden while the game isn't what the player looks at, so that the game stays mounted while
+	// they're elsewhere. It tells whether the player types in the game, and while they
 	// type where the visible part of the page is too short for it all, as on a phone turned sideways
 	// with its keyboard open, its buttons step aside, and it says how far down the page that part
 	// starts, for the page to show the game from there.
-	import type { WaitLook } from '@partydita/core';
+	import type { Platform, WaitLook } from '@partydita/core';
 	import { watchVisible } from '@partydita/game-kit/keyboard';
 	import { Button, Chip, fadeIn, Icon, IconButton, Wait, zoomOf, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -55,6 +56,7 @@
 		onTogglePlaza,
 		onSound,
 		moments,
+		relaunch,
 	}: {
 		i18n: I18n;
 		/** Mounts the game in the stage, and loads it again on "Try again". */
@@ -94,7 +96,13 @@
 		 * is open, and what opens it. None where they may not, as from the room's audience.
 		 */
 		moments?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
+		/** The platform's way to leave this version for the newer one. */
+		relaunch: Platform['relaunch'];
 	} = $props();
+
+	const leave = (): void => {
+		if (relaunch.available) relaunch.run(i18n.t);
+	};
 
 	// Over the plaza, the round buttons are lifted, as everything over it is.
 	const over = $derived(strip === 'wide' || strip === 'column');
@@ -232,6 +240,13 @@
 		<div class="note failed" role="alert">
 			<p>{i18n.t('game.loadFailed')}</p>
 			<Button variant="secondary" onclick={host.retry}>{i18n.t('failure.retry')}</Button>
+		</div>
+	{:else if hosted.kind === 'outdated'}
+		<div class="note failed" role="alert">
+			<p>{i18n.t('newVersion.title')}</p>
+			{#if relaunch.available}
+				<Button variant="secondary" onclick={leave}>{i18n.t(relaunch.label)}</Button>
+			{/if}
 		</div>
 	{/if}
 	<!-- The host mounts the game in it only where it shows, its shape gone: a field the game focuses

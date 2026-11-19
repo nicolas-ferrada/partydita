@@ -1,12 +1,13 @@
 // Rounds of other games, played inside the screen of the game that plays them, as the Zapping plays
-// each round of its match: the round's game loads, a chunk of its own, and is mounted in the element
-// that game gives, with a scope of its own, until it's unmounted. While its module loads, or where it
-// failed to, the app says so there, with "Try again", and for a game this app doesn't have, its card:
-// the room goes on. A round's game that came is mounted once the wait said there is over, fading in
+// each round of its match: the round's game loads, a chunk of its own, and is mounted in the
+// element that game gives, with a scope of its own, until it's unmounted. While its module loads,
+// or where it failed to, the app says so there, with "Try again", or that a new version is ready
+// where a newer build took the module away, and for a game this app doesn't have, its card: the
+// room goes on. A round's game that came is mounted once the wait said there is over, fading in
 // where its shape stood. One round is one mount, and a match that ends lets every round of it go. A
 // round's game keeps its secrets in the secret card where the match is in streamer mode and the
 // player keeps that game's there.
-import type { Timers } from '@partydita/core';
+import { fetchChunk, type Timers, type VersionCheck } from '@partydita/core';
 import type { GameSnapshot, MountedGame, Readable, RoundPlayer } from '@partydita/game-kit';
 import { fadeIn } from '@partydita/ui';
 import { EVERY_SECRET_HIDDEN, type SecretGames } from '../secretGames';
@@ -18,10 +19,10 @@ import { createStore } from './store';
 
 /**
  * What the app says in a round's place while the round's game isn't there: that its module loads,
- * that it came, to mount once the wait said there is over, that it failed to load or mount, or that
- * this app doesn't have the game.
+ * that it came, to mount once the wait said there is over, that it failed to load or mount, that a
+ * newer build took its module away (`outdated`), or that this app doesn't have the game.
  */
-export type RoundNote = 'loading' | 'came' | 'failed' | 'missing';
+export type RoundNote = 'loading' | 'came' | 'failed' | 'outdated' | 'missing';
 
 /**
  * Draws what the app says in a round's place, now and on every change, at the end of `place`, its
@@ -44,6 +45,8 @@ export interface RoundsOptions {
 	readonly notes: RoundNotes;
 	/** A round of a game this app doesn't have was played: a newer build may have it. */
 	readonly missing: () => void;
+	/** Asked where a round's module didn't come, whether a newer build took it away. */
+	readonly version: VersionCheck;
 	/** Reports why a round's game failed to mount, a mistake in it, for the error reports to send. */
 	readonly report: (error: unknown) => void;
 	/** Whether a layer of a round covers it, as whoever keeps the rounds' scopes tells it. */
@@ -80,6 +83,7 @@ export function createRounds({
 	scope: scopeOf,
 	notes,
 	missing,
+	version,
 	report,
 	covered,
 	secretGames = EVERY_SECRET_HIDDEN,
@@ -138,15 +142,13 @@ export function createRounds({
 		const load = (): void => {
 			if (!entry) return;
 			note.set('loading');
-			fetchModule(id, entry).then(
-				(loaded) => {
-					module = loaded;
-					if (!gone) note.set('came');
-				},
-				() => {
-					if (!gone) note.set('failed');
-				},
-			);
+			void fetchChunk(() => fetchModule(id, entry), version).then((fetched) => {
+				if (fetched.kind === 'came') module = fetched.module;
+				if (gone) return;
+				note.set(
+					fetched.kind === 'came' ? 'came' : fetched.kind === 'outdated' ? 'outdated' : 'failed',
+				);
+			});
 		};
 
 		const retry = (): void => {
