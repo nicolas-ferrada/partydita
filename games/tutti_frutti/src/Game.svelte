@@ -9,7 +9,8 @@
 	// the round's result, Ready's bar stands there for a player at the table. The strip over it
 	// stands out who calls STOP!, points the objectors at who they object to and reacts as the game
 	// goes, and as a round's result comes, its moment moves in on who won the round, which the ranking
-	// waits for. Its sounds play as the room's news comes, the draw's as it spins. Someone in the
+	// waits for, and once it gives the screen back, a watermelon drops on whoever called STOP! too
+	// soon. Its sounds play as the room's news comes, the draw's as it spins. Someone in the
 	// room's audience writes its seat's sheet as their own, which the device keeps until the round's
 	// writing ends.
 	import {
@@ -60,6 +61,7 @@
 	import { tuttiFruttiSounds } from './sounds';
 	import { tableIn } from './table';
 	import type { en } from './texts/en';
+	import { followWatermelon } from './watermelon';
 
 	/**
 	 * The least height of the game's place, in CSS pixels, where Ready stays at the frame's foot: the
@@ -168,6 +170,11 @@
 		(on) => (held = on),
 	);
 	$effect.pre(() => moments(game, screen.deadline));
+
+	// The round's watermelon, on whoever called STOP! too soon, once the moment gives the screen back,
+	// so that the strip shows them, over by the result's end.
+	const watermelon = followWatermelon(given.strip);
+	$effect(() => watermelon(game, screen.deadline, held));
 
 	// The table's row over the phase, with the points from before the round while its moment plays.
 	const atTable = $derived(

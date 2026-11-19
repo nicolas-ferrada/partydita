@@ -2957,6 +2957,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The moment moved onto the missed but's author:** the ticket keeps the moment as it is.
   - **The volley waiting for the moment, but with no deadline:** in a short result, it would run into the next round's writing.
 
+## 2026-11-19 · A watermelon on the head of whoever called STOP! too soon
+
+- **Decision:** under the founder's go for more of the table's moments worth clipping, a round of Tutti Frutti drops a watermelon on whoever its result says called STOP! too soon and scores nothing for it (`bastaPenalty`): overconfidence punished, with the fruit the game is named after. It falls with a whistle, bonks, splits, squashes them into their seat, and they pop back up wearing half of it as a helmet while the other half lies cut face up on the table's top before them (`watermelon`, `architecture.md` § 3.4, § 3.13). The pick, this stunt for this game, is the main agent's call within the founder's go, as is how it's built:
+  - **After the round's moment, as the tomatoes are:** the moment's close-up is on the round's top scorer, never the one penalized, who scores nothing; so the watermelon waits for it to give the screen back, then falls on the strip, over by the result's end, quickened to fit, and not at all with too little left (the news stunt's deadline, `until`, as Rate's tomatoes have it). Where no moment plays, it falls at once.
+  - **What they wear on their head is hidden under the helmet,** left out of their look while it's on and back as it goes, as a stunt's face is given out: sunk into the head instead, a wide brim, a straw hat's or a top hat's, poked out of the body round the helmet.
+  - **One shape for its halves,** a striped dome over a red face with its seeds, two for each watermelon: face to face as it falls whole, then one worn and one thrown off, in one instanced mesh with its ink line, drawn with the programs the plaza has.
+  - **The half thrown off lands on the middle of the table's top,** nearer the camera than the faces: just before them, it covered their face from the band's low camera, and to their side, their neighbour's.
+  - **Its sounds were made for it,** as the other stunts' were: a falling whistle, a hollow bonk and a wet crack (`docs/sounds.md`).
+- **What it costs:** the stunts' chunk grows by 1.3 KB brotli and their sounds by 15 KB, all fetched after the plaza's first frame. While it plays, two draws for the halves and their ink line, and a new look given out twice, as the helmet goes on and off.
+- **Rejected alternatives:**
+  - **The watermelon with the round's moment,** on its top scorer's close-up: the one penalized is someone else, out of its frame.
+  - **The hat sunk into the head under the helmet,** with the pose's `hat`: wide brims poked out of the body.
+  - **The helmet perched on whatever they wear:** each hat its own height, and a top hat's would stand it a hat over their head.
+
 ## Open
 
 - **The final license,** when the repo opens.

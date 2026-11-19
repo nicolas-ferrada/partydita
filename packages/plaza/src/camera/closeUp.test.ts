@@ -440,6 +440,7 @@ describe('stepsAside', () => {
 		{ stunt: 'pie' },
 		{ stunt: 'crickets' },
 		{ stunt: 'tomatoes' },
+		{ stunt: 'watermelon' },
 	];
 	/** Where whom it's on is drawn, `t` seconds into `move`, from their spot, facing `toward`. */
 	const drawnAt = (move: StuntMove, t: number, toward: number): Point => {

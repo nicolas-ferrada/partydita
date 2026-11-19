@@ -20,6 +20,7 @@ import {
 	TOMATO_HITS,
 	TOMATOES,
 	TOMATOES_AT,
+	WATERMELON_AT,
 	type Place,
 	type RunBack,
 } from './motion';
@@ -28,7 +29,7 @@ import type { PlayingStunt } from './play';
 /**
  * Each effect's instanced mesh, in the order they're built: stars, smoke, flash, balloons, drops,
  * springs, the trail of drips, pies, the cream they leave on a face, the dollops of cream they
- * splatter, and tumbleweeds.
+ * splatter, tumbleweeds, and watermelons' halves.
  */
 const KINDS = [
 	'stars',
@@ -45,6 +46,7 @@ const KINDS = [
 	'tomatoes',
 	'splats',
 	'juice',
+	'melons',
 ] as const;
 
 /** The textures several props share, blank: the tests run without a DOM to draw them on. */
@@ -477,6 +479,54 @@ describe('buildStuntEffects', () => {
 		expect(drawn('tumbleweeds')).toBe(0);
 		effects.update([playing(crickets, CRICKETS.length - 0.01)], poseOf, EYE);
 		expect(lit()).toBe(1);
+	});
+
+	it('drops a watermelon on a head, then wears half of it there and throws the other off before them', () => {
+		const { effects, drawn, meshOf } = build();
+		const melon: StuntMove = { stunt: 'watermelon' };
+		const from: Place = { x: SEAT.x, y: SEAT.height, z: SEAT.z, facing: SEAT.facing };
+		const seated: Pose = {
+			...restPose(),
+			x: SEAT.x,
+			y: SEAT.height,
+			z: SEAT.z,
+			facing: SEAT.facing,
+		};
+		const poseOfSeated = (avatar: number) => (avatar === 3 ? seated : undefined);
+		const at = (t: number) => ({ ...playing(melon, t), from });
+		const where = (i: number) => {
+			const matrix = new THREE.Matrix4();
+			meshOf('melons')?.getMatrixAt(i, matrix);
+			return new THREE.Vector3().setFromMatrixPosition(matrix);
+		};
+		const headTop = SEAT.height + 0.712 * SCALE;
+		// Falling whole, its two halves together, well over their head.
+		effects.update([at(0.1)], poseOfSeated, EYE);
+		expect(drawn('melons')).toBe(2);
+		expect(where(0).y).toBeGreaterThan(headTop + 1.5);
+		expect(where(0).distanceTo(where(1))).toBeLessThan(0.01);
+		// Split: one half on their head, the other thrown off, landed on the table's top before them.
+		effects.update([at(WATERMELON_AT.worn)], poseOfSeated, EYE);
+		expect(drawn('melons')).toBe(2);
+		const helmet = where(0);
+		expect(Math.hypot(helmet.x - SEAT.x, helmet.z - SEAT.z)).toBeLessThan(0.1);
+		expect(helmet.y).toBeGreaterThan(SEAT.height + 0.5);
+		expect(helmet.y).toBeLessThan(headTop);
+		const thrown = where(1);
+		expect(thrown.y).toBeGreaterThan(TABLE.top);
+		expect(thrown.y).toBeLessThan(TABLE.top + 0.5);
+		const out = Math.hypot(thrown.x - TABLE.centre.x, thrown.z - TABLE.centre.z);
+		expect(out).toBeGreaterThan(TABLE.radius - TABLE.half);
+		expect(out).toBeLessThan(TABLE.radius + TABLE.half);
+		// Gone by its end.
+		effects.update([at(WATERMELON_AT.off + 0.36)], poseOfSeated, EYE);
+		expect(drawn('melons')).toBe(0);
+		// With less motion, the half on their head alone, all along.
+		const still = build(true);
+		still.effects.update([at(0.1)], poseOfSeated, EYE);
+		expect(still.drawn('melons')).toBe(1);
+		still.effects.update([at(WATERMELON_AT.off + 0.3)], poseOfSeated, EYE);
+		expect(still.drawn('melons')).toBe(1);
 	});
 
 	it('draws nothing for a character the plaza no longer has, or a stunt eased all the way back', () => {

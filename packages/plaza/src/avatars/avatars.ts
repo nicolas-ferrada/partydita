@@ -51,12 +51,15 @@ const RANK = { player: 0, member: 1, walker: 2 } as const;
 
 /**
  * What a stunt draws over an avatar for a moment (`stunts/`): the face it makes over any other,
- * whether soot darkens it, and how it moves over its own pose, on every frame.
+ * whether soot darkens it, whether something it puts there covers what it wears on its head, and how
+ * it moves over its own pose, on every frame.
  */
 export interface Overlay {
 	/** The face it makes meanwhile, over a reaction's and a gesture's, or null for theirs or its own. */
 	readonly mood: Mood | null;
 	readonly sooty: boolean;
+	/** Whether what it wears on its head is hidden, under what the stunt puts over it. */
+	readonly bare: boolean;
 	/** Writes its moves over `pose`, the avatar's own on this frame, its gesture's included. */
 	pose(pose: Pose): void;
 }
@@ -231,8 +234,9 @@ export function buildAvatars(
 				// A stunt's face shows over a mood it was given, which shows over its gesture's.
 				const mood =
 					e.overlay?.mood ?? e.mood ?? (e.gesture === null ? null : gestureMood(e.gesture.name));
+				const worn = e.overlay?.bare ? { ...e.design, accessory: null } : e.design;
 				return {
-					design: mood === null ? e.design : { ...e.design, mood },
+					design: mood === null ? worn : { ...worn, mood },
 					dimmed: e.dimmed,
 					sooty: e.overlay?.sooty === true,
 				};
@@ -400,7 +404,8 @@ export function buildAvatars(
 			if (!e) return;
 			const was = e.overlay;
 			e.overlay = over;
-			if (was?.mood !== over?.mood || was?.sooty !== over?.sooty) reassign();
+			if (was?.mood !== over?.mood || was?.sooty !== over?.sooty || was?.bare !== over?.bare)
+				reassign();
 		},
 		poseOf(id) {
 			return entry(id)?.pose;
