@@ -88,6 +88,20 @@ const option = (word: string, disabled: boolean): RegExp =>
 		`<button${disabled ? '[^>]*\\sdisabled' : '(?![^>]*\\sdisabled)'}[^>]*>(?:\\s|<[^>]+>)*${word}(?:\\s|<[^>]+>)*</button>`,
 	);
 
+/**
+ * The lines the player's card keeps its place with, unseen, by their class: each one empty, so that
+ * they hold nothing of the card but the height of its lines.
+ */
+function keptLinesOf(html: string): string[] {
+	const kept =
+		/<span class="room[^"]*" aria-hidden="true">((?:\s*<span class="[^"]*">[^<]*<\/span>)*)\s*<\/span>/.exec(
+			html,
+		)?.[1];
+	return [...(kept ?? '').matchAll(/<span class="(\w+)[^"]*">([^<]*)<\/span>/g)].map(
+		([, line, text]) => (text?.trim() === '' ? (line ?? '') : `${line} with "${text}"`),
+	);
+}
+
 /** The view of `phase` with the word card hidden until tapped, as the options may say. */
 const hidden = (phase: ImpostorPhase): object => ({
 	...VIEWS[phase],
@@ -163,6 +177,17 @@ describe('Game', () => {
 			const html = draw(snapshotOf(phase, { view: hidden(phase), own: PRIVATE.civilian() }));
 			expect(html, phase).not.toContain(WORD);
 			expect(html, phase).toContain(t('card.tapToSee'));
+		}
+	});
+
+	it('keeps the reminder as tall whichever face shows, for either role', () => {
+		for (const phase of ['clues', 'discussion'] as const) {
+			for (const own of [PRIVATE.civilian(), PRIVATE.impostor()]) {
+				const down = draw(snapshotOf(phase, { view: hidden(phase), own }));
+				expect(keptLinesOf(down), `${phase} ${own.role}`).toEqual(['label', 'word', 'hide']);
+				const up = draw(snapshotOf(phase, { own }));
+				expect(keptLinesOf(up), `${phase} ${own.role}`).toEqual(['label', 'word']);
+			}
 		}
 	});
 
