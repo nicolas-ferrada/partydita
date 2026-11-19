@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A word's result, as the production client's: how it ended, beating in as it comes, the whole
-	// word, every letter beating at once, its category on the header's own line, and where the
+	// word, every letter beating at once, its category big over it, as over its turns, and where the
 	// balloon popped, its burst, smaller on a short place, as the turn draws it there. Then everyone at
 	// the table ranked by their points on a card, sliding from where they stood before the word to
 	// where they stand now while the points count up, with what the word gave each, once the word's
@@ -18,6 +18,7 @@
 	import { hiddenWordSetReady, type HiddenWordPhaseViews } from '@partydita/protocol';
 	import Balloon from '../parts/Balloon.svelte';
 	import Board from '../parts/Board.svelte';
+	import Clue from '../parts/Clue.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -64,7 +65,10 @@
 		</Pop>
 	</div>
 	<div class="board">
-		<Board board={view.board} round={view.round} />
+		<Clue category={view.category} {short} />
+		<div class="word">
+			<Board board={view.board} round={view.round} />
+		</div>
 	</div>
 	{#if result.outcome === 'popped'}
 		<div class="balloon">
@@ -114,6 +118,11 @@
 
 	.board {
 		margin-top: var(--ui-space-3);
+	}
+
+	/* Close under its clue, as on its turns. */
+	.word {
+		margin-top: var(--ui-space-2);
 	}
 
 	.balloon {

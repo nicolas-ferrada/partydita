@@ -1,12 +1,12 @@
 // A turn drawn to HTML, as the production client draws it, in English and Spanish: the board, the
 // balloon and its mistakes, the last move, the words already risked, what the player can do, and
 // the keys at the foot, which only the player whose turn it is can press, every other key off but
-// still reachable.
+// still reachable; and the word's clue over its board.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { HIDDEN_WORD_POINTS } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { CARO, contextOf, DANI, snapshotOf, translatorOf, VIEWS, ZOE } from './fixtures';
+import { CARO, contextOf, DANI, MOVES, snapshotOf, translatorOf, VIEWS, ZOE } from './fixtures';
 import Game from './Game.svelte';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -237,5 +237,36 @@ describe('a refusal', () => {
 		expect(html).toMatch(
 			/<div class="shake[^"]*"[^>]*><div class="said"><div class="note[^"]*" role="alert">/,
 		);
+	});
+});
+
+describe('the clue', () => {
+	/** The clue as drawn, whole, or nothing. */
+	const clueOf = (html: string): string =>
+		/<p class="clue[^"]*">[\s\S]*?<\/p>/.exec(html)?.[0] ?? '';
+
+	it('stands over the word’s board, its icon and its name, on its turns and its result, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const phase of ['turn', 'word_result'] as const) {
+				const html = draw(snapshotOf(phase), texts);
+				const said = `${language} ${phase}`;
+				expect(clueOf(html), said).toContain('<svg');
+				expect(clueOf(html), said).toContain(`>${VIEWS[phase].category.name}</span>`);
+				expect(html.indexOf('<p class="clue'), said).toBeLessThan(html.indexOf('class="cell'));
+			}
+		}
+	});
+
+	it('leaves the header’s line', () => {
+		for (const phase of ['turn', 'word_result'] as const) {
+			const header = /<header[\s\S]*?<\/header>/.exec(draw(snapshotOf(phase)))?.[0] ?? '';
+			expect(header, phase).not.toContain(VIEWS[phase].category.name);
+		}
+	});
+
+	it('is the same on every turn of the word, whoever’s it is', () => {
+		const clue = clueOf(draw(snapshotOf('turn')));
+		expect(clueOf(draw(snapshotOf('turn', { view: MOVES.hit })))).toBe(clue);
+		expect(clueOf(draw(snapshotOf('turn', { you: DANI })))).toBe(clue);
 	});
 });
