@@ -288,8 +288,9 @@ export interface Plaza {
 	 * Plays `stunt` on each of those it names, named as in `setCues`, for no longer than `within`
 	 * seconds, its motion quickened to fit, or a reaction's time (`REACTION_SECONDS`) when left out:
 	 * a short slapstick motion with its sound, drawn over their own pose from where each is as it
-	 * starts, so that each ends where the room has them, seated where they sat. A launch's run back
-	 * on foot only sets off within `within`, and goes on after it, back by `until` seconds when given,
+	 * starts, so that each ends where the room has them, seated where they sat. With `until`, all of
+	 * it is over by `until` seconds, quickened to fit as for `within`. A launch's run back on foot
+	 * only sets off within `within`, and goes on after it, back by `until` seconds when given,
 	 * quicker if it must be. Everyone else seated at the table of one alone with the crickets
 	 * turns to stare at them meanwhile. A new one of a kind takes over from one under way on them,
 	 * and one of another kind plays over it. With less motion, it's a still pose for its time, with
@@ -1388,7 +1389,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 						.filter((a) => a.id !== avatar && a.seat !== null && table.seats.includes(a.seat))
 						.map((a) => a.id);
 				};
-				return stunts.play(cast, move, within, {
+				// Over by `until`, what a moment shows of it too, as a stunt asked as news with a deadline.
+				const shown = until === undefined ? within : Math.min(within, until);
+				return stunts.play(cast, move, shown, {
 					...(move.stunt === 'launched' ? { shownTo } : {}),
 					...(move.stunt === 'crickets' ? { onlookers } : {}),
 					...(until === undefined ? {} : { until }),

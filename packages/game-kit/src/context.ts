@@ -177,8 +177,13 @@ export interface StripCues {
 	 * motion with its sound, as news the room made public comes, on every screen alike. It isn't kept,
 	 * as a reaction isn't: a strip that shows afterwards doesn't show it. The app always gives it: a
 	 * game that asks for none needn't call it, nor its tests build it.
+	 *
+	 * With `until`, when it's over by at the latest, on the server's clock, as a moment's: the
+	 * phase's deadline, for a stunt asked a while after the news came, so that it never runs into the
+	 * phase that follows. It's quickened to fit, as a moment's stunts are, and doesn't play with too
+	 * little left to read, as a moment doesn't. Null or left out, it has no end but a reaction's.
 	 */
-	stunt?(stunt: StripStunt): void;
+	stunt?(stunt: StripStunt, until?: number | null): void;
 	/**
 	 * Plays the end-of-round moment over the game's screen, while the player looks at it: the strip
 	 * grows to the whole screen as the camera moves in on `focus`, the words show over it, and it

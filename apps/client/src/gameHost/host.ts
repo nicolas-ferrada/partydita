@@ -63,6 +63,7 @@ import { createScope, type Scope } from './scope';
 import { atTable } from './seating';
 import { gameSnapshot } from './snapshot';
 import { createStore, type Store } from './store';
+import { stuntUntil } from './stuntUntil';
 
 /** What the host shows: a snapshot, replaced whole by the next one. */
 export type HostState =
@@ -385,8 +386,15 @@ export function createGameHost({
 			react: (ids, reaction) => {
 				if (current === hosted) drawer?.react(ids, reaction);
 			},
-			stunt: (stunt) => {
-				if (current === hosted) drawer?.stunt(stunt);
+			stunt: (stunt, until) => {
+				if (current !== hosted) return;
+				const now = hosted.connection.clock.now();
+				const by = stuntUntil(
+					until === undefined || until === null || now === null ? null : until - now,
+				);
+				// With too little of its time left, it doesn't play; with no end, the plaza gives it a
+				// reaction's time.
+				if (by !== null) drawer?.stunt(stunt, undefined, by);
 			},
 			moment: (moment) => playMoment(hosted, scope, moment),
 		});
