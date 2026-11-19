@@ -21,7 +21,7 @@ import { closeUpFacing, closeUpView, stepsAside } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { playerView, standsBefore, TO_CAMERA } from './camera/player';
-import { seatsFromLeft, type StripShape } from './camera/strip';
+import { framesAhead, seatsFromLeft, type StripShape } from './camera/strip';
 import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
 import { createCues, NO_CUES, REACTION_SECONDS, type Reaction, type StripCues } from './cues';
@@ -445,6 +445,13 @@ const WHOLE = { left: '0px', top: '0px', width: '100%', height: '100%' } as cons
  * page draws over the picture's edges, as a box's rounded corners and its shadow. None at rest.
  */
 const FRAME_PROPERTY = '--plaza-frame';
+
+/**
+ * How many frames the camera's move between the strip and its band waits for the picture to set off
+ * on the page's clock before it goes on its own blend instead: the page changes the host's shape in
+ * the frame it tells the plaza, or the next.
+ */
+const PACE_WAIT = 10;
 
 /**
  * The views' move's clock: an animation of `element`'s own, which moves nothing, on the move's
@@ -903,7 +910,16 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			plazaShot = follow.update(dt, player, aspect, cover(), foot(), side());
 			const moving = !director.settled || !visit.settled;
 			visit.step(dt);
-			director.step(dt);
+			if (paced && (director.view !== paced.view || director.settled)) paced = undefined;
+			if (!paced) director.step(dt);
+			else if (framed.moving) {
+				paced.moving = true;
+				director.pace(moveClock.progress());
+			} else if (paced.moving || ++paced.waited > PACE_WAIT) {
+				// Arrived with the picture, or the picture never set off: on its own blend from here.
+				if (paced.moving) director.pace(1);
+				paced = undefined;
+			}
 			if (moving && director.settled && visit.settled) reframe = true;
 			const next = tableNear(TABLES, player.x, player.z);
 			if (next !== near) {
@@ -940,7 +956,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// On the CPU, a new drawing buffer holds the page for a tenth of a second or more, and drawing
 		// at the whole screen's size costs each frame as much: a picture growing there stretches the
 		// buffer it has, a little blurry, until the move ends.
-		const frames = createFrameMove(pageClock(view, options.move), software);
+		const moveClock = pageClock(view, options.move);
+		const frames = createFrameMove(moveClock, software);
 		// Where the plaza draws now: its canvas, and its picture within it.
 		let framed: Framed = {
 			canvas: { left: 0, top: 0, width: 1, height: 1 },
@@ -957,9 +974,17 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// The host's shape, width over height, which the picture has or moves to.
 		let hostAspect = 1;
 		// Whether the camera moves between the plaza and a table, the player sitting down from the
-		// plaza or getting up, until it arrives: then it moves to its view as framed for the host's
-		// new shape (director.ts). A new shape at a table refits both its strips' views instead.
+		// plaza or getting up, or at a table between the strip along the top and its band, until it
+		// arrives: then it moves to its view as framed for the host's new shape (director.ts). A new
+		// shape at a table between the strip and a computer's column refits both views instead.
 		let crossing = false;
+		// While the camera moves between the strip along the top and its band, the view it moves to,
+		// on the page's clock rather than its own blend, as the picture moves to the host's new shape,
+		// so that the two set off and arrive together: the camera held still until the picture sets
+		// off, a few frames at most, then as far along its way as the picture is along its own. On its
+		// own blend, which runs on after the picture has arrived, those seated moved back up the band
+		// by a few pixels once it had.
+		let paced: { view: View; waited: number; moving: boolean } | undefined;
 		/**
 		 * Follows the host's shape, the screen's density and the quality's resolution; says whether
 		 * anything changed. The picture moves to a new shape on the views' move, or takes it at once,
@@ -1274,7 +1299,17 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				crossing = visit.table === null;
 				visit.sitAt(table, seat);
 			},
-			setStripShape: (shape) => visit.setShape(shape),
+			setStripShape: (shape) => {
+				const was = visit.shape;
+				const view = director.view;
+				visit.setShape(shape);
+				// Only where the camera moves to the new strip's view: in close for the round's moment,
+				// it stays, and comes back to it as the moment ends.
+				if (director.view !== view && framesAhead(was, shape) && !director.settled) {
+					crossing = true;
+					paced = { view: director.view, waited: 0, moving: false };
+				}
+			},
 			setStripFoot: (pixels) => {
 				stripFoot = pixels;
 			},
