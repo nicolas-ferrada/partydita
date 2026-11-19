@@ -2,11 +2,11 @@
 	// The player's own card, on the design system's card: their word big in yellow under "Your
 	// word", or the masks in their disc and that they're the impostor, with the category only the
 	// impostor needs, each part centered under the one before. Big at the role's reveal, with their
-	// hint; beside the clues and the discussion, a smaller reminder, as tall whichever face shows and
-	// whichever role it holds. Only ever drawn from their private view, on their own screen. Where
-	// the options hide it, it's face down until tapped, its back striped as the secret card's, and a
-	// tap turns it back, so that nobody beside them reads it: the whole card is the button, and the
-	// new face turns in. The big one, at the role's reveal, flips in as it shows.
+	// hint; beside the clues and the discussion, a smaller reminder. Either is as tall whichever face
+	// shows and whichever role it holds. Only ever drawn from their private view, on their own
+	// screen. Where the options hide it, it's face down until tapped, its back striped as the secret
+	// card's, and a tap turns it back, so that nobody beside them reads it: the whole card is the
+	// button, and the new face turns in. The big one, at the role's reveal, flips in as it shows.
 	import { Icon } from '@partydita/game-kit';
 	import type { HideWordMode } from '@partydita/protocol';
 	import { ICONS } from '../icons';
@@ -36,16 +36,25 @@
 		shown = !shown;
 		turned = true;
 	};
+
+	// The two faces a card can have at the role's reveal, with nothing of a player's in them: the word
+	// and the category blank, each a line of its own type.
+	const BLANK = ' ';
+	const NO_CATEGORY = { id: '', name: BLANK, emoji: '' };
+	const ROOMS: readonly Card[] = [
+		{ kind: 'civilian', word: BLANK, category: NO_CATEGORY },
+		{ kind: 'impostor', category: NO_CATEGORY },
+	];
 </script>
 
-{#snippet face()}
-	{#if card.kind === 'civilian'}
+{#snippet face(of: Card)}
+	{#if of.kind === 'civilian'}
 		<span class="label">{play.t('card.word')}</span>
-		<span class="word">{card.word}</span>
+		<span class="word">{of.word}</span>
 		{#if big}
 			<span class="hint">{play.t('card.civilianHint')}</span>
 		{/if}
-	{:else if card.kind === 'impostor'}
+	{:else if of.kind === 'impostor'}
 		<span class="you">
 			<span class="masks"><Icon icon={ICONS.masks} size={big ? 34 : 22} /></span>
 			<span class="impostor">{play.t('card.impostor')}</span>
@@ -53,13 +62,25 @@
 		{#if big}
 			<span class="hint">{play.t('card.impostorHint')}</span>
 		{/if}
-		<span class="label">{play.t('card.category', { name: card.category.name })}</span>
+		<span class="label">{play.t('card.category', { name: of.category.name })}</span>
 	{/if}
 {/snippet}
 
 {#snippet sides()}
 	<span class="sides">
-		{#if !big}
+		{#if big}
+			<!-- Both roles' faces, empty of the player's and unseen, the same on every player's screen:
+			     the big card is as tall as the taller, face down and face up, before the round's card
+			     comes as after, so nothing under it moves as it turns, and its height says no role. -->
+			{#each ROOMS as room (room.kind)}
+				<span class="room" aria-hidden="true">
+					{@render face(room)}
+					{#if hides}
+						<span class="hide">&nbsp;</span>
+					{/if}
+				</span>
+			{/each}
+		{:else}
 			<!-- The word's face, empty and unseen, so that nothing under the reminder moves as it
 			     turns or as the round's card comes, and its back is the same height for either role. -->
 			<span class="room" aria-hidden="true">
@@ -73,7 +94,7 @@
 		{#key open}
 			<span class={{ side: true, turned }}>
 				{#if open}
-					{@render face()}
+					{@render face(card)}
 					{#if hides}
 						<span class="hide">
 							<Icon icon={ICONS.eyeOff} size={16} />
@@ -170,7 +191,7 @@
 		outline: none;
 	}
 
-	/* Its face and the reminder's kept place share one cell, so that it's as tall as the taller.
+	/* Its face and its kept place share one cell, so that it's as tall as the taller.
 	   Within the card rather than the card itself, a button where it turns, which older browsers
 	   don't lay out as a grid. */
 	.sides {
@@ -195,7 +216,8 @@
 		visibility: hidden;
 	}
 
-	.big .side {
+	.big .side,
+	.big .room {
 		gap: var(--ui-space-2);
 	}
 
