@@ -2939,6 +2939,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Those who stare named by the game:** a new kind of data each game would have to work out, where the plaza already knows who sits at the table.
   - **Only who is alone at the table, the seat's pick aside:** the crickets would play under "1 picked like you", and not under "Only you".
 
+## 2026-11-19 · Tomatoes for the but the table missed most [D]
+
+- **Decision [D]:** the founder's go for more of the table's moments worth clipping; within it, the pick is the main agent's: Rate throws a volley of tomatoes at the author of the round's missed but, as a stage's audience would at a line nobody could read. A new stunt on the plaza's list, `tomatoes` (`architecture.md` § 3.2, § 3.4, § 3.14).
+- **The ticket's "in frame" over its "as the result comes",** the main agent's call: the ticket asked for both, and the round's moment, which stays as it is, moves the camera in on the clearest clue's author as the result comes, always someone else, since each player writes one but a round. The close-up frames them at least 1.5 m wide, so on a phone nobody beside them shows, and on a computer only the two beside them: tomatoes thrown as the result came would fly at someone off screen. So where a moment plays, they wait for it to give the screen back, and fly on the strip; where none plays, at once. A clip of tomatoes flying at someone nobody sees is no clip.
+- **What it costs:** after a moment, they fly about 3.5 s into the result. A result of a few seconds leaves too little after it, so there, none fly; a longer one leaves room for the whole volley.
+- **How it's built,** the main agent's calls within it:
+  - **A stunt asked as news may say when it's over by** (`StripCues.stunt`'s `until`, on the server's clock, as a moment's): small and generic, since any game's news stunt asked a while after its news may need it. The host has it over by then less a moment's margin, quickened to fit, and plays none with less left than a moment's words need: the moment's own two numbers, so that one rule holds for both. Left out, a stunt plays as long as a reaction, as before.
+  - **From the camera's side, as from an audience before them,** halfway round between the way they face and the camera, so that none flies through them to their face: each screen throws from its own camera's side, as a flash bursts on it, and the splats are on the body, the same on every screen.
+  - **Five tomatoes, about a sixth of a second apart, after a beat of 0.3 s,** so that the camera is mostly back on the strip for the first hit, and they read as a volley, not one throw. Several small red hits, 22 cm tomatoes and splats about 20 cm across, over a table's top: smaller ones were lost in a computer's column, and those on the belly behind the table.
+  - **Shielding with the arms as far as they reach:** the characters' arms are short, so raised and swung forward they frame the face rather than cover it, and the head turning away and the eyes squeezed shut carry the flinch. The stunts' pose gained the arms' forward swing for it, which the characters' pose already had.
+  - **The pie's sounds:** a whoosh every other throw, softer than one each, and a splat at each hit.
+- **Why:** the missed but is the round's comic failure, its author the one a stage would boo; until now Rate asked for no stunt.
+- **Rejected alternatives:**
+  - **Thrown as the result comes, beside the moment:** most of the volley off screen during the close-up.
+  - **Thrown with the moment, as its stunt:** the same, the camera on the clearest clue's author.
+  - **The moment moved onto the missed but's author:** the ticket keeps the moment as it is.
+  - **The volley waiting for the moment, but with no deadline:** in a short result, it would run into the next round's writing.
+
 ## Open
 
 - **The final license,** when the repo opens.

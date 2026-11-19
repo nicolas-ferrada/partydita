@@ -51,8 +51,11 @@ export interface ScopeOptions {
 	readonly gone: () => void;
 	/** Shows a reaction on the strip, asked while the game is mounted. */
 	readonly react: (ids: readonly string[], reaction: StripReaction) => void;
-	/** Plays a stunt on the strip, asked while the game is mounted. */
-	readonly stunt: (stunt: StripStunt) => void;
+	/**
+	 * Plays a stunt on the strip, asked while the game is mounted, over by `until` on the server's
+	 * clock where it says.
+	 */
+	readonly stunt: (stunt: StripStunt, until?: number | null) => void;
 	/** Plays the end-of-round moment, asked while the game is mounted. */
 	readonly moment: (moment: StripMoment) => Promise<void>;
 }
@@ -106,10 +109,10 @@ export function createScope(options: ScopeOptions): Scope {
 			reacted = true;
 			options.react(ids, reaction);
 		},
-		stunt(stunt) {
+		stunt(stunt, until) {
 			if (!live) return;
 			reacted = true;
-			options.stunt(stunt);
+			options.stunt(stunt, until);
 		},
 		moment: (moment) => (live ? options.moment(moment) : Promise.resolve()),
 	};

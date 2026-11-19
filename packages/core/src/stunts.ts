@@ -7,8 +7,9 @@
  * The stunts, by name: flung to the fountain and back (`launched`); blown back off their pouf, legs
  * up, and climbing back (`blownBack`); a flash, soot on the face, a puff of smoke and their hat
  * knocked up (`scorched`); lifted by a balloon and drifting back down (`floated`); wobbling with
- * stars round their head (`dizzy`); a cream pie in the face (`pie`); and alone in a spotlight,
- * shrinking in their seat, while crickets chirp and a tumbleweed rolls past (`crickets`).
+ * stars round their head (`dizzy`); a cream pie in the face (`pie`); alone in a spotlight,
+ * shrinking in their seat, while crickets chirp and a tumbleweed rolls past (`crickets`); and a
+ * volley of tomatoes, as from an audience (`tomatoes`).
  */
 export const STUNTS = [
 	'launched',
@@ -18,6 +19,7 @@ export const STUNTS = [
 	'dizzy',
 	'pie',
 	'crickets',
+	'tomatoes',
 ] as const;
 export type StuntName = (typeof STUNTS)[number];
 

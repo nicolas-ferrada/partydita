@@ -35,7 +35,7 @@ import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
 import { createGameHost, type CueDrawer, type HostState, type SharedGame } from './host';
 import { gameMemories, kitMemory } from './memory';
-import { planMoment } from './moment';
+import { MARGIN_MS, planMoment, SHORTEST_MS } from './moment';
 import type { GameRegistry } from './registry';
 import type { RoundNote } from './rounds';
 import { createStore } from './store';
@@ -308,8 +308,8 @@ function fakeDrawer() {
 	const drawer: CueDrawer = {
 		setCues: (cues) => void drawn.push(['cues', cues]),
 		react: (ids, reaction) => void drawn.push(['react', ids, reaction]),
-		stunt: (stunt, within) => {
-			drawn.push(['stunt', stunt, within]);
+		stunt: (stunt, within, until) => {
+			drawn.push(until === undefined ? ['stunt', stunt, within] : ['stunt', stunt, within, until]);
 			return () => void drawn.push(['stuntEnded', stunt.stunt]);
 		},
 		endReactions: () => void drawn.push(['endReactions']),
@@ -795,6 +795,28 @@ describe('createGameHost: while the game runs', () => {
 		]);
 		context.strip.stunt?.(scorched);
 		expect(drawer.drawn).toHaveLength(4);
+	});
+
+	it('has a stunt asked with a deadline over by it, less a moment’s margin, and plays none too late', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const drawer = fakeDrawer();
+		host.showStrip({ fromLeft: [1, 0, 2], cues: drawer.drawer });
+		const struck = { stunt: 'scorched', ids: ['beto'] } as const;
+		// The server's clock reads 1,234 ms: 6 s to the deadline, over by it less the margin.
+		context.strip.stunt?.(struck, 1_234 + 6_000);
+		expect(drawer.drawn.at(-1)).toEqual(['stunt', struck, undefined, (6_000 - MARGIN_MS) / 1000]);
+		// With no deadline, a reaction's time, as the plaza gives it.
+		context.strip.stunt?.(struck, null);
+		expect(drawer.drawn.at(-1)).toEqual(['stunt', struck, undefined]);
+		// With less left than a moment's words need, or past it, none.
+		const before = drawer.drawn.length;
+		context.strip.stunt?.(struck, 1_234 + MARGIN_MS + SHORTEST_MS - 1);
+		context.strip.stunt?.(struck, 1_234 - 2_000);
+		expect(drawer.drawn).toHaveLength(before);
 	});
 });
 
