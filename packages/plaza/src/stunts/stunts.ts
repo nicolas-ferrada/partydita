@@ -21,6 +21,7 @@ const SOUND_FILES: Readonly<Record<StuntSound, string>> = {
 	zap: new URL('./sounds/zap.mp3', import.meta.url).href,
 	whistle: new URL('./sounds/whistle.mp3', import.meta.url).href,
 	boing: new URL('./sounds/boing.mp3', import.meta.url).href,
+	splat: new URL('./sounds/splat.mp3', import.meta.url).href,
 };
 
 /**
@@ -34,6 +35,7 @@ const SOUND_GAINS: Readonly<Record<StuntSound, number>> = {
 	zap: 0.7,
 	whistle: 0.55,
 	boing: 0.7,
+	splat: 0.75,
 };
 
 export interface StuntsOptions {

@@ -1,14 +1,15 @@
 // What the stunts draw besides their characters: the stars round a dizzy one's head, the flash and
 // the puffs of smoke of one scorched, the balloon one floats by, the spring that pops out of a pouf
 // and launches one, and the water it splashes up out of the fountain, shakes off, and drips running
-// back, with a short trail of drips on the ground. Each is one instanced mesh, drawn with the
+// back, with a short trail of drips on the ground; and the pie thrown in one's face, the cream it
+// leaves there, and the cream that splatters off. Each is one instanced mesh, drawn with the
 // programs the plaza has compiled already, the instanced toon and the ink line, or for the flash,
 // the avatars' own unlit one, made once with room for a whole table's, and hidden while it has
 // nothing to draw. The lowest tier draws no water and less smoke. With less motion, nothing flies,
-// flashes, springs or circles: the stars and the balloon hold still.
+// flashes, springs or circles: the stars and the balloon hold still, and the cream stays on the face.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BODY_PROFILE, SCALE } from '../avatars/body';
+import { BODY_PROFILE, SCALE, TIP_PIVOT } from '../avatars/body';
 import type { Pose } from '../avatars/pose';
 import { instancedToon } from '../kit/instancedToon';
 import { dynamic } from '../kit/marks';
@@ -18,12 +19,15 @@ import { TIERS, type Tier } from '../quality/tiers';
 import type { SceneKit } from '../sceneKit';
 import { tableOf, TABLES } from '../tables';
 import {
+	arcAt,
 	dizziness,
 	FLOATED,
 	LAUNCH,
 	launchTimes,
 	landing,
 	onBody,
+	PIE,
+	PIE_AT,
 	SCORCHED,
 	SPRING,
 	stuntLength,
@@ -34,6 +38,15 @@ import { alongRoute, routeLength } from './route';
 
 const TAU = Math.PI * 2;
 const mix = (a: number, b: number, w: number): number => a + (b - a) * w;
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+/** Eases 0 to 1 in and out, as smoothstep does. */
+const smooth01 = (x: number): number => {
+	const u = clamp01(x);
+	return u * u * (3 - 2 * u);
+};
+const UP = new THREE.Vector3(0, 1, 0);
+/** How high a body's middle is in its own units, which it tips over about (`TIP_PIVOT`). */
+const PIVOT = TIP_PIVOT / SCALE;
 
 /** How many characters' worth of each the effects hold at once: a whole table's. */
 const MOST = tableOf('games').seats.length;
@@ -84,6 +97,42 @@ const DRIPS = { count: 3, every: 0.3, from: 0.45 } as const;
 const TRAIL = { step: 0.45, size: 0.09, fade: 1.2 } as const;
 /** How many spots of one's trail show at once at most, as fast as it runs. */
 const TRAIL_SPOTS = 16;
+
+/**
+ * The pie, in the body's own units, as everything on a face is (`avatars/parts.ts`): its tin's
+ * radius at its rim and at its bottom, how deep the tin is, and how high its cream is piled. Big
+ * enough to cover a face and the cheeks round it, so that it reads at a distance.
+ */
+const PIE_TIN = { rim: 0.23, bottom: 0.2, deep: 0.06, cream: 0.13 } as const;
+/** The tin's color: a light aluminium, which shows on any face. */
+const TIN = '#D3D8E2';
+/**
+ * Where the pie sticks on a face, in the body's own units: its middle's height, between the eyes
+ * and the mouth, and how far before the body's middle its tin stands, the cream squashed between.
+ */
+const ON_FACE = { up: 0.42, out: 0.4 } as const;
+/** How far before the body's middle the cream on a face shrinks away to, in its own units. */
+const FACE_INSIDE = 0.25;
+/**
+ * The pie's throw, in metres: how far before the face it's thrown from, how far round to their
+ * side, in radians, so that it crosses the camera's view rather than coming straight down it, and
+ * how much higher; and how much higher than that its arc rises.
+ */
+const THROW = { out: 2.3, round: 0.9, up: 0.6, peak: 0.15 } as const;
+/**
+ * How the pie's plate goes, in the body's own units and radians: as it hits, squashed to how deep
+ * and grown how much wider; how far down the face it slides and how far its top peels off as it
+ * does. Then it drops off, tumbling forward, falling for how long, in seconds.
+ */
+const PLATE = { squashed: 0.45, wider: 0.15, slide: 0.2, peel: 0.55, fall: 0.4 } as const;
+/** The cream's color: off-white, so that it reads as cream beside the eyes' white. */
+const CREAM = '#FFF4E2';
+/**
+ * The cream that splatters off as the pie hits, and off the face as they shake it: how many dollops,
+ * how long each flies, in seconds, and how fast, in metres a second.
+ */
+const SPLATTER = { dollops: 10, life: 0.45, out: 2.2 } as const;
+const SHAKEN = { dollops: 8, life: 0.4, out: 2, up: 1.1 } as const;
 
 /** Every table's seats, whose poufs a spring pops out of. */
 const SEATS = TABLES.flatMap((table) => table.seats);
@@ -171,6 +220,112 @@ function coil(): THREE.BufferGeometry {
 	return painted(new THREE.TubeGeometry(curve, steps, COIL.wire, 5, false), '#B9BFCB');
 }
 
+/**
+ * A cream pie in its tin, in the body's own units, its tin's bottom at the origin facing +z and its
+ * cream toward -z, toward the face it's thrown at: the tin, the cream piled in it, a whipped ring
+ * round its rim, and a cherry on top.
+ */
+function creamPie(): THREE.BufferGeometry {
+	const { rim, bottom, deep, cream } = PIE_TIN;
+	const tin = new THREE.CylinderGeometry(bottom, rim, deep, 18).rotateX(Math.PI / 2);
+	tin.translate(0, 0, -deep / 2);
+	const dome = new THREE.SphereGeometry(1, 16, 6, 0, TAU, 0, Math.PI / 2);
+	dome.scale(rim * 0.92, cream, rim * 0.92).rotateX(-Math.PI / 2);
+	dome.translate(0, 0, -deep);
+	// Over the tin's rim, so that it rings the tin's bottom with cream seen from behind too.
+	const ring = new THREE.TorusGeometry(rim, 0.05, 6, 20);
+	ring.translate(0, 0, -deep);
+	const cherry = new THREE.SphereGeometry(0.04, 8, 6);
+	cherry.translate(0, 0, -deep - cream - 0.025);
+	// Indexed, as each part is, so that each corner is worked out once however many faces share it.
+	const parts = [
+		painted(tin, TIN),
+		painted(dome, CREAM),
+		painted(ring, CREAM),
+		painted(cherry, P.red),
+	];
+	const whole = mergeGeometries(parts);
+	if (!whole) throw new Error('The plaza could not merge the pie');
+	for (const part of parts) part.dispose();
+	return whole;
+}
+
+/** The body's radius `y` up its outline, in its own units. */
+function bodyRadiusAt(y: number): number {
+	let below = BODY_PROFILE[0] ?? [0, 0];
+	for (const point of BODY_PROFILE) {
+		if (point[1] >= y) {
+			const span = point[1] - below[1];
+			return span > 0 ? mix(below[0], point[0], (y - below[1]) / span) : point[0];
+		}
+		below = point;
+	}
+	return below[0];
+}
+
+/**
+ * The dollops of cream a pie leaves on a face, as (across, up, size, how much longer than wide), in
+ * the body's own units: over the whole face, the brow, the cheeks, the mouth and the chin, but for
+ * the eyes, which look out of it, a few dripping down.
+ */
+const FACE_CREAM: readonly (readonly [number, number, number, number])[] = [
+	// The brow.
+	[0, 0.59, 0.1, 1],
+	[-0.13, 0.575, 0.09, 1],
+	[0.13, 0.58, 0.09, 1],
+	[-0.05, 0.645, 0.075, 1],
+	[0.07, 0.645, 0.07, 1],
+	[-0.23, 0.55, 0.07, 1],
+	[0.23, 0.545, 0.07, 1],
+	// Between and beside the eyes.
+	[0, 0.5, 0.05, 1],
+	[-0.265, 0.45, 0.08, 1],
+	[0.265, 0.44, 0.08, 1],
+	// The mouth and the cheeks.
+	[0, 0.33, 0.085, 1],
+	[-0.1, 0.3, 0.08, 1],
+	[0.1, 0.305, 0.08, 1],
+	[-0.2, 0.33, 0.08, 1],
+	[0.2, 0.32, 0.08, 1],
+	[-0.275, 0.34, 0.075, 1],
+	[0.27, 0.33, 0.075, 1],
+	// The chin.
+	[-0.12, 0.22, 0.08, 1],
+	[0.11, 0.225, 0.08, 1],
+	[0, 0.21, 0.085, 1],
+	[-0.22, 0.24, 0.06, 1],
+	[0.22, 0.235, 0.06, 1],
+	// Dripping off it.
+	[-0.17, 0.15, 0.04, 2],
+	[0.08, 0.12, 0.035, 2.2],
+	[0.25, 0.17, 0.04, 1.8],
+];
+
+/**
+ * The cream a pie leaves on a face, in the body's own units, on the face of a body at the origin:
+ * each dollop a coarse sphere, 1,400 triangles in all, as a whole table may wear it at once.
+ */
+function faceCream(): THREE.BufferGeometry {
+	const parts = FACE_CREAM.map(([x, y, size, long]) => {
+		const r = bodyRadiusAt(y);
+		const z = Math.sqrt(Math.max(0, r * r - x * x));
+		const way = Math.atan2(x, z);
+		const blob = new THREE.SphereGeometry(1, 7, 5);
+		blob.scale(size, size * long, size * 0.5).rotateY(way);
+		// Out of the body a little along the way it faces there, and dripping down where it's long.
+		blob.translate(
+			x + Math.sin(way) * size * 0.15,
+			y - (long - 1) * size * 0.5,
+			z + Math.cos(way) * size * 0.15,
+		);
+		return painted(blob, CREAM);
+	});
+	const whole = mergeGeometries(parts);
+	if (!whole) throw new Error('The plaza could not merge the cream');
+	for (const part of parts) part.dispose();
+	return whole;
+}
+
 /** One kind of effect: its instanced mesh, maybe its ink line, and how many it draws this frame. */
 interface Pool {
 	readonly mesh: THREE.InstancedMesh;
@@ -243,7 +398,15 @@ export function buildStuntEffects(
 	const springs = pool(spring, MOST, spring);
 	const spot = painted(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2), '#7CCBE8');
 	const trail = pool(spot, SPLASHES * TRAIL_SPOTS);
-	const pools = [stars, smoke, flash, balloons, drops, springs, trail];
+	const pieShape = creamPie();
+	const pies = pool(pieShape, MOST, pieShape);
+	const creamShape = faceCream();
+	const creams = pool(creamShape, MOST, creamShape);
+	const dollops = pool(
+		painted(new THREE.IcosahedronGeometry(0.065, 0), CREAM),
+		MOST * (SPLATTER.dollops + SHAKEN.dollops),
+	);
+	const pools = [stars, smoke, flash, balloons, drops, springs, trail, pies, creams, dollops];
 
 	let puffs = PUFFS[tier];
 	let water = tier !== 'low';
@@ -448,6 +611,161 @@ export function buildStuntEffects(
 		drippingOf(r, 0);
 	};
 
+	// Made once, as everything here: a body's frame, and a piece's in it.
+	const placed = new THREE.Matrix4();
+	const piece = new THREE.Matrix4();
+	const tipping = new THREE.Matrix4();
+	const framed = new THREE.Matrix4();
+	const moved = new THREE.Matrix4();
+	const spin = new THREE.Matrix4();
+	const bodyAt = new THREE.Vector3();
+	const bodyTurn = new THREE.Quaternion();
+	const bodySize = new THREE.Vector3();
+	const bodyTilt = new THREE.Euler();
+	const faceAt = new THREE.Vector3();
+	const way = new THREE.Vector3();
+
+	/**
+	 * Writes where `pose` draws its body into `out`, in the body's own units, as the avatars' meshes
+	 * place it (`avatars/meshes.ts`): turned and sized, tipped over and squashed about its middle,
+	 * then leaning and rolling, so that what's on its face stays there whatever the stunt does.
+	 */
+	const bodyOf = (pose: Readonly<Pose>, out: THREE.Matrix4): THREE.Matrix4 => {
+		out.compose(
+			bodyAt.set(pose.x, pose.y, pose.z),
+			bodyTurn.setFromAxisAngle(UP, pose.facing),
+			bodySize.setScalar(SCALE * pose.scale),
+		);
+		if (pose.tip !== 0 || pose.squash !== 0) {
+			const wide = 1 + pose.squash / 2;
+			tipping
+				.makeTranslation(0, PIVOT, 0)
+				.multiply(piece.makeRotationX(pose.tip))
+				.multiply(piece.makeTranslation(0, -PIVOT, 0))
+				.multiply(piece.makeScale(wide, 1 - pose.squash, wide));
+			out.multiply(tipping);
+		}
+		bodyTilt.set(pose.lean, 0, pose.sway);
+		piece.compose(
+			bodyAt.set(0, pose.hop, 0),
+			bodyTurn.setFromEuler(bodyTilt),
+			bodySize.set(1, 1, 1),
+		);
+		return out.multiply(piece);
+	};
+
+	/** Draws the next of `p` where `matrix` puts it, moved `dx`, `dy` and `dz` metres on the plaza. */
+	const putAt = (p: Pool, matrix: THREE.Matrix4, dx = 0, dy = 0, dz = 0): void => {
+		if (p.count >= p.mesh.instanceMatrix.count) return;
+		moved.copy(matrix);
+		moved.elements[12] += dx;
+		moved.elements[13] += dy;
+		moved.elements[14] += dz;
+		p.mesh.setMatrixAt(p.count++, moved);
+	};
+
+	/**
+	 * Where the pie's plate is on the face, in the body's own units, `t` seconds in, from its hit to
+	 * its dropping off, `s` times its size: squashed onto the face as it hits, then sliding down it,
+	 * its top peeling off.
+	 */
+	const plateOnFace = (t: number, s: number, out: THREE.Matrix4): THREE.Matrix4 => {
+		const hitFor = Math.max(0, t - PIE_AT.hit);
+		const squashing = 1 - Math.exp(-25 * hitFor);
+		const deep = mix(1, PLATE.squashed, squashing) * s;
+		const wide = (1 + PLATE.wider * squashing) * s;
+		const u = clamp01((t - PIE_AT.slide) / PIE.slide);
+		out.makeRotationX(PLATE.peel * u * u);
+		out.scale(bodySize.set(wide, wide, deep));
+		return out.setPosition(0, ON_FACE.up - PLATE.slide * u * u, ON_FACE.out + 0.03 * u);
+	};
+
+	/**
+	 * A pie in the face, `t` seconds in: thrown from before them and to their side, flat with its
+	 * cream up, along an arc into their face, turning its cream to it as it comes; its plate stuck
+	 * there a beat, sliding down and dropping off, tumbling; the cream it splatters as it hits, the
+	 * cream it leaves on the face, and that cream shaken off at the end. With less motion, only the
+	 * cream on the face, all along.
+	 */
+	const pie = (t: number, pose: Readonly<Pose>, weight: number): void => {
+		const { hit, drop, shake, settle } = PIE_AT;
+		bodyOf(pose, placed);
+		if (reducedMotion || (t >= hit && t < settle)) {
+			// Shrinking into the face as it's shaken off, about the face's middle, inside the head.
+			const k =
+				(reducedMotion ? 1 : clamp01((t - hit) / 0.06) * (1 - smooth01((t - shake) / PIE.shake))) *
+				weight;
+			piece.makeScale(k, k, k).setPosition(0, ON_FACE.up * (1 - k), FACE_INSIDE * (1 - k));
+			putAt(creams, framed.multiplyMatrices(placed, piece));
+		}
+		if (reducedMotion) return;
+		faceAt.set(0, ON_FACE.up, ON_FACE.out).applyMatrix4(placed);
+		if (t < hit) {
+			// Thrown from before them, to their side and higher, turning a little as it flies.
+			const u = t / hit;
+			const round = pose.facing + THROW.round;
+			const from = {
+				x: faceAt.x + Math.sin(round) * THROW.out,
+				y: faceAt.y + THROW.up,
+				z: faceAt.z + Math.cos(round) * THROW.out,
+			};
+			const now = arcAt(from, faceAt, THROW.peak, u);
+			plateOnFace(hit, weight, piece);
+			// Flat, its cream and cherry up, as a pie is carried, turning its cream to the face as it
+			// comes, and spinning a little as it flies.
+			piece.multiply(spin.makeRotationX((Math.PI / 2) * (1 - smooth01((u - 0.4) / 0.6))));
+			piece.multiply(spin.makeRotationZ(1.2 * (1 - u)));
+			framed.multiplyMatrices(placed, piece);
+			putAt(pies, framed, now.x - faceAt.x, now.y - faceAt.y, now.z - faceAt.z);
+		} else if (t < drop + PLATE.fall) {
+			// Stuck on, sliding down, then dropping off, tumbling forward and shrinking away as it falls.
+			const d = Math.max(0, t - drop);
+			const gone = 1 - smooth01((d - (PLATE.fall - 0.12)) / 0.12);
+			plateOnFace(Math.min(t, drop), weight * gone, piece);
+			if (d > 0) piece.multiply(spin.makeRotationX(5 * d));
+			framed.multiplyMatrices(placed, piece);
+			const forward = 0.6 * d;
+			putAt(
+				pies,
+				framed,
+				Math.sin(pose.facing) * forward,
+				-(GRAVITY / 2) * d * d,
+				Math.cos(pose.facing) * forward,
+			);
+		}
+		// The cream splattering off round the plate as it hits.
+		const s = t - hit;
+		if (s >= 0 && s < SPLATTER.life) {
+			for (let i = 0; i < SPLATTER.dollops; i++) {
+				const k = ((i * 7) % SPLATTER.dollops) / SPLATTER.dollops;
+				const a = (TAU * i) / SPLATTER.dollops + 0.3;
+				way.set(Math.cos(a), Math.sin(a), 0.6).transformDirection(placed);
+				const speed = SPLATTER.out * (0.6 + 0.8 * k);
+				const dollop = {
+					x: faceAt.x + way.x * speed * s,
+					y: faceAt.y + way.y * speed * s - (GRAVITY / 2) * s * s,
+					z: faceAt.z + way.z * speed * s,
+				};
+				put(dollops, dollop, (1 - (0.5 * s) / SPLATTER.life) * weight);
+			}
+		}
+		// The cream flung off to either side as they shake it off.
+		const q = t - shake;
+		if (q >= 0 && q < PIE.shake + SHAKEN.life) {
+			for (let i = 0; i < SHAKEN.dollops; i++) {
+				const qi = q - (i * PIE.shake) / SHAKEN.dollops;
+				if (qi < 0 || qi >= SHAKEN.life) continue;
+				const side = pose.facing + (i % 2 === 0 ? 1 : -1) * (Math.PI / 2 + 0.25 * ((i % 3) - 1));
+				const dollop = {
+					x: faceAt.x + Math.sin(side) * SHAKEN.out * qi,
+					y: faceAt.y + SHAKEN.up * qi - (GRAVITY / 2) * qi * qi,
+					z: faceAt.z + Math.cos(side) * SHAKEN.out * qi,
+				};
+				put(dollops, dollop, 0.8 * weight);
+			}
+		}
+	};
+
 	const eyeAt = { x: 0, y: 0, z: 0 };
 
 	return {
@@ -471,6 +789,9 @@ export function buildStuntEffects(
 						break;
 					case 'launched':
 						launched(r, pose);
+						break;
+					case 'pie':
+						pie(r.t, pose, r.weight);
 						break;
 					case 'blownBack':
 						break;
