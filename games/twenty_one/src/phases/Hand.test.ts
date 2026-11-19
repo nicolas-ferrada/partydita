@@ -1,14 +1,14 @@
-// A hand while it's played, drawn to HTML in English and Spanish, as the production client draws
-// it: the table's top with whom the player plays against and the deck, the player's own hand from
-// their own view of it alone, with its total, Hit and Stand, or how it stands once done, and
-// everyone else's rows, their rivals' first and then each other table's, each one's first card and
-// backs; with 2, 3, 4 and 12 players, on the doubled hand, to one who watches, and with a rival who
-// left. A 21 on the deal shows its words and confetti only where the screen cheers it as news.
+// A hand while it's played, drawn to HTML in English and Spanish: the player's table on one card,
+// "Your table" with whom the player plays against and the deck, their rivals' rows in a well, each
+// one's first card and backs, "vs", and the player's own hand from their own view of it alone, with
+// its total, Hit and Stand, or how it stands once done; then every other table as a line, its
+// names joined by "vs", a check on who stood, and no cards; with 2, 3, 4, 9 and 12 players, on the
+// doubled hand, to one who watches, and with a rival who left. A 21 on the deal shows its words and
+// confetti only where the screen cheers it as news.
 import {
 	namesList,
 	namesOf,
 	placeFocus,
-	pointsOf,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
@@ -24,6 +24,7 @@ import {
 	contextOf,
 	DANI,
 	kit,
+	NINE,
 	OWN,
 	SEATS,
 	snapshotOf,
@@ -34,7 +35,6 @@ import {
 import Game from '../Game.svelte';
 import { cardName, rowLabel } from '../labels';
 import type { Play } from '../play';
-import { pointsShown } from '../points';
 import { screenOf } from '../screen';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
@@ -86,7 +86,6 @@ function drawHand(
 		deciding,
 		focus: placeFocus('x'),
 		turned,
-		scores: pointsShown(game, turned).scores,
 	};
 	return bare(render(Hand, { props }).body);
 }
@@ -95,7 +94,7 @@ function drawHand(
 const captionOf = (html: string): string =>
 	(/<span class="caption[^"]*">([^<]*)<\/span>/.exec(html)?.[1] ?? '').trim();
 
-/** Everyone else's rows, in order: their name and what their hand reads. */
+/** The rivals' rows, in order: their name and what their hand reads. */
 const rowsOf = (html: string): [string, string][] =>
 	[
 		...html.matchAll(
@@ -103,13 +102,25 @@ const rowsOf = (html: string): [string, string][] =>
 		),
 	].map(([, name, status]) => [name ?? '', status ?? '']);
 
-/** Everyone else's points, in their rows' order, as a computer shows them under what each reads. */
-const pointsIn = (html: string): string[] =>
-	[
-		...html.matchAll(
-			/<span class="status[^"]*">[^<]*<\/span>\s*<span class="points[^"]*">([^<]*)<\/span>/g,
-		),
-	].map(([, points]) => points ?? '');
+/**
+ * Each other table's line, in order: its names as read, with what screen readers alone hear of each,
+ * and how many checks show on its faces.
+ */
+const linesOf = (html: string): [string, number][] =>
+	[...html.matchAll(/<li class="line[^"]*">([\s\S]*?)<\/li>/g)].map(([, line = '']) => [
+		(/<span class="names[^"]*">([\s\S]*?)<\/p>/.exec(line)?.[1] ?? '')
+			.replace(/<[^>]*>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim(),
+		line.match(/class="check/g)?.length ?? 0,
+	]);
+
+/** The player's own hand, at the foot of their table's card, up to the other tables, if any. */
+const mineOf = (html: string): string => {
+	const start = html.indexOf('<div class="mine');
+	const end = html.indexOf('<div class="side', start);
+	return html.slice(start, end < 0 ? undefined : end);
+};
 
 /** What each card row is worth, as the screen shows it, faint or not. */
 const totalsOf = (html: string): string[] =>
@@ -189,45 +200,58 @@ function tableOf(count: number) {
 }
 
 describe('the hand in play', () => {
-	it('draws the table, the player’s own hand and everyone else’s, in each language', () => {
+	it('draws the player’s table, their rival, “vs”, their own hand, and the other table as a line, in each language', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(snapshotOf('play'), texts);
 			expect(captionOf(html), language).toBe(texts('table.against', { names: 'Ana' }));
-			expect(html, language).toContain(texts('table.title'));
+			expect(html, language).toContain(`>${texts('table.title')}<`);
+			expect(html, language).toMatch(
+				new RegExp(`<p class="vs[^"]*"><span[^>]*>${texts('table.vs')}</span></p>`),
+			);
 			expect(html, language).toContain(`>${texts('hand.title')}<`);
 			expect(html, language).toContain(texts('hand.hint'));
 			expect(actionsOf(html), language).toEqual([
 				`hit: ${texts('hand.hit')}`,
 				`stand: ${texts('hand.stand')}`,
 			]);
-			expect(rowsOf(html), language).toEqual([
-				['Ana', texts('state.thinking')],
-				['Caro', texts('state.stood')],
-				['Dani', texts('state.thinking')],
-			]);
-			expect(html, language).toContain(`>${texts('table.others')}<`);
+			expect(rowsOf(html), language).toEqual([['Ana', texts('state.thinking')]]);
 			expect(ownTotalOf(html), language).toBe('20');
-			expect(totalsOf(html), language).toEqual(['10 (faded)', '1 / 11 (faded)', '5 (faded)']);
+			expect(totalsOf(html), language).toEqual(['10 (faded)']);
 			expect(labelsOf(html), language).toEqual([
-				rowLabel(texts, OWN.cards),
 				rowLabel(texts, ['KD'], 1),
-				rowLabel(texts, ['AH'], 1),
-				rowLabel(texts, ['5C'], 2),
+				rowLabel(texts, OWN.cards),
 			]);
+			// The other table: its names, what each one's hand reads for screen readers, a check on
+			// Caro, who stood, and none of its cards.
+			expect(html, language).toContain(`>${texts('table.others')}<`);
+			const [stood, thinking, vs] = [
+				texts('state.stood'),
+				texts('state.thinking'),
+				texts('table.vs'),
+			];
+			expect(linesOf(html), language).toEqual([[`Caro ${stood} ${vs} Dani ${thinking}`, 1]]);
+			expect(html, language).not.toContain(rowLabel(texts, ['AH'], 1));
 		}
 	});
 
-	it('gives everyone else’s row their points, in words, for a computer to show', () => {
-		for (const [language, texts] of Object.entries(LANGUAGES)) {
-			expect(pointsIn(draw(snapshotOf('play'), texts)), language).toEqual([
-				pointsOf(kit, 2),
-				pointsOf(kit, 1),
-				pointsOf(kit, 0),
-			]);
-		}
+	it('draws every other table of nine as a line under the player’s table, checks on those who stood', () => {
+		const html = draw(snapshotOf('play', { view: NINE.play, seats: NINE.seats }));
+		const [stood, thinking, vs] = [t('state.stood'), t('state.thinking'), t('table.vs')];
+		expect(captionOf(html)).toBe(t('table.against', { names: `Ana ${t('and')} Caro` }));
+		expect(rowsOf(html)).toEqual([
+			['Ana', thinking],
+			['Caro', stood],
+		]);
+		expect(linesOf(html)).toEqual([
+			[`Dani ${thinking} ${vs} Eli ${stood}`, 1],
+			[`Fer ${stood} ${vs} Gus ${thinking}`, 1],
+			[`Hugo ${stood} ${vs} Ivan ${thinking}`, 1],
+		]);
+		// Cards only at the player's table: their two rivals' and their own.
+		expect(labelsOf(html)).toHaveLength(3);
 	});
 
-	it('rings the player’s hand while it waits on them, and draws the deck in the table’s top', () => {
+	it('rings the player’s table while it waits on them, and draws the deck in its top', () => {
 		const html = draw(snapshotOf('play'));
 		expect(html).toMatch(/class="panel highlight[^"]*"/);
 		expect(html).toMatch(/class="deck[^"]*" aria-hidden="true"/);
@@ -243,13 +267,13 @@ describe('the hand in play', () => {
 	it('draws the player’s first card and backs, with no total, until their own view comes', () => {
 		const html = draw(snapshotOf('play', { own: null }));
 		expect(ownTotalOf(html)).toBe('');
-		expect(labelsOf(html)[0]).toBe(rowLabel(t, ['9S'], 2));
+		expect(labelsOf(mineOf(html))[0]).toBe(rowLabel(t, ['9S'], 2));
 		expect(actionsOf(html)).toHaveLength(2);
 	});
 
 	it('draws none of the player’s cards from their view of another hand', () => {
 		const html = draw(snapshotOf('play', { own: { ...OWN, hand: 2 } }));
-		expect(labelsOf(html)[0]).toBe(rowLabel(t, ['9S'], 2));
+		expect(labelsOf(mineOf(html))[0]).toBe(rowLabel(t, ['9S'], 2));
 		expect(ownTotalOf(html)).toBe('');
 	});
 
@@ -327,9 +351,9 @@ describe('the hand in play', () => {
 		expect(stateOf(anas)).toBe(t('hand.waiting', { state: t('state.natural') }));
 		// On Ana's screen Beto is thinking still, his first card showing, and on Beto's, Ana too.
 		expect(rowsOf(anas)[0]).toEqual(['Beto', t('state.thinking')]);
-		expect(labelsOf(anas)[1]).toBe(rowLabel(t, ['9S'], 2));
+		expect(labelsOf(anas)[0]).toBe(rowLabel(t, ['9S'], 2));
 		expect(rowsOf(betos)[0]).toEqual(['Ana', t('state.thinking')]);
-		expect(labelsOf(betos)[1]).toBe(rowLabel(t, ['KD'], 1));
+		expect(labelsOf(betos)[0]).toBe(rowLabel(t, ['KD'], 1));
 		for (const card of ['7D', '8H'] as const) expect(anas).not.toContain(cardName(t, card));
 		expect(anas).not.toContain(t('state.bust'));
 		expect(betos).not.toContain(t('state.natural'));
@@ -355,9 +379,9 @@ describe('the hand in play', () => {
 
 		const twelve = tableOf(12);
 		const html12 = draw(snapshotOf('play', { view: twelve.view, seats: twelve.seats, own: null }));
-		expect(rowsOf(html12)).toHaveLength(11);
-		expect(rowsOf(html12)[0]?.[0]).toBe('Ana');
-		expect(html12.match(/<hr class="divider/g)).toHaveLength(4);
+		expect(rowsOf(html12).map(([name]) => name)).toEqual(['Ana']);
+		expect(linesOf(html12)).toHaveLength(5);
+		expect(linesOf(html12)[0]?.[0]).toMatch(/^Caro .* Dani /);
 	});
 
 	it('says the last hand counts double over the table, and only then', () => {
@@ -369,24 +393,30 @@ describe('the hand in play', () => {
 		}
 	});
 
-	it('tells one who watches that they play from the next hand, every table theirs to see', () => {
+	it('tells one who watches that they play from the next hand, with no table, every table a line', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(snapshotOf('play', { you: ZOE, own: null }), texts);
 			expect(html, language).toContain(texts('watching'));
-			expect(captionOf(html), language).toBe(texts('table.goal'));
+			expect(captionOf(html), language).toBe('');
+			expect(html, language).not.toContain(`>${texts('table.title')}<`);
+			expect(html, language).not.toMatch(/class="deck/);
 			expect(actionsOf(html), language).toEqual([]);
 			expect(html, language).not.toContain(texts('hand.title'));
-			expect(rowsOf(html).map(([name]) => name)).toEqual(['Ana', 'Beto', 'Caro', 'Dani']);
-			expect(html.match(/<hr class="divider/g)).toHaveLength(1);
+			expect(rowsOf(html), language).toEqual([]);
+			expect(labelsOf(html), language).toEqual([]);
+			expect(linesOf(html).map(([names]) => names.split(' ')[0])).toEqual(['Ana', 'Caro']);
 		}
 	});
 
-	it('gives a rival who left no row, and says the goal to the player left alone', () => {
+	it('gives a rival who left no row, and says the goal to the player left alone, with no “vs”', () => {
 		const hands = Object.fromEntries(Object.entries(VIEWS.play.hands).filter(([id]) => id !== ANA));
 		const view = playing({ players: [BETO, CARO, DANI], hands });
 		const html = draw(snapshotOf('play', { view, seats: SEATS.slice(1) }));
 		expect(captionOf(html)).toBe(t('table.goal'));
-		expect(rowsOf(html).map(([name]) => name)).toEqual(['Caro', 'Dani']);
+		expect(rowsOf(html)).toEqual([]);
+		expect(html).not.toMatch(/class="rivals/);
+		expect(html).not.toMatch(/<p class="vs/);
+		expect(linesOf(html)).toHaveLength(1);
 		expect(actionsOf(html)).toHaveLength(2);
 	});
 
@@ -416,22 +446,6 @@ describe('the hand in play', () => {
 		expect(html).toMatch(new RegExp(`class="state[^"]*">${t('state.stood')}<`));
 		expect(html).not.toContain(t('hand.hint'));
 		expect(actionsOf(html)).toEqual([]);
-	});
-});
-
-describe('everyone else’s points as the hand settles', () => {
-	it('stand where they were before the hand until every hand turns, then are the server’s', () => {
-		const room = snapshotOf('result');
-		expect(pointsIn(drawHand(room))).toEqual([
-			pointsOf(kit, 2),
-			pointsOf(kit, 1),
-			pointsOf(kit, 0),
-		]);
-		expect(pointsIn(drawHand(room, { turned: true }))).toEqual([
-			pointsOf(kit, 2),
-			pointsOf(kit, 2),
-			pointsOf(kit, 0),
-		]);
 	});
 });
 

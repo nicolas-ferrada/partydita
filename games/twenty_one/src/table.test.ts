@@ -1,10 +1,33 @@
-// Who the player plays against, and everyone else, table by table, as the production client lists
-// them: the player's rivals first, then each other table in the server's order; only those dealt
-// into the hand have a row, so a rival who left has none and nothing breaks.
-import { AUDIENCE_SEAT } from '@partydita/protocol';
+// Who the player plays against, and everyone else, table by table: the player's rivals first, then
+// each other table in the server's order, as a line with a check on who stood and, once every hand
+// turned, who won there in the player's table's words; only those dealt into the hand count, so a
+// rival who left has none and nothing breaks.
+import { namesList, namesOf } from '@partydita/game-kit';
+import { AUDIENCE_SEAT, readTwentyOneGame, type TwentyOnePhaseViews } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { ANA, BETO, CARO, DANI, VIEWS, ZOE } from './fixtures';
-import { otherRowsOf, rowsOf } from './table';
+import {
+	ANA,
+	BETO,
+	CARO,
+	DANI,
+	ELI,
+	FER,
+	FIVE,
+	GUS,
+	HUGO,
+	IVAN,
+	kit,
+	NINE,
+	translatorOf,
+	VIEWS,
+	ZOE,
+} from './fixtures';
+import { sayVerdict } from './result';
+import { rowsOf, tableLinesOf } from './table';
+import { en } from './texts/en';
+import { es } from './texts/es';
+
+const LANGUAGES = { en: translatorOf(en), es: translatorOf(es) } as const;
 
 /** A hand's seats, each dealt in, and its tables as the server seated them. */
 function handOf(tables: readonly (readonly string[])[], left: readonly string[] = []) {
@@ -86,16 +109,99 @@ describe('rowsOf', () => {
 	});
 });
 
-describe('otherRowsOf', () => {
-	it('lists the other tables’ rows one after another, a divider before each table but the first', () => {
-		expect(otherRowsOf([[ANA, BETO], [CARO, DANI, ZOE], [AUDIENCE_SEAT]])).toEqual([
-			{ id: ANA, divided: false },
-			{ id: BETO, divided: false },
-			{ id: CARO, divided: true },
-			{ id: DANI, divided: false },
-			{ id: ZOE, divided: false },
-			{ id: AUDIENCE_SEAT, divided: true },
+describe('tableLinesOf', () => {
+	/** The fuller room's hand settled, as the protocol reads it. */
+	const settledOf = (view: object): TwentyOnePhaseViews['result'] => {
+		const game = readTwentyOneGame({ phase: 'result', view });
+		if (game?.phase !== 'result') throw new Error('not a result');
+		return game.view;
+	};
+
+	it('makes each other table a line, its seats in its order, a check on those who stood', () => {
+		const { others } = rowsOf(NINE.play, BETO);
+		expect(tableLinesOf(NINE.play, others, null, false)).toEqual([
+			{
+				seats: [
+					{ id: DANI, done: false },
+					{ id: ELI, done: true },
+				],
+				verdict: null,
+			},
+			{
+				seats: [
+					{ id: FER, done: true },
+					{ id: GUS, done: false },
+				],
+				verdict: null,
+			},
+			{
+				seats: [
+					{ id: HUGO, done: true },
+					{ id: IVAN, done: false },
+				],
+				verdict: null,
+			},
 		]);
-		expect(otherRowsOf([])).toEqual([]);
+	});
+
+	it('checks everyone once the hand settled, and says nothing more until every hand turned', () => {
+		const settled = settledOf(NINE.result);
+		const lines = tableLinesOf(settled, rowsOf(settled, BETO).others, settled, false);
+		expect(lines.flatMap(({ seats }) => seats).every(({ done }) => done)).toBe(true);
+		expect(lines.map(({ verdict }) => verdict)).toEqual([null, null, null]);
+	});
+
+	it('says who won each table once every hand turned: one, a tie, or everyone over', () => {
+		const settled = settledOf(NINE.result);
+		const lines = tableLinesOf(settled, rowsOf(settled, BETO).others, settled, true);
+		expect(lines.map(({ verdict }) => verdict)).toEqual([
+			{ kind: 'won', ids: [ELI], total: 18 },
+			{ kind: 'won', ids: [FER, GUS], total: 17 },
+			{ kind: 'allBust' },
+		]);
+	});
+
+	it('words each table’s verdict as the player’s own table says it, in each language', () => {
+		const settled = settledOf(NINE.result);
+		const seats = new Map(NINE.seats.map((seat) => [seat.id, seat]));
+		const { nameOf } = namesOf(kit, () => ({ you: BETO, seats }));
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const said = tableLinesOf(settled, rowsOf(settled, BETO).others, settled, true).map(
+				({ verdict }) => verdict && sayVerdict(texts, nameOf, verdict),
+			);
+			expect(said, language).toEqual([
+				texts('table.wins', { names: 'Eli', total: 18 }),
+				texts('table.tie', { names: namesList(['Fer', 'Gus'], texts('and')), total: 17 }),
+				texts('table.allBust'),
+			]);
+		}
+	});
+
+	it('lists every table to one who watches, and none where the player has the only one', () => {
+		expect(tableLinesOf(VIEWS.play, rowsOf(VIEWS.play, ZOE).others, null, false)).toHaveLength(2);
+		const two = {
+			hands: { [ANA]: { done: false }, [BETO]: { done: true } },
+			tables: [[ANA, BETO]],
+		};
+		expect(tableLinesOf(two, rowsOf(two, BETO).others, null, false)).toEqual([]);
+	});
+
+	it('says no verdict at a table left with one, whom no one played', () => {
+		const settled = settledOf(FIVE.result);
+		const lines = tableLinesOf(settled, [[ELI]], settled, true);
+		expect(lines).toEqual([{ seats: [{ id: ELI, done: true }], verdict: null }]);
+	});
+
+	it('never takes Object’s own keys for a hand', () => {
+		const view = { hands: {} };
+		expect(tableLinesOf(view, [['constructor', 'toString']], null, false)).toEqual([
+			{
+				seats: [
+					{ id: 'constructor', done: false },
+					{ id: 'toString', done: false },
+				],
+				verdict: null,
+			},
+		]);
 	});
 });

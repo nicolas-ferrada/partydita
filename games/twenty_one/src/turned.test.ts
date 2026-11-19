@@ -1,8 +1,9 @@
 // A hand's result drawn to HTML on the server's clock, in English and Spanish, as one who plays and
 // one who watches, as the production client shows it: until every hand turns, "Let's see the
-// cards!" and the points as they stood before the hand; then the verdict at the player's table, how
-// the player's own hand ended, and everyone's points sliding to the server's. Every outcome, point
-// and winner is the view's: views whose outcomes disagree with their cards say what the server says.
+// cards!" and the points as they stood before the hand; then the verdict at the player's table and
+// at each other one, how the player's own hand ended, and everyone's points sliding to the
+// server's, place by place. Every outcome, point and winner is the view's: views whose outcomes
+// disagree with their cards say what the server says.
 import { pointsOf, type GameSnapshot, type GameTranslate } from '@partydita/game-kit';
 import { twentyOneTurnAt } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -59,13 +60,36 @@ const lineOf = (html: string): string | undefined => {
 		.trim();
 };
 
-/** Everyone else's rows, in order: their name, what their hand reads, and its tone, if any. */
+/** The rivals' rows, in order: their name, what their hand reads, and its tone, if any. */
 const rowsOf = (html: string): string[] =>
 	[
 		...html.matchAll(
 			/<span class="name[^"]*">([^<]*)<\/span>\s*<span class="status(?: (scored|missed))?[^"]*">([^<]*)<\/span>/g,
 		),
 	].map(([, name, tone, status]) => `${name}: ${status}${tone ? ` (${tone})` : ''}`);
+
+/** Words in `html`, as read, without its tags. */
+const wordsOf = (html: string): string =>
+	html
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/**
+ * Each other table's line, in order: its names, with what screen readers alone hear of each; who
+ * won there, where the line says it; and how many checks show on its faces.
+ */
+const linesOf = (html: string): { names: string; verdict?: string; checks: number }[] =>
+	[...html.matchAll(/<li class="line[^"]*">([\s\S]*?)<\/li>/g)].map(([, line = '']) => {
+		const verdict = /<span class="verdict[^"]*">([^<]*)<\/span>/.exec(line)?.[1];
+		return {
+			names: wordsOf(
+				/<span class="names[^"]*">([\s\S]*?)(?:<span class="verdict|<\/p>)/.exec(line)?.[1] ?? '',
+			),
+			...(verdict === undefined ? {} : { verdict }),
+			checks: line.match(/class="check/g)?.length ?? 0,
+		};
+	});
 
 /** What each row's cards are worth, as the screen shows it, faint or not. */
 const totalsOf = (html: string): string[] =>
@@ -85,9 +109,9 @@ const stateOf = (html: string): string | undefined =>
 const lineScored = (html: string): boolean => /<p class="line[^"]*\bscored\b/.test(html);
 
 /**
- * Everyone's points under the hand, as each row reads, in the order they're listed: on its first
- * frame, as here, where they stood before the hand, sliding and counting from there. A face's
- * initial, which a screen reader skips, isn't read.
+ * Everyone's points under the hand, as each row reads to a screen reader, in the order they're
+ * listed: on its first frame, as here, where they stood before the hand, sliding and counting from
+ * there. A face's initial and the total's number, which a screen reader skips, aren't read.
  */
 const pointsRows = (html: string): string[] | undefined => {
 	const list = /<ol class="ranked[^"]*"[^>]*>([\s\S]*?)<\/ol>/.exec(html)?.[1];
@@ -97,7 +121,7 @@ const pointsRows = (html: string): string[] | undefined => {
 		.map((row) =>
 			row
 				.replace(/^[^>]*>/, '')
-				.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '')
+				.replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, '')
 				.replace(/<[^>]*>/g, ' ')
 				.replace(/\s+/g, ' ')
 				.trim(),
@@ -145,14 +169,19 @@ describe('a hand’s result before every hand turns', () => {
 		expect(draw(settled(), TURN - 1, LANGUAGES.es)).toContain(es['table.flipping']);
 	});
 
-	it('keeps everyone else’s cards face down but the first, every row “Stood”, a bust included', () => {
+	it('keeps the rival’s cards face down but the first, “Stood”, and checks everyone at the other table, a bust included, with no verdict', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(settled(), TURN - 1, texts);
 			const stood = texts('state.stood');
-			expect(rowsOf(html), language).toEqual([`Ana: ${stood}`, `Caro: ${stood}`, `Dani: ${stood}`]);
-			expect(totalsOf(html), language).toEqual(['10 (faded)', '1 / 11 (faded)', '5 (faded)']);
-			expect(html, language).not.toContain(`aria-label="${rowLabel(texts, ['5C', '10S', '9D'])}"`);
-			expect(html, language).toContain(`aria-label="${rowLabel(texts, ['5C'], 2)}"`);
+			expect(rowsOf(html), language).toEqual([`Ana: ${stood}`]);
+			expect(totalsOf(html), language).toEqual(['10 (faded)']);
+			expect(html, language).not.toContain(`aria-label="${rowLabel(texts, ['KD', '9H'])}"`);
+			expect(html, language).toContain(`aria-label="${rowLabel(texts, ['KD'], 1)}"`);
+			// The other table shows no cards, and no verdict before the turn.
+			expect(html, language).not.toContain(rowLabel(texts, ['5C'], 2));
+			expect(linesOf(html), language).toEqual([
+				{ names: `Caro ${stood} ${texts('table.vs')} Dani ${stood}`, checks: 2 },
+			]);
 		}
 	});
 
@@ -203,41 +232,50 @@ describe('a hand’s result once every hand turned', () => {
 				`${texts('you.win')} ${kit('kit.gained', { points: 1 })}`,
 			);
 			expect(lineScored(html), language).toBe(true);
+			// Each row: its place, then the name, what the hand gave and the total in words.
 			expect(pointsRows(html), language).toEqual([
-				`Ana ${pointsOf(kit, 2)}`,
-				`${kit('kit.you', { name: 'Beto' })} ${kit('kit.gained', { points: 1 })} ${pointsOf(kit, 1)}`,
-				`Caro ${kit('kit.gained', { points: 1 })} ${pointsOf(kit, 1)}`,
-				`Dani ${pointsOf(kit, 0)}`,
+				`1 Ana ${pointsOf(kit, 2)}`,
+				`2 ${kit('kit.you', { name: 'Beto' })} ${kit('kit.gained', { points: 1 })} ${pointsOf(kit, 1)}`,
+				`3 Caro ${kit('kit.gained', { points: 1 })} ${pointsOf(kit, 1)}`,
+				`4 Dani ${pointsOf(kit, 0)}`,
 			]);
 		}
 	});
 
-	it('turns every card face up, and says how each row’s hand ended, in mint or coral', () => {
+	it('turns every card face up, says how the rival’s hand ended, in mint or coral, and who won the other table', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(settled(), TURN, texts);
-			const gained = kit('kit.gained', { points: 1 });
-			expect(rowsOf(html), language).toEqual([
-				`Ana: ${texts('outcome.lose')} (missed)`,
-				`Caro: ${texts('outcome.win')} ${gained} (scored)`,
-				`Dani: ${texts('outcome.bust')} (missed)`,
+			const stood = texts('state.stood');
+			expect(rowsOf(html), language).toEqual([`Ana: ${texts('outcome.lose')} (missed)`]);
+			expect(totalsOf(html), language).toEqual(['19']);
+			expect(html, language).toContain(`aria-label="${rowLabel(texts, ['KD', '9H'])}"`);
+			expect(html, language).not.toContain(rowLabel(texts, ['5C', '10S', '9D']));
+			expect(linesOf(html), language).toEqual([
+				{
+					names: `Caro ${stood} ${texts('table.vs')} Dani ${stood}`,
+					verdict: texts('table.wins', { names: 'Caro', total: 17 }),
+					checks: 2,
+				},
 			]);
-			expect(totalsOf(html), language).toEqual(['19', '17', '24']);
-			expect(html, language).toContain(`aria-label="${rowLabel(texts, ['5C', '10S', '9D'])}"`);
 			expect(stateOf(html), language).toBeUndefined();
 		}
 	});
 
 	it('says only the total a soft hand settled with, in its row and in the player’s own hand', () => {
-		// Caro stood on her ace and six; Beto on his ace, two and four.
+		// Ana stood on her ace and six; Beto on his ace, two and four.
 		const soft = settled({
-			hands: { ...VIEWS.result.hands, [BETO]: { cards: ['AS', '2D', '4H'], done: true } },
+			hands: {
+				...VIEWS.result.hands,
+				[ANA]: { cards: ['AH', '6S'], done: true },
+				[BETO]: { cards: ['AS', '2D', '4H'], done: true },
+			},
 		});
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(soft, TURN, texts);
-			const caros = rowLabel(texts, ['AH', '6S'], 0, true);
-			expect(totalsOf(html), language).toEqual(['19', '17', '24']);
-			expect(caros, language).toMatch(/: 17$/);
-			expect(html, language).toContain(`aria-label="${caros}"`);
+			const anas = rowLabel(texts, ['AH', '6S'], 0, true);
+			expect(totalsOf(html), language).toEqual(['17']);
+			expect(anas, language).toMatch(/: 17$/);
+			expect(html, language).toContain(`aria-label="${anas}"`);
 			expect(ownTotalOf(html), language).toBe('17');
 			expect(html, language).toContain(
 				`aria-label="${rowLabel(texts, ['AS', '2D', '4H'], 0, true)}"`,
@@ -295,7 +333,7 @@ describe('a hand’s result once every hand turned', () => {
 		const html = draw(doubled, TURN);
 		expect(lineOf(html)).toBe(`${t('you.win')} ${kit('kit.gained', { points: 2 })}`);
 		expect(pointsRows(html)?.[1]).toBe(
-			`${kit('kit.you', { name: 'Beto' })} ${kit('kit.gained', { points: 2 })} ${pointsOf(kit, 1)}`,
+			`2 ${kit('kit.you', { name: 'Beto' })} ${kit('kit.gained', { points: 2 })} ${pointsOf(kit, 1)}`,
 		);
 	});
 
@@ -312,7 +350,7 @@ describe('a hand’s result once every hand turned', () => {
 		expect(lineScored(html)).toBe(false);
 		expect(chipOf(html)).toBe(pointsOf(kit, 1));
 		expect(pointsRows(html)?.[0]).toBe(
-			`Ana ${kit('kit.gained', { points: 1 })} ${pointsOf(kit, 2)}`,
+			`1 Ana ${kit('kit.gained', { points: 1 })} ${pointsOf(kit, 2)}`,
 		);
 		expect(chipOf(draw(disagreeing, TURN - 1))).toBe(pointsOf(kit, 1));
 	});
@@ -344,16 +382,25 @@ describe('a hand’s result once every hand turned', () => {
 		expect(lineOf(html)).toBe(`${t('you.push')} ${kit('kit.gained', { points: 1 })}`);
 	});
 
-	it('gives one who watches no line of their own and no verdict, but everyone’s points', () => {
+	it('gives one who watches no table and no line of their own, but each table’s verdict and everyone’s points', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			for (const now of [TURN - 1, TURN]) {
 				const html = draw(settled({}, { you: ZOE }), now, texts);
 				const at = `${language} at ${now}`;
-				expect(captionOf(html), at).toBe(texts('table.goal'));
+				expect(captionOf(html), at).toBeUndefined();
+				expect(html, at).toContain(texts('watching'));
 				expect(lineOf(html), at).toBeUndefined();
 				expect(chipOf(html), at).toBe(kit('kit.scores'));
 			}
-			expect(pointsRows(draw(settled({}, { you: ZOE }), TURN, texts)), language).toHaveLength(4);
+			const html = draw(settled({}, { you: ZOE }), TURN, texts);
+			expect(
+				linesOf(html).map(({ verdict }) => verdict),
+				language,
+			).toEqual([
+				texts('table.wins', { names: 'Beto', total: 20 }),
+				texts('table.wins', { names: 'Caro', total: 17 }),
+			]);
+			expect(pointsRows(html), language).toHaveLength(4);
 		}
 	});
 

@@ -71,11 +71,11 @@ function rowsOf(html: string, list: string): string[] {
 /** Each of the ranking's rows' height, in CSS pixels. */
 const ROW = 48;
 
-/** Where each row of the ranking stands, by its place from the top. */
+/** Where each row of the ranking stands, by its place from the top, where it's a row tall. */
 const placesOf = (html: string): number[] =>
-	[...html.matchAll(/style="height: 48px; transform: translateY\((\d+)px\);"/g)].map(
-		([, y]) => Number(y) / ROW,
-	);
+	html.includes(`--ranked-row: ${ROW}px;`)
+		? [...html.matchAll(/style="--ranked-one: (\d+);/g)].map(([, at]) => Number(at))
+		: [];
 
 const escaped = (text: string): string => text.replace(/&/g, '&amp;').replace(/'/g, '&#39;');
 

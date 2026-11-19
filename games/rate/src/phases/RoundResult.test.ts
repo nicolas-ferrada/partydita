@@ -218,8 +218,9 @@ describe('the round’s result', () => {
 			`Dani ${kit('kit.gained', { points: 1 })} ${t('points', { count: 0 })}`,
 		]);
 		expect(html).not.toContain(kit('kit.gained', { points: 0 }));
-		const rows = [...html.matchAll(/style="height: 48px; transform: translateY\((\d+)px\);"/g)];
-		expect(rows.map(([, y]) => Number(y))).toEqual([48, 0, 96, 144]);
+		expect(html).toContain('--ranked-row: 48px;');
+		const rows = [...html.matchAll(/style="--ranked-one: (\d+);/g)];
+		expect(rows.map(([, at]) => Number(at))).toEqual([1, 0, 2, 3]);
 	});
 
 	it('ranks the players at the table and the audience’s seat once seated, never one who left', () => {

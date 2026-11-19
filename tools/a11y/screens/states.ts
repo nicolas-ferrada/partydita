@@ -1082,6 +1082,54 @@ const TWENTY_ONE_MORE = [
 		},
 		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
 	),
+	// Five and nine at the game, Beto against Ana and Caro and everyone else two to a table: the
+	// hand played, its result once every hand turned, and Beto's hand in the secret card.
+	...Object.entries({ five: twentyOne.FIVE, nine: twentyOne.NINE }).flatMap(([count, room]) => [
+		phase('twenty_one', 'play', {
+			view: room.play,
+			own: twentyOne.OWN,
+			clock: TWENTY_ONE_CLOCK,
+			deadline: twentyOne.DEADLINE,
+			people: room.seats,
+			variant: count,
+		}),
+		phase('twenty_one', 'result', {
+			view: room.result,
+			clock: room.result.revealAt + 1_000,
+			deadline: twentyOne.DEADLINE,
+			people: room.seats,
+			variant: `${count}-turned`,
+		}),
+		phase(
+			'twenty_one',
+			'play',
+			{
+				view: room.play,
+				own: twentyOne.OWN,
+				clock: TWENTY_ONE_CLOCK,
+				deadline: twentyOne.DEADLINE,
+				people: room.seats,
+				variant: `${count}-secret-card`,
+			},
+			{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+		),
+	]),
+	// Five at the game, Beto watching the hand, which he came in after: every table a line, as it's
+	// played and once every hand turned.
+	phase('twenty_one', 'play', {
+		view: twentyOne.FIVE_WATCHED.play,
+		clock: TWENTY_ONE_CLOCK,
+		deadline: twentyOne.DEADLINE,
+		people: twentyOne.FIVE_WATCHED.seats,
+		variant: 'watching',
+	}),
+	phase('twenty_one', 'result', {
+		view: twentyOne.FIVE_WATCHED.result,
+		clock: twentyOne.FIVE_WATCHED.result.revealAt + 1_000,
+		deadline: twentyOne.DEADLINE,
+		people: twentyOne.FIVE_WATCHED.seats,
+		variant: 'watching-turned',
+	}),
 ];
 
 // A Zapping's round is Trivia's question, as Trivia's fixtures have it.

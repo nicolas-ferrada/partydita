@@ -288,7 +288,6 @@
 				failed={asked.current.note?.ask === 'decide'}
 				focus={actions}
 				{turned}
-				scores={shown?.scores ?? {}}
 			/>
 		{/if}
 		<ActionNote

@@ -55,17 +55,18 @@ const draw = (room: GameSnapshot, t: GameTranslate<typeof en>, now = 0): string 
 		props: { context: contextOf(room, t, () => new Promise(() => {}), now) },
 	}).body.replace(/<!--.*?-->/gs, '');
 
-/** The player's own hand's panel. */
+/** The player's own hand, at the foot of their table's card, up to the other tables, if any. */
 const mineOf = (html: string): string => {
 	const start = html.indexOf('<div class="mine');
-	return html.slice(start, html.indexOf('<div class="rows', start));
+	const end = html.indexOf('<div class="side', start);
+	return html.slice(start, end < 0 ? undefined : end);
 };
 
 /** The hand's title, as its panel says it. */
 const titleOf = (html: string): string | undefined =>
 	/<p class="title[^"]*">([^<]*)<\/p>/.exec(mineOf(html))?.[1]?.trim();
 
-/** What a screen reader hears of each row of cards, the player's own first. */
+/** What a screen reader hears of each row of cards, the rivals' first, then the player's own. */
 const labelsOf = (html: string): string[] =>
 	[...html.matchAll(/role="img" aria-label="([^"]*)"/g)].map(([, label]) => label ?? '');
 
@@ -125,11 +126,12 @@ describe('the audience’s hand', () => {
 			const html = draw(audienceOf('play'), t);
 			expect(titleOf(html)).toBe(t('audience.hand'));
 			expect(html).not.toContain(`>${t('hand.title')}<`);
-			expect(labelsOf(html)[0]).toBe(rowLabel(t, AUDIENCE_OWN.cards));
+			expect(labelsOf(mineOf(html))[0]).toBe(rowLabel(t, AUDIENCE_OWN.cards));
 			expect(totalOf(html)).toBe('16');
 			expect(actionsOf(html)).toEqual(['hit', 'stand']);
 			expect(voteOf(html)).toBe(t('audience.decide'));
-			expect(mineOf(html)).toMatch(/class="panel highlight/);
+			// The table's card, the seat's hand at its foot, rings while the decision waits.
+			expect(html).toMatch(/class="panel highlight/);
 		});
 
 		it('says how the seat’s hand stands once it’s done, with nothing to vote', () => {
@@ -152,15 +154,17 @@ describe('the audience’s hand', () => {
 			expect(voteOf(html)).toBeUndefined();
 		});
 
-		it('never shows on a player’s screen, which shows the seat’s row as anyone’s', () => {
+		it('never shows on a player’s screen, which shows the seat as anyone at another table', () => {
 			const html = draw(betosOf('play'), t);
 			expect(titleOf(html)).toBe(t('hand.title'));
 			expect(html).not.toContain(t('audience.hand'));
 			expect(voteOf(html)).toBeUndefined();
-			// The seat's row: its first card and backs, nothing of the rest.
-			expect(labelsOf(html)).toContain(rowLabel(t, ['QS'], 2));
+			// The seat's table: a line that names it, and none of its cards.
+			expect(labelsOf(html)).not.toContain(rowLabel(t, ['QS'], 2));
 			expect(labelsOf(html)).not.toContain(rowLabel(t, AUDIENCE_OWN.cards));
-			expect(html).toContain(kit('scoreboard.audience'));
+			expect(html).toMatch(
+				new RegExp(`<span class="name[^"]*">${kit('scoreboard.audience')}</span>`),
+			);
 		});
 	});
 });
