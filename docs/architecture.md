@@ -2851,8 +2851,8 @@ On the test build under Discord's CSP, the room faked in the page with the playe
 - **With less motion,** the half sat still on their head for its time, after the moment's card, with nothing falling or thrown.
 - **The test build's show** (`?plazaStunts=watermelon`) played it on six at once, in the plaza view, standing and walking, the halves landing before them on the ground, and at the table.
 - **No program compiled as it played:** the page's WebGL programs, counted as each was linked, held still from before each stunt started to after it ended, in every run.
-- **Its weight,** `npm run check:size`: the stunts' chunk went from 11.14 to 12.40 KB brotli, and its three sounds, the falling whistle 6.22 KB, the bonk 3.65 KB and the crack 4.97 KB, are fetched after the plaza's first frame with it; the plaza from 227.28 to 227.40 KB, and the entry from 238.91 to 238.95 KB, with the news stunt's deadline.
-- **`npm run check:perf`:** PERF_LINE
+- **Its weight,** `npm run check:size`: the stunts' chunk went from 11.14 to 12.40 KB brotli, and its three sounds, the falling whistle 6.22 KB, the bonk 3.65 KB and the crack 4.97 KB, are fetched after the plaza's first frame with it; the plaza from 227.28 to 227.40 KB, and the entry from 238.91 to 238.95 KB, with the news stunt's deadline, which the tomatoes brought too. With the tomatoes merged in, the stunts' chunk is 13.56 KB, the plaza 227.38 KB and the entry 238.91 KB.
+- **`npm run check:perf`,** on the head with the tomatoes merged in, the plaza drawn on the CPU as the check draws it, the stunts in turn on six of the 30 avatars, the watermelon among them, at the table in a game on a phone, its processor 4× slower: 30.0 fps, its cap, p95 33.4 ms and none over 50 ms. No leak: the JS heap 2.8 MB more after the soak, and the WebGL programs, textures and geometries holding at 20, 12 and 71.
 - **Not tested:** Discord on any device; the reference devices; the sounds by ear, which were checked only by their shape: the whistle louder as it falls, the bonk dying in a quarter of a second, and the crack's snap before its squelch.
 
 ## 8. Accessibility
