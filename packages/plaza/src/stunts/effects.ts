@@ -237,15 +237,16 @@ function creamPie(): THREE.BufferGeometry {
 	ring.translate(0, 0, -deep);
 	const cherry = new THREE.SphereGeometry(0.04, 8, 6);
 	cherry.translate(0, 0, -deep - cream - 0.025);
+	// Indexed, as each part is, so that each corner is worked out once however many faces share it.
 	const parts = [
-		painted(tin, TIN).toNonIndexed(),
-		painted(dome, CREAM).toNonIndexed(),
-		painted(ring, CREAM).toNonIndexed(),
-		painted(cherry, P.red).toNonIndexed(),
+		painted(tin, TIN),
+		painted(dome, CREAM),
+		painted(ring, CREAM),
+		painted(cherry, P.red),
 	];
 	const whole = mergeGeometries(parts);
 	if (!whole) throw new Error('The plaza could not merge the pie');
-	for (const part of [tin, dome, ring, cherry, ...parts]) part.dispose();
+	for (const part of parts) part.dispose();
 	return whole;
 }
 
@@ -300,13 +301,16 @@ const FACE_CREAM: readonly (readonly [number, number, number, number])[] = [
 	[0.25, 0.17, 0.04, 1.8],
 ];
 
-/** The cream a pie leaves on a face, in the body's own units, on the face of a body at the origin. */
+/**
+ * The cream a pie leaves on a face, in the body's own units, on the face of a body at the origin:
+ * each dollop a coarse sphere, 2,000 triangles in all, as a whole table may wear it at once.
+ */
 function faceCream(): THREE.BufferGeometry {
 	const parts = FACE_CREAM.map(([x, y, size, long]) => {
 		const r = bodyRadiusAt(y);
 		const z = Math.sqrt(Math.max(0, r * r - x * x));
 		const way = Math.atan2(x, z);
-		const blob = new THREE.SphereGeometry(1, 10, 8);
+		const blob = new THREE.SphereGeometry(1, 8, 6);
 		blob.scale(size, size * long, size * 0.5).rotateY(way);
 		// Out of the body a little along the way it faces there, and dripping down where it's long.
 		blob.translate(
@@ -314,9 +318,7 @@ function faceCream(): THREE.BufferGeometry {
 			y - (long - 1) * size * 0.5,
 			z + Math.cos(way) * size * 0.15,
 		);
-		const flat = painted(blob, CREAM).toNonIndexed();
-		blob.dispose();
-		return flat;
+		return painted(blob, CREAM);
 	});
 	const whole = mergeGeometries(parts);
 	if (!whole) throw new Error('The plaza could not merge the cream');
