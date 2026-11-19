@@ -1,10 +1,10 @@
 // One opening of the Daily Trivia's screen, on a fake clock and a fake server: its start, each
 // question read alone until the server's reading time has passed, then open for the time to answer;
 // a pick sent once as its place on screen; none sent as the time runs out, and never before; the
-// result, which the card shows and which renews the session after a level up; a day with none;
-// coming back to a play finished or left halfway, here or elsewhere; failures, and what the server
-// refuses; leaving a play halfway; and nothing the player picks or the server sends to continue a
-// play in any log.
+// result, which the card shows, which renews the session after a level up and which the account's
+// shop is told of, for its coins; a day with none; coming back to a play finished or left halfway,
+// here or elsewhere; failures, and what the server refuses; leaving a play halfway; and nothing the
+// player picks or the server sends to continue a play in any log.
 import type { Timers } from '@partydita/core';
 import type { DailyStatus, DailyStep } from '@partydita/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -89,18 +89,20 @@ function setUp({
 	const server = fakeServer(() => queue.shift() ?? 'pending');
 	const status = statusStore(card, asked);
 	const renew = vi.fn(() => Promise.resolve(true));
+	const earned = vi.fn();
 	const onMaintenance = vi.fn();
 	const onTerms = vi.fn();
 	const play = createDailyPlay({
 		status,
 		session: { send: server.send, renew },
+		shop: { earned },
 		lang: () => lang,
 		timers: clock.timers,
 		now: clock.now,
 		onMaintenance,
 		onTerms,
 	});
-	return { clock, server, status, renew, onMaintenance, onTerms, play, queue };
+	return { clock, server, status, renew, earned, onMaintenance, onTerms, play, queue };
 }
 
 const asking = (shown: unknown): DailyAsking => {
@@ -309,7 +311,7 @@ describe('a whole play', () => {
 	}
 
 	it('answers five in a row, then shows the result, which the card shows too', async () => {
-		const { play, server, status, renew, clock } = await playAll([0, 1, null, 3, 0]);
+		const { play, server, status, renew, earned, clock } = await playAll([0, 1, null, 3, 0]);
 		expect(play.state).toEqual({ kind: 'result', result: RESULT });
 		expect(answered(server.sent)).toEqual([
 			{ state: 'secret-state-1', choice: 0 },
@@ -320,6 +322,7 @@ describe('a whole play', () => {
 		]);
 		expect(status.finished).toHaveBeenCalledWith(RESULT);
 		expect(renew).not.toHaveBeenCalled();
+		expect(earned.mock.calls).toEqual([[RESULT.progress]]);
 		expect(clock.pending()).toBe(0);
 		expect(waitsOnServer(play.state)).toBe(false);
 	});

@@ -1,15 +1,18 @@
-// What the gestures' sheet knows of the gestures the shop sells: the account's shop, asked for once,
-// as the sheet first opens, and kept; replaced as "Your character" loads it or a purchase leaves it,
-// the sheet's own included; and asked for again where a purchase found it out of date, and once the
-// room refuses a gesture the shop said was the player's, which the sheet then says as it opens
-// again. Another player, or none, forgets it. Without it, as while it comes, where it couldn't, or
-// from a server that sells nothing, every gesture goes out, and the room refuses what isn't the
-// player's. Which gesture is locked is `gestureLock.ts`'s to say.
+// The account's shop, whose coins the bar's Profile shows and whose gestures the gestures' sheet
+// sells: asked for once the player may play, and as the sheet opens where it couldn't come then, and
+// kept; replaced as "Your character" loads it or a purchase leaves it, the sheet's own included; and
+// asked for again where a purchase found it out of date, after a game or the Daily Trivia gave the
+// player coins, and once the room refuses a gesture the shop said was the player's, which the sheet
+// then says as it opens again. Another player, or none, forgets it. Without it, as while it comes,
+// where it couldn't, or from a server that sells nothing, the bar shows no coins, every gesture goes
+// out, and the room refuses what isn't the player's. Which gesture is locked is `gestureLock.ts`'s
+// to say.
 import type { Session } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
-import type { Shop } from '@partydita/protocol';
+import type { Progress, Shop } from '@partydita/protocol';
 import { buy, loadMe, type Bought } from './account';
 import { createStore } from './gameHost/store';
+import type { ReadyToPlay } from './readyToPlay';
 
 export interface GestureShopState {
 	/** The account's shop, once it came: none until then, nor from a server that sells nothing. */
@@ -28,6 +31,8 @@ export interface GestureShop extends Readable<GestureShopState> {
 	 * one out of date is asked for again.
 	 */
 	buy(item: string): Promise<Bought>;
+	/** What a game or the Daily Trivia gave the player: where it gave coins, asks for the shop again. */
+	earned(progress: Pick<Progress, 'coins'>): void;
 	/** The room refused a gesture as not the player's: asks for the shop again, and says why. */
 	refuse(): void;
 	/** The sheet closed, having said why. */
@@ -36,7 +41,10 @@ export interface GestureShop extends Readable<GestureShopState> {
 
 const NONE: GestureShopState = { shop: undefined, refused: false };
 
-export function createGestureShop(session: Pick<Session, 'subscribe' | 'send'>): GestureShop {
+export function createGestureShop(
+	session: Pick<Session, 'subscribe' | 'send'>,
+	ready: Pick<ReadyToPlay, 'subscribe'>,
+): GestureShop {
 	const store = createStore(NONE, (a, b) => a.shop === b.shop && a.refused === b.refused);
 	const set = (change: Partial<GestureShopState>): void => store.set({ ...store.state, ...change });
 	// Whether the shop came, an empty one from a server that sells nothing included.
@@ -53,8 +61,9 @@ export function createGestureShop(session: Pick<Session, 'subscribe' | 'send'>):
 		const loaded = await loadMe(session);
 		if (mine !== turn) return;
 		asking = false;
-		// A failure, the maintenance screen's included, leaves it for the sheet's next opening: the
-		// gestures go out meanwhile, and the room refuses what isn't the player's.
+		// A failure, the maintenance screen's included, leaves what came before: where none did, the
+		// sheet's next opening asks again, the gestures go out meanwhile, and the room refuses what
+		// isn't the player's.
 		if (loaded.kind !== 'loaded') return;
 		came = true;
 		set({ shop: loaded.me.cosmetics });
@@ -77,6 +86,13 @@ export function createGestureShop(session: Pick<Session, 'subscribe' | 'send'>):
 		return answer;
 	};
 
+	const want = (): void => {
+		if (whose !== undefined && !came && !asking) void ask();
+	};
+
+	// Whether the player may play. A new player may tell it before the session tells the shop who
+	// they are: the session's turn asks then.
+	let may = false;
 	session.subscribe((now) => {
 		const id = now?.user.id;
 		if (id === whose) return;
@@ -84,6 +100,11 @@ export function createGestureShop(session: Pick<Session, 'subscribe' | 'send'>):
 		turn++;
 		came = asking = false;
 		store.set(NONE);
+		if (may) want();
+	});
+	ready.subscribe((now) => {
+		may = now;
+		if (now) want();
 	});
 
 	return {
@@ -91,11 +112,12 @@ export function createGestureShop(session: Pick<Session, 'subscribe' | 'send'>):
 		get state() {
 			return store.state;
 		},
-		want() {
-			if (whose !== undefined && !came && !asking) void ask();
-		},
+		want,
 		replace,
 		buy: purchase,
+		earned({ coins }) {
+			if (coins && whose !== undefined) void ask();
+		},
 		refuse() {
 			set({ refused: true });
 			if (whose !== undefined) void ask();

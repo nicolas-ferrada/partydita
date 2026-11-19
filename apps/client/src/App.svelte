@@ -383,7 +383,8 @@
 		plazaRoom: PlazaRoom;
 		/**
 		 * The gestures and quick phrases of the room the player is in, whether their sheet is open, and
-		 * what it knows of the gestures the shop sells, which "Your character" keeps up to date.
+		 * the account's shop, which "Your character" keeps up to date: the gestures it sells, and the
+		 * player's coins, which the bar's Profile shows too.
 		 */
 		moments: { readonly room: PlazaMoments; readonly menu: Menu; readonly shop: GestureShop };
 		/** The plaza's ball, as the room the player is in shares it. */
@@ -1492,6 +1493,7 @@
 				{i18n}
 				{layout}
 				{player}
+				coins={gestureShopState.current.shop?.coins}
 				canPlay={roomsNow.kind !== 'waiting'}
 				busy={playing}
 				tip={tipState.current}
@@ -1941,6 +1943,7 @@
 		<DailyFrame
 			{i18n}
 			{session}
+			shop={moments.shop}
 			status={daily.status}
 			share={daily.share}
 			claimBack={daily.screen.claimBack}

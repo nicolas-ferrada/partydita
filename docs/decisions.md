@@ -2740,6 +2740,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Working out here who fits:** the room's order, raised hands first, then by arrival, and who it leaves out, are the server's.
   - **A notice to stay until "Got it":** it asks nothing of the player, as the host's doesn't, and a game's screen keeps no room for one.
 
+## 2026-11-18 · The bar's Profile shows the level and the coins
+
+- **Decision:** the bar's Profile shows the player's level on its chip and their coins by a coin, small, as the founder asked: on a computer after its word in the dock, as the room's panel puts a member's level after their name; on a phone, in its word's place under the avatar, since the bar is as tall as a picture over one line. The level is the session's, and the coins the account's shop's (`GET /api/me`'s `cosmetics`), which is now asked for once the player may play, rather than as the gestures' sheet first opens, and once more after a game or a Daily Trivia gave the player coins. Screen readers hear it by its word, then the level and the coins in words (`architecture.md` § 3.6). How is the main agent's call, which the founder may still change.
+- **Why:**
+  - **One source for the coins:** the shop already holds them and is kept up to date by every purchase, the sheet's and "Your character"'s. Asking for it as the player may play is one call per start, and the sheet then opens with it.
+  - **Asked again rather than added up:** what a game gave is the server's number, but the coins the player has are what they earned less what they spent, on any device; the shop's answer is the server's own count.
+  - **A phone's word gives way:** under the avatar, the word and the numbers would make three lines in a bar sized for two, and Profile's avatar would no longer line up with Friends' icon. The avatar says whose button it is, and screen readers still hear the word first.
+  - **Its name says what it shows:** its word, then the level and the coins in words, so that it holds the words on the button, as WCAG 2.5.3 asks and the accessibility check's audit holds it to. It changes after a game, so the checks find the button by its mark.
+  - **Nothing moves as the coins come:** in Discord, the bar shows as the sign-in ends, with the shop still on its way, so the coins hold their place from the first frame.
+- **What it costs:** one more call to the API at each start, and the entry grows about 0.2 KB brotli.
+- **Rejected alternatives:**
+  - **"Your profile" asked for at each start** (`GET /api/profile`): it carries the player's history and achievements too, which the bar doesn't need.
+  - **The coins a game gave added to the ones kept:** the count would drift from the server's after a purchase on another device, or an answer that already counted them.
+  - **Named by its word alone, the numbers its description:** the name leaves out words the button shows, which the audit fails (`label-content-name-mismatch`).
+  - **The numbers under the word on a computer:** two lines in a 44 px tab, for no more than one line says.
+  - **The word over the numbers on a phone:** three lines in the bar (above).
+
 ## 2026-11-18 · The character's preview plays a gesture, with room for it
 
 - **Decision:** the character's preview plays a gesture when asked, for the Shop, where picking one plays it (`architecture.md` § 3.4, § 3.20). The ticket set what it plays; how it shows is the main agent's call:

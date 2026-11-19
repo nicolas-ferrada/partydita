@@ -1,26 +1,32 @@
 <script lang="ts">
 	// The plaza's own controls at its foot: Friends, which opens the ways into a room, or the room's
 	// own panel in one; Play, which sits the player at the table; and Profile, the player's avatar
-	// with their rank's ring, which opens "Your profile". Friends and Play wait while the player may
-	// not play yet. The first time on the device, a tip over Play says to start there, which screen
-	// readers hear with it, and closes for good from its X. In a room the player is one of the
-	// members of, Emotes opens the gestures and quick phrases, and while they stand within reach of
-	// the piñata, "Hit it!" swings at it. The plaza shows through around them.
-	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, Emotes
-	//   round over the bar's end, its word for screen readers alone, and "Hit it!" over its other end.
+	// with their rank's ring, and their level and coins, small, which opens "Your profile". Friends
+	// and Play wait while the player may not play yet. The first time on the device, a tip over Play
+	// says to start there, which screen readers hear with it, and closes for good from its X. In a
+	// room the player is one of the members of, Emotes opens the gestures and quick phrases, and
+	// while they stand within reach of the piñata, "Hit it!" swings at it. The plaza shows through
+	// around them.
+	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, Profile's
+	//   level and coins in its word's place, Emotes round over the bar's end, its word for screen
+	//   readers alone, and "Hit it!" over its other end.
 	// - On a computer, a dock at the bottom left with Friends, Profile and Emotes, each its icon and
-	//   word in a row, and Play at the bottom right, its icon and word, with a key's hint while the
-	//   keyboard or a controller is in use: Enter, or a controller's A; and "Hit it!" between them,
-	//   which takes the key's hint from Play, since Enter and A swing then.
+	//   word in a row, Profile's level and coins after its word, and Play at the bottom right, its
+	//   icon and word, with a key's hint while the keyboard or a controller is in use: Enter, or a
+	//   controller's A; and "Hit it!" between them, which takes the key's hint from Play, since Enter
+	//   and A swing then.
 	// The same buttons in either, which the page lists as they show from the left, so that a
 	// page turning from one to the other, as zoomed in, keeps them, and the focus that goes back to
 	// one as a panel it opened closes.
-	import { Avatar, Icon, TipBubble, type I18n, type Layout } from '@partydita/ui';
+	import { Avatar, Chip, Icon, TipBubble, type I18n, type Layout } from '@partydita/ui';
+	import Coins from './profile/Coins.svelte';
+	import { coinsOf } from './profile/coins';
 
 	let {
 		i18n,
 		layout,
 		player,
+		coins,
 		canPlay,
 		busy,
 		tip,
@@ -37,8 +43,15 @@
 		i18n: I18n;
 		/** What the page is laid out for: a phone's bar, or a computer's dock and Play. */
 		layout: Layout;
-		/** The signed-in player, whose avatar Profile shows. */
-		player: { readonly id: string; readonly name: string; readonly avatar: string | null };
+		/** The signed-in player, whose avatar and level Profile shows. */
+		player: {
+			readonly id: string;
+			readonly name: string;
+			readonly avatar: string | null;
+			readonly level: number;
+		};
+		/** The player's coins, which Profile shows, once they came: none until then. */
+		coins: number | undefined;
 		/** Whether the player may play now, which Friends and Play wait for. */
 		canPlay: boolean;
 		/** Whether the room Play asked for is on its way. */
@@ -103,9 +116,11 @@
 {/snippet}
 
 {#snippet profileTab()}
+	<!-- Named by what it shows: its word, then the level and the coins in words, "Profile Level 7
+	     245 coins". -->
 	<button
 		type="button"
-		class="tab"
+		class="tab profile"
 		aria-haspopup="dialog"
 		aria-expanded={profileOpen}
 		onclick={onProfile}
@@ -118,7 +133,19 @@
 				size={computer ? 26 : 30}
 			/>
 		</span>
-		{i18n.t('bar.profile')}
+		<span class="word">{i18n.t('bar.profile')}</span>
+		<span class="numbers">
+			<Chip
+				text={i18n.t('member.level', { level: player.level })}
+				label={i18n.t('member.levelLabel', { level: player.level })}
+				inline
+			/>
+			<span class="purse">
+				{#if coins !== undefined}
+					<Coins text={coins.toLocaleString(i18n.locale)} label={coinsOf(i18n, coins)} size={14} />
+				{/if}
+			</span>
+		</span>
 	</button>
 {/snippet}
 
@@ -291,6 +318,22 @@
 		height: var(--ui-size-chip);
 	}
 
+	/* Profile's numbers after its word, small: the player's level on its chip and their coins by a
+	   coin, which hold a place as wide as a coin and four digits, a thousands' mark included, from
+	   the first frame, so that nothing moves as they come. A step apart, so that they fit a third of
+	   the narrowest phone's bar. */
+	.numbers {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-1);
+		font: var(--ui-text-chip);
+	}
+
+	.purse {
+		min-width: 7ch;
+		font-variant-numeric: tabular-nums;
+	}
+
 	/* Play: the primary's square, its icon over its word. */
 	.play {
 		box-sizing: border-box;
@@ -336,7 +379,9 @@
 		box-shadow: var(--ui-lift-1);
 	}
 
-	.controls:not(.computer) .moments .word {
+	/* Emotes' word, and Profile's, whose level and coins take its place: a phone's bar is as tall as
+	   a picture over one line. */
+	.controls:not(.computer) .word {
 		position: absolute;
 		width: 1px;
 		height: 1px;
