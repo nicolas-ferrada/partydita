@@ -2792,7 +2792,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The foot is a line and one button, by the tab:** on a piece's tab, the look's, as before, its pieces on the line, and in the button's place, how the tab's earned pieces are had, or the first's on a tab with none, rather than each one's, so that the foot stays a line or two; on the gestures', the gesture picked, its price on the line and "Buy for N coins", or how it's had or how many more coins it takes; nothing for one the player has or none picked, the line keeping its place. A refusal or a failure says why on the line, and the button, still there, tries again, so that the foot never grows a second button.
   - **A gesture picked plays,** on the preview and on the player in the plaza, on the player's screen alone, on every layout: nothing reads the layout for it, and a computer, whose camera is in close on the player, shows it best. Picked again, it plays again.
   - **One store for the account's shop** (`gestureShop.ts`), which the Shop and the gestures' sheet both read and buy with, so that a gesture bought in either is the player's in both at once.
-  - **The avatar's choices stay after the tab's choices,** on every tab, until they move to the account screen.
+  - **The avatar's choices stay after the tab's choices,** on every tab, until they move to the account screen. (Since 2026-11-19, on the account screen, after the nickname: "The Shop from the gestures' sheet, one press from the profile, and the avatar on the account".)
 - **Why:** one place to learn, where the player sees on their own character what they're about to buy, gestures included, as the games with a fixed catalog and earned coins do it: Overwatch's gallery, Apex's, Pokémon GO's style shop and Animal Crossing's fitting room.
 - **Rejected alternatives:**
   - **Tabs as a strip that scrolls sideways, or down the list:** a tab out of sight is a tab a player never finds, and six short names fit a phone's width.
@@ -2812,6 +2812,27 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Keeping the previous deploys' files on the host:** the dialog would open as before on a page one deploy old, but the deploy would have to fetch and upload the live build's files each time, and a page two deploys old, as the test build's often is, would fail all the same.
   - **Reloading the page by itself:** it takes the player out of what they were doing without asking.
   - **Fetching the dialog's code as a game starts:** it helps only a deploy that comes during the game, and costs a cheap phone the fetch in every game.
+
+## 2026-11-19 · The Shop from the gestures' sheet, one press from the profile, and the avatar on the account
+
+- **Decision:** the founder decided (2026-11-18, "One Shop") that the Shop is the one place to buy, and that the avatar's choices go back to the account. How it's reached is the main agent's call, which the founder may still change (`architecture.md` § 3.1, § 3.6, § 3.20, § 3.26):
+  - **The gestures' sheet buys nothing.** A gesture the player doesn't own keeps its price or its padlock, and its press opens the Shop over the sheet, in a sheet of its own, on the gestures' tab with that gesture picked and playing, on the preview and on the player in the plaza. The gestures' sheet stays under it, inert. The Shop's round Back, "Back to gestures and phrases", Escape, B, a tap outside and a save go back to it, the focus on the gesture pressed. A gesture earned another way opens the Shop too, whose foot says how it's had.
+  - **The bar's Profile stays one button.** Its coins open nothing of their own, and the Shop's row stands under "Your profile"'s head, so the Shop is two presses from the bar: Profile, then the Shop.
+  - **The avatar's choices are the account screen's,** after the nickname, as one more detail of the account, in the account screen's chunk.
+  - **The Shop's shape comes with the entry,** as "Your profile"'s does, so that the Shop's frame over the gestures' sheet has it while the Shop's code comes; the Shop's code is shared with "Your profile"'s chunk.
+- **Why:**
+  - **A sheet over a sheet goes back by itself:** the gestures' sheet keeps the gesture pressed, and the Shop, closing, gives the focus back to it, as the account screen over "Your profile" does. Nothing has to remember where the focus was.
+  - **Two presses on one button confuse a finger and a controller:** on a phone, the coins are a few millimetres under the avatar in a third of the bar, a target far under a finger's size, and a controller's d-pad goes from button to button, not into one. Splitting the button would put two targets where one was, or show the coins as a button only on a computer, a layout of its own. The Shop's row is in sight as the profile opens, at its top, on every size.
+  - **The account holds what names the player:** the nickname and the avatar both show wherever the player shows, and both are saved at once; the Shop holds what's tried on and bought.
+  - **A frame waits with the shape of what's coming,** as every screen's does: the Shop over the sheet opens at once, its shape in place, and the Shop takes it on as its code comes, so that one shape shows throughout.
+- **What it costs:** the entry grows 1.37 KB brotli, the Shop's shape and its frame's layout, its sheet and the store that opens it, and the room's parts shrink 0.47 KB (`architecture.md` § 3.26).
+- **Rejected alternatives:**
+  - **Closing the gestures' sheet as the Shop opens, and opening it again on Back:** the sheet would open anew, its focus on its first gesture, and closing it then would give the focus back to nothing, since what opened it, the Shop's Back, would be gone.
+  - **"Your profile" opened on its Shop step:** it asks for the whole profile, history and achievements included, that the Shop doesn't show, and its wait's shape is the profile's.
+  - **The coins in the bar as a button of their own:** above.
+  - **The avatar's choices as a step of the account screen:** one more press for one group of choices that fits under the nickname.
+  - **The Shop's shape in the room's parts' chunk,** which every room fetches before the sheet can open, as "Buy" was: the entry would stay where it was, but the shape would show only where that chunk came, and the Shop's frame, which its chunk shares, would split into a chunk of its own.
+  - **No shape, the Shop's code fetched as the sheet opens:** a wait with its words alone, wherever that code is slower than the press.
 
 ## Open
 
