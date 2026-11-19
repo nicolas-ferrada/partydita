@@ -303,14 +303,14 @@ const FACE_CREAM: readonly (readonly [number, number, number, number])[] = [
 
 /**
  * The cream a pie leaves on a face, in the body's own units, on the face of a body at the origin:
- * each dollop a coarse sphere, 2,000 triangles in all, as a whole table may wear it at once.
+ * each dollop a coarse sphere, 1,400 triangles in all, as a whole table may wear it at once.
  */
 function faceCream(): THREE.BufferGeometry {
 	const parts = FACE_CREAM.map(([x, y, size, long]) => {
 		const r = bodyRadiusAt(y);
 		const z = Math.sqrt(Math.max(0, r * r - x * x));
 		const way = Math.atan2(x, z);
-		const blob = new THREE.SphereGeometry(1, 8, 6);
+		const blob = new THREE.SphereGeometry(1, 7, 5);
 		blob.scale(size, size * long, size * 0.5).rotateY(way);
 		// Out of the body a little along the way it faces there, and dripping down where it's long.
 		blob.translate(
@@ -403,7 +403,7 @@ export function buildStuntEffects(
 	const creamShape = faceCream();
 	const creams = pool(creamShape, MOST, creamShape);
 	const dollops = pool(
-		painted(new THREE.IcosahedronGeometry(0.065, 1), CREAM),
+		painted(new THREE.IcosahedronGeometry(0.065, 0), CREAM),
 		MOST * (SPLATTER.dollops + SHAKEN.dollops),
 	);
 	const pools = [stars, smoke, flash, balloons, drops, springs, trail, pies, creams, dollops];
