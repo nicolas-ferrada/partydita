@@ -1457,6 +1457,7 @@
 				{i18n}
 				{layout}
 				{player}
+				coins={gestureShopState.current.shop?.coins}
 				canPlay={roomsNow.kind !== 'waiting'}
 				busy={playing}
 				tip={tipState.current}
