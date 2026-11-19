@@ -2,17 +2,19 @@
 	// The plaza's own controls at its foot: Friends, which opens the ways into a room, or the room's
 	// own panel in one; Play, which sits the player at the table; and Profile, the player's avatar
 	// with their rank's ring, and their level and coins, small, which opens "Your profile". Friends
-	// and Play wait while the player may not play yet. The first time on the device, a tip over Play says to start there, which screen
-	// readers hear with it, and closes for good from its X. In a room the player is one of the
-	// members of, Emotes opens the gestures and quick phrases, and while they stand within reach of
-	// the piñata, "Hit it!" swings at it. The plaza shows through around them.
+	// and Play wait while the player may not play yet. The first time on the device, a tip over Play
+	// says to start there, which screen readers hear with it, and closes for good from its X. In a
+	// room the player is one of the members of, Emotes opens the gestures and quick phrases, and
+	// while they stand within reach of the piñata, "Hit it!" swings at it. The plaza shows through
+	// around them.
 	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, Profile's
 	//   level and coins in its word's place, Emotes round over the bar's end, its word for screen
 	//   readers alone, and "Hit it!" over its other end.
 	// - On a computer, a dock at the bottom left with Friends, Profile and Emotes, each its icon and
-	//   word in a row, Profile's level and coins under its word, and Play at the bottom right, its icon and word, with a key's hint while the
-	//   keyboard or a controller is in use: Enter, or a controller's A; and "Hit it!" between them,
-	//   which takes the key's hint from Play, since Enter and A swing then.
+	//   word in a row, Profile's level and coins after its word, and Play at the bottom right, its
+	//   icon and word, with a key's hint while the keyboard or a controller is in use: Enter, or a
+	//   controller's A; and "Hit it!" between them, which takes the key's hint from Play, since Enter
+	//   and A swing then.
 	// The same buttons in either, which the page lists as they show from the left, so that a
 	// page turning from one to the other, as zoomed in, keeps them, and the focus that goes back to
 	// one as a panel it opened closes.
@@ -133,23 +135,17 @@
 				size={computer ? 26 : 30}
 			/>
 		</span>
-		<span class="lines">
-			<span class="word">{i18n.t('bar.profile')}</span>
-			<span class="numbers" id="{id}-numbers">
-				<Chip
-					text={i18n.t('member.level', { level: player.level })}
-					label={i18n.t('member.levelLabel', { level: player.level })}
-					inline
-				/>
-				<span class="purse">
-					{#if coins !== undefined}
-						<Coins
-							text={coins.toLocaleString(i18n.locale)}
-							label={coinsOf(i18n, coins)}
-							size={14}
-						/>
-					{/if}
-				</span>
+		<span class="word">{i18n.t('bar.profile')}</span>
+		<span class="numbers" id="{id}-numbers">
+			<Chip
+				text={i18n.t('member.level', { level: player.level })}
+				label={i18n.t('member.levelLabel', { level: player.level })}
+				inline
+			/>
+			<span class="purse">
+				{#if coins !== undefined}
+					<Coins text={coins.toLocaleString(i18n.locale)} label={coinsOf(i18n, coins)} size={14} />
+				{/if}
 			</span>
 		</span>
 	</button>
@@ -324,21 +320,14 @@
 		height: var(--ui-size-chip);
 	}
 
-	/* Profile's word, and under it, small, the player's level on its chip and their coins by a coin.
-	   The coins hold a place as wide as a coin and four digits from the first frame, so that nothing
-	   moves as they come. */
-	.lines {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-
+	/* Profile's numbers after its word, small: the player's level on its chip and their coins by a
+	   coin, which hold a place as wide as a coin and four digits from the first frame, so that
+	   nothing moves as they come. */
 	.numbers {
 		display: flex;
 		align-items: center;
 		gap: var(--ui-space-2);
 		font: var(--ui-text-chip);
-		white-space: nowrap;
 	}
 
 	.purse {
@@ -560,10 +549,6 @@
 	.computer .face {
 		height: auto;
 		color: var(--ui-muted);
-	}
-
-	.computer .lines {
-		align-items: flex-start;
 	}
 
 	/* Play at the line's end: its icon beside its word, and a key's hint after them while one shows,
