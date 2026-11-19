@@ -96,8 +96,8 @@ export const MENUS: readonly Menu[] = [
 		name: 'Your profile',
 		run: async (page) => {
 			await openLayer(page, pressingProfile(page), 'your profile');
-			// "Your character", whose preview draws the character in 3D once its choices came.
-			await stepInAndBack(page, 'character', `${LAYERS} input:checked`);
+			// The Shop, whose preview draws the character in 3D once its choices came.
+			await stepInAndBack(page, 'shop', `${LAYERS} input:checked`);
 			await closeLayer(page, 'your profile');
 		},
 	},

@@ -142,9 +142,14 @@ export const en = {
 	'account.avatarInitial': 'Initial',
 	'account.avatarCharacter': 'My character',
 	'account.avatarPhoto': '{provider} photo',
+	// The Shop, where the 3D character the plaza draws the player as is dressed, and what it wears
+	// and the plaza's gestures are tried on and bought: its title, which its row in "Your profile"
+	// says too; its first tab, the character's colors; and while it loads, as it shows.
+	'shop.title': 'Shop',
+	'shop.colors': 'Colors',
+	'shop.loading': 'Loading the shop…',
 	// The 3D character the plaza draws the player as: its body's color, what it wears on its head,
 	// face and neck, or none, its body's pattern, and the color of all it wears, with a preview of it.
-	'account.character': 'Your character',
 	'account.characterBody': 'Body color',
 	'account.characterHead': 'Head',
 	'account.characterFace': 'Face',
@@ -152,10 +157,6 @@ export const en = {
 	'account.characterPattern': 'Pattern',
 	'account.characterAccent': 'Accessory color',
 	'account.characterPreview': 'Your character, as the plaza shows it',
-	// Under the preview, what the character is for; and while the avatar's choices load, as the
-	// step shows.
-	'account.characterHint': 'This is how you look in the plaza, and in your avatar if you pick it.',
-	'account.characterLoading': 'Loading your character…',
 	// What the character may wear that the player can't yet: bought with coins, or a rank's, an
 	// achievement's or an event's. By a choice, for screen readers, how it's had; at the foot, the
 	// look's pieces bought and worn in one press, how many more coins they take, or how one is had.

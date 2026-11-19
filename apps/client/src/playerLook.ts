@@ -1,6 +1,6 @@
 // The player as their own plaza draws them: in the character their session says they chose, or
 // until they choose, in the one their id gives them, as every other screen in their room draws them;
-// and while "Your character" shows, in what it shows them in, picked and not yet saved included, so
+// and while the Shop shows, in what it shows them in, picked and not yet saved included, so
 // that they see each pick on their avatar, and nothing goes to the server before they save. Before
 // anyone signs in, in the plaza's default look.
 import type { Session } from '@partydita/core';

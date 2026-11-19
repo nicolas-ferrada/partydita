@@ -250,14 +250,16 @@ describe('shapeFor, with the interface made bigger', () => {
 
 describe('shapeFor, a short page', () => {
 	it('says each height a page is at or under, laid out, from the tallest', () => {
-		expect(SHORT_AT).toEqual([700, 500]);
+		expect(SHORT_AT).toEqual([700, 600, 500]);
 		expect(shapeFor(1280, 720).short).toEqual([]);
 		expect(shapeFor(390, 844).short).toEqual([]);
 		expect(shapeFor(1000, 700).short).toEqual([700]);
 		expect(shapeFor(360, 640).short).toEqual([700]);
-		expect(shapeFor(1000, 501).short).toEqual([700]);
-		expect(shapeFor(844, 500).short).toEqual([700, 500]);
-		expect(shapeFor(844, 390).short).toEqual([700, 500]);
+		expect(shapeFor(1000, 600).short).toEqual([700, 600]);
+		expect(shapeFor(320, 568).short).toEqual([700, 600]);
+		expect(shapeFor(1000, 501).short).toEqual([700, 600]);
+		expect(shapeFor(844, 500).short).toEqual([700, 600, 500]);
+		expect(shapeFor(844, 390).short).toEqual([700, 600, 500]);
 	});
 
 	it('measures the page as the interface lays out, not the screen it draws on', () => {
@@ -266,7 +268,7 @@ describe('shapeFor, a short page', () => {
 		expect(shapeFor(3840, 2160).short).toEqual([]);
 		// Made bigger, it lays out as a shorter page would.
 		expect(shapeFor(1920, 1080, true, 1.25).short).toEqual([700]);
-		expect(shapeFor(1920, 1080, true, 2).short).toEqual([700, 500]);
+		expect(shapeFor(1920, 1080, true, 2).short).toEqual([700, 600, 500]);
 	});
 });
 
@@ -329,7 +331,7 @@ describe('followLayout', () => {
 		resize(1280, 650);
 		resize(1280, 520);
 		resize(844, 390);
-		expect(shapes.map(({ short }) => short)).toEqual([[], [700], [700, 500]]);
+		expect(shapes.map(({ short }) => short)).toEqual([[], [700], [700, 600], [700, 600, 500]]);
 	});
 
 	it('starts at the size the player made the interface, and follows it as they change it', () => {
@@ -342,14 +344,14 @@ describe('followLayout', () => {
 		layout.setSize(1);
 		expect(shapes).toEqual([
 			{ layout: 'computer', scale: 1.666, short: [700] },
-			{ layout: 'phone', scale: 2.666, short: [700, 500] },
+			{ layout: 'phone', scale: 2.666, short: [700, 600, 500] },
 			{ layout: 'computer', scale: 1.333, short: [] },
 		]);
 		// And keeps it as the page resizes.
 		layout.setSize(2);
 		Object.assign(viewport, { innerWidth: 1280, innerHeight: 720 });
 		viewport.dispatchEvent(new Event('resize'));
-		expect(layout.current).toEqual({ layout: 'phone', scale: 2, short: [700, 500] });
+		expect(layout.current).toEqual({ layout: 'phone', scale: 2, short: [700, 600, 500] });
 	});
 
 	it('asks whether the browser draws zoom as the standard says as the player first makes it bigger', () => {

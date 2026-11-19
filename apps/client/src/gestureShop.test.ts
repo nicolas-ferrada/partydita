@@ -1,7 +1,9 @@
 import { ApiError, type SessionState } from '@partydita/core';
 import type { ApiRequest, Me, Shop } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { gestureLock } from './gestureLock';
 import { createGestureShop } from './gestureShop';
+import { shopFoot } from './shopFoot';
 
 const LUNA = { id: 'p-luna', name: 'Luna', kind: 'user', avatar: null, character: null, level: 4 };
 const SOL = { ...LUNA, id: 'p-sol', name: 'Sol' };
@@ -177,6 +179,37 @@ describe('createGestureShop', () => {
 		asks[0]?.answer(meWith(shopOf(false)));
 		await settle();
 		expect(shop.state.shop).toEqual(shopOf(true, 10));
+	});
+
+	it('makes a gesture the Shop buys the player’s, in the Shop and in the gestures’ sheet at once', async () => {
+		const { shop, asks } = setUp();
+		shop.replace(shopOf(false));
+		const look = { body: 'pink', accessory: 'none', accent: 'white' } as const;
+		expect(shopFoot('gestures', shop.state.shop, look, 'bow')).toMatchObject({
+			kind: 'buyGesture',
+		});
+		expect(gestureLock(shop.state.shop, 'bow')).toMatchObject({ kind: 'sold' });
+		const bought = shop.buy('gesture:bow');
+		asks[0]?.answer(shopOf(true, 10));
+		expect(await bought).toMatchObject({ kind: 'bought' });
+		expect(shopFoot('gestures', shop.state.shop, look, 'bow')).toEqual({ kind: 'none' });
+		expect(gestureLock(shop.state.shop, 'bow')).toBeUndefined();
+	});
+
+	it('buys a piece the Shop wears too, and keeps the shop the server answers', async () => {
+		const { shop, asks } = setUp();
+		shop.replace(shopOf(false, 500));
+		const bought = shop.buy('accessory:tophat');
+		expect(asks[0]).toMatchObject({ path: '/api/profile', body: { buy: 'accessory:tophat' } });
+		const after: Shop = {
+			coins: 100,
+			items: shopOf(false).items.map((line) =>
+				line.item === 'accessory:tophat' ? { ...line, wearable: true } : line,
+			),
+		};
+		asks[0]?.answer(after);
+		expect(await bought).toEqual({ kind: 'bought', shop: after });
+		expect(shop.state.shop).toEqual(after);
 	});
 
 	it('asks for the shop again where a purchase found it out of date, and says what it came to', async () => {

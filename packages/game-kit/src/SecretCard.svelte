@@ -270,7 +270,7 @@
 	const padMoves: Attachment<HTMLElement> = (button) => {
 		const take = (event: Event): void => {
 			const pressed = (event as CustomEvent<PadButton>).detail;
-			if (!moving || pressed === 'a') return;
+			if (!moving || pressed === 'a' || pressed === 'lb' || pressed === 'rb') return;
 			if (pressed === 'b') stop();
 			else nudge(pressed);
 			event.preventDefault();
