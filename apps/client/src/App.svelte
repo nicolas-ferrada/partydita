@@ -24,9 +24,10 @@
 	// Trivia's chip at the top opens its screen, which covers everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
 	// the top, with their notices, and the bar or the dock at the foot, as they change, and on a
-	// computer, clear of the entry's card at the left; and while "Your character" shows there, it
-	// comes in close on the player at the left of its panel, which then lets the plaza show unshaded,
-	// and the plaza dresses the player in each pick before it's saved, wherever it draws them. On a
+	// computer, clear of the entry's card at the left; and while the Shop shows there, it comes in
+	// close on the player at the left of its panel, which then lets the plaza show unshaded, and the
+	// plaza dresses the player in each pick before it's saved, and plays each gesture picked on them,
+	// wherever it draws them. On a
 	// phone held upright, a sheet over the plaza pushes it, 3D or 2D, into a framed box above it, the
 	// 3D one's camera on the table and who sits there, and it grows back as the sheet closes; the box
 	// steps out of sight while the phone's keyboard covers part of the page. At a table, the plaza
@@ -50,8 +51,8 @@
 	// terms, and the entry shows why it failed; where the page goes on to the account screen once
 	// the player is in, the entry says so over the providers' buttons, and after the player deleted
 	// their account, it says it's done. "Your profile" covers everything under the maintenance
-	// screen, as the settings menu does, its code coming as it first opens; "Your character" shows in
-	// its place, and its "Edit your account"
+	// screen, as the settings menu does, its code coming as it first opens; the Shop shows in its
+	// place, and its "Edit your account"
 	// opens the account screen over it, which covers everything under the maintenance screen the
 	// same way, and shows why a sign-in that came back to it failed, and closing that comes back to
 	// the profile. A signed-in session that doesn't carry the current terms gets "Before you play"
@@ -383,7 +384,7 @@
 		plazaRoom: PlazaRoom;
 		/**
 		 * The gestures and quick phrases of the room the player is in, whether their sheet is open, and
-		 * what it knows of the gestures the shop sells, which "Your character" keeps up to date.
+		 * the account's shop, which the Shop keeps up to date and buys with too.
 		 */
 		moments: { readonly room: PlazaMoments; readonly menu: Menu; readonly shop: GestureShop };
 		/** The plaza's ball, as the room the player is in shares it. */
@@ -573,10 +574,15 @@
 	// The step the profile shows in its place, its achievements, while it does: its frame's head
 	// says it, with a round Back in Close's place.
 	let profileStep = $state.raw<ProfileStep>();
-	// The character "Your character" shows the player in while it does, picked or as saved, which the
-	// 3D plaza dresses them in meanwhile; null while it doesn't show.
+	// The character the Shop shows the player in while it does, picked or as saved, which the 3D
+	// plaza dresses them in meanwhile; null while it doesn't show.
 	let wearing = $state.raw<Character | null>(null);
 	const tryingOn = toStore(() => wearing);
+	// A gesture picked in the Shop, which the 3D plaza plays on the player, on their screen alone:
+	// nothing goes to the room. On a computer, the camera is in close on them meanwhile.
+	const playOnPlayer = (gesture: PlazaGesture) => {
+		if (plaza.kind === 'drawn' && player) plaza.plaza.gesture(player.id, gesture);
+	};
 	// The sign-in, or the signed-in session, waiting for the terms, which "Before you play" answers.
 	const asker = $derived(
 		signing?.kind === 'terms'
@@ -1229,7 +1235,7 @@
 		if (plaza.kind === 'drawn') plaza.plaza.setInterfaceScale(scale);
 	});
 
-	// While "Your character" shows on a computer, the 3D plaza's camera comes in close on the player,
+	// While the Shop shows on a computer, the 3D plaza's camera comes in close on the player,
 	// in the plaza, clear of the panel at the right, where they see each pick on their avatar; and it
 	// goes back as it closes. The layout is read here, where the camera does something else: on a
 	// phone, the box over the sheet frames the table, as for any sheet. Without the 3D plaza, the
@@ -1885,6 +1891,7 @@
 			close={i18n.t('profile.close')}
 			back={profileStep && i18n.t('profile.backToProfile')}
 			onBack={profileStep?.back}
+			fills={profileStep?.fills ?? false}
 			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
 			onClose={() => myProfile.setOpen(false)}
 		>
@@ -1924,7 +1931,8 @@
 						claimBack={myProfile.claimBack}
 						onStep={(step) => (profileStep = step)}
 						onTry={(character) => (wearing = character)}
-						onShop={(shop) => moments.shop.replace(shop)}
+						onPlay={playOnPlayer}
+						shop={moments.shop}
 						onComing={(coming) => (profileComing = coming)}
 						covered={profileCovered}
 					/>

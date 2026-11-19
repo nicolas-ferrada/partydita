@@ -1,4 +1,4 @@
-// What "Your character" says of what the player can't wear yet, as the server's shop has it: each
+// What the Shop says of what the player can't wear yet, as the server's shop has it: each
 // choice's lock, and how one that no coins buy is gotten, in words. The prices, ranks, achievements
 // and events are the shop's: nothing here decides one.
 import type { MessageKey } from '@partydita/core';

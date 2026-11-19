@@ -1,10 +1,11 @@
-// What the gestures' sheet knows of the gestures the shop sells: the account's shop, asked for once,
-// as the sheet first opens, and kept; replaced as "Your character" loads it or a purchase leaves it,
-// the sheet's own included; and asked for again where a purchase found it out of date, and once the
-// room refuses a gesture the shop said was the player's, which the sheet then says as it opens
-// again. Another player, or none, forgets it. Without it, as while it comes, where it couldn't, or
-// from a server that sells nothing, every gesture goes out, and the room refuses what isn't the
-// player's. Which gesture is locked is `gestureLock.ts`'s to say.
+// The account's shop, as the gestures' sheet and the Shop both read it and buy with it, so that the
+// two never disagree: asked for once, as the sheet first opens, and kept; replaced as the Shop loads
+// the account or a purchase leaves it, the Shop's or the sheet's; and asked for again where a
+// purchase found it out of date, and once the room refuses a gesture the shop said was the player's,
+// which the sheet then says as it opens again. Another player, or none, forgets it. Without it, as
+// while it comes, where it couldn't, or from a server that sells nothing, every gesture goes out,
+// and the room refuses what isn't the player's. Which gesture is locked is `gestureLock.ts`'s to
+// say.
 import type { Session } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import type { Shop } from '@partydita/protocol';
@@ -21,11 +22,11 @@ export interface GestureShopState {
 export interface GestureShop extends Readable<GestureShopState> {
 	/** As the sheet opens: asks for the shop where none came yet, one ask at a time. */
 	want(): void;
-	/** The shop as the server last said it, as "Your character" loads it or a purchase leaves it. */
+	/** The shop as the server last said it, as the Shop loads it with the account. */
 	replace(shop: Shop | undefined): void;
 	/**
-	 * Buys a gesture with the player's coins: the shop the server answers replaces the one kept, and
-	 * one out of date is asked for again.
+	 * Buys an item, a piece or a gesture, with the player's coins: the shop the server answers
+	 * replaces the one kept, and one out of date is asked for again.
 	 */
 	buy(item: string): Promise<Bought>;
 	/** The room refused a gesture as not the player's: asks for the shop again, and says why. */
