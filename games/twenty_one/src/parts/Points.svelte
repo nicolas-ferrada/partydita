@@ -42,10 +42,11 @@
 
 <style>
 	/* On a card, as every ranked list: the points won read there, as they don't on the sky's foot.
-	   Two to a row on a phone, one on a computer, whose column is narrow. */
+	   Two to a row on a phone, one on a computer, whose column is narrow. A little closer over and
+	   under than a card's, as its rows have room of their own. */
 	.points {
 		--ranked-columns: 2;
-		padding: var(--ui-space-3) var(--ui-space-4);
+		padding: 10px var(--ui-space-4);
 		border-radius: var(--ui-radius-card);
 		background: var(--ui-surface);
 	}

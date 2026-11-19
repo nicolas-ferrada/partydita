@@ -31,14 +31,14 @@
 		{/each}
 	</span>
 	<p class="words">
-		<!-- "vs" keeps its spaces within it, where a block's edge would drop them, so that a screen
-		     reader hears the words apart. -->
+		<!-- "vs" and what a screen reader alone hears keep their spaces within them, where a block's
+		     edge would drop them, so that the words read apart, one space between two; a long line
+		     breaks after "vs". -->
 		<span class="names">
 			{#each line.seats as { id, done }, index (id)}
-				{#if index > 0}<span class="vs">&nbsp;{play.t('table.vs')}&nbsp;</span>{/if}<span
+				{#if index > 0}<span class="vs">&nbsp;{play.t('table.vs')}&nbsp;<wbr /></span>{/if}<span
 					class="name">{play.nameOf(id)}</span
-				>
-				<span class="unseen">{play.t(done ? 'state.stood' : 'state.thinking')}</span>
+				><span class="unseen">&nbsp;{play.t(done ? 'state.stood' : 'state.thinking')}</span>
 			{/each}
 		</span>
 		{#if line.verdict}

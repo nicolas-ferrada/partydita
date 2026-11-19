@@ -362,7 +362,7 @@
 	}
 
 	.others {
-		margin-bottom: var(--ui-space-2);
+		margin-bottom: 6px;
 		color: var(--ui-muted);
 		font: var(--ui-text-label);
 	}
