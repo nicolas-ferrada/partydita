@@ -613,9 +613,11 @@ export {
 	type TransferHostErrorCode,
 } from './roomActions';
 export {
+	AUDIENCE_SEATED_REASONS,
 	GAME_END_REASONS,
 	LEAVE_REASONS,
 	readRoomEvent,
+	type AudienceSeatedReason,
 	type GameEndReason,
 	type KnownRoomEvent,
 	type LeaveReason,

@@ -171,6 +171,21 @@ describe('the audience’s card', () => {
 		},
 	);
 
+	it.each(LOCALES)(
+		'no longer says the host picks for a hand left up once they don’t, as after a stream, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const hands = [{ id: BETO, name: 'Beto', avatar: null }];
+			const card = cardIn(locale, inAudience({ hostPicks: false, seats: 2, hands }));
+			expect(card).not.toContain(t('inAudience.asked'));
+			expect(card).not.toMatch(button(t('inAudience.cancel')));
+			expect(card).toMatch(button(t('inAudience.play')));
+			const full = cardIn(locale, inAudience({ hostPicks: false, seats: 0, hands }));
+			expect(full).not.toContain(t('inAudience.asked'));
+			expect(full).toContain(`>${t('inAudience.full')}</p>`);
+		},
+	);
+
 	it('shows the hand down again as the view’s hands no longer hold it', () => {
 		const t = translator('en');
 		const others = [{ id: SOL, name: 'Sol', avatar: null }];

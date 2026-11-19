@@ -1,5 +1,5 @@
-// The room's audience as its view shows it to everyone in the room, and how long the host's
-// invitation to someone in it lasts.
+// The room's audience as its view shows it to everyone in the room, whether the door that's on
+// closes with the room's stream, and how long the host's invitation to someone in it lasts.
 import { arrayOf, nullable, number, object, oneOf, string, type Reader } from './parse';
 
 /** One of the audience's top three in this room, by points. */
@@ -68,6 +68,14 @@ export interface RoomAudience {
 	 * never worked out here.
 	 */
 	readonly hostPicks: boolean;
+	/**
+	 * The door option that's on is the one the room turned on as it went live, which it turns off as
+	 * its stream ends, bringing its audience into the free places: true only with `first`, and false
+	 * with no door or the host's own. It changes with the room's state, never with who's here, so a
+	 * `crowd` leaves it as the last view said. Missing from a view that doesn't say it, which reads
+	 * as no door that closes.
+	 */
+	readonly closesWithStream?: boolean;
 }
 
 /**
@@ -115,4 +123,5 @@ export const roomAudience: Reader<RoomAudience> = object((audience) => ({
 	hands: audience.required('hands', arrayOf(raisedHand)),
 	seats: audience.required('seats', number),
 	hostPicks: audience.required('hostPicks', oneOf([true, false])),
+	...audience.optional('closesWithStream', oneOf([true, false])),
 }));
