@@ -438,6 +438,7 @@ describe('stepsAside', () => {
 		{ stunt: 'floated' },
 		{ stunt: 'dizzy' },
 		{ stunt: 'pie' },
+		{ stunt: 'crickets' },
 		{ stunt: 'tomatoes' },
 	];
 	/** Where whom it's on is drawn, `t` seconds into `move`, from their spot, facing `toward`. */

@@ -16,7 +16,7 @@ export function entered(before: DilemmaGame, now: DilemmaGame): boolean {
  */
 export type Fare = 'bigger' | 'alone' | 'neither';
 
-/** The production client's "alone against two or more", which surprises. */
+/** The production client's "alone against two or more", which the sounds and crickets follow. */
 const AGAINST_MANY = 2;
 
 /**

@@ -5,6 +5,7 @@ import type { StuntMove, StuntName } from './list';
 import type { Point } from '../nav/grid';
 import {
 	BLOWN,
+	CRICKETS,
 	LAUNCH,
 	landing,
 	launchTimes,
@@ -228,6 +229,76 @@ describe('createStuntPlayer', () => {
 		const end = player.play([1], blown, Number.POSITIVE_INFINITY);
 		end();
 		expect(overlays.has(1)).toBe(false);
+	});
+
+	it('turns those who look on at one alone with the crickets to stare at them, silent, their own face kept', () => {
+		// Where each sits, in a row facing +z: the one alone, two who look on, and one who doesn't.
+		const ALONG = new Map([
+			[1, 0],
+			[2, 1],
+			[3, -1.5],
+			[4, 3],
+		]);
+		const seated = (avatar: number): Pose => ({
+			...restPose(),
+			x: ALONG.get(avatar) ?? 0,
+			y: 0.16,
+			z: 3,
+		});
+		for (const still of [false, true]) {
+			const overlays = new Map<number, Overlay>();
+			const heard: StuntSound[] = [];
+			const player = createStuntPlayer({
+				overlay: (avatar, over) => {
+					if (over) overlays.set(avatar, over);
+					else overlays.delete(avatar);
+				},
+				ground: () => 0,
+				still,
+				sound: (sound) => void heard.push(sound),
+			});
+			const drawn = (avatar: number): Pose => {
+				const pose = seated(avatar);
+				overlays.get(avatar)?.pose(pose);
+				return pose;
+			};
+			const run = (seconds: number): void => {
+				for (let t = 0; t < seconds - 1e-9; t += 1 / 60) {
+					for (const avatar of [...overlays.keys()]) drawn(avatar);
+					player.step(1 / 60);
+				}
+			};
+			const end = player.play([1], { stunt: 'crickets' }, Number.POSITIVE_INFINITY, {
+				onlookers: (avatar) => (avatar === 1 ? [1, 2, 3] : []),
+			});
+			expect(player.playing.map(({ avatar, watching }) => [avatar, watching])).toEqual([
+				[1, null],
+				[2, 1],
+				[3, 1],
+			]);
+			// The one alone's face, and the others their own.
+			expect(overlays.get(1)?.mood).toBe('wow');
+			expect(overlays.get(2)?.mood).toBeNull();
+			expect(overlays.has(4)).toBe(false);
+			run(1);
+			// Turned toward them: one on their right to its left, one on their left to its right.
+			expect(drawn(2).facing, String(still)).toBeLessThan(-0.4);
+			expect(drawn(3).facing, String(still)).toBeGreaterThan(0.4);
+			expect(drawn(4).facing).toBe(0);
+			run(CRICKETS.length);
+			// Only the one alone's sounds, each once, and every one as itself again.
+			expect(heard).toEqual(['chirp', 'rustle', 'chirp', 'chirp']);
+			expect(overlays.size).toBe(0);
+			// Ended early, those looking on ease back too.
+			const stop = player.play([1], { stunt: 'crickets' }, Number.POSITIVE_INFINITY, {
+				onlookers: () => [2],
+			});
+			run(1);
+			stop();
+			run(EASE_BACK + 0.05);
+			expect(overlays.size).toBe(0);
+			end();
+		}
 	});
 
 	it('draws nothing more for a character it plays no stunt on', () => {

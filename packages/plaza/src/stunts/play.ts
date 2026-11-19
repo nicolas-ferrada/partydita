@@ -4,7 +4,8 @@
 // way. Each is quickened to fit the time it's given, makes its sounds as it reaches them, and ends
 // where its character's own pose has it; one ended early eases back to it, or with less motion,
 // where each is a still pose, is gone at once. A launch runs back on foot along the plaza's own
-// path, found as it flies. Nothing it does goes anywhere but the screen.
+// path, found as it flies, and those at the table of one alone with the crickets turn to stare at
+// them. Nothing it does goes anywhere but the screen.
 import type { Overlay } from '../avatars/avatars';
 import type { Pose } from '../avatars/pose';
 import type { Point } from '../nav/grid';
@@ -12,11 +13,13 @@ import type { StuntMove, StuntName } from './list';
 import {
 	applyStunt,
 	launchTimes,
+	lookOnPose,
 	paceWithin,
 	rimFor,
 	runTime,
 	restStunt,
 	sooty,
+	stillLookOn,
 	stillPose,
 	stuntBeats,
 	stuntLength,
@@ -53,6 +56,12 @@ export interface PlayingStunt {
 	readonly shownTo: number | null;
 	/** A launch's way back on foot, once it's found, if one is (StuntPlace). */
 	readonly back: RunBack | null;
+	/**
+	 * Whom its character looks on at, by their id in the crowd, as one at their table who stares at
+	 * them while they're alone with the crickets (`StuntHow.onlookers`), or null: one looking on
+	 * draws nothing besides, makes no sound, and keeps its own face.
+	 */
+	readonly watching: number | null;
 }
 
 /** How a stunt plays besides its time, each part left out where it doesn't. */
@@ -61,6 +70,11 @@ export interface StuntHow {
 	readonly shownTo?: (avatar: number) => number | null;
 	/** How long, in seconds, it has to be over by: a launch runs back quicker to be. */
 	readonly until?: number;
+	/**
+	 * Those who look on at each of those it plays on, by their ids in the crowd, as those at their
+	 * table turn to stare at one alone with the crickets. Whoever it plays on never looks on.
+	 */
+	readonly onlookers?: (avatar: number) => readonly number[];
 }
 
 export interface StuntPlayer {
@@ -114,6 +128,8 @@ interface Running extends PlayingStunt {
 	sounded: number;
 	/** How long it has eased back since it was ended early, or null while it plays on. */
 	easing: number | null;
+	/** The stunt of whom it looks on at, whose start it turns to, for one looking on. */
+	readonly watched: Running | null;
 }
 
 /** For one plaza, as long as it lives. */
@@ -152,6 +168,14 @@ export function createStuntPlayer({
 		for (const r of running) {
 			if (r.avatar !== avatar) continue;
 			r.from ??= { ...now };
+			if (r.watched) {
+				// Until whom it looks on at is drawn, it doesn't know where they sit.
+				const toward = r.watched.from;
+				if (!toward) continue;
+				const pose = still ? stillLookOn(toward, now, moves) : lookOnPose(r.t, toward, now, moves);
+				applyStunt(pose, out, r.weight);
+				continue;
+			}
 			place.from = r.from;
 			place.shownTo = r.shownTo;
 			place.back = r.back;
@@ -173,7 +197,8 @@ export function createStuntPlayer({
 			if (shown.delete(avatar)) overlay(avatar, null);
 			return;
 		}
-		const mood = stuntMood(latest.move, still ? 0 : latest.t);
+		// One looking on keeps its own face, a reaction's included.
+		const mood = latest.watched ? null : stuntMood(latest.move, still ? 0 : latest.t);
 		const was = shown.get(avatar);
 		if (was && was.mood === mood && was.sooty === dark) return;
 		shown.set(avatar, { mood, sooty: dark });
@@ -209,26 +234,34 @@ export function createStuntPlayer({
 		r.beats = stuntBeats(r.move, back);
 	};
 
+	/** A new one of a kind takes over from one under way on `avatar`. */
+	const takeOver = (avatar: number, move: StuntMove): void => {
+		for (let i = running.length - 1; i >= 0; i--) {
+			const r = running[i];
+			if (r?.avatar === avatar && r.move.stunt === move.stunt) running.splice(i, 1);
+		}
+	};
+
 	return {
 		play(avatars, move, within, how = {}) {
 			const started: Running[] = [];
-			for (const avatar of new Set(avatars)) {
-				// A new one of a kind takes over from one under way.
-				for (let i = running.length - 1; i >= 0; i--) {
-					const r = running[i];
-					if (r?.avatar === avatar && r.move.stunt === move.stunt) running.splice(i, 1);
-				}
+			const cast = new Set(avatars);
+			const pace = paceWithin(move, within);
+			for (const avatar of cast) {
+				takeOver(avatar, move);
 				const r: Running = {
 					avatar,
 					move,
 					length: stuntLength(move),
-					pace: paceWithin(move, within),
+					pace,
 					beats: stuntBeats(move),
 					t: 0,
 					weight: 1,
 					from: null,
 					shownTo: how.shownTo?.(avatar) ?? null,
 					back: null,
+					watching: null,
+					watched: null,
 					routed: move.stunt !== 'launched' || still,
 					until: how.until,
 					age: 0,
@@ -238,6 +271,27 @@ export function createStuntPlayer({
 				running.push(r);
 				started.push(r);
 				show(avatar);
+			}
+			// Those who look on at them, each at the first whose table it sits at: in time with
+			// them, silent.
+			const looking = new Set<number>();
+			for (const watched of started.slice()) {
+				for (const avatar of how.onlookers?.(watched.avatar) ?? []) {
+					if (cast.has(avatar) || looking.has(avatar)) continue;
+					looking.add(avatar);
+					takeOver(avatar, move);
+					const r: Running = {
+						...watched,
+						avatar,
+						beats: [],
+						shownTo: null,
+						watching: watched.avatar,
+						watched,
+					};
+					running.push(r);
+					started.push(r);
+					show(avatar);
+				}
 			}
 			tell();
 			return () => {

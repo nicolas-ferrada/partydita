@@ -11,6 +11,7 @@ describe('the stunts a game names', () => {
 			'floated',
 			'dizzy',
 			'pie',
+			'crickets',
 			'tomatoes',
 		]);
 		expect(LAUNCH_SPOTS).toEqual(['fountain', 'rim']);

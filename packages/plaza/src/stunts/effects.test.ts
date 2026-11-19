@@ -2,13 +2,16 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { restPose, type Pose } from '../avatars/pose';
 import { createMaterials } from '../kit/materials';
-import { POUF } from '../layout';
+import type { SharedTextures } from '../kit/sharedTextures';
+import { POUF, TABLE } from '../layout';
 import { createOutline } from '../outline';
+import { buildLampPost } from '../props/lampPost';
 import { tableOf } from '../tables';
 import { buildStuntEffects } from './effects';
 import type { StuntMove } from './list';
 import { SCALE } from '../avatars/body';
 import {
+	CRICKETS,
 	LAUNCH,
 	launchTimes,
 	PIE,
@@ -23,8 +26,9 @@ import {
 import type { PlayingStunt } from './play';
 
 /**
- * Each effect's mesh, in the order they're built: stars, smoke, flash, balloons, drops, springs, the
- * trail of drips, pies, the cream they leave on a face, and the dollops of cream they splatter.
+ * Each effect's instanced mesh, in the order they're built: stars, smoke, flash, balloons, drops,
+ * springs, the trail of drips, pies, the cream they leave on a face, the dollops of cream they
+ * splatter, and tumbleweeds.
  */
 const KINDS = [
 	'stars',
@@ -37,14 +41,22 @@ const KINDS = [
 	'pies',
 	'creams',
 	'dollops',
+	'tumbleweeds',
 	'tomatoes',
 	'splats',
 	'juice',
 ] as const;
 
+/** The textures several props share, blank: the tests run without a DOM to draw them on. */
+const textures: SharedTextures = {
+	glow: new THREE.CanvasTexture(),
+	fade: new THREE.CanvasTexture(),
+	white: new THREE.CanvasTexture(),
+};
+
 function build(reducedMotion = false, tier: 'high' | 'low' = 'high') {
 	const effects = buildStuntEffects(
-		{ materials: createMaterials(), outline: createOutline(), reducedMotion },
+		{ materials: createMaterials(), outline: createOutline(), reducedMotion, textures },
 		tier,
 	);
 	// Each kind's mesh, its ink line after it where it has one.
@@ -60,7 +72,19 @@ function build(reducedMotion = false, tier: 'high' | 'low' = 'high') {
 		const mesh = byKind.get(kind);
 		return mesh?.visible ? mesh.count : 0;
 	};
-	return { effects, drawn, meshOf: (kind: (typeof KINDS)[number]) => byKind.get(kind) };
+	/** The spotlights, each a mesh of its own. */
+	const spotlights = effects.object.children.filter(
+		(o): o is THREE.Mesh => o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh),
+	);
+	/** How many spotlights it draws now. */
+	const lit = (): number => spotlights.filter((o) => o.visible).length;
+	return {
+		effects,
+		drawn,
+		lit,
+		spotlights,
+		meshOf: (kind: (typeof KINDS)[number]) => byKind.get(kind),
+	};
 }
 
 const POSE: Pose = { ...restPose(), x: 1, y: 0, z: 4 };
@@ -73,6 +97,7 @@ const playing = (move: StuntMove, t: number, weight = 1): PlayingStunt => ({
 	from: FROM,
 	shownTo: null,
 	back: null,
+	watching: null,
 });
 const poseOf = (avatar: number) => (avatar === 3 ? POSE : undefined);
 /** A seat at the games' table, on its pouf. */
@@ -337,6 +362,121 @@ describe('buildStuntEffects', () => {
 		effects.update([playing({ stunt: 'dizzy' }, 1.5)], poseOf, EYE);
 		stars?.getMatrixAt(0, after);
 		expect(after.equals(before)).toBe(true);
+	});
+
+	it('drops a spotlight on one alone with the crickets, and closes it on them as they come back up', () => {
+		const { effects, lit, spotlights } = build();
+		const crickets: StuntMove = { stunt: 'crickets' };
+		effects.update([playing(crickets, 0.03)], poseOf, EYE);
+		expect(lit()).toBe(1);
+		const dropping = spotlights[0]?.scale.y ?? 0;
+		effects.update([playing(crickets, 1)], poseOf, EYE);
+		const light = spotlights[0];
+		expect(light?.scale.y).toBeGreaterThan(dropping);
+		// Over where they sit, landing round them.
+		expect(light?.position.x).toBe(FROM.x);
+		expect(light?.position.z).toBe(FROM.z);
+		expect(light?.position.y).toBeGreaterThan(3);
+		expect(light?.scale.x).toBeGreaterThan(0.5);
+		// Closed by its end.
+		effects.update([playing(crickets, CRICKETS.length - 0.01)], poseOf, EYE);
+		expect(lit()).toBe(0);
+		// One for each alone at once, and none left over once nobody is.
+		effects.update(
+			[playing(crickets, 1), { ...playing(crickets, 1), from: { ...FROM, x: 4 } }],
+			poseOf,
+			EYE,
+		);
+		expect(lit()).toBe(2);
+		effects.update([], poseOf, EYE);
+		expect(lit()).toBe(0);
+	});
+
+	it('draws the spotlight with the program the street lamps’ glows are drawn with', () => {
+		const { spotlights } = build();
+		const kit = { materials: createMaterials(), outline: createOutline(), textures };
+		let glow: THREE.MeshBasicMaterial | undefined;
+		buildLampPost(kit as Parameters<typeof buildLampPost>[0]).traverse((o) => {
+			if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshBasicMaterial) {
+				if (o.material.transparent) glow = o.material;
+			}
+		});
+		const light = spotlights[0]?.material;
+		if (!(light instanceof THREE.MeshBasicMaterial) || !glow) throw new Error('no materials');
+		// What three.js picks a program by, of what could tell the two apart.
+		const key = (m: THREE.MeshBasicMaterial) => ({
+			map: m.map !== null,
+			transparent: m.transparent,
+			blending: m.blending,
+			side: m.side,
+			vertexColors: m.vertexColors,
+			fog: m.fog,
+			alphaTest: m.alphaTest,
+			toneMapped: m.toneMapped,
+		});
+		expect(key(light)).toEqual(key(glow));
+		expect(spotlights[0]).not.toBeInstanceOf(THREE.InstancedMesh);
+	});
+
+	it('rolls a tumbleweed past before one alone with the crickets, on the table’s top where they sit at it', () => {
+		const { effects, drawn, meshOf } = build();
+		const crickets: StuntMove = { stunt: 'crickets' };
+		const where = () => {
+			const matrix = new THREE.Matrix4();
+			meshOf('tumbleweeds')?.getMatrixAt(0, matrix);
+			return new THREE.Vector3().setFromMatrixPosition(matrix);
+		};
+		// None before it rolls.
+		effects.update([playing(crickets, CRICKETS.roll - 0.05)], poseOf, EYE);
+		expect(drawn('tumbleweeds')).toBe(0);
+		// Halfway, right before one standing, on the ground.
+		const half = CRICKETS.roll + CRICKETS.rolling / 2;
+		effects.update([playing(crickets, half)], poseOf, EYE);
+		expect(drawn('tumbleweeds')).toBe(1);
+		const before = where();
+		expect(before.x).toBeCloseTo(FROM.x, 1);
+		expect(before.z).toBeGreaterThan(FROM.z + 0.5);
+		expect(before.y).toBeGreaterThan(0.1);
+		expect(before.y).toBeLessThan(0.5);
+		// From one side of them to the other.
+		effects.update([playing(crickets, CRICKETS.roll + 0.2)], poseOf, EYE);
+		const early = where();
+		effects.update([playing(crickets, CRICKETS.roll + CRICKETS.rolling - 0.2)], poseOf, EYE);
+		const late = where();
+		expect(Math.sign(early.x - FROM.x)).toBe(-Math.sign(late.x - FROM.x));
+		// Seated at the table: on its top, before them, between them and the strip's camera.
+		const from: Place = { x: SEAT.x, y: SEAT.height, z: SEAT.z, facing: SEAT.facing };
+		effects.update([{ ...playing(crickets, half), from }], poseOf, EYE);
+		const onTop = where();
+		const out = Math.hypot(onTop.x - TABLE.centre.x, onTop.z - TABLE.centre.z);
+		expect(out).toBeGreaterThan(TABLE.radius);
+		expect(out).toBeLessThan(TABLE.radius + TABLE.half);
+		expect(onTop.y).toBeGreaterThan(TABLE.top);
+		expect(Math.hypot(onTop.x - SEAT.x, onTop.z - SEAT.z)).toBeLessThan(1);
+		// Gone once it has rolled past.
+		effects.update([playing(crickets, CRICKETS.roll + CRICKETS.rolling + 0.01)], poseOf, EYE);
+		expect(drawn('tumbleweeds')).toBe(0);
+	});
+
+	it('draws nothing for one who only looks on at another alone with the crickets', () => {
+		const { effects, drawn, lit } = build();
+		const looking = { ...playing({ stunt: 'crickets' }, 1), watching: 9 };
+		effects.update([looking], poseOf, EYE);
+		expect(lit()).toBe(0);
+		expect(drawn('tumbleweeds')).toBe(0);
+	});
+
+	it('holds the spotlight still with less motion, and rolls no tumbleweed', () => {
+		const { effects, drawn, lit, spotlights } = build(true);
+		const crickets: StuntMove = { stunt: 'crickets' };
+		effects.update([playing(crickets, 0.02)], poseOf, EYE);
+		expect(lit()).toBe(1);
+		const first = spotlights[0]?.scale.clone();
+		effects.update([playing(crickets, CRICKETS.roll + 0.5)], poseOf, EYE);
+		expect(spotlights[0]?.scale.equals(first ?? new THREE.Vector3())).toBe(true);
+		expect(drawn('tumbleweeds')).toBe(0);
+		effects.update([playing(crickets, CRICKETS.length - 0.01)], poseOf, EYE);
+		expect(lit()).toBe(1);
 	});
 
 	it('draws nothing for a character the plaza no longer has, or a stunt eased all the way back', () => {
