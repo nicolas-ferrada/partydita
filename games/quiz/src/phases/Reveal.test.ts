@@ -222,7 +222,8 @@ describe('a question’s reveal', () => {
 			`Ana ${t('points', { count: 1000 })}`,
 			`${kit('kit.you', { name: 'Beto' })} ${kit('kit.gained', { points: 700 })} ${t('points', { count: 1800 })}`,
 		]);
-		expect(reveal()).toContain('style="height: 40px; transform: translateY(120px);"');
+		expect(reveal()).toContain('--ranked-row: 40px;');
+		expect(reveal()).toContain('style="--ranked-one: 3;');
 	});
 
 	it('says what comes next: the next question, or the results after the last', () => {

@@ -3,8 +3,12 @@
 	// frame as they stood before the round, then each row slides to its new place while its points
 	// count up to the server's new total. With less motion, it shows how things stand at once. It
 	// only orders and shows what the server counted.
+	// One column, or two, row by row, where the game's styles ask it (`--ranked-columns`: 1 or 2),
+	// as a compact list on a phone: each row knows its place in both, so that the styles alone pick,
+	// and a row slides across as well as down.
 	import type { Snippet } from 'svelte';
 	import { COUNT_MS, countAt, lessMotion } from './motion';
+	import { rankedPlaceOf, rankedRowsOf } from './rankedPlace';
 	import { standingsOf } from './standings';
 
 	let {
@@ -20,8 +24,11 @@
 		before: Readonly<Record<string, number>>;
 		/** Each one's points now, as the server counts them. */
 		after: Readonly<Record<string, number>>;
-		/** One row, given its id and the points to show while they count. */
-		row: Snippet<[id: string, points: number]>;
+		/**
+		 * One row, given its id, the points to show while they count, and its place in the list,
+		 * from 1, where it's headed.
+		 */
+		row: Snippet<[id: string, points: number, place: number]>;
 		/** Each row's height, in CSS pixels, as the game's rows are tall: the rows move by it. */
 		rowHeight?: number;
 	} = $props();
@@ -35,6 +42,7 @@
 			({ id }) => id,
 		);
 	const order = $derived(rankedBy(settled ? after : before));
+	const rows = $derived(rankedRowsOf(ids.length));
 
 	// A frame as they stood, then everyone moves, and the points count meanwhile.
 	$effect(() => {
@@ -53,20 +61,35 @@
 	});
 </script>
 
-<ol class="ranked" style:height="{ids.length * rowHeight}px">
+<ol
+	class="ranked"
+	style:--ranked-row="{rowHeight}px"
+	style:--ranked-rows-one={rows.one}
+	style:--ranked-rows-two={rows.two}
+>
 	{#each ids as id (id)}
-		<li
-			style:height="{rowHeight}px"
-			style:transform="translateY({order.indexOf(id) * rowHeight}px)"
-		>
-			{@render row(id, countAt(before[id] ?? 0, after[id] ?? 0, elapsed))}
+		{@const at = rankedPlaceOf(order.indexOf(id))}
+		<li style:--ranked-one={at.one} style:--ranked-two={at.two} style:--ranked-side={at.side}>
+			{@render row(id, countAt(before[id] ?? 0, after[id] ?? 0, elapsed), at.one + 1)}
 		</li>
 	{/each}
 </ol>
 
 <style>
+	/* In one column, or two (--ranked-columns), each a share of the width less the gap between them
+	   (--ranked-gap): each place is the one-column's, plus as much again as the two-column's differs
+	   where there are two (--ranked-paired, 0 or 1). */
 	.ranked {
+		--ranked-paired: calc(var(--ranked-columns, 1) - 1);
+		--ranked-between: var(--ranked-gap, var(--ui-space-4));
 		position: relative;
+		height: calc(
+			(
+					var(--ranked-rows-one) + (var(--ranked-rows-two) - var(--ranked-rows-one)) *
+						var(--ranked-paired)
+				) *
+				var(--ranked-row)
+		);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -75,11 +98,19 @@
 	li {
 		position: absolute;
 		top: 0;
-		right: 0;
 		left: 0;
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
+		width: calc((100% - var(--ranked-between) * var(--ranked-paired)) / var(--ranked-columns, 1));
+		height: var(--ranked-row);
+		transform: translate(
+			calc(var(--ranked-side) * var(--ranked-paired) * (100% + var(--ranked-between))),
+			calc(
+				(var(--ranked-one) + (var(--ranked-two) - var(--ranked-one)) * var(--ranked-paired)) *
+					var(--ranked-row)
+			)
+		);
 		transition: transform 650ms cubic-bezier(0.645, 0.045, 0.355, 1);
 	}
 

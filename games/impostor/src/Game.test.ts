@@ -471,7 +471,8 @@ describe('Game', () => {
 			`Caro red ${kit('kit.gained', { points: 2 })} ${kit('kit.points', { count: 0 })}`,
 			`Dani crunchy ${kit('kit.points', { count: 0 })}`,
 		]);
-		expect(html).toContain('style="height: 46px; transform: translateY(46px);"');
+		expect(html).toContain('--ranked-row: 46px;');
+		expect(html).toContain('style="--ranked-one: 1;');
 	});
 
 	it('shows the podium, the winners the server names and everyone’s place', () => {

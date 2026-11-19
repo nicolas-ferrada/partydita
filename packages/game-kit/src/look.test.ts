@@ -24,10 +24,12 @@ const kit = translator('en');
 /** A snippet that draws `html`, as a game's would. */
 const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }));
 
-/** A snippet that draws a row's id and points, as a game's ranked list would. */
-const rowSnippet = createRawSnippet((id: () => string, points: () => number) => ({
-	render: () => `<span class="row">${id()} ${points()}</span>`,
-}));
+/** A snippet that draws a row's id, points and place, as a game's ranked list would. */
+const rowSnippet = createRawSnippet(
+	(id: () => string, points: () => number, place: () => number) => ({
+		render: () => `<span class="row">${id()} ${points()} ${place()}</span>`,
+	}),
+);
 
 /** `component` drawn to HTML with `props`, without Svelte's markers. */
 function draw<Props extends Record<string, unknown>>(
@@ -258,17 +260,31 @@ describe('RankedList', () => {
 	const before = { a: 0, b: 2, c: 1 };
 	const after = { a: 3, b: 2, c: 1 };
 
-	it('moves rows of the height the game says', () => {
+	/** Each row's place in one column and in two, and its side in two, by its id. */
+	const placesOf = (html: string): Record<string, number[]> =>
+		Object.fromEntries(
+			[
+				...html.matchAll(
+					/--ranked-one: (\d+); --ranked-two: (\d+); --ranked-side: (\d+);"><span class="row">(\w+)/g,
+				),
+			].map(([, one, two, side, id]) => [id, [Number(one), Number(two), Number(side)]]),
+		);
+
+	it('moves rows of the height the game says, as many rows as it takes in one column and in two', () => {
 		const html = draw(RankedList, { ids, before, after, row: rowSnippet, rowHeight: 34 });
-		expect(html).toContain('height: 102px');
-		expect(html.match(/height: 34px/g)).toHaveLength(3);
-		expect(html).toContain('translateY(68px)');
+		expect(html).toContain('--ranked-row: 34px; --ranked-rows-one: 3; --ranked-rows-two: 2;');
 	});
 
 	it('keeps the production client’s round result height by default', () => {
 		const html = draw(RankedList, { ids, before, after, row: rowSnippet });
-		expect(html).toContain('height: 138px');
-		expect(html.match(/height: 46px/g)).toHaveLength(3);
+		expect(html).toContain('--ranked-row: 46px;');
+	});
+
+	it('gives each row its place as they stood before, in one column and in two, row by row', () => {
+		const html = draw(RankedList, { ids, before, after, row: rowSnippet });
+		expect(placesOf(html)).toEqual({ b: [0, 0, 0], c: [1, 0, 1], a: [2, 1, 0] });
+		// Each row is handed its place, from 1, as its points count.
+		expect(html).toContain('<span class="row">a 0 3</span>');
 	});
 });
 

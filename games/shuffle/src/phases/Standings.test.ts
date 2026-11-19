@@ -68,13 +68,14 @@ function rowsOf(html: string): string[] {
 	});
 }
 
-/** Where each row a group's row tall is drawn, from the top, in rows, in the order of the rows. */
+/**
+ * Where each row is drawn, from the top, in rows, in the order of the rows, where they're a group's
+ * row tall; none otherwise.
+ */
 const offsetsOf = (html: string): number[] =>
-	[
-		...html.matchAll(
-			new RegExp(`style="height: ${ROW}px; transform: translateY\\((\\d+)px\\);"`, 'g'),
-		),
-	].map(([, y]) => Number(y) / ROW);
+	html.includes(`--ranked-row: ${ROW}px;`)
+		? [...html.matchAll(/style="--ranked-one: (\d+);/g)].map(([, at]) => Number(at))
+		: [];
 
 const titleOf = (html: string): string | undefined =>
 	/<h3 class="title[^"]*">([^<]*)<\/h3>/.exec(html)?.[1];
