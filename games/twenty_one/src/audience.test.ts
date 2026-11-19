@@ -199,6 +199,20 @@ describe('the audience’s last decision of the hand', () => {
 			expect(lineOf(draw(betosOf('result'), t, TURNED))).toBeUndefined();
 		});
 
+		it('keeps its place, unseen, while the seat plays the hand, which only a computer’s styles keep', () => {
+			const kept =
+				/<div class="audience unsaid[^"]*"><p class="line kept[^"]*" aria-hidden="true">/;
+			for (const room of [betosOf('play'), betosOf('result'), audienceOf('play')]) {
+				expect(draw(room, t), room.phase).toMatch(kept);
+			}
+			expect(draw(withLast(betosOf('result'), STOOD), t, TURNED)).toMatch(
+				/<div class="audience[^"]*"><p class="line[^"]*">/,
+			);
+			expect(draw(withLast(betosOf('result'), STOOD), t, TURNED)).not.toContain('unsaid');
+			// Where the seat sits the hand out, no place for it.
+			expect(draw(snapshotOf('play'), t)).not.toContain('class="audience');
+		});
+
 		it('shows nothing for another hand’s decision, or another game’s vote', () => {
 			for (const last of [
 				{ ...STOOD, key: '2:3' },

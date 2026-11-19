@@ -2,7 +2,9 @@
 	// Another table in one line: its players' faces, overlapping, each with a small check once they
 	// stood or the hand ended; their names joined by "vs", with what each one's hand reads for screen
 	// readers alone; and once every hand turned, who won there and with what, under the names, in the
-	// words the player's own table says it in. No cards: those are the player's table's alone.
+	// words the player's own table says it in, its place kept until then on a computer, where the hand
+	// sits in the middle of the height, so that nothing moves as it comes. No cards: those are the
+	// player's table's alone.
 	import { Face, Icon, ICONS } from '@partydita/game-kit';
 	import type { Play } from '../play';
 	import { sayVerdict } from '../result';
@@ -43,6 +45,8 @@
 		</span>
 		{#if line.verdict}
 			<span class="verdict">{sayVerdict(play.t, play.nameOf, line.verdict)}</span>
+		{:else}
+			<span class="verdict kept" aria-hidden="true">&nbsp;</span>
 		{/if}
 	</p>
 </li>
@@ -114,6 +118,11 @@
 	.verdict {
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
+	}
+
+	/* A phone, where the hand sits at the top, gives up the verdict's place until it's said. */
+	:global(html:not([data-layout='computer'])) .kept {
+		display: none;
 	}
 
 	/* For screen readers alone. */

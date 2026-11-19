@@ -2,13 +2,15 @@
 // "Your table" with whom the player plays against and the deck, their rivals' rows in a well, each
 // one's first card and backs, "vs", and the player's own hand from their own view of it alone, with
 // its total, Hit and Stand, or how it stands once done; then every other table as a line, its
-// names joined by "vs", a check on who stood, and no cards; with 2, 3, 4, 9 and 12 players, on the
-// doubled hand, to one who watches, and with a rival who left. A 21 on the deal shows its words and
-// confetti only where the screen cheers it as news.
+// names joined by "vs", a check on who stood, and no cards, each one's verdict in its place, unseen;
+// and everyone's points, where they stood before the hand, from its first moment; with 2, 3, 4, 9
+// and 12 players, on the doubled hand, to one who watches, and with a rival who left. A 21 on the
+// deal shows its words and confetti only where the screen cheers it as news.
 import {
 	namesList,
 	namesOf,
 	placeFocus,
+	pointsOf,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
@@ -29,6 +31,7 @@ import {
 	SEATS,
 	snapshotOf,
 	translatorOf,
+	TWO,
 	VIEWS,
 	ZOE,
 } from '../fixtures';
@@ -310,10 +313,15 @@ describe('the hand in play', () => {
 				texts('hand.waiting', { state: texts('state.stood') }),
 			);
 			expect(keptOf(stood), language).toMatch(/^<div class="kept[^"]*" aria-hidden="true" inert/);
+			expect(keptOf(stood), language).not.toMatch(/^<div class="kept settled/);
 			expect(decisionsOf(keptOf(stood)), language).toBe(decisionsOf(open));
+			// Settled, nobody decides any more: how it stands alone, over the hint's place as well,
+			// kept as the hand settles, which only a computer's styles keep.
+			const settled = keptOf(drawHand(snapshotOf('result'), { texts }));
+			expect(settled, language).toMatch(/^<div class="kept settled[^"]*" aria-hidden="true" inert/);
+			expect(settled, language).toContain(texts('hand.hint'));
+			expect(decisionsOf(settled), language).toBe(decisionsOf(open));
 		}
-		// Settled, nobody decides any more: how it stands alone.
-		expect(keptOf(drawHand(snapshotOf('result')))).toBe('');
 	});
 
 	it('cheers a 21 over how the hand stands, in Hit and Stand’s place, as the hit that made it closes the hand', () => {
@@ -444,8 +452,71 @@ describe('the hand in play', () => {
 		const html = drawHand(snapshotOf('result'));
 		expect(html).toContain(t('hand.title'));
 		expect(html).toMatch(new RegExp(`class="state[^"]*">${t('state.stood')}<`));
-		expect(html).not.toContain(t('hand.hint'));
+		// The hint and Hit and Stand only as their place, unseen and out of reach.
+		expect(html.replace(keptOf(html), '')).not.toContain(t('hand.hint'));
 		expect(actionsOf(html)).toEqual([]);
+	});
+});
+
+describe('the column beside the table', () => {
+	/** Everyone's points, whole, in what a phone's styles show once every hand turned. */
+	const standingsOf = (html: string): string => divOf(html, /<div class="standings[\s"]/);
+
+	/** The other tables and the points, whole. */
+	const sideOf = (html: string): string => divOf(html, /<div class="side[\s"]/);
+
+	/** Each row of everyone's points, as a screen reader hears it, in the order they're listed. */
+	const pointsRowsOf = (html: string): string[] =>
+		[...standingsOf(html).matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map(([, row = '']) =>
+			row
+				.replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, '')
+				.replace(/<[^>]*>/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim(),
+		);
+
+	/** The fixtures' room of two, Beto's table alone, in `phase`. */
+	const twoOf = (phase: 'play' | 'result'): GameSnapshot =>
+		snapshotOf(phase, { view: TWO[phase], seats: TWO.seats });
+
+	it('ranks everyone where they stood before the hand from its first moment, with nothing it gave', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const html = drawHand(snapshotOf('play'), { texts });
+			expect(standingsOf(html), language).toMatch(/^<div class="standings svelte-[^"]*">/);
+			expect(pointsRowsOf(html), language).toEqual([
+				`1 Ana ${pointsOf(kit, 2)}`,
+				`2 ${kit('kit.you', { name: 'Beto' })} ${pointsOf(kit, 1)}`,
+				`3 Caro ${pointsOf(kit, 1)}`,
+				`4 Dani ${pointsOf(kit, 0)}`,
+			]);
+			expect(standingsOf(html), language).not.toContain('kit.gained');
+		}
+	});
+
+	it('keeps them so as the hand settles, and gives what it gave once every hand turned', () => {
+		const settling = drawHand(snapshotOf('result'));
+		expect(pointsRowsOf(settling)).toEqual(pointsRowsOf(drawHand(snapshotOf('play'))));
+		expect(standingsOf(settling)).not.toContain('turned');
+		const turned = drawHand(snapshotOf('result'), { turned: true });
+		expect(standingsOf(turned)).toMatch(/^<div class="standings turned[\s"]/);
+		expect(standingsOf(turned)).toContain(kit('kit.gained', { points: 1 }));
+	});
+
+	it('marks the column quiet, for a phone, only while it holds no other table and every hand hasn’t turned', () => {
+		const quiet = /^<div class="side quiet[\s"]/;
+		expect(sideOf(drawHand(twoOf('play')))).toMatch(quiet);
+		expect(sideOf(drawHand(twoOf('result')))).toMatch(quiet);
+		expect(sideOf(drawHand(twoOf('result'), { turned: true }))).not.toMatch(quiet);
+		expect(sideOf(drawHand(snapshotOf('play')))).not.toMatch(quiet);
+		// The points are there all along, as the column a computer keeps.
+		expect(pointsRowsOf(drawHand(twoOf('play')))).toHaveLength(2);
+	});
+
+	it('keeps each other table’s verdict in its place, unseen, until it’s said', () => {
+		const kept = '<span class="verdict kept';
+		expect(drawHand(snapshotOf('play'))).toContain(kept);
+		expect(drawHand(snapshotOf('result'))).toContain(kept);
+		expect(drawHand(snapshotOf('result'), { turned: true })).not.toContain(kept);
 	});
 });
 
