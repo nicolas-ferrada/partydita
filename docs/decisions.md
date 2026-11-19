@@ -2781,7 +2781,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The label and the word side by side, centered as a pair:** the word stays a label's value, and a long word leaves no room for the label.
   - **The height as a number:** the face's own lines hold it in any font, size and language, as the type scale changes them.
   - **The face itself drawn unseen while the card is down:** the word would be on the page while it's hidden, and a civilian's back would be taller than the impostor's.
-  - **The same kept height at the role's reveal:** the impostor's big card is taller than a civilian's by the masks' disc and a longer hint, so a civilian's would stand much taller than its words. It keeps its own height, which grows as it turns up, as before.
+  - **The same kept height at the role's reveal:** the impostor's big card is taller than a civilian's by the masks' disc and a longer hint, so a civilian's would stand much taller than its words. It keeps its own height, which grows as it turns up, as before. (Taken up on 2026-11-19, under the founder's rule that nothing jumps: "The role's big card is as tall for either role".)
 
 ## 2026-11-18 · One Shop: every piece and gesture tried on and bought in one place [D]
 
@@ -2833,6 +2833,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The avatar's choices as a step of the account screen:** one more press for one group of choices that fits under the nickname.
   - **The Shop's shape in the room's parts' chunk,** which every room fetches before the sheet can open, as "Buy" was: the entry would stay where it was, but the shape would show only where that chunk came, and the Shop's frame, which its chunk shares, would split into a chunk of its own.
   - **No shape, the Shop's code fetched as the sheet opens:** a wait with its words alone, wherever that code is slower than the press.
+
+## 2026-11-19 · The role's big card is as tall for either role
+
+- **Decision:** at the Impostor's role reveal, the big card stands as tall for a civilian as for the impostor, face down and face up, so that nothing under it moves as it turns, as the founder's rule that nothing jumps asks: where the options hide the word, it grew by 74 to 197 px for a civilian and 131 to 351 for the impostor as it turned up, moving "Got it" by 37 to 351. It amends "The Impostor's reminder centers its word, and keeps its height" (2026-11-18), and takes up what it rejected, the same kept height at the role's reveal (`architecture.md` § 3.9). The main agent's call, under that rule and with the card's back saying no role (`AGENTS.md`, rule 3), which the founder may still change. How:
+  - **The card keeps both roles' faces in its place,** unseen (`visibility: hidden`) and hidden from screen readers, in the one cell the face that shows sits in, as the reminder keeps the word's: the civilian's, "Your word", the word and its hint, and the impostor's, the masks' disc, "You are the impostor", its hint and the category, each with the line "Tap to hide" takes where the options hide the word. The card is as tall as the taller, as each face's own lines lay it out, in any font, size and language.
+  - **Nothing in them is a player's:** the word and the category are blank, a line each of its own type, and the rest are the card's own words, the same on every player's screen, so that the kept place is the same markup for either role, and before the round's card comes as after.
+  - **A face shorter than the card sits in its middle,** as the back's "Tap to see your word" does.
+- **Why:** the reveal is where each player looks at their own card, beside the others; a card that grows as it turns moves the one button the phase asks for, and a back as tall as either face keeps it from saying which the player is.
+- **What it costs:** a civilian's card stands taller than its words, by the masks' disc and the impostor's longer hint: face up on a computer, 238 px where it was 179, and 212 where the options show the word, where it was 152; face down, as tall as face up, where it was 105. On a phone held sideways (640×360) and with the interface at twice its size on a big screen, "Got it" now starts under the fold, where only turning the card up had pushed it there: the page scrolls to it, and Tab and a controller's d-pad bring it into sight, as they did.
+- **Rejected alternatives:**
+  - **The word kept in the place, unseen:** the word would be on the page while the card is down, and the place would differ by role.
+  - **The hints' lines kept blank, as the word's:** the impostor's hint takes two lines on a phone, which a blank line doesn't hold.
+  - **The round's category kept in the impostor's line:** the place would change as the player's card comes, and the longest categories take one line down to a 320 px phone.
+  - **The height as a number:** the faces' own lines hold it in any font, size and language, as the reminder's do.
 
 ## Open
 
