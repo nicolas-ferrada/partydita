@@ -2781,7 +2781,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The label and the word side by side, centered as a pair:** the word stays a label's value, and a long word leaves no room for the label.
   - **The height as a number:** the face's own lines hold it in any font, size and language, as the type scale changes them.
   - **The face itself drawn unseen while the card is down:** the word would be on the page while it's hidden, and a civilian's back would be taller than the impostor's.
-  - **The same kept height at the role's reveal:** the impostor's big card is taller than a civilian's by the masks' disc and a longer hint, so a civilian's would stand much taller than its words. It keeps its own height, which grows as it turns up, as before. (Taken up on 2026-11-19, the founder's call: "The role's big card is as tall for either role".)
+  - **The same kept height at the role's reveal:** the impostor's big card is taller than a civilian's by the masks' disc and a longer hint, so a civilian's would stand much taller than its words. It keeps its own height, which grows as it turns up, as before. (Taken up on 2026-11-19, under the founder's rule that nothing jumps: "The role's big card is as tall for either role".)
 
 ## 2026-11-18 · One Shop: every piece and gesture tried on and bought in one place [D]
 
@@ -2813,9 +2813,9 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Reloading the page by itself:** it takes the player out of what they were doing without asking.
   - **Fetching the dialog's code as a game starts:** it helps only a deploy that comes during the game, and costs a cheap phone the fetch in every game.
 
-## 2026-11-19 · The role's big card is as tall for either role [D]
+## 2026-11-19 · The role's big card is as tall for either role
 
-- **Decision [D]:** at the Impostor's role reveal, the big card stands as tall for a civilian as for the impostor, face down and face up, the founder's call, so that nothing under it moves as it turns: where the options hide the word, it grew by 74 to 197 px for a civilian and 131 to 351 for the impostor as it turned up, moving "Got it" by 37 to 351, against the founder's rule that nothing jumps. It amends "The Impostor's reminder centers its word, and keeps its height" (2026-11-18), and takes up what it rejected, the same kept height at the role's reveal (`architecture.md` § 3.9). How is the main agent's call, which the founder may still change:
+- **Decision:** at the Impostor's role reveal, the big card stands as tall for a civilian as for the impostor, face down and face up, so that nothing under it moves as it turns, as the founder's rule that nothing jumps asks: where the options hide the word, it grew by 74 to 197 px for a civilian and 131 to 351 for the impostor as it turned up, moving "Got it" by 37 to 351. It amends "The Impostor's reminder centers its word, and keeps its height" (2026-11-18), and takes up what it rejected, the same kept height at the role's reveal (`architecture.md` § 3.9). The main agent's call, under that rule and with the card's back saying no role (`AGENTS.md`, rule 3), which the founder may still change. How:
   - **The card keeps both roles' faces in its place,** unseen (`visibility: hidden`) and hidden from screen readers, in the one cell the face that shows sits in, as the reminder keeps the word's: the civilian's, "Your word", the word and its hint, and the impostor's, the masks' disc, "You are the impostor", its hint and the category, each with the line "Tap to hide" takes where the options hide the word. The card is as tall as the taller, as each face's own lines lay it out, in any font, size and language.
   - **Nothing in them is a player's:** the word and the category are blank, a line each of its own type, and the rest are the card's own words, the same on every player's screen, so that the kept place is the same markup for either role, and before the round's card comes as after.
   - **A face shorter than the card sits in its middle,** as the back's "Tap to see your word" does.
