@@ -6,7 +6,7 @@ import { PLAYER } from '../avatars/design';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { OVERVIEW } from '../overview';
 import { createRandom } from '../random';
-import { applyShot, cameraPosition, type Shot } from '../shot';
+import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
 import { TABLES, tableOf } from '../tables';
 import { createTableVisit } from '../tableVisit';
 import { boxView } from './box';
@@ -247,6 +247,118 @@ describe('sitting down under the table’s panel', () => {
 		const table = tableOf('games');
 		expect(shots.at(-1)).toEqual(overFoot(wideView(table, partySeats(count), foot), foot)(toward));
 	});
+});
+
+// The player sits down at the host's table on a phone, and the room's bots take the other seats as
+// they hear of it, before the camera's first step: the camera goes there one way, as if they'd sat
+// there already, rather than set off for the player's seat and the middle ones and step back for
+// theirs, turning as it passed each seat.
+describe('sitting down as the bots take their seats', () => {
+	const sizes = [
+		['Discord on a phone', 390, 677],
+		['a phone in portrait', 390, 844],
+		['a phone turned sideways', 844, 390],
+	] as const;
+	it.each(sizes.flatMap(([name, w, h]) => [2, 5, 9].map((count) => [name, w, h, count] as const)))(
+		'goes there one way on %s at %i×%i with %i seated',
+		(_, w, h, count) => {
+			const seats = tableOf('games').seats.slice(1, count);
+			/**
+			 * The path of the camera as the player sits, with the bots seated before or after, and
+			 * whether it's there after the first step, as with `lessMotion`.
+			 */
+			const path = (seatedFirst: boolean, lessMotion = false) => {
+				const crowd = createCrowd({
+					members: [
+						{ design: PLAYER, ...PLAYER_START, wanders: false, gait: GAIT },
+						// Strolling near the table, a few metres from their seats.
+						...seats.map((seat) => ({
+							design: PLAYER,
+							x: seat.x,
+							z: seat.z + 3,
+							facing: 0,
+							wanders: false,
+							gait: GAIT,
+						})),
+					],
+					grid: createPlazaGrid(),
+					ground: groundHeight,
+					random: createRandom(1),
+					wander: false,
+				});
+				const takeSeats = (): void => {
+					for (const [i, seat] of seats.entries()) crowd.sit(i + 1, seat);
+				};
+				const plazaView: View = () => OVERVIEW;
+				const director = createDirector(plazaView, () => lessMotion);
+				const full: Size = { w, h };
+				const strip: Size = { w, h: h * 0.3 };
+				let host = full;
+				const canvas = () => ({
+					foot: PANEL_TOP,
+					top: BUTTONS,
+					width: host.w,
+					home: { width: strip.w, height: strip.h },
+				});
+				const visit = createTableVisit(
+					crowd,
+					director,
+					TABLES,
+					plazaView,
+					undefined,
+					undefined,
+					canvas,
+				);
+				const toward = strip.w / strip.h;
+				if (seatedFirst) takeSeats();
+				visit.sitAt('games', 0);
+				if (!seatedFirst) takeSeats();
+				let time = 0;
+				const shots: Shot[] = [];
+				let there = false;
+				for (let t = 0; t < 4; t += DT) {
+					const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+					host = k === 1 ? strip : { w, h: full.h + (strip.h - full.h) * k };
+					time += DT;
+					crowd.step(DT, time);
+					visit.step(DT);
+					director.step(DT);
+					if (t === 0) there = director.settled && visit.settled;
+					shots.push(director.shot(host.w / host.h, k < 1 ? toward : host.w / host.h));
+				}
+				expect(director.settled && visit.settled).toBe(true);
+				return { shots, there };
+			};
+			const { shots } = path(false);
+			// Shot for shot, as if they'd sat there before the player did.
+			expect(shots).toEqual(path(true).shots);
+			// With less motion, it cuts there, the bots framed with the player: nothing eases after.
+			expect(path(false, true).there).toBe(true);
+			// And one way: from one frame to the next, the camera's path turns by a few degrees at most.
+			const turn = (a: Point, b: Point): number =>
+				(Math.acos(
+					Math.min(
+						1,
+						(a.x * b.x + a.y * b.y + a.z * b.z) /
+							(Math.hypot(a.x, a.y, a.z) * Math.hypot(b.x, b.y, b.z)),
+					),
+				) *
+					180) /
+				Math.PI;
+			let last: Point | undefined;
+			let most = 0;
+			for (let i = 1; i < shots.length; i++) {
+				const p = cameraPosition(shots[i - 1] ?? OVERVIEW);
+				const q = cameraPosition(shots[i] ?? OVERVIEW);
+				const step = { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z };
+				// Under a millimetre, it has arrived: no way to turn.
+				if (Math.hypot(step.x, step.y, step.z) < 1e-3) continue;
+				if (last) most = Math.max(most, turn(last, step));
+				last = step;
+			}
+			expect(most).toBeLessThan(5);
+		},
+	);
 });
 
 // The player gets up while the table's framing still eases to someone who just sat down, and sits

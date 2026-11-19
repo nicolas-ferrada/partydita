@@ -216,7 +216,8 @@ export interface Plaza {
 	 * tap's destination, once; a new heading while steered; stopping, with where they come to rest,
 	 * and once they rest, where they do, if not there; where they step aside to for someone before
 	 * them in the room's order (`setOrder`), once there; stopping as the page hides; sitting at a
-	 * seat, which the plaza picks free of members who keep theirs; and standing up. Each carries where
+	 * seat, which the plaza picks free of members who keep theirs, from within `sitAt`, so that those
+	 * who sit there once told sit there as the camera sets off; and standing up. Each carries where
 	 * the player is. While steered, it also tells the walk again at least once a second, with where
 	 * they are then. It tells every change: how often it goes anywhere is the caller's.
 	 */
@@ -1300,6 +1301,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			sitAt: (table, seat) => {
 				crossing = visit.table === null;
 				visit.sitAt(table, seat);
+				// Told now rather than after the camera's first step: whoever sits there once told, as
+				// the room's bots at the host's table, is seated by then, which frames them at once.
+				report.tellNow();
 			},
 			setStripShape: (shape) => {
 				const was = visit.shape;

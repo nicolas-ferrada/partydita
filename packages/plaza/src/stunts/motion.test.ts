@@ -4,6 +4,7 @@ import { PLAYER_GAIT } from '../avatars/gait';
 import { facing, wrapAngle } from '../blend';
 import { restPose } from '../avatars/pose';
 import { closeUpFacing, closeUpSees } from '../camera/closeUp';
+import { REACTION_SECONDS } from '../cues';
 import { BASIN, FOUNTAIN, TABLE } from '../layout';
 import { createPlazaGrid } from '../nav/walkable';
 import { tableOf } from '../tables';
@@ -21,6 +22,8 @@ import {
 	lookOnPose,
 	onBody,
 	paceWithin,
+	PIE,
+	PIE_AT,
 	restStunt,
 	rimFor,
 	RUN,
@@ -49,6 +52,7 @@ const EVERY: readonly StuntMove[] = [
 	{ stunt: 'scorched' },
 	{ stunt: 'floated' },
 	{ stunt: 'dizzy' },
+	{ stunt: 'pie' },
 	{ stunt: 'crickets' },
 ];
 
@@ -88,7 +92,15 @@ const times = (move: StuntMove, step = 1 / 120): number[] => {
 
 describe('the stunts', () => {
 	it('are a closed list, a launch to the fountain or its rim, and nothing else draws', () => {
-		expect(STUNTS).toEqual(['launched', 'blownBack', 'scorched', 'floated', 'dizzy', 'crickets']);
+		expect(STUNTS).toEqual([
+			'launched',
+			'blownBack',
+			'scorched',
+			'floated',
+			'dizzy',
+			'pie',
+			'crickets',
+		]);
 		expect(LAUNCH_SPOTS).toEqual(['fountain', 'rim']);
 		expect(stuntMove({ stunt: 'dizzy' })).toEqual({ stunt: 'dizzy' });
 		expect(stuntMove({ stunt: 'launched', to: 'rim' })).toEqual({ stunt: 'launched', to: 'rim' });
@@ -270,6 +282,44 @@ describe('the stunts', () => {
 		expect(stuntLength(move)).toBe(DIZZY.length);
 	});
 
+	it('throws a pie in a character’s face: a flinch, knocked back, frozen, deadpan, shaking it off', () => {
+		const move: StuntMove = { stunt: 'pie' };
+		const place = at(SEATED);
+		const poses = times(move).map((t) => [t, pose(move, t, place)] as const);
+		// Never moved off its spot: the pie comes to it.
+		for (const [, p] of poses) expect(Math.hypot(p.x, p.y, p.z)).toBe(0);
+		// Leaning away and its arms coming up as it comes, then knocked back as it hits.
+		const coming = pose(move, PIE_AT.hit - 0.01, place);
+		expect(coming.lean).toBeLessThan(-0.05);
+		expect(coming.arming[0]).toBeGreaterThan(0.4);
+		const knocked = Math.min(
+			...poses.filter(([t]) => t >= PIE_AT.hit && t < PIE_AT.hit + 0.15).map(([, p]) => p.lean),
+		);
+		expect(knocked).toBeLessThan(-0.3);
+		// Frozen stiff under the plate, its arms out.
+		const frozen = pose(move, PIE_AT.slide, place);
+		expect(frozen.arms[0]).toBeGreaterThan(1.5);
+		expect(frozen.arming).toEqual([1, 1]);
+		// Deadpan in the cream once the plate drops, its eyes half open, blinking twice.
+		const deadpan = poses.filter(([t]) => t >= PIE_AT.drop + 0.1 && t < PIE_AT.shake);
+		expect(Math.max(...deadpan.map(([, p]) => p.eyes))).toBeLessThan(0.7);
+		const shut = deadpan.filter(([, p]) => p.eyes < 0.2).map(([t]) => t);
+		expect(shut.length).toBeGreaterThan(0);
+		expect(Math.max(...shut) - Math.min(...shut)).toBeGreaterThan(0.2);
+		expect(stuntMood(move, 0)).toBe('wow');
+		expect(stuntMood(move, PIE_AT.drop + 0.1)).toBe('sus');
+		// Shaking the cream off, to and fro.
+		const shaking = poses.filter(([t]) => t >= PIE_AT.shake && t < PIE_AT.settle);
+		expect(Math.max(...shaking.map(([, p]) => p.turn))).toBeGreaterThan(0.3);
+		expect(Math.min(...shaking.map(([, p]) => p.turn))).toBeLessThan(-0.3);
+		// Within a reaction's time, so that it plays whole as news.
+		expect(stuntLength(move)).toBeCloseTo(
+			PIE.fly + PIE.stick + PIE.slide + PIE.deadpan + PIE.shake + PIE.settle,
+			9,
+		);
+		expect(stuntLength(move)).toBeLessThanOrEqual(REACTION_SECONDS);
+	});
+
 	it('shrinks one alone with the crickets into its seat, hunched and glancing round, never off its spot', () => {
 		const move: StuntMove = { stunt: 'crickets' };
 		const place = at(SEATED);
@@ -340,6 +390,11 @@ describe('the stunts', () => {
 		const move: StuntMove = { stunt: 'launched', to: 'fountain' };
 		expect(stuntBeats(move, back).at(-1)?.at).toBe(launchTimes('fountain').back + 2);
 		expect(sounds({ stunt: 'dizzy' })).toEqual(['boing']);
+		// A pie: the whoosh of its throw, and the splat as it hits.
+		expect(stuntBeats({ stunt: 'pie' })).toEqual([
+			{ at: 0, sound: 'whoosh' },
+			{ at: PIE_AT.hit, sound: 'splat' },
+		]);
 		// A cricket chirping again and again, and the tumbleweed's rustle as it rolls past.
 		expect(sounds({ stunt: 'crickets' })).toEqual(['chirp', 'rustle', 'chirp', 'chirp']);
 		expect(stuntBeats({ stunt: 'crickets' }).find(({ sound }) => sound === 'rustle')?.at).toBe(

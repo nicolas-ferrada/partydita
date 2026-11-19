@@ -23,7 +23,8 @@ export interface WalkReport {
 	update(dt: number): void;
 	/**
 	 * Tells their walk now if it says anything that wasn't told, whether or not they've come to
-	 * rest: for a page that hides, which draws no frame for them to rest on.
+	 * rest: for a page that hides, which draws no frame for them to rest on, or for a walk that
+	 * others answer before the next frame, as sitting down.
 	 */
 	tellNow(): void;
 }
