@@ -116,7 +116,15 @@ function clear(out: StuntPose): StuntPose {
 }
 
 /** The sounds the stunts make, by name. */
-export const STUNT_SOUNDS = ['whoosh', 'splash', 'thud', 'zap', 'whistle', 'boing'] as const;
+export const STUNT_SOUNDS = [
+	'whoosh',
+	'splash',
+	'thud',
+	'zap',
+	'whistle',
+	'boing',
+	'splat',
+] as const;
 export type StuntSound = (typeof STUNT_SOUNDS)[number];
 
 /** A sound a stunt makes, and when, in seconds from its start. */
@@ -205,6 +213,33 @@ const FLOAT_DRIFT = 0.28;
 export const DIZZY = { length: 2.4, in: 0.2, out: 0.5 } as const;
 
 /**
+ * A pie in the face's times, in seconds: it flies at them; its plate stuck on their face, they stand
+ * frozen a beat; it slides down their face; they stand deadpan in the cream, blinking, as it drops
+ * off; they shake the cream off; and settle.
+ */
+export const PIE = {
+	fly: 0.36,
+	stick: 0.55,
+	slide: 0.3,
+	deadpan: 0.6,
+	shake: 0.45,
+	settle: 0.14,
+} as const;
+
+/**
+ * When a pie in the face gets going, in seconds from its start: it hits, its plate slides down,
+ * drops off, they shake the cream off, settle, and it's over.
+ */
+export const PIE_AT = {
+	hit: PIE.fly,
+	slide: PIE.fly + PIE.stick,
+	drop: PIE.fly + PIE.stick + PIE.slide,
+	shake: PIE.fly + PIE.stick + PIE.slide + PIE.deadpan,
+	settle: PIE.fly + PIE.stick + PIE.slide + PIE.deadpan + PIE.shake,
+	end: PIE.fly + PIE.stick + PIE.slide + PIE.deadpan + PIE.shake + PIE.settle,
+} as const;
+
+/**
  * How long `move` takes, in seconds, played at its own pace: a launch with its run back, `back`, or
  * without one, its hop back.
  */
@@ -222,6 +257,8 @@ export function stuntLength(move: StuntMove, back?: RunBack | null): number {
 			return FLOATED.grow + FLOATED.rise + FLOATED.drift + FLOATED.sink + FLOATED.land;
 		case 'dizzy':
 			return DIZZY.length;
+		case 'pie':
+			return PIE_AT.end;
 	}
 }
 
@@ -299,6 +336,11 @@ export function stuntBeats(move: StuntMove, back?: RunBack | null): readonly Bea
 			return [{ at: FLOATED.grow * 0.5, sound: 'whistle' }];
 		case 'dizzy':
 			return [{ at: 0, sound: 'boing' }];
+		case 'pie':
+			return [
+				{ at: 0, sound: 'whoosh' },
+				{ at: PIE_AT.hit, sound: 'splat' },
+			];
 	}
 }
 
@@ -317,6 +359,9 @@ export function stuntMood(move: StuntMove, t: number): Mood {
 			return 'happy';
 		case 'dizzy':
 			return 'sus';
+		case 'pie':
+			// Wide-eyed as it comes, and deadpan in the cream once its plate drops off.
+			return t < PIE_AT.drop ? 'wow' : 'sus';
 	}
 }
 
@@ -740,6 +785,80 @@ function dizzy(t: number, out: StuntPose): void {
 	holdArms(out, 0.8, 0.8, 0.6 * w);
 }
 
+/** How far a pie's hit knocks its head back, in radians, and how far it stays leaning back after. */
+const PIE_KNOCK = 0.34;
+const PIE_LEANING = 0.05;
+/**
+ * How stiffly its arms stick out while it stands frozen, and how far they droop as it stands
+ * deadpan, raised from its sides, in radians.
+ */
+const PIE_STIFF = ARM.out + 0.25;
+const PIE_DROOP = 1;
+/** How open its eyes are as it stands deadpan in the cream, and squeezed shut as it shakes it off. */
+const PIE_DEADPAN = 0.62;
+const PIE_SQUEEZED = 0.3;
+/** When it blinks as it stands deadpan, in seconds from when its plate drops off. */
+const PIE_BLINKS = [0.14, 0.4] as const;
+/** How shut a blink at `at` has its eyes `d` seconds in, from 0 to 1, shut for 0.06 s either side. */
+const blinking = (d: number, at: number): number => 1 - clamp01(Math.abs(d - at) / 0.06);
+
+/**
+ * A pie flying into its face: a flinch as it comes, the hit knocking its head back, frozen stiff
+ * under the plate, deadpan in the cream as the plate slides down and drops off, blinking twice, then
+ * shaking the cream off, as a wet dog shakes off water.
+ */
+function pie(t: number, out: StuntPose): void {
+	const { hit, drop, shake, settle, end } = PIE_AT;
+	if (t < hit) {
+		// Seeing it come: leaning away, its arms coming up.
+		const u = smooth((t - hit * 0.3) / (hit * 0.7));
+		out.lean = -0.07 * u;
+		holdArms(out, ARM.out, ARM.out, 0.5 * u);
+		return;
+	}
+	const s = t - hit;
+	// Knocked back by the hit and springing back up, dying down to a lean back it holds till the end.
+	const knock = Math.sin(26 * s) * Math.exp(-6 * s);
+	const leaning = mix(0.07, PIE_LEANING, smooth(s / 0.3)) * (1 - smooth((t - settle) / PIE.settle));
+	out.lean = -leaning - PIE_KNOCK * knock;
+	out.squash = 0.22 * smooth(s / 0.04) * Math.exp(-9 * s) * Math.cos(TAU * 2.5 * s);
+	if (t < drop) {
+		// Frozen stiff under the plate, its arms jolted out, trembling a little.
+		const jolt = smooth(s / 0.05);
+		const tremble = 0.03 * Math.sin(TAU * 16 * s) * jolt * smooth((drop - t) / 0.1);
+		holdArms(
+			out,
+			mix(ARM.out, PIE_STIFF, jolt) + tremble,
+			mix(ARM.out, PIE_STIFF, jolt) - tremble,
+			mix(0.5, 1, jolt),
+		);
+		return;
+	}
+	if (t < shake) {
+		// Deadpan in the cream, its arms drooping, blinking twice.
+		const d = t - drop;
+		const blink = Math.max(blinking(d, PIE_BLINKS[0]), blinking(d, PIE_BLINKS[1]));
+		const droop = mix(PIE_STIFF, PIE_DROOP, smooth(d / PIE.deadpan));
+		holdArms(out, droop, droop, 1);
+		out.eyes = mix(1, PIE_DEADPAN, smooth(d / 0.1)) * (1 - 0.85 * blink);
+		return;
+	}
+	if (t < settle) {
+		// Shaking the cream off, quick turns to and fro dying down, its eyes squeezed shut.
+		const q = t - shake;
+		const shaking = Math.sin(TAU * 6 * q) * (1 - clamp01(q / PIE.shake));
+		out.turn = 0.5 * shaking;
+		out.roll = 0.16 * shaking;
+		holdArms(out, PIE_DROOP, PIE_DROOP, 1);
+		out.eyes = mix(PIE_DEADPAN, PIE_SQUEEZED, smooth(q / 0.08));
+		return;
+	}
+	// Itself again.
+	const v = smooth((t - settle) / (end - settle));
+	holdArms(out, PIE_DROOP, PIE_DROOP, 1 - v);
+	out.eyes = mix(PIE_SQUEEZED, 1, v);
+}
+
 /**
  * Writes `move`'s pose `t` seconds in, played at its own pace, at `place`, into `out`, and returns
  * it. Past its length, it's at rest.
@@ -767,6 +886,9 @@ export function stuntPose(
 			break;
 		case 'dizzy':
 			dizzy(t, out);
+			break;
+		case 'pie':
+			pie(t, out);
 			break;
 	}
 	return out;
@@ -799,6 +921,12 @@ export function stillPose(move: StuntMove, out: StuntPose): StuntPose {
 			out.roll = 0.12;
 			out.eyes = 0.55;
 			holdArms(out, 0.8, 0.8, 0.6);
+			break;
+		case 'pie':
+			// Deadpan in the cream, which its effects hold on its face.
+			out.lean = -PIE_LEANING;
+			out.eyes = PIE_DEADPAN;
+			holdArms(out, PIE_DROOP, PIE_DROOP, 1);
 			break;
 	}
 	return out;

@@ -7,14 +7,26 @@ import { createOutline } from '../outline';
 import { tableOf } from '../tables';
 import { buildStuntEffects } from './effects';
 import type { StuntMove } from './list';
-import { LAUNCH, launchTimes, SPRING, type Place, type RunBack } from './motion';
+import { SCALE } from '../avatars/body';
+import { LAUNCH, launchTimes, PIE, PIE_AT, SPRING, type Place, type RunBack } from './motion';
 import type { PlayingStunt } from './play';
 
 /**
- * Each effect's mesh, in the order they're built: stars, smoke, flash, balloons, drops, springs and
- * the trail of drips.
+ * Each effect's mesh, in the order they're built: stars, smoke, flash, balloons, drops, springs, the
+ * trail of drips, pies, the cream they leave on a face, and the dollops of cream they splatter.
  */
-const KINDS = ['stars', 'smoke', 'flash', 'balloons', 'drops', 'springs', 'trail'] as const;
+const KINDS = [
+	'stars',
+	'smoke',
+	'flash',
+	'balloons',
+	'drops',
+	'springs',
+	'trail',
+	'pies',
+	'creams',
+	'dollops',
+] as const;
 
 function build(reducedMotion = false, tier: 'high' | 'low' = 'high') {
 	const effects = buildStuntEffects(
@@ -164,6 +176,56 @@ describe('buildStuntEffects', () => {
 		const low = build(false, 'low');
 		low.effects.update([running('fountain', 1)], poseOf, EYE);
 		expect(low.drawn('trail')).toBe(0);
+	});
+
+	it('throws a pie into a face, sticks it there, slides it down and drops it, leaving cream', () => {
+		const { effects, drawn, meshOf } = build();
+		const pie = (t: number): PlayingStunt => playing({ stunt: 'pie' }, t);
+		const where = (kind: (typeof KINDS)[number]) => {
+			const matrix = new THREE.Matrix4();
+			meshOf(kind)?.getMatrixAt(0, matrix);
+			return new THREE.Vector3().setFromMatrixPosition(matrix);
+		};
+		// Where it sticks: before the face, the body facing +z from (1, 0, 4).
+		const face = new THREE.Vector3(1, 0.42 * SCALE, 4 + 0.4 * SCALE);
+		// Thrown from a couple of metres before them and to a side, higher than the face.
+		effects.update([pie(0)], poseOf, EYE);
+		expect(drawn('pies')).toBe(1);
+		expect(drawn('creams')).toBe(0);
+		const from = where('pies');
+		expect(from.distanceTo(face)).toBeGreaterThan(2);
+		expect(from.z).toBeGreaterThan(face.z);
+		expect(from.y).toBeGreaterThan(face.y);
+		// On the face as it hits, the cream with it, splattering.
+		effects.update([pie(PIE_AT.hit + 0.05)], poseOf, EYE);
+		expect(where('pies').distanceTo(face)).toBeLessThan(0.01);
+		expect(drawn('creams')).toBe(1);
+		expect(drawn('dollops')).toBeGreaterThan(5);
+		// Slid down the face, then dropping off below it, and gone.
+		effects.update([pie(PIE_AT.drop - 0.01)], poseOf, EYE);
+		expect(where('pies').y).toBeLessThan(face.y - 0.2);
+		effects.update([pie(PIE_AT.drop + 0.25)], poseOf, EYE);
+		expect(where('pies').y).toBeLessThan(face.y - 0.4);
+		effects.update([pie(PIE_AT.drop + 0.5)], poseOf, EYE);
+		expect(drawn('pies')).toBe(0);
+		// The cream stays on the face, deadpan, until it's shaken off, flying off to their sides.
+		effects.update([pie(PIE_AT.shake - 0.01)], poseOf, EYE);
+		expect(drawn('creams')).toBe(1);
+		expect(drawn('dollops')).toBe(0);
+		effects.update([pie(PIE_AT.shake + PIE.shake / 2)], poseOf, EYE);
+		expect(drawn('dollops')).toBeGreaterThan(2);
+		effects.update([pie(PIE_AT.settle + 0.01)], poseOf, EYE);
+		expect(drawn('creams')).toBe(0);
+	});
+
+	it('leaves the cream on the face with less motion, all along, and throws nothing', () => {
+		const { effects, drawn } = build(true);
+		for (const t of [0, PIE_AT.hit + 0.05, PIE_AT.end - 0.05]) {
+			effects.update([playing({ stunt: 'pie' }, t)], poseOf, EYE);
+			expect(drawn('creams'), String(t)).toBe(1);
+			expect(drawn('pies'), String(t)).toBe(0);
+			expect(drawn('dollops'), String(t)).toBe(0);
+		}
 	});
 
 	it('draws no water and less smoke on the lowest tier', () => {

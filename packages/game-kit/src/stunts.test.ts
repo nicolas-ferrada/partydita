@@ -3,7 +3,7 @@ import { LAUNCH_SPOTS, STUNTS, type StripStunt } from './stunts';
 
 describe('the stunts a game names', () => {
 	it('are a closed list, a launch to the fountain or onto its rim', () => {
-		expect(STUNTS).toEqual(['launched', 'blownBack', 'scorched', 'floated', 'dizzy']);
+		expect(STUNTS).toEqual(['launched', 'blownBack', 'scorched', 'floated', 'dizzy', 'pie']);
 		expect(LAUNCH_SPOTS).toEqual(['fountain', 'rim']);
 	});
 
