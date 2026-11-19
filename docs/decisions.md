@@ -2723,6 +2723,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The soak plays a stunt in its warm-up:** the faked room plays no game's moment for certain, and the test build's show of the stunts, the other way to play one, goes on for the whole soak, under its timed mounts too.
   - **The ball makes the player dizzy before the soak,** as it did while the ball made anyone dizzy: tied to the ball, which no longer does.
 
+## 2026-11-18 · The bar's Profile shows the level and the coins
+
+- **Decision:** the bar's Profile shows the player's level on its chip and their coins by a coin, small, as the founder asked: on a computer after its word in the dock, as the room's panel puts a member's level after their name; on a phone, in its word's place under the avatar, since the bar is as tall as a picture over one line. The level is the session's, and the coins the account's shop's (`GET /api/me`'s `cosmetics`), which is now asked for once the player may play, rather than as the gestures' sheet first opens, and once more after a game or a Daily Trivia gave the player coins. Screen readers hear the button by its word alone, then the numbers as its description (`architecture.md` § 3.6). How is the main agent's call, which the founder may still change.
+- **Why:**
+  - **One source for the coins:** the shop already holds them and is kept up to date by every purchase, the sheet's and "Your character"'s. Asking for it as the player may play is one call per start, and the sheet then opens with it.
+  - **Asked again rather than added up:** what a game gave is the server's number, but the coins the player has are what they earned less what they spent, on any device; the shop's answer is the server's own count.
+  - **A phone's word gives way:** under the avatar, the word and the numbers would make three lines in a bar sized for two, and Profile's avatar would no longer line up with Friends' icon. The avatar says whose button it is, and the word stays its name.
+  - **Its name stays its word:** a name with the numbers in it would change after every game, and the checks, speech input and the walks find it by its word.
+  - **Nothing moves as the coins come:** in Discord, the bar shows as the sign-in ends, with the shop still on its way, so the coins hold their place from the first frame.
+- **What it costs:** one more call to the API at each start, and the entry grows about 0.24 KB brotli.
+- **Rejected alternatives:**
+  - **"Your profile" asked for at each start** (`GET /api/profile`): it carries the player's history and achievements too, which the bar doesn't need.
+  - **The coins a game gave added to the ones kept:** the count would drift from the server's after a purchase on another device, or an answer that already counted them.
+  - **The numbers under the word on a computer:** two lines in a 44 px tab, for no more than one line says.
+  - **The word over the numbers on a phone:** three lines in the bar (above).
+
 ## Open
 
 - **The final license,** when the repo opens.
