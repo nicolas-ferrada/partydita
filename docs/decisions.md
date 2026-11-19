@@ -2891,6 +2891,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The picture moved up by the panel's 26 px, at the same size:** the room over the seated for their names would lose all 26 px of them, and turned sideways keep less than a row.
   - **The panel's 26 px in the plaza's own numbers:** the radius is the theme's, which the client knows, and the plaza knows nothing of what covers it, as with the bar's and the notices' covers.
 
+## 2026-11-19 · A phone's strip looks from as high as the column
+
+- **Decision:** on a phone held upright, the strip along the top looks at the table from as high as a computer's column, 34°, so that the table's top shows under those seated with what a game put on it, rather than from the table's own 16°, almost head-on (`architecture.md` § 3.2, § 3.4). It frames them as the band does, from what stands at the table: as far back as keeps each of them within the strip's width, and within its height the names over them, their faces and the table's top right before each of them, as far as what a game puts on it. The first row of names keeps under the buttons over the strip's top, which the client tells the plaza, as it tells it the panel over its foot. The pitch follows the strip's shape: as high as the column on a strip as tall for its width as a phone's in portrait, as low as the table's own shot on one as wide as a phone's turned sideways, which keeps what it showed, and eased between. The main agent's call, under the founder's ask to see the table under those seated, as on a computer, which the founder may still change.
+- **Why:** on a phone, the strip and its band looked at the table almost head-on, and the table barely showed under those seated; on a computer, the column's higher look shows the table's top and the game on it.
+- **What it costs:**
+  - Those seated show smaller where the strip's height says how big they show: at 390×677, as Discord's on a phone, a pair at 55 px a metre where it showed at 74, five at 43 (56) and nine at 29 (34); at 390×844, a pair at 80 (95), and from five on, as big or bigger. The table's top takes height under them, and the names' first row keeps under the buttons.
+  - Names raised onto the first row may go up beside the buttons on a strip too short for both, as at 390×677 with nine seated.
+  - A window resized across the client's rule while seated, a computer's, moves the camera a little less smoothly: the player's pace on screen changes by up to 2.2% of the screen's shorter side in a frame, where it did by under 1.7%.
+- **The band keeps its look,** from as low as the table's own shot: from 20° with the table's top under them, a band 100 px tall showed a pair a quarter smaller, and four to six two fifths smaller, for a sliver of the table at its foot, and names cut short from nine seated.
+- **Rejected alternatives:**
+  - **The band from higher too,** as above.
+  - **The whole row of the buttons kept clear for every row of names:** at 390×677, a pair showed at 49 px a metre, and five at 27.
+  - **The pitch by the strip's height in pixels rather than its shape:** the strip shrinking to the band would pass from high to low on every game that asks for the height.
+  - **The strip's view framed for each shape its picture passes:** on its way to the band, the names' rows took a greater share of a shorter picture, and the camera swung by up to 40 cm a frame and back.
+
 ## Open
 
 - **The final license,** when the repo opens.

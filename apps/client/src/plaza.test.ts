@@ -24,6 +24,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		sitAt() {},
 		setStripShape() {},
 		setStripFoot() {},
+		setStripTop() {},
 		seatsFromLeft: () => [],
 		standUp() {},
 		frameTable() {},

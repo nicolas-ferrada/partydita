@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { BODY_PROFILE, BODY_RADIUS, NAME_HEIGHT, SCALE } from '../avatars/body';
 import type { Seat } from '../avatars/crowd';
 import { BAND_NAME_SIZE, NAME_SIZE, nameTall } from '../labels';
+import { TABLE } from '../layout';
 import { stackNames } from '../nameStack';
-import { applyShot, type Point, type Shot } from '../shot';
+import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
 import { TABLES, type Table } from '../tables';
 import { boxView } from './box';
 import { framedRun, framedSeats } from './framing';
@@ -16,9 +17,11 @@ import {
 	columnView,
 	LONG_NAME,
 	overFoot,
+	pitchOf,
 	seatsFromLeft,
 	STRIP_ASPECT,
 	stripView,
+	wideView,
 	TALL_MARGIN,
 } from './strip';
 
@@ -473,15 +476,22 @@ const STRIPS = [
 const PANEL_TOP = 26;
 
 /**
- * Strips along the top of a phone's screen, in CSS pixels, 30% of its height, the table's panel over
- * their foot: in portrait at 390×677, as Discord's on a phone, at 390×844 and 360×640, and turned
- * sideways at 844×390 and 932×430. And how high over their seats those seated show from over the
- * panel at the least, in metres, and up to how many seated the names over them show whole. In
- * portrait, from low on their bodies, about where the table's top hides them from (BAND_LOW), with
- * the names as whole as on the strip alone. Turned sideways, the part over the panel is shorter than
- * any strip the table's shot is framed for, 91 px on a strip of 117: their faces from under their
- * mouths, as the strip shows them on its own, and the names of a few whole, where on the whole strip
- * those of ten were.
+ * How much of the strip's top the buttons over it cover on a phone, in CSS pixels: the row of the
+ * room's chip and the gear, whose place they take, 44 px round and 12 from the screen's top, as the
+ * client lays it.
+ */
+const BUTTONS = 56;
+
+/**
+ * Strips along the top of a phone's screen, in CSS pixels, 30% of its height, the buttons over their
+ * top and the table's panel over their foot: in portrait at 390×677, as Discord's on a phone, at
+ * 390×844 and 360×640, and turned sideways at 844×390 and 932×430. And how high over their seats
+ * those seated show from over the panel at the least, in metres, and up to how many seated the names
+ * over them show whole. In portrait, where it looks from as high as the column, from low on their
+ * bodies, about where the table's top hides them from (BAND_LOW). Turned sideways, the part over the
+ * panel is shorter than any strip the table's shot is framed for, 91 px on a strip of 117: their
+ * faces from under their mouths, as the strip shows them on its own, and the names of a few whole,
+ * where on the whole strip those of ten were.
  */
 const PANEL_STRIPS = [
 	[390, 203, BAND_LOW, WHOLE_UP_TO],
@@ -491,9 +501,30 @@ const PANEL_STRIPS = [
 	[932, 129, 0.3, 8],
 ] as const;
 
-/** The strip's view of `seats` of `table` on a strip `width` wide, over the table's panel. */
+/**
+ * A strip `width` wide as the client lays it on a phone, the buttons and the panel over it, laid out
+ * `height` tall when given.
+ */
+const phoneStrip = (width: number, height?: number) => () => ({
+	width,
+	top: BUTTONS,
+	foot: PANEL_TOP,
+	...(height === undefined ? {} : { home: { width, height } }),
+});
+
+/** The strip's own shot of `seats` of `table` on a strip `width` wide, over the table's panel. */
 const underPanel = (table: Table, seats: readonly Seat[], width: number) =>
-	overFoot(stripView(table, seats), () => ({ pixels: PANEL_TOP, width }));
+	overFoot(stripView(table, seats), phoneStrip(width));
+
+/** The wide strip's view of `seats` of `table` at it, on a phone's strip `width` by `height`. */
+const atTable = (table: Table, seats: readonly Seat[], width: number, height: number) =>
+	overFoot(wideView(table, seats, phoneStrip(width, height)), phoneStrip(width, height));
+
+/**
+ * How far before someone seated, in metres, along the strip's view, what a game puts on the table
+ * stands: on the half of its top nearer its open side, as Trivia's buzzer before the middle seats.
+ */
+const ON_TOP = 1.1;
 
 /**
  * How much of the top of the plaza's box over a sheet the row of the room's chip and the gear
@@ -544,7 +575,7 @@ describe('overFoot', () => {
 		// As the player sits down, the camera frames the strip's shape while the picture still shrinks
 		// to it from the whole screen: the part it keeps is the strip's.
 		const view = stripView(table, party(table, 2));
-		const foot = () => ({ pixels: PANEL_TOP, width: 390 });
+		const foot = phoneStrip(390);
 		for (const height of [203, 253, 677]) {
 			const share = PANEL_TOP / height;
 			const shot = overFoot(view, foot)(390 / height);
@@ -557,14 +588,14 @@ describe('overFoot', () => {
 
 	it('leaves the view as it is with nothing over its foot', () => {
 		const view = stripView(table);
-		const shot = overFoot(view, () => ({ pixels: 0, width: 390 }))(390 / 253);
+		const shot = overFoot(view, () => ({ width: 390 }))(390 / 253);
 		expect(shot).toEqual(view(390 / 253));
 	});
 
 	it('leaves the view a part of the strip however much covers it', () => {
 		const view = stripView(table);
 		for (const pixels of [100, 253, 1000]) {
-			const shot = overFoot(view, () => ({ pixels, width: 390 }))(390 / 253);
+			const shot = overFoot(view, () => ({ foot: pixels, width: 390 }))(390 / 253);
 			expect(Number.isFinite(shot.fov), `${pixels}`).toBe(true);
 			expect(shot.fov, `${pixels}`).toBeLessThan(180);
 		}
@@ -576,17 +607,20 @@ describe('the views of a party at the table', () => {
 		'frames every party at $id whole over the table’s panel on a phone’s strip, the names over them none covering another',
 		(table) => {
 			const across = acrossOf(table);
+			const turn = (table.strip.az * Math.PI) / 180;
 			for (let count = 1; count <= table.seats.length; count++) {
 				const seats = party(table, count);
 				for (const [width, height, from, whole] of PANEL_STRIPS) {
 					const aspect = width / height;
-					const shot = underPanel(table, seats, width)(aspect);
+					const shot = atTable(table, seats, width, height)(aspect);
 					const at = `${count} seated, ${width}×${height}`;
-					// The panel's top, from -1 at the strip's foot.
+					// The panel's top, from -1 at the strip's foot, and the foot of the buttons' row.
 					const panel = -1 + (2 * PANEL_TOP) / height;
+					const buttons = 1 - (2 * (BUTTONS + nameTall(NAME_SIZE))) / height;
+					const portrait = aspect < STRIP_ASPECT;
 					for (const seat of seats) {
 						// From as low as the strip says, over the panel; and the foot of the name over them
-						// in the strip.
+						// in the strip, low enough for a row of names under the buttons in portrait.
 						const low = onScreen(shot, aspect, { x: seat.x, y: seat.height + from, z: seat.z });
 						const name = onScreen(shot, aspect, {
 							x: seat.x,
@@ -594,7 +628,18 @@ describe('the views of a party at the table', () => {
 							z: seat.z,
 						});
 						expect(low.y, at).toBeGreaterThan(panel);
-						expect(name.y, at).toBeLessThan(1);
+						expect(name.y, at).toBeLessThan(portrait ? buttons + 1e-9 : 1);
+						// In portrait, what a game puts on the table's top before them, over the panel too,
+						// where its curved top is before them, as it is but at its ends.
+						const ahead = {
+							x: seat.x + Math.cos(turn) * ON_TOP,
+							y: TABLE.top,
+							z: seat.z + Math.sin(turn) * ON_TOP,
+						};
+						const round = Math.hypot(ahead.x - TABLE.centre.x, ahead.z - TABLE.centre.z);
+						if (portrait && Math.abs(round - TABLE.radius) <= TABLE.half) {
+							expect(onScreen(shot, aspect, ahead).y, at).toBeGreaterThan(panel);
+						}
 						for (const side of [-1, 1]) {
 							const reach = BODY_RADIUS + 0.15;
 							const edge = onScreen(shot, aspect, {
@@ -628,6 +673,60 @@ describe('the views of a party at the table', () => {
 						expect(shown, at).toBeDefined();
 						if (count <= whole) expect(shown, at).toBe(tag.width);
 						else if (whole === WHOLE_UP_TO) expect(shows(shown, tag.width, count), at).toBe(true);
+					}
+				}
+			}
+		},
+	);
+
+	it.each(TABLES)(
+		'looks at $id from as high as the column on a phone’s strip in portrait, and as the strip’s own shot turned sideways',
+		(table) => {
+			for (let count = 1; count <= table.seats.length; count++) {
+				const seats = party(table, count);
+				for (const [width, height] of PANEL_STRIPS) {
+					const aspect = width / height;
+					const shot = atTable(table, seats, width, height)(aspect);
+					const at = `${count} seated, ${width}×${height}`;
+					if (aspect < STRIP_ASPECT) {
+						expect(shot.el, at).toBe(34);
+						expect(pitchOf(aspect), at).toBe(1);
+					} else {
+						expect(shot, at).toEqual(underPanel(table, seats, width)(aspect));
+						expect(pitchOf(aspect), at).toBe(0);
+					}
+				}
+			}
+			// From one to the other, it eases, never back.
+			let last = pitchOf(1);
+			for (let aspect = 1; aspect < 10; aspect *= 1.01) {
+				expect(pitchOf(aspect)).toBeLessThanOrEqual(last);
+				last = pitchOf(aspect);
+			}
+		},
+	);
+
+	it.each(TABLES)(
+		'never jumps as the strip changes shape, with any party at $id, as it grows to the screen and back',
+		(table) => {
+			for (let count = 1; count <= table.seats.length; count++) {
+				for (const [width, height] of [
+					[390, 203],
+					[844, 117],
+				] as const) {
+					const view = atTable(table, party(table, count), width, height);
+					// From a phone's whole screen to a strip wider than a phone's turned sideways, a small
+					// step at a time: as the host grows and shrinks for the round's moment.
+					let last = view(0.4);
+					for (let aspect = 0.4; aspect < 10; aspect *= 1.002) {
+						const shot = view(aspect);
+						const at = `${count} seated, ${width} wide, ${aspect.toFixed(3)}`;
+						const p = cameraPosition(shot);
+						const q = cameraPosition(last);
+						expect(Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z), at).toBeLessThan(0.05 * shot.dist);
+						expect(Math.abs(shot.el - last.el), at).toBeLessThan(0.2);
+						expect(Math.abs(shot.shift[1] - last.shift[1]), at).toBeLessThan(0.01);
+						last = shot;
 					}
 				}
 			}

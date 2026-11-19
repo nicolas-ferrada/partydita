@@ -7,7 +7,7 @@ import { PLAYER } from './avatars/design';
 import { boxView } from './camera/box';
 import { createDirector, type View } from './camera/director';
 import { framedRun, framedSeats } from './camera/framing';
-import { bandView, columnView, stripView } from './camera/strip';
+import { bandView, columnView, wideView } from './camera/strip';
 import { NAME_SIZE, nameTall } from './labels';
 import { stackNames } from './nameStack';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
@@ -288,10 +288,12 @@ describe('createTableVisit', () => {
 		wide.run(10);
 		column.run(10);
 		expect(column.director.settled).toBe(true);
-		// The column frames the seats from higher, over its whole canvas.
-		const [w, c] = [wide.director.shot(0.5), column.director.shot(0.5)];
+		// The column frames the seats over its whole canvas, and from higher than a strip as wide as a
+		// phone's turned sideways, which leaves room over them for the names.
+		const [w, c] = [wide.director.shot(844 / 117), column.director.shot(0.5)];
 		expect(c.el).toBeGreaterThan(w.el);
 		expect(c.shift).toEqual([0, 0]);
+		expect(w.shift[1]).toBeLessThan(0);
 	});
 
 	it('moves the camera from one strip to the other as the strip changes shape, and back', () => {
@@ -417,7 +419,7 @@ describe('createTableVisit', () => {
 		expect(seats).toHaveLength(5);
 		run(10);
 		expect(director.settled).toBe(true);
-		expect(director.shot(390 / 253)).toEqual(stripView(table, seats)(390 / 253));
+		expect(director.shot(390 / 253)).toEqual(wideView(table, seats)(390 / 253));
 	});
 
 	it.each([
@@ -440,7 +442,7 @@ describe('createTableVisit', () => {
 					table,
 					framedRun(table, (seat) => places.some((place) => table.seats[place] === seat)),
 				);
-				if (shape.kind === 'wide') return stripView(table, seats);
+				if (shape.kind === 'wide') return wideView(table, seats);
 				if (shape.kind === 'band') return bandView(table, seats);
 				return columnView(table, seats);
 			};
@@ -484,7 +486,7 @@ describe('createTableVisit', () => {
 			table,
 			framedRun(table, (s) => s === seat || s === table.seats[0]),
 		);
-		expect(director.shot(1.6)).toEqual(stripView(table, seats)(1.6));
+		expect(director.shot(1.6)).toEqual(wideView(table, seats)(1.6));
 	});
 
 	it('does nothing to stand up from when the player sits nowhere', () => {
@@ -508,7 +510,7 @@ describe('createTableVisit', () => {
 			table,
 			framedRun(table, () => false),
 		);
-		expect(director.shot(366 / 400)).toEqual(stripView(table, seats)(366 / 400));
+		expect(director.shot(366 / 400)).toEqual(wideView(table, seats)(366 / 400));
 		expect(player?.seat).toBeNull();
 		expect(player?.x).toBeCloseTo(PLAYER_START.x, 6);
 		expect(player?.z).toBeCloseTo(PLAYER_START.z, 6);
@@ -539,7 +541,7 @@ describe('createTableVisit', () => {
 			table,
 			framedRun(table, (s) => s === seat),
 		);
-		expect(director.shot(366 / 300)).toEqual(stripView(table, seats)(366 / 300));
+		expect(director.shot(366 / 300)).toEqual(wideView(table, seats)(366 / 300));
 	});
 
 	it('keeps the strip at a table, and looks at the table it was told once the player stands up', () => {
