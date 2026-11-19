@@ -1,10 +1,10 @@
 <script lang="ts">
 	// The account screen, over the plaza, the screen's bar and its notices: who the player is, as
-	// the server says when it opens, with their avatar, nickname and level, then their nickname, the
-	// accounts they sign in with, each changed in place, and last the ways out: logging out, here or
-	// everywhere, or why not, and deleting the account, which it tells once done. At its foot, the
-	// terms of use and the privacy notice. Their character and avatar are "Your profile"'s, in "Your
-	// character". A change shows in the bar at once, through the session it stores. While it loads it
+	// the server says when it opens, with their avatar, nickname and level, then their nickname, their
+	// avatar's choices, the accounts they sign in with, each changed in place, and last the ways out:
+	// logging out, here or everywhere, or why not, and deleting the account, which it tells once done.
+	// At its foot, the terms of use and the privacy notice. Their character is the Shop's, in "Your
+	// profile". A change shows in the bar at once, through the session it stores. While it loads it
 	// says so, and shows its shape where that lasts, where the account then fades in; and a failure
 	// says why, with "Try again", or shows as the maintenance screen. What shows the account but who
 	// the player is comes as a chunk of its own, asked for as it opens, while the account loads: the
@@ -103,6 +103,11 @@
 		if (me) me = { ...me, user };
 	};
 
+	/** An avatar the server saved: the player as it answered them, and the choice now marked. */
+	const avatarSaved = (user: PublicUser, choice: string) => {
+		if (me) me = { ...me, user, avatar: { ...me.avatar, choice } };
+	};
+
 	// What shows the account but who the player is, a chunk of its own: asked for as the screen
 	// opens, and again on "Try again" after it failed to come, which says the page couldn't connect.
 	const OFFLINE: Extract<Loaded, { kind: 'note' }> = {
@@ -162,8 +167,8 @@
 		label={i18n.t('account.loading')}
 	>
 		{#snippet shape()}
-			<!-- As the screen lays itself out: who they are, their nickname's field and its Save, their
-			     accounts, and the ways out. -->
+			<!-- As the screen lays itself out: who they are, their nickname's field and its Save, the
+			     avatar's choices, as the picker lays them out, their accounts, and the ways out. -->
 			<div class="who">
 				<Skeleton round width="44px" />
 				<div class="about">
@@ -178,6 +183,24 @@
 					<Skeleton width="5em" height="var(--ui-size-control)" radius="button" />
 				</div>
 				<Skeleton text="small" width="40%" />
+			</div>
+			<div class="field">
+				<Skeleton text="subheading" width="25%" />
+				<div class="own">
+					{#each { length: 2 }, own (own)}
+						<div class="choice">
+							<Skeleton round width="var(--ui-size-touch)" />
+							<Skeleton text="small" width="80%" />
+						</div>
+					{/each}
+				</div>
+				<div class="presets">
+					{#each { length: 12 }, preset (preset)}
+						<div class="choice">
+							<Skeleton round width="var(--ui-size-touch)" />
+						</div>
+					{/each}
+				</div>
 			</div>
 			<div class="field">
 				<Skeleton text="subheading" width="40%" />
@@ -209,6 +232,16 @@
 				{session}
 				current={account.user.name}
 				onSaved={(user) => saved(user)}
+				{onMaintenance}
+			/>
+			<shown.AvatarPicker
+				{i18n}
+				{session}
+				playerId={account.user.id}
+				nickname={account.user.name}
+				options={shown.avatarOptions(account)}
+				marked={account.avatar.choice}
+				onSaved={avatarSaved}
 				{onMaintenance}
 			/>
 			<shown.LinkedAccounts
@@ -277,6 +310,32 @@
 	.line {
 		display: flex;
 		gap: var(--ui-space-2);
+	}
+
+	/* The avatar's choices, as the picker lays them out: the account's own, each named under it, then
+	   the presets, as many to a line as fit. */
+	.own {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-2);
+	}
+
+	.own .choice {
+		width: 76px;
+	}
+
+	.presets {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+		gap: var(--ui-space-1);
+	}
+
+	.choice {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--ui-space-1);
+		padding: var(--ui-space-2) 0;
 	}
 
 	.name {

@@ -4,8 +4,8 @@
 	// a preview of the character as the plaza draws it, which follows each pick at once, beside the
 	// player's name, their coins, as the server's shop says them, and what the character is in words;
 	// under it, six tabs, the character's colors, its head, its face, its neck, its pattern, and the
-	// gestures; the tab's choices, the only part that scrolls, with what its holder puts after them,
-	// the avatar's choices; and at its foot, a line and one button. Each tab's choices are a group of
+	// gestures; the tab's choices, the only part that scrolls; and at its foot, a line and one button.
+	// Each tab's choices are a group of
 	// radio buttons that wraps onto as many lines as it needs, none hidden off the side: the colors'
 	// two, the body's and the one of all it wears, which waits while nothing worn shows it; a piece's;
 	// or the gestures. The tabs are a group of radio buttons too: the arrows go from one to the next,
@@ -46,7 +46,7 @@
 		type Shop,
 	} from '@partydita/protocol';
 	import { Button, Icon, PAD_PRESS, type I18n, type PadButton } from '@partydita/ui';
-	import { tick, untrack, type Snippet } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { saveProfile, type Bought, type ProfileRefusal, type ProfileSave } from './account';
 	import {
 		characterChange,
@@ -83,7 +83,6 @@
 		onMaintenance,
 		opensOn = 'colors',
 		picks,
-		children,
 	}: {
 		i18n: I18n;
 		/** Keeps the session a save answers. */
@@ -116,8 +115,6 @@
 		opensOn?: ShopTab;
 		/** The gesture picked as it opens, which the gestures' tab offers. */
 		picks?: PlazaGesture | undefined;
-		/** What goes after the tab's choices, as the avatar's. */
-		children?: Snippet;
 	} = $props();
 
 	const id = $props.id();
@@ -468,9 +465,6 @@
 			</div>
 		</fieldset>
 	{/if}
-	{#if children}
-		<div class="after">{@render children()}</div>
-	{/if}
 {/snippet}
 
 {#snippet foot()}
@@ -806,11 +800,6 @@
 
 	.price {
 		padding: 0 var(--ui-space-1);
-	}
-
-	/* What its holder puts after the tab's choices, a step of the spacing further down. */
-	.after {
-		margin-top: var(--ui-space-5);
 	}
 
 	/* Its line over its button, or in one line, the button first, as the frame lays it out. */
