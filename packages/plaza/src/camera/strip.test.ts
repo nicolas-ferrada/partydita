@@ -15,6 +15,7 @@ import {
 	bandView,
 	columnView,
 	LONG_NAME,
+	overFoot,
 	seatsFromLeft,
 	STRIP_ASPECT,
 	stripView,
@@ -466,6 +467,35 @@ const STRIPS = [
 ] as const;
 
 /**
+ * How much of the strip's foot the table's panel covers on a phone, in CSS pixels: its rounded top,
+ * a panel's radius over the strip, as the client lays it.
+ */
+const PANEL_TOP = 26;
+
+/**
+ * Strips along the top of a phone's screen, in CSS pixels, 30% of its height, the table's panel over
+ * their foot: in portrait at 390×677, as Discord's on a phone, at 390×844 and 360×640, and turned
+ * sideways at 844×390 and 932×430. And how high over their seats those seated show from over the
+ * panel at the least, in metres, and up to how many seated the names over them show whole. In
+ * portrait, from low on their bodies, about where the table's top hides them from (BAND_LOW), with
+ * the names as whole as on the strip alone. Turned sideways, the part over the panel is shorter than
+ * any strip the table's shot is framed for, 91 px on a strip of 117: their faces from under their
+ * mouths, as the strip shows them on its own, and the names of a few whole, where on the whole strip
+ * those of ten were.
+ */
+const PANEL_STRIPS = [
+	[390, 203, BAND_LOW, WHOLE_UP_TO],
+	[390, 253, BAND_LOW, WHOLE_UP_TO],
+	[360, 192, BAND_LOW, WHOLE_UP_TO],
+	[844, 117, 0.3, 7],
+	[932, 129, 0.3, 8],
+] as const;
+
+/** The strip's view of `seats` of `table` on a strip `width` wide, over the table's panel. */
+const underPanel = (table: Table, seats: readonly Seat[], width: number) =>
+	overFoot(stripView(table, seats), () => ({ pixels: PANEL_TOP, width }));
+
+/**
  * How much of the top of the plaza's box over a sheet the row of the room's chip and the gear
  * covers, in CSS pixels: the row's 44, as the client lays it on a phone.
  */
@@ -487,7 +517,123 @@ const BOXES = [366, 351].flatMap((width) =>
 const boxed = (table: Table, seats: readonly Seat[], height: number) =>
 	boxView(table, seats, () => ({ height, top: BOX_COVER }));
 
+describe('overFoot', () => {
+	const table = TABLES[0];
+	if (!table) throw new Error('no table');
+
+	it('shows what the view shows on a strip the shape of the part over the cover, in that part', () => {
+		const view = stripView(table, party(table, 6));
+		const points = table.seats.flatMap(({ x, height, z }) =>
+			[BAND_LOW, 0.6, NAME_HEIGHT].map((y) => ({ x, y: height + y, z })),
+		);
+		for (const [width, height] of PANEL_STRIPS) {
+			const share = PANEL_TOP / height;
+			const shot = underPanel(table, party(table, 6), width)(width / height);
+			const part = view(width / (height - PANEL_TOP));
+			for (const point of points) {
+				const there = onScreen(part, width / (height - PANEL_TOP), point);
+				const here = onScreen(shot, width / height, point);
+				// Across, as it was; up and down, squeezed into the part, from the strip's top.
+				expect(here.x).toBeCloseTo(there.x, 9);
+				expect(here.y).toBeCloseTo((1 - share) * there.y + share, 9);
+			}
+		}
+	});
+
+	it('works the part out for the shape it frames, as that many pixels of a strip as wide', () => {
+		// As the player sits down, the camera frames the strip's shape while the picture still shrinks
+		// to it from the whole screen: the part it keeps is the strip's.
+		const view = stripView(table, party(table, 2));
+		const foot = () => ({ pixels: PANEL_TOP, width: 390 });
+		for (const height of [203, 253, 677]) {
+			const share = PANEL_TOP / height;
+			const shot = overFoot(view, foot)(390 / height);
+			expect(shot.shift[1]).toBeCloseTo(
+				(1 - share) * view(390 / (height - PANEL_TOP)).shift[1] + share,
+				12,
+			);
+		}
+	});
+
+	it('leaves the view as it is with nothing over its foot', () => {
+		const view = stripView(table);
+		const shot = overFoot(view, () => ({ pixels: 0, width: 390 }))(390 / 253);
+		expect(shot).toEqual(view(390 / 253));
+	});
+
+	it('leaves the view a part of the strip however much covers it', () => {
+		const view = stripView(table);
+		for (const pixels of [100, 253, 1000]) {
+			const shot = overFoot(view, () => ({ pixels, width: 390 }))(390 / 253);
+			expect(Number.isFinite(shot.fov), `${pixels}`).toBe(true);
+			expect(shot.fov, `${pixels}`).toBeLessThan(180);
+		}
+	});
+});
+
 describe('the views of a party at the table', () => {
+	it.each(TABLES)(
+		'frames every party at $id whole over the table’s panel on a phone’s strip, the names over them none covering another',
+		(table) => {
+			const across = acrossOf(table);
+			for (let count = 1; count <= table.seats.length; count++) {
+				const seats = party(table, count);
+				for (const [width, height, from, whole] of PANEL_STRIPS) {
+					const aspect = width / height;
+					const shot = underPanel(table, seats, width)(aspect);
+					const at = `${count} seated, ${width}×${height}`;
+					// The panel's top, from -1 at the strip's foot.
+					const panel = -1 + (2 * PANEL_TOP) / height;
+					for (const seat of seats) {
+						// From as low as the strip says, over the panel; and the foot of the name over them
+						// in the strip.
+						const low = onScreen(shot, aspect, { x: seat.x, y: seat.height + from, z: seat.z });
+						const name = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						expect(low.y, at).toBeGreaterThan(panel);
+						expect(name.y, at).toBeLessThan(1);
+						for (const side of [-1, 1]) {
+							const reach = BODY_RADIUS + 0.15;
+							const edge = onScreen(shot, aspect, {
+								x: seat.x + across.x * side * reach,
+								y: seat.height + 0.6,
+								z: seat.z + across.z * side * reach,
+							});
+							expect(Math.abs(edge.x), at).toBeLessThan(1);
+						}
+					}
+					const tags = table.seats.slice(0, count).flatMap((seat, key) => {
+						const named = NAMES[key % NAMES.length] ?? 0;
+						if (named === 0) return [];
+						const { x, y } = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						return [{ key, x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height, width: named }];
+					});
+					const placed = stackNames(tags, {
+						left: 0,
+						right: width,
+						top: 0,
+						height: nameTall(NAME_SIZE),
+					});
+					// Each placed, none covering another, and whole up to as many as the strip says: past
+					// that, cut short as little as lets them all show.
+					for (const tag of tags) {
+						const shown = placed.get(tag.key)?.width;
+						expect(shown, at).toBeDefined();
+						if (count <= whole) expect(shown, at).toBe(tag.width);
+						else if (whole === WHOLE_UP_TO) expect(shows(shown, tag.width, count), at).toBe(true);
+					}
+				}
+			}
+		},
+	);
+
 	it.each(TABLES)('frames every seat of $id as its own views do', (table) => {
 		const all = party(table, table.seats.length);
 		expect(all).toHaveLength(table.seats.length);

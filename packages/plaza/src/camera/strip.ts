@@ -12,6 +12,7 @@ import { NAME_GAP } from '../nameStack';
 import { cameraPosition, fit, type Point, type Shot } from '../shot';
 import type { Table } from '../tables';
 import type { View } from './director';
+import { MAX_COVER } from './frame';
 
 /**
  * The strip the client lays out at a table: wide along the top of the screen, a slim band there
@@ -132,6 +133,38 @@ export function stripView(table: Table, seats: readonly Seat[] = table.seats): V
 		const shot = fit(ref, STRIP_ASPECT, aspect, MAX_FOV);
 		const least = STRIP_LEAST / Math.tan(MathUtils.degToRad(shot.fov) / 2);
 		return shot.dist < least ? { ...shot, dist: least } : shot;
+	};
+}
+
+/**
+ * How many CSS pixels at the foot of a strip `width` wide something covers, as the rounded top of the
+ * table's panel over a phone's strip.
+ */
+export interface StripFoot {
+	readonly pixels: number;
+	readonly width: number;
+}
+
+/**
+ * `view`, a strip's, framed in the part of the strip over what `foot` says covers its foot: what it
+ * shows on a strip that part's shape, shown there, and under it more of the same picture, behind
+ * what covers it. The part is worked out for the shape the view is framed for, as that many pixels
+ * of a strip as wide, so that a move to the strip as the host changes shape, as sitting down, ends
+ * where the strip frames it. What covers it takes MAX_COVER of the strip at the most.
+ */
+export function overFoot(view: View, foot: () => StripFoot): View {
+	return (aspect) => {
+		const { pixels, width } = foot();
+		const share = Math.min(MAX_COVER, (pixels * aspect) / Math.max(1, width));
+		if (!(share > 0)) return view(aspect);
+		const part = 1 - share;
+		const shot = view(aspect / part);
+		const tanHalf = Math.tan(MathUtils.degToRad(shot.fov) / 2);
+		return {
+			...shot,
+			fov: MathUtils.radToDeg(2 * Math.atan(tanHalf / part)),
+			shift: [shot.shift[0], part * shot.shift[1] + share],
+		};
 	};
 }
 

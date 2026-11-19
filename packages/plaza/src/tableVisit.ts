@@ -13,7 +13,14 @@ import { boxView, type BoxCover } from './camera/box';
 import type { Director, View } from './camera/director';
 import { FOLLOW_RATE } from './camera/follow';
 import { createFraming, framedRun, framedSeats, framedView } from './camera/framing';
-import { bandView, columnView, stripView, type StripShape } from './camera/strip';
+import {
+	bandView,
+	columnView,
+	overFoot,
+	stripView,
+	type StripFoot,
+	type StripShape,
+} from './camera/strip';
 import { standPlace } from './seatPlaces';
 import type { Table, TableId } from './tables';
 
@@ -98,7 +105,8 @@ export interface TableVisit {
  * up to the player who finds none free. A table it looks at from the plaza is framed in the box
  * `box` says, as tall as the canvas and with what covers its top now, or with none, as its wide
  * strip frames it; and the column leaves the names room over the table by the canvas's height there.
- * Both leave it at the names' scale `box` says.
+ * Both leave it at the names' scale `box` says. The wide strip frames those seated over what `foot`
+ * says covers its foot, or on the whole strip with none.
  */
 export function createTableVisit(
 	crowd: Crowd,
@@ -107,6 +115,7 @@ export function createTableVisit(
 	plazaView: View,
 	givesUp: (avatar: number) => boolean = () => false,
 	box?: () => BoxCover,
+	foot?: () => StripFoot,
 ): TableVisit {
 	let shape: StripShape = { kind: 'wide' };
 	/** Whether anyone holds `seat`, the player included, or is on their way to it. */
@@ -129,7 +138,9 @@ export function createTableVisit(
 					(run) => of(framedSeats(table, run)),
 				);
 			const views: Record<StripShape['kind'], View> = {
-				wide: view((seats) => stripView(table, seats)),
+				wide: view((seats) =>
+					foot ? overFoot(stripView(table, seats), foot) : stripView(table, seats),
+				),
 				band: view((seats) => bandView(table, seats)),
 				column: view((seats) => columnView(table, seats, box)),
 			};

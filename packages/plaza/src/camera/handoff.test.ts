@@ -13,7 +13,7 @@ import { boxView } from './box';
 import { createDirector, type View } from './director';
 import { createFollowCamera } from './follow';
 import { framedRun, framedSeats } from './framing';
-import { bandView, columnView, stripView, type StripShape } from './strip';
+import { bandView, columnView, overFoot, stripView, type StripShape } from './strip';
 
 const DT = 1 / 60;
 const GAIT = { speed: 2.6, cadence: 13 };
@@ -69,6 +69,12 @@ interface Size {
 	readonly w: number;
 	readonly h: number;
 }
+
+/**
+ * How much of the strip's foot the table's panel covers on a phone, in CSS pixels: its rounded top, a
+ * panel's radius over the strip, as the client lays it.
+ */
+const PANEL_TOP = 26;
 
 /** How long the client's layout takes to shrink the host to the strip or grow it back, in seconds. */
 const LAYOUT_TIME = 0.7;
@@ -176,6 +182,47 @@ describe('the plaza view handed to the director', () => {
 			expect(last).toEqual(plazaShot);
 		});
 	}
+});
+
+// The player sits down on a phone, the host shrinking from the whole screen to the strip along the
+// top, the table's panel rising under it to cover the strip's foot: the camera goes from where it
+// was as the host set off to the strip's view as framed for the strip's shape, as the plaza moves it
+// (`Director.shot(aspect, toward)`), and that view keeps the part over the panel all the way.
+describe('sitting down under the table’s panel', () => {
+	it.each([
+		['Discord on a phone', 390, 677, 2],
+		['a phone in portrait', 390, 844, 5],
+		['a phone turned sideways', 844, 390, 9],
+	] as const)('frames the strip over the panel from the move’s start on %s', (_, w, h, count) => {
+		const crowd = crowdWith(count - 1);
+		const plazaView: View = () => OVERVIEW;
+		const director = createDirector(plazaView);
+		const full: Size = { w, h };
+		const strip: Size = { w, h: h * 0.3 };
+		let host = full;
+		const foot = () => ({ pixels: PANEL_TOP, width: host.w });
+		const visit = createTableVisit(crowd, director, TABLES, plazaView, undefined, undefined, foot);
+		const toward = strip.w / strip.h;
+		let time = 0;
+		const ends: Shot[] = [];
+		const shots: Shot[] = [];
+		visit.sitAt('games', 0);
+		for (let t = 0; t < 4; t += DT) {
+			const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+			host = k === 1 ? strip : { w, h: full.h + (strip.h - full.h) * k };
+			time += DT;
+			crowd.step(DT, time);
+			director.step(DT);
+			shots.push(director.shot(host.w / host.h, toward));
+			ends.push(director.view(toward));
+		}
+		expect(director.settled).toBe(true);
+		// Where the move goes never moves, however tall the picture on the way: the part it keeps is
+		// the strip's.
+		for (const end of ends) expect(end).toEqual(ends[0]);
+		const table = tableOf('games');
+		expect(shots.at(-1)).toEqual(overFoot(stripView(table, partySeats(count)), foot)(toward));
+	});
 });
 
 // The player gets up while the table's framing still eases to someone who just sat down, and sits
@@ -373,23 +420,38 @@ describe('the strip changing shape at a table', () => {
 // lets go.
 describe('the strip shrinking to the band at a table', () => {
 	it.each([
-		['a phone in portrait', 390, 844, 12],
-		['a small phone in portrait', 360, 640, 12],
-		['a phone turned sideways', 844, 390, 12],
-		['a phone in portrait, with a party of four', 390, 844, 4],
-		['a small phone, with a party of four', 360, 640, 4],
+		['a phone in portrait', 390, 844, 12, 0],
+		['a small phone in portrait', 360, 640, 12, 0],
+		['a phone turned sideways', 844, 390, 12, 0],
+		['a phone in portrait, with a party of four', 390, 844, 4, 0],
+		['a small phone, with a party of four', 360, 640, 4, 0],
+		// The table's panel over the strip's foot, its rounded top, as the client lays it on a phone.
+		['a phone in portrait, under the panel', 390, 844, 12, PANEL_TOP],
+		['Discord on a phone, under the panel', 390, 677, 12, PANEL_TOP],
+		['a phone turned sideways, under the panel', 844, 390, 12, PANEL_TOP],
+		['Discord on a phone, with a pair under the panel', 390, 677, 2, PANEL_TOP],
+		['a small phone, with a party of four under the panel', 360, 640, 4, PANEL_TOP],
 	] as const)(
 		'moves between the strip and the band without a jump on %s',
-		(_, width, height, count) => {
+		(_, width, height, count, panel) => {
 			const crowd = crowdWith(count - 1);
 			const plazaView: View = () => OVERVIEW;
 			const director = createDirector(plazaView);
-			const visit = createTableVisit(crowd, director, TABLES, plazaView);
-			const table = tableOf('games');
-			const seats = partySeats(count);
 			const strip: Size = { w: width, h: height * 0.3 };
 			const band: Size = { w: width - 120, h: 100 };
 			let host = strip;
+			const foot = () => ({ pixels: panel, width: host.w });
+			const visit = createTableVisit(
+				crowd,
+				director,
+				TABLES,
+				plazaView,
+				undefined,
+				undefined,
+				foot,
+			);
+			const table = tableOf('games');
+			const seats = partySeats(count);
 			let time = 0;
 			const frames: { shot: Shot; aspect: number; host: Size }[] = [];
 			const run = (seconds: number, at: (t: number) => Size = () => host): void => {
@@ -420,7 +482,9 @@ describe('the strip shrinking to the band at a table', () => {
 			visit.setShape({ kind: 'wide' });
 			run(3, resizing(band, strip));
 			expect(director.settled).toBe(true);
-			expect(frames.at(-1)?.shot).toEqual(stripView(table, seats)(strip.w / strip.h));
+			expect(frames.at(-1)?.shot).toEqual(
+				overFoot(stripView(table, seats), foot)(strip.w / strip.h),
+			);
 
 			const camera = new PerspectiveCamera();
 			const head = new Vector3();
