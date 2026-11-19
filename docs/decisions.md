@@ -2757,6 +2757,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The numbers under the word on a computer:** two lines in a 44 px tab, for no more than one line says.
   - **The word over the numbers on a phone:** three lines in the bar (above).
 
+## 2026-11-18 · The character's preview plays a gesture, with room for it
+
+- **Decision:** the character's preview plays a gesture when asked, for the Shop, where picking one plays it (`architecture.md` § 3.4, § 3.20). The ticket set what it plays; how it shows is the main agent's call:
+  - **Framed with room over its head for the highest a gesture lifts it,** a cheer's jump, worked out from the gestures' own shapes (`GESTURE_LIFT`), so that a top hat's crown stays in the frame at the jump's top. Still, the character stands about an eighth smaller in today's 120×144 preview, with that room over it.
+  - **The flat drawing moves its whole body as the plaza moves it,** seen from the front, from the same poses (`gestureBody`): its lift a hop, its sway a roll about its feet, its lean the body shortening toward them, with the same room over it, so that it stands as tall as the 3D character in the same frame. Its arms stay. Keyframes the graphics card plays, a thirtieth of a second apart, so that nothing runs on the page while it plays, nor once it's over.
+  - **With less motion, the shape the gesture holds, drawn once,** and the character as it stands at its end, with nothing eased in or out, and no frame in between: on the flat drawing, only the body's part of it, which only a bow and a laugh move, a little.
+  - **Asked by a gesture and a key,** as the ticket has it: another gesture, or the same one with another key, plays from its start; none asked lets one under way end, so that a Shop that clears its pick on leaving a tab doesn't cut a gesture short.
+- **Why:** framed as before, a cheer's jump took the top of whatever the character wears out of the frame, a top hat's crown and half its height; and a flat drawing moving by rules of its own would be a second record of how each gesture moves.
+- **What it costs:** the still character is smaller in its frame; on the flat drawing, with less motion, a gesture whose shape is in its arms, as a wave, shows nothing.
+- **Rejected alternatives:**
+  - **The frame as before:** the jump left it.
+  - **The camera following the jump:** with nothing in the frame but the character, the jump wouldn't show.
+  - **A fixed sway or hop for each gesture on the flat drawing:** a second record of how each moves, to keep in step with the plaza's.
+  - **Moving the flat drawing's arms too:** each frame would move parts of its SVG, which old Safari, on a reference device, doesn't move on the graphics card; the ticket asked for a sway or a hop.
+
 ## 2026-11-18 · The Impostor's reminder centers its word, and keeps its height
 
 - **Decision:** beside the clues and the discussion, the player's card draws each part centered under the one before, as the role's reveal does: "Your word" over the word, its main line, and how to hide it under them; the impostor's, that they're the impostor over the category. The founder, playing on a computer, found the word at the card's right edge, where it read as a label's value rather than the card's point. The card keeps the lines of the word's face in its place, empty and unseen (`visibility: hidden`), as a swapped line keeps the larger's place (2026-11-17, "What a phase swaps as the player acts keeps the larger's place"), so that it's as tall face down as face up, before the round's card comes as after, and for either role (`architecture.md` § 3.9). How is the main agent's call.
