@@ -264,3 +264,66 @@ describe('setExtra', () => {
 		expect(grid.isFree(6.75, 6.75)).toBe(false);
 	});
 });
+
+describe('strolling', () => {
+	// A row of three seats across the box, a metre apart, each a body's width round.
+	const seats = [3, 4, 5].map((x) => ({ x, z: 5 }));
+	const bodies: Obstacle[] = seats.map(({ x, z }) => ({ kind: 'circle', x, z, r: 0.4 }));
+	const CLEAR = 0.4;
+	const FINE = 0.1;
+	const build = () => createNavGrid(BOX, [], CLEAR, FINE, seats, bodies);
+	/** How near `path` from `from` comes to any of the seats. */
+	const nearest = (from: Point, path: readonly Point[]): number =>
+		Math.min(
+			...samples(from, path).flatMap((p) => seats.map((s) => Math.hypot(p.x - s.x, p.z - s.z))),
+		);
+
+	it('keeps whoever strolls off what it keeps off, grown by the clearance, and nobody else', () => {
+		const grid = build();
+		for (const { x, z } of seats) {
+			expect(grid.isFree(x, z)).toBe(true);
+			expect(grid.strolling.isFree(x, z)).toBe(false);
+			expect(grid.strolling.isFree(x, z - 0.75)).toBe(false);
+			expect(grid.strolling.isFree(x, z - 0.9)).toBe(true);
+		}
+		expect(grid.isFree(4, 4.25)).toBe(true);
+		expect(grid.strolling.isFree(4, 4.25)).toBe(false);
+	});
+
+	it('walks across the seats, and strolls around them, the way going round the row', () => {
+		const grid = build();
+		const from = { x: 4, z: 3 };
+		const to = { x: 4, z: 7 };
+		expect(grid.findPath(from, to)).toEqual([to]);
+		const path = grid.strolling.findPath(from, to);
+		expect(path.at(-1)).toEqual(to);
+		expectWalkable(grid.strolling, from, path);
+		expect(nearest(from, path)).toBeGreaterThan(0.4 + CLEAR - (FINE * Math.SQRT2) / 2);
+		// Round the end of the row: no squeezing between two seats.
+		expect(length(from, path)).toBeGreaterThan(2 * Math.hypot(1.8, 2));
+	});
+
+	it('gives a stroll no path onto a seat, and its nearest free point clear of it', () => {
+		const grid = build();
+		expect(grid.strolling.findPath({ x: 4, z: 3 }, seats[1] ?? { x: 4, z: 5 })).toEqual([]);
+		const p = grid.strolling.nearestFree(4, 5);
+		expect(grid.strolling.isFree(p.x, p.z)).toBe(true);
+		expect(Math.hypot(p.x - 4, p.z - 5)).toBeGreaterThan(0.4 + CLEAR - (FINE * Math.SQRT2) / 2);
+	});
+
+	it('shares the grid’s cells: the extra ground blocks both, and the seats stay walkable', () => {
+		const grid = build();
+		expect(grid.strolling.strolling).toBe(grid.strolling);
+		grid.setExtra([{ kind: 'circle', x: 7, z: 7, r: 1 }]);
+		expect(grid.isFree(7, 7)).toBe(false);
+		expect(grid.strolling.isFree(7, 7)).toBe(false);
+		grid.strolling.setExtra([{ kind: 'circle', x: 4, z: 5, r: 1 }]);
+		expect(grid.isFree(7, 7)).toBe(true);
+		expect(grid.isFree(4, 5)).toBe(true);
+		expect(grid.isFree(4.7, 5.6)).toBe(false);
+		expect(grid.strolling.isFree(4, 5)).toBe(false);
+		grid.setExtra([]);
+		expect(grid.isFree(4.7, 5.6)).toBe(true);
+		expect(grid.strolling.isFree(4.7, 5.6)).toBe(false);
+	});
+});

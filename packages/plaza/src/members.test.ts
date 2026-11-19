@@ -15,7 +15,7 @@ import {
 	type MemberAvatars,
 } from './members';
 import { pathLength, pointAlong } from './nav/along';
-import { createPlazaGrid, groundHeight } from './nav/walkable';
+import { createPlazaGrid, groundHeight, SEAT_FOOTPRINTS } from './nav/walkable';
 import { createRandom } from './random';
 import { distanceTo, REACH } from './reach';
 import { tableOf } from './tables';
@@ -148,6 +148,12 @@ function expectNoSnap(poses: readonly Pose[], speed: number): void {
 }
 
 const distance = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** How near `at` comes to any seat's footprint: 0 on one. */
+const toSeats = (at: Place): number =>
+	Math.min(...SEAT_FOOTPRINTS.map((seat) => distanceTo(seat, at.x, at.z)));
+/** The least a stroll keeps from a seat's footprint: the clearance, but for half a cell's diagonal. */
+const KEEPS = 0.38 - (grid.cell * Math.SQRT2) / 2;
 
 describe('createMembers', () => {
 	it('adds a member, who shows at the entrance once a frame passes with no walk for them', () => {
@@ -375,6 +381,66 @@ describe('createMembers', () => {
 		for (const p of poses) expect(grid.isFree(p.x, p.z), `${p.x}, ${p.z}`).toBe(true);
 		expectNoSnap(poses, CRUISE);
 		expect(distance(avatarOf('ana'), to)).toBeLessThan(0.05);
+	});
+
+	it('walks a member who strolls round the table’s seats, never over one, and still to sit in one', () => {
+		const { members, run, avatarOf } = setUp();
+		// From before the table to just behind its middle seats: the way round an arm and its curve.
+		const from = { x: -1.6, z: 2.4 };
+		const to = { x: -1.9, z: -3.4 };
+		const seat = tableOf('games').seats[0];
+		if (!seat) throw new Error('no seat');
+		members.set('bot', { name: 'Bot', away: false, character: null, strolls: true });
+		members.set('ana', { name: 'Ana', away: false, character: null });
+		for (const id of ['bot', 'ana']) members.move(id, standing(id === 'bot' ? from : EAST));
+		run(DT);
+		members.move('bot', walking(from, to));
+		const strolled = run(12, 'bot');
+		expect(Math.min(...strolled.map(toSeats))).toBeGreaterThanOrEqual(KEEPS);
+		expect(distance(avatarOf('bot'), to)).toBeLessThan(0.05);
+		// Standing there, stepping aside from one who comes to stand behind them, they step across
+		// rather than toward the seats.
+		members.order(['ana', 'bot']);
+		members.move('ana', walking(EAST, { x: to.x, z: to.z - 0.4 }));
+		const stood = run(15, 'bot');
+		expect(distance(avatarOf('bot'), to)).toBeGreaterThan(0.3);
+		expect(grid.strolling.isFree(avatarOf('bot').x, avatarOf('bot').z)).toBe(true);
+		expect(Math.min(...stood.map(toSeats))).toBeGreaterThanOrEqual(KEEPS);
+		// Their walk to sit goes in, as anyone's does.
+		members.move('bot', { kind: 'sitting', at: to, seat: { table: 'games', seat: 0 } });
+		run(10);
+		expect(avatarOf('bot').seat).toBe(seat);
+		expect(avatarOf('bot').sit.value).toBeCloseTo(1, 2);
+		expect(distance(avatarOf('bot'), seat)).toBeLessThan(0.05);
+		// Up and strolling again: out of their own seat, and from there round the others.
+		members.move('bot', walking(seat, from));
+		const away = run(12, 'bot');
+		const out = away.findIndex((p) => distance(p, seat) > 0.8);
+		expect(out).toBeGreaterThan(0);
+		expect(Math.min(...away.slice(out).map(toSeats))).toBeGreaterThanOrEqual(KEEPS);
+		expect(distance(avatarOf('bot'), from)).toBeLessThan(0.05);
+	});
+
+	it('walks a member who doesn’t stroll the same way over the seats, as before', () => {
+		const { members, placed, run } = setUp();
+		const from = { x: -1.6, z: 2.4 };
+		placed('ana', from);
+		members.move('ana', walking(from, { x: -1.6, z: -3.8 }));
+		expect(Math.min(...run(12, 'ana').map(toSeats))).toBe(0);
+	});
+
+	it('places a member who strolls as far along their stroll as they’d have got, round the seats', () => {
+		const { members, run, avatarOf } = setUp();
+		const from = { x: -1.4, z: 2.8 };
+		const to = { x: -1.4, z: -3.8 };
+		const metres = 9;
+		expect(pathLength(grid.strolling, from, to)).toBeGreaterThan(pathLength(grid, from, to));
+		members.set('bot', { name: 'Bot', away: false, character: null, strolls: true });
+		members.move('bot', walking(from, to), metres / CRUISE);
+		run(DT);
+		const there = pointAlong(grid.strolling, from, to, metres + CRUISE * DT);
+		expect(distance(avatarOf('bot'), there)).toBeLessThan(0.05);
+		expect(toSeats(avatarOf('bot'))).toBeGreaterThanOrEqual(KEEPS);
 	});
 
 	it('steers a member on along their heading at walking pace, and stops them where told', () => {

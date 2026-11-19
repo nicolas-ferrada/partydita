@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { centimetres } from '@partydita/protocol';
 import { facing, wrapAngle } from '../blend';
-import { createNavGrid, type Obstacle } from '../nav/grid';
-import { createPlazaGrid } from '../nav/walkable';
+import { createNavGrid, type Obstacle, type Point } from '../nav/grid';
+import { createPlazaGrid, SEAT_FOOTPRINTS } from '../nav/walkable';
 import { createRandom } from '../random';
+import { distanceTo } from '../reach';
+import { TABLES } from '../tables';
 import { aimAt } from './aim';
 import { createCrowd, LIFT, NO_CUE, PERSONAL_SPACE, type Crowd, type Member } from './crowd';
 import { ARM, PLAYER, type Design } from './design';
@@ -596,6 +598,108 @@ describe('walkers', () => {
 		film(one, 600, { time: 0 });
 		film(two, 600, { time: 0 });
 		expect(one.avatars.map((a) => [a.x, a.z])).toEqual(two.avatars.map((a) => [a.x, a.z]));
+	});
+});
+
+describe("strolling past the table's seats", () => {
+	const plaza = createPlazaGrid();
+	const seats = TABLES.flatMap((table) => table.seats);
+	/** The least a stroll keeps from a seat's footprint: the clearance, but for half a cell's diagonal. */
+	const KEEPS = 0.38 - (plaza.cell * Math.SQRT2) / 2;
+	const toSeats = (at: { x: number; z: number }): number =>
+		Math.min(...SEAT_FOOTPRINTS.map((seat) => distanceTo(seat, at.x, at.z)));
+	// Round the table: behind its row of seats, beside its ends, and before it, where strolls about
+	// would cross the row.
+	const AROUND = [
+		{ x: -1.4, z: -3.8 },
+		{ x: -4.6, z: -2.9 },
+		{ x: 1.8, z: -2.9 },
+		{ x: -6.2, z: 0.5 },
+		{ x: 3.4, z: 0.5 },
+		{ x: -1.4, z: 3.2 },
+	];
+
+	/**
+	 * A table full of avatars seated, and walkers strolling round it for `seconds`, at 30 frames a
+	 * second, each kept off the seats or not: how near any walker came to a seat's footprint, and
+	 * where each stroll it took was headed.
+	 */
+	function strollRound(seconds: number, keepOff: boolean): { closest: number; goals: Point[] } {
+		const members = [
+			...seats.map(({ x, z }) => member(x, z)),
+			...AROUND.map(({ x, z }) => member(x, z, PLAYER, true)),
+		];
+		const crowd = createCrowd({
+			members,
+			grid: plaza,
+			ground: flat,
+			random: createRandom(853),
+			wander: true,
+		});
+		for (const [k, seat] of seats.entries()) crowd.place(k, seat.x, seat.z, seat);
+		const walkers = crowd.avatars.filter((a) => a.wanders);
+		if (!keepOff) for (const a of walkers) crowd.setStrolls(a.id, false);
+		let closest = Infinity;
+		const goals: Point[] = [];
+		for (let frame = 0; frame < seconds * 30; frame++) {
+			crowd.step(1 / 30, frame / 30);
+			for (const a of walkers) {
+				closest = Math.min(closest, toSeats(a));
+				const goal = a.path.at(-1);
+				if (goal && goals.at(-1) !== goal) goals.push(goal);
+			}
+		}
+		for (const [k, seat] of seats.entries()) {
+			expect(crowd.avatars[k]?.x).toBe(seat.x);
+			expect(crowd.avatars[k]?.z).toBe(seat.z);
+		}
+		return { closest, goals };
+	}
+
+	it('walkers stroll round a full table for minutes, never over a seat nor ending a stroll on one', () => {
+		const { closest, goals } = strollRound(180, true);
+		expect(goals.length).toBeGreaterThan(30);
+		for (const goal of goals) expect(toSeats(goal)).toBeGreaterThanOrEqual(KEEPS);
+		expect(closest).toBeGreaterThanOrEqual(KEEPS);
+	});
+
+	it('walkers kept off nothing walk over the seats, as they did', () => {
+		expect(strollRound(180, false).closest).toBe(0);
+	});
+
+	it('one told to stroll goes round the seats, still sits in its own, and strolls off from it', () => {
+		const crowd = createCrowd({
+			members: [member(-1.4, -3.8)],
+			grid: plaza,
+			ground: flat,
+			random: createRandom(1),
+			wander: false,
+		});
+		const avatar = crowd.avatars[0];
+		const clock = { time: 0 };
+		crowd.setStrolls(0, true);
+		// Into the table's curve, from behind its row: round an end, never over a seat.
+		let arrived = false;
+		crowd.walkTo(0, -1.4, 0.3, () => (arrived = true));
+		const there = film(crowd, 60 * 20, clock);
+		expect(arrived).toBe(true);
+		expect(Math.min(...there.map(toSeats))).toBeGreaterThanOrEqual(KEEPS);
+		// Its seat, a walk to sit: it gets there, and sits.
+		const seat = seats[0] ?? { x: 0, z: 0, facing: 0, height: 0 };
+		crowd.sit(0, seat);
+		film(crowd, 60 * 20, clock);
+		expect(avatar?.x).toBeCloseTo(seat.x, 1);
+		expect(avatar?.z).toBeCloseTo(seat.z, 1);
+		expect(avatar?.sit.value).toBeCloseTo(1, 2);
+		// Up and off to stroll again: out of its own seat, and from there round the others.
+		const goal = crowd.walkTo(0, 3.6, 0.5);
+		expect(toSeats(goal)).toBeGreaterThanOrEqual(KEEPS);
+		const away = film(crowd, 60 * 20, clock);
+		const out = away.findIndex((p) => Math.hypot(p.x - seat.x, p.z - seat.z) > 0.8);
+		expect(out).toBeGreaterThan(0);
+		expect(Math.min(...away.slice(out).map(toSeats))).toBeGreaterThanOrEqual(KEEPS);
+		expect(avatar?.x).toBeCloseTo(goal.x, 2);
+		expect(avatar?.z).toBeCloseTo(goal.z, 2);
 	});
 });
 

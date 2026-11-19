@@ -217,8 +217,9 @@ export interface Plaza {
 	/**
 	 * Adds member `id` of the room to the plaza, or updates the one there: the name over them, whether
 	 * they're away, which dims them and holds them still where they were, until a walk that came
-	 * meanwhile is played once they're back, the character they chose, and whether they give their
-	 * seat up to the player who finds none free. Until they choose, their id gives them one, so the
+	 * meanwhile is played once they're back, the character they chose, whether they give their seat
+	 * up to the player who finds none free, and whether they stroll on their own, off the tables'
+	 * seats. Until they choose, their id gives them one, so the
 	 * same player looks the same on every screen. A new member shows once
 	 * placed, by their first walk, or at the plaza's entrance on the next frame drawn without one.
 	 */
