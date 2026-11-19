@@ -192,6 +192,7 @@ export function createNavGrid(
 	const blocked = new Uint8Array(columns * rows);
 	const centerX = (i: number): number => bounds.x0 + (i + 0.5) * cell;
 	const centerZ = (j: number): number => bounds.z0 + (j + 0.5) * cell;
+	// The cells under the open spots, which no obstacle blocks.
 	const opened = new Uint8Array(blocked.length);
 	for (const { x, z } of open) {
 		const i = Math.floor((x - bounds.x0) / cell);
