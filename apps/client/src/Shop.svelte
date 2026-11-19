@@ -24,7 +24,8 @@
 	// doesn't own: "Save" where it's all theirs, which saves it to the profile, and the room the player
 	// is in is then told; where their coins pay for it, each piece by its name and price and "Buy and
 	// wear for N coins", the same button, whose one press buys each in turn, then saves the character;
-	// else no button, and each piece in the way with how it's earned or how many more coins it takes.
+	// else no button, each piece in the way by its price or its padlock, how the tab's earned pieces
+	// are had, or the first's on a tab with none, and how many more coins the look takes.
 	// Once the server says it's saved, its holder takes the player back, and saving what the profile
 	// has already sends nothing and goes back too. On the gestures' tab, the gesture picked: "Buy for N
 	// coins", which buys it, with the shop's store, so that the gestures' sheet has it at once; else how
@@ -56,19 +57,13 @@
 		showsAccent,
 		startingCharacter,
 	} from './characterChoices';
-	import {
-		earnedLine,
-		lockOf,
-		lockWords as wordsOf,
-		type EarnedLock,
-		type Lock,
-	} from './characterLocks';
+	import { earnedLine, lockOf, lockWords as wordsOf, type Lock } from './characterLocks';
 	import CharacterPreview from './CharacterPreview.svelte';
 	import type { Step } from './maintenance';
 	import { GESTURE_WORDS } from './plazaMoments';
 	import Coins from './profile/Coins.svelte';
 	import { coinsOf } from './profile/numbers';
-	import { buyInTurn, shopFoot, type FootPiece } from './shopFoot';
+	import { buyInTurn, earnedToSay, shopFoot, type FootPiece } from './shopFoot';
 	import ShopFrame from './ShopFrame.svelte';
 	import { nextTab, SHOP_TABS, TAB_TITLES, type ShopTab } from './shopTabs';
 
@@ -143,10 +138,8 @@
 				? [offer.piece]
 				: [],
 	);
-	// Those of them no coins buy, which the foot says how each is earned.
-	const earned = $derived<readonly EarnedLock[]>(
-		pieces.flatMap(({ lock }) => (lock.kind === 'price' ? [] : [lock])),
-	);
+	// Those of them no coins buy that the foot says how to get: the tab's, or else the first.
+	const earned = $derived(earnedToSay(tab, pieces));
 	// Whether the foot's button had the focus as it was pressed, until the next pick.
 	let holding = false;
 
@@ -499,11 +492,11 @@
 			{/if}
 		</div>
 		<!-- The button, or in its place, as tall as it, how what's in the way is had. -->
-		<div class="action">
+		<div class={{ action: true, says: offer.kind === 'blocked' }}>
 			{#if offer.kind === 'blocked'}
 				<p class="short">
-					{#each earned as lock, index (index)}
-						<span>{earnedLine(i18n, lock)}</span>
+					{#each earned as piece (piece.item)}
+						<span>{earnedLine(i18n, piece.lock)}</span>
 					{/each}
 					{#if offer.missing > 0}
 						<span>
@@ -834,7 +827,7 @@
 	/* A line of the body's height, even with nothing in it, so that nothing moves as it fills. */
 	.line {
 		display: flex;
-		flex: 1 1 auto;
+		flex: 1 1 0;
 		align-items: center;
 		min-width: 0;
 		min-height: 1.45em;
@@ -870,6 +863,12 @@
 		flex-direction: column;
 		justify-content: center;
 		min-height: var(--shop-button);
+	}
+
+	/* What's said in the button's place shares a line with the foot's line, each wrapping in its half. */
+	.says {
+		flex: 1 1 0;
+		min-width: 0;
 	}
 
 	.action :global(button) {

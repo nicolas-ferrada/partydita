@@ -193,17 +193,15 @@ describe.each(LOCALES)('Shop in %s', (locale) => {
 		expect(action).toBe(t('account.coinsShort', { count: 100 }));
 	});
 
-	it('with a rank’s or an event’s piece, has no button, and says how each in the way is had', () => {
-		const { line, action, buttons } = drawn(locale, {
-			...bare,
-			accessory: 'crown',
-			neck: 'medal',
-			pattern: 'dots',
-		});
-		expect(buttons).toEqual([]);
-		expect(line).toBe(`${t('character.accessory.crown')} ${t('character.neck.medal')}`);
-		expect(action).toBe(
-			`${t('account.rankEarns', { rank: t('profile.rank.gold') })} ${t('account.eventGives.night_winner')}`,
+	it('with a rank’s or an event’s piece, has no button, names each in the way, and says how the tab’s is had', () => {
+		const look = { ...bare, accessory: 'crown', neck: 'medal', pattern: 'dots' } as const;
+		const neck = drawn(locale, look, { tab: 'neck' });
+		expect(neck.buttons).toEqual([]);
+		expect(neck.line).toBe(`${t('character.accessory.crown')} ${t('character.neck.medal')}`);
+		expect(neck.action).toBe(t('account.eventGives.night_winner'));
+		// On a tab with none of them, the first's.
+		expect(drawn(locale, look).action).toBe(
+			t('account.rankEarns', { rank: t('profile.rank.gold') }),
 		);
 	});
 

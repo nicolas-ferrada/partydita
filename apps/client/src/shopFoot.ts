@@ -8,7 +8,7 @@ import type { MessageKey } from '@partydita/core';
 import type { Character, PlazaGesture, Shop } from '@partydita/protocol';
 import type { Bought } from './account';
 import { COLOR_NAMES, PIECE_CHOICES, pieceOf, PIECES } from './characterChoices';
-import { lockOf, type Lock } from './characterLocks';
+import { lockOf, type EarnedLock, type Lock } from './characterLocks';
 import { GESTURE_WORDS } from './plazaMoments';
 import type { ShopTab } from './shopTabs';
 
@@ -98,6 +98,30 @@ export function shopFoot(
 		? { kind: 'blocked', pieces: [piece], missing }
 		: { kind: 'buyGesture', piece, price: lock.price };
 }
+
+/** The parts each tab picks, as the shop names their items' first half. */
+const TAB_PARTS: Readonly<Record<ShopTab, readonly string[]>> = {
+	colors: ['body', 'accent'],
+	accessory: ['accessory'],
+	face: ['face'],
+	neck: ['neck'],
+	pattern: ['pattern'],
+	gestures: ['gesture'],
+};
+
+/**
+ * Which of the foot's pieces that no coins buy it says how to get, so that it stays a line or two:
+ * those of the tab that shows, which the player picked there, or else the first, in the foot's
+ * order. The others keep their padlock on the foot's line, and say how they're had on their own tab.
+ */
+export function earnedToSay(tab: ShopTab, pieces: readonly FootPiece[]): readonly EarnedPiece[] {
+	const earned = pieces.filter((piece): piece is EarnedPiece => piece.lock.kind !== 'price');
+	const here = earned.filter(({ item }) => TAB_PARTS[tab].includes(item.split(':')[0] ?? ''));
+	return here.length > 0 ? here : earned.slice(0, 1);
+}
+
+/** A piece that no coins buy. */
+export type EarnedPiece = FootPiece & { readonly lock: EarnedLock };
 
 /** What buying the pieces in turn came to. */
 export type BoughtInTurn =

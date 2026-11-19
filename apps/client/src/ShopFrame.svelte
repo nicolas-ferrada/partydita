@@ -94,7 +94,8 @@
 		margin: 0 calc(-1 * var(--ui-space-2));
 	}
 
-	/* With room on every side for a choice's focus ring, which its edges would cut. */
+	/* With room on every side for a choice's focus ring, which its edges would cut, and which the
+	   focus keeps as it brings a choice into view. */
 	.frame-scroll {
 		position: absolute;
 		inset: 0;
@@ -102,6 +103,7 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding: var(--ui-space-2);
+		scroll-padding: var(--ui-space-2);
 		scrollbar-color: var(--ui-border) transparent;
 		scrollbar-width: thin;
 	}
@@ -134,14 +136,14 @@
 	}
 
 	/* On a phone held sideways, as short as a page gets: a smaller preview and the coins alone at its
-	   left, the button a small control's height, a step less between the parts, and the choices one
-	   row and a half at least, so that it all stays in sight. */
+	   left, the button a small control's height, and a step less between the parts, so that it all
+	   stays in sight, the choices two rows of a finger's size at least. */
 	:global(html[data-layout='phone'][data-short~='500']) .frame {
 		--shop-preview-width: 60px;
 		--shop-preview-height: 72px;
 		--shop-name: none;
 		--shop-button: var(--ui-size-control-small);
-		--least: calc(1.5 * var(--ui-size-touch) + 3 * var(--ui-space-2));
+		--least: calc(2 * var(--ui-size-touch) + 3 * var(--ui-space-2));
 		gap: var(--ui-space-2) var(--ui-space-3);
 	}
 
