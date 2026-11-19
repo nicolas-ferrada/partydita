@@ -355,6 +355,7 @@ export const NO_AUDIENCE: RoomAudience = {
 	hands: [],
 	seats: 0,
 	hostPicks: false,
+	closesWithStream: false,
 };
 
 /** The room a state opens in. */
