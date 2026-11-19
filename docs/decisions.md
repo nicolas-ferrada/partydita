@@ -2866,6 +2866,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The two-column list as a game's own markup:** the slide and the count-up are the ranked list's, which every game shares.
   - **The column count read in code:** the layout is the page's styles', as every screen's.
 
+## 2026-11-19 · The strip frames those seated over the table's panel
+
+- **Decision:** on a phone, where the table's panel goes under the strip along the top, its rounded top a panel's radius over the strip's foot, the plaza's camera frames those seated at the table in the part of the strip over the panel, rather than on the whole strip, behind the panel's top (`architecture.md` § 3.2, § 3.4). The client tells the plaza how much of the strip's foot the panel covers, from the theme's radius, and the strip's view is framed for the part over it, with more of the same picture under it, behind the panel's rounded corners. The main agent's call, which the founder may still change.
+- **Why:** framed on the whole strip, a few seated stood in its foot, as close as the strip lets them come, and the panel covered them from their eyes or their mouths down: at 390×677, as Discord's on a phone, two showed from their eyes up, and on a phone turned sideways, where the panel covers 26 px of a strip of 117, everyone did. Over the panel, every seated avatar shows whole, down to where the table's top hides it.
+- **What it costs:**
+  - In portrait, one or two seated show a little smaller, at 74 px a metre at 390×677 where they showed at 85; from four, as big as before, and higher.
+  - Turned sideways, the part over the panel is 91 px of the strip's 117, shorter than any strip the table's shot is framed for: everyone shows a fifth smaller, and the room for the names over them shrinks with it, so that long names side by side are cut short from about four seated, where ten showed whole.
+- **Rejected alternatives:**
+  - **The panel no longer over the strip,** its top at the strip's foot: its rounded corners would show the backdrop rather than the plaza, which the founder's boards draw behind them, and the game would lose 26 px of a phone's height.
+  - **The picture moved up by the panel's 26 px, at the same size:** the room over the seated for their names would lose all 26 px of them, and turned sideways keep less than a row.
+  - **The panel's 26 px in the plaza's own numbers:** the radius is the theme's, which the client knows, and the plaza knows nothing of what covers it, as with the bar's and the notices' covers.
+
 ## Open
 
 - **The final license,** when the repo opens.
