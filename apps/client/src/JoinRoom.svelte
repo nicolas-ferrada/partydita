@@ -1,13 +1,13 @@
 <script lang="ts">
 	// The ways into a room, in Friends, where home couldn't come, under its title, "Play with
-	// friends": "Try again", which goes home again, the screen's main action, and under "or", "Join"
-	// beside the field for a room's code, typed in any case, which Enter in its field presses too. The
-	// button of a way in on its way says so, and the others wait for it. A code that isn't one, or
-	// finds no room, says so under its field, and gives the focus back to it; why home couldn't come
-	// shows under them all, or why the last stay ended, where home was that room. A screen reader
-	// reads each as it shows.
+	// friends": "Try again", which goes home again, the screen's main action, and under "or", the
+	// field for a room's code with "Join" (CodeField.svelte). The button of a way in on its way says
+	// so, and the others wait for it. A code that isn't one, or finds no room, says so under its
+	// field; why home couldn't come shows under them all, or why the last stay ended, where home was
+	// that room. A screen reader reads each as it shows.
 	import { ROOM_CODE_LENGTH } from '@partydita/protocol';
-	import { Button, Field, type I18n } from '@partydita/ui';
+	import { Button, type I18n } from '@partydita/ui';
+	import CodeField from './CodeField.svelte';
 	import type { RoomsState } from './rooms';
 
 	let {
@@ -25,8 +25,6 @@
 		onJoin: (typed: string) => Promise<void>;
 	} = $props();
 
-	let typed = $state('');
-	let field: HTMLInputElement | undefined;
 	const finding = $derived(standing.kind === 'finding' ? standing.way : undefined);
 	const failure = $derived(standing.kind === 'failed' ? standing.failure : undefined);
 	// The code's own failures, which the field is there to fix, and say so under it.
@@ -42,56 +40,24 @@
 		failure === undefined || codeFailure !== undefined ? undefined : i18n.t(failure),
 	);
 
-	const join = async (): Promise<void> => {
-		if (finding !== undefined) return;
-		await onJoin(typed);
-		// Joined, the ways in are gone, and so is what they said.
-		if (!field?.isConnected) return;
-		if (codeFailure !== undefined) {
-			field.focus();
-			field.select();
-		}
-	};
-
 	const retry = (): void => {
 		if (finding === undefined) onRetry();
 	};
-
-	const onKey = (event: KeyboardEvent) => {
-		if (event.key !== 'Enter' || event.isComposing) return;
-		event.preventDefault();
-		void join();
-	};
 </script>
-
-{#snippet joinButton()}
-	<Button variant="secondary" onclick={() => void join()}>
-		{i18n.t(finding === 'code' ? 'room.joining' : 'room.join')}
-	</Button>
-{/snippet}
 
 <div class="ways" aria-busy={finding !== undefined}>
 	<Button wide onclick={retry}>
 		{i18n.t(finding === undefined || finding === 'code' ? 'failure.retry' : 'room.loading')}
 	</Button>
 	<p class="or">{i18n.t('room.or')}</p>
-	<div class="code">
-		<Field
-			label={i18n.t('room.code')}
-			bind:value={typed}
-			error={codeFailure}
-			beside={joinButton}
-			autocomplete="off"
-			autocapitalize="characters"
-			spellcheck="false"
-			maxlength={ROOM_CODE_LENGTH}
-			enterkeyhint="go"
-			onkeydown={onKey}
-			{@attach (input: HTMLInputElement) => {
-				field = input;
-			}}
-		/>
-	</div>
+	<CodeField
+		{i18n}
+		label={i18n.t('room.code')}
+		joining={finding === 'code'}
+		waiting={finding !== undefined}
+		error={codeFailure}
+		{onJoin}
+	/>
 	<!-- There before what it says, so that a screen reader reads it as it shows. -->
 	<div class="failure" role="alert">
 		{#if said}
@@ -122,12 +88,6 @@
 		content: '';
 		flex: 1;
 		border-top: var(--ui-size-divider) solid var(--ui-raised);
-	}
-
-	/* A code's letters set apart and in capitals however they're typed, as the room shows its code. */
-	.code :global(input) {
-		letter-spacing: 0.3em;
-		text-transform: uppercase;
 	}
 
 	/* What it says brings its own gap, so that it takes no room while it says nothing. */

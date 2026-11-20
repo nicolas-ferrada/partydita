@@ -11,7 +11,9 @@
 // wherever the platform invites, which opens a dialog. And the Daily Trivia's card while the room
 // waits for players, in the community's place until today's play is finished, and once it is, only
 // where the community's doesn't show; never in the audience, while a game runs, or where the server
-// has none.
+// has none. And "Join with a code", the field for another room's code with "Join", over the
+// community's links, in the audience too but never at a door, which says why a code took the player
+// nowhere under it, and that its room is on its way.
 import {
 	LOCALES,
 	translator,
@@ -22,7 +24,12 @@ import {
 	type RoomConnectionState,
 	type RoomSnapshot,
 } from '@partydita/core';
-import type { RoomAudience, RoomPlayer, RoomView } from '@partydita/protocol';
+import {
+	ROOM_CODE_LENGTH,
+	type RoomAudience,
+	type RoomPlayer,
+	type RoomView,
+} from '@partydita/protocol';
 import { provideLevels, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -32,6 +39,7 @@ import { statusAfter, type DailyCard } from './daily/dailyStatus';
 import { HALFWAY, RESULT, TODAY } from './daily/fixtures';
 import { GAMES } from './gameHost/registry';
 import { DISCORD_SYMBOL } from './marks/marks';
+import type { MoveState } from './roomMove';
 import RoomPanel from './RoomPanel.svelte';
 import type { Roster } from './roster';
 
@@ -118,6 +126,7 @@ function panelIn(
 		copyLink,
 		daily = { kind: 'unknown' },
 		roster = [],
+		move = { kind: 'idle' },
 	}: {
 		readonly onWatch?: (() => void) | undefined;
 		readonly cards?: CommunityCards;
@@ -130,6 +139,8 @@ function panelIn(
 		readonly daily?: DailyCard;
 		/** Who the plaza has, and at which table. */
 		readonly roster?: Roster;
+		/** Where a code typed for another room stands. */
+		readonly move?: MoveState;
 	} = {},
 ): string {
 	const clock = { now: () => NOW };
@@ -154,6 +165,7 @@ function panelIn(
 				},
 			},
 			roster,
+			move: { ...holding(move), state: move, join: async () => {} },
 			onMember() {},
 			onProfile() {},
 			onAudience() {},
@@ -895,4 +907,73 @@ describe('the room’s panel and the Daily Trivia', () => {
 		);
 		expect(dailyOf(html)).toBeUndefined();
 	});
+});
+
+describe('the room’s panel’s "Join with a code"', () => {
+	const inRoomWith = (locale: Locale, move: MoveState): string =>
+		panelIn(locale, { phase: 'in', room: room() }, { move });
+
+	/** The field's input, by its label's words. */
+	const fieldOf = (html: string, label: string) =>
+		new RegExp(`<label for="([^"]+)"[^>]*>${label}</label>`).exec(html)?.[1];
+
+	it.each(LOCALES)(
+		'offers the field for another room’s code with "Join", over the community’s links, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = inRoomWith(locale, { kind: 'idle' });
+			const input = fieldOf(html, t('room.joinWithCode'));
+			expect(input).toBeDefined();
+			expect(html).toMatch(
+				new RegExp(`<input(?=[^>]*id="${input ?? ''}")(?=[^>]*maxlength="${ROOM_CODE_LENGTH}")`),
+			);
+			expect(html).toMatch(buttonSaying(t('room.join')));
+			expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('room.joinWithCode')));
+			expect(html.indexOf(t('room.joinWithCode'))).toBeLessThan(html.indexOf(t('community.join')));
+		},
+	);
+
+	it('offers it in the room’s audience too, and after a stay that’s over', () => {
+		const t = translator('en');
+		const lobby = room();
+		const audience = { ...lobby, you: BETO, audience: { points: 0 } };
+		expect(panelIn('en', { phase: 'in', room: audience })).toContain(t('room.joinWithCode'));
+		const over = panelIn('en', { phase: 'out', exit: { why: 'closed', reason: 'replaced' } });
+		expect(over).toContain(t('room.joinWithCode'));
+	});
+
+	it('offers none at a live room’s door, where the player isn’t in the room yet', () => {
+		const t = translator('en');
+		expect(panelIn('en', { phase: 'door', streamers: ['Luna'] })).not.toContain(
+			t('room.joinWithCode'),
+		);
+	});
+
+	it.each(LOCALES)('says its room is on its way on "Join", in %s', (locale) => {
+		const t = translator(locale);
+		const html = inRoomWith(locale, { kind: 'finding' });
+		expect(html).toMatch(buttonSaying(t('room.joining')));
+		expect(html).not.toMatch(buttonSaying(t('room.join')));
+	});
+
+	it.each(LOCALES)(
+		'says why a code took the player nowhere under the field, read out as it shows, in %s',
+		(locale) => {
+			const t = translator(locale);
+			for (const [failure, said] of [
+				['room.badCode', t('room.badCode', { length: ROOM_CODE_LENGTH })],
+				['room.notFound', t('room.notFound')],
+				['room.tooManyAttempts', t('room.tooManyAttempts')],
+				['room.here', t('room.here')],
+				['failure.offline', t('failure.offline')],
+			] as const) {
+				const html = inRoomWith(locale, { kind: 'failed', failure });
+				const error = /<p id="([^"]+)" class="error[^"]*" role="alert">(.*?)<\/p>/.exec(html);
+				expect(error?.[2]).toBe(said);
+				expect(html).toMatch(new RegExp(`<input[^>]*aria-describedby="${error?.[1] ?? ''}"`));
+				expect(html).toMatch(/<input[^>]*aria-invalid="true"/);
+			}
+			expect(inRoomWith(locale, { kind: 'idle' })).not.toContain('aria-invalid="true"');
+		},
+	);
 });

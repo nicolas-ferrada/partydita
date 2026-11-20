@@ -16,7 +16,9 @@
 	// the host, whose count opens the audience's list. To a member, one card at a time: an invitation
 	// to the community, after the night's awards, under the last game, or while the room waits for
 	// players, under who's in it, each in one room per page until the device closes it; or, while it
-	// waits, in that place, the Daily Trivia's card, whose button opens its screen. At its foot, the
+	// waits, in that place, the Daily Trivia's card, whose button opens its screen. Then "Join with a
+	// code", the field for another room's code (CodeField.svelte), which moves the player there, or
+	// asks first (roomMove.ts), and says under it why a code took them nowhere. At its foot, the
 	// ways to the community as links: joining it, and after a game, adding Partydita to the player's
 	// own Discord server. Until the room lets the player in, it says they're getting in, over the room's
 	// shape (RoomShape.svelte) while it has nothing of the room to show yet, and at the
@@ -36,7 +38,7 @@
 		WaitLook,
 	} from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
-	import { removeBot, type RoomRef } from '@partydita/protocol';
+	import { removeBot, ROOM_CODE_LENGTH, type RoomRef } from '@partydita/protocol';
 	import {
 		Avatar,
 		Button,
@@ -51,6 +53,7 @@
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import AudiencePlace from './AudiencePlace.svelte';
+	import CodeField from './CodeField.svelte';
 	import CommunityCard from './CommunityCard.svelte';
 	import type { CommunityCards } from './communityCards';
 	import CommunityLink from './CommunityLink.svelte';
@@ -66,6 +69,7 @@
 	import { isMember, membersOf, statusOf, type Member } from './roomMembers';
 	import { roomCard } from './roomCard';
 	import type { RoomProfile } from './roomProfile';
+	import type { RoomMove } from './roomMove';
 	import RoomShape from './RoomShape.svelte';
 	import type { Roster } from './roster';
 	import { stayEnd } from './rooms';
@@ -83,6 +87,7 @@
 		community,
 		daily,
 		roster,
+		move,
 		onMember,
 		onProfile,
 		onAudience,
@@ -122,6 +127,8 @@
 		 * nobody, as in the room's audience, which the room passes no walks.
 		 */
 		roster: Roster;
+		/** A code typed for another room, which moves the player there, and where that stands. */
+		move: Pick<RoomMove, 'subscribe' | 'state' | 'join'>;
 		/** Opens the card of the member with that id. */
 		onMember: (id: string) => void;
 		/** Opens the player's own profile, from their own row. */
@@ -244,6 +251,17 @@
 		community.cards.close(done);
 		panel?.focus();
 	};
+
+	// The code typed for another room: whether its room is on its way, or the question asks, which
+	// a press waits for, and why the last one took the player nowhere.
+	const moving = $derived(fromStore(move));
+	const codeError = $derived.by(() => {
+		const now = moving.current;
+		if (now.kind !== 'failed') return undefined;
+		return now.failure === 'room.badCode'
+			? i18n.t(now.failure, { length: ROOM_CODE_LENGTH })
+			: i18n.t(now.failure);
+	});
 
 	// Getting in with nothing of the room to show yet, as on a first way in: the room's shape, the
 	// same one that showed while the panel's code came, so it shows at once, and stays a least time;
@@ -397,6 +415,14 @@
 			</div>
 		{/if}
 		{#if !door}
+			<CodeField
+				{i18n}
+				label={i18n.t('room.joinWithCode')}
+				joining={moving.current.kind === 'finding'}
+				waiting={moving.current.kind === 'asking'}
+				error={codeError}
+				onJoin={move.join}
+			/>
 			<div class="links">
 				<!-- Discord's symbol, its mark when its holder gives none: it leads into Discord. -->
 				<CommunityLink

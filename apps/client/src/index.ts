@@ -1,7 +1,8 @@
 // The client's entry: picks the platform, starts the translations, fetching the texts of the
 // player's language alone, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
-// the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
+// the terms a signed-in session lacks, the player's way into a room, and the move to another
+// room by a code typed in the room's panel, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, Friends, which holds the room's
 // panel, or where home couldn't come the ways in, and opens by itself where they say something, Play and its first-time tip, the
 // game running there, the graphics
@@ -97,6 +98,7 @@ import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { roomInvites, roomLinker } from './roomLinks';
 import { isMember } from './roomMembers';
+import { createRoomMove } from './roomMove';
 import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
@@ -486,6 +488,17 @@ openFriendsWhenNeeded(rooms, friends);
 views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
 });
+// A code typed in the room's panel takes the player to its room in one step, Friends closing as the
+// room it shows is left, or asks first where someone else is in it. Why a code took them nowhere
+// goes as Friends closes.
+const move = createRoomMove({
+	rooms,
+	onMove: () => friends.setOpen(false),
+	onMaintenance: (step) => maintenance.report(step),
+});
+friends.subscribe((open) => {
+	if (!open) move.clear();
+});
 // Play sits the player at their room's table from anywhere in the plaza, at once while the room is
 // on its way, and its tip shows until the player first sits on the device.
 const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
@@ -579,6 +592,7 @@ function plazaCovered(): boolean {
 		account.open ||
 		daily.open ||
 		leaving.open ||
+		move.state.kind === 'asking' ||
 		qr.open ||
 		members.open ||
 		audience.open ||
@@ -621,6 +635,7 @@ const back = (): void => {
 		myProfile.back() ||
 		daily.back() ||
 		leaving.back() ||
+		move.back() ||
 		qr.back() ||
 		members.back() ||
 		audience.back() ||
@@ -752,7 +767,18 @@ void i18n.ready.then(() => {
 			friends,
 			play,
 			playTip,
-			inRoom: { members, audience, qr, invite, copyLink, invited, linkTo, profile, lastRoom },
+			inRoom: {
+				members,
+				audience,
+				qr,
+				invite,
+				copyLink,
+				invited,
+				linkTo,
+				profile,
+				lastRoom,
+				move,
+			},
 			afterGame,
 			games: GAMES,
 			launchLobby,
