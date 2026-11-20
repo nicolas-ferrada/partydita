@@ -1,13 +1,12 @@
 <script lang="ts">
-	// The room's chip, at the top of the plaza while the player is in a room, which opens Friends:
-	// the online dot while the room has them, and "Room KMRT · 4", its code and how many are in it,
-	// or its code alone until the room says. On a computer, the faces of the first few in the room
-	// stand between its code and how many, in the dot's place between them. And beside it on a
-	// computer, where the player may invite friends, Invite, which does what the room's panel's does,
-	// the platform's own way. On the surface tone, lifted, a finger's height, as what floats over the
-	// plaza. A phone draws the same chips and words, and leaves the faces and Invite out (`data-layout`),
-	// and is given no faces to draw (`chipCrowd`).
-	import { Avatar, Icon, type I18n } from '@partydita/ui';
+	// The room's chip, at the top of the plaza while the player is in a room, which opens the room's
+	// panel, the one way there: the online dot while the room has them, and "Room KMRT · 4", its code
+	// and how many are in it, or its code alone until the room says. On a computer, the faces of the
+	// first few in the room stand between its code and how many, in the dot's place between them. On
+	// the surface tone, lifted, a finger's height, as what floats over the plaza. A phone draws the
+	// same chip and words, and leaves the faces out (`data-layout`), and is given no faces to draw
+	// (`chipCrowd`).
+	import { Avatar, type I18n } from '@partydita/ui';
 	import { SIZE } from '@partydita/ui/theme';
 	import type { ChipCrowd } from './roomChip';
 
@@ -18,7 +17,6 @@
 		online,
 		open,
 		onclick,
-		onInvite,
 	}: {
 		i18n: I18n;
 		/** The room's code. */
@@ -27,14 +25,9 @@
 		crowd: ChipCrowd | undefined;
 		/** Whether the room has the player now, rather than getting them in or back. */
 		online: boolean;
-		/** Whether Friends is open. */
+		/** Whether the room's panel is open. */
 		open: boolean;
 		onclick: () => void;
-		/**
-		 * Invites friends to the room, straight from the press: left out where the platform can't, or
-		 * the player may not.
-		 */
-		onInvite?: (() => void) | undefined;
 	} = $props();
 
 	// The dot between the code and the count, as a phone writes it, its spaces kept: Svelte trims
@@ -44,7 +37,7 @@
 
 <!-- Its words one line on a phone, its dot as written between the code and the count; on a computer,
      the faces in its place, which screen readers skip, as they still hear the dot. -->
-<button type="button" class="chip" aria-haspopup="dialog" aria-expanded={open} {onclick}>
+<button type="button" class="chip room" aria-haspopup="dialog" aria-expanded={open} {onclick}>
 	{#if online}<span class="dot"></span>{/if}
 	<span class="words"
 		>{i18n.t('bar.room', { code })}{#if crowd}<span class="between">{between}</span><span
@@ -61,12 +54,6 @@
 			><span class="count">{crowd.count}</span>{/if}</span
 	>
 </button>
-{#if onInvite}
-	<button type="button" class="chip invite" onclick={onInvite}>
-		<Icon name="share" small />
-		{i18n.t('room.invite')}
-	</button>
-{/if}
 
 <style>
 	.chip {
@@ -99,9 +86,8 @@
 		background: var(--ui-success);
 	}
 
-	/* The faces, and Invite, a computer's alone. */
-	.faces,
-	.invite {
+	/* The faces, a computer's alone. */
+	.faces {
 		display: none;
 	}
 
@@ -140,22 +126,6 @@
 
 	.face + .face {
 		margin-left: calc(-1 * var(--ui-space-2));
-	}
-
-	:global([data-layout='computer']) .invite {
-		display: inline-flex;
-	}
-
-	/* Invite's icon muted, as every icon of the chrome, and in the text's color under a mouse, which
-	   nothing depends on, as a round button's. */
-	.invite :global(svg) {
-		color: var(--ui-muted);
-	}
-
-	@media (hover: hover) {
-		.invite:hover :global(svg) {
-			color: var(--ui-text);
-		}
 	}
 
 	.chip:active {

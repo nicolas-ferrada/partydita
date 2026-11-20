@@ -1,9 +1,12 @@
-// The bar's Profile drawn to HTML: the player's level on its chip and their coins by a coin, as each
-// language writes them, on a phone and a computer alike; its name, its word, which a phone's bar
-// leaves to screen readers, then the level and the coins in words; the place the coins hold before
-// they come; and each time it's drawn, the numbers it's given then.
+// The bar drawn to HTML. Its first button: Invite, with its share icon, which opens nothing of the
+// app's, and waits, out of reach, while the player's room isn't there; and none where the player
+// may not invite. The bar's Profile: the
+// player's level on its chip and their coins by a coin, as each language writes them, on a phone and
+// a computer alike; its name, its word, which a phone's bar leaves to screen readers, then the level
+// and the coins in words; the place the coins hold before they come; and each time it's drawn, the
+// numbers it's given then.
 import { LOCALES, translator, type Locale } from '@partydita/core';
-import type { Layout } from '@partydita/ui';
+import { ICONS, type Layout } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import PlazaBar from './PlazaBar.svelte';
@@ -16,10 +19,16 @@ interface Drawn {
 	readonly level?: number;
 	/** 245 where it's left out, and none where it's undefined. */
 	readonly coins?: number | undefined;
+	/**
+	 * In a room where the player may invite, unless told otherwise: Invite waiting for the room, or
+	 * none.
+	 */
+	readonly first?: 'invite' | 'waiting' | 'none';
+	readonly canPlay?: boolean;
 }
 
 function draw(drawn: Drawn = {}): string {
-	const { locale = 'en', layout = 'phone', level = LUNA.level } = drawn;
+	const { locale = 'en', layout = 'phone', level = LUNA.level, first = 'invite' } = drawn;
 	const coins = 'coins' in drawn ? drawn.coins : 245;
 	return render(PlazaBar, {
 		props: {
@@ -27,18 +36,97 @@ function draw(drawn: Drawn = {}): string {
 			layout,
 			player: { ...LUNA, level },
 			coins,
-			canPlay: true,
+			canPlay: drawn.canPlay ?? true,
 			busy: false,
 			tip: false,
-			friendsOpen: false,
+			invite: first === 'invite' ? () => {} : undefined,
+			inviteWaits: first === 'waiting',
 			profileOpen: false,
-			onFriends() {},
 			onPlay() {},
 			onProfile() {},
 			onCloseTip() {},
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
+
+/** The bar's first button, Invite, whole, or nothing. */
+const firstOf = (html: string): string =>
+	/<button[^>]*class="tab invite[^"]*"[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
+
+/** The opening tag of the bar's first button. */
+const tagOf = (html: string): string => /<button[^>]*>/.exec(firstOf(html))?.[0] ?? '';
+
+/** Whether a piece of HTML draws the icon `name`, by the first of its paths. */
+const draws = (html: string, name: keyof typeof ICONS): boolean =>
+	html.includes(`d="${ICONS[name][0]}"`);
+
+/** The class of each of the bar's buttons, in the page's order, without Svelte's own. */
+const buttonsIn = (html: string): string[] =>
+	[...html.matchAll(/<button[^>]*class="([^"]*)"/g)].map(([, names = '']) =>
+		names
+			.split(' ')
+			.filter((name) => !name.startsWith('svelte-'))
+			.join(' '),
+	);
+
+/** A button's words, as one line. */
+const wordsOf = (html: string): string =>
+	html
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+describe('the bar’s Invite', () => {
+	it.each(LOCALES)('is named Invite, with the share icon, in a room, in %s', (locale) => {
+		const t = translator(locale);
+		for (const layout of ['phone', 'computer'] as const) {
+			const button = firstOf(draw({ locale, layout }));
+			expect(wordsOf(button)).toBe(t('room.invite'));
+			expect(draws(button, 'share')).toBe(true);
+			expect(draws(button, 'friends')).toBe(false);
+		}
+	});
+
+	it('opens nothing of the app’s, so it says it opens no dialog and isn’t expanded', () => {
+		const tag = tagOf(draw());
+		expect(tag).not.toContain('aria-haspopup');
+		expect(tag).not.toContain('aria-expanded');
+		expect(tag).not.toContain('disabled');
+	});
+
+	it('is left out where the player may not invite, Play and Profile still there', () => {
+		for (const layout of ['phone', 'computer'] as const) {
+			const html = draw({ layout, first: 'none' });
+			expect(firstOf(html)).toBe('');
+			expect(buttonsIn(html)).toEqual(
+				layout === 'computer' ? ['tab profile', 'play'] : ['play', 'tab profile'],
+			);
+		}
+	});
+
+	it('comes first in a computer’s dock, and before Play on a phone', () => {
+		expect(buttonsIn(draw({ layout: 'computer' }))).toEqual(['tab invite', 'tab profile', 'play']);
+		expect(buttonsIn(draw({ layout: 'phone' }))).toEqual(['tab invite', 'play', 'tab profile']);
+	});
+});
+
+describe('the bar’s Invite while the player’s room isn’t there', () => {
+	it.each(LOCALES)('stays in its place, the same button, out of reach, in %s', (locale) => {
+		const t = translator(locale);
+		for (const layout of ['phone', 'computer'] as const) {
+			const html = draw({ locale, layout, first: 'waiting' });
+			expect(wordsOf(firstOf(html))).toBe(t('room.invite'));
+			expect(draws(firstOf(html), 'share')).toBe(true);
+			expect(tagOf(html)).toContain('disabled');
+			expect(buttonsIn(html)).toEqual(buttonsIn(draw({ layout })));
+		}
+	});
+
+	it('waits even where the player may play, as their room comes', () => {
+		expect(tagOf(draw({ first: 'waiting', canPlay: true }))).toContain('disabled');
+		expect(tagOf(draw({ first: 'waiting', canPlay: false }))).toContain('disabled');
+	});
+});
 
 /** Profile's button, whole. */
 const profileOf = (html: string): string =>

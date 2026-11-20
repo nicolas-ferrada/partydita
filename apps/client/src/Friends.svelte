@@ -1,13 +1,13 @@
 <script lang="ts">
-	// Friends: the sheet from the bar and the room's chip. Where home couldn't come, it's titled "Play
-	// with friends", over the ways into a room. In a room, its head is the room's: "Room" over its
-	// code, big and set apart letter by letter to read out loud, or, while anyone in it streams, the
-	// live chip in the label's place, which screen readers still hear; then "Leave", small, which asks
-	// first, or in the room's audience, which gives up no place there, leaves at once, where leaving
-	// goes anywhere new: only while someone else is in the room, and never from the Activity's room,
-	// which home would find again; then "Close". Over what it holds, why the player was taken home
-	// to this room, where they didn't choose to come. What it holds is its holder's: the ways into a
-	// room, or the room's panel.
+	// Friends: the sheet from the room's chip, which opens by itself where home couldn't come. There,
+	// it's titled "Play with friends", over the ways into a room. In a room, its head is the room's:
+	// "Room" over its code, big and set apart letter by letter to read out loud, or, while anyone in
+	// it streams, the live chip in the label's place, which screen readers still hear; then "Leave",
+	// small, which asks first, or in the room's audience, which gives up no place there, leaves at
+	// once, where leaving goes anywhere new: only while someone else is in the room, and never from
+	// the Activity's room, which home would find again; then "Close". Over what it holds, why the
+	// player was taken home to this room, where they didn't choose to come. What it holds is its
+	// holder's: the ways into a room, or the room's panel.
 	import type { RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, LiveChip, Sheet, type I18n } from '@partydita/ui';

@@ -606,11 +606,9 @@ export const en = {
 	'liveOff.later': 'Streaming is over: you’ll join the players when this game ends.',
 
 	// The plaza's controls: in a room, its chip at the top, with its code and how many are in it,
-	// which opens Friends; and the bar at the foot, with Friends, Play and Profile, and the first
-	// time on the device, the tip over Play. Friends' sheet holds the room's panel, or where the
-	// player's own room couldn't come, the ways into one.
+	// which opens the room's panel; and the bar at the foot, with Invite, Play and Profile, and the
+	// first time on the device, the tip over Play.
 	'bar.room': 'Room {code}',
-	'bar.friends': 'Friends',
 	'bar.play': 'Play',
 	'bar.profile': 'Profile',
 	'bar.playTip': 'Start here',

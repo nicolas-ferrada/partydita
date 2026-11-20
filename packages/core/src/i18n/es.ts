@@ -461,7 +461,6 @@ export const es: Messages = {
 	'liveOff.later': 'La transmisión terminó: pasarás a jugar cuando termine esta partida.',
 
 	'bar.room': 'Sala {code}',
-	'bar.friends': 'Amigos',
 	'bar.play': 'Jugar',
 	'bar.profile': 'Perfil',
 	'bar.playTip': 'Empieza aquí',

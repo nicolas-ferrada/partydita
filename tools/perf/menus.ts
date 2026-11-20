@@ -1,12 +1,12 @@
 // Every menu and dialog the player opens from the plaza in the room, as the check opens and closes
 // each one by the keyboard: found by its English name or the app's marks, opened with Enter, and
-// closed with Escape. What the room's panel opens, it opens from Friends, which closes after it.
+// closed with Escape. What the room's panel opens, it opens from the panel, which closes after it.
 import type { Page } from 'playwright-core';
 import { TIMEOUT_MS } from './session.ts';
 
-/** Friends in a room, and the room's panel in it, under the room's head, which holds "Leave". */
-const FRIENDS = '[role="dialog"]:has(.panel)';
-const ROOM_PANEL = `${FRIENDS} .panel`;
+/** The room's sheet, and its panel in it, under the room's head, which holds "Leave". */
+const ROOM_SHEET = '[role="dialog"]:has(.panel)';
+const ROOM_PANEL = `${ROOM_SHEET} .panel`;
 /** A menu or a dialog over the screen, and one still loading what it shows. */
 const LAYERS = ':is([role="dialog"], [role="alertdialog"])';
 const BUSY = `${LAYERS}[aria-busy="true"]`;
@@ -50,11 +50,15 @@ export interface Menu {
 const pressingNamed = (page: Page, name: string) => () =>
 	page.getByRole('button', { name, exact: true }).first().press('Enter');
 
-/** Opens Friends from the bar, runs `step` over it, and closes Friends. */
-export async function inFriends(page: Page, step: () => Promise<void>): Promise<void> {
-	await openLayer(page, pressingNamed(page, 'Friends'), 'Friends');
+/**
+ * Opens the room's panel from the room's chip, by its mark, since its name goes on with how many are
+ * in the room, runs `step` over it, and closes it.
+ */
+export async function inRoomPanel(page: Page, step: () => Promise<void>): Promise<void> {
+	const chip = () => page.locator('button.chip.room').first().press('Enter');
+	await openLayer(page, chip, "the room's panel");
 	await step();
-	await closeLayer(page, 'Friends');
+	await closeLayer(page, "the room's panel");
 }
 
 /** Presses Profile, in the bar, by its mark: its name goes on with the player's level and coins. */
@@ -115,8 +119,8 @@ export const MENUS: readonly Menu[] = [
 		},
 	},
 	{
-		name: 'Friends',
-		run: (page) => inFriends(page, async () => {}),
+		name: "The room's panel",
+		run: (page) => inRoomPanel(page, async () => {}),
 	},
 	{
 		// A gesture, then a phrase, each from Emotes, whose sheet a pick closes, until the phrase's
@@ -136,7 +140,7 @@ export const MENUS: readonly Menu[] = [
 	{
 		name: "A member's card",
 		run: (page) =>
-			inFriends(page, async () => {
+			inRoomPanel(page, async () => {
 				const member = page.locator(`${ROOM_PANEL} button.member`, { hasText: 'Other' });
 				await openLayer(page, () => member.press('Enter'), "a member's card");
 				await closeLayer(page, "a member's card");
@@ -145,7 +149,7 @@ export const MENUS: readonly Menu[] = [
 	{
 		name: "The room's QR code",
 		run: (page) =>
-			inFriends(page, async () => {
+			inRoomPanel(page, async () => {
 				await openLayer(
 					page,
 					() => page.locator(ROOM_PANEL).getByRole('button', { name: 'QR code' }).press('Enter'),
@@ -157,12 +161,12 @@ export const MENUS: readonly Menu[] = [
 	{
 		name: 'Leaving the room',
 		run: (page) =>
-			inFriends(page, async () => {
+			inRoomPanel(page, async () => {
 				await openLayer(
 					page,
 					() =>
 						page
-							.locator(FRIENDS)
+							.locator(ROOM_SHEET)
 							.getByRole('button', { name: 'Leave', exact: true })
 							.press('Enter'),
 					'the leaving dialog',

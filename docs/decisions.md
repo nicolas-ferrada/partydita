@@ -1036,7 +1036,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** the plaza fills the screen, and what a player does from it is a press away, with nothing else over it:
   - **On a phone:** the room's chip at the top left, the gear alone at the top right, and a bar at the screen's foot with Friends, Play and Profile, Play in its middle.
   - **On a computer:** the same in a computer's shape, less like a phone's: the chip and the gear at the top, a dock at the bottom left with Friends and Profile, Play at the bottom right, and smaller radii.
-  - **Play sits the player at the table.** Friends holds the ways into a room, or the room's own panel in one, which no longer sits over the plaza; Profile opens "Your profile".
+  - **Play sits the player at the table.** Friends holds the ways into a room, or the room's own panel in one, which no longer sits over the plaza; Profile opens "Your profile". (Amended on 2026-11-19: in a room, Friends is Invite, which invites at once, and the room's chip alone opens the room's panel, "One Invite: the bar's Friends becomes Invite, and the room's chip opens the room".)
   - **The language moves into the settings,** with a small switch on the entry only, for a first visit.
   - **Streamer mode moves into the settings,** and a chip in the plaza says it's on while it is.
   - **"Hide plaza" stays an eye on the game's strip.**
@@ -1704,7 +1704,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The Daily Trivia, still full screen, in two columns:** the question and its answers at the left, the steps and the streak at the right.
   - **The Daily Trivia's chip is the computer's too,** in place of its card: the founder found the card too big on a computer as on a phone.
   - **The entry is a title screen:** the card at the left with the logo, the plaza alive at its right.
-  - **The room's chip shows its faces, with Invite beside it,** on a computer.
+  - **The room's chip shows its faces, with Invite beside it,** on a computer. (Amended on 2026-11-19: Invite beside it goes, for the bar's Invite on every layout, "One Invite: the bar's Friends becomes Invite, and the room's chip opens the room".)
   - **A panel's content scrolls within it, and shows that it does.**
   - **Editing your character on a computer, the plaza's camera comes close to you.**
   - **From 1600 px wide, the interface grows by a quarter,** so a big screen shows a game, not a small page in a violet sea. (Amended on 2026-11-15, once the founder tried it at 1080p and 1440p: it scales with the screen, "On a big screen, the interface scales with it, by the page's zoom"; and on 2026-11-18, a ninth smaller, "On a big screen, the interface draws a ninth smaller".)
@@ -1770,7 +1770,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** on a computer, the room's chip shows its faces and Invite stands beside it, as "The computer's own look" decides (`architecture.md` § 3.6). These are the main agent's calls within it, which the founder may still change:
   - **The faces are the first five in the room's order,** the order its panel lists them in, bots included, and the count is everyone, as the chip counted before. Each wears its rank's ring, as every avatar of a player does.
-  - **How Invite went shows as a notice under the chips for 6 seconds,** the room's panel's words: "Invitation copied!", or that it couldn't open, with the room's code to tell. Discord's dialog and the share sheet say nothing more, as in the panel. The founder's boards draw no answer to the press, and a copy that says nothing looks like a press that did nothing.
+  - **How Invite went shows as a notice under the chips for 6 seconds,** the room's panel's words: "Invitation copied!", or that it couldn't open, with the room's code to tell. Discord's dialog and the share sheet say nothing more, as in the panel. The founder's boards draw no answer to the press, and a copy that says nothing looks like a press that did nothing. (Amended on 2026-11-19: Invite beside the chip goes, and the bar's Invite, which takes its place on every layout, says how it went the same way, "One Invite: the bar's Friends becomes Invite, and the room's chip opens the room".)
   - **Who may invite is one rule** for the panel's Invite and the chip's: one of the room's members, never from its audience nor at a live room's door.
   - **A phone mounts no faces,** though the chip's markup is the same in both layouts: the page's layout, as the plaza's camera reads it, decides which faces the chip gets, since a face that mounts renders its 3D portrait or loads its photo, and a cheap phone inside Discord shouldn't pay for faces it never shows. It's the one exception here to the layout read in CSS alone ("The computer's own look").
   - **The chip says the same to screen readers in either layout,** "Room KMRT · 6": on a computer, the faces stand where a phone writes the dot, which stays for screen readers alone.
@@ -2985,6 +2985,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **The plaza's notice alone,** which says a new version is ready as the check finds one: the place would still say it couldn't connect, with a "Try again" that can't work, under it.
   - **Keeping the previous deploys' files on the host:** as 2026-11-18 says.
+
+## 2026-11-19 · One Invite: the bar's Friends becomes Invite, and the room's chip opens the room
+
+- **Decision:** in a room, the bar's first button is Invite, with the share icon, where it was Friends, on a phone and a computer alike: one press does what the room's panel's Invite does, the platform's own way, Discord's invite dialog inside Discord, and on the web the share sheet, or the room's line and link copied where there's none (`architecture.md` § 3.6). The room's chip is the one way to the room's panel, on every layout, and the computer's Invite chip beside it goes, so that the plaza has one Invite, the same everywhere. The founder found the bar's Friends and the room's chip opening the same sheet confusing, and inviting is what a player in a room most wants. These are the main agent's calls within it, which the founder may still change:
+  - **Out of a room, Friends stays in Invite's place,** and opens the ways in as before, until a player is always in a room: there's no room to invite to, and it's the only way in that isn't Play. It's the simplest of the two that keep a player in no room able to get into one; the other, Invite left out and the ways in reached from somewhere new, would add a control that goes once that state does.
+  - **Friends and Invite are one button,** which turns from one to the other, so that as Friends' sheet closes on the room a way in got the player into, the focus it gives back lands on Invite, where a button drawn anew would leave it on nothing.
+  - **Where inviting isn't possible, Invite isn't there,** as the panel's isn't: from the room's audience, at a live room's door, or where the platform can't invite. Play keeps the middle of a phone's bar and Profile its end, and on a computer Profile comes first in the dock. Friends still waits, faded, while the player may not play yet.
+  - **How it went says itself as the chip's Invite did:** a notice under the chips for 6 seconds, "Invitation copied!" or the code to tell, where the platform doesn't say it itself.
+  - **The room's panel keeps its own Invite line,** with "Copy link" on a computer and the QR code, as the place a player who opened the room finds them.
+  - **Its words are the panel's,** "Invite" / "Invitar", so no new text.
+- **Why:** two buttons that open one sheet read as two ways to the same thing, and the way that invites took two presses. Out of a room, the bar's button has nothing to invite to, and Friends' ways in are what a player there needs until a room is always there.
+- **What it costs:** nothing more: the computer's Invite chip's markup and styles go from the entry, and the bar's button takes its two looks, 239.32 to 239.27 KB brotli, in one run of `npm run check:size` on the sources before and after.
+- **Rejected alternatives:**
+  - **Invite out of a room, creating a room first:** a press that makes a room as it invites is Play's way, and a player who wants to join a friend's room would make one by mistake.
+  - **Invite left out of a room, the ways in from somewhere else:** a new control for a state that goes away.
+  - **Invite disabled, faded, from the room's audience:** a button that never works there; the panel shows none.
+  - **The room's panel without its Invite:** "Copy link" and the QR code would need a new place, which isn't this change's.
 
 ## Open
 
