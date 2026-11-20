@@ -28,6 +28,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { SignInState } from './activitySignIn';
 import { audienceMemory } from './audienceMemory';
+import { leaveBehind } from './leaveBehind';
 import type { Step } from './maintenance';
 import { createReadyToPlay } from './readyToPlay';
 import {
@@ -36,6 +37,7 @@ import {
 	leaveGoesSomewhere,
 	othersHere,
 	stayEnd,
+	type KeptRoom,
 	type Rooms,
 	type RoomsState,
 	type StayOutcome,
@@ -300,6 +302,8 @@ interface SetUpOptions {
 	 * app does, and whose first socket goes back to it. None keeps nothing.
 	 */
 	readonly storage?: Platform['storage'];
+	/** The room the player was last in, in this tab or on this device, as the page started. */
+	readonly last?: KeptRoom;
 }
 
 /**
@@ -314,6 +318,7 @@ function setUp({
 	signIn,
 	back,
 	storage,
+	last,
 }: SetUpOptions = {}) {
 	const clock = fakeClock();
 	const sockets = fakeSockets();
@@ -335,6 +340,7 @@ function setUp({
 		now: () => NOW,
 	});
 	const steps: Step[] = [];
+	const leftBehind: RoomRef[] = [];
 	const connect = (room: RoomRef) =>
 		createRoomConnection({
 			room,
@@ -371,11 +377,16 @@ function setUp({
 					},
 		locale: () => 'es',
 		linked,
+		last,
+		leaveBehind: (room) => {
+			leftBehind.push(room);
+			leaveBehind(connect(room), clock.timers);
+		},
 		connect,
 		onMaintenance: (step) => steps.push(step),
 	});
 	memory?.follow(rooms);
-	return { server, clock, sockets, session, webSignIn, rooms, steps };
+	return { server, clock, sockets, session, webSignIn, rooms, steps, leftBehind };
 }
 
 /** The stay the rooms are in, or a failed test. */
@@ -1002,6 +1013,59 @@ describe('moving to the room a code found', () => {
 		await welcomed(rooms, sockets);
 		rooms.move(FRIENDS);
 		expect(rooms.state).not.toHaveProperty('homeElsewhere');
+	});
+});
+
+describe('a room’s link, opened where the player was in another room', () => {
+	const LAST: KeptRoom = { room: FRIENDS, player: LUNA };
+
+	it('leaves the room they were last in, telling it once it lets them in, as the link’s room is joined', async () => {
+		const { rooms, sockets, server, leftBehind } = setUp({ linked: ROOM.code, last: LAST });
+		await settle();
+		expect(leftBehind).toEqual([FRIENDS]);
+		expect(server.waysIn()).toEqual([BY_CODE]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
+		const left = sockets.opened.find(({ path }) => path.includes(FRIENDS.roomId));
+		if (!left) throw new Error('The room left behind was never opened');
+		left.open();
+		left.receive(WELCOME);
+		expect(sentOn(left)).toContainEqual({ t: 'act', type: 'room.leave' });
+		expect(left.closedWith).toBe(NORMAL_CLOSE);
+		// The link's room is the player's stay, and nothing on screen follows the room left.
+		const joined = sockets.opened.find(({ path }) => path.includes(ROOM.roomId));
+		if (!joined) throw new Error('The link’s room was never opened');
+		joined.open();
+		joined.receive(WELCOME);
+		expect(stay(rooms).connection.state.phase).toBe('in');
+		expect(sentOn(joined)).not.toContainEqual({ t: 'act', type: 'room.leave' });
+	});
+
+	it('leaves nothing on a reload, whose link is the room it was in', async () => {
+		const { leftBehind } = setUp({ linked: ROOM.code, last: { room: ROOM, player: LUNA } });
+		await settle();
+		expect(leftBehind).toEqual([]);
+	});
+
+	it('leaves nothing of another player’s, signed in on the device before', async () => {
+		const { leftBehind } = setUp({ linked: ROOM.code, last: { room: FRIENDS, player: 'p-sol' } });
+		await settle();
+		expect(leftBehind).toEqual([]);
+	});
+
+	it('leaves nothing where the page opened with no link: it goes home', async () => {
+		const { leftBehind, rooms } = setUp({ last: LAST });
+		await settle();
+		expect(leftBehind).toEqual([]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE });
+	});
+
+	it('leaves it once the player may first play', async () => {
+		const { leftBehind, session } = setUp({ saved: 'none', linked: ROOM.code, last: LAST });
+		await settle();
+		expect(leftBehind).toEqual([]);
+		await session.replaceWith(signInAsGuest('Luna'));
+		await settle();
+		expect(leftBehind).toEqual([FRIENDS]);
 	});
 });
 

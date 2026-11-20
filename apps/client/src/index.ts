@@ -1,8 +1,9 @@
 // The client's entry: picks the platform, starts the translations, fetching the texts of the
 // player's language alone, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
-// the terms a signed-in session lacks, the player's way into a room, and the move to another
-// room by a code typed in the room's panel, the plaza following it, what
+// the terms a signed-in session lacks, the player's way into a room, where a page opened with
+// another room's link leaves the one they were last in, and the move to another room by a code
+// typed in the room's panel, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, Friends, which holds the room's
 // panel, or where home couldn't come the ways in, and opens by itself where they say something, Play and its first-time tip, the
 // game running there, the graphics
@@ -22,8 +23,10 @@ import {
 	createRoomConnection,
 	createSession,
 	loadMessages,
+	preferenceStorage,
 } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
+import type { RoomRef } from '@partydita/protocol';
 import {
 	applyScale,
 	applyTheme,
@@ -70,6 +73,7 @@ import { followHostChanges } from './hostNote';
 import { createInterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
+import { leaveBehind } from './leaveBehind';
 import { followLevels } from './levels';
 import { followLiveEnd } from './liveEnd';
 import { createLiveNote } from './liveNote';
@@ -98,6 +102,7 @@ import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { roomInvites, roomLinker } from './roomLinks';
 import { isMember } from './roomMembers';
+import { roomMemory } from './roomMemory';
 import { createRoomMove } from './roomMove';
 import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
@@ -309,10 +314,29 @@ checkConsentAfterStart({
 // Once the player may play, the room the page was opened with, else home: the Activity's room, where
 // the app runs in one, or else the player's own, which leaving a room goes back to too. The room
 // whose audience the player is in is kept on the device, by its id alone, so that after a reload its
-// first socket goes back to the audience rather than take a free place by surprise.
+// first socket goes back to the audience rather than take a free place by surprise. The room the
+// player is in is kept in the tab and on the device, so that a page opened with another room's
+// link leaves the one they were last in, on a stay of its own, which says nothing of the player's
+// streamer mode: they're only leaving.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
+const lastRoomKept = roomMemory(
+	platform.storage,
+	preferenceStorage(() => window.sessionStorage),
+);
+const openRoom = (room: RoomRef, live: () => boolean) =>
+	createRoomConnection({
+		room,
+		session,
+		platform: platform.roomPlatform,
+		openSocket,
+		timers: window,
+		now: () => performance.now(),
+		random: () => Math.random(),
+		audience: audienceRoom.wasIn(room.roomId),
+		live,
+	});
 const rooms = createRooms({
 	session,
 	ready,
@@ -320,21 +344,17 @@ const rooms = createRooms({
 	// A room created now holds its content in the player's language.
 	locale: () => i18n.locale,
 	linked,
-	connect: (room) =>
-		createRoomConnection({
-			room,
-			session,
-			platform: platform.roomPlatform,
-			openSocket,
-			timers: window,
-			now: () => performance.now(),
-			random: () => Math.random(),
-			audience: audienceRoom.wasIn(room.roomId),
-			live: () => streamerMode.on,
-		}),
+	last: lastRoomKept.last(),
+	leaveBehind: (room) =>
+		leaveBehind(
+			openRoom(room, () => false),
+			window,
+		),
+	connect: (room) => openRoom(room, () => streamerMode.on),
 	onMaintenance: (step) => maintenance.report(step),
 });
 audienceRoom.follow(rooms);
+lastRoomKept.follow(rooms, session);
 // A pluck as someone else joins the room while no game runs there.
 playOnJoin({ rooms, sound });
 // The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the

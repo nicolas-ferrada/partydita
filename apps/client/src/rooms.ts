@@ -1,11 +1,12 @@
 // The player's way into a room, and their stay there: once they may play, they're always in one.
 // The room the page was opened with is joined by itself, once per page, or else the player goes
 // home: the room of the Activity the app runs in, or else their own room, which the server gives
-// back while it's still theirs, on a reload or in another tab too. Leaving a room takes them home,
-// and so do a link whose room isn't found and a stay that ends without them leaving here, as when
-// the host takes them out, or the room is gone or full, which home then says. A code typed in a
-// room is looked for while the player stays, and moving to its room leaves this one first. Where
-// home can't
+// back while it's still theirs, on a reload or in another tab too. A page opened with another
+// room's link than the one the player was last in leaves that one as it joins the link's. Leaving a
+// room takes them home, and so do a link whose room isn't found and a stay that ends without them
+// leaving here, as when the host takes them out, or the room is gone or full, which home then says.
+// A code typed in a room is looked for while the player stays, and moving to its room leaves this
+// one first. Where home can't
 // come, the player is told why, from the server's code, with "Try again" and the field for a room's
 // code, and nothing tries again without a press; so are they where home is the room they just left,
 // as the Activity's: going back in would only meet what they left again, as its live door. The stay
@@ -234,6 +235,13 @@ export interface RoomsOptions {
 	readonly locale: () => ContentLocale;
 	/** The code of the room the page was opened with, if any. */
 	readonly linked: string | undefined;
+	/** The room the player was last in, in this tab or else on this device, as the page started. */
+	readonly last?: KeptRoom | undefined;
+	/**
+	 * Leaves a room the page isn't in, where it was the player's last and the page's link names
+	 * another: the room is told, as soon as its socket lets the player in.
+	 */
+	readonly leaveBehind?: (room: RoomRef) => void;
 	/** Opens the stay in a room: its connection. */
 	readonly connect: (room: RoomRef) => RoomConnection;
 	/** A way in met the server's maintenance: its screen shows, and its "Try again" runs `step`. */
@@ -273,6 +281,13 @@ const ACTIVITY_REFUSALS: Refusals<ActivityRoomErrorCode> = {
 export type Found =
 	{ readonly room: RoomRef } | { readonly failure: RoomFailure } | { readonly maintenance: true };
 
+/** A room the player was in, and who they were. */
+export interface KeptRoom {
+	readonly room: RoomRef;
+	/** The player's id: another player signed in on the device never leaves it. */
+	readonly player: string;
+}
+
 const MAINTENANCE: Found = { maintenance: true };
 const UNREACHABLE: Found = { failure: 'room.activityUnreachable' };
 
@@ -295,6 +310,8 @@ export function createRooms({
 	activityRoom,
 	locale,
 	linked,
+	last,
+	leaveBehind,
 	connect,
 	onMaintenance,
 }: RoomsOptions): Rooms {
@@ -520,11 +537,23 @@ export function createRooms({
 	};
 
 	// Once the player may play, what the page was opened for, the room it names, else home. Once
-	// only: after that, home.
+	// only: after that, home. A link to another room than the one the player was last in leaves that
+	// one, rather than keep them away there, as they'd stay with nothing said: a reload, whose link
+	// is the room it was in, leaves nothing. The room left is told once its socket lets the player
+	// in, which the link's room doesn't wait for.
 	let plan: (() => Promise<void>) | undefined =
 		linked === undefined
 			? undefined
-			: () => findByCode(linked, (failure) => void goHome(linkBack(failure)));
+			: () => {
+					if (
+						last !== undefined &&
+						last.room.code !== linked &&
+						last.player === session.state?.user.id
+					) {
+						leaveBehind?.(last.room);
+					}
+					return findByCode(linked, (failure) => void goHome(linkBack(failure)));
+				};
 
 	const rooms: Rooms = {
 		subscribe(run) {
