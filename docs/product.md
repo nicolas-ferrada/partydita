@@ -23,6 +23,7 @@ When something flashy clashes with running on more devices, running wins. The fl
 ## The plaza
 
 - **Every room is a plaza.** Players appear as avatars, walk on the ground and sit at a table to play.
+- **A player is always in a room** (`decisions.md`, 2026-11-19, "Always in a room"). Opening the app with no link puts them in their own room, which they host, the same one on a reload or in a second tab while nobody else is in it; inside Discord, it's the call's room. Leaving a room takes them back to their own, or to the call's in Discord, and Leave only shows where it leads somewhere new. There is no plaza with no room and no "Create a room": inviting friends is the way to play together. Where their own room can't come, the app says why and offers to try again.
 - **The plaza comes first.** It fills the screen, and Play sits the player at the table, with Invite, which brings friends into the room in one press, and their profile beside it: in a bar at the foot on a phone, at the screen's bottom corners on a computer. The room's chip at the top opens the room: who's in it, its code and Leave. The settings sit behind a gear in a corner (`decisions.md`, 2026-11-12, "The plaza comes first", and 2026-11-19, "One Invite: the bar's Friends becomes Invite, and the room's chip opens the room").
 - **It has a table and a stage.** The table, in the middle of the plaza, launches every game, and the stage is for live events.
 - **The plaza serves the table.** Partydita is a pack of party games with a plaza around them, not a social world with games in it: the plaza is where the group gathers, waits, reacts and shows its characters, and playing stays one press away (`decisions.md`, 2026-11-12, "The plaza serves the table").
@@ -67,6 +68,6 @@ When something flashy clashes with running on more devices, running wins. The fl
 ## The Daily Trivia
 
 - **Five questions a day, the same for everyone,** and one try per player per day. Each question is read alone for a moment, then its four options open with the time to answer; the result says how many were right, the points and the streak of days played in a row, and what the play gave toward the player's level.
-- **It's played alone, from the plaza, full screen:** its card shows in the plaza while the server has one today. It's not a room game: no table, no strip, and nothing changes for the others.
+- **It's played alone, from the plaza, full screen:** its card shows on the room's panel while the room waits for players, as for a player alone in their own room, while the server has one today. It's not a room game: no table, no strip, and nothing changes for the others.
 - **Coming back the same day,** the card shows how the day's play went, or how far one left halfway got, with a way to go on; the result adds the player's stats over every day, each question with its answer, and when the next one comes. Leaving mid-question costs that question, so the app asks first.
 - **It's the server's:** the day, the questions, what counts and every point. Where the server has none, the app shows nothing of it.
