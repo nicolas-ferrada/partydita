@@ -247,14 +247,10 @@ export const es: Messages = {
 	'plaza.nobody': 'Todavía no hay nadie en la mesa.',
 
 	'room.title': 'Juega con amigos',
-	'room.create': 'Crear una sala',
-	'room.creating': 'Creando la sala…',
 	'room.or': 'o',
 	'room.code': 'Código de la sala',
 	'room.join': 'Entrar',
 	'room.joining': 'Entrando…',
-	'room.activity': 'Entrar a la sala de esta actividad',
-	'room.activityJoining': 'Entrando a la sala de esta actividad…',
 	'room.badCode': 'El código de una sala tiene {length} letras.',
 	'room.notFound': 'No hay ninguna sala con ese código. Revísalo y vuelve a intentarlo.',
 	'room.tooManyAttempts':
@@ -465,7 +461,6 @@ export const es: Messages = {
 	'liveOff.later': 'La transmisión terminó: pasarás a jugar cuando termine esta partida.',
 
 	'bar.room': 'Sala {code}',
-	'bar.friends': 'Amigos',
 	'bar.play': 'Jugar',
 	'bar.profile': 'Perfil',
 	'bar.playTip': 'Empieza aquí',

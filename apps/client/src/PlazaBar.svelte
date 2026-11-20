@@ -1,9 +1,9 @@
 <script lang="ts">
-	// The plaza's own controls at its foot: in a room, Invite, which invites friends there at once, the
-	// platform's own way, as the room's panel's Invite does, and isn't there where the panel offers
-	// none, as from the room's audience; out of a room, Friends in its place, which opens the ways
-	// into one; Play, which sits the player at the table; and Profile, the player's avatar with their
-	// rank's ring, and their level and coins, small, which opens "Your profile". Friends and Play wait
+	// The plaza's own controls at its foot: Invite, which invites friends to the room at once, the
+	// platform's own way, as the room's panel's Invite does, and waits, out of reach, while the
+	// player's room isn't there, as on its way, and isn't there where the panel offers none, as from
+	// the room's audience; Play, which sits the player at the table; and Profile, the player's avatar
+	// with their rank's ring, and their level and coins, small, which opens "Your profile". Play waits
 	// while the player may not play yet. The first time on the device, a tip over Play says to start
 	// there, which screen readers hear with it, and closes for good from its X. In a room the player
 	// is one of the members of, Emotes opens the gestures and quick phrases, and while they stand
@@ -11,16 +11,15 @@
 	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, whether
 	//   Invite shows or not, Profile's level and coins in its word's place, Emotes round over the
 	//   bar's end, its word for screen readers alone, and "Hit it!" over its other end.
-	// - On a computer, a dock at the bottom left with Invite or Friends, Profile and Emotes, each its
-	//   icon and word in a row, Profile's level and coins after its word, and Play at the bottom
-	//   right, its icon and word, with a key's hint while the keyboard or a controller is in use:
-	//   Enter, or a controller's A; and "Hit it!" between them, which takes the key's hint from Play,
-	//   since Enter and A swing then.
+	// - On a computer, a dock at the bottom left with Invite, Profile and Emotes, each its icon and
+	//   word in a row, Profile's level and coins after its word, and Play at the bottom right, its
+	//   icon and word, with a key's hint while the keyboard or a controller is in use: Enter, or a
+	//   controller's A; and "Hit it!" between them, which takes the key's hint from Play, since Enter
+	//   and A swing then.
 	// The same buttons in either, which the page lists as they show from the left, so that a
 	// page turning from one to the other, as zoomed in, keeps them, and the focus that goes back to
-	// one as a panel it opened closes. Friends and Invite are one button, which turns from one to the
-	// other as a way in gets the player into a room, so that as Friends' sheet closes on that room,
-	// the focus it gives back lands on Invite.
+	// one as a panel it opened closes. Invite is the same button while it waits and once it invites,
+	// so that nothing moves as the player's room comes.
 	import { Avatar, Chip, Icon, TipBubble, type I18n, type Layout } from '@partydita/ui';
 	import Coins from './profile/Coins.svelte';
 	import { coinsOf } from './profile/coins';
@@ -34,7 +33,7 @@
 		busy,
 		tip,
 		invite,
-		friends,
+		inviteWaits = false,
 		profileOpen,
 		moments,
 		pinata,
@@ -55,7 +54,7 @@
 		};
 		/** The player's coins, which Profile shows, once they came: none until then. */
 		coins: number | undefined;
-		/** Whether the player may play now, which Friends and Play wait for. */
+		/** Whether the player may play now, which Play waits for. */
 		canPlay: boolean;
 		/** Whether the room Play asked for is on its way. */
 		busy: boolean;
@@ -68,10 +67,10 @@
 		 */
 		invite: (() => void) | undefined;
 		/**
-		 * Friends, in Invite's place out of a room, until a player is always in one: whether its sheet
-		 * is open, and what opens it. None in a room.
+		 * Whether Invite waits, out of reach, while the player's room isn't there, as on its way, rather
+		 * than leave its place.
 		 */
-		friends: { readonly open: boolean; readonly onOpen: () => void } | undefined;
+		inviteWaits?: boolean;
 		/** Whether "Your profile" is open. */
 		profileOpen: boolean;
 		/**
@@ -108,24 +107,15 @@
 			? (['invite', 'profile', 'moments', 'pinata', 'play'] as const)
 			: (['pinata', 'invite', 'play', 'profile', 'moments'] as const),
 	);
-	// Invite's press, or out of a room Friends'.
-	const reach = $derived(friends?.onOpen ?? invite);
 	// Over a phone's bar, Emotes takes room of its own over it, which the tip, where it shows, has.
 	const saying = $derived(moments !== undefined);
 </script>
 
-<!-- Out of a room, Friends, which opens a sheet; in one, Invite, which opens nothing of the app's. -->
-{#snippet inviteTab(press: () => void)}
-	<button
-		type="button"
-		class="tab invite"
-		aria-haspopup={friends ? 'dialog' : undefined}
-		aria-expanded={friends?.open}
-		disabled={friends !== undefined && !canPlay}
-		onclick={press}
-	>
-		<span class="face"><Icon name={friends ? 'friends' : 'share'} /></span>
-		{friends ? i18n.t('bar.friends') : i18n.t('room.invite')}
+<!-- Invite, which opens nothing of the app's, out of reach while it waits for the room. -->
+{#snippet inviteTab()}
+	<button type="button" class="tab invite" disabled={invite === undefined} onclick={invite}>
+		<span class="face"><Icon name="share" /></span>
+		{i18n.t('room.invite')}
 	</button>
 {/snippet}
 
@@ -249,8 +239,8 @@
 	<div class="bar">
 		{#each order as control (control)}
 			{#if control === 'invite'}
-				{#if reach}
-					{@render inviteTab(reach)}
+				{#if invite || inviteWaits}
+					{@render inviteTab()}
 				{/if}
 			{:else if control === 'play'}
 				{@render playButton()}
@@ -317,7 +307,7 @@
 		grid-column: 3;
 	}
 
-	/* Invite, or Friends, and Profile: a picture and a word. */
+	/* Invite and Profile: a picture and a word. */
 	.tab {
 		box-sizing: border-box;
 		display: flex;
@@ -524,7 +514,7 @@
 		pointer-events: auto;
 	}
 
-	/* Invite, or Friends, Profile and Emotes in the dock: the picture before the word, a control's
+	/* Invite, Profile and Emotes in the dock: the picture before the word, a control's
 	   height, in the words' tone with the icon quieter, a step apart and from the dock's ends. The
 	   one whose panel is open shows raised, as it does under a mouse. */
 	.computer .tab {

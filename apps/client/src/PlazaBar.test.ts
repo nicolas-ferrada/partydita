@@ -1,6 +1,6 @@
-// The bar drawn to HTML. Its first button: in a room, Invite, with its share icon, which opens
-// nothing of the app's; out of one, Friends in its place, which opens its sheet and waits while the
-// player may not play yet; and neither where the player may not invite. The bar's Profile: the
+// The bar drawn to HTML. Its first button: Invite, with its share icon, which opens nothing of the
+// app's, and waits, out of reach, while the player's room isn't there; and none where the player
+// may not invite. The bar's Profile: the
 // player's level on its chip and their coins by a coin, as each language writes them, on a phone and
 // a computer alike; its name, its word, which a phone's bar leaves to screen readers, then the level
 // and the coins in words; the place the coins hold before they come; and each time it's drawn, the
@@ -19,10 +19,11 @@ interface Drawn {
 	readonly level?: number;
 	/** 245 where it's left out, and none where it's undefined. */
 	readonly coins?: number | undefined;
-	/** In a room where the player may invite, unless told otherwise. */
-	readonly first?: 'invite' | 'friends' | 'none';
-	/** Whether Friends' sheet is open, out of a room. */
-	readonly friendsOpen?: boolean;
+	/**
+	 * In a room where the player may invite, unless told otherwise: Invite waiting for the room, or
+	 * none.
+	 */
+	readonly first?: 'invite' | 'waiting' | 'none';
 	readonly canPlay?: boolean;
 }
 
@@ -39,7 +40,7 @@ function draw(drawn: Drawn = {}): string {
 			busy: false,
 			tip: false,
 			invite: first === 'invite' ? () => {} : undefined,
-			friends: first === 'friends' ? { open: drawn.friendsOpen ?? false, onOpen() {} } : undefined,
+			inviteWaits: first === 'waiting',
 			profileOpen: false,
 			onPlay() {},
 			onProfile() {},
@@ -48,7 +49,7 @@ function draw(drawn: Drawn = {}): string {
 	}).body.replace(/<!--.*?-->/gs, '');
 }
 
-/** The bar's first button, Invite or Friends, whole, or nothing. */
+/** The bar's first button, Invite, whole, or nothing. */
 const firstOf = (html: string): string =>
 	/<button[^>]*class="tab invite[^"]*"[\s\S]*?<\/button>/.exec(html)?.[0] ?? '';
 
@@ -109,24 +110,21 @@ describe('the bar’s Invite', () => {
 	});
 });
 
-describe('the bar’s Friends, out of a room', () => {
-	it.each(LOCALES)('is named Friends, with its own icon, in Invite’s place, in %s', (locale) => {
+describe('the bar’s Invite while the player’s room isn’t there', () => {
+	it.each(LOCALES)('stays in its place, the same button, out of reach, in %s', (locale) => {
 		const t = translator(locale);
-		const button = firstOf(draw({ locale, first: 'friends' }));
-		expect(wordsOf(button)).toBe(t('bar.friends'));
-		expect(draws(button, 'friends')).toBe(true);
-		expect(draws(button, 'share')).toBe(false);
+		for (const layout of ['phone', 'computer'] as const) {
+			const html = draw({ locale, layout, first: 'waiting' });
+			expect(wordsOf(firstOf(html))).toBe(t('room.invite'));
+			expect(draws(firstOf(html), 'share')).toBe(true);
+			expect(tagOf(html)).toContain('disabled');
+			expect(buttonsIn(html)).toEqual(buttonsIn(draw({ layout })));
+		}
 	});
 
-	it('says it opens a dialog, and whether it’s open', () => {
-		expect(tagOf(draw({ first: 'friends' }))).toContain('aria-haspopup="dialog"');
-		expect(tagOf(draw({ first: 'friends' }))).toContain('aria-expanded="false"');
-		expect(tagOf(draw({ first: 'friends', friendsOpen: true }))).toContain('aria-expanded="true"');
-	});
-
-	it('waits, as Play does, while the player may not play yet', () => {
-		expect(tagOf(draw({ first: 'friends', canPlay: false }))).toContain('disabled');
-		expect(tagOf(draw({ first: 'friends' }))).not.toContain('disabled');
+	it('waits even where the player may play, as their room comes', () => {
+		expect(tagOf(draw({ first: 'waiting', canPlay: true }))).toContain('disabled');
+		expect(tagOf(draw({ first: 'waiting', canPlay: false }))).toContain('disabled');
 	});
 });
 

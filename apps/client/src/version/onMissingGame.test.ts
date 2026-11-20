@@ -141,7 +141,7 @@ describe('checkVersionOnMissingGame', () => {
 
 	it('checks anew in the next stay', () => {
 		const { stay, rooms, connection, checkNow } = setUp(stayWith(running('a_newer_game')));
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		rooms.set({ kind: 'room', room: ROOM, way: 'code', connection });
 		stay.set(stayWith(running('a_newer_game')));
 		expect(checkNow).toHaveBeenCalledTimes(2);

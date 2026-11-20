@@ -152,7 +152,7 @@ function setUp(sound: GameSound = recordingSound().sound) {
 			now: clock.now,
 			random: () => 0,
 		});
-	let state: RoomsState = { kind: 'none' };
+	let state: RoomsState = { kind: 'finding', way: 'mine' };
 	const runs = new Set<(state: RoomsState) => void>();
 	const rooms = {
 		subscribe(run: (state: RoomsState) => void) {
@@ -198,7 +198,7 @@ function setUp(sound: GameSound = recordingSound().sound) {
 			last().receive(welcome(players, game));
 			await settle();
 		},
-		leave: () => setRooms({ kind: 'none' }),
+		leave: () => setRooms({ kind: 'finding', way: 'mine' }),
 		/** The room's next change, which leaves it with `players`, and `game` running, if any. */
 		change(players: readonly RoomPlayer[], game: GameState | null = null) {
 			seq += 1;

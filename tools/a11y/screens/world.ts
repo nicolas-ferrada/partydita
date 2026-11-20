@@ -329,8 +329,17 @@ export function sessionAnswers(
 	];
 }
 
-/** The API's answers on the way into the room: finding it by its code, and its socket's ticket. */
+/**
+ * The API's answers on the way into the room: finding it by its code, giving it as the player's
+ * own, and its socket's ticket.
+ */
 const ROOM_ANSWERS: readonly Answer[] = [
+	{
+		method: 'POST',
+		path: '/api/rooms',
+		status: 200,
+		body: { roomId: ROOM_ID, code: CODE } satisfies RoomRef,
+	},
 	{
 		method: 'GET',
 		path: `/api/rooms/by-code/${CODE}`,
@@ -384,7 +393,19 @@ export interface Room {
 	readonly door?: boolean;
 	/** Why the room refuses the player as they come in, if it does: nothing of it shows then. */
 	readonly refused?: SocketErrorCode;
+	/**
+	 * Whether it's the player's own room, which the page asks for with no room in its address,
+	 * rather than the room its link names.
+	 */
+	readonly mine?: boolean;
 }
+
+/** The player's own room, which a page with no link opens in: Beto alone in it, its host. */
+export const OWN_ROOM: Room = {
+	host: BETO,
+	people: PEOPLE.filter(({ id }) => id === BETO),
+	mine: true,
+};
 
 /** The room's view, as the server sends it to everyone. */
 function viewOf(room: Room, seq: number): RoomView {
@@ -446,6 +467,7 @@ export function roomOf(room: Room): FakedRoom {
 		welcome,
 		...(door.length > 0 ? { door: door.map(({ name }) => name) } : {}),
 		...(room.refused === undefined ? {} : { refused: room.refused }),
+		...(room.mine ? { mine: true } : {}),
 	};
 }
 
@@ -469,7 +491,10 @@ const PLAZA_OFF = { 'partydita.graphics': 'off' };
 export interface Setup {
 	/** How the device is signed in, or not at all. */
 	readonly account?: Account | null;
-	/** The room it opens in, if any. */
+	/**
+	 * The room it opens in: the player's own unless a link names another, wherever the device is
+	 * signed in.
+	 */
 	readonly room?: Room;
 	/** What else the device keeps, by its key in local storage. */
 	readonly storage?: Readonly<Record<string, string>>;
@@ -487,7 +512,8 @@ export interface Setup {
 /** A screen state: the device, the API and the room, from what it sets up. */
 export function stateOf(name: string, shows: State['shows'], setup: Setup = {}): State {
 	const account = setup.account === undefined ? 'account' : setup.account;
-	const viewer = setup.room?.viewer === 'audience' ? ZOE : BETO;
+	const room = setup.room ?? (account === null ? undefined : OWN_ROOM);
+	const viewer = room?.viewer === 'audience' ? ZOE : BETO;
 	const character = setup.character ?? null;
 	return {
 		name,
@@ -497,9 +523,9 @@ export function stateOf(name: string, shows: State['shows'], setup: Setup = {}):
 		answers: [
 			...(setup.answers ?? []),
 			...(account === null ? [] : sessionAnswers(viewer, account, character, setup.coins)),
-			...(setup.room ? ROOM_ANSWERS : []),
+			...(room ? ROOM_ANSWERS : []),
 		],
-		room: setup.room && roomOf(setup.room),
+		room: room && roomOf(room),
 		steps: setup.steps ?? [],
 		shows,
 		...(setup.opener ? { opener: setup.opener } : {}),

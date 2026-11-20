@@ -139,7 +139,7 @@ const inRoom = (connection: RoomConnection): RoomsState => ({
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Luna, signed in, in a room or not, with the room's panel following her profile. */
-function setUp(rooms = roomsStore({ kind: 'none' })) {
+function setUp(rooms = roomsStore({ kind: 'finding', way: 'mine' })) {
 	let kept: string | undefined = sessionToken(LUNA_USER);
 	const session: Session = createSession({
 		api: createApiClient(profileServer()),
@@ -208,7 +208,7 @@ describe('the player’s own profile, saved in a room', () => {
 
 	it('tells no room outside one', async () => {
 		const { connection, sent } = fakeConnection();
-		const rooms = roomsStore({ kind: 'none' });
+		const rooms = roomsStore({ kind: 'finding', way: 'mine' });
 		const { session } = setUp(rooms);
 		await saveProfile(session, { nickname: 'Lunita' });
 		rooms.set(inRoom(connection));
@@ -314,7 +314,7 @@ describe('the player’s own profile, saved in a room', () => {
 		await saveProfile(session, { nickname: 'Lunita' });
 		await settle();
 		expect(profile.note).toBeDefined();
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(profile.note).toBeUndefined();
 	});
 });

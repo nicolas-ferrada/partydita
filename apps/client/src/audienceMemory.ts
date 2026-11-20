@@ -37,7 +37,7 @@ export function audienceMemory(storage: Platform['storage']): AudienceMemory {
 			const stopRooms = rooms.subscribe((state) => {
 				if (state.kind === 'room') {
 					staying = true;
-				} else if (staying || state.kind === 'none') {
+				} else if (staying || state.kind === 'failed') {
 					staying = false;
 					keep('');
 				}

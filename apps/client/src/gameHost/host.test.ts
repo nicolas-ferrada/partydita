@@ -177,7 +177,7 @@ const GAME_STARTED: ServerMessage = {
 /** The rooms' state, which the test sets. */
 function fakeRooms() {
 	const runs = new Set<(state: RoomsState) => void>();
-	let state: RoomsState = { kind: 'none' };
+	let state: RoomsState = { kind: 'finding', way: 'mine' };
 	return {
 		subscribe(run: (state: RoomsState) => void) {
 			runs.add(run);
@@ -896,7 +896,7 @@ describe('createGameHost: the end', () => {
 		const again = enter();
 		again.in(roomWith());
 		await loaded();
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(game.unmounted()).toBe(2);
 	});
 
@@ -1061,7 +1061,7 @@ describe('createGameHost: the screen’s height', () => {
 		enter().in(roomWith());
 		await loaded();
 		mountedOf({ game }).context.claimHeight();
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(host.height.state).toBe(false);
 	});
 });

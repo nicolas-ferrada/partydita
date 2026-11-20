@@ -3,6 +3,7 @@ import {
 	DAILY_STATUS_ERROR_CODES,
 	getDailyStatus,
 	hasCard,
+	myRoom,
 	parseAuthResult,
 	parseMe,
 	parseMyProfile,
@@ -40,6 +41,8 @@ describe('the faked room', () => {
 		const ref = parseRoomRef(apiAnswer(`/api/rooms/by-code/${code}`, NOW));
 		expect(ref.code).toBe(code);
 		expect(parseRoomTicket(apiAnswer(`/api/rooms/${ref.roomId}/ticket`, NOW))).toBeDefined();
+		// The player's own room, as the app asks for it, is that room.
+		expect(parseRoomRef(apiAnswer(myRoom('en').path, NOW))).toEqual(ref);
 		expect(parseAuthResult(apiAnswer('/api/auth/refresh', NOW))).toBeDefined();
 		expect(parseMe(apiAnswer('/api/me', NOW)).user.id).toBe(MEMBERS[0]);
 		expect(parseMyProfile(apiAnswer('/api/profile', NOW)).user.id).toBe(MEMBERS[0]);
@@ -54,7 +57,8 @@ describe('the faked room', () => {
 	});
 
 	it('answers nothing it has no answer for', () => {
-		expect(apiAnswer('/api/rooms', NOW)).toBeUndefined();
+		expect(apiAnswer('/api/rooms/by-code/NOPE', NOW)).toBeUndefined();
+		expect(apiAnswer('/api/rooms/discord', NOW)).toBeUndefined();
 	});
 
 	it('refuses the Daily Trivia with the code that hides it', () => {

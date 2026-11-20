@@ -145,7 +145,7 @@ describe('audienceMemory', () => {
 	});
 
 	it('forgets it once the stay is over: the player left, the room took them out, or the session ended', () => {
-		for (const after of [{ kind: 'none' }, { kind: 'waiting' }] as const) {
+		for (const after of [{ kind: 'finding', way: 'mine' }, { kind: 'waiting' }] as const) {
 			const { storage } = device();
 			const { memory, rooms } = inAudience(storage);
 			rooms.set(after);
@@ -160,24 +160,24 @@ describe('audienceMemory', () => {
 		const reloaded = page(storage, { kind: 'waiting', code: ROOM.code });
 		reloaded.rooms.set({ kind: 'finding', way: 'code', code: ROOM.code });
 		expect(reloaded.memory.wasIn(ROOM.roomId)).toBe(true);
-		reloaded.rooms.set({ kind: 'none', failure: 'room.notFound' });
+		reloaded.rooms.set({ kind: 'failed', failure: 'room.serversFull' });
 		expect(reloaded.memory.wasIn(ROOM.roomId)).toBe(false);
 	});
 
 	it('forgets it on a page opened with no room to go back to', () => {
 		const { storage } = device();
 		inAudience(storage);
-		const { memory } = page(storage, { kind: 'none' });
+		const { memory } = page(storage, { kind: 'failed', failure: 'room.serversFull' });
 		expect(memory.wasIn(ROOM.roomId)).toBe(false);
 	});
 
 	it('writes nothing for a member’s stay, nor until there’s something to forget', () => {
 		const { kept, storage } = device();
 		const { rooms, stay, enter } = page(storage);
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		enter();
 		stay.set({ phase: 'in', room: snapshot(1) });
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(kept.size).toBe(0);
 	});
 

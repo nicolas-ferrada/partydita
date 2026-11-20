@@ -93,6 +93,9 @@ export function apiAnswer(pathname: string, now: number, as = 0): unknown {
 	switch (pathname) {
 		case '/api/auth/refresh':
 			return { session: sessionToken(now, as), user };
+		// The player's own room, which the page asks for with no room in its address, or as it leaves
+		// one: the room the check holds, whose host they are.
+		case '/api/rooms':
 		case `/api/rooms/by-code/${CODE}`:
 			return { roomId: ROOM_ID, code: CODE };
 		case `/api/rooms/${ROOM_ID}/ticket`:

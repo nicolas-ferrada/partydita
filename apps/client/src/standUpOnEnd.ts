@@ -1,6 +1,6 @@
 // A stay that ends without the player leaving, as when the host takes them out or another tab takes
-// over, brings them back to their own plaza from a table too: the panel that says why, and offers
-// the way back, waits for them to stand up, and a table out of the room has no game to play.
+// over, brings them back to the plaza from a table too: the panel that says why, and offers the way
+// back, waits for them to stand up, and a table out of the room has no game to play.
 import { followStay } from './followStay';
 import type { Rooms } from './rooms';
 import type { Views } from './views';
@@ -11,9 +11,15 @@ export function standUpWhenStayEnds(
 	views: Pick<Views, 'back'>,
 ): () => void {
 	// An end that takes the player out of the room ends the stay as its connection tells it, before
-	// the stay could hear it is over: their own plaza says so instead.
+	// the stay could hear it is over: they're taken home, saying why, or told why where home is that
+	// same room. A way in that fails ends no stay, nor does the player's own Leave.
+	let staying = false;
 	const stopHome = rooms.subscribe((state) => {
-		if (state.kind === 'none' && state.ended !== undefined) views.back();
+		const ended =
+			staying &&
+			(state.kind === 'failed' || (state.kind === 'finding' && state.back !== undefined));
+		staying = state.kind === 'room';
+		if (ended) views.back();
 	});
 	const stopOver = followStay(rooms, (state) => {
 		if (state?.phase === 'out') views.back();

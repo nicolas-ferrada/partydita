@@ -50,10 +50,15 @@ export interface Answer {
 	readonly held?: true;
 }
 
-/** The room the page opens in, by its code in the address. */
+/**
+ * The room the page opens in, by its code in the address, or as the player's own, which the page
+ * asks for with none.
+ */
 export interface FakedRoom {
 	readonly code: string;
 	readonly id: string;
+	/** The player's own room: the page opens with no room in its address, and asks for it. */
+	readonly mine?: true;
 	/**
 	 * The server's clock, in milliseconds, as the room's socket opens: the games' fixtures put their
 	 * deadlines and moments on a clock of their own.
