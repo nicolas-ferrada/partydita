@@ -39,6 +39,8 @@ import {
 	DAILY_QUESTION,
 	dailyFinished,
 	dailyPlayed,
+	FRIENDS_CODE,
+	FRIENDS_ID,
 	OWN_ROOM,
 	ROOM_ID,
 	sessionAnswers,
@@ -229,6 +231,27 @@ function heldGet(path: string): Answer {
 	if (!answer) throw new Error(`No answer to hold for ${path}`);
 	return { ...answer, held: true };
 }
+
+// "Join with a code" in the room's panel: the friend's room's code typed, and "Join" pressed.
+const JOIN_FRIENDS: readonly Step[] = [
+	{ type: { into: named('room.joinWithCode', 'textbox'), text: FRIENDS_CODE.toLowerCase() } },
+	press('room.join'),
+];
+/** The friend's room found by its code, and its socket's ticket. */
+const FRIENDS_ROOM: readonly Answer[] = [
+	{
+		method: 'GET',
+		path: `/api/rooms/by-code/${FRIENDS_CODE}`,
+		status: 200,
+		body: { roomId: FRIENDS_ID, code: FRIENDS_CODE },
+	},
+	{
+		method: 'POST',
+		path: `/api/rooms/${FRIENDS_ID}/ticket`,
+		status: 200,
+		body: { ticket: 'a11y-friends-ticket' },
+	},
+];
 
 /** The player's own room, which the page asks for with no link, its answer still on its way. */
 const MINE_LATER: Answer = {
@@ -710,6 +733,34 @@ const ROOM: readonly State[] = [
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
 		steps: [OPEN_ROOM, press('room.leave')],
+	}),
+	// "Join with a code" in the room's panel, with a code that finds no room: it says so under the
+	// field, which takes the focus back, and the player stays. Escape closes Friends back to the chip.
+	stateOf('room/code-not-found', named('room.notFound', 'text'), {
+		room: LOBBY_ROOM,
+		answers: [
+			{
+				method: 'GET',
+				path: `/api/rooms/by-code/${FRIENDS_CODE}`,
+				status: 404,
+				body: { error: 'room_not_found' },
+			},
+		],
+		steps: [OPEN_ROOM, ...JOIN_FRIENDS],
+		opener: 'button.chip.room',
+	}),
+	// The friend's room found, with others in this one: the question first, its focus on "Stay".
+	stateOf('room/move-ask', named('room.moveConfirm', 'alertdialog'), {
+		room: LOBBY_ROOM,
+		answers: FRIENDS_ROOM,
+		steps: [OPEN_ROOM, ...JOIN_FRIENDS],
+	}),
+	// Alone in their own room, the player goes at once: Friends closes, and the room's chip says the
+	// friend's room once it has them.
+	stateOf('room/moved', `button.chip.room:has(.dot):has-text("${FRIENDS_CODE}")`, {
+		answers: FRIENDS_ROOM,
+		steps: [OPEN_ROOM, ...JOIN_FRIENDS],
+		opener: 'button.chip.room',
 	}),
 	// The room's link as a QR code, from the panel's first line.
 	stateOf('room/qr', named('room.qrTitle', 'dialog'), {

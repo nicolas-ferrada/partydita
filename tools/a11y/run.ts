@@ -241,6 +241,11 @@ async function play(
 	if ('drop' in step) return void (await server.drop());
 	if ('later' in step) return void (await page.clock.fastForward(step.later));
 	if ('pad' in step) return void (await padPress(page, look, devtools, step.pad));
+	if ('type' in step) {
+		return void (await find(page, look, step.type.into).fill(step.type.text, {
+			timeout: STEP_TIMEOUT_MS,
+		}));
+	}
 	if ('scrollEnd' in step) {
 		const within = find(page, look, step.scrollEnd);
 		await within.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS });
