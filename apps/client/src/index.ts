@@ -1,8 +1,8 @@
 // The client's entry: picks the platform, starts the translations, fetching the texts of the
 // player's language alone, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
-// the terms a signed-in session lacks, the player's way into a room, where a page opened with
-// another room's link leaves the one they were last in, and the move to another room by a code
+// the terms a signed-in session lacks, the player's way into a room, where a page whose link finds
+// another room leaves the one they were last in, and the move to another room by a code
 // typed in the room's panel, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, Friends, which holds the room's
 // panel, or where home couldn't come the ways in, and opens by itself where they say something, Play and its first-time tip, the
@@ -315,9 +315,9 @@ checkConsentAfterStart({
 // the app runs in one, or else the player's own, which leaving a room goes back to too. The room
 // whose audience the player is in is kept on the device, by its id alone, so that after a reload its
 // first socket goes back to the audience rather than take a free place by surprise. The room the
-// player is in is kept in the tab and on the device, so that a page opened with another room's
-// link leaves the one they were last in, on a stay of its own, which says nothing of the player's
-// streamer mode: they're only leaving.
+// player is in is kept in the tab and on the device, so that a page whose link finds another room
+// leaves the one they were last in, on a stay of its own, which says nothing of the player's
+// streamer mode: they're only leaving. It's called off as the player goes back into that room.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);

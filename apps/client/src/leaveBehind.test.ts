@@ -92,6 +92,28 @@ describe('a room left behind', () => {
 		expect(clock.pending()).toBe(0);
 	});
 
+	it('called off on its way, closes with nothing told, and letting the player in changes nothing', async () => {
+		const stay = fakeStay();
+		const clock = fakeTimers();
+		const callOff = leaveBehind(stay.connection, clock.timers);
+		callOff();
+		expect(stay.asked).toEqual(['leave']);
+		await settle();
+		expect(stay.listening()).toBe(0);
+		expect(clock.pending()).toBe(0);
+		stay.set({ phase: 'in', room: ROOM });
+		callOff();
+		expect(stay.asked).toEqual(['leave']);
+	});
+
+	it('called off once it’s over, does nothing more', () => {
+		const stay = fakeStay();
+		const callOff = leaveBehind(stay.connection, fakeTimers().timers);
+		stay.set({ phase: 'in', room: ROOM });
+		callOff();
+		expect(stay.asked).toEqual(['leave, telling the room']);
+	});
+
 	it('is given up on once it took too long to let the player in', async () => {
 		const stay = fakeStay();
 		const clock = fakeTimers();

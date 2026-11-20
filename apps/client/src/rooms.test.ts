@@ -380,7 +380,7 @@ function setUp({
 		last,
 		leaveBehind: (room) => {
 			leftBehind.push(room);
-			leaveBehind(connect(room), clock.timers);
+			return leaveBehind(connect(room), clock.timers);
 		},
 		connect,
 		onMaintenance: (step) => steps.push(step),
@@ -1019,11 +1019,16 @@ describe('moving to the room a code found', () => {
 describe('a room’s link, opened where the player was in another room', () => {
 	const LAST: KeptRoom = { room: FRIENDS, player: LUNA };
 
-	it('leaves the room they were last in, telling it once it lets them in, as the link’s room is joined', async () => {
+	it('leaves the room they were last in once the link’s is found, telling it once it lets them in, then joins the link’s', async () => {
 		const { rooms, sockets, server, leftBehind } = setUp({ linked: ROOM.code, last: LAST });
 		await settle();
 		expect(leftBehind).toEqual([FRIENDS]);
-		expect(server.waysIn()).toEqual([BY_CODE]);
+		// The link's room found first, then the room left opened, then the link's.
+		expect(server.calls.map(({ path }) => path)).toEqual([
+			BY_CODE,
+			ticketFor(FRIENDS),
+			ticketFor(ROOM),
+		]);
 		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
 		const left = sockets.opened.find(({ path }) => path.includes(FRIENDS.roomId));
 		if (!left) throw new Error('The room left behind was never opened');
@@ -1040,10 +1045,66 @@ describe('a room’s link, opened where the player was in another room', () => {
 		expect(sentOn(joined)).not.toContainEqual({ t: 'act', type: 'room.leave' });
 	});
 
-	it('leaves nothing on a reload, whose link is the room it was in', async () => {
-		const { leftBehind } = setUp({ linked: ROOM.code, last: { room: ROOM, player: LUNA } });
-		await settle();
+	it('leaves nothing where the link is the room they were last in, as on a reload', async () => {
+		const { leftBehind, rooms, sockets } = setUp({
+			linked: ROOM.code,
+			last: { room: ROOM, player: LUNA },
+		});
+		const { socket } = await welcomed(rooms, sockets);
 		expect(leftBehind).toEqual([]);
+		expect(sockets.opened).toHaveLength(1);
+		expect(stay(rooms).room).toEqual(ROOM);
+		expect(sentOn(socket)).not.toContainEqual({ t: 'act', type: 'room.leave' });
+	});
+
+	it('leaves nothing where the link finds no room: home, which may be that room, says why', async () => {
+		const server = fakeServer();
+		server.answer(BY_CODE, failed(404, 'room_not_found'));
+		// The player was last in their own room, which home gives back.
+		const { leftBehind, rooms, sockets } = setUp({
+			server,
+			linked: ROOM.code,
+			last: { room: MINE, player: LUNA },
+		});
+		const { socket, connection } = await welcomed(rooms, sockets);
+		expect(leftBehind).toEqual([]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine', back: 'room.gone' });
+		expect(sockets.opened).toHaveLength(1);
+		expect(connection.state.phase).toBe('in');
+		expect(sentOn(socket)).not.toContainEqual({ t: 'act', type: 'room.leave' });
+	});
+
+	it('calls off a leave still on its way as the player goes back into that room', async () => {
+		// The player was last in their own room, and the link's room ends their stay at once.
+		const { leftBehind, rooms, sockets } = setUp({
+			linked: ROOM.code,
+			last: { room: MINE, player: LUNA },
+		});
+		await settle();
+		expect(leftBehind).toEqual([MINE]);
+		const left = sockets.opened.find(({ path }) => path.includes(MINE.roomId));
+		const joined = sockets.opened.find(({ path }) => path.includes(ROOM.roomId));
+		if (!left || !joined) throw new Error('A room was never opened');
+		joined.open();
+		joined.receive(WELCOME);
+		// The host takes the player out before the room left let them in: home is that room.
+		joined.close(4010, 'removed');
+		await settle();
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, back: 'room.removed' });
+		// The room left behind closed with nothing told, before the stay there opened its own socket.
+		expect(left.closedWith).toBe(NORMAL_CLOSE);
+		expect(sentOn(left)).toEqual([]);
+		const home = sockets.last();
+		expect(home).not.toBe(left);
+		expect(home.path).toContain(MINE.roomId);
+		home.open();
+		home.receive(WELCOME);
+		expect(stay(rooms).connection.state.phase).toBe('in');
+		expect(sentOn(home)).not.toContainEqual({ t: 'act', type: 'room.leave' });
+		// Letting the player in afterwards, the room left behind tells nothing.
+		left.open();
+		left.receive(WELCOME);
+		expect(sentOn(left)).toEqual([]);
 	});
 
 	it('leaves nothing of another player’s, signed in on the device before', async () => {
