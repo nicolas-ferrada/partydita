@@ -39,6 +39,7 @@ import {
 	DAILY_QUESTION,
 	dailyFinished,
 	dailyPlayed,
+	OWN_ROOM,
 	ROOM_ID,
 	sessionAnswers,
 	SHOP,
@@ -341,9 +342,11 @@ const SHELL: readonly State[] = [
 		account: 'noTerms',
 		steps: [press('beforeYouPlay.notNow')],
 	}),
+	// Once the player's own room has them, so that what it brings to the bar, as Emotes, is there for
+	// every walk.
 	stateOf('notice/version', named('newVersion.title', 'text'), {
 		answers: [NEWER_BUILD],
-		steps: [A_MINUTE_LATER],
+		steps: [{ send: changeTo(OWN_ROOM) }, A_MINUTE_LATER],
 	}),
 	stateOf('notice/live', named('live.gotIt', 'button'), {
 		room: LOBBY_ROOM,
@@ -537,7 +540,12 @@ const SHELL: readonly State[] = [
 	// The plaza with its bar, the first time on the device, with the tip over Play, which a page laid
 	// out too short for it leaves out, in the player's own room, which the page asks for with no link,
 	// its chip at the top.
-	stateOf('plaza', "html:not([data-short~='500']) .tip, html[data-short~='500'] button.play"),
+	// Once that room has them, its chip's dot on, so that what it brings to the bar is there for every
+	// walk.
+	stateOf(
+		'plaza',
+		"html:not([data-short~='500']):has(.chip.room .dot) .tip, html[data-short~='500']:has(.chip.room .dot) button.play",
+	),
 	// The player's own room on its way: the chip's shape in its place, once a wait that long shows it.
 	stateOf('plaza/room-coming', '.chips > .shape:not(.unseen) .chip-shape', {
 		answers: [MINE_LATER],
