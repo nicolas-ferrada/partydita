@@ -25,6 +25,8 @@ export type Step =
 	 * a press the browser doesn't count as the player's own, as a link to a new tab needs.
 	 */
 	| { readonly pad: Named | string }
+	/** Types `text` into a field, by its name, as the player would, replacing what it held. */
+	| { readonly type: { readonly into: Named | string; readonly text: string } }
 	/** The room's socket sends a message, as the server would. */
 	| { readonly send: unknown }
 	/** The room's socket closes, and every one after it closes as it opens, as with no connection. */

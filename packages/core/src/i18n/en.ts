@@ -346,6 +346,13 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
+	// In a room, the field for another room's code, which says so where it's the room's own, and the
+	// question before going, where someone else is in the room the player would leave.
+	'room.joinWithCode': 'Join with a code',
+	'room.here': 'You’re already in that room.',
+	'room.moveConfirm': 'Go to the other room?',
+	'room.moveMeans': 'You’ll leave this one.',
+	'room.go': 'Go',
 	// The room on its way: its panel, the first time Friends shows it, its chip as the player goes
 	// home, and "Try again" while it does.
 	'room.loading': 'Loading the room…',

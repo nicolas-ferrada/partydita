@@ -28,13 +28,16 @@ import {
 import { describe, expect, it } from 'vitest';
 import type { SignInState } from './activitySignIn';
 import { audienceMemory } from './audienceMemory';
+import { leaveBehind } from './leaveBehind';
 import type { Step } from './maintenance';
 import { createReadyToPlay } from './readyToPlay';
 import {
 	addressedRoom,
 	createRooms,
 	leaveGoesSomewhere,
+	othersHere,
 	stayEnd,
+	type KeptRoom,
 	type Rooms,
 	type RoomsState,
 	type StayOutcome,
@@ -299,6 +302,8 @@ interface SetUpOptions {
 	 * app does, and whose first socket goes back to it. None keeps nothing.
 	 */
 	readonly storage?: Platform['storage'];
+	/** The room the player was last in, in this tab or on this device, as the page started. */
+	readonly last?: KeptRoom;
 }
 
 /**
@@ -313,6 +318,7 @@ function setUp({
 	signIn,
 	back,
 	storage,
+	last,
 }: SetUpOptions = {}) {
 	const clock = fakeClock();
 	const sockets = fakeSockets();
@@ -334,6 +340,18 @@ function setUp({
 		now: () => NOW,
 	});
 	const steps: Step[] = [];
+	const leftBehind: RoomRef[] = [];
+	const connect = (room: RoomRef) =>
+		createRoomConnection({
+			room,
+			session,
+			platform: 'web',
+			openSocket: sockets.openSocket,
+			timers: clock.timers,
+			now: clock.now,
+			random: () => 0,
+			...(memory === undefined ? {} : { audience: memory.wasIn(room.roomId) }),
+		});
 	const webSignIn =
 		back === undefined
 			? undefined
@@ -359,21 +377,16 @@ function setUp({
 					},
 		locale: () => 'es',
 		linked,
-		connect: (room) =>
-			createRoomConnection({
-				room,
-				session,
-				platform: 'web',
-				openSocket: sockets.openSocket,
-				timers: clock.timers,
-				now: clock.now,
-				random: () => 0,
-				...(memory === undefined ? {} : { audience: memory.wasIn(room.roomId) }),
-			}),
+		last,
+		leaveBehind: (room) => {
+			leftBehind.push(room);
+			return leaveBehind(connect(room), clock.timers);
+		},
+		connect,
 		onMaintenance: (step) => steps.push(step),
 	});
 	memory?.follow(rooms);
-	return { server, clock, sockets, session, webSignIn, rooms, steps };
+	return { server, clock, sockets, session, webSignIn, rooms, steps, leftBehind };
 }
 
 /** The stay the rooms are in, or a failed test. */
@@ -882,6 +895,241 @@ describe('leaving a room', () => {
 	);
 });
 
+/** A friend's room, which a code typed in a room, or a link, names. */
+const FRIENDS: RoomRef = { roomId: '9d2a'.repeat(16), code: 'ZQWD' };
+const FRIENDS_BY_CODE = `/api/rooms/by-code/${FRIENDS.code}`;
+const ticketFor = (room: RoomRef) => `/api/rooms/${room.roomId}/ticket`;
+
+/** The messages a socket sent, as the room reads them. */
+const sentOn = (socket: { readonly frames: readonly string[] }): unknown[] =>
+	socket.frames.map((frame) => JSON.parse(frame) as unknown);
+
+describe('a code typed in a room', () => {
+	it('is looked for while the player stays where they are', async () => {
+		const server = fakeServer();
+		server.answer(FRIENDS_BY_CODE, { status: 200, body: FRIENDS });
+		const { rooms, sockets } = setUp({ server, linked: ROOM.code });
+		const { connection } = await welcomed(rooms, sockets);
+		await expect(rooms.find(FRIENDS.code)).resolves.toEqual({ room: FRIENDS });
+		expect(server.waysIn()).toEqual([BY_CODE, FRIENDS_BY_CODE]);
+		expect(stay(rooms)).toMatchObject({ room: ROOM, connection });
+		expect(connection.state.phase).toBe('in');
+		expect(sockets.opened).toHaveLength(1);
+	});
+
+	it.each([
+		{ status: 404, code: 'room_not_found', text: 'room.notFound' },
+		{ status: 429, code: 'too_many_attempts', text: 'room.tooManyAttempts' },
+	] as const)(
+		'answered $code, says $text, and the player stays where they are',
+		async ({ status, code, text }) => {
+			const server = fakeServer();
+			server.answer(FRIENDS_BY_CODE, failed(status, code));
+			const { rooms, sockets } = setUp({ server, linked: ROOM.code });
+			const { connection } = await welcomed(rooms, sockets);
+			await expect(rooms.find(FRIENDS.code)).resolves.toEqual({ failure: text });
+			expect(stay(rooms)).toMatchObject({ room: ROOM, connection });
+			expect(connection.state.phase).toBe('in');
+		},
+	);
+
+	it('meeting the server’s maintenance, says so, and the player stays', async () => {
+		const server = fakeServer();
+		server.answer(FRIENDS_BY_CODE, failed(503, 'maintenance'));
+		const { rooms, sockets } = setUp({ server, linked: ROOM.code });
+		await welcomed(rooms, sockets);
+		await expect(rooms.find(FRIENDS.code)).resolves.toEqual({ maintenance: true });
+		expect(stay(rooms).room).toEqual(ROOM);
+	});
+});
+
+describe('moving to the room a code found', () => {
+	it('tells the room left first, which drops the player at once, then joins the new one', async () => {
+		const server = fakeServer();
+		const { rooms, sockets } = setUp({ server, linked: ROOM.code });
+		const seen = record(rooms);
+		const { socket, connection } = await welcomed(rooms, sockets);
+		rooms.move(FRIENDS);
+		// The room left heard it, and its socket closed normally, before anything of the new room.
+		expect(sentOn(socket).at(-1)).toEqual({ t: 'act', type: 'room.leave' });
+		expect(socket.closedWith).toBe(NORMAL_CLOSE);
+		expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+		expect(server.calls.map(({ path }) => path)).not.toContain(ticketFor(FRIENDS));
+		// In the new room at once, never on the way home or in no room.
+		expect(seen.map(({ kind }) => kind)).toEqual(['finding', 'room', 'room']);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: FRIENDS, way: 'code' });
+		expect(rooms.state).not.toHaveProperty('back');
+		expect(addressedRoom(rooms.state)).toBe(FRIENDS.code);
+		// Then the new room's ticket and socket.
+		const moved = await welcomed(rooms, sockets);
+		expect(server.calls.at(-1)?.path).toBe(ticketFor(FRIENDS));
+		expect(moved.socket.path).toBe(roomSocketPath(FRIENDS.roomId, 'tkt-2', 'web'));
+		expect(moved.connection.state.phase).toBe('in');
+		// Nothing more reached the room left.
+		const acts = sentOn(socket).filter((message) => (message as { t: string }).t === 'act');
+		expect(acts).toHaveLength(1);
+	});
+
+	it('takes the player home from there as from any room: Leave asks for home', async () => {
+		const { rooms, sockets, server } = setUp({ linked: ROOM.code });
+		await welcomed(rooms, sockets);
+		rooms.move(FRIENDS);
+		await welcomed(rooms, sockets);
+		rooms.leave();
+		await settle();
+		expect(server.waysIn()).toEqual([BY_CODE, ROOMS]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
+	});
+
+	it('does nothing out of a room', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'servers_full'));
+		const { rooms, sockets } = setUp({ server });
+		await settle();
+		rooms.move(FRIENDS);
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.serversFull' });
+		expect(sockets.opened).toHaveLength(0);
+	});
+
+	it('in Discord, leaves the Activity’s room for the friend’s, and Leave goes back to it', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, { status: 200, body: CALL }, { status: 200, body: CALL });
+		const { rooms, sockets } = setUp({ server, activity: INSTANCE });
+		const call = await welcomed(rooms, sockets);
+		rooms.move(FRIENDS);
+		expect(sentOn(call.socket).at(-1)).toEqual({ t: 'act', type: 'room.leave' });
+		// Home is the Activity's room, another than this one: Leave goes back to it, whoever's here.
+		expect(rooms.state).toMatchObject({ room: FRIENDS, way: 'code', homeElsewhere: true });
+		await welcomed(rooms, sockets);
+		rooms.leave();
+		await settle();
+		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: CALL, way: 'activity' });
+		expect(rooms.state).not.toHaveProperty('homeElsewhere');
+	});
+
+	it('on the web, has no home elsewhere: the player’s own room is as empty as one alone', async () => {
+		const { rooms, sockets } = setUp();
+		await welcomed(rooms, sockets);
+		rooms.move(FRIENDS);
+		expect(rooms.state).not.toHaveProperty('homeElsewhere');
+	});
+});
+
+describe('a room’s link, opened where the player was in another room', () => {
+	const LAST: KeptRoom = { room: FRIENDS, player: LUNA };
+
+	it('leaves the room they were last in once the link’s is found, telling it once it lets them in, then joins the link’s', async () => {
+		const { rooms, sockets, server, leftBehind } = setUp({ linked: ROOM.code, last: LAST });
+		await settle();
+		expect(leftBehind).toEqual([FRIENDS]);
+		// The link's room found first, then the room left opened, then the link's.
+		expect(server.calls.map(({ path }) => path)).toEqual([
+			BY_CODE,
+			ticketFor(FRIENDS),
+			ticketFor(ROOM),
+		]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
+		const left = sockets.opened.find(({ path }) => path.includes(FRIENDS.roomId));
+		if (!left) throw new Error('The room left behind was never opened');
+		left.open();
+		left.receive(WELCOME);
+		expect(sentOn(left)).toContainEqual({ t: 'act', type: 'room.leave' });
+		expect(left.closedWith).toBe(NORMAL_CLOSE);
+		// The link's room is the player's stay, and nothing on screen follows the room left.
+		const joined = sockets.opened.find(({ path }) => path.includes(ROOM.roomId));
+		if (!joined) throw new Error('The link’s room was never opened');
+		joined.open();
+		joined.receive(WELCOME);
+		expect(stay(rooms).connection.state.phase).toBe('in');
+		expect(sentOn(joined)).not.toContainEqual({ t: 'act', type: 'room.leave' });
+	});
+
+	it('leaves nothing where the link is the room they were last in, as on a reload', async () => {
+		const { leftBehind, rooms, sockets } = setUp({
+			linked: ROOM.code,
+			last: { room: ROOM, player: LUNA },
+		});
+		const { socket } = await welcomed(rooms, sockets);
+		expect(leftBehind).toEqual([]);
+		expect(sockets.opened).toHaveLength(1);
+		expect(stay(rooms).room).toEqual(ROOM);
+		expect(sentOn(socket)).not.toContainEqual({ t: 'act', type: 'room.leave' });
+	});
+
+	it('leaves nothing where the link finds no room: home, which may be that room, says why', async () => {
+		const server = fakeServer();
+		server.answer(BY_CODE, failed(404, 'room_not_found'));
+		// The player was last in their own room, which home gives back.
+		const { leftBehind, rooms, sockets } = setUp({
+			server,
+			linked: ROOM.code,
+			last: { room: MINE, player: LUNA },
+		});
+		const { socket, connection } = await welcomed(rooms, sockets);
+		expect(leftBehind).toEqual([]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine', back: 'room.gone' });
+		expect(sockets.opened).toHaveLength(1);
+		expect(connection.state.phase).toBe('in');
+		expect(sentOn(socket)).not.toContainEqual({ t: 'act', type: 'room.leave' });
+	});
+
+	it('calls off a leave still on its way as the player goes back into that room', async () => {
+		// The player was last in their own room, and the link's room ends their stay at once.
+		const { leftBehind, rooms, sockets } = setUp({
+			linked: ROOM.code,
+			last: { room: MINE, player: LUNA },
+		});
+		await settle();
+		expect(leftBehind).toEqual([MINE]);
+		const left = sockets.opened.find(({ path }) => path.includes(MINE.roomId));
+		const joined = sockets.opened.find(({ path }) => path.includes(ROOM.roomId));
+		if (!left || !joined) throw new Error('A room was never opened');
+		joined.open();
+		joined.receive(WELCOME);
+		// The host takes the player out before the room left let them in: home is that room.
+		joined.close(4010, 'removed');
+		await settle();
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, back: 'room.removed' });
+		// The room left behind closed with nothing told, before the stay there opened its own socket.
+		expect(left.closedWith).toBe(NORMAL_CLOSE);
+		expect(sentOn(left)).toEqual([]);
+		const home = sockets.last();
+		expect(home).not.toBe(left);
+		expect(home.path).toContain(MINE.roomId);
+		home.open();
+		home.receive(WELCOME);
+		expect(stay(rooms).connection.state.phase).toBe('in');
+		expect(sentOn(home)).not.toContainEqual({ t: 'act', type: 'room.leave' });
+		// Letting the player in afterwards, the room left behind tells nothing.
+		left.open();
+		left.receive(WELCOME);
+		expect(sentOn(left)).toEqual([]);
+	});
+
+	it('leaves nothing of another player’s, signed in on the device before', async () => {
+		const { leftBehind } = setUp({ linked: ROOM.code, last: { room: FRIENDS, player: 'p-sol' } });
+		await settle();
+		expect(leftBehind).toEqual([]);
+	});
+
+	it('leaves nothing where the page opened with no link: it goes home', async () => {
+		const { leftBehind, rooms } = setUp({ last: LAST });
+		await settle();
+		expect(leftBehind).toEqual([]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE });
+	});
+
+	it('leaves it once the player may first play', async () => {
+		const { leftBehind, session } = setUp({ saved: 'none', linked: ROOM.code, last: LAST });
+		await settle();
+		expect(leftBehind).toEqual([]);
+		await session.replaceWith(signInAsGuest('Luna'));
+		await settle();
+		expect(leftBehind).toEqual([FRIENDS]);
+	});
+});
+
 describe('leaveGoesSomewhere', () => {
 	const ANA = 'p-ana';
 	const BOT = 'b-1';
@@ -932,6 +1180,26 @@ describe('leaveGoesSomewhere', () => {
 	it('isn’t in the Activity’s room, which home finds again, nor before the room says who’s in it', () => {
 		expect(leaveGoesSomewhere({ way: 'activity' }, room([{ id: ANA }], [ANA], 3))).toBe(false);
 		expect(leaveGoesSomewhere({ way: 'code' }, undefined)).toBe(false);
+	});
+
+	it('is so alone too where home is another room the page found, as the Activity’s', () => {
+		const away = { way: 'code', homeElsewhere: true } as const;
+		expect(leaveGoesSomewhere(away, room([], []))).toBe(true);
+		expect(leaveGoesSomewhere(away, room([{ id: BOT, bot: true }], [BOT]))).toBe(true);
+		expect(leaveGoesSomewhere(away, undefined)).toBe(false);
+	});
+
+	it('counts nobody else for the player alone in the room’s audience', () => {
+		const alone = room([], [], 1);
+		const watching = { ...alone, audience: { points: 0 } };
+		expect(othersHere(watching)).toBe(false);
+		expect(
+			othersHere({
+				...watching,
+				view: { ...watching.view, audience: { ...watching.view.audience, count: 2 } },
+			}),
+		).toBe(true);
+		expect(othersHere(alone)).toBe(true);
 	});
 });
 

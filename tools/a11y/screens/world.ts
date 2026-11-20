@@ -53,6 +53,12 @@ const NAMES: Readonly<Record<string, string>> = {
 
 export const CODE = 'KMRT';
 export const ROOM_ID = 'a11y'.repeat(16);
+/**
+ * A friend's room, whose code the player types in a room: its socket opens as any room's does, as
+ * the state's room.
+ */
+export const FRIENDS_CODE = 'ZQWD';
+export const FRIENDS_ID = 'f00d'.repeat(16);
 
 /** Whose screen it is: Beto at the table, or Zoe in the room's audience. */
 export type Viewer = 'player' | 'audience';

@@ -68,7 +68,9 @@
 	// with the Daily Trivia's card while the room waits for players, its screen covering the room,
 	// which goes on under it, and "Leave", where it goes anywhere new, which asks first in a dialog
 	// that covers everything as the settings menu does, and offers watching from the audience instead,
-	// and takes the player home, Friends closing behind it; a member's menu, from their
+	// and takes the player home, Friends closing behind it; "Join with a code", whose room takes the
+	// player there in one step, Friends closing behind it too, asking first in a dialog that covers
+	// everything the same way where someone else is in the room they'd leave; a member's menu, from their
 	// row, with their card, its code coming with the room's panel; and the host's list of the room's
 	// audience, from its count, its code coming once the player hosts a room; which cover everything
 	// the same way, Friends included.
@@ -226,6 +228,7 @@
 	// Only their types: their code comes in a chunk of its own, never in the entry.
 	import type * as RoomParts from './roomParts';
 	import RoomQr from './RoomQr.svelte';
+	import type { RoomMove } from './roomMove';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
@@ -459,6 +462,8 @@
 			readonly profile: RoomProfile;
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
+			/** A code typed for another room, and the question before going there. */
+			readonly move: RoomMove;
 		};
 		/** What a game gave the player and who else went up a level, for its card. */
 		afterGame: AfterGame;
@@ -725,6 +730,12 @@
 	);
 	const roomParts = $derived(roomCode.module);
 	const fetchRoomParts = roomCode.fetch;
+	// The question before going to another room, from a code typed in the room's panel, whose code
+	// it comes in: only from a room.
+	const moveState = $derived(fromStore(inRoom.move));
+	const moveAsking = $derived(
+		moveState.current.kind === 'asking' && roomsNow.kind === 'room' && roomParts !== undefined,
+	);
 	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
 	// state, so that what follows it isn't run again on every change the room tells.
 	const inARoom = $derived(roomsNow.kind === 'room');
@@ -790,6 +801,7 @@
 			accountOpen ||
 			dailyOpen ||
 			leavingOpen ||
+			moveAsking ||
 			qrOpen ||
 			memberOpen ||
 			audienceOpen ||
@@ -1716,6 +1728,7 @@
 					{community}
 					daily={daily.status}
 					roster={rosterState.current}
+					move={inRoom.move}
 					onDaily={() => daily.screen.setOpen(true)}
 					onMember={(id) => {
 						member = id;
@@ -1894,6 +1907,10 @@
 			leaveRoom();
 		}}
 	/>
+{/if}
+
+{#if moveAsking && !halted && roomParts}
+	<roomParts.MoveRoom {i18n} onGo={inRoom.move.go} onStay={() => inRoom.move.back()} />
 {/if}
 
 {#if qrOpen && !halted && roomsNow.kind === 'room'}

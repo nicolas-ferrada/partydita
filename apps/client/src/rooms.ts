@@ -1,9 +1,12 @@
 // The player's way into a room, and their stay there: once they may play, they're always in one.
 // The room the page was opened with is joined by itself, once per page, or else the player goes
 // home: the room of the Activity the app runs in, or else their own room, which the server gives
-// back while it's still theirs, on a reload or in another tab too. Leaving a room takes them home,
-// and so do a link whose room isn't found and a stay that ends without them leaving here, as when
-// the host takes them out, or the room is gone or full, which home then says. Where home can't
+// back while it's still theirs, on a reload or in another tab too. A page whose link finds another
+// room than the one the player was last in leaves that one as it joins the link's. Leaving a
+// room takes them home, and so do a link whose room isn't found and a stay that ends without them
+// leaving here, as when the host takes them out, or the room is gone or full, which home then says.
+// A code typed in a room is looked for while the player stays, and moving to its room leaves this
+// one first. Where home can't
 // come, the player is told why, from the server's code, with "Try again" and the field for a room's
 // code, and nothing tries again without a press; so are they where home is the room they just left,
 // as the Activity's: going back in would only meet what they left again, as its live door. The stay
@@ -185,6 +188,11 @@ export type RoomsState =
 			readonly way: Way;
 			readonly connection: RoomConnection;
 			readonly back?: Back;
+			/**
+			 * Home is another room, which this page found: the Activity's, where the player came here
+			 * from it. Leaving goes back there, whoever is in this one.
+			 */
+			readonly homeElsewhere?: true;
 	  };
 
 export interface Rooms {
@@ -197,6 +205,17 @@ export interface Rooms {
 	retry(): Promise<void>;
 	/** "Join", where home couldn't come, with the code the player typed, in any case. Never rejects. */
 	join(typed: string): Promise<void>;
+	/**
+	 * Looks for the room with `code`, a code's letters, in a room, leaving the player where they
+	 * are: the room it finds, why it found none, or the server's maintenance. Never rejects.
+	 */
+	find(code: string): Promise<Found>;
+	/**
+	 * Moves the player from the room they're in to `room`, which a code found: the room they leave
+	 * is told first, as Leave tells it, so that it drops them at once and passes on the host, and
+	 * then they get into `room`. Out of a room, it does nothing.
+	 */
+	move(room: RoomRef): void;
 	/**
 	 * Leaves the room for good: the room is told, and the player goes home, unless home is that room,
 	 * as the Activity's, as when they decline its live door: then they're in no room, with "Try
@@ -216,6 +235,14 @@ export interface RoomsOptions {
 	readonly locale: () => ContentLocale;
 	/** The code of the room the page was opened with, if any. */
 	readonly linked: string | undefined;
+	/** The room the player was last in, in this tab or else on this device, as the page started. */
+	readonly last?: KeptRoom | undefined;
+	/**
+	 * Leaves a room the page isn't in, where it was the player's last and the page's link found
+	 * another: the room is told, as soon as its socket lets the player in. Returns the function that
+	 * calls it off while it's on its way, with nothing told.
+	 */
+	readonly leaveBehind?: (room: RoomRef) => () => void;
 	/** Opens the stay in a room: its connection. */
 	readonly connect: (room: RoomRef) => RoomConnection;
 	/** A way in met the server's maintenance: its screen shows, and its "Try again" runs `step`. */
@@ -252,8 +279,15 @@ const ACTIVITY_REFUSALS: Refusals<ActivityRoomErrorCode> = {
 };
 
 /** What a way in came to: the room, why it failed, or the server's maintenance. */
-type Found =
+export type Found =
 	{ readonly room: RoomRef } | { readonly failure: RoomFailure } | { readonly maintenance: true };
+
+/** A room the player was in, and who they were. */
+export interface KeptRoom {
+	readonly room: RoomRef;
+	/** The player's id: another player signed in on the device never leaves it. */
+	readonly player: string;
+}
 
 const MAINTENANCE: Found = { maintenance: true };
 const UNREACHABLE: Found = { failure: 'room.activityUnreachable' };
@@ -277,10 +311,16 @@ export function createRooms({
 	activityRoom,
 	locale,
 	linked,
+	last,
+	leaveBehind,
 	connect,
 	onMaintenance,
 }: RoomsOptions): Rooms {
 	const home: Home = activityRoom.available ? 'activity' : 'mine';
+	// The Activity's room, once this page found it as home.
+	let activityRoomId: string | undefined;
+	// The room the player was last in, being left behind, while that may still be on its way.
+	let leaving: { readonly roomId: string; readonly callOff: () => void } | undefined;
 	let state: RoomsState = linked === undefined ? WAITING : { kind: 'waiting', code: linked };
 	// Each way in gets the next number, and so does each end of a stay: what an older one settles
 	// with is dropped.
@@ -384,7 +424,35 @@ export function createRooms({
 		 * that room, they're told why they're out of it, with "Try again".
 		 */
 		readonly from?: string | undefined;
+		/** Called with the room it finds as the player goes in, before they do. */
+		readonly entering?: ((room: RoomRef) => void) | undefined;
 	}
+
+	/**
+	 * Gets the player into `room`, the way they came, saying why where they didn't choose to come:
+	 * the stay opens, and is followed until it ends.
+	 */
+	const enter = (room: RoomRef, way: Way, back?: Back): void => {
+		// A room left behind that the player comes back into is no longer left: its socket and this
+		// stay's would take the player's place in it from each other.
+		if (leaving?.roomId === room.roomId) {
+			leaving.callOff();
+			leaving = undefined;
+		}
+		if (way === 'activity') activityRoomId = room.roomId;
+		const elsewhere =
+			way !== 'activity' && activityRoomId !== undefined && activityRoomId !== room.roomId;
+		const connection = connect(room);
+		set({
+			kind: 'room',
+			room,
+			way,
+			connection,
+			...(back === undefined ? {} : { back }),
+			...(elsewhere ? { homeElsewhere: true } : {}),
+		});
+		follow(connection, room.roomId);
+	};
 
 	/**
 	 * Runs a way in, and gets the player into the room it finds. Its failure goes as it says. Where it
@@ -399,6 +467,7 @@ export function createRooms({
 		code,
 		back,
 		from,
+		entering,
 	}: Attempt): Promise<void> => {
 		const mine = ++generation;
 		set({
@@ -414,15 +483,8 @@ export function createRooms({
 			// left again, as its live door or the host's block, over and over.
 			fail(back ?? 'room.left');
 		} else if ('room' in found) {
-			const connection = connect(found.room);
-			set({
-				kind: 'room',
-				room: found.room,
-				way,
-				connection,
-				...(back === undefined ? {} : { back }),
-			});
-			follow(connection, found.room.roomId);
+			entering?.(found.room);
+			enter(found.room, way, back);
 		} else if ('failure' in found) {
 			failed(found.failure);
 		} else {
@@ -469,15 +531,20 @@ export function createRooms({
 
 	/**
 	 * The room with `code`: a link's, whose failure takes the player home, saying why, or one they
-	 * typed where home couldn't come, whose failure says so there.
+	 * typed where home couldn't come, whose failure says so there. `entering` hears the room found.
 	 */
-	const findByCode = (code: string, failed: (failure: RoomFailure) => void): Promise<void> =>
+	const findByCode = (
+		code: string,
+		failed: (failure: RoomFailure) => void,
+		entering?: (room: RoomRef) => void,
+	): Promise<void> =>
 		attempt({
 			way: 'code',
 			find: () => send(findRoomByCode(code), CODE_REFUSALS),
-			again: () => findByCode(code, failed),
+			again: () => findByCode(code, failed, entering),
 			failed,
 			code,
+			entering,
 		});
 
 	/** Ends the stay, telling the room, and drops the way in on its way, if any. */
@@ -487,12 +554,25 @@ export function createRooms({
 		generation += 1;
 	};
 
+	/**
+	 * Leaves the room the player was last in, as a link takes them into `to`, where that's another
+	 * room and the player is the one who was there: rather than keep them away there, with nothing
+	 * said. The room left is told once its socket lets the player in, which `to` doesn't wait for.
+	 */
+	const leaveLast = (to: RoomRef): void => {
+		if (last === undefined || leaveBehind === undefined) return;
+		if (last.room.roomId === to.roomId || last.player !== session.state?.user.id) return;
+		leaving = { roomId: last.room.roomId, callOff: leaveBehind(last.room) };
+	};
+
 	// Once the player may play, what the page was opened for, the room it names, else home. Once
-	// only: after that, home.
+	// only: after that, home. A link leaves the room the player was last in only once its own room is
+	// found: one that finds none takes them home, which may be that very room, and a reload, whose
+	// link is the room it was in, leaves nothing.
 	let plan: (() => Promise<void>) | undefined =
 		linked === undefined
 			? undefined
-			: () => findByCode(linked, (failure) => void goHome(linkBack(failure)));
+			: () => findByCode(linked, (failure) => void goHome(linkBack(failure)), leaveLast);
 
 	const rooms: Rooms = {
 		subscribe(run) {
@@ -517,6 +597,12 @@ export function createRooms({
 			// Not a code at all: it would only spend one of the player's tries.
 			if (code === undefined) fail('room.badCode');
 			else await findByCode(code, fail);
+		},
+		find: (code) => send(findRoomByCode(code), CODE_REFUSALS),
+		move(room) {
+			if (state.kind !== 'room') return;
+			drop();
+			enter(room, 'code');
 		},
 		leave() {
 			if (state.kind !== 'room') return;
@@ -565,17 +651,26 @@ export function addressedRoom(state: RoomsState): string | undefined {
 }
 
 /**
+ * Whether someone besides the player is in the room, as `room` has it: a person here now, or anyone
+ * in its audience, as the server counts who's in the player's own room for giving it back, bots and
+ * those away aside.
+ */
+export function othersHere(room: RoomSnapshot): boolean {
+	const watching = room.view.audience.count - (room.audience === undefined ? 0 : 1);
+	if (watching > 0) return true;
+	return membersOf(room).some((member) => !member.you && !member.bot && !member.away);
+}
+
+/**
  * Whether Leave takes the player anywhere new from the room `stay` is in, as `room` has it, once
- * the room has said: only where someone else is in it, a person here now besides the player or
- * anyone in its audience, as the server counts who's in the player's own room for giving it back,
- * bots and those away aside. Alone, home is the room the player is in, or one as empty; and the
- * Activity's room is the one home finds again.
+ * the room has said: where home is another room this page found, as the Activity's the player came
+ * from, and otherwise only where someone else is in it (`othersHere`). Alone, home is the room the
+ * player is in, or one as empty; and the Activity's room is the one home finds again.
  */
 export function leaveGoesSomewhere(
-	stay: { readonly way: Way },
+	stay: { readonly way: Way; readonly homeElsewhere?: true },
 	room: RoomSnapshot | undefined,
 ): boolean {
 	if (stay.way === 'activity' || room === undefined) return false;
-	if (room.view.audience.count > 0) return true;
-	return membersOf(room).some((member) => !member.you && !member.bot && !member.away);
+	return stay.homeElsewhere === true || othersHere(room);
 }
