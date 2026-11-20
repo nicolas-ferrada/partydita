@@ -2,6 +2,13 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.59.0
+
+- **You're always in a room.** Opening Partydita puts you straight into a room of your own, ready to play or to invite friends, and it's the same room if you reload. Leaving a friend's room brings you back to yours.
+- **Join a friend in one step.** Open their link, or type their code in your room's panel, and you're there. If friends are with you in your room, it asks first.
+- **Invite in one press.** The bar's Invite opens Discord's own invite inside Discord, or shares the room's link in a browser. The room's chip at the top opens the room: who's in it, its code and QR, and Leave.
+- **The Dark Reader extension** no longer recolors the app, which has a dark theme of its own.
+
 ## 0.58.0
 
 The first release of a new Partydita app, which replaces the previous one and carries on its version numbers. It plays with the same server, so your account, your rank and your Daily Trivia streak are the ones you had, and the previous app's session and settings on your device come along.
