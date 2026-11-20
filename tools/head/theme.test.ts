@@ -21,6 +21,10 @@ describe('writePageTheme', () => {
 		);
 	});
 
+	it('tells Dark Reader the page has a dark theme of its own, so that it leaves its colors', () => {
+		expect(CLIENT_PAGE).toContain('<meta name="darkreader-lock" />');
+	});
+
 	it('leaves no color the page names unwritten', () => {
 		expect(writePageTheme(CLIENT_PAGE)).not.toMatch(/%theme:/);
 	});
