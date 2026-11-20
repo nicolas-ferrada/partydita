@@ -252,8 +252,9 @@ const ROOM_REFUSED: Answer = {
 // --- The Daily Trivia, from the plaza's chip -----------------------------------------------------
 
 // Where the player's own room couldn't come, Friends opens by itself to say why: its "Close" leaves
-// the plaza with the Daily Trivia's chip in the room's chip's place.
-const CLOSE_FRIENDS = press('friends.close');
+// the plaza with the Daily Trivia's chip in the room's chip's place. Its round button, by its place:
+// the veil is named "Close" too, and a press in its middle lands on the sheet where it's that wide.
+const CLOSE_FRIENDS: Step = { press: '[role="dialog"] .head button.round' };
 
 const dailyStatus = (status: DailyStatus): Answer => ({
 	method: 'GET',
