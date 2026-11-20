@@ -5,18 +5,20 @@
 	// behind it, and once it draws, it fills the screen with its controls over it, each on a surface
 	// of its own, with nothing else over it but the notices. At the top, in a room, the room's chip,
 	// with its code and how many are in it, and on a computer the faces of the first few, which
-	// opens Friends, and on a computer Invite beside it, where the player may invite, whose note
-	// among the notices says how it went where the platform doesn't; or for a player in no room, the
-	// Daily Trivia's chip in its place; and while streamer mode is on, its chip beside them,
+	// opens the room's panel, the one way there; or for a player in no room, the Daily Trivia's chip
+	// in its place; and while streamer mode is on, its chip beside them,
 	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
 	// alone at the other end, which opens the settings menu, with the language, the sound, the
 	// graphics, the interface's size and, wherever the player is signed in, streamer mode, and at
 	// its foot the build's version and commit, so that a tester names what they ran. At the foot,
-	// within the screen's safe area, the bar: Friends, Play and Profile, which hides at a table and
-	// under anything over the plaza; on a computer, the dock at the bottom left with Friends and
-	// Profile, and Play at the bottom right with a key's hint while the keyboard or a controller is
-	// in use, which stay in view under a panel or a question, out of reach. Friends opens the ways
-	// into a room, or in one, the room's panel, in a sheet, and opens by itself where they say what
+	// within the screen's safe area, the bar: Invite, or out of a room Friends, Play and Profile,
+	// which hides at a table and under anything over the plaza; on a computer, the dock at the bottom
+	// left with Invite or Friends and Profile, and Play at the bottom right with a key's hint while
+	// the keyboard or a controller is in use, which stay in view under a panel or a question, out of
+	// reach. Invite, where the player may invite, as the room's panel's, invites friends to the room
+	// at once, the platform's own way, and a note among the notices says how it went where the
+	// platform doesn't. Out of a room, Friends opens the ways into one, in a sheet, which holds the
+	// room's panel once a way in gets the player into one, and opens by itself where they say what
 	// the player has to see. Play sits the player at the table from anywhere in the plaza, as a tap
 	// on it does, creating a room the player hosts meanwhile out of one, which the table's panel says
 	// is on its way, with a tip over it until the player first sits on the device. Profile opens "Your
@@ -432,7 +434,7 @@
 		play: Play;
 		/** Whether the first-time tip over Play shows. */
 		playTip: PlayTip;
-		/** What the room's panel and the room's chip need besides the stay. */
+		/** What the room's panel and the bar's Invite need besides the stay. */
 		inRoom: {
 			/** Whether a member's menu is open. */
 			readonly members: Menu;
@@ -444,7 +446,7 @@
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
 			/** Copies a room's link alone, by its code, where the platform invites by that link. */
 			readonly copyLink: ((code: string) => Promise<boolean>) | undefined;
-			/** How the room's chip's Invite went, while its note shows. */
+			/** How the bar's Invite went, while its note shows. */
 			readonly invited: InviteNotes;
 			/** A room's link, by its code, which its QR code carries: the one an invite sends. */
 			readonly linkTo: (code: string) => string;
@@ -911,10 +913,10 @@
 	const chipRoom = $derived(roomsNow.kind === 'room' ? roomsNow.room : undefined);
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
-	// Its Invite, a computer's, where the platform invites and the player may, as the room's panel's:
-	// called straight from the press, which a browser needs to share or copy, its note showing how it
-	// went.
-	const inviteFromChip = $derived.by(() => {
+	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
+	// panel's: called straight from the press, which a browser needs to share or copy, its note
+	// showing how it went.
+	const inviteFromBar = $derived.by(() => {
 		const { invite, invited, lastRoom } = inRoom;
 		if (roomsNow.kind !== 'room' || !stayState || !invite) return undefined;
 		const room = stayRoom ?? lastRoom.of(roomsNow.connection);
@@ -922,6 +924,10 @@
 		const { code } = roomsNow.room;
 		return () => invited.follow(code, invite(code));
 	});
+	// Friends, in Invite's place out of a room, which opens the ways into one.
+	const friendsFromBar = $derived(
+		chipRoom ? undefined : { open: friendsOpen, onOpen: () => friends.setOpen(true) },
+	);
 	const invitedState = $derived(fromStore(inRoom.invited));
 	// How it went, among the notices, while the player is in the room it invited to, and not at a
 	// table, where the notices hide.
@@ -1323,11 +1329,11 @@
 	{@attach attachPlaza}
 ></div>
 
-<!-- Over the plaza, the row of the room's chip and a computer's Invite, or the Daily Trivia's chip,
-     and the gear, which the page's heading names, unseen; or before the plaza shows, the first screen
-     over the splash, unseen but for the sign-in's way on where it stopped, at its top, as over the
-     plaza: nothing that can't be pressed yet, or that would go as the plaza comes. Screen readers
-     hear how it loads. -->
+<!-- Over the plaza, the row of the room's chip, or the Daily Trivia's chip, and the gear, which the
+     page's heading names, unseen; or before the plaza shows, the first screen over the splash,
+     unseen but for the sign-in's way on where it stopped, at its top, as over the plaza: nothing
+     that can't be pressed yet, or that would go as the plaza comes. Screen readers hear how it
+     loads. -->
 <main
 	class={{ over, away: atTable }}
 	{@attach inertWhile(atTable || covered)}
@@ -1345,7 +1351,6 @@
 					{online}
 					open={friendsOpen}
 					onclick={() => friends.setOpen(true)}
-					onInvite={inviteFromChip}
 				/>
 			{/if}
 			{#if dailyShown}
@@ -1502,11 +1507,11 @@
 				canPlay={roomsNow.kind !== 'waiting'}
 				busy={playing}
 				tip={tipState.current}
-				{friendsOpen}
+				invite={inviteFromBar}
+				friends={friendsFromBar}
 				{profileOpen}
 				moments={momentsButton}
 				pinata={swing}
-				onFriends={() => friends.setOpen(true)}
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}
 				onCloseTip={playTip.close}
@@ -1654,9 +1659,10 @@
 	column={atTable && column}
 />
 
-<!-- Friends: the ways into a room, or the room's panel in one, which no longer sits over the plaza.
-     Under what it opens, which keeps it out of reach while it shows, as a member's menu, "Leave" or
-     the QR code, and kept behind the maintenance screen, so that what the player typed stays. -->
+<!-- Friends: the ways into a room, from the bar, or the room's panel in one, from the room's chip,
+     which no longer sits over the plaza. Under what it opens, which keeps it out of reach while it
+     shows, as a member's menu, "Leave" or the QR code, and kept behind the maintenance screen, so
+     that what the player typed stays. -->
 {#if friendsOpen}
 	<Friends
 		{i18n}

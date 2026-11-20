@@ -23,7 +23,7 @@ When something flashy clashes with running on more devices, running wins. The fl
 ## The plaza
 
 - **Every room is a plaza.** Players appear as avatars, walk on the ground and sit at a table to play.
-- **The plaza comes first.** It fills the screen, and Play sits the player at the table, with Friends and their profile beside it: in a bar at the foot on a phone, at the screen's bottom corners on a computer. The settings sit behind a gear in a corner (`decisions.md`, 2026-11-12, "The plaza comes first").
+- **The plaza comes first.** It fills the screen, and Play sits the player at the table, with Invite, which brings friends into the room in one press, and their profile beside it: in a bar at the foot on a phone, at the screen's bottom corners on a computer. The room's chip at the top opens the room: who's in it, its code and Leave. The settings sit behind a gear in a corner (`decisions.md`, 2026-11-12, "The plaza comes first", and 2026-11-19, "One Invite: the bar's Friends becomes Invite, and the room's chip opens the room").
 - **It has a table and a stage.** The table, in the middle of the plaza, launches every game, and the stage is for live events.
 - **The plaza serves the table.** Partydita is a pack of party games with a plaza around them, not a social world with games in it: the plaza is where the group gathers, waits, reacts and shows its characters, and playing stays one press away (`decisions.md`, 2026-11-12, "The plaza serves the table").
 - **Next,** first what brings a group back to the table (`decisions.md`, 2026-11-10, 2026-11-11 and 2026-11-12), much of it on `dev` before the switch, as Threshold 13 (`plan.md`):

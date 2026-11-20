@@ -16,7 +16,7 @@ import { serve, type StaticServer } from './csp/serve.ts';
 import { GAMES } from './perf/games.ts';
 import { runLoad, type LoadResult } from './perf/load.ts';
 import { kickTheBall } from './perf/ball.ts';
-import { inFriends, MENUS } from './perf/menus.ts';
+import { inRoomPanel, MENUS } from './perf/menus.ts';
 import { CHUNK_CPU, DESKTOP, LOAD_PROFILES, PHONE } from './perf/profiles.ts';
 import {
 	formatBudgets,
@@ -211,8 +211,8 @@ function print(lines: readonly string[]): void {
 }
 
 /**
- * The plaza's frames on a phone: in the plaza view, in its box over Friends, which frames the
- * table, and at the table in a game.
+ * The plaza's frames on a phone: in the plaza view, in its box over the room's panel, which frames
+ * the table, and at the table in a game.
  */
 async function framesOf(
 	browser: Browser,
@@ -225,7 +225,7 @@ async function framesOf(
 		await session.page.waitForTimeout(SETTLE_MS);
 		const plaza = await timeFrames(session.page, FRAMES_MS);
 		let boxed: Awaited<ReturnType<typeof timeFrames>> | undefined;
-		await inFriends(session.page, async () => {
+		await inRoomPanel(session.page, async () => {
 			await session.page.waitForTimeout(SETTLE_MS);
 			boxed = await timeFrames(session.page, FRAMES_MS);
 		});
@@ -238,7 +238,7 @@ async function framesOf(
 		const slowed = await timeFrames(session.page, FRAMES_MS);
 		return [
 			{ name: 'In the plaza', ...plaza },
-			...(boxed ? [{ name: 'In its box, over Friends', ...boxed }] : []),
+			...(boxed ? [{ name: "In its box, over the room's panel", ...boxed }] : []),
 			{ name: 'At the table, in a game', ...table },
 			{ name: `At the table, in a game, CPU ${CHUNK_CPU}x slower`, ...slowed },
 		];
@@ -327,9 +327,9 @@ async function soakOf(
 		await slowDown(session, CHUNK_CPU);
 		// No chunk of its own: the sheet over the plaza, which shrinks the plaza into its box and the
 		// camera onto the table, and grows them back as it closes.
-		await timed('Friends, boxing the plaza', async () => {
-			const friends = MENUS.find(({ name }) => name === 'Friends');
-			await friends?.run(session.page);
+		await timed("The room's panel, boxing the plaza", async () => {
+			const panel = MENUS.find(({ name }) => name === "The room's panel");
+			await panel?.run(session.page);
 		});
 		await timed('Your profile', async () => {
 			const profile = MENUS.find(({ name }) => name === 'Your profile');

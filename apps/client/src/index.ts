@@ -226,8 +226,8 @@ const leaving = createMenu();
 const qr = createMenu();
 // The address of a link to a new tab that a controller pressed, where the browser wouldn't open it.
 const blockedLink = createBlockedLink();
-// Friends, from the bar and the room's chip: the ways into a room, or the room's panel in one. And a
-// member's menu, from their row there.
+// Friends: out of a room, from the bar, the ways into one; in one, from the room's chip, its panel.
+// And a member's menu, from their row there.
 const friends = createMenu();
 const members = createMenu();
 // The host's list of the room's audience, from the panel's count.
@@ -529,7 +529,7 @@ const profile = followProfile({ session, rooms });
 // What a game gave the player and who else went up a level, on a card for a few seconds, the
 // session renewed after a level up, which it carries, and the shop asked for again after coins.
 const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
-// How an invite from the room's chip went, for a few seconds among the notices.
+// How an invite from the bar's Invite went, for a few seconds among the notices.
 const invited = createInviteNotes(window);
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
