@@ -819,6 +819,116 @@ describe('createPlazaRoom: a game’s table', () => {
 	});
 });
 
+/**
+ * Where a plaza draws each member by what it was told, as the plaza's own members do: placed by
+ * the first walk after they're added, and once placed, held still while away, the latest walk that
+ * comes meanwhile waiting until they're back.
+ */
+function drawnWalks(calls: readonly Call[]): ReadonlyMap<string, Walk> {
+	const members = new Map<string, { away: boolean; walk?: Walk; waiting?: Walk }>();
+	for (const call of calls) {
+		if (call[0] === 'set') {
+			const [, id, , away] = call;
+			const member = members.get(id);
+			if (!member) {
+				members.set(id, { away });
+				continue;
+			}
+			member.away = away;
+			if (away || !member.waiting) continue;
+			member.walk = member.waiting;
+			delete member.waiting;
+		} else if (call[0] === 'move') {
+			const [, id, walk] = call;
+			const member = members.get(id);
+			if (member?.walk && member.away) member.waiting = walk;
+			else if (member) member.walk = walk;
+		} else if (call[0] === 'remove') {
+			members.delete(call[1]);
+		}
+	}
+	const drawn = new Map<string, Walk>();
+	for (const [id, { walk }] of members) if (walk) drawn.set(id, walk);
+	return drawn;
+}
+
+/** Where a seat is, as a walk that sits there has it. */
+const seatedIn = (seat: SeatRef): Walk => ({
+	kind: 'sitting',
+	at: seatPlaces(seat.table)[seat.seat]!,
+	seat,
+});
+
+describe('createPlazaRoom: a member away at a game’s table', () => {
+	it('draws them in the seat the game gives them as the seats change, never in another’s', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza(sitting(impostor(2)));
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ you: 'cata', game: IMPOSTOR }));
+		room.walk('beto', { pos: [1, 2], sit: { table: 'games', seat: 1 } });
+		room.receive({ t: 'presence', online: ['ana', 'cata'] });
+		expect(drawnWalks(plaza.calls).get('beto')).toEqual(sitting(impostor(1)));
+		// Ana leaves: the game seats Beto, still away, in her seat, and the player in his.
+		room.members(['beto', 'cata']);
+		expect(drawnWalks(plaza.calls).get('beto')).toEqual(seatedIn(impostor(0)));
+		// Every screen draws him there, a plaza drawn later too, and lists him at the table.
+		const later = fakePlaza();
+		plazaRoom.attach(later.plaza);
+		expect(drawnWalks(later.calls).get('beto')).toEqual(seatedIn(impostor(0)));
+		expect(plazaRoom.roster.find(({ id }) => id === 'beto')).toMatchObject({
+			away: true,
+			table: 'games',
+		});
+	});
+
+	it('draws them in their seat as a game starts, out of the one they sat in before it', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ you: 'cata', online: ['ana', 'cata'] }));
+		room.walk('beto', { pos: [1, 2], sit: { table: 'games', seat: 0 } });
+		room.game(IMPOSTOR);
+		// The game gives Ana the seat Beto sat in, and him the next one.
+		expect(drawnWalks(plaza.calls).get('beto')).toEqual(seatedIn(impostor(1)));
+	});
+
+	it('draws them by their own walks again once they’re back', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		const walks = { beto: timed({ pos: [1, 2], sit: { table: 'games', seat: 0 } }, 0) };
+		room.receive(welcome({ you: 'cata', online: ['ana', 'cata'], game: IMPOSTOR, walks }));
+		expect(drawnWalks(plaza.calls).get('beto')).toEqual(seatedIn(impostor(1)));
+		room.receive({ t: 'presence', online: ['ana', 'beto', 'cata'] });
+		// Back, his own client tells where it has him, on his way from there to his seat.
+		room.walk('beto', { pos: [1, 2], sit: { table: 'games', seat: 0 } });
+		expect(drawnWalks(plaza.calls).get('beto')).toEqual(sitting(impostor(0)));
+	});
+
+	it('leaves them where they were away from the game’s seats, and once the game ends', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ you: 'cata', online: ['cata'] }));
+		room.walk('ana', { pos: [3, 4] });
+		room.walk('beto', { pos: [1, 2], sit: { table: 'games', seat: 2 } });
+		// Outside a game, the room's order says who keeps a seat.
+		room.members(['ana', 'beto', 'cata']);
+		expect(drawnWalks(plaza.calls).get('beto')).toEqual(sitting(impostor(2)));
+		room.game(IMPOSTOR);
+		// Ana stands in the plaza, where she stays; Beto sits in the seat the game gives him.
+		expect(drawnWalks(plaza.calls).get('ana')).toEqual({ kind: 'standing', at: { x: 3, z: 4 } });
+		expect(drawnWalks(plaza.calls).get('beto')).toEqual(seatedIn(impostor(1)));
+		const told = plaza.calls.length;
+		room.game(null);
+		expect(plaza.calls.slice(told).filter(([kind]) => kind !== 'set')).toEqual([]);
+	});
+});
+
 // Each member as the 2D plaza lists them, Ana hosting, each with the initial for an avatar.
 const ROSTER_ANA = {
 	id: 'ana',
