@@ -1,6 +1,6 @@
 // The account screen's confirmation drawn to HTML, in English and Spanish: a way out's question,
-// named by it, in one line, its button, red only for deleting, and "Cancel"; and drawing it sends
-// nothing.
+// which names it, and what it means, which describes it, its button, in the danger look only for
+// deleting, and "Cancel"; and drawing it sends nothing.
 import { LOCALES, translator, type Locale, type MessageKey, type Session } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import type { ComponentProps } from 'svelte';
@@ -39,7 +39,8 @@ function drawn(locale: Locale, ask: Ask) {
 	const dialog = /<div[^>]*role="alertdialog"[^>]*>/.exec(html)?.[0] ?? '';
 	const byId = (id: string | undefined): string | undefined => {
 		if (id === undefined) return undefined;
-		return textOf(new RegExp(`<p[^>]*id="${id}"[^>]*>([\\s\\S]*?)</p>`).exec(html)?.[1] ?? '');
+		const found = new RegExp(`<(\\w+)[^>]*id="${id}"[^>]*>([\\s\\S]*?)</\\1>`).exec(html);
+		return textOf(found?.[2] ?? '');
 	};
 	const buttons = [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)]
 		// The tap outside, which takes no focus, cancels too: the keyboard and a gamepad use Escape and B.
@@ -62,15 +63,21 @@ describe.each(LOCALES)('the account screen’s confirmation in %s', (locale) => 
 	const t = translator(locale);
 
 	it.each([
-		['everywhere', 'account.logOutEverywhereConfirm', 'account.logOutEverywhere', false],
-		['delete', 'account.deleteConfirm', 'account.deleteForGood', true],
-	] as const satisfies readonly (readonly [Ask, MessageKey, MessageKey, boolean])[])(
-		'asks to confirm %s in one line, its button red only for deleting',
-		(ask, question, confirm, danger) => {
+		[
+			'everywhere',
+			'account.logOutEverywhereTitle',
+			'account.logOutEverywhereConfirm',
+			'account.logOutEverywhere',
+			false,
+		],
+		['delete', 'account.deleteTitle', 'account.deleteConfirm', 'account.deleteForGood', true],
+	] as const satisfies readonly (readonly [Ask, MessageKey, MessageKey, MessageKey, boolean])[])(
+		'asks to confirm %s with its question and what it means, its button danger only for deleting',
+		(ask, question, means, confirm, danger) => {
 			const shown = drawn(locale, ask);
 			expect(shown.name).toBe(t(question));
-			expect(shown.description).toBeUndefined();
-			expect(shown.paragraphs).toEqual([t(question)]);
+			expect(shown.description).toBe(t(means));
+			expect(shown.paragraphs).toEqual([t(means)]);
 			expect(shown.buttons).toEqual([
 				{ text: t(confirm), danger },
 				{ text: t('account.cancel'), danger: false },

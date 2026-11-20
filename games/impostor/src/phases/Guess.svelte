@@ -1,10 +1,12 @@
 <script lang="ts">
 	// The caught impostor's last chance, as the production client's: they pick the word among the
-	// options, with the tries the server gives them, and a tried one is dimmed. Someone in the
-	// audience guesses too, over the same options, those tried dimmed: their pick is filled, with a
-	// check, at once, and stays theirs, since no private view says it, and another tap changes it.
-	// Everyone else reads that the impostor is guessing, and sees the options dimmed.
-	import { Icon, ICONS, shownChoice, type ChoiceTap } from '@partydita/game-kit';
+	// options, with the tries the server gives them, two to a row, and a tried one is struck out,
+	// ringed as a wrong answer and dimmed. Someone in the audience guesses too, over the same options,
+	// those tried struck out: their pick is ringed as anything picked, with a check, at once, and
+	// stays theirs, since no private view says it, and another tap changes it. Everyone else reads,
+	// under the impostor's face, that they're guessing, and sees the options dimmed. On a computer,
+	// the options go four to a row, across the phase's width.
+	import { Face, Icon, ICONS, Ring, shownChoice, type ChoiceTap } from '@partydita/game-kit';
 	import { impostorGuessWord, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import type { AskNote } from '../asks';
@@ -56,6 +58,9 @@
 </script>
 
 <div class="phase">
+	{#if !mine}
+		<Face seat={play.seatOf(guess.impostorId)} id={guess.impostorId} size={64} />
+	{/if}
 	<h3 class="title">
 		{#if mine}
 			{play.t('guess.yours')}
@@ -74,22 +79,32 @@
 	{/if}
 	<ul class="options">
 		{#each guess.options as word, index (index)}
+			{@const tried = guess.tried.includes(index)}
+			{@const disabled =
+				!(mine || screen.detective) ||
+				tried ||
+				!screen.live ||
+				guess.attemptsLeft === 0 ||
+				(mine && sending)}
 			<li>
 				<button
 					type="button"
-					class={{ chip: true, on: picked === index }}
+					class="option"
 					aria-pressed={screen.detective ? picked === index : undefined}
-					disabled={!(mine || screen.detective) ||
-						guess.tried.includes(index) ||
-						!screen.live ||
-						guess.attemptsLeft === 0 ||
-						(mine && sending)}
+					{disabled}
 					onclick={() => pick(index)}
 				>
-					{#if picked === index}
-						<Icon icon={ICONS.check} size={18} />
+					<span class={{ fill: true, faded: disabled, tried }}>
+						{#if picked === index}
+							<Icon icon={ICONS.checkCircle} size={18} />
+						{/if}
+						<span class="word">{word}</span>
+					</span>
+					{#if tried}
+						<Ring tone="danger" radius="var(--ui-radius-option)" />
+					{:else if picked === index}
+						<Ring radius="var(--ui-radius-option)" />
 					{/if}
-					{word}
 				</button>
 			</li>
 		{/each}
@@ -101,6 +116,8 @@
 	.phase {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
+		padding-top: var(--ui-space-2);
 		text-align: center;
 	}
 
@@ -110,80 +127,102 @@
 	}
 
 	.title {
-		font-size: 18px;
-		font-weight: 800;
+		margin-top: var(--ui-space-3);
+		font: var(--ui-text-heading);
 	}
 
 	.tries {
-		color: rgb(255 255 255 / 70%);
+		margin-top: var(--ui-space-1);
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 
+	/* Two to a row, each as wide as the other, apart by the room their rings take. */
 	.options {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 8px;
-		margin: 12px 0 0;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--ui-space-3);
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin: var(--ui-space-4) 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	/* A choice chip, as Material draws one. */
-	.chip {
+	/* What the ring and a press reach, the option drawn inside it, so that a spent one's rings
+	   don't fade with it. */
+	.option {
+		position: relative;
+		display: block;
 		box-sizing: border-box;
-		min-height: 32px;
+		width: 100%;
+		height: 100%;
 		margin: 0;
-		padding: 4px 16px;
-		border: 1px solid var(--kit-outline-variant);
-		border-radius: 8px;
-		background: transparent;
-		color: var(--kit-on-surface);
-		font: inherit;
-		font-size: 16px;
-		font-weight: 500;
+		padding: 0;
+		border: 0;
+		border-radius: var(--ui-radius-option);
+		background: none;
+		color: var(--ui-text);
+		font: var(--ui-text-option);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* Picked, as Material fills a selected chip, with a check before its word. */
-	.chip.on {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		padding-left: 8px;
-		border-color: transparent;
-		background: var(--kit-picked);
-		color: var(--kit-on-picked);
-	}
-
-	@media (hover: hover) {
-		.chip:hover:not(:disabled):not(.on) {
-			background: rgb(255 255 255 / 8%);
-		}
-	}
-
-	.chip:active:not(:disabled):not(.on) {
-		background: rgb(255 255 255 / 10%);
-	}
-
-	.chip:disabled {
-		border-color: rgb(var(--kit-on-surface-rgb) / 12%);
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+	.option:disabled {
 		cursor: default;
 	}
 
-	.chip.on:disabled {
-		border-color: transparent;
-		background: rgb(var(--kit-on-surface-rgb) / 12%);
+	.fill {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-2);
+		height: 100%;
+		min-height: var(--ui-size-option);
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-option);
+		background: var(--ui-surface);
 	}
 
-	.chip:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+	.word {
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
-	:global(html:not([data-gamepad])) .chip:focus:not(:focus-visible) {
+	/* One already tried, struck out. */
+	.tried .word {
+		text-decoration: line-through;
+	}
+
+	/* The one look of what can't be used. */
+	.faded {
+		opacity: var(--ui-disabled);
+	}
+
+	/* Under a mouse, as game-kit's choices: a press presses it in. */
+	@media (hover: hover) {
+		.option:hover:not(:disabled) .fill {
+			background-image: linear-gradient(rgb(var(--ui-text-rgb) / 6%), rgb(var(--ui-text-rgb) / 6%));
+		}
+	}
+
+	.option:active:not(:disabled) .fill {
+		background-image: linear-gradient(rgb(var(--ui-text-rgb) / 10%), rgb(var(--ui-text-rgb) / 10%));
+	}
+
+	.option:focus {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
+	}
+
+	:global(html:not([data-gamepad])) .option:focus:not(:focus-visible) {
 		outline: none;
+	}
+
+	:global(html[data-layout='computer']) .options {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		max-width: none;
 	}
 </style>

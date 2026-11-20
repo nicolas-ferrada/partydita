@@ -1,8 +1,8 @@
 <script lang="ts">
-	// The end-of-round moment over a game's screen: what happened, in the game's own words, at the
-	// foot of the strip grown to the whole screen, clear of whom the camera moved in on, or as a card
-	// where the strip doesn't grow. A tap anywhere on it skips it, as A, Enter, B and Escape do, and
-	// screen readers hear the words as they show.
+	// The end-of-round moment over a game's screen: what happened, in the game's own words, on a card
+	// at the foot of the plaza grown to the whole screen, clear of whom the camera moved in on, or on
+	// a card in the middle, over a veil, where the plaza doesn't grow. A tap anywhere on it skips it,
+	// as A, Enter, B and Escape do, and screen readers hear the words as they show.
 	import type { I18n } from '@partydita/ui';
 	import type { MomentShown } from './moment';
 
@@ -25,7 +25,7 @@
 		</button>
 	{/if}
 	<!-- There before the words, so that a screen reader reads them as they show. -->
-	<div class="words" role="status">
+	<div class={{ words: true, shown: moment !== null }} role="status">
 		{#if moment}
 			<p class="title">{moment.title}</p>
 			<p class="detail">{moment.detail}</p>
@@ -34,7 +34,7 @@
 </div>
 
 <style>
-	/* Over the whole screen, the strip grown included, and as nothing while no moment plays. */
+	/* Over the whole screen, the plaza grown included, and as nothing while no moment plays. */
 	.moment {
 		position: fixed;
 		z-index: 3;
@@ -43,17 +43,17 @@
 	}
 
 	/* The whole screen takes a tap, a click, or a press of its own once the keyboard or a controller
-	   reaches it: "Skip" says so at its foot. */
+	   reaches it: "Skip" says so at its foot, on a chip of its own over the plaza. */
 	.skip {
 		position: absolute;
 		inset: 0;
 		display: flex;
 		align-items: flex-end;
 		justify-content: center;
-		padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+		padding: 0 var(--ui-space-4) calc(var(--ui-space-4) + env(safe-area-inset-bottom));
 		border: 0;
-		background: linear-gradient(to bottom, transparent 55%, rgb(29 20 64 / 85%));
-		color: #fff;
+		background: none;
+		color: var(--ui-text);
 		font: inherit;
 		cursor: pointer;
 		pointer-events: auto;
@@ -63,12 +63,12 @@
 	}
 
 	.card .skip {
-		background: rgb(29 20 64 / 70%);
+		background: var(--ui-veil);
 	}
 
 	.skip:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: -6px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: calc(-2 * var(--ui-size-ring));
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
@@ -77,90 +77,95 @@
 	}
 
 	.hint {
-		padding: 6px 14px;
-		border-radius: 999px;
-		background: rgb(255 255 255 / 16%);
-		font-size: 0.875rem;
-		font-weight: 600;
+		display: inline-flex;
+		align-items: center;
+		height: var(--ui-size-chip);
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-surface);
+		box-shadow: var(--ui-lift-1);
+		font: var(--ui-text-chip);
 	}
 
-	/* The words, over the lower third the camera leaves clear, above "Skip". Taps go through them to
-	   the screen under them. They're sized by the screen's height as well as its width, so that on a
-	   phone turned sideways, with "Skip" under them, they still take no more than its lower third:
-	   sized by the width alone, they'd rise over whom the camera moved in on. */
+	/* The words, on a card of their own over the lower third the camera leaves clear, above "Skip".
+	   Taps go through them to the screen under them. They're sized by the screen's height as well as
+	   its width, so that on a phone turned sideways, with "Skip" under them, they still take no more
+	   than its lower third: sized by the width alone, they'd rise over whom the camera moved in on. */
 	.words {
 		position: absolute;
-		right: calc(16px + env(safe-area-inset-right));
-		bottom: calc(clamp(52px, 10vh, 72px) + env(safe-area-inset-bottom));
-		left: calc(16px + env(safe-area-inset-left));
+		right: calc(var(--ui-space-4) + env(safe-area-inset-right));
+		bottom: calc(var(--ui-size-chip) + 2 * var(--ui-space-4) + env(safe-area-inset-bottom));
+		left: calc(var(--ui-space-4) + env(safe-area-inset-left));
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 6px;
-		color: #fff;
+		gap: var(--ui-space-1);
+		width: fit-content;
+		max-width: 640px;
+		margin: 0 auto;
+		color: var(--ui-text);
 		text-align: center;
-		text-shadow: 0 2px 8px rgb(0 0 0 / 55%);
+	}
+
+	.words.shown {
+		box-sizing: border-box;
+		padding: var(--ui-space-3) var(--ui-space-5);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-2);
 	}
 
 	p {
-		max-width: 640px;
 		margin: 0;
 		overflow-wrap: anywhere;
 	}
 
 	.title {
-		font-size: clamp(1.25rem, min(6vw, 6vh), 2.5rem);
-		font-weight: 800;
-		line-height: 1.15;
+		font: var(--ui-text-title);
+		font-size: clamp(1.25rem, min(6vw, 6vh) / var(--ui-scale), 2.5rem);
 	}
 
 	.detail {
-		font-size: clamp(1.0625rem, min(3.5vw, 4vh), 1.375rem);
-		font-weight: 700;
+		color: var(--ui-muted);
+		font: var(--ui-text-subheading);
+		font-size: clamp(1rem, min(3.5vw, 4vh) / var(--ui-scale), 1.375rem);
 	}
 
-	/* Once the strip has mostly grown, the words rise into place. */
-	.moment:not(.card) p {
+	/* Once the plaza has mostly grown, the words rise into place. */
+	.moment:not(.card) .words.shown {
 		animation: said 0.4s ease-out 0.35s both;
-	}
-
-	.moment:not(.card) .detail {
-		animation-delay: 0.5s;
 	}
 
 	@keyframes said {
 		from {
 			opacity: 0;
-			transform: translateY(12px);
+			transform: translateY(var(--ui-space-3));
 		}
 	}
 
-	/* As a card: in the middle of the screen, in the round's result's colors, and still. */
+	/* As a card: in the middle of the screen, over its veil, and still. */
 	.card .words {
 		top: 50%;
+		right: auto;
 		bottom: auto;
 		left: 50%;
-		right: auto;
-		box-sizing: border-box;
-		width: min(420px, calc(100% - 32px));
-		padding: 20px 24px;
-		border-radius: 18px;
-		background: #fff6dc;
-		color: #1d1440;
-		text-shadow: none;
+		width: min(420px, calc(100% - 2 * var(--ui-space-4)));
+		padding: var(--ui-space-5) var(--ui-space-6);
+		border-radius: var(--ui-radius-dialog);
+		box-shadow: var(--ui-lift-3);
 		transform: translate(-50%, -50%);
 	}
 
 	.card .title {
-		font-size: 1.5rem;
+		font: var(--ui-text-heading);
 	}
 
 	.card .detail {
-		font-size: 1.125rem;
+		font: var(--ui-text-subheading);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.moment p {
+		.moment .words {
 			animation: none;
 		}
 	}

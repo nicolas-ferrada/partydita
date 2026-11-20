@@ -108,9 +108,60 @@ describe('nightShared', () => {
 
 	it('holds no award where the server features none, or one the ceremony didn’t give', () => {
 		const who = whoIn('en');
-		expect(nightShared({ ...TABLE, highlight: null }, who)).toEqual({
-			podium: nightShared(TABLE, who).podium,
-		});
+		const { podium, night } = nightShared(TABLE, who);
+		expect(nightShared({ ...TABLE, highlight: null }, who)).toEqual({ podium, night });
 		expect(nightShared({ ...TABLE, highlight: 'lucky' }, who).award).toBeUndefined();
+	});
+});
+
+describe('nightShared’s night, for the postcard', () => {
+	it('holds its title in the game’s words and when it began, from the view', () => {
+		for (const language of ['en', 'es'] as const) {
+			const who = whoIn(language);
+			const { night } = nightShared(TABLE, who);
+			expect(night?.title).toBe(who.t('postcardTitle'));
+			expect(night?.since).toBe(TABLE.since);
+		}
+	});
+
+	it('holds everyone at the night’s table, in its order, by name and avatar', () => {
+		expect(nightShared(TABLE, whoIn('en')).night?.group).toEqual([
+			{ id: ANA, name: 'Ana', avatar: null },
+			{ id: CARO, name: 'Caro', avatar: 'p:rocket' },
+			{ id: BETO, name: 'Beto', avatar: null },
+			{ id: DANI, name: 'Dani', avatar: null },
+		]);
+	});
+
+	it('names every winner of a tie, past the podium’s places, as the ceremony does', () => {
+		const tied = { ...disputed, id: 'tied', winners: [ANA, BETO, CARO, DANI] };
+		const view = { ...TABLE, awards: [tied], highlight: 'tied' };
+		const shared = nightShared(view, whoIn('en'));
+		expect(shared.night?.awards[0]?.winners.map(({ name }) => name)).toEqual([
+			'Ana',
+			'Beto',
+			'Caro',
+			'Dani',
+		]);
+		// The featured award's card keeps as many as the podium's places.
+		expect(shared.award?.winners.length).toBeLessThan(4);
+	});
+
+	it('holds every award, in the ceremony’s order, as the ceremony shows it, never what it quotes', () => {
+		for (const language of ['en', 'es'] as const) {
+			const who = whoIn(language);
+			const awards = nightShared(TABLE, who).night?.awards ?? [];
+			expect(awards.map(({ title }) => title)).toEqual(
+				TABLE.awards.map((award) => lookOf(who.t, award).title),
+			);
+			expect(awards.map(({ winners }) => winners.map(({ name }) => name))).toEqual([
+				['Caro'],
+				['Ana'],
+				['Dani', 'The audience'],
+			]);
+			const said = textsOf(nightShared(TABLE, who));
+			expect(said).not.toContain(QUOTE);
+			expect(said).not.toContain(WHERE);
+		}
 	});
 });

@@ -34,9 +34,10 @@
 {/if}
 
 <style>
+	/* Never under the type scale's 12 px. */
 	.muted {
-		color: rgb(255 255 255 / 70%);
-		font-size: max(11px, calc(var(--card) * 0.075));
+		color: var(--ui-muted);
+		font-size: max(12px, calc(var(--card) * 0.075));
 		font-weight: 700;
 	}
 
@@ -53,7 +54,7 @@
 		flex: none;
 		color: var(--kit-yellow);
 		font-size: calc(var(--card) * 0.17);
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1.15;
 		white-space: nowrap;
 	}
@@ -66,7 +67,7 @@
 	.impostor {
 		max-width: 100%;
 		font-size: calc(var(--card) * 0.095);
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1.1;
 	}
 </style>

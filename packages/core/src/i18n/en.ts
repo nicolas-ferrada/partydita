@@ -26,13 +26,17 @@ export const en = {
 	'maintenance.trying': 'Trying…',
 
 	// The entry, where a player with no session signs in: a nickname already written, which they may
-	// change, the terms, and the button that accepts them and creates a guest with that nickname.
-	// Opened from a room's link, it says which room they were invited to.
-	'entry.title': 'Who’s playing?',
+	// change or swap for another with the dice at the field's end, the terms, and the button that
+	// accepts them and creates a guest with that nickname. Opened from a room's link, its title says
+	// which room they were invited to. Under the field, that the nickname can change later, and once
+	// it's as long as it may be, how long that is.
+	'entry.title': 'What should we call you?',
 	'entry.invited': 'You’re invited to room {code}',
 	'entry.nickname': 'Your nickname',
+	'entry.anotherNickname': 'Another nickname',
+	'entry.changeAnytime': 'You can change it anytime.',
 	'entry.nicknameLimit': 'Up to {max} characters.',
-	'entry.accept': 'Accept and play',
+	'entry.play': 'Play',
 	'entry.entering': 'Getting in…',
 	// Why the server refused the nickname, under the field.
 	'entry.badNickname': 'Write a nickname to play.',
@@ -42,7 +46,7 @@ export const en = {
 	// Under the guest's button, the other way in: signing in with a provider, such as Discord, and a
 	// line under its button while the page goes there. Google's button only ever says one of the
 	// texts Google allows: "Continue with Google" or "Sign in with Google".
-	'entry.or': 'or',
+	'entry.or': 'or sign in with your account',
 	'entry.continueWith': 'Continue with {provider}',
 	'entry.opening': 'Opening {provider}…',
 	// Over the providers' buttons, on a page opened to go on to the account screen, as the site's
@@ -71,16 +75,18 @@ export const en = {
 	// After "Not now" on "Before you play": playing needs the terms, a press away.
 	'signIn.termsNeeded': 'To play, accept the terms.',
 	'signIn.reviewTerms': 'Review the terms',
+	// The same, as the notice in the plaza, whose button is heard with its words.
+	'signIn.review': 'Review',
 	// Once the session is forgotten, and the button that signs in again.
 	'signIn.signedOut': 'Your session ended.',
 	'signIn.again': 'Sign in',
 
-	// What accepting the terms means, wherever a player accepts them, in the words players accepted
-	// under the consent's version: changing them may take a new version. The age is the protocol's.
-	'consent.body':
-		'Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It’s all in the terms and the privacy notice.',
-	'consent.accepting':
-		'By accepting, you confirm you’re {age} or older and that you accept the Terms of use and the Privacy notice.',
+	// What accepting the terms means, in one line next to the button that accepts them, wherever a
+	// player accepts them, in the words players accept under the consent's version: changing them may
+	// take a new version. {action} is that button's own label, {age} the protocol's, and {terms} and
+	// {privacy} the links to each page, by their names below.
+	'consent.line':
+		'By pressing “{action}”, you confirm you’re {age} or older and accept the {terms} and the {privacy}.',
 	// The links to the terms and the privacy notice, in the consent and at the account screen's foot.
 	'legal.terms': 'Terms of use',
 	'legal.privacy': 'Privacy notice',
@@ -98,19 +104,25 @@ export const en = {
 	'blockedLink.copyFailed': 'Couldn’t copy it: type it into a new tab.',
 	'blockedLink.close': 'Close',
 
-	// "Before you play", where a sign-in or a session waits for the player to accept the terms.
+	// "Before you play", where a sign-in or a session waits for the player to accept the terms; or
+	// "We updated the terms", with a line on what changed, for a player who accepted earlier ones.
 	'beforeYouPlay.title': 'Before you play',
-	'beforeYouPlay.accept': 'Accept',
+	'beforeYouPlay.updatedTitle': 'We updated the terms',
+	'beforeYouPlay.changed':
+		'The Terms of use and the Privacy notice changed. To keep playing, accept them.',
+	'beforeYouPlay.accept': 'Accept and continue',
 	'beforeYouPlay.accepting': 'Accepting…',
 	'beforeYouPlay.notNow': 'Not now',
 	// The terms this version asks players to accept are no longer the current ones.
 	'beforeYouPlay.outdated':
 		'This version of Partydita is out of date. Open it again to get the new one.',
 
-	// The account screen, which "Your profile" opens: who they are, their nickname, their avatar and
-	// the accounts they sign in with.
+	// The account screen, which "Your profile" opens: who they are, their nickname and the accounts
+	// they sign in with; and "Your character", on the profile, with their avatar.
 	'account.title': 'Your account',
 	'account.close': 'Close',
+	// Its Back where it opened from "Your profile", which it goes back to.
+	'account.backToProfile': 'Back to your profile',
 	'account.loading': 'Loading your account…',
 	'account.nickname': 'Nickname',
 	'account.nicknameLimit': 'Up to {max} characters.',
@@ -122,6 +134,7 @@ export const en = {
 	'account.blockedWord': 'That nickname isn’t allowed. Try another one.',
 	'account.badAvatar': 'That avatar can’t be picked. Try another one.',
 	'account.badCharacter': 'That character can’t be picked. Try another one.',
+	'account.lockedCosmetic': 'You don’t have that yet. Get it first.',
 	// The avatars a player picks from, besides the presets: the one that follows the accounts they
 	// link, their initial, their 3D character's portrait, and each linked account's photo.
 	'account.avatar': 'Avatar',
@@ -129,13 +142,42 @@ export const en = {
 	'account.avatarInitial': 'Initial',
 	'account.avatarCharacter': 'My character',
 	'account.avatarPhoto': '{provider} photo',
-	// The 3D character the plaza draws the player as: its body's color, its accessory, or none, and
-	// the accessory's color, with a preview of it.
-	'account.character': 'Your character',
+	// The Shop, where the 3D character the plaza draws the player as is dressed, and what it wears
+	// and the plaza's gestures are tried on and bought: its title, which its row in "Your profile"
+	// says too; its first tab, the character's colors; while it loads, as it shows; and over the
+	// gestures' sheet, its Close, and its Back, which goes back to that sheet.
+	'shop.title': 'Shop',
+	'shop.colors': 'Colors',
+	'shop.loading': 'Loading the shop…',
+	'shop.close': 'Close',
+	'shop.backToMoments': 'Back to gestures and phrases',
+	// The 3D character the plaza draws the player as: its body's color, what it wears on its head,
+	// face and neck, or none, its body's pattern, and the color of all it wears, with a preview of it.
 	'account.characterBody': 'Body color',
-	'account.characterAccessory': 'Accessory',
+	'account.characterHead': 'Head',
+	'account.characterFace': 'Face',
+	'account.characterNeck': 'Neck',
+	'account.characterPattern': 'Pattern',
 	'account.characterAccent': 'Accessory color',
 	'account.characterPreview': 'Your character, as the plaza shows it',
+	// What the character may wear that the player can't yet: bought with coins, or a rank's, an
+	// achievement's or an event's. By a choice, for screen readers, how it's had; at the foot, the
+	// look's pieces bought and worn in one press, how many more coins they take, or how one is had.
+	'account.itemRank': 'earned at the {rank} rank',
+	'account.itemAchievement': 'earned with the {achievement} achievement',
+	'account.itemEvent.night_winner': 'for whoever wins a Partydita Night',
+	'account.itemEvent.holiday_night': 'for whoever plays on the holidays’ night',
+	'account.buyFor': 'Buy for {count} coins',
+	'account.buyAndWear': 'Buy and wear for {count} coins',
+	'account.buying': 'Buying…',
+	'account.coinsShort': '{count} more coins to buy it',
+	'account.coinsShortOne': '1 more coin to buy it',
+	'account.rankEarns': 'You get it when you reach the {rank} rank.',
+	'account.achievementEarns': 'You get it with the {achievement} achievement.',
+	'account.eventGives.night_winner': 'It goes to whoever wins a Partydita Night.',
+	'account.eventGives.holiday_night': 'It goes to whoever plays on the holidays’ night.',
+	'account.notSold': 'You can’t get this one yet.',
+	'account.buyTryAgain': 'It couldn’t be bought just now. Try again.',
 	// The accounts a player signs in with: linking one, and unlinking one, which asks first.
 	'account.accounts': 'Linked accounts',
 	'account.linked': 'Linked',
@@ -143,8 +185,10 @@ export const en = {
 	'account.unlink': 'Unlink {provider}',
 	'account.unlinking': 'Unlinking…',
 	'account.cancel': 'Cancel',
+	// Each confirmation's question, its title, and what it means, its words.
+	'account.unlinkTitle': 'Unlink {provider}?',
 	'account.unlinkConfirm':
-		'Unlink {provider}? Signing in with it will no longer open this account, and its photo goes with it.',
+		'Signing in with it will no longer open this account, and its photo goes with it.',
 	'account.unlinkDiscord': 'Opening Partydita inside Discord will then create a new account.',
 	'account.unlinked': '{provider} is no longer linked.',
 	'account.notLinked': 'That account was no longer linked.',
@@ -158,12 +202,14 @@ export const en = {
 	'account.switchAccount': 'Switch account',
 	'account.logOut': 'Log out',
 	'account.logOutEverywhere': 'Log out everywhere',
+	'account.logOutEverywhereTitle': 'Log out on all your devices?',
 	'account.logOutEverywhereConfirm':
-		'Log out on all your devices? This one logs out now, and the others as soon as their session runs out.',
+		'This one logs out now, and the others as soon as their session runs out.',
 	'account.loggingOut': 'Logging out…',
 	'account.delete': 'Delete my account',
+	'account.deleteTitle': 'Delete your account?',
 	'account.deleteConfirm':
-		'Delete your account? Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
+		'Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
 	'account.deleteForGood': 'Delete for good',
 	'account.deleting': 'Deleting…',
 	// Where logging out would be, where the platform signs the player in with its own account.
@@ -189,6 +235,9 @@ export const en = {
 	'profile.guest': 'Guest',
 	'profile.games': '{count} games',
 	'profile.gamesOne': '1 game',
+	// The coins the player earned by playing, by a coin.
+	'profile.coins': '{count} coins',
+	'profile.coinsOne': '1 coin',
 	'profile.won': '{count} won',
 	'profile.wonOne': '1 won',
 	'profile.favorite': 'Favorite: {game}',
@@ -198,14 +247,15 @@ export const en = {
 	'profile.anotherGame': 'Another game',
 
 	// "Your profile", which the player in the screen's bar opens, as the production client words it:
-	// the bar's button, naming whose profile it is; its title, its close and its loading; the way to
-	// the account screen; how far the player is from being a founder, and the beta's notice, while
-	// the server still makes founders; what playing as a guest means; with no game played, what it
-	// will show; its other sections; when a recent game ended, today, yesterday or on its date; and the
-	// player's place in it, or none where they scored nothing.
-	'profile.open': '{name}, your profile',
+	// its title, its close and its loading; the way to the account screen; how far the player is from
+	// being a founder, and the beta's notice, while the server still makes founders; what playing as
+	// a guest means; with no game played, what it will show; its other sections; when a recent game
+	// ended, today, yesterday or on its date; and the player's place in it, or none where they scored
+	// nothing.
 	'profile.title': 'Your profile',
 	'profile.close': 'Close',
+	// Back from a step in its place, its achievements or "Your character".
+	'profile.backToProfile': 'Back to your profile',
 	'profile.loading': 'Loading your profile…',
 	'profile.edit': 'Edit your account',
 	'profile.founderProgress': 'Founder: level {level} of {goal}',
@@ -255,13 +305,12 @@ export const en = {
 	'plaza.loading': 'Loading the plaza…',
 	// The 2D plaza, where the 3D one can't draw.
 	'plaza.unavailable': 'The 3D plaza isn’t available on this device.',
-	'plaza.play': 'Play',
 	// Why the 3D plaza doesn't show, where the player can bring it back.
 	'plaza.off': 'The 3D plaza is turned off.',
 	'plaza.tooSlow': 'The 3D plaza was too slow on this device, so it’s hidden.',
 	'plaza.show': 'Show the 3D plaza',
 	// The 2D plaza's list of who's in the room: each one, the player marked, and where they are, at
-	// a table or about the plaza, or away.
+	// a table or about the plaza, or away. Where each is, the room's rows in Friends say too.
 	'plaza.inRoom': 'In the room',
 	'plaza.you': '{name} (you)',
 	'plaza.atTable': 'At the game table',
@@ -270,6 +319,9 @@ export const en = {
 	// While a game runs: which one, and who only watches it.
 	'plaza.gameOn': 'Now playing: {game}',
 	'plaza.watching': 'Watching',
+	// Under the 2D plaza's table: who sits at it, joined as a sentence lists them, or nobody yet.
+	'plaza.and': 'and',
+	'plaza.nobody': 'Nobody’s at the table yet.',
 
 	// The panel over the plaza for a player in no room: creating one, joining one by its code, or
 	// the room of the activity the app runs in, each with what its button says while it's on its
@@ -290,12 +342,16 @@ export const en = {
 	'room.tooManyRooms': 'You’ve created too many rooms lately. Wait a while, then try again.',
 	'room.serversFull': 'The servers are full right now. Try again in a little while.',
 	'room.activityUnreachable': 'Couldn’t get into this activity’s room.',
+	'room.activityTooOften':
+		'You’ve tried to get into this activity’s room too many times lately. Wait a while, then try again.',
 	// In a room: its code, the player getting in, and leaving, which asks first.
 	'room.label': 'Room',
 	'room.connecting': 'Getting in…',
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
+	// The room's panel while it's on its way, the first time Friends shows it.
+	'room.loading': 'Loading the room…',
 	// Why the player is back in their own plaza: the room says they left it, as from another tab or
 	// device, the host took them out of it, the room is gone, or it, or its audience, has no place
 	// for them.
@@ -320,6 +376,11 @@ export const en = {
 	'room.inviteMessage': 'Join my Partydita room: {code} · free, no download',
 	'room.inviteCopied': 'Invitation copied!',
 	'room.inviteFailed': 'Couldn’t open the invite. Tell your friends the code: {code}',
+	// Beside "Invite" on a computer, where the platform invites by the room's link: copying the link
+	// alone, which says when it copied it, or, when it can't, the room's code to tell.
+	'room.copyLink': 'Copy link',
+	'room.linkCopied': 'Link copied!',
+	'room.linkFailed': 'Couldn’t copy the link. Tell your friends the code: {code}',
 	// The room's link as a QR code, which a phone's camera opens: the button beside "Invite", as
 	// screen readers name it, and its dialog.
 	'room.qr': 'QR code',
@@ -327,8 +388,6 @@ export const en = {
 	'room.qrClose': 'Close',
 	// Who's in the room, which the player folds away and brings back.
 	'room.members': 'In the room',
-	'room.showMembers': 'Show who’s in the room',
-	'room.hideMembers': 'Hide who’s in the room',
 	// The notice, for a few seconds, that the room has a new host: the player, or someone else.
 	'room.hostNowYou': 'You are the host now',
 	'room.hostNow': '{name} is the host now',
@@ -419,8 +478,9 @@ export const en = {
 	'toAudience.watch': 'Watch from the audience',
 	'toAudience.body': 'You leave your seat for the audience. Your points in this game stay.',
 
-	// A member in the room's panel, and their menu: reporting them, and for the host, handing them
-	// the host's role, removing them or blocking them, each asked first, and why the room refused.
+	// A member in the room's panel, and their card: reporting them, and for the host, handing them
+	// the host's role, removing them or blocking them, each asked first, the question over what it
+	// means, and why the room refused.
 	'member.you': 'You',
 	'member.host': 'Host',
 	'member.away': 'Away',
@@ -428,16 +488,19 @@ export const en = {
 	'member.close': 'Close',
 	'member.cancel': 'Cancel',
 	'member.makeHost': 'Make host',
-	'member.makeHostConfirm': 'Make {name} the host? You’ll no longer be the host.',
+	'member.makeHostAsk': 'Make {name} the host?',
+	'member.makeHostMeans': 'You’ll no longer be the host.',
 	'member.remove': 'Remove',
-	'member.removeConfirm': 'Remove {name} from the room? They can come back with its code.',
+	'member.removeAsk': 'Remove {name} from the room?',
+	'member.removeMeans': 'They can come back with its code.',
 	'member.block': 'Block',
-	'member.blockConfirm': 'Block {name}? They can’t come back while this room lasts.',
-	// The same, while a game runs with them seated.
-	'member.removeConfirmInGame':
-		'Remove {name} from the room? Their points still count in the result, and they can join again with the code.',
-	'member.blockConfirmInGame':
-		'Block {name}? Their points still count in the result, and they can’t come back into this room.',
+	'member.blockAsk': 'Block {name}?',
+	'member.blockMeans': 'They can’t come back while this room lasts.',
+	// What it means while a game runs with them seated.
+	'member.removeMeansInGame':
+		'Their points still count in the result, and they can join again with the code.',
+	'member.blockMeansInGame':
+		'Their points still count in the result, and they can’t come back into this room.',
 	'member.report': 'Report',
 	'member.reportWhy': 'Why are you reporting {name}?',
 	'member.reasonName': 'Their name',
@@ -464,6 +527,8 @@ export const en = {
 	// asked to play, the audience's top, inviting one of them while a seat is free, the invitation
 	// made, and why the room refused.
 	'roomAudience.count': 'Audience ({count})',
+	// The round Back at the list's head, which closes it, back on the room's panel.
+	'roomAudience.back': 'Back to the room',
 	'roomAudience.loading': 'Loading the audience…',
 	'roomAudience.first': 'Newcomers join the audience',
 	'roomAudience.firstHint': 'Everyone who comes in waits in the audience, and you pick who plays.',
@@ -476,19 +541,31 @@ export const en = {
 	'roomAudience.afterGame': 'You can invite someone when this game ends.',
 	'roomAudience.gone': 'They’re no longer in the audience.',
 
-	// The settings, from the gear in the screen's bar, and closing them; and at their foot, the
-	// build's version and the commit it was made from, so that a tester can name what they ran.
+	// The settings, from the gear in the screen's bar, and closing them; back to them from a
+	// setting's choices; the line under the languages; and at their foot, the build's version and
+	// the commit it was made from, so that a tester can name what they ran.
 	'settings.title': 'Settings',
 	'settings.close': 'Close',
+	'settings.back': 'Back to Settings',
+	'settings.languageHint': 'This device remembers the language you choose.',
 	'settings.version': 'Version {version} ({commit})',
 
-	// The graphics setting, and its choices.
+	// The graphics setting, and its choices, each with a line that says what it does.
 	'graphics.title': 'Graphics',
 	'graphics.auto': 'Automatic',
 	'graphics.high': 'High',
 	'graphics.medium': 'Medium',
 	'graphics.low': 'Low',
 	'graphics.off': 'Off: the 2D plaza',
+	'graphics.autoLine': 'Adjusts itself to your device.',
+	'graphics.highLine': 'More detail, for more powerful devices.',
+	'graphics.mediumLine': 'Detail and smoothness in balance.',
+	'graphics.lowLine': 'Less detail, smoother on simpler devices.',
+	'graphics.offLine': 'No 3D. The games work the same.',
+
+	// The interface's size, its choices a share of its own size, and a line under them.
+	'size.title': 'Interface size',
+	'size.hint': 'On a small screen, it grows only as far as it fits.',
 
 	// The volume of every sound, and its levels: off is the mute.
 	'sound.title': 'Sound',
@@ -499,32 +576,71 @@ export const en = {
 	'sound.high': 'High',
 	'sound.close': 'Close',
 
-	// The camera in the screen's bar, as screen readers name it while streamer mode is on and off,
-	// and its sheet: the switch, its one line of help, while it's on the games whose secrets go into
+	// The chip in the screen's bar while streamer mode is on, and how screen readers name it; and
+	// its sheet: the switch, its one line of help, while it's on the games whose secrets go into
 	// the secret card, under their heading and its line, and closing it.
+	'streamer.chip': 'Streamer mode',
 	'streamer.on': 'Streamer mode: on',
-	'streamer.off': 'Streamer mode: off',
 	'streamer.title': 'Streamer mode',
 	'streamer.hint': 'Your secrets go into a card you can move anywhere: put your webcam over it.',
 	'streamer.secretCard': 'Secret card',
 	'streamer.secretGames': 'Choose the games whose secrets go in the card.',
 	'streamer.close': 'Close',
+	// Turning streamer mode off as the room's last streamer, where its door closes with the stream
+	// and someone watches: the question, who's watching and what happens to them, by how many fit,
+	// with one more line during a game, and its buttons. Then what the room's stream ending tells
+	// its audience: to each one it seats, and to the rest during a game.
+	'liveOff.title': 'Turn off streamer mode?',
+	'liveOff.allFitOne': '1 person is watching from the audience. They’ll join the room as a player.',
+	'liveOff.allFit':
+		'{count} people are watching from the audience. They’ll join the room as players.',
+	'liveOff.someFitOne':
+		'{count} people are watching from the audience, and 1 place is free. The first one joins the room; the rest keep watching and can join as places free up.',
+	'liveOff.someFit':
+		'{count} people are watching from the audience, and {seats} places are free. The first {seats} join the room; the rest keep watching and can join as places free up.',
+	'liveOff.noneFitsOne':
+		'1 person is watching from the audience, and the room is full. They keep watching and can join when a place frees up.',
+	'liveOff.noneFits':
+		'{count} people are watching from the audience, and the room is full. They keep watching and can join as places free up.',
+	'liveOff.midGame': 'They join when this game ends.',
+	'liveOff.turnOff': 'Turn off',
+	'liveOff.cancel': 'Cancel',
+	'liveOff.seated': 'Streaming is over: you’re in the room now.',
+	'liveOff.later': 'Streaming is over: you’ll join the players when this game ends.',
+
+	// The plaza's controls: in a room, its chip at the top, with its code and how many are in it,
+	// which opens Friends; and the bar at the foot, with Friends, Play and Profile, and the first
+	// time on the device, the tip over Play. Friends' sheet holds the ways into a room, or the room's
+	// panel in one.
+	'bar.room': 'Room {code}',
+	'bar.friends': 'Friends',
+	'bar.play': 'Play',
+	'bar.profile': 'Profile',
+	'bar.playTip': 'Start here',
+	'bar.playTipClose': 'Close the tip',
+	// On a computer, the key that presses Play beside its word, while the keyboard is in use, and a
+	// controller's button, while one is.
+	'bar.keyEnter': 'Enter',
+	'bar.keyPad': 'A',
+	'friends.close': 'Close',
 
 	// The plaza's table, where every game is played.
 	'table.name': 'Game table',
 	'table.sit': 'Sit at the game table',
 	'table.placeholder': 'The game will appear here.',
-	// Sitting at the table with no room to play in.
-	'table.noRoom': 'To play, get into a room first: create one or join one from the plaza.',
-	// The table's games, a tile each: the host picks one, everyone else waits for the pick, and a
-	// tile shows whether its game is locked, and why, or is the one the room holds while the host
-	// changes it. A game this app has but can't play yet is coming soon.
-	'table.pick': 'Pick a game',
+	// Sitting at the table until the room has the player, as while the one every way there creates
+	// out of a room is on its way.
+	'table.roomComing': 'Getting the room ready…',
+	// The table's games: everyone but the host waits for the host's pick, and over the pick's lobby,
+	// the host's strip of every game, named for screen readers as the way to change the game, says
+	// which is the one the room holds, and why a locked one is. A game this app has but can't play yet
+	// is coming soon. The game the table recommends to start with says so over its lobby's name, and
+	// to screen readers in the strip.
 	'table.waitPick': 'Waiting for {name} to pick a game',
 	'table.change': 'Change game',
-	'table.locked': 'Locked',
 	'table.soon': 'Coming soon',
 	'table.picked': 'Picked',
+	'lobby.recommended': 'Recommended',
 	// A game the room opens on its own once the night has played the room's mark of games, as the
 	// night's awards: how many more it waits for, how many the night played once it's open, and,
 	// for everyone but the host, who opens it.
@@ -543,8 +659,13 @@ export const en = {
 	// rest of its lobby in its own texts.
 	'lobby.players': 'Players ({count})',
 	'lobby.addBot': 'Add a bot',
+	'lobby.invite': 'Invite friends',
+	'lobby.addPlayers': 'Add players',
+	'lobby.pickedBy': 'Picked by {name}',
+	'lobby.count': '{count} players',
+	'lobby.countOne': '1 player',
 	'lobby.botsWatch': 'Bots don’t play this game: they watch.',
-	'lobby.botsPractice': 'Playing alone with bots: it’s practice, no XP',
+	'lobby.botsPractice': 'Playing alone with bots: it’s practice, no XP or coins',
 	'lobby.notHost': 'Only the host can do that.',
 	'lobby.inGame': 'A game is already on.',
 	'lobby.unknownGame': 'This game can’t be played right now.',
@@ -588,6 +709,12 @@ export const en = {
 	'kit.gained': '+{points}',
 	'kit.you': '{name} (you)',
 	'kit.away': '{name} · away',
+	// The table's row under a game's header on a computer: a player's points at their chip's end, as
+	// the language writes a number, and its marks as a screen reader says them where the game doesn't:
+	// who did what the step asks, and whose turn it is.
+	'kit.tablePoints': '{points}',
+	'kit.tableDone': 'done',
+	'kit.tableTurn': 'their turn',
 	'kit.rules': 'How to play',
 	'kit.rulesClose': 'Got it',
 	'kit.pace': 'Pace',
@@ -598,9 +725,7 @@ export const en = {
 	'kit.custom': 'Custom',
 	'kit.paceIs': '{pace} · {length}',
 	'kit.gameLanguage': 'Game language',
-	'kit.gameInEs': 'Game in Spanish',
-	'kit.gameInEn': 'Game in English',
-	'kit.advanced': 'Advanced options',
+	'kit.moreSettings': 'More settings',
 	'kit.less': 'Fewer',
 	'kit.more': 'More',
 	'kit.start': 'Start',
@@ -678,22 +803,53 @@ export const en = {
 	'character.color.teal': 'Teal',
 	'character.color.white': 'White',
 	'character.color.dark': 'Dark',
+	'character.color.gold': 'Gold',
 	'character.accessory.none': 'None',
 	'character.accessory.beanie': 'Beanie',
 	'character.accessory.cap': 'Cap',
 	'character.accessory.tophat': 'Top hat',
 	'character.accessory.straw': 'Straw hat',
 	'character.accessory.headphones': 'Headphones',
-	'character.accessory.scarf': 'Scarf',
 	'character.accessory.bow': 'Bow',
 	'character.accessory.flower': 'Flower',
-	'character.accessory.glasses': 'Glasses',
 	'character.accessory.crown': 'Crown',
+	'character.accessory.party': 'Party hat',
+	'character.accessory.cat': 'Cat ears',
+	'character.accessory.chullo': 'Chullo',
+	'character.accessory.flowers': 'Flower crown',
+	'character.accessory.vueltiao': 'Vueltiao hat',
+	'character.accessory.pinata': 'Piñata hat',
+	'character.accessory.detective': 'Detective cap',
+	'character.accessory.wizard': 'Wizard hat',
+	'character.accessory.grad': 'Graduation cap',
+	'character.accessory.laurel': 'Golden laurels',
+	'character.accessory.santa': 'Holiday hat',
+	// What the face, the neck and the body's pattern wear, or none.
+	'character.face.none': 'None',
+	'character.face.glasses': 'Glasses',
+	'character.face.nose': 'Clown nose',
+	'character.face.hearts': 'Heart glasses',
+	'character.face.mustache': 'Mustache',
+	'character.face.mask': 'Masquerade mask',
+	'character.neck.none': 'None',
+	'character.neck.scarf': 'Scarf',
+	'character.neck.bandana': 'Bandana',
+	'character.neck.poncho': 'Poncho',
+	'character.neck.medal': 'Gold medal',
+	'character.pattern.none': 'None',
+	'character.pattern.belly': 'Belly',
+	'character.pattern.stripes': 'Stripes',
+	'character.pattern.dots': 'Polka dots',
 
 	// The achievements, on a player's profile and card: how many are unlocked, of how many; their
 	// groups, each game's under its name, then any this version doesn't know; each one's name, and
 	// whether it's unlocked, for screen readers; and how far along it is.
 	'achievements.title': 'Achievements · {done} of {total}',
+	// The row that opens them in the profile's or the card's place, with how many are unlocked, and
+	// Back from them on the card.
+	'achievements.label': 'Achievements',
+	'achievements.count': '{done} of {total}',
+	'achievements.backToCard': 'Back to their profile',
 	'achievements.group.pack': 'The whole pack',
 	'achievements.group.daily': 'Daily Trivia',
 	'achievements.group.more': 'More achievements',
@@ -757,6 +913,8 @@ export const en = {
 	// way to keep it, each achievement it unlocked, who else went up a level, one or several joined
 	// with "and", and the button that closes it.
 	'afterGame.xp': '+{xp} XP',
+	// The coins the game gave, by a coin: the number for the eyes, the words for screen readers.
+	'afterGame.coins': '+{count}',
 	'afterGame.levelUp': 'You reached level {level}!',
 	'afterGame.daily': '×2 for the Daily Trivia: +{xp} XP',
 	'afterGame.newRank': 'New rank: {rank}! Your photo gets a new frame.',
@@ -777,9 +935,16 @@ export const en = {
 	'daily.number': 'Daily Trivia #{day}',
 	'daily.cardBody': '{count} questions, the same for everyone. How many can you get?',
 	'daily.intro': '{count} questions, the same for everyone, once a day.',
+	// The start's heading, the card's own question.
+	'daily.howMany': 'How many can you get?',
 	'daily.streak': '🔥 Streak: {count} days',
 	'daily.streakOne': '🔥 Streak: 1 day',
 	'daily.play': 'Play',
+	// The card's way to the start, beside the plaza's own Play, so that the two never share a name.
+	'daily.cardStart': 'Answer',
+	// The chip over the plaza, which shows only the title, once today's play is finished, as
+	// screen readers hear it: the title first, so that a voice saying it presses it.
+	'daily.chipPlayed': 'Daily Trivia: played today',
 	'daily.question': 'Question {index} of {total}',
 	'daily.getReady': 'Get ready…',
 	'daily.sent': 'Answer sent',
@@ -822,13 +987,15 @@ export const en = {
 	// The server says today's play is finished, though what the screen last heard of it doesn't.
 	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
 	// Leaving mid-question asks first.
+	'daily.leaveTitle': 'Leave the Daily Trivia?',
 	'daily.leaveAsk': 'You can continue later; that question counts as wrong.',
 	'daily.stay': 'Stay',
 	'daily.leave': 'Leave',
 
 	'language.label': 'Language',
-	// Each language names itself, so a player finds theirs whatever the current one is.
-	'language.name': 'English',
+	// A switch whose texts couldn't come: the language on screen stays, and "Try again" asks for
+	// them once more. Each language's own name is apart from its texts (names/).
+	'language.failed': 'Couldn’t change the language. Check your connection.',
 
 	'help.hardwareAcceleration.web':
 		'Turn on hardware acceleration in your browser’s settings (it may be called “Use graphics acceleration when available”), then restart the browser.',
@@ -877,4 +1044,30 @@ export const en = {
 	'shareImage.failed': 'Couldn’t share it: take a screenshot.',
 	'shareImage.screenshot': 'Take a screenshot to share it.',
 	'shareImage.line': 'Play free at partydita.com',
+
+	// The plaza's gestures and quick phrases: the button that opens them, in the bar or the dock, its
+	// short word in the dock, and at a table among the strip's buttons; and their sheet, with each
+	// gesture's word, and each phrase as the bubble over whoever says it shows it. A gesture the shop
+	// sells that the player doesn't own is bought there, in the account's words.
+	'moments.title': 'Gestures and phrases',
+	'moments.short': 'Emotes',
+	'moments.gestures': 'Gestures',
+	'moments.phrases': 'Phrases',
+	'moments.close': 'Close',
+	'moments.gesture.wave': 'Wave',
+	'moments.gesture.clap': 'Clap',
+	'moments.gesture.dance': 'Dance',
+	'moments.gesture.laugh': 'Laugh',
+	'moments.gesture.cheer': 'Cheer',
+	'moments.gesture.bow': 'Bow',
+	'moments.gesture.cumbia': 'Cumbia',
+	'moments.phrase.hello': 'Hello!',
+	'moments.phrase.good_game': 'Good game!',
+	'moments.phrase.one_more': 'One more?',
+	'moments.phrase.wait_for_me': 'Wait for me!',
+	'moments.phrase.lets_go': 'Let’s go!',
+
+	// The piñata by the stage: the button that swings at it, over the plaza while the player stands
+	// within its reach.
+	'pinata.hit': 'Hit it!',
 } as const satisfies Record<string, string>;

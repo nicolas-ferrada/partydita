@@ -1,12 +1,15 @@
 <script lang="ts">
 	// Hidden Word's screen, as the production client's: in its frame, under a header with whose turn
-	// it is, their portrait beside it, or "Your turn!" popping in yellow on the player's own, or the
+	// it is, their portrait beside it, or "Your turn!" popping in pink on the player's own, or the
 	// phase's title, the word's number, the player's points, the timer and the rules, and during the
 	// turns, who plays when, the phase the room is in, drawn from its public view alone, coming in as
-	// the phase or the word changes. The host ends the game from the header, asked first. While the
-	// room opens again, a banner says so and nothing goes out. A game that started while the player
+	// the phase or the word changes. The word's category, its only clue, stands big over its board in
+	// the phase. As the turn becomes the player's, a call says so over the board, as the turn's sound
+	// plays. The host ends the game from the header, asked first. While the room opens again, a
+	// banner says so and nothing goes out. A game that started while the player
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
-	// foot, or beside the rest on a low place much wider than tall, a short place leaves the turn
+	// foot, on a computer too, where the turn sits in the middle of what they leave, or beside the
+	// rest on a low place much wider than tall, a short place leaves the turn
 	// order out, and the game asks for the screen's height on the player's own turn, and on every
 	// turn where its place is short. A refusal shakes as it says why. The strip over it marks whose
 	// turn it is and reacts as the word goes, and as a word's result comes, its moment moves in on
@@ -59,6 +62,7 @@
 	import { createRisking } from './risking.svelte';
 	import { screenOf } from './screen';
 	import { hiddenWordSounds } from './sounds';
+	import { followCalls, type Called } from './turnCall';
 	import type { en } from './texts/en';
 	import { turnOrderOf } from './turnOrder';
 
@@ -78,9 +82,18 @@
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
 
-	// As the room's news comes, and the turn's last seconds a few times a second.
+	// The call that the turn has become the player's, once a turn, as the room's news brings it, or as
+	// the room says the game started here: told before the screen draws the turn, so that it shows as
+	// the turn does.
+	const calls = followCalls();
+	let called = $state.raw<Called | null>(null);
+	$effect.pre(() => {
+		called = calls(screen, room.current.started);
+	});
+
+	// As the room's news comes, the call included, and the turn's last seconds a few times a second.
 	const sounds = hiddenWordSounds(given.sound, given.clock);
-	$effect(() => sounds.hear(screen));
+	$effect(() => sounds.hear(screen, called));
 	$effect(() => {
 		const timer = window.setInterval(() => sounds.tick(screen), 250);
 		return () => window.clearInterval(timer);
@@ -236,6 +249,7 @@
 			{risking}
 			mine={yours}
 			audience={screen.inAudience}
+			plays={!screen.watching && !screen.inAudience}
 			live={screen.live}
 			sending={waiting('letter') || waiting('guess')}
 			short={layout.short}
@@ -259,6 +273,7 @@
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
 		foot={game?.phase === 'turn' ? keys : undefined}
+		pinned
 		side={layout.side}
 		short={layout.short}
 	>
@@ -338,6 +353,7 @@
 				{voteKey}
 				{risking}
 				short={layout.short}
+				{called}
 			/>
 		{:else if game.phase === 'word_result'}
 			<WordResult
@@ -376,7 +392,7 @@
 	.whose {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 
@@ -387,19 +403,19 @@
 		white-space: nowrap;
 	}
 
+	/* In the pink game-kit marks whose turn it is with, filled, with ink words. */
 	.chip {
 		display: inline-block;
-		padding: 3px 12px;
-		border-radius: 999px;
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-weight: 900;
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-tip);
+		color: var(--ui-ink);
 	}
 
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
 		text-align: center;
-		opacity: 0.85;
 	}
 </style>

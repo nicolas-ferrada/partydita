@@ -26,13 +26,20 @@ class FakeElement {
 	moves = 0;
 	/** How many times it was measured. */
 	measured = 0;
-	/** As wide as the page would set its text: 7 px a letter, and its padding. */
+	/**
+	 * As wide as the page would set its text: 7 px a letter, and its padding, at 13 px, and as much
+	 * bigger as the layer it's in sets it.
+	 */
 	get offsetWidth(): number {
 		this.measured++;
-		return this.style.display === 'none' ? 0 : 7 * this.textContent.length + 14;
+		return this.style.display === 'none' ? 0 : (7 * this.textContent.length + 14) * this.size;
 	}
 	get offsetHeight(): number {
-		return this.style.display === 'none' ? 0 : 19;
+		return this.style.display === 'none' ? 0 : 19 * this.size;
+	}
+	/** How many times 13 px the layer it's in sets its text. */
+	private get size(): number {
+		return Number.parseFloat(this.parent?.style.fontSize ?? '13') / 13;
 	}
 	readonly ownerDocument = { createElement: () => new FakeElement() };
 	constructor() {
@@ -62,7 +69,11 @@ class FakeElement {
 /** A frame's step at a phone's cap, in seconds. */
 const FRAME = 1 / 30;
 
-function setUp(reducedMotion = false) {
+/**
+ * Labels on a canvas `scale` times WIDTH × HEIGHT, as on a big screen whose interface draws that many
+ * times bigger, which they're told; spaces given are at 1, and grown with it.
+ */
+function setUp(reducedMotion = false, scale = 1) {
 	const host = new FakeElement();
 	const camera = new PerspectiveCamera();
 	applyShot(camera, OVERVIEW, WIDTH / HEIGHT);
@@ -70,14 +81,20 @@ function setUp(reducedMotion = false) {
 	const labels = createLabels(host as unknown as HTMLElement, reducedMotion, (show) => {
 		for (const name of names) show(...name);
 	});
+	if (scale !== 1) labels.setScale(scale);
 	const layer = host.children[0];
 	const tags = (): FakeElement[] => layer?.children ?? [];
 	const update = (
 		next: Parameters<ShowName>[],
-		space = { left: 0, right: WIDTH, top: 0, band: false },
+		{ left, right, top, band } = { left: 0, right: WIDTH, top: 0, band: false },
 	): void => {
 		names = next;
-		labels.update(camera, WIDTH, HEIGHT, FRAME, space);
+		labels.update(camera, WIDTH * scale, HEIGHT * scale, FRAME, {
+			left: left * scale,
+			right: right * scale,
+			top: top * scale,
+			band,
+		});
 	};
 	return { host, layer, labels, tags, update, camera };
 }
@@ -295,6 +312,95 @@ describe('createLabels', () => {
 		update([[2, 'Beto', false, 0, 1.4, 0, true]]);
 		expect(spotOf(second)).toEqual(low);
 	});
+
+	it('sets the names as big as the interface draws, their padding and corners with them', () => {
+		const sizes = (scale: number) => {
+			const { layer, tags, update } = setUp(false, scale);
+			update([[1, 'Ana', false, 0, 1.4, 0, true]]);
+			const [ana] = tags();
+			return [layer?.style.fontSize, ana?.style.padding, ana?.style.borderRadius];
+		};
+		// As before at 1.
+		expect(sizes(1)).toEqual(['13px', '1px 7px', '8px']);
+		expect(sizes(2)).toEqual(['26px', '2px 14px', '16px']);
+		expect(sizes(3)).toEqual(['39px', '3px 21px', '24px']);
+	});
+
+	it('sets them anew as the scale changes, measured again at their new size', () => {
+		const { layer, labels, tags, update } = setUp();
+		update([[1, 'Ana', false, 0, 1.4, 0, true]]);
+		labels.setScale(1.5);
+		expect(layer?.style.fontSize).toBe('13px');
+		update([[1, 'Ana', false, 0, 1.4, 0, true]]);
+		expect(layer?.style.fontSize).toBe('19.5px');
+		expect(tags()[0]?.style.padding).toBe('1.5px 10.5px');
+		expect(tags()[0]?.measured).toBe(2);
+		update([[1, 'Ana', false, 0, 1.4, 0, true]]);
+		expect(tags()[0]?.measured).toBe(2);
+	});
+
+	it.each([1.5, 2, 3])(
+		'places, cuts short and glides the names at a table at ×%s as at 1, that many times bigger',
+		(scale) => {
+			const own = setUp();
+			const big = setUp(false, scale);
+			/** Where each name shows, and how wide, in the canvas's pixels. */
+			const shown = ({ tags }: ReturnType<typeof setUp>) =>
+				tags().map((t) => {
+					// Cut short, in pixels; whole, in ems.
+					const max = t.style.maxWidth ?? '';
+					const cut = max.endsWith('px') ? Number.parseFloat(max) : Infinity;
+					const padding = Number.parseFloat(t.style.padding?.split(' ')[1] ?? '');
+					return { ...spotOf(t), width: Math.min(t.offsetWidth, cut + 2 * padding) };
+				});
+			// Two rows under its top, over the spots they hang from, about 460 px down.
+			const space = { left: 200, right: 400, top: 420, band: false };
+			const names = (from: number): Parameters<ShowName>[] =>
+				[1, 2, 3, 4, 5, 6]
+					.slice(from)
+					.map((k) => [
+						k,
+						k % 2 ? 'Valentina' : 'Bartholomew',
+						false,
+						(k - 3.5) * 0.05,
+						1.4,
+						0,
+						true,
+					]);
+			// Six that don't all fit whole, then those that remain as two go, gliding to new places.
+			let cut = 0;
+			// How many frames a name moved on, and where each was last.
+			let glided = 0;
+			const was = new Map<FakeElement, number>();
+			for (let frame = 0; frame < 30; frame++) {
+				const next = names(frame < 10 ? 0 : 2);
+				own.update(next, space);
+				big.update(next, space);
+				const at = shown(own);
+				const there = shown(big);
+				if (frame === 0) cut = own.tags().filter((t) => t.style.maxWidth?.endsWith('px')).length;
+				if (own.tags().some((t) => was.has(t) && was.get(t) !== spotOf(t).y)) glided++;
+				for (const t of own.tags()) was.set(t, spotOf(t).y);
+				expect(there).toHaveLength(at.length);
+				there.forEach((name, i) => {
+					const was = at[i];
+					// Each to the canvas's pixel, as each rounds where it puts them.
+					expect(Math.abs(name.x - (was?.x ?? 0) * scale), `${frame}, ${i}`).toBeLessThanOrEqual(
+						scale,
+					);
+					expect(Math.abs(name.y - (was?.y ?? 0) * scale), `${frame}, ${i}`).toBeLessThanOrEqual(
+						scale,
+					);
+					expect(
+						Math.abs(name.width - (was?.width ?? 0) * scale),
+						`${frame}, ${i}`,
+					).toBeLessThanOrEqual(scale);
+				});
+			}
+			expect(cut).toBeGreaterThan(0);
+			expect(glided).toBeGreaterThan(3);
+		},
+	);
 
 	it('takes every name off the page when disposed of', () => {
 		const { host, labels, update } = setUp();

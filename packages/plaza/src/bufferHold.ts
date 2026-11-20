@@ -1,7 +1,9 @@
-// When the canvas's drawing buffer is made again at the host's size. On the graphics card, on every
+// When the canvas's drawing buffer is made again at the canvas's size. On the graphics card, on every
 // change. Where the plaza draws on the CPU, a new buffer holds the page for a tenth of a second or
-// more, and a strip's move changes the host's size on every frame: there, the buffer it has is
-// stretched over the host while it moves, and made again once the host holds its size.
+// more, and a window resized by a drag, or the plaza's picture growing on the views' move
+// (frameMove.ts), changes the canvas's size on every frame: there, the buffer it has is stretched
+// over the canvas while it changes, and made again once the canvas holds its size, the graphics
+// card done with what it drew meanwhile.
 
 /** How long the host's size holds before the buffer follows it, on the CPU, in milliseconds. */
 export const HOLD_MS = 200;

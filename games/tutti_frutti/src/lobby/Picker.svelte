@@ -35,6 +35,7 @@
 		onedit: (edit: Edit) => void;
 	} = $props();
 
+	const id = $props.id();
 	let name = $state('');
 	let problem = $state<CustomProblem | null>(null);
 
@@ -74,7 +75,10 @@
 		{/each}
 	</div>
 	<div class="add">
+		<!-- Named by what it shows while empty, for screen readers. -->
+		<label class="unseen" for="{id}-own">{t('option.customHint')}</label>
 		<TextField
+			id="{id}-own"
 			bind:value={name}
 			max={TUTTI_FRUTTI_CATEGORY_NAME.max}
 			hint={t('option.customHint')}
@@ -82,7 +86,7 @@
 			enterkey="done"
 			onenter={add}
 		/>
-		<GameButton text narrow onclick={add}>{t('option.add')}</GameButton>
+		<GameButton look="secondary" narrow onclick={add}>{t('option.add')}</GameButton>
 	</div>
 	<p class="count">
 		{t('option.picked', {
@@ -97,32 +101,41 @@
 	.picker {
 		display: flex;
 		flex-direction: column;
-		margin-top: 8px;
+		gap: var(--ui-space-3);
+		margin-top: var(--ui-space-2);
 	}
 
 	/* As the production client's: a wrap of chips, each as wide as its name. */
 	.chips {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
-	}
-
-	.add {
-		display: flex;
-		align-items: flex-start;
-		gap: 8px;
-		margin-top: 6px;
+		gap: var(--ui-space-2);
 	}
 
 	/* "Add" in line with the field's box, above what the field says under it. */
+	.add {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--ui-space-2);
+	}
+
 	.add > :global(.button) {
 		flex: none;
-		margin-top: 8px;
+	}
+
+	/* For screen readers only. */
+	.unseen {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 
 	.count {
-		margin: 4px 0 0;
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
+		margin: 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 </style>

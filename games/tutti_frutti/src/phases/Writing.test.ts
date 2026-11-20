@@ -75,9 +75,8 @@ describe('Writing', () => {
 		expect(html).toContain('real or fictional');
 	});
 
-	it('names a player’s own category in sky, with a person before it', () => {
+	it('tells a player’s own category by a person before its words', () => {
 		const html = draw(snapshotOf('writing'));
-		expect(count(html, 'class="field sky')).toBe(1);
 		expect(count(html, ICONS.person.d)).toBe(1);
 	});
 

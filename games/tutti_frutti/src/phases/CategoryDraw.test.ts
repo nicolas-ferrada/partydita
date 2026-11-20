@@ -33,12 +33,23 @@ const draw = (room: GameSnapshot, language: Language = 'en'): string =>
 const drawing = (left: number, view: object = VIEWS.category_draw): GameSnapshot =>
 	snapshotOf('category_draw', { deadline: NOW + left, view });
 
-/** The candidates' names in the order drawn, and which one is highlighted. */
-const pillsOf = (html: string): { names: string[]; on: string[] } => {
-	const pills = [...html.matchAll(/<li class="pill([^"]*)">([^<]*)<\/li>/g)];
+/**
+ * The candidates' names in the order drawn, which one is highlighted, ringed as anything picked, and
+ * which one has the check it lands with.
+ */
+const pillsOf = (
+	html: string,
+): { names: string[]; on: string[]; ringed: string[]; checked: string[] } => {
+	const pills = [
+		...html.matchAll(/<li class="pill([^"]*)"><span class="name[^"]*">([^<]*)<\/span>(.*?)<\/li>/g),
+	];
+	const where = (test: (pill: RegExpExecArray) => boolean) =>
+		pills.filter(test).map((pill) => pill[2] ?? '');
 	return {
 		names: pills.map((pill) => pill[2] ?? ''),
-		on: pills.filter((pill) => / on( |$)/.test(pill[1] ?? '')).map((pill) => pill[2] ?? ''),
+		on: where((pill) => / on( |$)/.test(pill[1] ?? '')),
+		ringed: where((pill) => /class="ring /.test(pill[3] ?? '')),
+		checked: where((pill) => /class="check /.test(pill[3] ?? '')),
 	};
 };
 
@@ -56,15 +67,19 @@ describe('CategoryDraw', () => {
 
 	it('starts its spin where its last step lands on the drawn one, saying nothing played yet', () => {
 		const html = draw(drawing(ROOM));
-		// Two candidates and an odd count of steps: it starts on the other one.
-		expect(pillsOf(html).on).toEqual([FRIDGE]);
+		// Two candidates and an odd count of steps: it starts on the other one, ringed, with no check.
+		expect(pillsOf(html)).toMatchObject({ on: [FRIDGE], ringed: [FRIDGE], checked: [] });
 		expect(html).not.toContain(LANGUAGES.en('draw.played', { name: SIMPSONS }));
 	});
 
 	it('holds still on the drawn one when too little of the draw is left, saying it’s played', () => {
 		for (const language of LANGUAGE_KEYS) {
 			const html = draw(drawing(ROOM - 1), language);
-			expect(pillsOf(html).on, language).toEqual([SIMPSONS]);
+			expect(pillsOf(html), language).toMatchObject({
+				on: [SIMPSONS],
+				ringed: [SIMPSONS],
+				checked: [SIMPSONS],
+			});
 			expect(html, language).toContain(LANGUAGES[language]('draw.played', { name: SIMPSONS }));
 		}
 	});
@@ -81,8 +96,11 @@ describe('CategoryDraw', () => {
 
 	it('never says who wrote which', () => {
 		for (const left of [ROOM, 0]) {
+			// Past the table's row, which names everyone at the game, with nothing of the categories.
 			const html = draw(drawing(left));
-			for (const seat of SEATS) expect(html, `${left} ${seat.name}`).not.toContain(seat.name);
+			const drawn = html.slice(html.indexOf('<p class="help'));
+			for (const seat of SEATS) expect(drawn, `${left} ${seat.name}`).not.toContain(seat.name);
+			expect(html, String(left)).not.toContain('<span class="note');
 		}
 	});
 });

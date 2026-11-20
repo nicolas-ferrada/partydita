@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { FORGETFUL, type GameMemory } from './memory';
 import {
 	CARD_GAP,
-	FIRST_SPOT,
 	NUDGE_PX,
 	SPOT_KEY,
 	cardArea,
 	cardBox,
 	cardSize,
+	firstSpot,
 	keepSpot,
 	nudged,
 	spotAt,
@@ -31,10 +31,9 @@ const whole = (box: CardBox, area: CardSize): boolean =>
 	box.top + box.height <= area.height - CARD_GAP;
 
 describe('the spot the device keeps', () => {
-	it('is the bottom right until the player moves it, where a webcam usually sits', () => {
-		expect(FIRST_SPOT).toEqual({ x: 1, y: 1 });
-		expect(spotIn(memory())).toEqual(FIRST_SPOT);
-		expect(spotIn(FORGETFUL)).toEqual(FIRST_SPOT);
+	it('is none until the player moves the card, which sits at its first spot', () => {
+		expect(spotIn(memory())).toBeNull();
+		expect(spotIn(FORGETFUL)).toBeNull();
 	});
 
 	it('is kept as the share across and down, and read back', () => {
@@ -50,7 +49,7 @@ describe('the spot the device keeps', () => {
 		expect(device.kept.get(SPOT_KEY)).toBe('0.3333,0.6667');
 	});
 
-	it('reads anything else kept there as the first spot', () => {
+	it('reads anything else kept there as none', () => {
 		for (const kept of [
 			'',
 			'middle',
@@ -65,7 +64,7 @@ describe('the spot the device keeps', () => {
 		]) {
 			const device = memory();
 			device.set(SPOT_KEY, kept);
-			expect(spotIn(device), kept).toEqual(FIRST_SPOT);
+			expect(spotIn(device), kept).toBeNull();
 		}
 	});
 });
@@ -103,9 +102,9 @@ describe('cardSize', () => {
 });
 
 describe('cardArea', () => {
-	it('is anywhere on the screen beside a table centered over the plaza, whose margins the card fits in', () => {
+	it('is anywhere on the screen beside a computer’s column, which the card fits in', () => {
 		const screen = { width: 1440, height: 900 };
-		const table = { left: 316, top: 44, width: 808, height: 812 };
+		const table = { left: 424, top: 24, width: 992, height: 852 };
 		expect(cardArea(screen, table)).toEqual({
 			screen,
 			card: { width: 240, height: 132 },
@@ -145,18 +144,24 @@ describe('cardArea', () => {
 });
 
 describe('where the card sits on a computer', () => {
+	// The game's place in its panel beside the plaza's column, 400 px wide, 24 px from it and from the
+	// screen's edges.
 	const area = cardArea(
 		{ width: 1440, height: 900 },
-		{ left: 316, top: 44, width: 808, height: 812 },
+		{ left: 424, top: 24, width: 992, height: 852 },
 	);
 	const card = { width: 240, height: 132 };
 
-	it('sits at the bottom right at first, its gap from both edges', () => {
-		expect(cardBox(FIRST_SPOT, area)).toEqual({
-			left: 1440 - CARD_GAP - 240,
+	it('sits at the bottom left at first, over the plaza beside the game, its gap from both edges', () => {
+		expect(firstSpot(area)).toEqual({ x: 0, y: 1 });
+		const box = cardBox(firstSpot(area), area);
+		expect(box).toEqual({
+			left: CARD_GAP,
 			top: 900 - CARD_GAP - 132,
 			...card,
 		});
+		// Over the column, clear of the game's panel.
+		expect(box.left + box.width).toBeLessThan(400);
 	});
 
 	it('stays where it’s let go, in the middle of the screen too, never snapping to a corner', () => {
@@ -211,8 +216,16 @@ describe('where the card sits on a phone', () => {
 	});
 
 	it('sits at the bottom right at first, its gap from the place’s edges, at the screen’s foot', () => {
-		expect(cardBox(FIRST_SPOT, underStrip)).toEqual({ left: 202, top: 479 - 8 - 99, ...card });
-		expect(onScreen(cardBox(FIRST_SPOT, underBand), underBand)).toEqual({ left: 202, top: 737 });
+		expect(firstSpot(underStrip)).toEqual({ x: 1, y: 1 });
+		expect(cardBox(firstSpot(underStrip), underStrip)).toEqual({
+			left: 202,
+			top: 479 - 8 - 99,
+			...card,
+		});
+		expect(onScreen(cardBox(firstSpot(underBand), underBand), underBand)).toEqual({
+			left: 202,
+			top: 737,
+		});
 	});
 
 	it('keeps the spot on the screen, wherever the place starts', () => {

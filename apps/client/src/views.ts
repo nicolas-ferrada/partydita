@@ -19,8 +19,6 @@ export type View =
 
 export interface ViewState {
 	readonly view: View;
-	/** The table the player stands next to in the plaza, if any. */
-	readonly near: TableId | null;
 }
 
 export interface Views {
@@ -47,8 +45,6 @@ export interface Views {
 	 * hid at a table stays hidden.
 	 */
 	watch(table: TableId): void;
-	/** The screen's own action (Enter, or A with no control focused): sits at the table near. */
-	action(): void;
 	/** Back (Escape, B, or the button): from a table, to the plaza, the player standing up. */
 	back(): void;
 	/**
@@ -57,10 +53,10 @@ export interface Views {
 	 */
 	setPlazaHidden(hidden: boolean): void;
 	/**
-	 * Drives `plaza` from now on, and follows the table the player stands next to and the tables
-	 * tapped. Returns the function that lets it go.
+	 * Drives `plaza` from now on, and hands each table tapped on it to `onTableTap`, the way to a
+	 * table that gets the player a room first out of one. Returns the function that lets it go.
 	 */
-	connect(plaza: Plaza): () => void;
+	connect(plaza: Plaza, onTableTap: (table: TableId) => void): () => void;
 }
 
 const PLAZA: View = { kind: 'plaza' };
@@ -76,7 +72,7 @@ export function createViews(
 	seatFor: (table: TableId) => number | undefined = () => undefined,
 	watchesAt: (table: TableId) => boolean = () => false,
 ): Views {
-	let state: ViewState = { view: PLAZA, near: null };
+	let state: ViewState = { view: PLAZA };
 	let plaza: Plaza | undefined;
 	const runs = new Set<(state: ViewState) => void>();
 
@@ -101,8 +97,8 @@ export function createViews(
 		});
 	};
 
-	// Whatever asks, a tap on the 3D plaza, a table's button or the action, so that none of them has
-	// to know what covers the plaza, nor count on a covered button being out of reach.
+	// Whatever way to the table asks, so that none of them has to know what covers the plaza, nor
+	// count on a covered button being out of reach.
 	const sit = (table: TableId): void => {
 		if (state.view.kind !== 'plaza' || covered()) return;
 		if (watchesAt(table)) {
@@ -137,9 +133,6 @@ export function createViews(
 			set({ view: { kind: 'table', table, plazaHidden: hidden, audience: false } });
 		},
 		watch,
-		action() {
-			if (state.near !== null) sit(state.near);
-		},
 		back() {
 			const { view } = state;
 			if (view.kind !== 'table') return;
@@ -158,7 +151,7 @@ export function createViews(
 			}
 			set({ view: { ...view, plazaHidden: hidden } });
 		},
-		connect(connected) {
+		connect(connected, onTableTap) {
 			plaza = connected;
 			// A table opened while no plaza was drawn is sat at now, unless the player watches the game
 			// there from the audience, where it draws nothing.
@@ -169,13 +162,10 @@ export function createViews(
 				connected.sitAt(view.table, seatFor(view.table));
 				if (view.plazaHidden) connected.stop();
 			}
-			const unwatch = connected.watchNearTable((near) => set({ near }));
-			const untap = connected.onTableTap(sit);
+			const untap = connected.onTableTap(onTableTap);
 			return () => {
-				unwatch();
 				untap();
 				if (plaza === connected) plaza = undefined;
-				set({ near: null });
 			};
 		},
 	};

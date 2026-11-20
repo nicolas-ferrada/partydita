@@ -2,6 +2,10 @@ import {
 	CHARACTER_ACCENTS,
 	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,
+	CHARACTER_FACES,
+	CHARACTER_FREE_ACCESSORIES,
+	CHARACTER_NECKS,
+	CHARACTER_PATTERNS,
 	characterKey,
 	type Character,
 } from '@partydita/protocol';
@@ -15,7 +19,7 @@ import {
 	portraitDesign,
 	sameCharacter,
 } from './character';
-import { ACCESSORIES, PLAYER } from './design';
+import { ACCESSORIES, FACES, NECKS, PATTERNS, PLAYER } from './design';
 
 // A screen without the plaza draws the same choices from this module, so Three.js must never be
 // among what it brings: here, importing Three.js throws, and this file can't load if it is.
@@ -47,10 +51,39 @@ describe('the names', () => {
 
 	it('give each accessory one the plaza draws, and none nothing', () => {
 		expect(ACCESSORY_OF.none).toBeNull();
-		const drawn = CHARACTER_ACCESSORIES.filter((name) => name !== 'none').map(
-			(name) => ACCESSORY_OF[name],
-		);
+		const named = CHARACTER_ACCESSORIES.filter((name) => name !== 'none');
+		const drawn = named.map((name) => ACCESSORY_OF[name]);
+		// Each its own, under the same name: none shows the head bare.
+		expect(drawn).toEqual(named);
 		expect([...drawn].sort()).toEqual([...ACCESSORIES].sort());
+	});
+
+	it('give each face, neck and pattern one the plaza draws, under its own name', () => {
+		const worn = (names: readonly string[]) => names.filter((name) => name !== 'none');
+		expect(FACES).toEqual(worn(CHARACTER_FACES));
+		expect(NECKS).toEqual(worn(CHARACTER_NECKS));
+		expect(PATTERNS).toEqual(worn(CHARACTER_PATTERNS));
+	});
+
+	it('dress every slot worn, with any head piece or none, and leave out the rest', () => {
+		const ana = { body: 'pink', accent: 'white' } as const;
+		const dressed = designFor('ana', {
+			...ana,
+			accessory: 'cap',
+			face: 'glasses',
+			neck: 'scarf',
+			pattern: 'dots',
+		});
+		expect(dressed).toMatchObject({
+			accessory: 'cap',
+			face: 'glasses',
+			neck: 'scarf',
+			pattern: 'dots',
+		});
+		const bare = designFor('ana', { ...ana, accessory: 'none', neck: 'poncho', face: 'none' });
+		expect(bare).toMatchObject({ accessory: null, neck: 'poncho' });
+		expect(bare).not.toHaveProperty('face');
+		expect(bare).not.toHaveProperty('pattern');
 	});
 
 	it('dress a character in exactly those', () => {
@@ -68,6 +101,8 @@ describe('the names', () => {
 
 	it('loads without Three.js', async () => {
 		await expect(import('./character')).resolves.toHaveProperty('designFor');
+		// The pieces' own colors, and which keep only those, which the flat drawing and the picker read.
+		await expect(import('./pieces')).resolves.toHaveProperty('OWN_COLORED');
 		await expect(import('three')).rejects.toThrow();
 	});
 });
@@ -80,6 +115,14 @@ describe('characterFor', () => {
 			expect(characterKey(character)).not.toBeNull();
 			expect(character.accessory).not.toBe('none');
 		}
+	});
+
+	it('wears only an accessory every player may wear, never one bought or a rank’s', () => {
+		const worn = new Set(
+			Array.from({ length: 200 }, (_, i) => characterFor(`member-${i}`).accessory),
+		);
+		const free = CHARACTER_FREE_ACCESSORIES.filter((accessory) => accessory !== 'none');
+		expect([...worn].sort()).toEqual([...free].sort());
 	});
 
 	it('is the character the plaza draws an id in until they choose', () => {
@@ -100,7 +143,7 @@ describe('designFor', () => {
 	it('spreads the looks over the colors and the accessories', () => {
 		const many = Array.from({ length: 200 }, (_, i) => designFor(`member-${i}`));
 		expect(new Set(many.map((d) => d.color)).size).toBe(CHARACTER_BODIES.length);
-		expect(new Set(many.map((d) => d.accessory)).size).toBe(ACCESSORIES.length);
+		expect(new Set(many.map((d) => d.accessory)).size).toBe(CHARACTER_FREE_ACCESSORIES.length - 1);
 	});
 
 	it('always wears one accessory, and never looks just like the default player', () => {

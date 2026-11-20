@@ -9,6 +9,9 @@ import type { State } from './state.ts';
 // A socket closed as the server closes one it heard nothing from: the app reconnects.
 const DROPPED = 4000;
 
+// A socket closed as the server closes one it refuses on coming in: the app doesn't come back.
+const REFUSED = 4003;
+
 // Where the app sends its error reports, on the page's own origin.
 const ERROR_RELAY = '/api/errors/';
 
@@ -40,10 +43,21 @@ interface PageGlobals {
 	readonly a11yPad?: unknown;
 }
 
-/** Sets `context` up to play `state`: its storage, its API and its room. */
-export async function fakeServer(context: BrowserContext, state: State): Promise<FakedServer> {
+/**
+ * Sets `context` up to play `state`: its storage, over what the device keeps for every state
+ * (`kept`), its API and its room.
+ */
+export async function fakeServer(
+	context: BrowserContext,
+	state: State,
+	kept: Readonly<Record<string, string>> = {},
+): Promise<FakedServer> {
 	const problems: string[] = [];
-	const storage = { ...state.storage, ...(state.session ? { [SESSION_KEY]: state.session } : {}) };
+	const storage = {
+		...kept,
+		...state.storage,
+		...(state.session ? { [SESSION_KEY]: state.session } : {}),
+	};
 	await context.addInitScript(setUpPage, storage);
 	await context.route(/^(?!https?:\/\/127\.0\.0\.1[:/])/, (route) => {
 		const url = route.request().url();
@@ -69,6 +83,8 @@ export async function fakeServer(context: BrowserContext, state: State): Promise
 			problems.push(`a call the state doesn't answer: ${request.method()} ${pathname}`);
 			return route.fulfill({ status: 404, json: { error: 'not_found' } });
 		}
+		// Left on its way until the page closes.
+		if (answer.held) return;
 		return route.fulfill({
 			status: answer.status,
 			...(answer.body === undefined ? {} : { json: answer.body }),
@@ -98,6 +114,11 @@ export async function fakeServer(context: BrowserContext, state: State): Promise
 		if (!room || dropped) {
 			if (!room) problems.push(`a room's socket the state has no room for: ${socket.url()}`);
 			void socket.close({ code: DROPPED, reason: 'silent' });
+			return;
+		}
+		if (room.refused !== undefined) {
+			socket.send(JSON.stringify({ t: 'err', code: room.refused }));
+			void socket.close({ code: REFUSED, reason: room.refused });
 			return;
 		}
 		// The server's clock runs from the state's, from the moment the socket opens.

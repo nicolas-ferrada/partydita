@@ -1,7 +1,8 @@
 // A question drawn to HTML, as the production client draws it, in English and Spanish: its text
 // alone while it's read, "Get ready…" under it, then its four options in the player's own order,
-// each with the letter and the color of its place, the player's pick ringed and the rest dimmed,
-// "Answer sent", and who answered; "Double points!" over a question that counts double; and for
+// each with the letter and the gradient of its place, the player's pick ringed and the rest dimmed,
+// "Answer sent", its place kept unseen until then, and who answered; "Double points!" over a
+// question that counts double; and for
 // one who watches, that they play from the next question, over options they can't press.
 import {
 	placeOfKey,
@@ -14,6 +15,7 @@ import { render } from 'svelte/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	ANA,
+	AUDIENCE_VIEWS,
 	audienceSnapshotOf,
 	BETO,
 	CARO,
@@ -57,33 +59,61 @@ interface Tile {
 	readonly spent: boolean;
 	readonly ringed: boolean;
 	readonly faded: boolean;
-	readonly color: string;
+	/** Its gradient, the theme's option of that number. */
+	readonly option: string;
 	readonly letter: string;
 	readonly text: string;
 }
 
 /** The options' tiles, in their places on screen. */
 function tilesOf(html: string): Tile[] {
-	const tiles = html.matchAll(
-		/<(button|div) ([^>]*\bclass="tile\b[^"]*"[^>]*)>\s*<span class="fill([^"]*)"[^>]*?background-color: var\(--kit-(\w+)\)[^>]*>\s*<span class="letter[^"]*">([^<]*)<\/span>\s*<span class="text[^"]*">([^<]*)<\/span>/g,
-	);
-	return [...tiles].map(
-		([, tag, attributes = '', fill = '', color = '', letter = '', text = '']) => ({
+	const tiles = html.split(/(?=<(?:button|div) [^>]*\bclass="tile\b)/).slice(1);
+	return tiles.map((tile) => {
+		const [, tag = '', attributes = '', fill = '', option = '', letter = '', text = ''] =
+			/^<(button|div) ([^>]*)>\s*<span class="fill([^"]*)"[^>]*?--fill: var\(--ui-option-(\d)\)[^>]*>\s*<span class="letter[^"]*">([^<]*)<\/span>\s*<span class="text[^"]*">([^<]*)<\/span>/.exec(
+				tile,
+			) ?? [];
+		return {
 			button: tag === 'button',
 			label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? '',
 			pressed: /aria-pressed="true"/.test(attributes),
 			spent: /aria-disabled="true"/.test(attributes),
-			ringed: /\bmine\b/.test(fill),
+			ringed: /<span class="ring selected\b/.test(tile),
 			faded: /\bfaded\b/.test(fill),
-			color,
+			option,
 			letter,
 			text,
-		}),
-	);
+		};
+	});
 }
 
 /** The options' words, in their places on screen. */
 const wordsOf = (html: string): string[] => tilesOf(html).map(({ text }) => text);
+
+// The options' place while the question's read alone: kept unseen and out of reach, "Get ready…"
+// right after it.
+const KEPT = /<div class="kept unseen\b[^"]*" inert="">([\s\S]*?)<\/div>\s*(?=<p class="ready\b)/;
+
+/** What the options' place holds while it's kept, unseen and out of reach, or null where it isn't. */
+const keptOf = (html: string): string | null => KEPT.exec(html)?.[1] ?? null;
+
+/** What shows: the screen without what its options' place keeps unseen. */
+const shownOf = (html: string): string => html.replace(KEPT, '');
+
+// "Answer sent" under the options: its line, and whether what it says is kept unseen.
+const SENT =
+	/<p class="sent\b[^"]*" role="status">\s*<span class="said\b([^"]*)">([\s\S]*?)<\/span>\s*<\/p>/;
+
+/** "Answer sent" as it's drawn: said, its place kept unseen with nothing said, or not there. */
+function sentOf(html: string, texts = t): 'said' | 'unseen' | 'none' {
+	const [, classes = '', inner = ''] = SENT.exec(html) ?? [];
+	if (!inner.includes(texts('question.sent'))) return 'none';
+	return /\bunseen\b/.test(classes) ? 'unseen' : 'said';
+}
+
+/** The line's markup, said or kept unseen alike, to tell that it takes the same place either way. */
+const sentPlaceOf = (html: string): string =>
+	(SENT.exec(html)?.[0] ?? '').replace(/ unseen\b/g, '');
 
 /** The question's options, as the view has them. */
 const OPTIONS = VIEWS.question.question.options;
@@ -92,32 +122,62 @@ const OPTIONS = VIEWS.question.question.options;
 const answered = (choice: number | null, index = 3) => ({ index, role: 'player', choice });
 
 describe('a question', () => {
-	it('shows its text alone while it’s read, and “Get ready…” under it, in each language', () => {
+	it('shows its text alone while it’s read, and “Get ready…” in its options’ place, in each language', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(snapshotOf('question'), { texts, now: OPENS_AT - 2_000 });
 			expect(html, language).toContain(VIEWS.question.question.text);
 			expect(html, language).toContain(texts('question.ready'));
-			expect(tilesOf(html), language).toEqual([]);
+			expect(tilesOf(shownOf(html)), language).toEqual([]);
 			expect(html, language).not.toContain(texts('question.answered', { ready: 2, total: 4 }));
 		}
 	});
 
+	it('keeps its options’ place while it’s read, with the very tiles that open, unseen and out of reach, so that nothing moves as they open', () => {
+		const double = { ...VIEWS.question, question: { ...VIEWS.question.question, double: true } };
+		const long = {
+			...VIEWS.question,
+			question: {
+				...VIEWS.question.question,
+				options: VIEWS.question.question.options.map((city) => `${city}, `.repeat(12)),
+			},
+		};
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const [name, room] of Object.entries({
+				plays: snapshotOf('question', { own: answered(null) }),
+				double: snapshotOf('question', { view: double }),
+				long: snapshotOf('question', { view: long }),
+				watches: snapshotOf('question', { you: ZOE }),
+				audience: audienceSnapshotOf('question'),
+			})) {
+				const reading = draw(room, { texts, now: OPENS_AT - 2_000 });
+				const open = draw(room, { texts, now: OPENS_AT + 1_000 });
+				const kept = keptOf(reading) ?? '';
+				expect(tilesOf(kept), `${language} ${name}`).toHaveLength(4);
+				expect(tilesOf(kept), `${language} ${name}`).toEqual(tilesOf(open));
+				expect(kept.includes(texts('watching')), `${language} ${name}`).toBe(
+					open.includes(texts('watching')),
+				);
+				expect(keptOf(open), `${language} ${name}`).toBeNull();
+			}
+		}
+	});
+
 	it('shows its options only once they open, by the server’s clock, moved forward or back', () => {
-		expect(tilesOf(draw(snapshotOf('question'), { now: OPENS_AT - 1 }))).toEqual([]);
+		expect(tilesOf(shownOf(draw(snapshotOf('question'), { now: OPENS_AT - 1 })))).toEqual([]);
 		expect(tilesOf(draw(snapshotOf('question'), { now: OPENS_AT }))).toHaveLength(4);
 		// A clock moved forward past the opening shows them; one moved back before it hides them.
 		expect(tilesOf(draw(snapshotOf('question'), { now: OPENS_AT + 9_000 }))).toHaveLength(4);
 		const back = draw(snapshotOf('question'), { now: OPENS_AT - 500 });
-		expect(tilesOf(back)).toEqual([]);
+		expect(tilesOf(shownOf(back))).toEqual([]);
 		expect(back).toContain(t('question.ready'));
 	});
 
-	it('shows the options in the player’s own order, the production client’s, each with its place’s letter and color', () => {
+	it('shows the options in the player’s own order, the production client’s, each with its place’s letter and gradient', () => {
 		const tiles = tilesOf(draw(snapshotOf('question')));
 		const order = optionOrder(BETO, 3, 4);
 		expect(tiles.map(({ text }) => text)).toEqual(order.map((i) => OPTIONS[i]));
 		expect(tiles.map(({ letter }) => letter)).toEqual(['A', 'B', 'C', 'D']);
-		expect(tiles.map(({ color }) => color)).toEqual(['pink', 'sky', 'yellow', 'lilac']);
+		expect(tiles.map(({ option }) => option)).toEqual(['1', '2', '3', '4']);
 		expect(tiles[0]?.label).toBe(`kit.option A ${OPTIONS[order[0] ?? 0]}`);
 	});
 
@@ -136,7 +196,26 @@ describe('a question', () => {
 		const tiles = tilesOf(html);
 		expect(tiles).toHaveLength(4);
 		expect(tiles.every(({ button, spent, pressed }) => button && !spent && !pressed)).toBe(true);
-		expect(html).not.toContain(t('question.sent'));
+		expect(sentOf(html)).toBe('unseen');
+	});
+
+	it('keeps the place of “Answer sent” from the question’s first showing, unseen until it’s said, so that nothing moves as it comes', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const reading = draw(snapshotOf('question', { own: answered(null) }), {
+				texts,
+				now: OPENS_AT - 2_000,
+			});
+			const open = draw(snapshotOf('question', { own: answered(null) }), { texts });
+			const picked = draw(snapshotOf('question', { own: answered(0) }), { texts });
+			expect(
+				[reading, open, picked].map((html) => sentOf(html, texts)),
+				language,
+			).toEqual(['unseen', 'unseen', 'said']);
+			expect(sentPlaceOf(reading), language).toBe(sentPlaceOf(picked));
+			expect(sentPlaceOf(open), language).toBe(sentPlaceOf(picked));
+			// One who watches says nothing, and keeps no place for it.
+			expect(sentOf(draw(snapshotOf('question', { you: ZOE }), { texts }), texts)).toBe('none');
+		}
 	});
 
 	it('rings the answer the room holds, dims the rest, and keeps them all reachable, after reconnecting too', () => {
@@ -157,7 +236,7 @@ describe('a question', () => {
 				tiles.every(({ button, spent }) => button && spent),
 				language,
 			).toBe(true);
-			expect(html, language).toContain(texts('question.sent'));
+			expect(sentOf(html, texts), language).toBe('said');
 		}
 	});
 
@@ -166,7 +245,7 @@ describe('a question', () => {
 		expect(tilesOf(html)).toHaveLength(4);
 		expect(tilesOf(html).some(({ ringed }) => ringed)).toBe(false);
 		expect(tilesOf(html).every(({ spent }) => !spent)).toBe(true);
-		expect(html).not.toContain(t('question.sent'));
+		expect(sentOf(html)).toBe('unseen');
 	});
 
 	it('says “Double points!” over a question that counts double, from its reading on', () => {
@@ -179,6 +258,28 @@ describe('a question', () => {
 			}
 		}
 		expect(draw(snapshotOf('question'))).not.toContain(t('question.double'));
+	});
+
+	it('beats “Double points!” within its place, so that nothing that holds it cuts its peak', () => {
+		const doubled = <View extends { question: object }>(view: View): View => ({
+			...view,
+			question: { ...view.question, double: true },
+		});
+		for (const [name, room] of Object.entries({
+			plays: snapshotOf('question', { view: doubled(VIEWS.question) }),
+			audience: audienceSnapshotOf('question', { view: doubled(AUDIENCE_VIEWS.question) }),
+		})) {
+			const style = /<div class="double[^"]*">\s*<div class="pop[^"]*"[^>]*style="([^"]*)"/.exec(
+				draw(room),
+			)?.[1];
+			expect(style, name).toBeDefined();
+			// The banner's width at the beat's peak, as a share of its place's.
+			const to = Number(/--to: ([\d.]+)/.exec(style ?? '')?.[1]);
+			const free = Number(/margin-inline: ([\d.]+)%/.exec(style ?? '')?.[1] ?? 0);
+			const peak = (1 - (2 * free) / 100) * to;
+			expect(peak, name).toBeLessThanOrEqual(1);
+			expect(peak, name).toBeGreaterThan(0.999);
+		}
 	});
 
 	it('tells one who watches they play from the next question, over options they can’t press', () => {
@@ -196,11 +297,11 @@ describe('a question', () => {
 					tiles.every(({ button, faded }) => !button && faded),
 					language,
 				).toBe(true);
-				expect(html, language).not.toContain(texts('question.sent'));
+				expect(sentOf(html, texts), language).toBe('none');
 				expect(html, language).toContain(texts('question.answered', { ready: 2, total: 4 }));
 			}
 			expect(
-				draw(snapshotOf('question', { you: ZOE }), { texts, now: OPENS_AT - 1 }),
+				shownOf(draw(snapshotOf('question', { you: ZOE }), { texts, now: OPENS_AT - 1 })),
 			).not.toContain(texts('watching'));
 		}
 		expect(draw(snapshotOf('question'))).not.toContain(t('watching'));
@@ -225,14 +326,24 @@ describe('who answered', () => {
 		answered,
 	});
 
-	/** The row's words and the faces it shows, by their initials. */
+	/**
+	 * The table's row's words and the faces a phone shows, by their initials: those marked as done,
+	 * in the order they did it.
+	 */
 	function rowOf(html: string): { words: string; faces: string[] } {
-		const row = /<div class="done[^"]*">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
-		return {
-			words: (/<span class="words[^"]*">([^<]*)<\/span>/.exec(row)?.[1] ?? '').trim(),
-			faces: [...row.matchAll(/<span class="face[^"]*"[^>]*>([\s\S]*?)<\/span>\s*<\/span>/g)].map(
-				([, face]) => /data-initial="([^"]*)"/.exec(face ?? '')?.[1] ?? '',
+		const row =
+			/<div class="table[^"]*">([\s\S]*?)<\/ul>\s*(<span class="words[\s\S]*?<\/span>)?/.exec(html);
+		const done = [
+			...(row?.[1] ?? '').matchAll(
+				/<li class="chip[^"]*\bdone\b[^"]*" style="--done-at: (\d+);">([\s\S]*?)<\/li>/g,
 			),
+		].map(([, at, chip]) => ({
+			at: Number(at),
+			initial: /data-initial="([^"]*)"/.exec(chip ?? '')?.[1] ?? '',
+		}));
+		return {
+			words: (/<span class="words[^"]*">([^<]*)<\/span>/.exec(row?.[2] ?? '')?.[1] ?? '').trim(),
+			faces: done.sort((a, b) => a.at - b.at).map(({ initial }) => initial),
 		};
 	}
 

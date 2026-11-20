@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { watchGamepads } from './gamepads';
+import { buttonHeld, watchGamepads } from './gamepads';
 
 interface FakePad {
 	connected: boolean;
 	mapping: string;
 	axes: number[];
+	buttons?: { pressed: boolean }[];
 }
 
 /** A window whose gamepads the test sets, counting how often they're read. */
@@ -65,6 +66,20 @@ describe('watchGamepads', () => {
 		expect(gamepads.stick()).toEqual({ x: 0, y: 0 });
 	});
 
+	it("reads the connected gamepad's buttons, and none until one connects", () => {
+		const fake = fakeWindow();
+		const gamepads = watchGamepads(fake.window);
+		const before = fake.reads();
+		expect(gamepads.held(2)).toBe(false);
+		expect(fake.reads()).toBe(before);
+		const pad: FakePad = { connected: true, mapping: 'standard', axes: [0, 0], buttons: [] };
+		fake.connect(pad);
+		expect(gamepads.held(2)).toBe(false);
+		pad.buttons = [{ pressed: false }, { pressed: false }, { pressed: true }];
+		expect(gamepads.held(2)).toBe(true);
+		expect(gamepads.held(0)).toBe(false);
+	});
+
 	it('stops reading once the gamepad disconnects', () => {
 		const fake = fakeWindow();
 		const gamepads = watchGamepads(fake.window);
@@ -74,5 +89,22 @@ describe('watchGamepads', () => {
 		const before = fake.reads();
 		expect(gamepads.stick()).toEqual({ x: 0, y: 0 });
 		expect(fake.reads()).toBe(before);
+	});
+});
+
+describe('buttonHeld', () => {
+	const pad = (held: number[], mapping = 'standard') => ({
+		mapping,
+		buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: held.includes(i) })),
+	});
+
+	it('reads a button held on any gamepad in the standard mapping', () => {
+		expect(buttonHeld([pad([]), pad([2])], 2)).toBe(true);
+		expect(buttonHeld([pad([0, 1, 3])], 2)).toBe(false);
+	});
+
+	it('leaves out a gamepad the browser has no mapping for, and one with fewer buttons', () => {
+		expect(buttonHeld([pad([2], '')], 2)).toBe(false);
+		expect(buttonHeld([{ mapping: 'standard', buttons: [{ pressed: true }] }], 2)).toBe(false);
 	});
 });

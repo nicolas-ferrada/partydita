@@ -8,6 +8,7 @@ import {
 	DAILY_QUESTIONS,
 	type AuthResult,
 	type DailyQuestion,
+	type DailyResult,
 	type DailyStatus,
 	type GameState,
 	type LastResult,
@@ -23,6 +24,8 @@ import {
 	type RoomView,
 	type SelectedGame,
 	type SessionClaims,
+	type Shop,
+	type SocketErrorCode,
 	type StateMessage,
 	type Welcome,
 } from '@partydita/protocol';
@@ -56,16 +59,27 @@ export type Viewer = 'player' | 'audience';
 
 /**
  * How the device is signed in: as an account, as a guest, or as an account whose session lacks the
- * current terms.
+ * current terms, having accepted none, or earlier ones.
  */
-export type Account = 'account' | 'guest' | 'oldTerms';
+export type Account = 'account' | 'guest' | 'noTerms' | 'earlierTerms';
 
-const userOf = (id: string, kind: Account): PublicUser => ({
+// Terms accepted before this app's.
+const EARLIER_CONSENT = '2026-10-03';
+
+/** The terms version an account's session carries, if any. */
+const consentOf = (account: Account): string | undefined =>
+	account === 'noTerms'
+		? undefined
+		: account === 'earlierTerms'
+			? EARLIER_CONSENT
+			: CONSENT_VERSION;
+
+const userOf = (id: string, kind: Account, character: string | null = null): PublicUser => ({
 	id,
 	name: NAMES[id] ?? id,
 	kind: kind === 'guest' ? 'guest' : 'user',
 	avatar: null,
-	character: null,
+	character,
 	level: 7,
 });
 
@@ -74,9 +88,10 @@ const DAY_S = 86_400;
 
 /**
  * A session token as the server signs it, read by the app without verifying it: its signature is
- * made up. Without the current terms, the app asks for them before anything else.
+ * made up, and it carries the terms version given, if any. Without the current terms, the app asks
+ * for them before anything else.
  */
-export function tokenOf(user: PublicUser, terms = true): string {
+export function tokenOf(user: PublicUser, consent: string | undefined): string {
 	const now = Math.floor(Date.now() / 1000);
 	const claims: SessionClaims = {
 		aud: 'session',
@@ -84,7 +99,8 @@ export function tokenOf(user: PublicUser, terms = true): string {
 		name: user.name,
 		kind: user.kind,
 		lvl: user.level,
-		...(terms ? { consent: CONSENT_VERSION } : {}),
+		...(user.character === null ? {} : { ch: user.character }),
+		...(consent === undefined ? {} : { consent }),
 		exp: now + DAY_S,
 		rexp: now + 30 * DAY_S,
 	};
@@ -92,10 +108,37 @@ export function tokenOf(user: PublicUser, terms = true): string {
 	return `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}.c2lnbmVk`;
 }
 
-const meOf = (user: PublicUser): Me => ({
+/**
+ * The account's shop: the coins the profile says, the straw hat, the stripes and the cumbia bought,
+ * the rest locked, by price, by a rank, by an achievement and by an event, in every slot, the gold
+ * accent by its price, and the bow by its price.
+ */
+export const SHOP: Shop = {
+	coins: 245,
+	items: [
+		{ item: 'accessory:straw', price: 100, wearable: true },
+		{ item: 'accessory:flower', price: 100, wearable: false },
+		{ item: 'accessory:headphones', price: 200, wearable: false },
+		{ item: 'neck:scarf', price: 200, wearable: false },
+		{ item: 'face:glasses', price: 200, wearable: false },
+		{ item: 'accessory:tophat', price: 400, wearable: false },
+		{ item: 'accessory:crown', rank: 'gold', wearable: false },
+		{ item: 'face:mask', achievement: 'chameleon', wearable: false },
+		{ item: 'neck:medal', event: 'night_winner', wearable: false },
+		{ item: 'pattern:stripes', price: 100, wearable: true },
+		{ item: 'pattern:dots', price: 100, wearable: false },
+		{ item: 'accent:gold', price: 150, wearable: false },
+		{ item: 'gesture:bow', price: 50, wearable: false },
+		{ item: 'gesture:cumbia', price: 100, wearable: true },
+	],
+};
+
+/** The account as the server says it, its shop with `coins`. */
+const meOf = (user: PublicUser, coins: number): Me => ({
 	user,
 	avatar: { choice: 'initial', photos: [] },
 	accounts: user.kind === 'guest' ? [] : [{ provider: 'discord' }, { provider: 'google' }],
+	cosmetics: { ...SHOP, coins },
 });
 
 const GAME_TOTALS = [
@@ -109,6 +152,7 @@ const profileOf = (user: PublicUser): MyProfile => ({
 	level: { xp: 420, level: user.level, into: 20, needed: 120 },
 	founder: false,
 	foundersOpen: true,
+	coins: 245,
 	played: 21,
 	won: 7,
 	favorite: 'impostor',
@@ -159,12 +203,13 @@ const dailyOf = (): DailyStatus => ({
 	},
 });
 
+// Each question's category, text and answer, and a wrong option.
 const DAILY_QUESTION_TEXTS = [
-	['Geography', 'Which is the longest river in South America?', 'Amazon'],
-	['Science', 'What gas do plants take in to make their food?', 'Carbon dioxide'],
-	['Art', 'Who painted The Two Fridas?', 'Frida Kahlo'],
-	['Sports', 'How many players does a football team have on the field?', '11'],
-	['Music', 'Which instrument has 88 keys?', 'Piano'],
+	['Geography', 'Which is the longest river in South America?', 'Amazon', 'Paraná'],
+	['Science', 'What gas do plants take in to make their food?', 'Carbon dioxide', 'Oxygen'],
+	['Art', 'Who painted The Two Fridas?', 'Frida Kahlo', 'Diego Rivera'],
+	['Sports', 'How many players does a football team have on the field?', '11', '10'],
+	['Music', 'Which instrument has 88 keys?', 'Piano', 'Organ'],
 ] as const;
 
 /**
@@ -196,6 +241,49 @@ export function dailyPlayed(step: number): DailyStatus {
 	};
 }
 
+/**
+ * Today's Daily Trivia as its last answer finishes it, every other question right, the wrong ones
+ * Beto's own picks, and what it gave: a level up into a new rank, becoming a founder, and an
+ * achievement.
+ */
+export function dailyFinished(): DailyResult {
+	const { day, endsAt, stats, played } = dailyPlayed(DAILY_QUESTIONS);
+	return {
+		done: true,
+		day,
+		endsAt,
+		mask: played?.mask ?? 0,
+		hits: played?.hits ?? 0,
+		score: played?.score ?? 0,
+		streak: played?.streak ?? 0,
+		results: DAILY_QUESTION_TEXTS.map(([catName, text, answer, wrong], index) => {
+			const right = index % 2 === 0;
+			return {
+				cat: 'x',
+				catName,
+				text,
+				options: [answer, wrong],
+				pick: right ? 0 : 1,
+				correct: 0,
+				right,
+				points: right ? 870 : 0,
+			};
+		}),
+		progress: {
+			game: 'daily',
+			xp: 64,
+			levelFrom: 4,
+			level: 5,
+			into: 12,
+			needed: 90,
+			unlocked: ['full_week'],
+			coins: 42,
+			founder: true,
+		},
+		stats: { ...stats, played: stats.played + 1 },
+	};
+}
+
 /** The question a start answers, its options open at once and a minute to answer them. */
 export const DAILY_QUESTION: DailyQuestion = {
 	day: 42,
@@ -214,16 +302,22 @@ export const DAILY_QUESTION: DailyQuestion = {
 
 /**
  * The API's answers to the device's session: its renewal, the account screen, the profiles and
- * today's Daily Trivia.
+ * today's Daily Trivia. Its player wears `character`, by its key, or none they chose, and the
+ * account's shop has `coins`.
  */
-export function sessionAnswers(viewer: string, account: Account): Answer[] {
-	const user = userOf(viewer, account);
-	const renewed: AuthResult = { session: tokenOf(user, account !== 'oldTerms'), user };
-	const accepted: AuthResult = { session: tokenOf(user), user };
+export function sessionAnswers(
+	viewer: string,
+	account: Account,
+	character: string | null = null,
+	coins = SHOP.coins,
+): Answer[] {
+	const user = userOf(viewer, account, character);
+	const renewed: AuthResult = { session: tokenOf(user, consentOf(account)), user };
+	const accepted: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
 	return [
 		{ method: 'POST', path: '/api/auth/refresh', status: 200, body: renewed },
 		{ method: 'POST', path: '/api/account/consent', status: 200, body: accepted },
-		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user) },
+		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user, coins) },
 		{ method: 'GET', path: '/api/profile', status: 200, body: profileOf(user) },
 		{ method: 'GET', path: '/api/daily', status: 200, body: dailyOf() },
 		...Object.keys(NAMES).map((id): Answer => ({
@@ -261,6 +355,7 @@ export const NO_AUDIENCE: RoomAudience = {
 	hands: [],
 	seats: 0,
 	hostPicks: false,
+	closesWithStream: false,
 };
 
 /** The room a state opens in. */
@@ -287,6 +382,8 @@ export interface Room {
 	readonly clock?: number;
 	/** Whether the room asks first at its door, where those in `live` stream. */
 	readonly door?: boolean;
+	/** Why the room refuses the player as they come in, if it does: nothing of it shows then. */
+	readonly refused?: SocketErrorCode;
 }
 
 /** The room's view, as the server sends it to everyone. */
@@ -348,6 +445,7 @@ export function roomOf(room: Room): FakedRoom {
 		clock: room.clock ?? 0,
 		welcome,
 		...(door.length > 0 ? { door: door.map(({ name }) => name) } : {}),
+		...(room.refused === undefined ? {} : { refused: room.refused }),
 	};
 }
 
@@ -380,20 +478,25 @@ export interface Setup {
 	readonly steps?: readonly Step[];
 	/** What opened the layer the state shows, where it isn't its last press. */
 	readonly opener?: State['opener'];
+	/** The character the player chose, by its key, where they chose one. */
+	readonly character?: string;
+	/** The coins the account's shop says, where they're fewer than the profile's. */
+	readonly coins?: number;
 }
 
 /** A screen state: the device, the API and the room, from what it sets up. */
 export function stateOf(name: string, shows: State['shows'], setup: Setup = {}): State {
 	const account = setup.account === undefined ? 'account' : setup.account;
 	const viewer = setup.room?.viewer === 'audience' ? ZOE : BETO;
-	const user = account === null ? null : userOf(viewer, account);
+	const character = setup.character ?? null;
 	return {
 		name,
-		session: user && tokenOf(user, account !== 'oldTerms'),
+		session:
+			account === null ? null : tokenOf(userOf(viewer, account, character), consentOf(account)),
 		storage: { ...PLAZA_OFF, ...setup.storage },
 		answers: [
 			...(setup.answers ?? []),
-			...(account === null ? [] : sessionAnswers(viewer, account)),
+			...(account === null ? [] : sessionAnswers(viewer, account, character, setup.coins)),
 			...(setup.room ? ROOM_ANSWERS : []),
 		],
 		room: setup.room && roomOf(setup.room),

@@ -1,9 +1,8 @@
 // The card after a game drawn to HTML over a sequence of the room's messages faked: each part only
-// where the news says so, with the server's numbers as they came; the border yellow on a level up and
-// pink otherwise, with confetti only then and never with less motion; its close button, which nothing
+// where the news says so, with the server's numbers as they came; the border marked for a level up,
+// and not otherwise, with confetti only then and never with less motion; its close button, which nothing
 // focuses by itself; and the status a screen reader hears, there while it's closed too.
 import { translator, type Locale, type RoomSnapshot } from '@partydita/core';
-import { PALETTE } from '@partydita/game-kit/palette';
 import type {
 	ProgressMessage,
 	RoomEvent,
@@ -109,19 +108,23 @@ const words = (html: string): string[] =>
 		.map((line) => line.replace(/\s+/g, ' ').trim())
 		.filter((line) => line !== '');
 
+/** The card's classes, which pick its border. */
+const cardClasses = (html: string): string[] =>
+	/class="(card(?:\s[^"]*)?)"/.exec(html)?.[1]?.split(/\s+/) ?? [];
+
 afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
 describe('the card after a game', () => {
-	it('shows XP alone: the XP and the bar from the server’s numbers, on a pink border', () => {
+	it('shows XP alone: the XP and the bar from the server’s numbers, on the plain border', () => {
 		const html = draw(newsAfter(XP));
 		expect(words(html)).toEqual(['+12 XP', '27/120 XP · 93 XP to level 8']);
-		expect(html).toContain(`--accent: ${PALETTE.pink}`);
+		expect(cardClasses(html)).not.toContain('up');
 		expect(html).not.toContain('<canvas');
 	});
 
-	it('shows a level up with a new rank and two achievements, under confetti on a yellow border', () => {
+	it('shows a level up with a new rank and two achievements, under confetti on the level up’s border', () => {
 		const html = draw(
 			newsAfter({
 				...XP,
@@ -140,7 +143,7 @@ describe('the card after a game', () => {
 			'Achievement: Detective',
 			'Achievement: First game',
 		]);
-		expect(html).toContain(`--accent: ${PALETTE.yellow}`);
+		expect(cardClasses(html)).toContain('up');
 		expect(html).toContain('<canvas class="confetti');
 	});
 

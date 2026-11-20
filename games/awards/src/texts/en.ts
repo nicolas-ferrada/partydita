@@ -121,4 +121,8 @@ export const en = {
 	tableAward: '{title} · {game}',
 	// What the press on a row's icons unfolds, as a screen reader names it.
 	tableAwardsOf: '{name}’s awards',
+
+	// Under the night's table, sharing the night's postcard, and the postcard's title over its date.
+	shareNight: 'Share the night',
+	postcardTitle: 'Game night',
 } as const;

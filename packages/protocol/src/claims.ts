@@ -19,8 +19,8 @@ export interface SessionClaims {
 	/** Present when the session came from a Discord sign-in. */
 	readonly did?: string;
 	/**
-	 * The terms version the account accepted, only when it's the current one: missing, it hasn't
-	 * accepted them, or accepted an older version.
+	 * The terms version the account last accepted, while the server still takes it: missing, it
+	 * hasn't accepted one the server takes. It may be earlier than this app's, or later.
 	 */
 	readonly consent?: string;
 	/** A revocation counter, opaque to the app. */

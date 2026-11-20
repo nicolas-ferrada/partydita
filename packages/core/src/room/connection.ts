@@ -1,7 +1,10 @@
 // A player's stay in a room: its socket opened with a ticket, the room kept as its messages say, and
-// the socket kept checked and opened again whenever it drops, until the stay is over.
+// the socket kept checked and opened again whenever it drops, until the stay is over. The player's
+// walks and moments in the plaza go out through it too.
 import {
+	ACTION_TIMEOUT_MS,
 	advanceRoom,
+	buildMoment,
 	buildWalk,
 	leaveRoom,
 	NORMAL_CLOSE,
@@ -11,10 +14,12 @@ import {
 	writeClientMessage,
 	type Action,
 	type ClientMessage,
+	type Moment,
 	type RoomPlatform,
 	type RoomRef,
 	type ServerMessage,
 	type TimedWalk,
+	type Toys,
 	type Walk,
 	type Welcome,
 } from '@partydita/protocol';
@@ -30,6 +35,7 @@ import { askTicket, roomGone, type RoomSession } from './opening';
 import { applyMessage, snapshotOf, type RoomSnapshot } from './snapshot';
 import type { OpenSocket, RoomSocket } from './socket';
 import type { RoomConnectionState, RoomExit } from './state';
+import { toysAfter } from './toys';
 
 /**
  * After this many tries in a row that failed, each next try first asks whether the room's code
@@ -103,6 +109,21 @@ export interface RoomConnection {
 	 */
 	walk(walk: Walk): boolean;
 	/**
+	 * Sends a moment in the plaza, a gesture, a phrase, a kick or a hit, in the shape the room takes
+	 * (`buildMoment`), with an id of its own, and says whether it went out: not when it isn't one,
+	 * or the player isn't one of the room's members, as from its audience. One per press or swing,
+	 * never on a timer. The room answers none that went out: one it refuses calls `refused` with its
+	 * code (`MOMENT_ERROR_CODES`), when that comes within `ACTION_TIMEOUT_MS` on the same socket.
+	 */
+	moment(moment: Moment, refused?: (code: string) => void): boolean;
+	/**
+	 * The plaza's toys as the room has them, for a plaza drawn at any time: the piñata and the
+	 * ball's last kick, from a member's `welcome`, then as each kick, hit and break comes, a kick
+	 * with when it came on the server's clock (`toysAfter`). Null until a `welcome` brings them,
+	 * in the room's audience, and once the stay is over.
+	 */
+	readonly toys: Toys | null;
+	/**
 	 * For the app coming back to the foreground: checks the socket with a heartbeat whose own answer
 	 * it waits for, and asks for a fresh `welcome`, since the page may have slept through the room.
 	 * No answer in time means the socket is dead, and the room opens again. While it waits to try
@@ -153,6 +174,13 @@ export function createRoomConnection({
 	const runs = new Set<(state: RoomConnectionState) => void>();
 	const listeners = new Set<(message: ServerMessage) => void>();
 	const walks = new Map<string, Walk | TimedWalk>();
+	let toys: Toys | null = null;
+	// The moments that went out with somewhere to say they were refused, by their id, each until its
+	// wait is over or its socket goes.
+	const refusals = new Map<
+		string,
+		{ readonly refused: (code: string) => void; readonly timer: number }
+	>();
 	// The room as it last was, kept while the socket opens again.
 	let snapshot: RoomSnapshot | undefined;
 	// Each try gets the next number, and so does dropping its socket: anything an older one settles
@@ -253,6 +281,8 @@ export function createRoomConnection({
 		current?.socket.close(code);
 		current = undefined;
 		actions.drop();
+		for (const { timer } of refusals.values()) timers.clearTimeout(timer);
+		refusals.clear();
 	};
 
 	const end = (exit: RoomExit): void => {
@@ -260,6 +290,7 @@ export function createRoomConnection({
 		clearRetry();
 		snapshot = undefined;
 		walks.clear();
+		toys = null;
 		failures = 0;
 		helloAsked = false;
 		// The yes was this stay's, which ends here, even if a `retry` opened the room again, and so was
@@ -331,9 +362,19 @@ export function createRoomConnection({
 		snapshot = snapshotOf(message);
 		walks.clear();
 		for (const [id, walk] of Object.entries(message.walks ?? {})) walks.set(id, walk);
+		toys = toysAfter(toys, message, null);
 		// Before the room is told, so that whatever counts down in it starts from the new estimate.
 		clock.welcomed(message.serverTime);
 		set({ phase: 'in', room: snapshot });
+	};
+
+	/** Tells the moment `cid`'s sender that the room refused it, if it waits to know. */
+	const refuse = (cid: string, code: string): void => {
+		const waiting = refusals.get(cid);
+		if (waiting === undefined) return;
+		refusals.delete(cid);
+		timers.clearTimeout(waiting.timer);
+		waiting.refused(code);
 	};
 
 	/** Takes a message in: the room, the walks, and what the server says before it closes. */
@@ -347,9 +388,13 @@ export function createRoomConnection({
 				return set({ phase: 'door', streamers: message.streamers });
 			case 'err':
 				if (message.cid === undefined) socket.said = message.code;
+				else refuse(message.cid, message.code);
 				return;
 			case 'walk':
 				if (state.phase === 'in') walks.set(message.id, message);
+				return;
+			case 'plaza':
+				if (state.phase === 'in') toys = toysAfter(toys, message, clock.now());
 				return;
 			case 'pong':
 				return clock.heard(message);
@@ -468,6 +513,20 @@ export function createRoomConnection({
 		walk(walk) {
 			const built = buildWalk(walk);
 			return built !== null && state.phase === 'in' && transmit({ t: 'walk', ...built });
+		},
+		moment(moment, refused) {
+			const built = buildMoment(moment);
+			if (built === null || state.phase !== 'in' || state.room.audience !== undefined) return false;
+			const cid = newCid();
+			if (!transmit({ t: 'plaza', cid, ...built })) return false;
+			if (refused) {
+				const timer = timers.setTimeout(() => refusals.delete(cid), ACTION_TIMEOUT_MS);
+				refusals.set(cid, { refused, timer });
+			}
+			return true;
+		},
+		get toys() {
+			return toys;
 		},
 		checkNow() {
 			if (current?.answered) {

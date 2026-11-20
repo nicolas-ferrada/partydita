@@ -76,6 +76,27 @@ describe('createDirector', () => {
 		expect(director.shot(1.6)).toEqual(close(1.6));
 	});
 
+	it('moves along a move timed on another clock, never back, and arrives as it says', () => {
+		const director = createDirector(wide);
+		const before = director.shot(1.6);
+		director.go(close);
+		director.pace(0);
+		expect(director.shot(1.6)).toEqual(before);
+		director.pace(0.4);
+		const along = director.shot(1.6);
+		expect(gap(cameraPosition(along), cameraPosition(before))).toBeGreaterThan(0);
+		// Told less, it stays where it is.
+		director.pace(0.2);
+		expect(director.shot(1.6)).toEqual(along);
+		expect(director.settled).toBe(false);
+		director.pace(1);
+		expect(director.settled).toBe(true);
+		expect(director.shot(1.6)).toEqual(close(1.6));
+		// Settled, it's told nothing more.
+		director.pace(0.5);
+		expect(director.shot(1.6)).toEqual(close(1.6));
+	});
+
 	it('is nearly there within a second', () => {
 		const director = createDirector(wide);
 		director.go(close);
@@ -149,6 +170,60 @@ describe('createDirector', () => {
 		const director = createDirector(wide);
 		director.go(wide);
 		expect(director.settled).toBe(true);
+	});
+
+	it('moves from where it set off to its view framed for the shape the canvas moves to', () => {
+		const director = createDirector(wide);
+		const shots = [director.shot(1.6)];
+		// The camera sets off for the table as the canvas does for a column's shape, narrowing.
+		director.go(close);
+		for (let i = 1; i <= 30; i++) {
+			director.step(DT);
+			const aspect = 1.6 - (1.1 * i) / 30;
+			shots.push(director.shot(aspect, 0.5));
+			// Whatever shape the canvas has on the way, the same point of the move frames the same
+			// shot, rather than both views refit to that shape, which turned the camera round halfway
+			// as the column narrowed.
+			if (i === 10) expect(director.shot(0.8, 0.5)).toEqual(shots[i]);
+		}
+		// Once the canvas has its shape, the camera goes on from where it is, without a step.
+		shots.push(...film(director, 10, 0.5));
+		const end = close(0.5);
+		const way = gap(cameraPosition(wide(1.6)), cameraPosition(end));
+		expect(largestStep(shots).move).toBeLessThan(way / 10);
+		// Nearer its end's distance and field of view on every frame: it never turns round.
+		const [first, ...rest] = shots;
+		let last = first;
+		for (const shot of rest) {
+			if (!last) break;
+			expect(Math.abs(shot.dist - end.dist)).toBeLessThanOrEqual(Math.abs(last.dist - end.dist));
+			expect(Math.abs(shot.fov - end.fov)).toBeLessThanOrEqual(Math.abs(last.fov - end.fov));
+			last = shot;
+		}
+		film(director, 240, 0.5);
+		expect(director.shot(0.5)).toEqual(close(0.5));
+	});
+
+	it('turns back from the shot it framed last, sent back halfway while it aimed ahead', () => {
+		const director = createDirector(wide);
+		director.go(close);
+		let last = director.shot(1.6, 0.5);
+		for (let i = 1; i <= 10; i++) {
+			director.step(DT);
+			last = director.shot(1.6 - (1.1 * i) / 30, 0.5);
+		}
+		// The player gets up before the camera arrived: the canvas turns back to the screen's shape.
+		director.go(wide);
+		expect(director.shot(1.6 - 1.1 / 3, 1.6)).toEqual(last);
+	});
+
+	it('sets off from the shot it framed last, given the canvas’s shape, the canvas moving or not', () => {
+		const director = createDirector(wide);
+		director.go(close);
+		film(director, 10);
+		const framed = director.shot(1.2, 0.5);
+		director.go(side, 1.2);
+		expect(director.shot(1.2)).toEqual(framed);
 	});
 
 	describe('with less motion', () => {

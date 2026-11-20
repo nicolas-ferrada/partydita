@@ -178,6 +178,8 @@ function fakeConnection(serverNow: () => number) {
 			relay?.(walk);
 			return true;
 		},
+		moment: () => false,
+		toys: null,
 		checkNow() {},
 		join() {},
 		retry() {},
@@ -289,7 +291,11 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 	const latest = new Map<string, Moved>();
 	// Whether each member gives their seat up to the player, as the plaza was last told it.
 	const givesUp = new Map<string, boolean | undefined>();
+	// Whether each member strolls on their own, off the tables' seats, as the plaza was last told it.
+	const strolls = new Map<string, boolean | undefined>();
 	let walk = start;
+	// The room's order, as the plaza was last told it.
+	let order: readonly string[] = [];
 	const listeners = new Set<(walk: Walk) => void>();
 	const plaza: RoomPlaza = {
 		onWalk(listener) {
@@ -297,10 +303,11 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 			listeners.add(listener);
 			return () => void listeners.delete(listener);
 		},
-		setMember: (id, { name, away, character, givesUpSeat }) => {
-			calls.push(['set', id, name, away]);
-			characters.set(id, character);
-			givesUp.set(id, givesUpSeat);
+		setMember: (id, member) => {
+			calls.push(['set', id, member.name, member.away]);
+			characters.set(id, member.character);
+			givesUp.set(id, member.givesUpSeat);
+			strolls.set(id, member.strolls);
 		},
 		moveMember: (id, moved, since) => {
 			calls.push(['move', id, moved, since]);
@@ -308,13 +315,18 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 		},
 		removeMember: (id) => void calls.push(['remove', id]),
 		changeSeat: () => void calls.push(['changeSeat']),
+		setOrder: (ids) => {
+			order = ids;
+		},
 	};
 	return {
 		plaza,
 		calls,
+		order: () => order,
 		characters,
 		latest,
 		givesUp,
+		strolls,
 		/** The player's walk changes, as the plaza tells it. */
 		report(next: Walk) {
 			walk = next;
@@ -447,6 +459,21 @@ describe('createPlazaRoom: the room’s members', () => {
 			['remove', 'cata'],
 			['set', 'dani', 'Dani', false],
 		]);
+	});
+
+	it('tells the plaza the room’s order, the player’s place in it and the bots’ included', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto', 'cata', '@bot:1'] }));
+		expect(plaza.order()).toEqual(['ana', 'beto', 'cata', '@bot:1']);
+		room.members(['beto', 'dani', 'ana']);
+		expect(plaza.order()).toEqual(['beto', 'dani', 'ana']);
+		// A plaza drawn later is told it too.
+		const later = fakePlaza();
+		plazaRoom.attach(later.plaza);
+		expect(later.order()).toEqual(['beto', 'dani', 'ana']);
 	});
 
 	it('forgets the walk of a member who left, so they come back at the entrance', () => {
@@ -792,6 +819,32 @@ describe('createPlazaRoom: a game’s table', () => {
 	});
 });
 
+// Each member as the 2D plaza lists them, Ana hosting, each with the initial for an avatar.
+const ROSTER_ANA = {
+	id: 'ana',
+	name: 'Ana',
+	avatar: null,
+	host: true,
+	watching: false,
+	you: false,
+};
+const ROSTER_BETO = {
+	id: 'beto',
+	name: 'Beto',
+	avatar: null,
+	host: false,
+	watching: false,
+	you: true,
+};
+const ROSTER_CATA = {
+	id: 'cata',
+	name: 'Cata',
+	avatar: null,
+	host: false,
+	watching: false,
+	you: false,
+};
+
 describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {
 	it('lists each member and the table they sit at, told only when that changes', () => {
 		const { enter, rosters } = setup();
@@ -804,14 +857,14 @@ describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {
 		expect(rosters).toEqual([
 			[],
 			[
-				{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: null },
-				{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: null },
-				{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
+				{ ...ROSTER_ANA, away: false, table: null },
+				{ ...ROSTER_BETO, away: false, table: null },
+				{ ...ROSTER_CATA, away: true, table: null },
 			],
 			[
-				{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: 'games' },
-				{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: null },
-				{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
+				{ ...ROSTER_ANA, away: false, table: 'games' },
+				{ ...ROSTER_BETO, away: false, table: null },
+				{ ...ROSTER_CATA, away: true, table: null },
 			],
 		]);
 	});
@@ -1487,6 +1540,15 @@ describe('createPlazaRoom: the room’s bots', () => {
 		const room = enter();
 		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', 'cata'] }));
 		expect(Object.fromEntries(plaza.givesUp)).toEqual({ ana: false, '@bot:1': true, cata: false });
+	});
+
+	it('tells the plaza that each bot, and nobody else, strolls on its own, off the tables’ seats', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', 'cata'] }));
+		expect(Object.fromEntries(plaza.strolls)).toEqual({ ana: false, '@bot:1': true, cata: false });
 	});
 
 	it('sits a person at a lobby table full of people and bots in a bot’s seat, and moves the bot on', () => {

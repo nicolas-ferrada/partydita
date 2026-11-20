@@ -114,7 +114,7 @@
 			{/each}
 		</ol>
 		{#if hostSeated(seen)}
-			<GameButton text onclick={() => {}}>{t('next')}</GameButton>
+			<GameButton look="secondary" onclick={() => {}}>{t('next')}</GameButton>
 		{/if}
 	{:else if room.current.phase === 'reveal'}
 		<AudienceLine {kit} game={GAME} voteKey={view.key ?? ''} option={(i) => LETTERS[i] ?? '?'} />
@@ -124,7 +124,6 @@
 			clock={given.clock}
 			deadline={null}
 			{standings}
-			podium={false}
 			headline={t('over')}
 			seatOf={(id) => screen.seats.get(id)}
 			nameOf={names.nameOf}

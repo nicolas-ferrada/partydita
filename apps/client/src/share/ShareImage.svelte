@@ -1,19 +1,22 @@
 <script lang="ts">
-	// What the dialog that shares a game's result holds, a chunk of its own, fetched as it first
-	// opens: the image, drawn on the device as the dialog opens, as it will be saved, scaled to fit
-	// the screen, with "Getting the image ready…" while it's drawn; then the platform's button,
-	// "Share" where the share sheet takes images and "Download image" where it doesn't, and after a
-	// download, that it's done; or, where the platform can't share an image, as inside Discord, the
-	// line that asks for a screenshot. Where sharing fails, or the image can't be drawn, it asks for a
-	// screenshot too. Nothing in it moves. The image goes with its own line as its text.
+	// What the sheet that shares a game's result holds, a chunk of its own, fetched as it first
+	// opens: the image, a game's story or the night's postcard, drawn on the device as the sheet opens,
+	// as it will be saved, scaled to fit the screen, its shape in its place while it's drawn, with
+	// "Getting the image ready…" for screen readers; then the platform's button, the screen's main action, "Share" where the share sheet
+	// takes images, "Download image" where it doesn't and "Share on Discord" in Discord on a computer,
+	// and after a download, that it's done; or, where the platform can't share an image, as in
+	// Discord's apps on a phone, the line that asks for a screenshot.
+	// Where sharing fails, or the image can't be drawn, it asks for a screenshot too. Nothing in it
+	// moves. The image goes with the app's line as its text.
 	import type { Capability, ImageShare } from '@partydita/core';
-	import { Button, type I18n, type Portraits } from '@partydita/ui';
+	import { Button, Skeleton, type I18n, type Portraits } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { SharedGame } from '../gameHost/host';
-	import { cardOf } from './card';
-	import { drawStory, pageTools } from './draw';
+	import { drawImage, pageTools } from './draw';
+	import ImagePlace from './ImagePlace.svelte';
 	import { createOffer } from './offer';
+	import { planOf } from './plan';
 
 	let {
 		i18n,
@@ -32,35 +35,39 @@
 		imageShare: Capability<ImageShare>;
 		/** The 3D characters' portraits, which the image draws as avatars where the page rendered them. */
 		portraits: Portraits | undefined;
-		/** It was shared: the dialog closes. */
+		/** It was shared: the sheet closes. */
 		onShared: () => void;
 	} = $props();
 
 	// Drawn once, as it opens, in the language on screen then.
-	const offer = untrack(() => {
-		const card = cardOf(shared.result, {
+	const { plan, offer } = untrack(() => {
+		const line = i18n.t('shareImage.line');
+		const plan = planOf(shared.result, {
 			game,
-			line: i18n.t('shareImage.line'),
+			line,
 			app: i18n.t('app.name'),
+			locale: i18n.locale,
 		});
-		return createOffer({
-			draw: () => drawStory(card, pageTools(document, window, portraits)),
+		const offer = createOffer({
+			draw: () => drawImage(plan, pageTools(document, window, portraits)),
 			share: imageShare,
 			address: {
 				create: (png) => URL.createObjectURL(png),
 				free: (url) => URL.revokeObjectURL(url),
 			},
 			name: `partydita-${shared.game}.png`,
-			text: card.line,
+			text: line,
 			onShared: () => onShared(),
 		});
+		return { plan, offer };
 	});
 	$effect(() => () => offer.end());
 
 	const offerState = fromStore(offer);
 	const now = $derived(offerState.current);
 	const failed = $derived(now.kind === 'failed' || (now.kind === 'shown' && now.note === 'failed'));
-	// The one line under the image, which screen readers hear as it changes.
+	// The one line that says what changes, which screen readers hear as it changes: in the image's
+	// place while it's drawn, and under the image after.
 	const said = $derived.by(() => {
 		if (now.kind === 'drawing') return i18n.t('shareImage.drawing');
 		if (failed) return i18n.t('shareImage.failed');
@@ -70,37 +77,26 @@
 </script>
 
 <div class="share">
-	<div class="image">
+	<ImagePlace size={plan.size}>
 		{#if now.kind === 'shown'}
 			<img src={now.url} alt={i18n.t('shareImage.alt', { game })} />
+		{:else if now.kind === 'drawing'}
+			<Skeleton surface height="100%" radius="card" />
 		{/if}
-	</div>
+	</ImagePlace>
 	{#if imageShare.available && now.kind === 'shown' && !failed}
-		<div class="send">
-			<Button onclick={offer.press}>{i18n.t(imageShare.label)}</Button>
-		</div>
+		<Button wide onclick={offer.press}>{i18n.t(imageShare.label)}</Button>
 	{/if}
-	<p class="said" role="status">{said}</p>
+	<p class={{ said: true, drawing: now.kind === 'drawing' }} role="status">{said}</p>
 </div>
 
 <style>
+	/* The image's place, then the platform's button under it, then the line that says what changed.
+	   While it's drawn, that line is for screen readers alone, and its shape stands in its place. */
 	.share {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 12px;
-	}
-
-	/* The image's place, a phone's story, as large as the screen leaves it under the panel's title
-	   and over its button, never larger than it reads well. There while it's drawn, so that nothing
-	   moves as it comes. */
-	.image {
-		width: min(100%, 360px, calc((100vh - 220px) * 9 / 16));
-		width: min(100%, 360px, calc((100dvh - 220px) * 9 / 16));
-		aspect-ratio: 9 / 16;
-		overflow: hidden;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 6%);
+		display: grid;
+		justify-items: center;
+		gap: var(--ui-space-4);
 	}
 
 	img {
@@ -109,15 +105,21 @@
 		height: 100%;
 	}
 
-	.send {
-		display: flex;
-		justify-content: center;
-	}
-
 	/* There while it says nothing too, so that screen readers hear what it comes to say. */
 	.said {
 		margin: 0;
-		opacity: 0.85;
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 		text-align: center;
+	}
+
+	/* Out of the way, and out of sight, but read. */
+	.drawing {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 </style>

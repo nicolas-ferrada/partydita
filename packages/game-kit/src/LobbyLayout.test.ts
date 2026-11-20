@@ -1,0 +1,232 @@
+// A game's lobby laid out as the game's world, drawn to HTML: one tree for a phone and a computer,
+// which the page's layout lays out. It holds the game's name and line where the app gives them, and
+// who picked it for everyone but the host; the game's picture where the app draws one; its words
+// with "How to play"; what the game puts in it; what an ask says; and its foot, with who's in the
+// room by their faces and how many, the host's "Add a bot", and the start, or who starts it. Which of
+// it a layout shows, and the list of who's in the room as it opens, take a browser's: the tests
+// check it's all there to lay out.
+import { translator } from '@partydita/core';
+import { createRawSnippet, type Component } from 'svelte';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import type { LobbyContext, LobbyMember, LobbySnapshot } from './lobby';
+import LobbyLayout from './LobbyLayout.svelte';
+
+const kit = translator('en');
+
+const member = (id: string, name: string, extra: Partial<LobbyMember> = {}): LobbyMember => ({
+	id,
+	name,
+	avatar: 'p:rocket',
+	host: false,
+	away: false,
+	watching: false,
+	you: false,
+	bot: false,
+	level: null,
+	...extra,
+});
+
+/** The room's lobby on `you`'s screen: Sol hosts, with Luna and a bot. */
+const lobbyOf = (you: string, bots: LobbySnapshot['bots'] = { more: true, watch: false }) => ({
+	selected: { id: 'fake', options: {} },
+	contentLocale: 'en' as const,
+	members: [
+		member('p-sol', 'Sol', { host: true, level: 7 }),
+		member('p-luna', 'Luna', { level: 3 }),
+		member('@bot:1', 'Robotina', { bot: true }),
+	].map((each) => ({ ...each, you: each.id === you })),
+	bots,
+});
+
+const context = (extra: Partial<LobbyContext> = {}) => ({
+	kit,
+	claimBack: () => () => {},
+	...extra,
+});
+
+const draw = (props: Record<string, unknown>): string =>
+	render(LobbyLayout as Component<Record<string, unknown>>, {
+		props: {
+			context: context(),
+			lobby: lobbyOf('p-sol'),
+			busy: false,
+			description: 'A game in a line.',
+			rules: ['First.', 'Second.'],
+			onRetry() {},
+			onAddBot() {},
+			onRemoveBot() {},
+			startDisabled: false,
+			onstart() {},
+			settings: createRawSnippet(() => ({ render: () => '<div class="mine">The options</div>' })),
+			...props,
+		},
+	})
+		.body.replace(/<!--.*?-->/gs, '')
+		// Only what's drawn: the spaces between tags are Svelte's.
+		.replace(/>\s+</g, '><');
+
+const count = (html: string, text: string): number => html.split(text).length - 1;
+
+/** The foot's button that opens who's in the room, as drawn. */
+const whoIn = (html: string): string =>
+	html.match(/<button type="button" class="who[^"]*"[^>]*>.*?<\/button>/)?.[0] ?? '';
+
+const faces = (html: string): number => html.match(/class="face[\s"]/g)?.length ?? 0;
+
+const HEADING = { name: 'Fake game', line: 'A line on its card' };
+
+describe('LobbyLayout', () => {
+	it('heads the lobby with the game’s name and its line, where the app gives them', () => {
+		expect(draw({ context: context({ heading: HEADING }) })).toMatch(
+			/<div class="title[^"]*"><h3 class="name[^"]*">Fake game<\/h3><p class="line[^"]*">A line on its card<\/p><\/div>/,
+		);
+		expect(draw({})).not.toMatch(/class="name/);
+	});
+
+	it('says "Recommended" over the name of the game the table recommends, with a star, and no other’s', () => {
+		const html = draw({ context: context({ heading: { ...HEADING, recommended: true } }) });
+		expect(html).toMatch(
+			/<div class="title[^"]*"><span class="recommended[^"]*"><svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>Recommended<\/span><h3/,
+		);
+		expect(draw({ context: context({ heading: HEADING }) })).not.toContain('Recommended');
+	});
+
+	it('says who picked the game to everyone but the host', () => {
+		expect(draw({ lobby: lobbyOf('p-luna') })).toMatch(
+			/<div class="title[^"]*"><p class="by[^"]*">Picked by Sol<\/p>/,
+		);
+		expect(draw({})).not.toContain('Picked by');
+	});
+
+	it('draws the game’s picture where the app gives one, and none otherwise', () => {
+		expect(draw({})).not.toMatch(/class="picture/);
+		const picture = () => () => {};
+		expect(draw({ context: context({ picture }) })).toMatch(
+			/<\/div><div class="picture[^"]*"><\/div><div class="about/,
+		);
+	});
+
+	it('says the game in its own words, with "How to play", which opens its rules, over what the game puts in it', () => {
+		const html = draw({});
+		expect(html).toMatch(
+			/<div class="about[^"]*"><p class="description[^"]*">A game in a line\.<\/p><button type="button" class="how[^"]*" aria-haspopup="dialog">.*?<span>How to play<\/span><\/button><\/div>/,
+		);
+		expect(html).toMatch(/<div class="options[^"]*"><div class="mine">The options<\/div><\/div>/);
+	});
+
+	it('counts who’s in the room at its foot, by their faces, which open the list of them', () => {
+		const html = draw({});
+		const who = whoIn(html);
+		expect(who).toContain('aria-expanded="false"');
+		expect(who).toContain('3 players');
+		expect(faces(who)).toBe(3);
+		// Closed until pressed.
+		expect(html).not.toMatch(/class="list/);
+		expect(html).toMatch(
+			/<div class="bar[^"]*">.*?<div class="lead[^"]*"><button type="button" class="who/,
+		);
+	});
+
+	it('counts one, and shows five faces with how many more after them', () => {
+		const lobby = lobbyOf('p-sol');
+		expect(whoIn(draw({ lobby: { ...lobby, members: lobby.members.slice(0, 1) } }))).toContain(
+			'1 player<',
+		);
+		const many = Array.from({ length: 8 }, (_, i) => member(`p-${i}`, `P${i}`, { you: i === 0 }));
+		const who = whoIn(draw({ lobby: { ...lobby, members: many } }));
+		expect(faces(who)).toBe(5);
+		expect(who).toMatch(/<span class="more[^"]*" aria-hidden="true">\+3<\/span>/);
+		expect(who).toContain('8 players');
+	});
+
+	it('gives the host "Add a bot" while one more fits, and no one else', () => {
+		expect(count(draw({}), `aria-label="${kit('lobby.addBot')}"`)).toBe(1);
+		expect(draw({ lobby: lobbyOf('p-sol', { more: false, watch: false }) })).not.toContain(
+			kit('lobby.addBot'),
+		);
+		const html = draw({ lobby: lobbyOf('p-luna') });
+		expect(html).not.toContain(kit('lobby.addBot'));
+		expect(html).toContain(kit('kit.waitHost', { name: 'Sol' }));
+	});
+
+	it('gives the host with room for a bot and an invite one (+) that opens the choice of both', () => {
+		const html = draw({ context: context({ invite: () => Promise.resolve('') }) });
+		expect(count(html, `aria-label="${kit('lobby.addPlayers')}"`)).toBe(1);
+		expect(html).toMatch(
+			new RegExp(`aria-label="${kit('lobby.addPlayers')}"[^>]*aria-expanded="false"`),
+		);
+		expect(html).not.toContain(`aria-label="${kit('lobby.addBot')}"`);
+		expect(html).not.toContain(`aria-label="${kit('lobby.invite')}"`);
+	});
+
+	it('gives the (+) its one action where only one is there: an invite, or a bot', () => {
+		const invite = () => Promise.resolve('');
+		const guest = draw({ context: context({ invite }), lobby: lobbyOf('p-luna') });
+		expect(count(guest, `aria-label="${kit('lobby.invite')}"`)).toBe(1);
+		expect(guest).not.toContain(kit('lobby.addPlayers'));
+		const full = draw({
+			context: context({ invite }),
+			lobby: lobbyOf('p-sol', { more: false, watch: false }),
+		});
+		expect(count(full, `aria-label="${kit('lobby.invite')}"`)).toBe(1);
+		expect(count(draw({}), `aria-label="${kit('lobby.addBot')}"`)).toBe(1);
+	});
+
+	it('gives no (+) to someone who isn’t in the room, as in its audience', () => {
+		const html = draw({
+			context: context({ invite: () => Promise.resolve('') }),
+			lobby: lobbyOf('p-sky'),
+		});
+		expect(html).not.toContain(kit('lobby.invite'));
+		expect(html).not.toContain(kit('lobby.addPlayers'));
+		expect(html).not.toContain(kit('lobby.addBot'));
+	});
+
+	it('says under the count that bots would watch a game they don’t play', () => {
+		expect(draw({ lobby: lobbyOf('p-sol', { more: false, watch: true }) })).toMatch(
+			new RegExp(`<span class="aside[^"]*">${kit('lobby.botsWatch')}</span>`),
+		);
+		expect(draw({})).not.toContain(kit('lobby.botsWatch'));
+	});
+
+	it('warns one person with a bot that plays that the game is practice, beside a bot’s icon', () => {
+		const lobby = lobbyOf('p-sol');
+		const alone = { ...lobby, members: lobby.members.filter((each) => each.id !== 'p-luna') };
+		const line = draw({ lobby: alone }).match(/<span class="aside[^"]*">(.*?)<\/span>/)?.[1] ?? '';
+		expect(line).toContain(kit('lobby.botsPractice'));
+		expect(line).toMatch(/<svg[^>]*aria-hidden="true"/);
+		expect(draw({})).not.toContain(kit('lobby.botsPractice'));
+	});
+
+	it.each(['en', 'es'] as const)('says in %s that practice gives no coins either', (locale) => {
+		const words = translator(locale);
+		const lobby = lobbyOf('p-sol');
+		const alone = { ...lobby, members: lobby.members.filter((each) => each.id !== 'p-luna') };
+		const line = draw({ context: context({ kit: words }), lobby: alone }).match(
+			/<span class="aside[^"]*">(.*?)<\/span>/,
+		)?.[1];
+		// The coins' own word, as the profile counts them.
+		const coins = words('profile.coins', { count: 0 }).replace('0', '').trim();
+		expect(line).toContain(words('lobby.botsPractice'));
+		expect(words('lobby.botsPractice')).toContain(coins);
+	});
+
+	it('says what an ask came to, and starts at the foot', () => {
+		const html = draw({ note: { kind: 'unanswered' } });
+		expect(html).toMatch(/<div class="asked[^"]*"><div class="note[^"]*" role="alert">/);
+		expect(html).toMatch(/<div class="bar[^"]*">[\s\S]*Start/);
+		expect(draw({})).not.toMatch(/class="asked/);
+	});
+
+	it('hints at Enter and A on Start only where the app gives it the keys', () => {
+		expect(draw({})).not.toMatch(/<kbd/);
+		const html = draw({ context: context({ claimStart: () => () => {} }) });
+		expect(html).toMatch(
+			/Start\s*<span class="keys[^"]*" aria-hidden="true"><kbd class="enter[^"]*">Enter<\/kbd><kbd class="pad[^"]*">A<\/kbd><\/span>/,
+		);
+		expect(
+			draw({ context: context({ claimStart: () => () => {} }), lobby: lobbyOf('p-luna') }),
+		).not.toMatch(/<kbd/);
+	});
+});

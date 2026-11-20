@@ -9,6 +9,8 @@
 	// who is told they play from the next. How many of those who may guess it did shows for everyone,
 	// as the view counts them: the author is secret, so it's never counted here. Someone in the
 	// audience guesses as a player does, once the view seats it, their tap staying theirs.
+	// On a computer, the numbers lie in one row, as wide as the column, and how many guessed is the
+	// table's row's to say, under the header.
 	import { Panel, type AskNote, type ChoiceTap } from '@partydita/game-kit';
 	import { RATE_GUESS_POINTS, rateGuess, type RatePhaseViews } from '@partydita/protocol';
 	import type { AskKind } from '../asks';
@@ -53,7 +55,7 @@
 </script>
 
 <div class="phase">
-	<p class="muted">{play.t('butOf', { n: view.index + 1, total: view.total })}</p>
+	<p class="of">{play.t('butOf', { n: view.index + 1, total: view.total })}</p>
 	<div class="on-screen">
 		<ButCard prompt={view.prompt} but={view.current.text} />
 	</div>
@@ -73,11 +75,11 @@
 		</div>
 	{:else if part === 'guess'}
 		<div class="part">
-			<p class="muted help" id="{id}-help">{play.t('rating.help', RATE_GUESS_POINTS)}</p>
+			<p class="help" id="{id}-help">{play.t('rating.help', RATE_GUESS_POINTS)}</p>
 			<Guesses {picked} disabled={!screen.live} labelledby="{id}-help" onguess={guess} />
 		</div>
 	{/if}
-	<p class="muted count">
+	<p class="count">
 		{play.t('rating.count', { guessed: view.guessed, guessers: view.guessers })}
 	</p>
 </div>
@@ -98,28 +100,47 @@
 		text-align: center;
 	}
 
-	.muted {
-		color: rgb(255 255 255 / 70%);
+	/* High on the sky, where the quieter words read whatever the bubbles behind them. */
+	.of,
+	.help {
+		color: var(--ui-muted);
+	}
+
+	.of {
+		font: var(--ui-text-label);
 	}
 
 	.on-screen {
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 
 	.part {
-		margin-top: 16px;
+		margin-top: var(--ui-space-4);
 	}
 
 	.panel {
-		font-weight: 700;
+		font: var(--ui-text-subheading);
 	}
 
 	.help {
-		margin-bottom: 10px;
-		font-size: 13px;
+		margin-bottom: var(--ui-space-3);
+		font: var(--ui-text-small);
 	}
 
+	/* Lower, the theme's words: at the sky's foot, under two bubbles, the quieter ones come short of
+	   4.5:1. */
 	.count {
-		margin-top: 12px;
+		margin-top: var(--ui-space-3);
+		font: var(--ui-text-small);
+	}
+
+	/* On a computer, as wide as the column, for the numbers' one row, its card still the production
+	   client's width; how many guessed is in the table's row under the header. */
+	:global(html[data-layout='computer']) .phase {
+		max-width: none;
+	}
+
+	:global(html[data-layout='computer']) .count {
+		display: none;
 	}
 </style>

@@ -1,11 +1,12 @@
 // The games this app has, the one place that lists them: each game's name and card, its line on the
 // Zapping's wheel where a match can play a round of it, its module, loaded only where the game is
-// launched from or as a game it plays starts, as a chunk of its own, whether it can be played here,
-// whether it's a mode of the others, the mark of the game that plays rounds of the others, how the
-// room starts one it never picks, the mark of one whose end names no winners, the mark of one with
-// secrets for the secret card in streamer mode, and the mark of the one that closes the night.
-// Every one is launched from and played at the plaza's one table, so that a game joins it with its
-// one line.
+// launched from or as a game it plays starts, as a chunk of its own, the host's pick of it at the
+// quick pace, whether it can be played here, whether it's a mode of the others, the mark of the game
+// that plays rounds of the others, how the room starts one it never picks, the mark of one whose end
+// names no winners, the mark of one with secrets for the secret card in streamer mode, the mark of
+// the one that closes the night, the mark of the one the table recommends to start with, and the
+// dressing the plaza's table wears for it. Every one is launched from and played at the plaza's one
+// table, so that a game joins it with its one line.
 import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
@@ -20,6 +21,7 @@ import type {
 	WheelLine,
 } from '@partydita/game-kit';
 import type { GameCard } from '@partydita/game-kit/card';
+import type { DressingId } from '@partydita/plaza';
 import { card as hiddenWordCard } from '@partydita/hidden_word/card';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
 import { wheelLine as hiddenWordWheel } from '@partydita/hidden_word/wheelLine';
@@ -27,9 +29,25 @@ import { card as impostorCard } from '@partydita/impostor/card';
 import { name as impostorName } from '@partydita/impostor/name';
 import { wheelLine as impostorWheel } from '@partydita/impostor/wheelLine';
 import {
+	DILEMMA_PRESETS,
 	GAME_IDS,
+	HIDDEN_WORD_PRESETS,
+	IMPOSTOR_PRESETS,
 	openAwards,
+	QUIZ_PRESETS,
+	RATE_PRESETS,
 	readGameId,
+	selectDilemma,
+	selectHiddenWord,
+	selectImpostor,
+	selectQuiz,
+	selectRate,
+	selectShuffle,
+	selectTuttiFrutti,
+	selectTwentyOne,
+	SHUFFLE_PRESETS,
+	TUTTI_FRUTTI_PRESETS,
+	TWENTY_ONE_PRESETS,
 	type Action,
 	type GameId,
 	type RoomView,
@@ -86,6 +104,11 @@ interface Listing {
 	 */
 	readonly opens?: GameOpening;
 	/**
+	 * The room's pick of it that the host's press sends, at the pace the table picks every game at
+	 * (`atQuickPace`). Left out, or null, the press picks it at the room's defaults.
+	 */
+	readonly pick?: () => Action<string> | null;
+	/**
 	 * Marks a game whose end names no winners, as the night's awards, which hand out awards
 	 * instead: back in the lobby, the room's panel says only that it was the last game. Left out,
 	 * the panel names the winners the room's view gives.
@@ -102,6 +125,16 @@ interface Listing {
 	 * room's panel invites the players to the community's own game night. Left out, it doesn't.
 	 */
 	readonly closesNight?: true;
+	/**
+	 * Marks the game the table recommends to start with, as the Zapping: its tiles say so. Left out,
+	 * it isn't.
+	 */
+	readonly recommended?: true;
+	/**
+	 * The look the plaza's table wears while it's picked or played, one of the plaza's dressings.
+	 * Left out, the table stays as it is at the choice.
+	 */
+	readonly dressing?: DressingId;
 }
 
 /** How the room starts a game it never picks, as the night's awards. */
@@ -140,67 +173,96 @@ export type GameEntry = PlainEntry | RoundsEntry;
 
 export type GameRegistry = Readonly<Partial<Record<GameId, GameEntry>>>;
 
+/**
+ * The room's pick of a game at its quick pace, from its presets in the API's contract: the table
+ * picks every game at it, so that a table that just sat down plays a short game first, and the host
+ * lengthens it in its lobby.
+ */
+export function atQuickPace<Options>(
+	select: (options: Partial<Options>) => Action<string> | null,
+	presets: { readonly quick: Partial<Options> },
+): () => Action<string> | null {
+	return () => select(presets.quick);
+}
+
 /** Each game comes with its own threshold, and joins the list then. */
 export const GAMES: GameRegistry = {
 	shuffle: {
 		name: shuffleName,
 		card: shuffleCard,
 		load: async () => (await import('@partydita/shuffle')).default,
+		pick: atQuickPace(selectShuffle, SHUFFLE_PRESETS),
 		available: true,
 		mode: true,
 		playsRounds: true,
+		recommended: true,
+		dressing: 'mix',
 	},
 	impostor: {
 		name: impostorName,
 		card: impostorCard,
 		wheel: impostorWheel,
 		load: async () => (await import('@partydita/impostor')).default,
+		pick: atQuickPace(selectImpostor, IMPOSTOR_PRESETS),
 		available: true,
 		secretCard: true,
+		dressing: 'dusk',
 	},
 	tutti_frutti: {
 		name: tuttiFruttiName,
 		card: tuttiFruttiCard,
 		wheel: tuttiFruttiWheel,
 		load: async () => (await import('@partydita/tutti_frutti')).default,
+		pick: atQuickPace(selectTuttiFrutti, TUTTI_FRUTTI_PRESETS),
 		available: true,
+		dressing: 'papers',
 	},
 	rate: {
 		name: rateName,
 		card: rateCard,
 		wheel: rateWheel,
 		load: async () => (await import('@partydita/rate')).default,
+		pick: atQuickPace(selectRate, RATE_PRESETS),
 		available: true,
 		secretCard: true,
+		dressing: 'numbers',
 	},
 	dilemma: {
 		name: dilemmaName,
 		card: dilemmaCard,
 		wheel: dilemmaWheel,
 		load: async () => (await import('@partydita/dilemma')).default,
+		pick: atQuickPace(selectDilemma, DILEMMA_PRESETS),
 		available: true,
+		dressing: 'paddles',
 	},
 	hidden_word: {
 		name: hiddenWordName,
 		card: hiddenWordCard,
 		wheel: hiddenWordWheel,
 		load: async () => (await import('@partydita/hidden_word')).default,
+		pick: atQuickPace(selectHiddenWord, HIDDEN_WORD_PRESETS),
 		available: true,
+		dressing: 'tiles',
 	},
 	quiz: {
 		name: quizName,
 		card: quizCard,
 		wheel: quizWheel,
 		load: async () => (await import('@partydita/quiz')).default,
+		pick: atQuickPace(selectQuiz, QUIZ_PRESETS),
 		available: true,
+		dressing: 'quizShow',
 	},
 	twenty_one: {
 		name: twentyOneName,
 		card: twentyOneCard,
 		wheel: twentyOneWheel,
 		load: async () => (await import('@partydita/twenty_one')).default,
+		pick: atQuickPace(selectTwentyOne, TWENTY_ONE_PRESETS),
 		available: true,
 		secretCard: true,
+		dressing: 'felt',
 	},
 	awards: {
 		name: awardsName,
@@ -210,6 +272,7 @@ export const GAMES: GameRegistry = {
 		opens: { action: openAwards, waitsForNight: true },
 		namesWinners: false,
 		closesNight: true,
+		dressing: 'stage',
 	},
 };
 

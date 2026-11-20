@@ -35,6 +35,7 @@ import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
 import { createGameHost, type CueDrawer, type HostState, type SharedGame } from './host';
 import { gameMemories, kitMemory } from './memory';
+import { MARGIN_MS, planMoment, SHORTEST_MS } from './moment';
 import type { GameRegistry } from './registry';
 import type { RoundNote } from './rounds';
 import { createStore } from './store';
@@ -141,6 +142,8 @@ function fakeConnection() {
 		},
 		clock: { now: () => 1_234 },
 		walk: () => false,
+		moment: () => false,
+		toys: null,
 		checkNow() {},
 		join() {},
 		retry() {},
@@ -188,11 +191,18 @@ function fakeRooms() {
 	};
 }
 
-/** An element as the host uses one: made by the stage's document, put in it and taken out. */
+/**
+ * An element as the host uses one: made by the stage's document, put in it and taken out, and faded
+ * in, on a page whose player asks for no less motion.
+ */
 interface FakeElement {
 	className: string;
 	removed: boolean;
 	parent?: FakeStage;
+	readonly ownerDocument: {
+		readonly defaultView: { matchMedia(query: string): { matches: boolean } };
+	};
+	animate(): object;
 	remove(): void;
 }
 
@@ -209,6 +219,8 @@ function fakeStage(): FakeStage {
 			createElement: () => ({
 				className: '',
 				removed: false,
+				ownerDocument: { defaultView: { matchMedia: () => ({ matches: false }) } },
+				animate: () => ({}),
 				remove() {
 					this.removed = true;
 					if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
@@ -296,6 +308,10 @@ function fakeDrawer() {
 	const drawer: CueDrawer = {
 		setCues: (cues) => void drawn.push(['cues', cues]),
 		react: (ids, reaction) => void drawn.push(['react', ids, reaction]),
+		stunt: (stunt, within, until) => {
+			drawn.push(until === undefined ? ['stunt', stunt, within] : ['stunt', stunt, within, until]);
+			return () => void drawn.push(['stuntEnded', stunt.stunt]);
+		},
 		endReactions: () => void drawn.push(['endReactions']),
 		closeUp: (id) => void drawn.push(['closeUp', id]),
 	};
@@ -333,6 +349,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	// What the app says in each round's place, as it changes, while it's drawn there.
 	const notes: { readonly said: RoundNote[]; drawn: boolean; readonly retry: () => void }[] = [];
 	let missingRounds = 0;
+	// Whether the version watch finds a newer build out, as a check it's asked for answers.
+	let newer = false;
 	// What the app was asked to share, in order.
 	const shared: SharedGame[] = [];
 	const streamerMode = createStreamerMode(storage);
@@ -345,6 +363,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		streamerMode,
 		secretGames,
 		locale: () => locale,
+		// The app's translation in the language on screen, which game-kit's texts follow.
+		kit: (key, ...args) => translator(locale)(key, ...args),
 		timers: clock.timers,
 		onEnd: () => (ends += 1),
 		report: (error) => void reported.push(error),
@@ -353,10 +373,14 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 			load: (urls) => void sounds.loaded.push(...urls),
 			play: (url, gain) => void sounds.played.push(gain === undefined ? url : `${url} at ${gain}`),
 		},
-		roundNotes(_place, note, retry) {
+		// Its wait over as soon as a round's game came, as with nothing drawn there.
+		roundNotes(_place, note, retry, show) {
 			const shown = { said: [] as RoundNote[], drawn: true, retry };
 			notes.push(shown);
-			const stop = note.subscribe((now) => shown.said.push(now));
+			const stop = note.subscribe((now) => {
+				shown.said.push(now);
+				if (now === 'came') show();
+			});
 			return () => {
 				stop();
 				shown.drawn = false;
@@ -364,6 +388,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		},
 		onMissingRound: () => void (missingRounds += 1),
 		share: (game) => void shared.push(game),
+		version: { checkNow: () => Promise.resolve(newer) },
 	});
 	const states: HostState[] = [];
 	host.subscribe((state) => states.push(state));
@@ -387,6 +412,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		rooms,
 		clock,
 		states,
+		/** A newer build is out from now on, as the version watch will answer. */
+		newerOut: () => void (newer = true),
 		stage,
 		enter,
 		loaded,
@@ -441,17 +468,38 @@ describe('createGameHost: loading and mounting', () => {
 		expect(game.mounts).toHaveLength(1);
 	});
 
-	it('mounts a module that came in before there was a stage, once there is one', async () => {
+	it('says a module that came in while no stage showed it came, and mounts it once there is one', async () => {
 		const { host, game, enter, loaded } = setUp();
 		const stage = fakeStage();
 		const release = host.attach(asElement(stage));
 		release();
 		const later = fakeStage();
 		enter().in(roomWith());
+		expect(host.state).toEqual({ kind: 'loading', table: 'games' });
 		await loaded();
+		// No longer loading, so that the screen's wait for it ends, and gives it the stage that shows it.
+		expect(host.state).toEqual({ kind: 'came', table: 'games' });
+		expect(game.mounts).toHaveLength(0);
 		host.attach(asElement(later));
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 		expect(game.mounts).toHaveLength(1);
 		expect(later.children).toEqual([mountedOf({ game }).target]);
+	});
+
+	it('says the game came, its module in already, as the player moves to the audience while no stage shows it', async () => {
+		const { host, game, stage, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		host.attach(asElement(stage))();
+		stay.in(roomWith({ audience: true, private: null }));
+		expect(game.unmounted()).toBe(1);
+		expect(host.state).toEqual({ kind: 'came', table: 'games' });
+		expect(game.mounts).toHaveLength(1);
+		host.attach(asElement(stage));
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
+		expect(game.mounts).toHaveLength(2);
+		expect(mountedOf({ game }).context.room.state).toMatchObject({ inAudience: true });
 	});
 
 	it('moves a mounted game, as it is, into a new stage', async () => {
@@ -477,6 +525,19 @@ describe('createGameHost: loading and mounting', () => {
 		await loaded();
 		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 		expect(game.mounts).toHaveLength(1);
+	});
+
+	it('says a new version is ready where a newer build took the module away, and loads nothing again on a press', async () => {
+		const { host, game, loads, enter, newerOut } = setUp();
+		newerOut();
+		enter().in(roomWith());
+		loads.shift()?.reject(new TypeError('Failed to fetch dynamically imported module'));
+		await settled();
+		expect(host.state).toEqual({ kind: 'outdated', table: 'games' });
+		host.retry();
+		expect(host.state).toEqual({ kind: 'outdated', table: 'games' });
+		expect(loads).toHaveLength(0);
+		expect(game.mounts).toHaveLength(0);
 	});
 
 	it('loads nothing again on a press while nothing failed', async () => {
@@ -727,6 +788,53 @@ describe('createGameHost: while the game runs', () => {
 		context.strip.point({ ana: 'beto' });
 		context.strip.react(['ana'], 'joy');
 		expect(second.drawn).toHaveLength(3);
+	});
+
+	it('plays a stunt the game asks for while the strip shows, a moment, and nothing once it ended', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const scorched = { stunt: 'scorched', ids: ['ana', 'cata'] } as const;
+		// Asked before the strip shows, it's gone, as a reaction is.
+		context.strip.stunt?.(scorched);
+		const drawer = fakeDrawer();
+		host.showStrip({ fromLeft: [1, 0, 2], cues: drawer.drawer });
+		expect(drawer.drawn).toEqual([['cues', { pointing: {}, turn: null }]]);
+		// In a reaction's time, which the plaza gives it when the cue says none.
+		context.strip.stunt?.(scorched);
+		expect(drawer.drawn.slice(1)).toEqual([['stunt', scorched, undefined]]);
+		// The game's end ends it with the reactions, and the game that ended asks for nothing.
+		stay.in(roomWith({ game: null }));
+		expect(drawer.drawn.slice(2)).toEqual([
+			['cues', { pointing: {}, turn: null }],
+			['endReactions'],
+		]);
+		context.strip.stunt?.(scorched);
+		expect(drawer.drawn).toHaveLength(4);
+	});
+
+	it('has a stunt asked with a deadline over by it, less a moment’s margin, and plays none too late', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const drawer = fakeDrawer();
+		host.showStrip({ fromLeft: [1, 0, 2], cues: drawer.drawer });
+		const struck = { stunt: 'scorched', ids: ['beto'] } as const;
+		// The server's clock reads 1,234 ms: 6 s to the deadline, over by it less the margin.
+		context.strip.stunt?.(struck, 1_234 + 6_000);
+		expect(drawer.drawn.at(-1)).toEqual(['stunt', struck, undefined, (6_000 - MARGIN_MS) / 1000]);
+		// With no deadline, a reaction's time, as the plaza gives it.
+		context.strip.stunt?.(struck, null);
+		expect(drawer.drawn.at(-1)).toEqual(['stunt', struck, undefined]);
+		// With less left than a moment's words need, or past it, none.
+		const before = drawer.drawn.length;
+		context.strip.stunt?.(struck, 1_234 + MARGIN_MS + SHORTEST_MS - 1);
+		context.strip.stunt?.(struck, 1_234 - 2_000);
+		expect(drawer.drawn).toHaveLength(before);
 	});
 });
 
@@ -1085,6 +1193,59 @@ describe('createGameHost: the end-of-round moment', () => {
 
 	const closeUps = (drawn: readonly unknown[]) =>
 		drawn.filter((entry) => Array.isArray(entry) && entry[0] === 'closeUp');
+
+	const stuntsOf = (drawn: readonly unknown[]) =>
+		drawn.filter(
+			(entry) => Array.isArray(entry) && (entry[0] === 'stunt' || entry[0] === 'stuntEnded'),
+		);
+
+	it('plays the moment’s stunts on the strip in its time, and ends them with it, still with less motion', async () => {
+		const { host, strip, context, setReducedMotion } = await atTheTable();
+		const blown = { stunt: 'blownBack', ids: ['beto', 'cata'] } as const;
+		void context.strip.moment({ ...moment(null), stunts: [blown] });
+		const plan = planMoment(null, true);
+		const lasts = plan?.grow ? MOVE_MS + plan.hold : 0;
+		expect(stuntsOf(strip.drawn)).toEqual([['stunt', blown, lasts / 1000]]);
+		expect(host.skipMoment()).toBe(true);
+		expect(stuntsOf(strip.drawn).at(-1)).toEqual(['stuntEnded', 'blownBack']);
+		// With less motion, the card shows, and the stunt plays on the strip for as long.
+		setReducedMotion(true);
+		void context.strip.moment({ ...moment(null), stunts: [blown] });
+		const card = planMoment(null, false);
+		expect(stuntsOf(strip.drawn).at(-1)).toEqual([
+			'stunt',
+			blown,
+			(card && !card.grow ? card.show : 0) / 1000,
+		]);
+		// Without the strip, the card alone.
+		host.skipMoment();
+		host.showStrip(null);
+		const before = stuntsOf(strip.drawn).length;
+		void context.strip.moment({ ...moment(null), stunts: [blown] });
+		expect(stuntsOf(strip.drawn)).toHaveLength(before);
+	});
+
+	it('lets the moment’s stunts finish after it, by the phase’s end, and ends them as the phase moves on', async () => {
+		const { host, clock, stay, strip, context } = await atTheTable();
+		const launched = { stunt: 'launched', ids: ['ana'], to: 'fountain' } as const;
+		void context.strip.moment({ ...moment(NOW + 12_000), stunts: [launched] });
+		expect(stuntsOf(strip.drawn)).toHaveLength(1);
+		// Over in its time: its launch runs back on, by the phase's end.
+		let spent = 0;
+		while (host.moment.state !== null && spent < 10_000) {
+			clock.advance(100);
+			spent += 100;
+		}
+		await settled();
+		expect(stuntsOf(strip.drawn)).toHaveLength(1);
+		// Back at its table doesn't end it either.
+		host.back('games');
+		expect(stuntsOf(strip.drawn)).toHaveLength(1);
+		// The next phase does, as the room has them.
+		stay.in(roomWith({ step: 4 }));
+		await settled();
+		expect(stuntsOf(strip.drawn).at(-1)).toEqual(['stuntEnded', 'launched']);
+	});
 
 	it('grows the strip over the game, moving in on whom it’s about, and ends before the phase that follows', async () => {
 		const { host, clock, strip, ask } = await atTheTable();

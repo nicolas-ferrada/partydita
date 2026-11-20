@@ -55,17 +55,18 @@ const draw = (room: GameSnapshot, t: GameTranslate<typeof en>, now = 0): string 
 		props: { context: contextOf(room, t, () => new Promise(() => {}), now) },
 	}).body.replace(/<!--.*?-->/gs, '');
 
-/** The player's own hand's panel. */
+/** The player's own hand, at the foot of their table's card, up to the other tables, if any. */
 const mineOf = (html: string): string => {
 	const start = html.indexOf('<div class="mine');
-	return html.slice(start, html.indexOf('<div class="rows', start));
+	const end = html.indexOf('<div class="side', start);
+	return html.slice(start, end < 0 ? undefined : end);
 };
 
 /** The hand's title, as its panel says it. */
 const titleOf = (html: string): string | undefined =>
 	/<p class="title[^"]*">([^<]*)<\/p>/.exec(mineOf(html))?.[1]?.trim();
 
-/** What a screen reader hears of each row of cards, the player's own first. */
+/** What a screen reader hears of each row of cards, the rivals' first, then the player's own. */
 const labelsOf = (html: string): string[] =>
 	[...html.matchAll(/role="img" aria-label="([^"]*)"/g)].map(([, label]) => label ?? '');
 
@@ -77,9 +78,30 @@ const totalOf = (html: string): string | undefined =>
 const actionsOf = (html: string): string[] =>
 	[...html.matchAll(/data-place="(hit|stand)"/g)].map(([, place]) => place ?? '');
 
-/** The audience's vote line over Hit and Stand. */
+/** The audience's vote line over Hit and Stand, as it shows: not where it only keeps its place. */
 const voteOf = (html: string): string | undefined =>
-	/<p class="vote[^"]*">([^<]*)<\/p>/.exec(html)?.[1]?.trim();
+	/<p class="vote[^"]*">([^<]*)<\/p>/.exec(shownOf(html))?.[1]?.trim();
+
+/** The vote line kept unseen in Hit and Stand's place, once the hand is done. */
+const keptVoteOf = (html: string): string | undefined =>
+	/<p class="vote[^"]*">([^<]*)<\/p>/.exec(keptOf(html))?.[1]?.trim();
+
+/** What keeps Hit and Stand's place unseen once the hand is done, whole, or nothing. */
+function keptOf(html: string): string {
+	const start = html.search(/<div class="kept[\s"]/);
+	if (start < 0) return '';
+	const tags = /<div[\s>]|<\/div>/g;
+	tags.lastIndex = start + 1;
+	let depth = 1;
+	for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+		depth += tag[0] === '</div>' ? -1 : 1;
+		if (depth === 0) return html.slice(start, tag.index + tag[0].length);
+	}
+	return html.slice(start);
+}
+
+/** What shows: the screen without what keeps a place unseen. */
+const shownOf = (html: string): string => html.replace(keptOf(html), '');
 
 /** The line under the player's hand: "Audience: Stand (64%)", as game-kit words it. */
 const lineOf = (html: string): string | undefined =>
@@ -104,11 +126,12 @@ describe('the audience’s hand', () => {
 			const html = draw(audienceOf('play'), t);
 			expect(titleOf(html)).toBe(t('audience.hand'));
 			expect(html).not.toContain(`>${t('hand.title')}<`);
-			expect(labelsOf(html)[0]).toBe(rowLabel(t, AUDIENCE_OWN.cards));
+			expect(labelsOf(mineOf(html))[0]).toBe(rowLabel(t, AUDIENCE_OWN.cards));
 			expect(totalOf(html)).toBe('16');
 			expect(actionsOf(html)).toEqual(['hit', 'stand']);
 			expect(voteOf(html)).toBe(t('audience.decide'));
-			expect(mineOf(html)).toMatch(/class="panel highlight/);
+			// The table's card, the seat's hand at its foot, rings while the decision waits.
+			expect(html).toMatch(/class="panel highlight/);
 		});
 
 		it('says how the seat’s hand stands once it’s done, with nothing to vote', () => {
@@ -116,6 +139,8 @@ describe('the audience’s hand', () => {
 			expect(titleOf(html)).toBe(t('audience.hand'));
 			expect(actionsOf(html)).toEqual([]);
 			expect(voteOf(html)).toBeUndefined();
+			// Their place, the vote line's with Hit and Stand's, stays, unseen.
+			expect(keptVoteOf(html)).toBe(t('audience.decide'));
 		});
 
 		it('tells someone in the audience they watch before the seat is dealt in', () => {
@@ -129,15 +154,17 @@ describe('the audience’s hand', () => {
 			expect(voteOf(html)).toBeUndefined();
 		});
 
-		it('never shows on a player’s screen, which shows the seat’s row as anyone’s', () => {
+		it('never shows on a player’s screen, which shows the seat as anyone at another table', () => {
 			const html = draw(betosOf('play'), t);
 			expect(titleOf(html)).toBe(t('hand.title'));
 			expect(html).not.toContain(t('audience.hand'));
 			expect(voteOf(html)).toBeUndefined();
-			// The seat's row: its first card and backs, nothing of the rest.
-			expect(labelsOf(html)).toContain(rowLabel(t, ['QS'], 2));
+			// The seat's table: a line that names it, and none of its cards.
+			expect(labelsOf(html)).not.toContain(rowLabel(t, ['QS'], 2));
 			expect(labelsOf(html)).not.toContain(rowLabel(t, AUDIENCE_OWN.cards));
-			expect(html).toContain(kit('scoreboard.audience'));
+			expect(html).toMatch(
+				new RegExp(`<span class="name[^"]*">${kit('scoreboard.audience')}</span>`),
+			);
 		});
 	});
 });
@@ -170,6 +197,20 @@ describe('the audience’s last decision of the hand', () => {
 			expect(lineOf(draw(withLast(betosOf('result'), STOOD), t))).toBeUndefined();
 			expect(lineOf(draw(withLast(betosOf('result'), null), t, TURNED))).toBeUndefined();
 			expect(lineOf(draw(betosOf('result'), t, TURNED))).toBeUndefined();
+		});
+
+		it('keeps its place, unseen, while the seat plays the hand, which only a computer’s styles keep', () => {
+			const kept =
+				/<div class="audience unsaid[^"]*"><p class="line kept[^"]*" aria-hidden="true">/;
+			for (const room of [betosOf('play'), betosOf('result'), audienceOf('play')]) {
+				expect(draw(room, t), room.phase).toMatch(kept);
+			}
+			expect(draw(withLast(betosOf('result'), STOOD), t, TURNED)).toMatch(
+				/<div class="audience[^"]*"><p class="line[^"]*">/,
+			);
+			expect(draw(withLast(betosOf('result'), STOOD), t, TURNED)).not.toContain('unsaid');
+			// Where the seat sits the hand out, no place for it.
+			expect(draw(snapshotOf('play'), t)).not.toContain('class="audience');
 		});
 
 		it('shows nothing for another hand’s decision, or another game’s vote', () => {

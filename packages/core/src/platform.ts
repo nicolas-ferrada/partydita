@@ -87,6 +87,13 @@ export interface Invite {
 	 * something, so it's called straight from the press, with nothing awaited before it.
 	 */
 	toRoom(room: RoomInvite): Promise<InviteOutcome>;
+	/**
+	 * Copying the room's link alone, beside the invite, where the platform invites by that link, as
+	 * a browser's share sheet or clipboard do, for the player to paste anywhere. Unavailable where
+	 * the platform's invite is its own, as Discord's dialog, which brings friends into the Activity
+	 * rather than to the link.
+	 */
+	readonly linkCopy: Capability<TextClipboard>;
 }
 
 /** Copying a text to the clipboard, for the player to paste anywhere. */
@@ -133,7 +140,8 @@ export interface ImageToShare {
 
 /**
  * How sharing an image went:
- * - `shared`: the system's share sheet shared it.
+ * - `shared`: the system's share sheet shared it, or the platform's own share dialog took it and
+ *   says itself how it went.
  * - `downloaded`: the image was saved to the device as a download.
  * - `cancelled`: the player closed the sheet without sharing, which needs no message.
  * - `failed`: the platform refused or couldn't, and the caller can ask for a screenshot instead.
@@ -202,7 +210,7 @@ export interface Platform {
 	readonly activityRoom: Capability<ActivityRoom>;
 	/**
 	 * Inviting friends to a room: the platform's own dialog, or a share sheet or the clipboard, with
-	 * the room's line and its link.
+	 * the room's line and its link; and where it invites by the link, copying the link alone.
 	 */
 	readonly invite: Capability<Invite>;
 	/** Copying a text, such as a result, for the player to paste anywhere. */
@@ -213,8 +221,9 @@ export interface Platform {
 	 */
 	readonly textShare: Capability<TextShare>;
 	/**
-	 * Sharing an image, such as a result drawn on the device: the system's share sheet, or a
-	 * download. Unavailable where the platform can do neither, as inside Discord's Activity frame.
+	 * Sharing an image, such as a result drawn on the device: the system's share sheet, a download,
+	 * or the platform's own share dialog, as Discord's on a computer. Unavailable where the platform
+	 * can do none of them, as in Discord's apps on a phone.
 	 */
 	readonly imageShare: Capability<ImageShare>;
 	/**

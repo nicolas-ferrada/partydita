@@ -2,6 +2,7 @@
 // walk or which way it's steered, which way to face, how to hold its arms, whether to sit, and the
 // cue a game asks it to show) and the blends that follow them on every frame: setting a goal never
 // moves anything at once.
+import { centimetres } from '@partydita/protocol';
 import { blendAt, stepAngle, stepBlend, type Blend, facing as facingToward } from '../blend';
 import type { NavGrid, Point } from '../nav/grid';
 import { between, type Random } from '../random';
@@ -35,14 +36,34 @@ const ARRIVED = 0.03;
 const BRAKE = 4;
 /**
  * Path searches per frame at most, so a crowd changing plans at once never stalls a frame: the
- * longest search across the plaza takes about a quarter of a millisecond on a PC, and a slow phone
- * may take ten times that.
+ * longest search across the plaza takes about a third of a millisecond on a PC, and a phone six
+ * times slower about 3 ms.
  */
 const SEARCHES_PER_FRAME = 2;
 /** Two standing avatars closer than this, in metres, ease apart. */
 export const PERSONAL_SPACE = 0.71;
+/**
+ * Closer than personal space by less than this, in metres, two who stand still stay where they are:
+ * a spot stepped aside to is rounded to the centimetre, which may bring it this much closer.
+ */
+const SPACE_SLACK = 0.01;
+/** Closer than this, in metres, one who stands still steps aside. */
+const TOO_NEAR = PERSONAL_SPACE - SPACE_SLACK;
+/** How many times over one standing still is stepped aside from those before it, at most. */
+const STEP_PASSES = 3;
+/**
+ * How quickly one standing still eases to where it stands, per second of what's left, and the
+ * slowest it does, in metres per second, so that it gets there rather than ever nearer.
+ */
+const STEP_RATE = 5;
+const STEP_CREEP = 0.25;
 /** A turn, in radians, that spreads the multiples of it evenly around the circle. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+/**
+ * The turns off a way to step aside that are tried in turn where it's blocked: across it, and only
+ * then back through whoever it steps off.
+ */
+const TURNS = [0, Math.PI / 2, -Math.PI / 2, Math.PI] as const;
 /** A walker that has barely moved for this long gives up on its goal, in seconds. */
 const STUCK = 1.5;
 /** How long a walker idles between strolls, in seconds. */
@@ -92,11 +113,11 @@ export interface Member {
 	/** How fast it walks, in metres per second, and how fast its legs cycle at that pace. */
 	readonly gait: { readonly speed: number; readonly cadence: number };
 	/**
-	 * Whether it steps aside for whoever stands too close even while it stands still, as the room's
-	 * members do: where the room says one stands still holds a step away, and two told to stand on
-	 * one spot would otherwise stay one inside the other.
+	 * Whether, having stepped aside, it stands there from then on, as the local player does, whose
+	 * own screen says where they stand. Left out, it goes back to where it was told to stand once
+	 * whoever it stepped aside for is gone, as everyone else does, whose spot comes from elsewhere.
 	 */
-	readonly yields?: boolean;
+	readonly stays?: boolean;
 }
 
 /** An avatar's state, which only the crowd changes. */
@@ -105,7 +126,21 @@ export interface Avatar {
 	readonly id: number;
 	readonly design: Design;
 	readonly wanders: boolean;
-	readonly yields: boolean;
+	readonly stays: boolean;
+	/**
+	 * Whether it keeps off the tables' seats, as whoever strolls on their own does: a walker always,
+	 * and anyone else while it's told to (Crowd.setStrolls).
+	 */
+	strolls: boolean;
+	/** Its place in the order that says who steps aside (Crowd.rank). */
+	rank: number;
+	/** Where it stands of its own accord, to the centimetre, while it stands still; null as it moves. */
+	anchor: Point | null;
+	/**
+	 * Where it stands, stepped aside from whoever stands too close before it in the order, to the
+	 * centimetre: worked out on every frame while it stands, and null as it moves or sits.
+	 */
+	target: Point | null;
 	readonly cruise: number;
 	readonly cadence: number;
 	/** How many times its usual pace it walks at: more than 1 while it catches up. */
@@ -190,13 +225,34 @@ export interface Crowd {
 	 */
 	setPace(id: number, pace: number): void;
 	/**
+	 * Has avatar `id` keep off the tables' seats from now on, as whoever strolls on their own does,
+	 * or no longer: its walks go around them, as around whatever is in the way, but for a seat it
+	 * walks to and sits in, and it never stands on one. A walker always does.
+	 */
+	setStrolls(id: number, strolls: boolean): void;
+	/**
+	 * Puts avatar `id` at `rank` in the order that says who steps aside, lowest first, as the room's
+	 * order does: of two standing still too close, the later one steps aside, the way their ranks
+	 * give when they stand on one spot, so that every screen parts them alike. One that moves goes
+	 * around whoever stands in its way, unless it heads for a spot within their personal space,
+	 * where it walks on, and the two part once both stand. Walkers come after everyone, and nobody
+	 * but a walker steps aside for one. Unranked, an avatar comes after those ranked, in the order
+	 * it came.
+	 */
+	rank(id: number, rank: number): void;
+	/**
 	 * Where avatar `id` comes to rest if nothing moves it again: the end of its path, or as far on
-	 * as it slides once let go, or where it stands.
+	 * as it slides once let go, or, standing still, where it stands, stepped aside.
 	 */
 	restsAt(id: number): Point;
 	/**
-	 * Walks avatar `id` to the free point nearest (x, z), around whatever is in the way, standing
-	 * up first if it sits, and returns that point. `onArrive` is called once it gets there, and
+	 * Stands avatar `id` at (x, z), as one told to stand there from about there: whatever it was
+	 * doing stops, it stands up if it sits, and it eases there rather than walk.
+	 */
+	standAt(id: number, x: number, z: number): void;
+	/**
+	 * Walks avatar `id` to the free point nearest (x, z), around whatever is in the way, and off the
+	 * tables' seats while it strolls, standing up first if it sits, and returns that point. `onArrive` is called once it gets there, and
 	 * never if it can't.
 	 */
 	walkTo(id: number, x: number, z: number, onArrive?: () => void): Point;
@@ -225,6 +281,9 @@ export interface Crowd {
 	step(dt: number, time: number): void;
 }
 
+/** (x, z) to the centimetre, as the room passes places on. */
+const onGrid = (x: number, z: number): Point => ({ x: centimetres(x), z: centimetres(z) });
+
 export function createCrowd({ members, grid, ground, random, wander }: CrowdOptions): Crowd {
 	let nextId = 0;
 	const create = (m: Member): Avatar => {
@@ -234,7 +293,11 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			id: nextId++,
 			design: m.design,
 			wanders: m.wanders,
-			yields: m.yields ?? false,
+			stays: m.stays ?? false,
+			strolls: m.wanders,
+			rank: Number.POSITIVE_INFINITY,
+			anchor: { x: m.x, z: m.z },
+			target: null,
 			cruise: m.gait.speed,
 			cadence: m.gait.cadence,
 			pace: 1,
@@ -269,6 +332,22 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	const byId = new Map(avatars.map((a) => [a.id, a]));
 	const queue: Avatar[] = [];
 
+	/**
+	 * Whether `a` comes before `b` in the order that says who steps aside: walkers after everyone,
+	 * then by rank, then in the order they came.
+	 */
+	const before = (a: Avatar, b: Avatar): boolean => {
+		if (a.wanders !== b.wanders) return b.wanders;
+		if (a.rank !== b.rank) return a.rank < b.rank;
+		return a.id < b.id;
+	};
+	/** Every avatar in that order, sorted again only as it changes. */
+	const ranked: Avatar[] = [...avatars];
+	const sortRanked = (): void => {
+		ranked.sort((a, b) => (before(a, b) ? -1 : 1));
+	};
+	sortRanked();
+
 	const avatar = (id: number): Avatar => {
 		const a = byId.get(id);
 		if (!a) throw new Error(`No avatar ${id} in the plaza`);
@@ -281,10 +360,26 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		a.steer !== null && (a.steer.x !== 0 || a.steer.z !== 0);
 	/** Whether it has reached its seat and sits, or is sitting down there. */
 	const isSeated = (a: Avatar): boolean => a.seat !== null && a.sit.goal === 1;
+	/** Whether it goes anywhere: walking, about to, or steered, or let go and still sliding. */
+	const isMoving = (a: Avatar): boolean => isWalking(a) || a.pending !== null || a.steer !== null;
+	/** The ground it keeps to: off the tables' seats while it strolls, but for the one it sits in. */
+	const groundOf = (a: Avatar): NavGrid => (a.strolls && a.seat === null ? grid.strolling : grid);
+
+	/** It stands of its own accord at `at`, as it comes to a stop there. */
+	const anchorAt = (a: Avatar, at: Point): void => {
+		a.anchor = onGrid(at.x, at.z);
+		a.target = null;
+	};
+	/** It sets off: where it stood no longer holds. */
+	const setOff = (a: Avatar): void => {
+		a.anchor = null;
+		a.target = null;
+	};
 
 	const request = (a: Avatar, goal: Point, onArrive: (() => void) | null): void => {
 		a.pending = goal;
 		a.onArrive = onArrive;
+		setOff(a);
 		if (!queue.includes(a)) queue.push(a);
 	};
 
@@ -293,9 +388,17 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		a.sit.goal = 0;
 	};
 
-	const walkTo = (a: Avatar, x: number, z: number, onArrive: (() => void) | null): Point => {
+	/** Walks it to the free point nearest (x, z), or to `seat` to sit there, standing up first. */
+	const walkTo = (
+		a: Avatar,
+		x: number,
+		z: number,
+		onArrive: (() => void) | null,
+		seat: Seat | null = null,
+	): Point => {
 		if (a.seat) standUp(a);
-		const goal = grid.nearestFree(x, z);
+		a.seat = seat;
+		const goal = groundOf(a).nearestFree(x, z);
 		request(a, goal, onArrive);
 		return goal;
 	};
@@ -344,9 +447,14 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		else if (Math.hypot(vx.value, vz.value) < AT_REST) endSteering(a);
 	};
 
-	const arrive = (a: Avatar): void => {
+	/**
+	 * Arrives at `goal`: within a step of it, it stands there, and eases the rest of the way as one
+	 * standing still does, so that it stands where it was sent to the centimetre.
+	 */
+	const arrive = (a: Avatar, goal: Point): void => {
 		a.path = [];
 		a.pace = 1;
+		anchorAt(a, goal);
 		if (a.seat) {
 			a.facing.goal = a.seat.facing;
 			a.sit.goal = 1;
@@ -383,18 +491,19 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		}
 		if (reached) {
 			a.path.shift();
-			if (a.path.length === 0) arrive(a);
+			if (a.path.length === 0) arrive(a, target);
 		}
 	};
 
 	const pickStroll = (a: Avatar): void => {
-		const { x0, x1, z0, z1 } = grid.bounds;
+		const ground = groundOf(a);
+		const { x0, x1, z0, z1 } = ground.bounds;
 		for (let tries = 0; tries < 20; tries++) {
 			// Mostly nearby, sometimes across the plaza.
 			const far = random() < 0.3;
 			const x = far ? between(random, x0, x1) : a.x + between(random, -4, 4);
 			const z = far ? between(random, z0, z1) : a.z + between(random, -3, 3);
-			if (grid.isFree(x, z)) {
+			if (ground.isFree(x, z)) {
 				request(a, { x, z }, null);
 				return;
 			}
@@ -453,11 +562,20 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				}
 			}
 		}
+		// Come to a stop, as from a slide or a walk given up, it stands where it is.
+		if (isMoving(a)) {
+			if (a.anchor) setOff(a);
+		} else {
+			a.anchor ??= onGrid(a.x, a.z);
+		}
 		// Faster than its usual pace, its legs cycle faster too, rather than glide.
 		a.stride += dt * a.cadence * Math.max(0, a.speed.value / a.cruise);
 		const walking = isWalking(a) || isSteered(a);
 		const { gesture, standOut } = a.cue;
-		const rest = gesture?.arms ?? a.design.arms ?? [ARM.down, ARM.down];
+		// Seated, at a table among others, both arms rest at its sides, whatever its design holds.
+		const rest =
+			gesture?.arms ??
+			(isSeated(a) ? [ARM.seated, ARM.seated] : (a.design.arms ?? [ARM.down, ARM.down]));
 		a.arms[0].goal = walking ? ARM.down : rest[0];
 		a.arms[1].goal = walking ? ARM.down : rest[1];
 		a.reach[0].goal = 0;
@@ -480,53 +598,215 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		}
 	};
 
-	const yields = (a: Avatar): boolean => isWalking(a) || a.steer !== null || a.wanders || a.yields;
+	/** Whether it can be stepped aside at all: not while it sits, nor sitting down or getting up. */
+	const movable = (a: Avatar): boolean => !isSeated(a) && a.sit.value < 0.01;
 
 	/**
-	 * The way `b` steps off `a` when one stands right on the other, which has no way of its own:
-	 * one each pair takes from its ids, the same on every frame, so they part rather than stay one
-	 * inside the other. Where that way is blocked for whichever of them steps `push` metres, the
-	 * opposite one, or else one across it.
+	 * The way, as an angle on the ground, that the later of two on one spot steps off the earlier,
+	 * which has no way of its own: one each pair takes from their places in the order, or unranked
+	 * from their ids, the same on every frame, and ranked, on every screen.
 	 */
-	const wayApart = (a: Avatar, b: Avatar, push: number): readonly [number, number] => {
-		const base = (a.id * 31 + b.id) * GOLDEN_ANGLE;
+	const wayOff = (first: Avatar, then: Avatar): number => {
+		const key = (a: Avatar): number => (Number.isFinite(a.rank) ? a.rank : a.id);
+		return (key(first) * 31 + key(then)) * GOLDEN_ANGLE;
+	};
+
+	/**
+	 * Whether `a` steps off `b` as one of them moves: a walker for whoever isn't one, and never the
+	 * other way round; otherwise whoever moves, unless it walks to a spot within the other's personal
+	 * space, where it walks on, and the two part once they stand.
+	 */
+	const stepsOff = (a: Avatar, b: Avatar): boolean => {
+		if (a.wanders !== b.wanders) return a.wanders;
+		if (!isMoving(a)) return false;
+		const end = a.path[a.path.length - 1];
+		return end === undefined || Math.hypot(end.x - b.x, end.z - b.z) >= PERSONAL_SPACE;
+	};
+
+	/**
+	 * The way `b` steps off `a` when one is right on the other: the way their places give, where
+	 * whichever of them steps `push` metres can, or else the opposite one, or one across it.
+	 */
+	const wayApart = (
+		a: Avatar,
+		b: Avatar,
+		push: number,
+		aSteps: boolean,
+		bSteps: boolean,
+	): readonly [number, number] => {
+		const base = before(a, b) ? wayOff(a, b) : wayOff(b, a) + Math.PI;
 		const steps = (turn: number): boolean => {
 			const x = Math.cos(base + turn) * push;
 			const z = Math.sin(base + turn) * push;
 			return (
-				(!yields(a) || grid.isFree(a.x - x, a.z - z)) &&
-				(!yields(b) || grid.isFree(b.x + x, b.z + z))
+				(!aSteps || groundOf(a).isFree(a.x - x, a.z - z)) &&
+				(!bSteps || groundOf(b).isFree(b.x + x, b.z + z))
 			);
 		};
-		const turn = [0, Math.PI, Math.PI / 2, -Math.PI / 2].find(steps) ?? 0;
+		const turn = TURNS.find(steps) ?? 0;
 		return [Math.cos(base + turn), Math.sin(base + turn)];
 	};
 
-	/** Eases apart any two that stand too close, unless one sits or stands still on purpose. */
-	const separate = (dt: number): void => {
+	/** The way it goes on the ground, of any length: to its next waypoint, or as it's steered. */
+	const travel = (a: Avatar): readonly [number, number] => {
+		const next = a.path[0];
+		return next ? [next.x - a.x, next.z - a.z] : [a.drift[0].value, a.drift[1].value];
+	};
+
+	/**
+	 * Steps `a` `push` metres along (ux, uz), off whoever is too close, and with `around`, off one
+	 * who stands still, as far again across, the way it goes: it goes around them rather than stall
+	 * against them, as it would walking right at them.
+	 */
+	const stepAway = (a: Avatar, ux: number, uz: number, push: number, around: boolean): void => {
+		let x = ux * push;
+		let z = uz * push;
+		if (around) {
+			const [tx, tz] = travel(a);
+			const side = uz * tx - ux * tz > 0 ? -1 : 1;
+			x -= uz * side * push;
+			z += ux * side * push;
+		}
+		if (!groundOf(a).isFree(a.x + x, a.z + z)) return;
+		a.x += x;
+		a.z += z;
+	};
+
+	/**
+	 * Eases apart any two too close of which one moves, each that steps off the other: whoever moves
+	 * goes around whoever stands. Those who stand still are left to `stand`.
+	 */
+	const makeWay = (dt: number): void => {
 		const pull = Math.min(1, dt * 10) * 0.5;
-		const movable = (a: Avatar): boolean => !isSeated(a) && a.sit.value < 0.01;
 		for (let i = 0; i < avatars.length; i++) {
 			const a = avatars[i];
 			if (!a || !movable(a)) continue;
 			for (let j = i + 1; j < avatars.length; j++) {
 				const b = avatars[j];
-				if (!b || !movable(b)) continue;
+				if (!b || !movable(b) || (!isMoving(a) && !isMoving(b))) continue;
 				const dx = b.x - a.x;
 				const dz = b.z - a.z;
-				const d = Math.hypot(dx, dz);
-				if (d >= PERSONAL_SPACE) continue;
+				// Squared first: most pairs stand far apart, and a root on every one shows on a phone.
+				const d2 = dx * dx + dz * dz;
+				if (d2 >= PERSONAL_SPACE * PERSONAL_SPACE) continue;
+				const d = Math.sqrt(d2);
 				const push = (PERSONAL_SPACE - d) * pull;
-				const [ux, uz] = d < 1e-6 ? wayApart(a, b, push) : [dx / d, dz / d];
-				if (yields(a) && grid.isFree(a.x - ux * push, a.z - uz * push)) {
-					a.x -= ux * push;
-					a.z -= uz * push;
-				}
-				if (yields(b) && grid.isFree(b.x + ux * push, b.z + uz * push)) {
-					b.x += ux * push;
-					b.z += uz * push;
-				}
+				const aSteps = stepsOff(a, b);
+				const bSteps = stepsOff(b, a);
+				const [ux, uz] = d < 1e-6 ? wayApart(a, b, push, aSteps, bSteps) : [dx / d, dz / d];
+				if (aSteps) stepAway(a, -ux, -uz, push, !isMoving(b));
+				if (bSteps) stepAway(b, ux, uz, push, !isMoving(a));
 			}
+		}
+	};
+
+	/**
+	 * Whether the straight way from `from` to `to` crosses no blocked cell of `ground`, but for the
+	 * blocked ground it sets off from, as one standing by a seat at a table does.
+	 */
+	const routeFree = (ground: NavGrid, from: Point, to: Point): boolean => {
+		if (ground.isFree(from.x, from.z)) return ground.lineFree(from, to);
+		const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / (ground.cell / 2));
+		for (let k = 1; k <= steps; k++) {
+			const out = {
+				x: from.x + ((to.x - from.x) * k) / steps,
+				z: from.z + ((to.z - from.z) * k) / steps,
+			};
+			if (ground.isFree(out.x, out.z)) return ground.lineFree(out, to);
+		}
+		return false;
+	};
+
+	/**
+	 * The spot, to the centimetre, personal space away from `at`, where `first` stands, that `then`
+	 * steps to from `from`: along `way`, or on one spot with it, along the way their places give.
+	 * Where that spot, or the straight way there, is blocked, however thinly, one across it, and else
+	 * the opposite way. Null when every one is.
+	 */
+	const stepOff = (
+		first: Avatar,
+		then: Avatar,
+		at: Point,
+		from: Point,
+		way: readonly [number, number] | null,
+	): Point | null => {
+		const base = way === null ? wayOff(first, then) : Math.atan2(way[1], way[0]);
+		for (const turn of TURNS) {
+			const spot = onGrid(
+				at.x + Math.cos(base + turn) * PERSONAL_SPACE,
+				at.z + Math.sin(base + turn) * PERSONAL_SPACE,
+			);
+			if (routeFree(groundOf(then), from, spot)) return spot;
+		}
+		return null;
+	};
+
+	/**
+	 * Eases one who stands still on to `to`: by a share of what's left, and never slower than a creep.
+	 * It never steps from free ground into a blocked cell on the way, sliding along whatever is
+	 * there, but to a spot itself on blocked ground, as by a seat at a table.
+	 */
+	const easeTo = (a: Avatar, to: Point, dt: number): void => {
+		const dx = to.x - a.x;
+		const dz = to.z - a.z;
+		const gap = Math.hypot(dx, dz);
+		if (gap > 0) {
+			const move = Math.max(gap * Math.min(1, dt * STEP_RATE), STEP_CREEP * dt);
+			let next: Point =
+				move >= gap ? to : { x: a.x + (dx / gap) * move, z: a.z + (dz / gap) * move };
+			const ground = groundOf(a);
+			if (ground.isFree(a.x, a.z) && ground.isFree(to.x, to.z) && !ground.lineFree(a, next))
+				next = slide(ground, a, next.x - a.x, next.z - a.z);
+			a.x = next.x;
+			a.z = next.z;
+			return;
+		}
+		// There, one who stays stands where it stepped aside to of its own accord from now on.
+		if (a.stays && a.anchor !== to) a.anchor = to;
+	};
+
+	/**
+	 * Where each one standing still stands, and eases to: where it stands of its own accord, stepped
+	 * aside from each one before it in the order who stands too close, by as little as takes it out of
+	 * their personal space. Worked out from where each one stands of its own accord, never from how it
+	 * got there, so that every screen works out the same spots from the same places, however their
+	 * frames fell.
+	 */
+	const stand = (dt: number): void => {
+		for (let i = 0; i < ranked.length; i++) {
+			const a = ranked[i];
+			if (!a) continue;
+			const { anchor } = a;
+			if (!anchor || !movable(a)) {
+				a.target = null;
+				continue;
+			}
+			let x = anchor.x;
+			let z = anchor.z;
+			for (let pass = 0; pass < STEP_PASSES; pass++) {
+				let stepped = false;
+				for (let j = 0; j < i; j++) {
+					const b = ranked[j];
+					const at = b?.target;
+					if (!b || !at) continue;
+					const dx = x - at.x;
+					const dz = z - at.z;
+					const d2 = dx * dx + dz * dz;
+					if (d2 >= TOO_NEAR * TOO_NEAR) continue;
+					const d = Math.sqrt(d2);
+					const spot = stepOff(b, a, at, { x, z }, d < 1e-6 ? null : [dx / d, dz / d]);
+					if (!spot) continue;
+					x = spot.x;
+					z = spot.z;
+					stepped = true;
+				}
+				if (!stepped) break;
+			}
+			const was = a.target;
+			if (!was || was.x !== x || was.z !== z)
+				a.target = x === anchor.x && z === anchor.z ? anchor : { x, z };
+			const target = a.target;
+			if (target) easeTo(a, target, dt);
 		}
 	};
 
@@ -542,6 +822,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			const a = create(member);
 			avatars.push(a);
 			byId.set(a.id, a);
+			ranked.push(a);
+			sortRanked();
 			return a;
 		},
 		remove(id) {
@@ -549,6 +831,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			if (!a) return;
 			byId.delete(id);
 			avatars.splice(avatars.indexOf(a), 1);
+			ranked.splice(ranked.indexOf(a), 1);
 			const queued = queue.indexOf(a);
 			if (queued >= 0) queue.splice(queued, 1);
 		},
@@ -568,19 +851,39 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			settle(a.sit, seat ? 1 : 0);
 			settle(a.height, seat ? seat.height : ground(a.x, a.z));
 			if (seat) settle(a.facing, seat.facing);
+			anchorAt(a, a);
 		},
 		setPace(id, pace) {
 			avatar(id).pace = pace;
+		},
+		setStrolls(id, strolls) {
+			avatar(id).strolls = strolls;
+		},
+		rank(id, rank) {
+			const a = byId.get(id);
+			if (!a || a.rank === rank) return;
+			a.rank = rank;
+			sortRanked();
 		},
 		restsAt(id) {
 			const a = avatar(id);
 			const end = a.pending ?? a.path[a.path.length - 1];
 			if (end) return end;
-			if (!a.steer) return { x: a.x, z: a.z };
+			if (!a.steer) return a.target ?? a.anchor ?? onGrid(a.x, a.z);
 			// Let go, its speed eases to nothing on a critically damped spring, from rest, which covers
 			// twice the speed it had over the spring's rate.
 			const k = 2 / RATE.steer;
 			return slide(grid, a, a.drift[0].value * k, a.drift[1].value * k);
+		},
+		standAt(id, x, z) {
+			const a = avatar(id);
+			endSteering(a);
+			a.path = [];
+			a.pending = null;
+			a.onArrive = null;
+			a.pace = 1;
+			if (a.seat) standUp(a);
+			anchorAt(a, { x, z });
 		},
 		walkTo(id, x, z, onArrive) {
 			return walkTo(avatar(id), x, z, onArrive ?? null);
@@ -597,26 +900,28 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			a.path = [];
 			a.pending = null;
 			a.onArrive = null;
+			setOff(a);
 			if (a.seat) standUp(a);
 			const k = length > 1 ? 1 / length : 1;
 			a.steer = { x: x * k, z: z * k };
 		},
 		stop(id) {
 			const a = avatar(id);
+			const moving = isMoving(a);
 			endSteering(a);
 			a.path = [];
 			a.pending = null;
 			a.onArrive = null;
 			// On its way to a seat, it no longer is.
 			if (!isSeated(a)) a.seat = null;
+			// Standing still already, it stands where it did.
+			if (moving || !a.anchor) anchorAt(a, a);
 		},
 		face(id, angle) {
 			avatar(id).facing.goal = angle;
 		},
 		sit(id, seat) {
-			const a = avatar(id);
-			walkTo(a, seat.x, seat.z, null);
-			a.seat = seat;
+			walkTo(avatar(id), seat.x, seat.z, null, seat);
 		},
 		stand(id) {
 			standUp(avatar(id));
@@ -635,8 +940,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				// A seat may stand closer to its table than walking keeps: the last step goes in, and
 				// the first step from there goes out to the nearest free ground.
 				const here = { x: a.x, z: a.z };
-				const start = grid.isFree(a.x, a.z) ? here : grid.nearestFree(a.x, a.z);
-				const path = grid.findPath(start, goal);
+				const ground = groundOf(a);
+				const start = ground.isFree(a.x, a.z) ? here : ground.nearestFree(a.x, a.z);
+				const path = ground.findPath(start, goal);
 				if (path.length > 0 && start !== here) path.unshift(start);
 				if (path.length > 0 && a.seat && (goal.x !== a.seat.x || goal.z !== a.seat.z))
 					path.push(a.seat);
@@ -652,7 +958,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				}
 			}
 			for (const a of avatars) step(a, dt, time);
-			separate(dt);
+			makeWay(dt);
+			stand(dt);
 		},
 	};
 }

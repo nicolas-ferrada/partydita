@@ -11,6 +11,7 @@
 		Pop,
 		RankedList,
 		rankedOf,
+		SIZES,
 		totalsBefore,
 		type GameSeat,
 		type GameTranslate,
@@ -20,9 +21,6 @@
 	import { SHUFFLE_PLACE_POINTS, type ShufflePhaseViews } from '@partydita/protocol';
 	import { lastRoundOf, placeIn, wonIn } from '../standings';
 	import type { en } from '../texts/en';
-
-	/** Each of the ranking's rows, in CSS pixels: the production client's. */
-	const ROW_HEIGHT = 44;
 
 	let {
 		t,
@@ -51,9 +49,8 @@
 
 <div class="standings">
 	<h3 class="title">{t('roundResult', { n: view.stage, game })}</h3>
-	<p class="by-place">{t('byPlace', { points: SHUFFLE_PLACE_POINTS.join(' · ') })}</p>
-	<div class="ranked">
-		<RankedList {ids} {before} after={view.scores} rowHeight={ROW_HEIGHT}>
+	<div class="ranked" style:--row="{SIZES.row}px">
+		<RankedList {ids} {before} after={view.scores} rowHeight={SIZES.row}>
 			{#snippet row(id, total)}
 				{@const place = placeIn(last, id)}
 				{@const won = wonIn(last, id)}
@@ -75,34 +72,42 @@
 			{/snippet}
 		</RankedList>
 	</div>
+	<p class="by-place">{t('byPlace', { points: SHUFFLE_PLACE_POINTS.join(' · ') })}</p>
 </div>
 
 <style>
 	.standings {
 		display: flex;
 		flex-direction: column;
-		padding-top: 4px;
+		padding-top: var(--ui-space-1);
 	}
 
 	.title {
 		margin: 0;
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 1.3;
+		font: var(--ui-text-heading);
 		text-align: center;
 		overflow-wrap: anywhere;
 	}
 
 	.by-place {
-		margin: 0;
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
-		line-height: 1.33;
+		margin: var(--ui-space-3) 0 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 		text-align: center;
 	}
 
+	/* On a group's card, a line between each two rows, where the rows stand whichever slides where:
+	   one under each row but the last. */
 	.ranked {
-		margin-top: 12px;
+		margin-top: var(--ui-space-3);
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface)
+			repeating-linear-gradient(
+				transparent 0 calc(var(--row) - var(--ui-size-divider)),
+				var(--ui-raised) calc(var(--row) - var(--ui-size-divider)) var(--row)
+			)
+			0 0 / 100% calc(100% - var(--row)) no-repeat;
 	}
 
 	.row {
@@ -134,20 +139,21 @@
 		margin-right: 10px;
 	}
 
+	/* Points won, in their one look. */
 	.won {
-		color: var(--kit-yellow);
+		color: var(--ui-success);
 		font-size: 16px;
-		font-weight: 900;
+		font-weight: 700;
 	}
 
 	.none {
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.total {
 		flex: none;
-		font-weight: 800;
+		font-weight: 700;
 		white-space: nowrap;
 	}
 </style>

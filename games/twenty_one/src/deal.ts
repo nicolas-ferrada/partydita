@@ -1,5 +1,6 @@
 // How 21's cards come in, as the production client deals them: from the deck, a hand's first two
-// cards round the table in the players' order, one after another, and a card hit later at once. Only
+// cards round the table in the players' order, one after another, and a card hit later at once;
+// round the seats whose cards the screen draws, where it draws only some, as its own table's. Only
 // a hand this screen saw dealt deals, the game's first included where the game started on this
 // screen, as a round of a match's does as its round starts: a screen that comes in mid-hand, or as
 // the room opens again, shows the cards in place, as the production client's own rule for motion
@@ -39,9 +40,13 @@ export function dealtSeats(view: Table): string[] {
 	return view.players.filter((id) => dealt(view, id));
 }
 
-/** Where `id` sits in the deal of the hand, or null where they weren't dealt in. */
-export function dealPlaceOf(view: Table, id: string): DealPlace | null {
-	const seats = dealtSeats(view);
+/**
+ * Where `id` sits in the deal of the hand, or null where they weren't dealt in. Where the screen
+ * draws the cards of some seats alone, as a player's of their own table, the deal goes round those
+ * (`among`), in the players' order, so that no card waits on one nobody sees fly.
+ */
+export function dealPlaceOf(view: Table, id: string, among?: readonly string[]): DealPlace | null {
+	const seats = dealtSeats(view).filter((seat) => among === undefined || among.includes(seat));
 	const seat = seats.indexOf(id);
 	return seat < 0 ? null : { seat, seats: seats.length };
 }

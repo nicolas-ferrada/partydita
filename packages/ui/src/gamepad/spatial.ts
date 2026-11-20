@@ -23,15 +23,17 @@ const ACROSS_WEIGHT = 2;
  * none lies that way. A candidate lies that way when it starts past `from`'s edge on that side.
  * Those in line with `from`, sharing some of its height for left and right or some of its width for
  * up and down, come before the rest, and one in line that starts past where a nearer one in line
- * ends never wins. Within each group the nearest wins: the gap between the two, plus twice how far
- * apart their centers are across the direction. A tie goes to the first.
+ * ends never wins. Up and down, nor does one in line that starts past where one off to the side
+ * ends, if that one is nearer to `from` than it, edge to edge. Within each group the nearest wins:
+ * the gap between the two, plus twice how far apart their centers are across the direction. A tie
+ * goes to the first.
  */
 export function nearestInDirection(
 	from: Rect,
 	candidates: readonly Rect[],
 	direction: Direction,
 ): number | undefined {
-	const lies = (rect: Rect) => gapTo(from, rect, direction) >= -TOLERANCE_PX;
+	const lies = (rect: Rect) => liesInDirection(from, rect, direction);
 	const inLineAhead = candidates.filter(
 		(rect) => lies(rect) && overlapsAcross(from, rect, direction),
 	);
@@ -43,12 +45,25 @@ export function nearestInDirection(
 				gapTo(from, other, direction) < gapTo(from, rect, direction) &&
 				gapTo(other, rect, direction) >= -TOLERANCE_PX,
 		);
+	// Up and down, controls at the screen's corners, as the plaza's chip and gear over its dock and
+	// Play, are in line with each other, and a press between them would pass over everything in the
+	// middle, as a notice under the top's row, which nothing would then reach. Along a row, the next
+	// one in line still wins, as a header's back button goes to its settings, not to what's under it.
+	const offSideAhead = isVertical(direction)
+		? candidates.filter((rect) => lies(rect) && !overlapsAcross(from, rect, direction))
+		: [];
+	const pastNearerOffSide = (rect: Rect) =>
+		offSideAhead.some(
+			(other) =>
+				gapTo(other, rect, direction) >= -TOLERANCE_PX &&
+				edgeDistance(from, other) < gapTo(from, rect, direction),
+		);
 	let best: { index: number; inLine: boolean; distance: number } | undefined;
 	candidates.forEach((rect, index) => {
 		if (!lies(rect)) return;
 		const gap = gapTo(from, rect, direction);
 		const inLine = overlapsAcross(from, rect, direction);
-		if (inLine && pastAnother(rect)) return;
+		if (inLine && (pastAnother(rect) || pastNearerOffSide(rect))) return;
 		const distance = Math.max(gap, 0) + ACROSS_WEIGHT * offsetAcross(from, rect, direction);
 		if (
 			best === undefined ||
@@ -89,6 +104,11 @@ export function firstInDirection(
 	return best?.index;
 }
 
+/** Whether `to` lies in `direction` from `from`: it starts past `from`'s edge on that side. */
+export function liesInDirection(from: Rect, to: Rect, direction: Direction): boolean {
+	return gapTo(from, to, direction) >= -TOLERANCE_PX;
+}
+
 /** The viewport's edge opposite the direction, as a box with no depth. */
 function oppositeEdge(viewport: Rect, direction: Direction): Rect {
 	switch (direction) {
@@ -115,6 +135,13 @@ function gapTo(from: Rect, to: Rect, direction: Direction): number {
 		case 'left':
 			return from.left - to.right;
 	}
+}
+
+/** How far apart two boxes are, from the nearest point of one to the nearest of the other. */
+function edgeDistance(a: Rect, b: Rect): number {
+	const horizontal = Math.max(b.left - a.right, a.left - b.right, 0);
+	const vertical = Math.max(b.top - a.bottom, a.top - b.bottom, 0);
+	return Math.hypot(horizontal, vertical);
 }
 
 function overlapsAcross(a: Rect, b: Rect, direction: Direction): boolean {

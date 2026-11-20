@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Everyone's points, from the score chip, at any moment of a game, as the production client's
 	// sheet lists them: most first, each with their place, avatar, the audience's seat's crowd
-	// included, name and total, as the server counted them.
+	// included, name and total, as the server counted them, in a group of rows.
 	import Face from './Face.svelte';
 	import { pointsOf, type PointsFormat, type SheetRow } from './points';
 	import Sheet from './Sheet.svelte';
@@ -41,33 +41,41 @@
 
 <style>
 	.title {
-		margin: 0 0 8px;
-		font-size: 18px;
-		font-weight: 900;
+		margin: 0 0 var(--ui-space-3);
+		font: var(--ui-text-heading);
 	}
 
+	/* A group of rows, each apart from the next by a line. */
 	.rows {
 		margin: 0;
-		padding: 0;
+		padding: 0 var(--ui-space-4);
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
 		list-style: none;
 	}
 
 	li {
 		display: flex;
 		align-items: center;
-		padding: 4px 0;
+		gap: var(--ui-space-3);
+		min-height: var(--ui-size-touch);
+		border-bottom: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
+	li:last-child {
+		border-bottom: 0;
 	}
 
 	.place {
 		flex: none;
-		width: 24px;
-		font-weight: 800;
+		min-width: var(--ui-space-4);
+		color: var(--ui-muted);
+		font-weight: 700;
 	}
 
 	.name {
 		flex: 1;
 		min-width: 0;
-		margin-left: 10px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -75,7 +83,6 @@
 
 	.total {
 		flex: none;
-		margin-left: 8px;
-		font-weight: 800;
+		font-weight: 700;
 	}
 </style>

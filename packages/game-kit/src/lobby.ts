@@ -55,6 +55,14 @@ export interface LobbySnapshot {
 	readonly bots: LobbyBots | null;
 }
 
+/** What heads a game's lobby: the game's name, its card's line, and whether the table recommends it. */
+export interface LobbyHeading {
+	readonly name: string;
+	readonly line: string;
+	/** The game the table recommends to start with, which says so over its name. */
+	readonly recommended?: boolean;
+}
+
 export interface LobbyContext<English extends GameTexts = GameTexts> {
 	/** The room's lobby, now and on every change. */
 	readonly room: Readable<LobbySnapshot>;
@@ -76,6 +84,29 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	 * function that gives it up, which the layer calls as it closes.
 	 */
 	claimBack(onBack: () => void): () => void;
+	/**
+	 * Lets the host's Start take Enter and a controller's A while nothing has the focus, as Play takes
+	 * them in the plaza, until the function returned, which the lobby calls as Start can't be pressed
+	 * or goes. The app always gives it.
+	 */
+	readonly claimStart?: (onStart: () => void) => () => void;
+	/**
+	 * Invites friends to the room, the platform's own way, and settles with what to say of how it
+	 * went, in the language on screen, or nothing where the platform's dialog or sheet says it
+	 * itself. The lobby calls it straight from a press, which a browser needs to share or copy. None
+	 * where the app can't invite.
+	 */
+	readonly invite?: () => Promise<string>;
+	/**
+	 * Draws the game's picture in `target`, its card's scene whole, on its color, until the function
+	 * returned: an attachment, for the lobby to show beside its name. The app always gives it.
+	 */
+	readonly picture?: (target: HTMLElement) => () => void;
+	/**
+	 * The game's name and its card's line, in the language on screen, which the lobby heads itself
+	 * with, as the game's tile says them where it's launched from. The app always gives them.
+	 */
+	readonly heading?: LobbyHeading;
 	/**
 	 * The other games this app has, by name, the same as while the game runs, for a lobby that names
 	 * them, as the games a match may play a round of. The app always gives them, as to a game.

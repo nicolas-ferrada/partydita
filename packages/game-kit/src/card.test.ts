@@ -10,9 +10,9 @@ describe('a card’s scene', () => {
 		expect(SCENE).toBe(120);
 	});
 
-	it('outlines in the palette’s ink, as the plaza does, 3.5 units thick unless it says', () => {
+	it('outlines in the plaza’s ink, as the plaza does, 3.5 units thick unless it says', () => {
 		expect(inked()).toBe(
-			`stroke="${PALETTE.ink}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`,
+			`stroke="${PROP.ink}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`,
 		);
 		expect(inked(2.5)).toContain('stroke-width="2.5"');
 	});
@@ -25,7 +25,7 @@ describe('a card’s scene', () => {
 		expect(sparkle(100, 18)).toContain('scale(1)');
 	});
 
-	it('writes heavy letters centered where it says, in ink unless it says', () => {
+	it('writes heavy letters centered where it says, in the plaza’s ink unless it says', () => {
 		const ten = letters(55, 58, 30, '10');
 		expect(ten).toMatch(/^<text [^>]*>10<\/text>$/);
 		for (const attribute of [
@@ -34,7 +34,7 @@ describe('a card’s scene', () => {
 			'font-size="30"',
 			'font-weight="900"',
 			'text-anchor="middle"',
-			`fill="${PALETTE.ink}"`,
+			`fill="${PROP.ink}"`,
 		]) {
 			expect(ten).toContain(attribute);
 		}
@@ -43,8 +43,8 @@ describe('a card’s scene', () => {
 		);
 	});
 
-	it('paints the props the palette has no color for as the plaza does', () => {
-		expect(PROP).toEqual({ wood: '#C98042', cream: '#FFF6E8' });
+	it('paints the plaza’s ink and the props the palette has no color for as the plaza does', () => {
+		expect(PROP).toEqual({ ink: '#1D1440', wood: '#C98042', cream: '#FFF6E8' });
 	});
 
 	it('draws its pieces as shapes alone', () => {

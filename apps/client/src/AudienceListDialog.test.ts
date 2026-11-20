@@ -1,8 +1,9 @@
-// The host's audience list drawn to HTML, in English and Spanish: the door option at its top, a
-// switch that shows what the room holds, with what it means; who asked to play, then the top without
-// them, each with their points where they have any, "Block", and "Invite" while no game runs and a
-// seat is free, or the line that says when the host can; the invitation the room names; and for one
-// who's no longer the host, nothing to press.
+// The host's audience list drawn to HTML, in English and Spanish: a sheet headed by the audience's
+// eye and its count, with Back to the room; the door option at its top, a switch that shows what the
+// room holds, with what it means; who asked to play, then the top without them, each with their
+// points where they have any, "Block", a secondary, and "Invite", the primary, while no game runs
+// and a seat is free, or the line that says when the host can; the invitation the room names; and
+// for one who's no longer the host, nothing to press.
 import {
 	LOCALES,
 	translator,
@@ -81,7 +82,7 @@ const holding = <Value>(value: Value) => ({
 	},
 });
 
-// The list notes what had the focus as it opens, to give it back: here, nothing had it.
+// The sheet notes what had the focus as it opens, to give it back: here, nothing had it.
 beforeAll(() => {
 	vi.stubGlobal('document', { activeElement: null });
 });
@@ -123,18 +124,35 @@ describe.each(LOCALES)('the host’s audience list, in %s', (locale) => {
 	const block = t('member.block');
 	const invite = t('roomAudience.invite');
 
-	it('names the audience by how many are in it', () => {
+	it('is a sheet named by how many are in the audience, after its eye', () => {
 		const html = listOf(room(), locale);
-		expect(html).toContain(`>${t('roomAudience.count', { count: 5 })}</h2>`);
+		const title = /<h2 id="([^"]+)"[^>]*>([^<]*)<\/h2>/.exec(html);
+		expect(title?.[2]).toBe(t('roomAudience.count', { count: 5 }));
+		expect(html).toMatch(
+			new RegExp(`role="dialog" aria-modal="true" aria-labelledby="${title?.[1] ?? '?'}"`),
+		);
+		expect(html.indexOf('class="mark')).toBeLessThan(html.indexOf(title?.[0] ?? '?'));
+	});
+
+	it('goes back to the room from a round Back at its head, in Close’s place', () => {
+		const html = listOf(room(), locale);
+		const back = html.search(
+			new RegExp(`<button type="button" class="round[^"]*" aria-label="${t('roomAudience.back')}"`),
+		);
+		expect(back).toBeGreaterThan(-1);
+		expect(back).toBeLessThan(html.indexOf('<h2'));
+		// A tap outside closes it too; no "Close" of its own, at its head or its foot.
+		expect(html).toMatch(
+			new RegExp(`class="veil[^"]*" tabindex="-1" aria-label="${t('member.close')}"`),
+		);
+		expect(html).not.toContain(`>${t('member.close')}</button>`);
+		expect(html).not.toMatch(new RegExp(`class="round[^"]*" aria-label="${t('member.close')}"`));
 	});
 
 	it('puts the door option first, a switch with what it means, showing what the room holds', () => {
 		for (const first of [false, true]) {
 			const html = listOf(room({ audience: { first } }), locale);
-			const door =
-				/<button type="button" class="switch[^"]*" role="switch" aria-checked="(\w+)" aria-describedby="([^"]+)"/.exec(
-					html,
-				);
+			const door = /role="switch" aria-checked="(\w+)"[^>]*aria-describedby="([^"]+)"/.exec(html);
 			expect(door?.[1]).toBe(String(first));
 			expect(html).toContain(`<p id="${door?.[2] ?? ''}" class="hint`);
 			expect(html).toContain(`>${t('roomAudience.firstHint')}</p>`);
@@ -191,13 +209,23 @@ describe.each(LOCALES)('the host’s audience list, in %s', (locale) => {
 		);
 	});
 
-	it('opens with "Close" at its foot, after the list', () => {
+	it('makes "Block" a secondary that asks first, and "Invite" the primary', () => {
 		const html = listOf(room(), locale);
-		expect(html).toContain(`<span class="safe`);
-		expect(placeOf(html, `>${t('member.close')}</button>`)).toBeGreaterThan(placeOf(html, '>Gus<'));
+		expect(html).toMatch(
+			new RegExp(
+				`<button type="button" class="button secondary small[^"]*"[^>]*aria-haspopup="dialog"[^>]*>\\s*${block}\\s*</button>`,
+			),
+		);
+		expect(html).toMatch(
+			new RegExp(
+				`<button type="button" class="button primary small[^"]*"[^>]*>\\s*${invite}\\s*</button>`,
+			),
+		);
+		// Nothing asks yet.
+		expect(html).not.toContain('role="alertdialog"');
 	});
 
-	it('leaves one who’s no longer the host nothing to press but "Close"', () => {
+	it('leaves one who’s no longer the host nothing to press but Back', () => {
 		const html = listOf(room({ host: false }), locale);
 		expect(html).not.toContain('role="switch"');
 		expect(rowsIn(html).every(({ buttons }) => buttons.length === 0)).toBe(true);

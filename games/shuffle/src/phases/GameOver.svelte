@@ -1,15 +1,11 @@
 <script lang="ts">
-	// The match's podium, as the production client's, on game-kit's game end: confetti, the top three
-	// on the podium, rising one after another, or a trophy alone where the match ended early; who won
-	// as the server names them, or that too few players were left, and how a tie at the top was
-	// settled; everyone in the match, and the audience's seat once it scored, with their place, their
-	// match points and how many rounds they won, equal totals by more rounds won; every round played,
-	// by its game; and when the room goes back to the lobby, by the phase's deadline. The host in
-	// the match may go back now.
+	// The match's end, on game-kit's (one game over for every game): everyone in the match, and the
+	// audience's seat once it scored, equal totals by more rounds won, who won as the server names
+	// them and how a tie at the top was settled, whether it ended for too few players, how many rounds
+	// each one won, every round played, by its game, each a chip, and the host's way back to the lobby.
 	import {
 		GameEnd,
 		namesList,
-		podiumShows,
 		standingsIn,
 		type GameSeat,
 		type GameTranslate,
@@ -65,9 +61,7 @@
 	} = $props();
 
 	const standings = $derived(standingsIn(view, rankingOf(view)));
-	const early = $derived(view.endReason === 'not_enough_players');
 	const headline = $derived.by(() => {
-		if (early) return kit('kit.notEnough');
 		if (view.winners.length === 0) return null;
 		const names = namesList(
 			view.winners.map((id) => nameOf(id)),
@@ -76,7 +70,6 @@
 		return t(view.winners.length === 1 ? 'over.wonOne' : 'over.wonMany', { names });
 	});
 	const tiebreak = $derived.by(() => {
-		if (early) return null;
 		if (view.tiebreak === 'stage_wins') return t('over.tiebreak');
 		return view.tiebreak === 'shared' ? t('over.shared') : null;
 	});
@@ -85,7 +78,7 @@
 		if (count === 0) return t('over.roundsWonNone');
 		return count === 1 ? t('over.roundsWonOne') : t('over.roundsWon', { count });
 	};
-	const played = $derived(view.history.map(({ game }) => gameNameOf(game)).join(' · '));
+	const played = $derived(view.history.map(({ game }) => gameNameOf(game)));
 </script>
 
 <GameEnd
@@ -93,7 +86,7 @@
 	{clock}
 	{deadline}
 	{standings}
-	podium={podiumShows(view, standings)}
+	early={view.endReason === 'not_enough_players'}
 	{headline}
 	detail={tiebreak}
 	{seatOf}
@@ -107,18 +100,38 @@
 	{onback}
 	{note}
 >
-	{#if played !== ''}
-		<p class="played">{played}</p>
+	{#if played.length > 0}
+		<ul class="played">
+			{#each played as game, index (index)}
+				<li class="round">{game}</li>
+			{/each}
+		</ul>
 	{/if}
 </GameEnd>
 
 <style>
+	/* Each round played, by its game, as a chip, in their order, wrapping in the middle. */
 	.played {
-		margin: 8px 0 0;
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
-		line-height: 1.33;
-		text-align: center;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--ui-space-2);
+		margin: var(--ui-space-3) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.round {
+		display: inline-flex;
+		align-items: center;
+		box-sizing: border-box;
+		min-height: var(--ui-size-chip);
+		max-width: 100%;
+		padding: var(--ui-space-1) var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-chip);
 		overflow-wrap: anywhere;
 	}
 </style>

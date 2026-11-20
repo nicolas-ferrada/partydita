@@ -40,16 +40,14 @@ describe('Header', () => {
 		expect(top.indexOf('<h2')).toBeGreaterThan(-1);
 		expect(top.indexOf('class="chip"')).toBeGreaterThan(top.indexOf('</h2>'));
 		expect(tagOf(html, 'drawn')).not.toBe('');
-		expect(tagOf(html, 'top')).toContain('middle');
 	});
 
-	it('keeps the aside in words where the game gives words, and nothing where it gives none', () => {
+	it('draws the aside as a chip where the game gives words, as the round, and nothing where it gives none', () => {
 		const words = header({ aside: 'Round 2/5' });
-		expect(words).toMatch(/<span class="aside[^"]*">Round 2\/5<\/span>/);
+		expect(words).toMatch(/<span class="round[^"]*">Round 2\/5<\/span>/);
 		expect(tagOf(words, 'drawn')).toBe('');
-		expect(tagOf(words, 'top')).not.toContain('middle');
-		expect(header({ aside: '' })).not.toContain('class="aside');
-		expect(header()).not.toContain('class="aside');
+		expect(header({ aside: '' })).not.toContain('class="round');
+		expect(header()).not.toContain('class="round');
 	});
 
 	it('draws no title where the game gives none, its aside alone in the row', () => {
@@ -124,16 +122,18 @@ describe('Frame', () => {
 		expect(tagOf(frame({ fill: true, short: true }), 'body')).toMatch(/class="body short fill /);
 	});
 
-	it('lays the phase out wider where the game says, its header and foot as wide as the column', () => {
+	it('lays the phase out wider where the game says, its foot as wide as the column, and its header too but on a computer', () => {
 		const column = `var(--kit-column, ${COLUMN_WIDTH}px)`;
+		const widest = `min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`;
 		const html = frame({ wide: true, foot: snippet('<div class="bar">Next</div>') });
 		expect(tagOf(html, 'column')).toMatch(/class="column wide /);
 		expect(tagOf(html, 'column')).not.toContain('max-width');
-		expect(tagOf(html, 'head')).toContain(`max-width: ${column}`);
 		expect(tagOf(html, 'foot')).toContain(`max-width: ${column}`);
-		expect(tagOf(html, 'body')).toContain(
-			`max-width: min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`,
-		);
+		expect(tagOf(html, 'body')).toContain(`max-width: ${widest}`);
+		// The header's two widths, which the page's layout picks between: the column's, or on a
+		// computer the phase's.
+		expect(tagOf(html, 'head')).toContain(`--narrow: ${column}`);
+		expect(tagOf(html, 'head')).toContain(`--widest: ${widest}`);
 	});
 
 	it('keeps the phase in the column where the game doesn’t say, and beside a side foot', () => {

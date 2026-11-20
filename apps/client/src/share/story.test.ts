@@ -11,7 +11,9 @@ import { describe, expect, it } from 'vitest';
 import { cardOf, type ShareCard } from './card';
 import type { Face } from './faces';
 import type { Op, Picture } from './paint';
-import { fitSize, STORY, storyOf, wrapLines, type Measure, type StoryLook } from './story';
+import { fitSize, wrapLines, type Look, type Measure } from './pieces';
+import { STORY } from './sizes';
+import { storyOf } from './story';
 
 const t = translator('en');
 
@@ -63,7 +65,7 @@ const AWARD: SharedAward = {
 
 const WORDS = { game: 'Impostor', line: t('shareImage.line'), app: t('app.name') };
 
-const LOOK: StoryLook = { faces: FACES, logo: LOGO, measure };
+const LOOK: Look = { faces: FACES, logo: LOGO, measure };
 
 const gameCard = (podium: readonly SharedPlace[] = PODIUM): ShareCard => cardOf({ podium }, WORDS);
 
@@ -80,12 +82,12 @@ function flat(ops: readonly Op[], x = 0, y = 0, scale = 1): (Op & { readonly at:
 	});
 }
 
-const textsIn = (card: ShareCard, look: StoryLook = LOOK) =>
+const textsIn = (card: ShareCard, look: Look = LOOK) =>
 	flat(storyOf(card, look).ops).flatMap((op) =>
 		op.kind === 'text' ? [{ text: op.text, size: op.size * op.at, x: op.x, y: op.y }] : [],
 	);
 
-const said = (card: ShareCard, look?: StoryLook): string[] =>
+const said = (card: ShareCard, look?: Look): string[] =>
 	textsIn(card, look).map(({ text }) => text);
 
 describe('storyOf', () => {

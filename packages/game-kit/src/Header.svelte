@@ -1,12 +1,17 @@
 <script lang="ts">
-	// A game's header, as the production client's: the phase's title big, with the round beside it,
-	// or what the game draws there, as the question's category; under it a detail, as the round's
-	// category; and a row with the player's points at its start, and the phase's timer and the rules'
-	// "?" at its end, where the game has any of them. A lead may stand before it all, beside both rows,
+	// A game's header, in the theme's look: the phase's title, with the round as a chip at the end
+	// of its row, or what the game draws there; under it, the round's category on its own line, with
+	// its icon; and a row with the player's points at its start, and the phase's timer and the rules'
+	// "?" at its end, where the game has any of them. A lead may stand before it all, beside its rows,
 	// as the round's letter.
+	// On a computer, the same pieces lie in one row: the title, with the category under it, at its
+	// start; at its end, the round's chip or what the game draws there, the timer, the points and the
+	// rules' "?", with what the game puts after it, as the host's "End game".
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import { floatGainsBeside } from './gainFloat';
+	import Icon from './Icon.svelte';
+	import type { IconShape } from './icons';
 	import { TICK_UNDER_SECONDS } from './sound';
 	import type { KitTranslate } from './texts';
 	import Timer from './Timer.svelte';
@@ -15,11 +20,11 @@
 		kit,
 		title,
 		aside,
+		category,
 		deadline,
 		clock,
 		urgentUnder = TICK_UNDER_SECONDS,
 		lead,
-		detail,
 		score,
 		help,
 	}: {
@@ -31,8 +36,10 @@
 		 * keeps its place, as while the game can't read its view.
 		 */
 		title: string | Snippet | null;
-		/** At the end of its row: its words, as the round, or what the game draws, as a category's chip. */
+		/** At the end of its row: its words, as the round, in a chip, or what the game draws there. */
 		aside?: string | Snippet;
+		/** The round's category, on its own line under the title: its icon and its name. */
+		category?: { readonly icon: IconShape; readonly name: string } | undefined;
 		/** When the phase closes, on the server's clock, or null. */
 		deadline: number | null;
 		clock: ServerClock;
@@ -40,8 +47,6 @@
 		urgentUnder?: number;
 		/** Before the title and the rows under it, beside them all, as the round's letter. */
 		lead?: Snippet;
-		/** Under the title, as the round's category. */
-		detail?: Snippet;
 		/** At the start of the last row: the player's points. */
 		score?: Snippet;
 		/** At its end: the rules' "?". */
@@ -58,7 +63,7 @@
 	{/if}
 	<div class="main">
 		{#if title !== null || aside}
-			<div class={{ top: true, middle: typeof aside === 'function' }}>
+			<div class="top">
 				{#if title !== null}
 					<h2 class="title">
 						{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
@@ -67,12 +72,15 @@
 				{#if typeof aside === 'function'}
 					<div class="drawn">{@render aside()}</div>
 				{:else if aside}
-					<span class="aside">{aside}</span>
+					<span class="round">{aside}</span>
 				{/if}
 			</div>
 		{/if}
-		{#if detail}
-			<div class="detail">{@render detail()}</div>
+		{#if category}
+			<p class="category">
+				<Icon icon={category.icon} size={16} />
+				<span class="name">{category.name}</span>
+			</p>
 		{/if}
 		<!-- A header with nothing for it, as the night's awards', leaves no empty row under the title. -->
 		{#if score || help || deadline !== null}
@@ -90,7 +98,7 @@
 	.header {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--ui-space-3);
 	}
 
 	.lead {
@@ -105,56 +113,70 @@
 		min-width: 0;
 	}
 
-	/* Without a title, the aside keeps to the row's end. */
+	/* The title and, at the row's end, the round's chip or what the game draws there, each in the
+	   middle of the row's height; without a title, the aside keeps to the row's end. */
 	.top {
 		display: flex;
 		justify-content: flex-end;
-		align-items: baseline;
-		gap: 8px;
+		align-items: center;
+		gap: var(--ui-space-2);
 	}
 
 	.title {
 		flex: 1;
 		min-width: 0;
 		margin: 0;
-		font-size: 18px;
-		font-weight: 800;
-		line-height: 1.43;
+		font: var(--ui-text-heading);
 	}
 
-	.aside {
+	.round {
+		display: inline-flex;
 		flex: none;
-		font-weight: 700;
-	}
-
-	/* What the game draws there stands in the middle of the row's height, as the title does beside it,
-	   as the production client's row; it gives up its width only where the row has less than it. */
-	.top.middle {
 		align-items: center;
+		box-sizing: border-box;
+		height: var(--ui-size-chip);
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-chip);
+		white-space: nowrap;
 	}
 
+	/* What the game draws there gives up its width only where the row has less than it. */
 	.drawn {
 		display: flex;
 		flex: 0 1 auto;
 		min-width: 0;
 	}
 
-	.detail {
+	/* On its own line, quieter, cut short where it doesn't fit. */
+	.category {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--ui-space-1);
 		min-width: 0;
+		margin: var(--ui-space-1) 0 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	/* The row wraps rather than squeeze the points: the controls that don't fit go to a second line.
-	   Alone in the header, it starts at its top. */
+	   As tall as the rules' round button. Alone in the header, it starts at its top. */
 	.tools {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0 4px;
-		margin-top: 4px;
-		min-height: 40px;
+		gap: 0 var(--ui-space-2);
+		margin-top: var(--ui-space-1);
+		min-height: var(--ui-size-round);
 	}
 
 	.tools:first-child {
@@ -167,5 +189,52 @@
 		flex: 1 0 auto;
 		max-width: 100%;
 		min-width: 0;
+	}
+
+	/* On a computer, one row of three columns: the title over the category, taking what the others
+	   leave; the round's chip or what the game draws there; and the tools, the timer first, then the
+	   points, the rules' "?" and what the game puts after it. The title and the category stand in the
+	   middle of the row's height, between two rows that share what's left of it, and the others take
+	   all of it, each in its middle. Squeezed, the title wraps, even within a word, and the tools wrap
+	   from their end, so that nothing is cut. */
+	:global(html[data-layout='computer']) .main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-rows: 1fr auto auto 1fr;
+		align-items: center;
+		column-gap: var(--ui-space-2);
+	}
+
+	:global(html[data-layout='computer']) .top {
+		display: contents;
+	}
+
+	:global(html[data-layout='computer']) .title {
+		grid-area: 2 / 1;
+		overflow-wrap: anywhere;
+	}
+
+	:global(html[data-layout='computer']) .category {
+		grid-area: 3 / 1;
+	}
+
+	:global(html[data-layout='computer']) .round,
+	:global(html[data-layout='computer']) .drawn {
+		grid-area: 1 / 2 / -1;
+	}
+
+	:global(html[data-layout='computer']) .tools {
+		grid-area: 1 / 3 / -1;
+		justify-content: flex-end;
+		gap: var(--ui-space-1) var(--ui-space-2);
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .tools > :global(.timer) {
+		order: -1;
+	}
+
+	:global(html[data-layout='computer']) .score {
+		flex: none;
 	}
 </style>

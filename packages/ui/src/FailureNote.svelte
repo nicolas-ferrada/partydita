@@ -1,7 +1,8 @@
 <script lang="ts">
 	// What shows where an action failed: why, in a line, and "Try again" when the failure offers
-	// it, which runs the action once more on each press. A screen reader reads it as it shows.
-	import type { Failure } from '@partydita/core';
+	// it, which runs the action once more on each press, or the button that names another way past
+	// it, as the platform's way to a newer version. A screen reader reads it as it shows.
+	import type { Failure, MessageKey } from '@partydita/core';
 	import Button from './Button.svelte';
 	import type { I18n } from './i18n.svelte';
 
@@ -9,19 +10,26 @@
 		i18n,
 		note,
 		onRetry,
+		retryLabel = 'failure.retry',
 	}: {
 		i18n: I18n;
-		/** The failure, as describeFailure tells it. */
-		note: Extract<Failure, { kind: 'note' }>;
-		/** The action that failed, run once more. */
+		/**
+		 * The failure, as describeFailure tells it, or as a screen words what of its own failed, as a
+		 * switch of language.
+		 */
+		note:
+			Extract<Failure, { kind: 'note' }> | { readonly text: MessageKey; readonly retry: boolean };
+		/** The action that failed, run once more, or the other way past it that `retryLabel` names. */
 		onRetry: () => void;
+		/** What the button says, "Try again" unless the way past the failure is another. */
+		retryLabel?: MessageKey | undefined;
 	} = $props();
 </script>
 
 <div class="failure" role="alert">
 	<p>{i18n.t(note.text)}</p>
 	{#if note.retry}
-		<Button quiet onclick={onRetry}>{i18n.t('failure.retry')}</Button>
+		<Button quiet onclick={onRetry}>{i18n.t(retryLabel)}</Button>
 	{/if}
 </div>
 

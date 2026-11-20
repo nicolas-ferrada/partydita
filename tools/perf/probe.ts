@@ -19,11 +19,18 @@ interface Texture {
 	needsUpdate: boolean;
 }
 
-/** A three.js object in a scene, as far as the leak on purpose looks into one. */
+/** A three.js object in a scene, as far as the probe looks into one. */
 interface SceneObject {
 	readonly material?:
 		{ readonly map?: Texture | null } | readonly { readonly map?: Texture | null }[];
+	readonly position: { readonly x: number; readonly z: number };
+	readonly parent: SceneObject | null;
+	/** Whether three.js draws it only while it's in the camera's sight. */
+	frustumCulled: boolean;
+	/** Whether three.js draws it, and what it holds, at all. */
+	visible: boolean;
 	traverse(callback: (object: SceneObject) => void): void;
+	getObjectByName(name: string): SceneObject | undefined;
 }
 
 /** What three.js's WebGL renderer says of itself, as far as the probe reads it. */
@@ -49,8 +56,9 @@ interface Probe {
 	 * count in the heap it measures as a leak of the page's.
 	 */
 	readonly renderers: WeakRef<Renderer>[];
-	/** The scene the plaza drew last. */
+	/** The scene the plaza drew last, and the camera it drew it with. */
 	plazaScene: SceneObject | undefined;
+	plazaCamera: unknown;
 	/** The time of each frame the plaza drew since the check asked, or undefined while it doesn't. */
 	frames: number[] | undefined;
 	/** What the leak on purpose keeps. */
@@ -106,6 +114,7 @@ export function startProbe({
 		shown: {},
 		renderers: [],
 		plazaScene: undefined,
+		plazaCamera: undefined,
 		frames: undefined,
 		leaked: [],
 	};
@@ -148,6 +157,7 @@ export function startProbe({
 			render(scene, camera);
 			if (!renderer.domElement.closest(plazaHost)) return;
 			probe.plazaScene = scene;
+			probe.plazaCamera = camera;
 			const { frames } = probe;
 			const now = page.document.timeline.currentTime;
 			// One time per frame: the animation frame's own.
@@ -198,10 +208,22 @@ export interface WebGLCounts {
 	readonly renderers: number;
 }
 
-/** What the plaza's renderer holds, or null while there's no plaza drawing. */
+/**
+ * What the plaza's renderer holds, or null while there's no plaza drawing. It first draws the
+ * plaza's whole scene once, every object in it as if in the camera's sight, and what the stunts
+ * draw as if they played: three.js puts a geometry or a texture on the graphics card only when it
+ * first draws it. Some of the plaza, such as the fountain, comes into sight only from some
+ * framings, which a busy machine may pass through without drawing a frame; and each of the stunts'
+ * pieces is hidden until a stunt needs it, which a game's moment may first ask for in the middle
+ * of a soak. Read without it, the count would be of what the plaza has happened to show so far, and
+ * grow as it shows more, rather than of what it holds. Anything else hidden stays hidden: hiding it
+ * is the plaza's choice, and showing a hidden group could bring in a light, which changes every
+ * material's program.
+ */
 export function readWebGL(plazaHost: string): WebGLCounts | null {
-	const renderers = (globalThis as unknown as ProbeGlobals).perfProbe?.renderers ?? [];
-	const alive = renderers
+	const probe = (globalThis as unknown as ProbeGlobals).perfProbe;
+	if (!probe) return null;
+	const alive = probe.renderers
 		.map((held) => held.deref())
 		.filter(
 			(renderer): renderer is Renderer =>
@@ -209,6 +231,28 @@ export function readWebGL(plazaHost: string): WebGLCounts | null {
 		);
 	const plaza = alive.find((renderer) => renderer.domElement.closest(plazaHost));
 	if (!plaza) return null;
+	const scene = probe.plazaScene;
+	if (scene && probe.plazaCamera !== undefined) {
+		const culled: SceneObject[] = [];
+		const hidden: SceneObject[] = [];
+		scene.traverse((object) => {
+			if (!object.frustumCulled) return;
+			culled.push(object);
+			object.frustumCulled = false;
+		});
+		// What the stunts draw besides the characters, by the name the plaza gives it.
+		scene.getObjectByName('stunts')?.traverse((object) => {
+			if (object.visible) return;
+			hidden.push(object);
+			object.visible = true;
+		});
+		try {
+			plaza.render(scene, probe.plazaCamera);
+		} finally {
+			for (const object of culled) object.frustumCulled = true;
+			for (const object of hidden) object.visible = false;
+		}
+	}
 	return {
 		programs: plaza.info.programs?.length ?? 0,
 		textures: plaza.info.memory.textures,
@@ -245,4 +289,11 @@ export function leakOnPurpose(plazaHost: string): void {
 	leaked.needsUpdate = true;
 	probe.leaked.push(leaked);
 	plaza.initTexture(leaked);
+}
+
+/** Where the plaza's ball is on the ground, or null while it isn't in the plaza yet. */
+export function readBall(): { x: number; z: number } | null {
+	const scene = (globalThis as unknown as ProbeGlobals).perfProbe?.plazaScene;
+	const ball = scene?.getObjectByName('ball');
+	return ball?.parent ? { x: ball.position.x, z: ball.position.z } : null;
 }

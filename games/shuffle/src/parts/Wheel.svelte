@@ -43,9 +43,9 @@
 		{#if turning && !landed}
 			{#each ARCS as arc (arc)}
 				<path
+					class="arc"
 					d={arc}
 					fill="none"
-					stroke="#fff"
 					stroke-width="3.5"
 					stroke-linecap="round"
 					opacity="0.9"
@@ -75,7 +75,7 @@
 	<svg viewBox={VIEW} focusable="false">
 		<!-- The hub, lit from its top left, stays as the wheel turns under it. -->
 		<circle r="7" fill={PALETTE.ink} />
-		<circle cx="-2" cy="-2" r="2.2" fill="#fff" />
+		<circle class="light" cx="-2" cy="-2" r="2.2" />
 		<path
 			d={POINTER}
 			fill={PROP.cream}
@@ -87,20 +87,14 @@
 </div>
 
 <style>
-	/* Its layers in one square: the stand behind the turning wheel, the hub and the pointer over it. */
+	/* Its layers in one square: the stand behind the turning wheel, the hub and the pointer over it.
+	   The spin's one picture, big, as the design draws it, within what a short screen leaves. */
 	.wheel {
 		display: grid;
 		width: var(--wheel-side);
 		height: var(--wheel-side);
 		margin: 0 auto;
-		--wheel-side: clamp(80px, 15vh, 144px);
-	}
-
-	/* A computer's screen has the room for it bigger. */
-	@media (min-width: 1000px) and (min-height: 720px) {
-		.wheel {
-			--wheel-side: 176px;
-		}
+		--wheel-side: clamp(96px, 28vh / var(--ui-scale), 232px);
 	}
 
 	svg {
@@ -108,5 +102,14 @@
 		grid-area: 1 / 1;
 		width: 100%;
 		height: 100%;
+	}
+
+	/* Its arcs and the hub's light, in the theme's white. */
+	.arc {
+		stroke: var(--ui-text);
+	}
+
+	.light {
+		fill: var(--ui-text);
 	}
 </style>

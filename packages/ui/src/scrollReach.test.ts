@@ -42,6 +42,8 @@ describe('needsOwnFocus', () => {
 		expect(needsOwnFocus(part(900), SCROLLS)).toBe(true);
 		expect(needsOwnFocus(part(900, [control({ tabIndex: -1 })]), SCROLLS)).toBe(true);
 		expect(needsOwnFocus(part(900, [control({ disabled: true })]), SCROLLS)).toBe(true);
+		// A whole pixel over scrolls, as the browser has it: Chrome's Tab stops on it.
+		expect(needsOwnFocus(part(301), SCROLLS)).toBe(true);
 	});
 
 	it('takes none while a control in it takes the focus, or it fits', () => {

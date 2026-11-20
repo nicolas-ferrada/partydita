@@ -15,7 +15,8 @@ export interface Spot {
  * side of it, `sweep` degrees round to either side of its middle, which is `middle` degrees round
  * as a shot's azimuth counts them (0 toward +x, 90 toward +z): straight away from the camera. From
  * the curve's ends its arms run on straight toward the front for `arm`, square at their ends. Its
- * top is `top` high.
+ * top is `top` high: low enough that those seated behind it show over it from below their mouths
+ * up, even from the strip's low camera, and high enough to stay a table they sit at on their poufs.
  */
 export const TABLE = {
 	centre: { x: -1.4, z: 1.25 },
@@ -25,7 +26,7 @@ export const TABLE = {
 	// A half circle, so that its arms run straight on from its ends, side by side.
 	sweep: 90,
 	arm: 0.5,
-	top: 0.56,
+	top: 0.44,
 } as const;
 
 /**
@@ -106,8 +107,28 @@ export const CHIP = { radius: 0.085, step: 0.034 } as const;
 /** The fountain, beside the table rather than before it, south of the stage. */
 export const FOUNTAIN: Spot = { x: 6.9, z: 3.1 };
 
+/**
+ * The fountain's lower basin, round its middle: its rim from `inner` to `outer` metres out, `top`
+ * high, and its water `water` high within it.
+ */
+export const BASIN = { inner: 1.47, outer: 1.68, top: 0.38, water: 0.3 } as const;
+
+/**
+ * Where the ball rests until anyone kicks it: on the open paving before the table, a couple of steps
+ * from where the player comes in, so that a phone's view, narrower than a computer's, shows it too.
+ */
+export const BALL_SPOT: Spot = { x: -0.6, z: 4.7 };
+
 /** The stage: its sides (x), its back and front (z), its deck's height and its middle. */
 export const STAGE = { x0: 3.3, x1: 8.8, zb: -7.0, zf: -3.9, h: 0.55, cx: 6.05 } as const;
+
+/**
+ * The piñata the plaza breaks together, by the stage: it hangs over the paving at (`x`, `z`), from
+ * an arm `top` metres up that reaches out from a post on the stage's front edge, standing at `post`,
+ * between the microphone and the right speaker. The post stands on the deck, which nobody walks on,
+ * so the walkable ground stays as it was.
+ */
+export const PINATA = { x: 7.4, z: -2.75, post: -4.02, top: 3.4 } as const;
 
 /**
  * The lawns, as their corners (x0, z0, x1, z1), the radius their corners are rounded to, and how

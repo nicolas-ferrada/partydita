@@ -1,9 +1,9 @@
 <script lang="ts">
 	// The dilemmas a game played, as the production client lists them on its podium: each with its
 	// category's icon, which screen readers name, its number, and its two options, one over the other,
-	// each after its letter in its option's color and before how many picked it, as the server
-	// counted them.
-	import { Icon } from '@partydita/game-kit';
+	// each after its letter, in a disc of its option's gradient as its card had it, and before how
+	// many picked it, as the server counted them.
+	import { Icon, optionFill } from '@partydita/game-kit';
 	import type { DilemmaPair, DilemmaPast } from '@partydita/protocol';
 	import { categoryIconOf } from '../icons';
 
@@ -27,7 +27,7 @@
 			<span class="sides">
 				{#each options as option, side (side)}
 					<span class="side">
-						<span class={{ letter: true, second: side === 1 }}>{letters[side]}</span>
+						<span class="letter" style:--fill={optionFill(side)}>{letters[side]}</span>
 						<span class="option">{option}</span>
 						<span class="count">{counts[side]}</span>
 					</span>
@@ -48,19 +48,19 @@
 	.past {
 		display: flex;
 		align-items: flex-start;
-		padding: 6px 0;
+		padding: var(--ui-space-2) 0;
 	}
 
 	.mark {
 		display: flex;
 		flex: none;
-		margin: 2px 8px 0 0;
-		color: var(--kit-on-surface);
+		margin: 2px var(--ui-space-2) 0 0;
+		color: var(--ui-text);
 	}
 
 	.number {
 		flex: none;
-		margin-right: 6px;
+		margin-right: var(--ui-space-2);
 	}
 
 	.sides {
@@ -73,19 +73,26 @@
 	/* The letter and the count a space from the words, which take the rest of the line and wrap. */
 	.side {
 		display: flex;
-		gap: 0.25em;
+		align-items: baseline;
+		gap: var(--ui-space-2);
 	}
 
+	.side + .side {
+		margin-top: var(--ui-space-1);
+	}
+
+	/* In a disc of its option's gradient, with ink words, as an answer's letter: the gradient's words
+	   read whatever the sky behind. */
 	.letter {
+		display: inline-grid;
 		flex: none;
-		color: var(--kit-sky);
-		font-weight: 900;
-	}
-
-	/* In the pink of words, which reads with a bubble behind it, where the option's own pink, on the
-	   podium's foot, comes short of 4.5:1. */
-	.letter.second {
-		color: var(--kit-pink-words);
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		background-image: var(--fill);
+		color: var(--ui-ink);
+		font: var(--ui-text-key);
 	}
 
 	.option {
@@ -96,6 +103,6 @@
 
 	.count {
 		flex: none;
-		font-weight: 800;
+		font-weight: 700;
 	}
 </style>

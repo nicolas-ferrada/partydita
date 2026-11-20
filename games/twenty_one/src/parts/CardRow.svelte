@@ -46,24 +46,28 @@
 	class="row"
 	role="img"
 	aria-label={label}
-	style:width="{rowWidth(all.length, width, overlap)}px"
-	style:height="{cardHeight(width)}px"
+	style:--row-width="{rowWidth(all.length, width, overlap)}px"
+	style:--row-height="{cardHeight(width)}px"
 >
 	{#each all as card, index (index)}
-		<div class="at" aria-hidden="true" style:left="{cardLeft(index, width, overlap)}px">
+		<div class="at" aria-hidden="true" style:--left="{cardLeft(index, width, overlap)}px">
 			<Dealt {card} {width} delay={arrivalOf(index, first)} {deck} />
 		</div>
 	{/each}
 </div>
 
 <style>
+	/* Its cards' sizes and places, grown by as much as they are (--card-grow). */
 	.row {
 		position: relative;
 		flex: none;
+		width: calc(var(--row-width) * var(--card-grow, 1));
+		height: calc(var(--row-height) * var(--card-grow, 1));
 	}
 
 	.at {
 		position: absolute;
 		top: 0;
+		left: calc(var(--left) * var(--card-grow, 1));
 	}
 </style>

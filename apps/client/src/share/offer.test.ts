@@ -124,7 +124,7 @@ describe('createOffer', () => {
 		expect(platform.given).toHaveLength(2);
 	});
 
-	it('only shows the image where the platform can’t share one, as inside Discord', async () => {
+	it('only shows the image where the platform can’t share one, as in Discord’s apps on a phone', async () => {
 		const { offer, seen, shared } = offerWith(UNAVAILABLE);
 		await settled();
 		expect(seen.at(-1)).toEqual(SHOWN);

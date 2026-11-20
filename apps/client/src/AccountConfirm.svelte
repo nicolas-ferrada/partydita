@@ -1,14 +1,13 @@
 <script lang="ts">
 	// Asking to confirm, over the account screen: logging out everywhere, or deleting the account. A
-	// small dialog that asks, with the button that does it, red for deleting, and "Cancel". It opens
-	// with the focus on "Cancel", so that a press meant for something else never confirms, and gives
-	// the focus back to what had it. "Cancel", a tap outside, Escape and B cancel it, and only it, but
-	// not while its call is on its way. Once the call is done, the device forgets the session and the
-	// screen closes, and a deletion is told to whoever says it next. A failure says why in the
-	// dialog, or shows as the maintenance screen.
+	// dialog over the whole screen with the question, what it means, the button that does it, in the
+	// danger look for deleting, and "Cancel". It opens with the focus on "Cancel", so that a press
+	// meant for something else never confirms, and gives the focus back to what had it. "Cancel", a
+	// tap outside, Escape and B cancel it, and only it, but not while its call is on its way. Once
+	// the call is done, the device forgets the session and the screen closes, and a deletion is told
+	// to whoever says it next. A failure says why in the dialog, or shows as the maintenance screen.
 	import type { MessageKey, Session } from '@partydita/core';
-	import { Button, FailureNote, type I18n } from '@partydita/ui';
-	import { tick } from 'svelte';
+	import { Button, Dialog, FailureNote, type I18n } from '@partydita/ui';
 	import { eraseAccount, logOutAll, type Ended } from './account';
 	import type { Ending } from './leaveAccount';
 	import type { Step } from './maintenance';
@@ -39,12 +38,14 @@
 	const ASKS = {
 		everywhere: {
 			act: logOutAll,
+			title: 'account.logOutEverywhereTitle',
 			ask: 'account.logOutEverywhereConfirm',
 			confirm: 'account.logOutEverywhere',
 			busy: 'account.loggingOut',
 		},
 		delete: {
 			act: eraseAccount,
+			title: 'account.deleteTitle',
 			ask: 'account.deleteConfirm',
 			confirm: 'account.deleteForGood',
 			busy: 'account.deleting',
@@ -53,6 +54,7 @@
 		Ending,
 		{
 			readonly act: (session: Pick<Session, 'send' | 'logOut'>) => Promise<Ended>;
+			readonly title: MessageKey;
 			readonly ask: MessageKey;
 			readonly confirm: MessageKey;
 			readonly busy: MessageKey;
@@ -84,103 +86,43 @@
 		if (!busy) onCancel();
 	};
 
-	const open = (dialog: HTMLElement) => {
-		const before = document.activeElement;
-		dialog.querySelector<HTMLElement>('.cancel button')?.focus();
-		const release = claimBack(cancel);
-		return () => {
-			release();
-			// Once the screen behind is no longer inert, which it is while this shows.
-			void tick().then(() => {
-				if (before instanceof HTMLElement && before.isConnected) before.focus();
-			});
-		};
+	// The safe choice takes the focus first, before the dialog would take it on itself, and Back
+	// cancels while it shows.
+	const focusCancel = (safe: HTMLElement) => {
+		safe.querySelector('button')?.focus();
+		return claimBack(cancel);
 	};
 </script>
 
-<div class="layer">
-	<!-- Outside the dialog, a tap cancels it. The keyboard and a gamepad cancel it with Escape and B,
-	     so this takes no focus. -->
-	<button
-		type="button"
-		class="outside"
-		tabindex="-1"
-		aria-label={i18n.t('account.cancel')}
-		onclick={cancel}
-	></button>
-	<div
-		class="dialog"
-		role="alertdialog"
-		aria-modal="true"
-		aria-labelledby="{id}-ask"
-		aria-busy={busy}
-		{@attach open}
-	>
-		<p id="{id}-ask">{i18n.t(shown.ask)}</p>
-		{#if failure}
-			<FailureNote {i18n} note={failure} onRetry={() => void confirm()} />
-		{/if}
-		<div class="buttons">
-			<Button danger={ask === 'delete'} describedby="{id}-ask" onclick={() => void confirm()}>
-				{i18n.t(busy ? shown.busy : shown.confirm)}
-			</Button>
-			<span class="cancel">
-				<Button quiet onclick={cancel}>{i18n.t('account.cancel')}</Button>
-			</span>
-		</div>
-	</div>
-</div>
+<Dialog
+	title={i18n.t(shown.title)}
+	describedby="{id}-ask"
+	close={i18n.t('account.cancel')}
+	asks
+	{busy}
+	onClose={cancel}
+>
+	<p id="{id}-ask">{i18n.t(shown.ask)}</p>
+	{#if failure}
+		<FailureNote {i18n} note={failure} onRetry={() => void confirm()} />
+	{/if}
+	{#snippet actions()}
+		<Button
+			variant={ask === 'delete' ? 'danger' : 'primary'}
+			describedby="{id}-ask"
+			{busy}
+			onclick={() => void confirm()}
+		>
+			{i18n.t(busy ? shown.busy : shown.confirm)}
+		</Button>
+		<span {@attach focusCancel}>
+			<Button variant="secondary" onclick={cancel}>{i18n.t('account.cancel')}</Button>
+		</span>
+	{/snippet}
+</Dialog>
 
 <style>
-	/* Over the account screen, which comes before it at the same level, and under the maintenance
-	   screen. The dialog sits in the middle of the screen. */
-	.layer {
-		position: fixed;
-		z-index: 6;
-		inset: 0;
-		box-sizing: border-box;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
-			calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-	}
-
-	.outside {
-		position: absolute;
-		inset: 0;
-		padding: 0;
-		border: 0;
-		background: rgb(0 0 0 / 40%);
-		cursor: default;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.dialog {
-		position: relative;
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		width: 100%;
-		max-width: 360px;
-		max-height: 100%;
-		overflow-y: auto;
-		padding: 16px;
-		border-radius: 16px;
-		background: rgb(48 36 98);
-		color: #fff;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
-	}
-
 	p {
 		margin: 0;
-	}
-
-	/* On one line where they fit, and one under the other where they don't. */
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
 	}
 </style>

@@ -1,25 +1,41 @@
-// The client's entry: picks the platform, starts the translations, the watch for a newer version,
+// The client's entry: picks the platform, starts the translations, fetching the texts of the
+// player's language alone, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
-// the room's panel needs and what follows the stay as it goes, the game running there, the graphics
-// setting, the sounds and their volume, the device's streamer mode, which every room
+// the room's panel needs and what follows the stay as it goes, Friends, which holds the ways in or
+// the room's panel and opens by itself where they say something, Play and its first-time tip, the
+// game running there, the graphics
+// setting, the interface's size, the sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
 // game, sharing a game's result, today's Daily Trivia, the ways to the community, the test build's
-// readout, and mounts the first screen. Error reports start before it all, and the previous
-// client's data is carried over before anything reads the device's storage.
+// readout, the theme on the page's root, and mounts the first screen over the splash, its look, once
+// its texts have come. Error
+// reports start before it all, and the previous client's data is carried over before anything reads
+// the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
-import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
+import {
+	createApiClient,
+	createRoomConnection,
+	createSession,
+	loadMessages,
+} from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
 import {
+	applyScale,
+	applyTheme,
 	createGamepadNavigation,
 	createI18n,
 	createKeyActions,
+	drawsZoom,
+	markKeyboard,
 	provideLevels,
 	providePortraits,
+	type Layout,
 } from '@partydita/ui';
+import { MOTION } from '@partydita/ui/theme';
 import { mount, unmount } from 'svelte';
 import { wayToAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
@@ -27,7 +43,6 @@ import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
 import { createBlockedLink } from './blockedLink';
 import { carryPreviousOver } from './carryOver';
-import { followCentered } from './centered';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
@@ -36,28 +51,43 @@ import { openDailyFromLink } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
 import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
+import { openFriendsWhenNeeded } from './friendsOpens';
 import { showsEntry } from './entry';
-import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
+import { createGestureShop } from './gestureShop';
 import { gameMemories, kitMemory } from './gameHost/memory';
-import { lobbyBack, lobbyLauncher } from './gameHost/lobby';
+import GameArt from './gameHost/GameArt.svelte';
+import { lobbyBack, lobbyLauncher, lobbyStart } from './gameHost/lobby';
+import { createPreload } from './gameHost/preload';
 import { GAMES } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { followHostChanges } from './hostNote';
+import { createInterfaceSizeSetting } from './interfaceSizeSetting.svelte';
+import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
+import { followLiveEnd } from './liveEnd';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
+import { createMomentsShop } from './momentsShop';
+import { MOVE_EASE, MOVE_MS } from './move';
+import { followLayout } from './pageLayout';
 import { afterPaintIdle } from './paint';
-import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
 import { followPlatformFailure } from './platformFailure';
+import { createPlay } from './play';
+import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
+import { createPlazaBall } from './plazaBall';
+import { plazaClock } from './plazaDate';
+import { plazaStuntsIn } from './plazaStunts';
+import { createPlazaMoments } from './plazaMoments';
+import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
@@ -80,8 +110,10 @@ import { VOLUME_GAINS } from './sound/volume';
 import { createVolumeSetting } from './sound/volumeSetting.svelte';
 import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
 import { pageOpener, siteOrigin } from './siteLinks';
+import { splashShow } from './splashShow';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
+import { TABLE } from './tables';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { checkVersionOnMissingGame } from './version/onMissingGame';
@@ -103,15 +135,23 @@ errorReports.setPlatform(platform.id);
 // The room the page was opened with, read before a provider's sign-in that came back with it takes
 // its parameters out of the address.
 const linked = roomInAddress(window.location.search);
-// Some web views list no languages and only name one.
-const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
-// For as long as the page lives. The room's reconnecting and a game's end call its check().
+// For as long as the page lives. The room's reconnecting and a game's end call its check(), and a
+// chunk of the app's code that didn't come its checkNow().
 const version = createVersionWatch({
 	build: __BUILD_NUMBER__,
 	fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
 	document,
 	timers: window,
 	now: () => performance.now(),
+});
+// The texts of the player's language are asked for now, so that they come while the rest starts,
+// and the first screen waits for them. Some web views list no languages and only name one.
+const i18n = createI18n({
+	platform,
+	languages: [...navigator.languages, navigator.language],
+	load: loadMessages,
+	version,
+	timers: window,
 });
 const session = createSession({
 	api: hearOutdated(
@@ -125,9 +165,31 @@ const session = createSession({
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
-// At a table, the game goes centered over the plaza on a wide screen, and under the strip along the
-// top of a narrow one, and moves between them as the page changes shape.
-const centering = followCentered(window);
+// Whether the browser draws the page's zoom as the standard says, asked once, as the page first needs
+// to know: as it grows, as the player makes it bigger, or as the settings offer to.
+let zoomDrawn: boolean | undefined;
+const zooms = (): boolean => (zoomDrawn ??= drawsZoom(document));
+const interfaceSize = createInterfaceSizeSetting(platform.storage, zooms, (size) =>
+	pageLayout.setSize(size),
+);
+// What the page is laid out for, a computer or a phone, by its shape, which moves between them as the
+// page changes shape: at a table, the plaza goes in a column beside the game on a computer, and in a
+// strip along the top on a phone. And on a big computer's screen, the interface scaled to it, times
+// the size the player makes it, where the browser draws the page's zoom as the standard says.
+const pageLayout = followLayout(window, zooms, interfaceSize.current);
+// The theme on the page's root, before the first screen mounts, so that the page lays out once, with
+// the values of the layout it's laid out for, the interface's scale and how short the page lays out,
+// which follow it as the page changes shape: the theme's values as the layout changes, and the rest
+// as the page resizes.
+let themed: Layout | undefined;
+pageLayout.subscribe(({ layout, scale, short }) => {
+	const root = document.documentElement;
+	if (layout !== themed) applyTheme(root, layout);
+	themed = layout;
+	applyScale(root, scale);
+	if (short.length > 0) root.dataset.short = short.join(' ');
+	else delete root.dataset.short;
+});
 const menu = createMenu();
 // The sounds, at the volume the player picks from the settings or the game's sound menu, through one
 // audio context for the page, which the player's first press starts. Nothing is fetched until a game
@@ -148,6 +210,9 @@ const sound = createPageSound({
 const streamerMode = createStreamerMode(platform.storage);
 const secretGames = createSecretGames(platform.storage);
 const streamerSheet = createMenu();
+// The question before streamer mode goes off where it ends the room's stream and brings its
+// audience in, over its switch.
+const liveOff = createMenu();
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
 const account = createMenu();
@@ -161,11 +226,9 @@ const leaving = createMenu();
 const qr = createMenu();
 // The address of a link to a new tab that a controller pressed, where the browser wouldn't open it.
 const blockedLink = createBlockedLink();
-// Who's in the room, in its panel, which shows them until the player folds it away, and a member's
-// menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
-// as the screen turns.
-const unfolded = createMenu();
-foldForShape(window, unfolded);
+// Friends, from the bar and the room's chip: the ways into a room, or the room's panel in one. And a
+// member's menu, from their row there.
+const friends = createMenu();
 const members = createMenu();
 // The host's list of the room's audience, from the panel's count.
 const audience = createMenu();
@@ -179,15 +242,17 @@ const leaveFailed = (): void => {
 	if (platform.lifecycle.available) platform.lifecycle.failure.run(i18n.t);
 };
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
-// Forgotten on the account screen, "Your profile", the camera's sheet or the Daily Trivia, it closes
-// them: the account no longer exists.
+// Forgotten on the account screen, "Your profile", the camera's sheet, the Daily Trivia or Friends,
+// it closes them: the account no longer exists.
 session.subscribe((state) => {
 	if (showsEntry(platform.identity, state)) views.back();
 	if (state === null) {
 		account.setOpen(false);
 		myProfile.setOpen(false);
 		streamerSheet.setOpen(false);
+		liveOff.setOpen(false);
 		daily.setOpen(false);
+		friends.setOpen(false);
 	}
 });
 // Where the platform signs the player in by itself, it does as the page starts, while the plaza
@@ -278,6 +343,34 @@ const plazaRoom = createPlazaRoom({
 	now: () => performance.now(),
 	games: GAMES,
 });
+// The gestures and quick phrases of the room the player is in, and their sheet, from their button in
+// the bar, the dock or at a table, which closes once the player may make none, as out of the room.
+// The account's shop, whose coins the bar's Profile shows and whose gestures the sheet marks, comes
+// once the player may play, or as the sheet opens where it couldn't then. A gesture the room refuses
+// as not the player's opens it again, to say why, with the shop asked for again. A gesture the player
+// doesn't own opens the Shop over the sheet, on it.
+const moments = createMenu();
+const gestureShop = createGestureShop(session, ready);
+const momentsShop = createMomentsShop(moments);
+const plazaMoments = createPlazaMoments({
+	rooms,
+	timers: window,
+	onLocked: () => {
+		gestureShop.refuse();
+		moments.setOpen(true);
+	},
+});
+plazaMoments.subscribe(({ open }) => {
+	if (!open) moments.setOpen(false);
+});
+moments.subscribe((open) => {
+	if (open) gestureShop.want();
+	else gestureShop.told();
+});
+// The plaza's ball, which the room the player is in shares, in the 3D plaza whenever one is drawn.
+const plazaBall = createPlazaBall({ rooms });
+// The piñata the room breaks together in the 3D plaza, which the player swings at from within reach.
+const plazaPinata = createPlazaPinata({ rooms, timers: window });
 // A mistake in a game, as one that failed to mount, thrown apart, so that the error reports catch it
 // as any uncaught error, and the room goes on.
 const reportGame = (error: unknown): void =>
@@ -294,13 +387,15 @@ const reportGame = (error: unknown): void =>
 // mode is on and they keep its secrets there, as either is switched. A round of another game, in the
 // game that plays them, says in its place while its game loads or failed to, and for a game this
 // version doesn't have, the version watch checks for a newer build at once, and the card there
-// offers the platform's way to one. Its "Share" opens the dialog that shares its result, which
-// closes as the game ends.
+// offers the platform's way to one. A game's module, or a round's, that didn't come has the version
+// watch check at once too, and says a new version is ready where a newer build took it away. Its
+// "Share" opens the dialog that shares its result, which closes as the game ends.
 const memory = gameMemories(platform.storage);
 const host = createGameHost({
 	rooms,
 	registry: GAMES,
 	locale: () => i18n.locale,
+	kit: i18n.t,
 	timers: window,
 	onEnd: () => {
 		sharing.close();
@@ -313,33 +408,70 @@ const host = createGameHost({
 	kitMemory: kitMemory(platform.storage),
 	streamerMode,
 	secretGames,
-	roundNotes(place, note, retry) {
+	roundNotes(place, note, retry, show) {
 		const shown = mount(RoundNote, {
 			target: place,
-			props: { i18n, note, retry, relaunch: platform.relaunch },
+			props: { i18n, note, retry, show, relaunch: platform.relaunch },
 		});
 		return () => void unmount(shown);
 	},
 	onMissingRound: () => version.checkNow(),
 	share: sharing.open,
+	version,
 });
-// A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
+// Friends are invited the platform's own way, where it has one, with the site's link to the room
+// and the line that says what it is, in the language on screen as the player invites. The room's QR
+// code carries the same link, which a platform that invites by it copies alone too.
+const { invite, copyLink, linkTo } = roomInvites(
+	platform.invite,
+	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
+	i18n,
+);
+// A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
+// Start Enter and A, its picture, its card's scene whole, and its invite, to the room the player is
+// in, saying how it went where the platform doesn't. Where the game's module didn't come, the
+// version watch checks at once, for the lobby to say whether a new version is ready.
 const lobbyLayers = lobbyBack();
+const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
 	registry: GAMES,
 	locale: () => i18n.locale,
+	kit: i18n.t,
 	report: reportGame,
 	memory,
 	back: lobbyLayers,
+	start: lobbyStarts,
+	version,
+	picture: (game, target) => {
+		const art = mount(GameArt, { target, props: { game } });
+		return () => void unmount(art);
+	},
+	...(invite && {
+		invite: () => {
+			const code = rooms.state.kind === 'room' ? rooms.state.room.code : undefined;
+			if (code === undefined) return Promise.resolve('');
+			return invite(code).then((outcome) => inviteWords(i18n, outcome, code));
+		},
+	}),
 });
 seatAtGames(rooms, GAMES, views);
+// Every game's module, loaded ahead once the plaza has come in a room, where the browser hasn't been
+// asked to save data.
+const preloadGames = createPreload({
+	registry: GAMES,
+	idle: afterPaintIdle,
+	saveData: () =>
+		(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
+		true,
+});
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
 // to it, and only that one. Out of a room, there's nothing to confirm leaving, no QR code, no
-// member's menu and no audience's list.
+// member's menu, no audience's list and no stream of the room's to end.
 rooms.subscribe((state) => {
 	showRoomInAddress(window, addressedRoom(state));
 	if (state.kind !== 'room') {
 		leaving.setOpen(false);
+		liveOff.setOpen(false);
 		qr.setOpen(false);
 		members.setOpen(false);
 		audience.setOpen(false);
@@ -347,6 +479,17 @@ rooms.subscribe((state) => {
 });
 // Taken out of the room at a table, the player stands up, for the panel to say why.
 standUpWhenStayEnds(rooms, views);
+// Friends opens by itself where the room's panel or the ways in say what the player has to see: why
+// a way in failed or the last stay ended, a stay that stopped, and a live room's door. At a table,
+// where the game takes the screen, it closes.
+openFriendsWhenNeeded(rooms, friends);
+views.subscribe(({ view }) => {
+	if (view.kind === 'table') friends.setOpen(false);
+});
+// Play sits the player at the table from anywhere in the plaza, creating a room meanwhile out of
+// one, and its tip shows until the player first sits on the device.
+const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
+const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.
 const lastRoom = keepLastRoom(rooms);
 // Back in the foreground, the stay checks its socket, which the page may have slept through.
@@ -373,6 +516,8 @@ const dailyShare: DailyShareWays = {
 const liveNote = createLiveNote(rooms);
 // A room whose host changes tells everyone in it who hosts it now, for a few seconds.
 const hostNote = followHostChanges({ rooms, timers: window });
+// A room whose stream ended tells those it brings in from its audience, for a few seconds.
+const liveEnd = followLiveEnd({ rooms, mode: streamerMode, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
 // that names a game this version doesn't have is on a newer server: it checks at once.
 checkVersionOnReconnect(rooms, version);
@@ -381,17 +526,11 @@ checkVersionOnMissingGame(rooms, GAMES, version);
 tellRoomLive({ mode: streamerMode, rooms, timers: window, random: () => Math.random() });
 // A nickname or avatar saved on the account screen in a room reaches the room.
 const profile = followProfile({ session, rooms });
-// What a game gave the player and who else went up a level, on a card for a few seconds, and the
-// session renewed after a level up, which it carries.
-const afterGame = followAfterGame({ rooms, session, timers: window });
-// Friends are invited the platform's own way, where it has one, with the site's link to the room
-// and the line that says what it is, in the language on screen as the player invites. The room's QR
-// code carries the same link.
-const { invite, linkTo } = roomInvites(
-	platform.invite,
-	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
-	i18n,
-);
+// What a game gave the player and who else went up a level, on a card for a few seconds, the
+// session renewed after a level up, which it carries, and the shop asked for again after coins.
+const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
+// How an invite from the room's chip went, for a few seconds among the notices.
+const invited = createInviteNotes(window);
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
 // good on the device, each shown in one room per page.
@@ -433,7 +572,9 @@ function plazaCovered(): boolean {
 		blockedLink.shown !== undefined ||
 		menu.open ||
 		soundMenu.open ||
+		friends.open ||
 		streamerSheet.open ||
+		liveOff.open ||
 		myProfile.open ||
 		account.open ||
 		daily.open ||
@@ -441,6 +582,7 @@ function plazaCovered(): boolean {
 		qr.open ||
 		members.open ||
 		audience.open ||
+		moments.open ||
 		sharing.state !== null ||
 		showsEntry(platform.identity, session.state) ||
 		signIn?.state.kind === 'terms' ||
@@ -449,24 +591,29 @@ function plazaCovered(): boolean {
 	);
 }
 
-// For as long as the page lives. With no control focused, A and Enter sit at the table the player
-// stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
-// who's in the room away. With the settings menu, the sound menu, the camera's sheet, "Your
-// profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room,
-// the room's QR code, a member's menu, the host's audience list or the dialog that shares a game's
-// result open, B and Escape close it, the account screen first
-// where it's open over the profile, or cancel the confirmation the account screen or the audience's
-// list shows, and A and Enter only press what has the focus. At a game's
+// For as long as the page lives. With no control focused, A and Enter press Play, or swing at the
+// piñata while the player stands within its reach, and B and Escape go back from a table to the
+// plaza. With the settings menu, the sound menu, the camera's sheet, "Your profile", the account
+// screen, the Daily Trivia, the dialog that asks to confirm leaving the
+// room, the room's QR code, a member's menu, the host's audience list, the gestures and quick
+// phrases, the dialog that shares a game's result or Friends open, B and Escape close it, the account screen first where it's open
+// over the profile, and what Friends opened before Friends, or cancel the confirmation the account
+// screen or the audience's list shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
-// before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
+// before the table does, as a layer of a game's lobby does; with no control focused there, A and
+// Enter press the host's Start in the game's lobby, unless one of the layers above covers it, as
+// Play's do in the plaza. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
 // the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
-// link's address that a controller pressed comes over all of these, and B and Escape close it first.
+// link's address that a controller pressed comes over all of these, and B and Escape close it first;
+// then the question before streamer mode goes off, over its switch in the settings or the camera's
+// sheet, which they cancel.
 const back = (): void => {
 	if (platformFailure.state || maintenance.state.shown) return;
 	if (
 		blockedLink.back() ||
+		liveOff.back() ||
 		menu.back() ||
 		soundMenu.back() ||
 		streamerSheet.back() ||
@@ -477,19 +624,24 @@ const back = (): void => {
 		qr.back() ||
 		members.back() ||
 		audience.back() ||
-		sharing.back()
+		moments.back() ||
+		sharing.back() ||
+		friends.back()
 	) {
 		return;
 	}
 	const { view } = views.state;
 	if (view.kind === 'table' && (host.back(view.table) || lobbyLayers.back())) return;
-	if (view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
-	else views.back();
+	views.back();
 };
 const action = (): void => {
 	if (platformFailure.state) leaveFailed();
 	else if (maintenance.state.shown) void maintenance.retry();
-	else if (!host.skipMoment()) views.action();
+	else if (host.skipMoment()) return;
+	else if (views.state.view.kind !== 'table') {
+		if (plazaPinata.state.near && !plazaCovered()) plazaPinata.swing();
+		else play.press();
+	} else if (!plazaCovered()) lobbyStarts.press();
 };
 // A controller's A on a link to a new tab that the browser won't open from it shows its address.
 createGamepadNavigation({
@@ -499,13 +651,16 @@ createGamepadNavigation({
 	onBlockedLink: (address) => blockedLink.show(address),
 });
 createKeyActions({ window, onAction: action, onBack: back });
+// The page's root says while the keyboard is the input in use, as the gamepad's navigation says it
+// of a gamepad: a computer's Play shows Enter's hint, or A's, only then.
+markKeyboard(window);
 
 // Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
 // the plaza's own renderer, a chunk the entry never carries, once the plaza has drawn, and flat
-// where it can't: the first screen tells it which.
+// where it can't, by the flat drawing, a chunk of its own too: the first screen tells it which.
 const portraits = createPortraits({
 	paint3D: async (onLost) => (await import('@partydita/plaza')).createPortraitRenderer({ onLost }),
-	drawFlat: (character) => flatPortrait(document, character),
+	drawFlat: async (character) => (await import('./flatPortrait')).flatPortrait(document, character),
 	address: (picture) => URL.createObjectURL(picture),
 	idle: afterPaintIdle,
 });
@@ -520,60 +675,93 @@ provideLevels(followLevels({ session, rooms }));
 const device =
 	platform.device ?? (window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop');
 
-mount(App, {
-	target: document.body,
-	props: {
-		platform,
-		i18n,
-		// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
-		// (tools/csp/build.ts).
-		build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
-		plazaLoader: browserLoader({
-			window,
-			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
-			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
-			device,
-		}),
-		// Known as the client builds, so a build without the readout leaves all of it out.
-		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
-		views,
-		centering,
-		graphics,
-		menu,
-		volume,
-		soundMenu,
-		streamerSheet,
-		streamerMode,
-		secretGames,
-		myProfile,
-		account,
-		deletedNotice,
-		daily: { status: dailyStatus, screen: daily, share: dailyShare },
-		maintenance,
-		platformFailure,
-		onLeaveFailed: leaveFailed,
-		version,
-		session,
-		consent,
-		signIn,
-		webSignIn,
-		signInWith,
-		toAccount,
-		rooms,
-		plazaRoom,
-		reconnecting,
-		liveNote,
-		hostNote,
-		leaving,
-		blockedLink,
-		inRoom: { unfolded, members, audience, qr, invite, linkTo, profile, lastRoom },
-		afterGame,
-		games: GAMES,
-		launchLobby,
-		host,
-		sharing,
-		portraits,
-		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
-		community,
-	},
+// The splash stays under the first screen as its look, which the first screen shows and hides, and
+// is the look until the first screen's texts come: it never shows a text of another language, or
+// a key. Screen readers hear the first screen's heading from then on, rather than the splash's
+// logo too.
+const splash = document.getElementById('splash');
+void i18n.ready.then(() => {
+	splash?.setAttribute('aria-hidden', 'true');
+	mount(App, {
+		target: document.body,
+		props: {
+			platform,
+			i18n,
+			// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
+			// (tools/csp/build.ts).
+			build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
+			plazaLoader: browserLoader({
+				window,
+				// The views' move, which the plaza moves its picture on, as the page moves what goes along.
+				move: { ms: MOVE_MS, easing: MOVE_EASE },
+				walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
+				testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
+				device,
+				// The day and hour the plaza dresses for the season by. Known as the client builds, so a
+				// build that doesn't let the address set them, as production's, carries none of it.
+				now:
+					import.meta.env.VITE_PLAZA_TEST_DATES === '1'
+						? plazaClock(window.location.search, () => Date.now())
+						: () => Date.now(),
+				// The stunts' sounds, through the page's, at the player's volume.
+				sound,
+				// Known as the client builds, so a build that doesn't let the address name them carries none.
+				...(import.meta.env.VITE_PLAZA_TEST_STUNTS === '1'
+					? { testStunts: plazaStuntsIn(window.location.search) }
+					: {}),
+			}),
+			// Known as the client builds, so a build without the readout leaves all of it out.
+			readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
+			views,
+			pageLayout,
+			graphics,
+			interfaceSize,
+			menu,
+			volume,
+			soundMenu,
+			streamerSheet,
+			streamerMode,
+			liveOff,
+			secretGames,
+			myProfile,
+			account,
+			deletedNotice,
+			daily: { status: dailyStatus, screen: daily, share: dailyShare },
+			maintenance,
+			platformFailure,
+			onLeaveFailed: leaveFailed,
+			showSplash: splash ? splashShow(splash, window, MOTION.fade) : () => {},
+			version,
+			session,
+			consent,
+			signIn,
+			webSignIn,
+			signInWith,
+			toAccount,
+			rooms,
+			plazaRoom,
+			moments: { room: plazaMoments, menu: moments, shop: gestureShop, shopSheet: momentsShop },
+			ball: plazaBall,
+			pinata: plazaPinata,
+			reconnecting,
+			liveNote,
+			hostNote,
+			liveEnd,
+			leaving,
+			blockedLink,
+			friends,
+			play,
+			playTip,
+			inRoom: { members, audience, qr, invite, copyLink, invited, linkTo, profile, lastRoom },
+			afterGame,
+			games: GAMES,
+			launchLobby,
+			preloadGames,
+			host,
+			sharing,
+			portraits,
+			openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
+			community,
+		},
+	});
 });

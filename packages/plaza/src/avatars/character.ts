@@ -1,9 +1,10 @@
-// The 3D characters players choose, as the plaza draws them: each name's color or accessory, the
+// The 3D characters players choose, as the plaza draws them: each name's color or piece, the
 // design a player wears, and the character their id gives them until they choose one. It brings no
 // Three.js, so a screen without the plaza can draw the same choices with the same colors.
 import {
-	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,
+	CHARACTER_FREE_ACCESSORIES,
+	characterKey,
 	type Character,
 	type CharacterAccent,
 	type CharacterAccessory,
@@ -11,7 +12,9 @@ import {
 } from '@partydita/protocol';
 import { P } from '../kit/palette';
 import { createRandom, pick, seedFrom, type Random } from '../random';
-import { MOODS_PICKED, type Accessory, type Design } from './design';
+// Only types from the rest of an avatar's design, which the entry, loading this module, never needs.
+import type { Accessory, Design } from './design';
+import { MOODS_PICKED } from './moods';
 
 /** The ink every avatar is outlined in, for a drawing of one without the plaza. */
 export { INK } from '../kit/palette';
@@ -30,7 +33,7 @@ export const BODY_COLORS: Readonly<Record<CharacterBody, string>> = {
 	teal: '#2EC4B6',
 };
 
-/** Each accessory's color, from which its other colors derive. */
+/** Each accent's color, from which the other colors of every piece that takes it derive. */
 export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
 	pink: P.pink,
 	yellow: P.yellow,
@@ -40,6 +43,7 @@ export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
 	lilac: P.lilac,
 	white: '#FFFFFF',
 	dark: P.dark,
+	gold: '#E8B84A',
 };
 
 /**
@@ -48,7 +52,7 @@ export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
  */
 export const PORTRAIT_DUSK = ['#7A4290', '#FFB27A'] as const;
 
-/** The accessory each name draws, or none. */
+/** The accessory each name draws on the head, or none. */
 export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>> = {
 	none: null,
 	beanie: 'beanie',
@@ -56,15 +60,27 @@ export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>
 	tophat: 'tophat',
 	straw: 'straw',
 	headphones: 'headphones',
-	scarf: 'scarf',
 	bow: 'bow',
 	flower: 'flower',
-	glasses: 'glasses',
 	crown: 'crown',
+	party: 'party',
+	cat: 'cat',
+	chullo: 'chullo',
+	flowers: 'flowers',
+	vueltiao: 'vueltiao',
+	pinata: 'pinata',
+	detective: 'detective',
+	wizard: 'wizard',
+	grad: 'grad',
+	laurel: 'laurel',
+	santa: 'santa',
 };
 
-/** An id always gives one accessory. */
-const WORN = CHARACTER_ACCESSORIES.filter((accessory) => accessory !== 'none');
+/**
+ * An id always gives one accessory, of those every player may wear: never one bought with coins
+ * or a rank's, which a player who chose none would seem to have got.
+ */
+const WORN = CHARACTER_FREE_ACCESSORIES.filter((accessory) => accessory !== 'none');
 /** An id gives one of the bright accents, never white or dark. */
 const BRIGHT_ACCENTS: readonly CharacterAccent[] = [
 	'pink',
@@ -119,20 +135,24 @@ export const portraitDesign = (character: Character): Design => ({
 	look: 0,
 });
 
-/** What `character` wears, in the plaza's colors and models. */
-function wearing(character: Character): Pick<Design, 'color' | 'accessory' | 'accent'> {
+/**
+ * What `character` wears, in the plaza's colors and models: the face's, the neck's and the
+ * pattern's under their own names, which the plaza draws as they are.
+ */
+function wearing(
+	character: Character,
+): Pick<Design, 'color' | 'accessory' | 'face' | 'neck' | 'pattern' | 'accent'> {
+	const { face = 'none', neck = 'none', pattern = 'none' } = character;
 	return {
 		color: BODY_COLORS[character.body],
 		accessory: ACCESSORY_OF[character.accessory],
+		...(face === 'none' ? {} : { face }),
+		...(neck === 'none' ? {} : { neck }),
+		...(pattern === 'none' ? {} : { pattern }),
 		accent: ACCENT_COLORS[character.accent],
 	};
 }
 
-/** Whether two characters are the same, none included. */
+/** Whether two characters are the same, none included: a slot left out is its none. */
 export const sameCharacter = (a: Character | null, b: Character | null): boolean =>
-	a === b ||
-	(a !== null &&
-		b !== null &&
-		a.body === b.body &&
-		a.accessory === b.accessory &&
-		a.accent === b.accent);
+	a === b || (a !== null && b !== null && characterKey(a) === characterKey(b));

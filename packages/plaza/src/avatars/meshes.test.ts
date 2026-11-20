@@ -1,11 +1,26 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { tint } from '../kit/color';
 import { createMaterials } from '../kit/materials';
 import { createOutline } from '../outline';
 import { createRandom } from '../random';
-import { ACCESSORIES, MOUTHS, mouthOf, PLAYER, walkerDesigns, type Design } from './design';
+import {
+	ACCESSORIES,
+	FACES,
+	MOODS,
+	MOUTHS,
+	mouthOf,
+	NECKS,
+	PATTERNS,
+	PLAYER,
+	walkerDesigns,
+	type Design,
+} from './design';
+import { SCALE, TIP_PIVOT } from './body';
 import { createAvatarMeshes, type Appearance } from './meshes';
 import { PARTS } from './parts';
+import { patternColor, patternOf } from './patterns';
+import { OWN_COLORED } from './pieces';
 import { restPose } from './pose';
 
 const kit = () => ({ materials: createMaterials(), outline: createOutline() });
@@ -47,14 +62,74 @@ describe('createAvatarMeshes', () => {
 		expect(body?.count).toBe(61);
 	});
 
-	it('colors every accessory, somewhere on it, in its avatar’s accent', () => {
-		for (const accessory of ACCESSORIES) {
-			const part = PARTS.find((p) => p.key === accessory);
-			const slots = part?.geometry('far').getAttribute('aSlot').array ?? [];
-			// Slot 0 is the accent's: each of its other colors derives from it.
-			expect(Array.from(slots).some((slot) => slot === 0)).toBe(true);
-			expect(part?.colors?.({ ...PLAYER, accessory, accent: '#123456' })[0]).toBe('#123456');
+	it('colors every piece, somewhere on it, in its avatar’s accent, but those of their own colors', () => {
+		const slots = [
+			['accessory', ACCESSORIES],
+			['face', FACES],
+			['neck', NECKS],
+		] as const;
+		for (const detail of ['near', 'far'] as const) {
+			for (const [slot, names] of slots) {
+				const own: readonly string[] = OWN_COLORED[slot];
+				for (const name of names) {
+					const part = PARTS.find((p) => p.key === name);
+					const marks = part?.geometry(detail).getAttribute('aSlot').array ?? [];
+					// Slot 0 is the accent's: each of its other colors derives from it.
+					expect(Array.from(marks).some((mark) => mark === 0)).toBe(!own.includes(name));
+					const worn = { ...PLAYER, accessory: null, [slot]: name, accent: '#123456' };
+					expect(part?.wornBy(worn)).toBe(true);
+					expect(part?.colors?.(worn)[0]).toBe('#123456');
+				}
+			}
 		}
+	});
+
+	it('builds every piece in both sets, the near one the rounder, and no taller than a top hat', () => {
+		const height = (name: string, detail: 'near' | 'far'): number => {
+			const geometry = PARTS.find((p) => p.key === name)?.geometry(detail);
+			geometry?.computeBoundingBox();
+			return geometry?.boundingBox?.max.y ?? Number.POSITIVE_INFINITY;
+		};
+		const vertices = (name: string, detail: 'near' | 'far'): number =>
+			PARTS.find((p) => p.key === name)
+				?.geometry(detail)
+				.getAttribute('position').count ?? 0;
+		for (const name of [...ACCESSORIES, ...FACES, ...NECKS]) {
+			expect(vertices(name, 'far')).toBeGreaterThan(0);
+			expect(vertices(name, 'far')).toBeLessThanOrEqual(vertices(name, 'near'));
+			// Under the crown of a top hat, which the camera's framings and the portraits keep in.
+			expect(height(name, 'near')).toBeLessThanOrEqual(height('tophat', 'near') + 1e-6);
+		}
+		// Each part its own, whatever slot wears it.
+		expect(new Set(PARTS.map((p) => p.key)).size).toBe(PARTS.length);
+	});
+
+	it('draws a pattern with the body, in the accent or a lighter body, and with no part of its own', () => {
+		const patterned = PATTERNS.map((pattern): Design => ({
+			...PLAYER,
+			pattern,
+			accent: '#123456',
+		}));
+		const designs = [PLAYER, ...patterned];
+		const meshes = meshesFor(designs);
+		// A pattern adds no draw: the same parts are drawn as for the plain one alone.
+		expect(drawn(meshes.group)).toHaveLength(drawn(meshesFor([PLAYER]).group).length);
+		const body = instanced(meshes.group)[0];
+		const picks = Array.from(body?.geometry.getAttribute('iPattern').array ?? []);
+		expect(picks.slice(0, designs.length)).toEqual(designs.map((d) => patternOf(d)));
+		expect(new Set(picks.slice(1, designs.length)).size).toBe(PATTERNS.length);
+		expect(picks[0]).toBe(0);
+		// Its color, the body's second, which only the pattern takes.
+		const color = new THREE.Color();
+		const second = (i: number): string =>
+			`#${color.fromArray(body?.geometry.getAttribute('iCol1').array ?? [], i * 3).getHexString()}`;
+		for (const [i, design] of designs.entries()) {
+			expect(second(i)).toBe(patternColor(design).toLowerCase());
+		}
+		const belly = { ...PLAYER, pattern: 'belly' } as const;
+		expect(patternColor(belly)).toBe(tint(PLAYER.color, 0.45));
+		expect(patternColor({ ...belly, pattern: 'stripes' })).toBe(PLAYER.accent);
+		expect(patternColor({ ...belly, pattern: 'dots' })).toBe(PLAYER.accent);
 	});
 
 	it('gives a part only to the avatars that wear it', () => {
@@ -88,6 +163,21 @@ describe('createAvatarMeshes', () => {
 			designs.length,
 		);
 		expect(picks).toEqual(designs.map((d) => MOUTHS.indexOf(mouthOf(d.mood))));
+	});
+
+	it('keeps every avatar’s eyes wide open in every mood, with no lids and the pupils level', () => {
+		expect(PARTS.find((part) => part.key === 'eyes')?.variant).toBeUndefined();
+		const designs = MOODS.map((mood): Design => ({ ...PLAYER, mood, look: 0 }));
+		const meshes = meshesFor(designs);
+		meshes.update(designs.map(() => restPose()));
+		const pupils = meshes.group.children[PARTS.findIndex((part) => part.key === 'pupils')]
+			?.children[0] as THREE.InstancedMesh;
+		const at = new THREE.Matrix4();
+		const heights = designs.map((_, i) => {
+			pupils.getMatrixAt(i, at);
+			return new THREE.Vector3().setFromMatrixPosition(at).y;
+		});
+		for (const height of heights) expect(height).toBeCloseTo(heights[0] ?? NaN, 6);
 	});
 
 	it('swings a raised arm forward by its reach, the way it points on the ground', () => {
@@ -159,19 +249,32 @@ describe('createAvatarMeshes', () => {
 		expect(body?.geometry.hasAttribute('iCol0')).toBe(true);
 	});
 
-	it('builds a part nobody wears in the other set only once someone comes wearing it', () => {
+	it('builds a part only once someone comes wearing it, in the set drawn then', () => {
 		const meshes = meshesFor([PLAYER]);
 		const hatted: Design = { ...PLAYER, accessory: 'tophat' };
 		// Each part's mesh comes first in its own holder, in the parts' order.
 		const holder = meshes.group.children[PARTS.findIndex((p) => p.key === 'tophat')];
 		const [hat] = holder ? instanced(holder) : [];
-		const far = hat?.geometry;
+		const built = (set: 'near' | 'far'): number =>
+			PARTS.find((p) => p.key === 'tophat')
+				?.geometry(set)
+				.getAttribute('position').count ?? -1;
+		expect(hat?.geometry.hasAttribute('position')).toBe(false);
 		meshes.setDetail('near');
-		expect(hat?.geometry).toBe(far);
-		meshes.assign(shown([PLAYER, hatted]));
-		expect(hat?.geometry).not.toBe(far);
-		const near = hat?.geometry.getAttribute('position').count ?? 0;
-		expect(near).toBeGreaterThan(far?.getAttribute('position').count ?? 0);
+		expect(hat?.geometry.hasAttribute('position')).toBe(false);
+		// Many avatars before anyone wears it: it's built with room for them all.
+		meshes.assign(shown(Array.from({ length: 40 }, () => PLAYER)));
+		meshes.assign(shown([...Array.from({ length: 40 }, () => PLAYER), hatted]));
+		expect(hat?.geometry.getAttribute('position').count).toBe(built('near'));
+		expect(hat?.geometry.getAttribute('iCol0').count).toBeGreaterThanOrEqual(41);
+		expect(hat?.count).toBe(1);
+		// Given up, it keeps what it built, and a change of framing builds it no more.
+		const near = hat?.geometry;
+		meshes.assign(shown([PLAYER]));
+		meshes.setDetail('far');
+		expect(hat?.geometry).toBe(near);
+		meshes.assign(shown([hatted]));
+		expect(hat?.geometry.getAttribute('position').count).toBe(built('far'));
 	});
 
 	it('draws the first avatars only, each part and its hull, and all of them again', () => {
@@ -250,5 +353,74 @@ describe('createAvatarMeshes', () => {
 		// Back, it's as bright as the others.
 		meshes.assign(shown(designs));
 		for (const mesh of worn) expect(brightness(mesh, 1)).toBe(1);
+	});
+
+	it('darkens a sooty avatar’s skin alone, its eyes and what it wears as they were', () => {
+		const designs = [PLAYER, PLAYER];
+		const meshes = createAvatarMeshes(kit(), 'far');
+		meshes.assign(designs.map((design, i) => ({ design, dimmed: false, sooty: i === 1 })));
+		const color = new THREE.Color();
+		PARTS.forEach((part, p) => {
+			if (!part.wornBy(PLAYER)) return;
+			const mesh = meshes.group.children[p]?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) throw new Error(`no ${part.key}`);
+			mesh.getColorAt(part.perAvatar, color);
+			if (part.soots) expect(color.r, part.key).toBeLessThan(0.2);
+			else expect(color.r, part.key).toBe(1);
+			mesh.getColorAt(0, color);
+			expect(color.r, part.key).toBe(1);
+		});
+		expect(PARTS.filter((p) => p.soots).map((p) => p.key)).toEqual(['body', 'arm', 'foot']);
+	});
+
+	it('knocks what an avatar wears on its head up off it, and that alone', () => {
+		const meshes = meshesFor([PLAYER]);
+		const partOf = (key: string): THREE.InstancedMesh => {
+			const mesh = meshes.group.children[PARTS.findIndex((p) => p.key === key)]?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) throw new Error(`no ${key}`);
+			return mesh;
+		};
+		const where = (key: string): THREE.Vector3 => {
+			const at = new THREE.Matrix4();
+			partOf(key).getMatrixAt(0, at);
+			return new THREE.Vector3().setFromMatrixPosition(at);
+		};
+		const accessory = PLAYER.accessory ?? 'bow';
+		const pose = restPose();
+		meshes.update([pose]);
+		const hat = where(accessory);
+		const body = where('body');
+		pose.hat = 0.4;
+		meshes.update([pose]);
+		expect(where(accessory).y - hat.y).toBeCloseTo(0.4, 6);
+		expect(where('body').y).toBeCloseTo(body.y, 9);
+		expect(PARTS.filter((p) => p.frame === 'hat').map((p) => p.key)).toEqual([...ACCESSORIES]);
+	});
+
+	it('tips the whole avatar over about its middle, its feet too, back when the tip is negative', () => {
+		const meshes = meshesFor([PLAYER]);
+		const footOf = (): THREE.Vector3 => {
+			const mesh = meshes.group.children[PARTS.findIndex((p) => p.key === 'foot')]?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) throw new Error('no foot');
+			const at = new THREE.Matrix4();
+			mesh.getMatrixAt(0, at);
+			return new THREE.Vector3().setFromMatrixPosition(at);
+		};
+		const body = instanced(meshes.group)[0];
+		const pose = restPose();
+		pose.tip = -Math.PI / 2;
+		meshes.update([pose]);
+		const at = new THREE.Matrix4();
+		body?.getMatrixAt(0, at);
+		// Its top, once up, now points back, away from where it faces (+z).
+		const up = new THREE.Vector3(0, 1, 0).transformDirection(at);
+		expect(up.z).toBeCloseTo(-1, 6);
+		// Its middle stays where it was, and its feet swing forward, off the ground.
+		const middle = new THREE.Vector3(0, TIP_PIVOT / SCALE, 0).applyMatrix4(at);
+		expect(middle.y).toBeCloseTo(TIP_PIVOT, 6);
+		expect(middle.z).toBeCloseTo(0, 6);
+		const foot = footOf();
+		expect(foot.y).toBeGreaterThan(0.2);
+		expect(foot.z).toBeGreaterThan(0.2);
 	});
 });

@@ -34,7 +34,12 @@ export function keepFocusClear(foot: HTMLElement): () => void {
 	const scroller = scrollerOf(foot);
 	const own = scroller.style.scrollPaddingBottom;
 	const fit = (): void => {
-		const clear = `${foot.offsetHeight + RING_ROOM}px`;
+		// A sticky foot stops at what scrolls' own padding, over its foot: the clear reaches past it.
+		const padded =
+			Number.parseFloat(
+				foot.ownerDocument.defaultView?.getComputedStyle(scroller).paddingBottom ?? '',
+			) || 0;
+		const clear = `${foot.offsetHeight + padded + RING_ROOM}px`;
 		scroller.style.scrollPaddingBottom = clear;
 		foot.style.setProperty('--focus-clear', clear);
 	};

@@ -1,9 +1,11 @@
 // A profile's numbers as the screens say them, each as the server sent it, in the language on screen
-// and its number format: how many games and wins, the favorite game and a game's own line. A game is
-// named by the registry, and one this app doesn't have is "Another game".
+// and its number format: how many games and wins, how many coins, the favorite game and a game's own
+// line. A game is
+// named by the registry, and one this app doesn't have is "Another game"; its color is its tile's.
+import type { PaletteColor } from '@partydita/game-kit/palette';
 import type { GameTotals } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
-import { gameNameOf, type GameRegistry } from '../gameHost/registry';
+import { gameEntry, gameNameOf, type GameRegistry } from '../gameHost/registry';
 
 type Texts = Pick<I18n, 'locale' | 't'>;
 
@@ -11,6 +13,13 @@ type Texts = Pick<I18n, 'locale' | 't'>;
 export function gameTitle(i18n: Texts, games: GameRegistry, id: string): string {
 	return gameNameOf(games, id)?.[i18n.locale] ?? i18n.t('profile.anotherGame');
 }
+
+/** A game's color, its tile's in the registry, or none for one this app doesn't have. */
+export function gameColor(games: GameRegistry, id: string): PaletteColor | undefined {
+	return gameEntry(games, id)?.card.color;
+}
+
+export { coinsOf } from './coins';
 
 /** "12 games · 3 won". */
 export function gamesLine(i18n: Pick<I18n, 't'>, played: number, won: number): string {

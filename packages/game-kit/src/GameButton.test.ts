@@ -12,7 +12,7 @@ const children = createRawSnippet(() => ({ render: () => '<span>Next</span>' }))
 function opening(props: {
 	waiting?: boolean;
 	disabled?: boolean;
-	text?: boolean;
+	look?: 'primary' | 'secondary' | 'link' | 'danger';
 	paired?: boolean;
 	place?: string;
 }): string {
@@ -26,7 +26,7 @@ const hasClass = (tag: string, name: string): boolean =>
 
 describe('GameButton', () => {
 	it('waits dimmed and says it can’t be pressed, still a button the focus reaches', () => {
-		for (const tag of [opening({ waiting: true }), opening({ waiting: true, text: true })]) {
+		for (const tag of [opening({ waiting: true }), opening({ waiting: true, look: 'link' })]) {
 			expect(tag).toContain('aria-disabled="true"');
 			expect(tag).not.toMatch(/\sdisabled[\s=>]/);
 			expect(tag).not.toContain('tabindex');

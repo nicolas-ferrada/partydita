@@ -4,9 +4,11 @@
 // community, which from the silver rank up, and for a founder, shows off the rank; the beta's
 // notice for everyone then; a guest's notice, with the sign-in buttons where the platform has them;
 // what a new player sees; each section, each recent game with when and where, in yellow for a win;
-// who the player played with, their faces without a ring; loading and failing; and each part that
-// takes the focus, so that Tab and a controller's d-pad bring it into view.
-import { LOCALES, translator, type Locale } from '@partydita/core';
+// the achievements behind a row that says how many are unlocked, and the Shop behind one that says
+// what the character is, right under the head; who the player played with, their faces without a
+// ring; loading and failing; and each part that takes the focus, so that Tab and a controller's
+// d-pad bring it into view.
+import { LOCALES, translator, type Locale, type Session } from '@partydita/core';
 import {
 	ACHIEVEMENTS,
 	FOUNDERS_LEVEL,
@@ -18,11 +20,38 @@ import {
 import { provideLevels, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+	characterLine,
+	FACE_NAMES,
+	NECK_NAMES,
+	PATTERN_NAMES,
+	startingCharacter,
+} from '../characterChoices';
 import { COMMUNITY_INVITE } from '../communityLinks';
 import { gameNameOf, GAMES } from '../gameHost/registry';
+import { DISCORD_SYMBOL } from '../marks/marks';
 import ProfileView from './ProfileView.svelte';
 
 const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+
+const unexpected = (): never => {
+	throw new Error('drawing the profile sends nothing');
+};
+/** A session that drawing the profile never uses. */
+const SESSION: Pick<Session, 'send' | 'replaceWith'> = {
+	send: unexpected,
+	replaceWith: unexpected,
+};
+
+/** The account's shop, as its store keeps it: none, and nothing bought from it here. */
+const NO_SHOP = {
+	subscribe(run: (state: { shop: undefined; refused: false }) => void) {
+		run({ shop: undefined, refused: false });
+		return () => {};
+	},
+	replace() {},
+	buy: unexpected,
+};
 
 /** A moment on the device's own clock, in milliseconds since the epoch. */
 const at = (day: number, hour: number, minute: number): number =>
@@ -108,8 +137,10 @@ function draw({
 	return render(ProfileView, {
 		props: {
 			i18n: i18nIn(locale),
+			session: SESSION,
 			games: GAMES,
 			player,
+			threeD: false,
 			profile: failure ? undefined : profile,
 			now: NOW,
 			failure: failure ? { kind: 'note', text: 'failure.offline', retry: true } : undefined,
@@ -119,6 +150,11 @@ function draw({
 			onMaintenance() {},
 			live,
 			links: { invite: COMMUNITY_INVITE, open: undefined },
+			claimBack: () => () => {},
+			onStep() {},
+			onTry: unexpected,
+			onPlay: unexpected,
+			shop: NO_SHOP,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
@@ -138,11 +174,48 @@ const classText = (html: string, name: string): string[] =>
 		([, inner = '']) => textOf(inner),
 	);
 
-/** The way to the community: where it leads, and what it says. */
+/** The way to the community, a row that's a link: where it leads, its title and the line under it. */
 const communityLinkOf = (html: string) => {
-	const link = /<a class="link[^"]*" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(html);
-	return link && { href: link[1], text: textOf(link[2] ?? '') };
+	const link = /<a class="row[^"]*" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(html);
+	return (
+		link && {
+			href: link[1],
+			text: classText(link[2] ?? '', 'title')[0],
+			hint: classText(link[2] ?? '', 'detail')[0],
+			// Discord's own symbol before its words, which a screen reader skips.
+			symbol: (link[2] ?? '').includes(`src="${DISCORD_SYMBOL}" alt=""`),
+		}
+	);
 };
+
+/** The row that opens the achievements, a button: its title and the line under it, or nothing. */
+const achievementsRowOf = (html: string) => {
+	const row = /<button[^>]*id="[^"]*-achievements"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+	return (
+		row && {
+			title: classText(row[1] ?? '', 'title')[0],
+			detail: classText(row[1] ?? '', 'detail')[0],
+		}
+	);
+};
+
+/** The row that opens the Shop, a button: its title and the line under it, or nothing. */
+const shopRowOf = (html: string) => {
+	const row = /<button[^>]*id="[^"]*-shop"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+	return (
+		row && {
+			title: classText(row[1] ?? '', 'title')[0],
+			detail: classText(row[1] ?? '', 'detail')[0],
+		}
+	);
+};
+
+/** Each game's row under "By game": its name and its line. */
+const gameRows = (html: string) =>
+	[...html.matchAll(/<li class="game[^"]*"[^>]*>([\s\S]*?)<\/li>/g)].map(([, row = '']) => ({
+		title: classText(row, 'title')[0],
+		line: classText(row, 'line')[0],
+	}));
 
 /** Each recent game's row: its words, and whether its place is in yellow. */
 const recentRows = (html: string) =>
@@ -166,15 +239,63 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		expect(text).toContain(
 			`${t('profile.xp', { into: 17, needed: 75 })} · ${t('profile.games', { count: 23 })} · ${t('profile.won', { count: 6 })}`,
 		);
-		expect(classText(html, 'title').slice(0, 3)).toEqual([
+		expect(gameRows(html).map(({ title }) => title)).toEqual([
 			name('quiz'),
 			name('impostor'),
 			t('profile.anotherGame'),
 		]);
-		expect(classText(html, 'line')).toContain(
+		expect(gameRows(html).map(({ line }) => line)).toContain(
 			`${t('profile.played', { count: 9 })} · ${t('profile.won', { count: 2 })} · ${t('profile.best', { points: 2710 })}`,
 		);
-		expect(text).toContain(t('achievements.title', { done: 2, total: ACHIEVEMENTS.length }));
+		expect(achievementsRowOf(html)).toEqual({
+			title: t('achievements.label'),
+			detail: t('achievements.count', { done: 2, total: ACHIEVEMENTS.length }),
+		});
+	});
+
+	it('keeps the achievements behind their row, none of them shown in the profile', () => {
+		const text = textOf(draw({ locale }));
+		for (const { id } of ACHIEVEMENTS) expect(text).not.toContain(t(`achievements.${id}.name`));
+		expect(text).not.toContain(t('achievements.group.pack'));
+		// Right under the head, before the character's row, the way to the community and the numbers.
+		const label = t('achievements.label');
+		expect(text.indexOf(label)).toBeGreaterThan(text.indexOf('Luna'));
+		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('shop.title')));
+		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('community.join')));
+		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('profile.byGame')));
+	});
+
+	it('opens the Shop from a row of its own, which says what the character is, for an account and a guest', () => {
+		const line = characterLine({ t }, startingCharacter(LUNA), false);
+		for (const player of [LUNA, GUEST]) {
+			const html = draw({ locale, player });
+			expect(shopRowOf(html)).toEqual({ title: t('shop.title'), detail: line });
+			// Beside the achievements' row, before the way to the account and the numbers.
+			const text = textOf(html);
+			const title = t('shop.title');
+			expect(text.indexOf(title)).toBeGreaterThan(text.indexOf(t('achievements.label')));
+			expect(text.indexOf(title)).toBeLessThan(text.indexOf(t('profile.edit')));
+			expect(text.indexOf(title)).toBeLessThan(text.indexOf(t('profile.byGame')));
+		}
+		// A character the player picked, as the session has it.
+		const crowned = draw({ locale, player: { ...LUNA, character: 'lilac.crown.yellow' } });
+		expect(shopRowOf(crowned)?.detail).toBe(
+			characterLine({ t }, { body: 'lilac', accessory: 'crown', accent: 'yellow' }, false),
+		);
+		// One that wears every slot says each.
+		const key = 'lilac.crown.yellow.face=nose.neck=poncho.pattern=stripes';
+		const dressed = draw({ locale, player: { ...LUNA, character: key } });
+		const slots = { face: 'nose', neck: 'poncho', pattern: 'stripes' } as const;
+		expect(shopRowOf(dressed)?.detail).toBe(
+			characterLine(
+				{ t },
+				{ body: 'lilac', accessory: 'crown', accent: 'yellow', ...slots },
+				false,
+			),
+		);
+		for (const name of [FACE_NAMES.nose, NECK_NAMES.poncho, PATTERN_NAMES.stripes]) {
+			expect(shopRowOf(dressed)?.detail).toContain(t(name));
+		}
 	});
 
 	it('shows how far from a founder a player who isn’t one is, while the server makes founders', () => {
@@ -208,7 +329,8 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 			const link = communityLinkOf(html);
 			expect(link?.href).toBe(COMMUNITY_INVITE);
 			expect(link?.text).toBe(label);
-			expect(classText(html, 'rank-hint')).toEqual(hint === undefined ? [] : [hint]);
+			expect(link?.hint).toBe(hint);
+			expect(link?.symbol).toBe(true);
 			// Under the head, before the way to the account.
 			const text = textOf(html);
 			expect(text.indexOf(label)).toBeGreaterThan(text.indexOf('Luna'));
@@ -251,9 +373,12 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 	});
 
 	it('shows a new player what it will show, and no sections of games they haven’t played', () => {
-		const text = textOf(draw({ locale, profile: NEW }));
+		const html = draw({ locale, profile: NEW });
+		const text = textOf(html);
 		expect(text).toContain(t('profile.empty'));
-		expect(text).toContain(t('achievements.title', { done: 0, total: ACHIEVEMENTS.length }));
+		expect(achievementsRowOf(html)?.detail).toBe(
+			t('achievements.count', { done: 0, total: ACHIEVEMENTS.length }),
+		);
 		expect(text).not.toContain(t('profile.byGame'));
 		expect(text).not.toContain(t('profile.playedWith'));
 		expect(text).not.toContain(t('profile.recent'));
@@ -289,15 +414,14 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		const html = draw({ locale });
 		const text = textOf(html);
 		expect(text).toContain(t('profile.playedWith'));
-		expect(text).toContain('Sol 12');
-		expect(text).toContain(`Sol, ${t('profile.games', { count: 12 })}`);
-		expect(text).toContain(`Caro, ${t('profile.gamesOne')}`);
+		expect(text).toContain(`Sol ${t('profile.games', { count: 12 })}`);
+		expect(text).toContain(`Caro ${t('profile.gamesOne')}`);
 	});
 
 	it('hides who the player played with while they’re live in their room, and shows it after', () => {
 		const live = textOf(draw({ locale, live: true }));
 		expect(live).not.toContain(t('profile.playedWith'));
-		expect(live).not.toContain(`Sol, ${t('profile.games', { count: 12 })}`);
+		expect(live).not.toContain(`Sol ${t('profile.games', { count: 12 })}`);
 		// The rest stays: the games, the achievements and the recent games.
 		expect(live).toContain(t('profile.byGame'));
 		expect(live).toContain(t('profile.recent'));
@@ -319,8 +443,10 @@ describe('“Your profile”, while it loads', () => {
 		const html = render(ProfileView, {
 			props: {
 				i18n: i18nIn('en'),
+				session: SESSION,
 				games: GAMES,
 				player: GUEST,
+				threeD: false,
 				profile: undefined,
 				now: NOW,
 				failure: undefined,
@@ -329,6 +455,11 @@ describe('“Your profile”, while it loads', () => {
 				signInWith: undefined,
 				onMaintenance() {},
 				links: { invite: COMMUNITY_INVITE, open: undefined },
+				claimBack: () => () => {},
+				onStep() {},
+				onTry: unexpected,
+				onPlay: unexpected,
+				shop: NO_SHOP,
 			},
 		}).body;
 		const text = textOf(html);
@@ -339,7 +470,26 @@ describe('“Your profile”, while it loads', () => {
 		expect(text).toContain(t('profile.edit'));
 		expect(text).toContain(t('profile.guestTitle'));
 		expect(text).toContain(t('profile.loading'));
-		expect(text).not.toContain(t('achievements.title', { done: 0, total: ACHIEVEMENTS.length }));
+		expect(achievementsRowOf(html)).toBeNull();
+		// The Shop needs no profile: the session says the character.
+		expect(shopRowOf(html)?.title).toBe(t('shop.title'));
+	});
+});
+
+describe('“Your profile” as it shows where its frame’s shape stood', () => {
+	it('draws the profile there as one whole, none of its parts waiting or fading in on its own', () => {
+		const t = translator('en');
+		for (const player of [LUNA, GUEST]) {
+			const html = draw({ player });
+			// No part's own shape, nor a part of its own coming in where one stood.
+			expect(html, player.kind).not.toMatch(/class="shape[\s"]/);
+			expect(html, player.kind).not.toMatch(/class="came[\s"]/);
+			expect(textOf(html), player.kind).not.toContain(t('profile.loading'));
+			// Every part is there at once: the head's numbers, the achievements' row, the games.
+			expect(textOf(html), player.kind).toContain(t('profile.byGame'));
+			expect(achievementsRowOf(html)?.title, player.kind).toBe(t('achievements.label'));
+			expect(html, player.kind).toMatch(/class="xp[\s"]/);
+		}
 	});
 });
 
@@ -364,28 +514,28 @@ describe('“Your profile”’s faces', () => {
 			}),
 		);
 		expect(avatars).toEqual([
-			{ size: '72', ring: true },
-			{ size: '28', ring: false },
-			{ size: '28', ring: false },
+			{ size: '64', ring: true },
+			{ size: '32', ring: false },
+			{ size: '32', ring: false },
 		]);
 	});
 });
 
 describe('“Your profile”’s parts the d-pad reaches', () => {
-	it('lets each section, each group of achievements and each recent game take the focus', () => {
+	it('lets each section and each recent game take the focus, and the two rows are buttons', () => {
 		const html = draw();
 		const focusable = [...html.matchAll(/<(\w+)([^>]*)\stabindex="0"/g)].map(
 			([, tag = '', attributes = '']) => `${tag}.${/class="([^"\s]*)/.exec(attributes)?.[1]}`,
 		);
-		const groups = focusable.filter((part) => part === 'div.group').length;
-		expect(focusable.filter((part) => part !== 'div.group')).toEqual([
-			'section.card',
-			'section.card',
+		expect(focusable).toEqual([
+			'section.part',
+			'section.part',
 			'li.recent',
 			'li.recent',
 			'li.recent',
 		]);
-		expect(groups).toBeGreaterThan(5);
+		expect(achievementsRowOf(html)).not.toBeNull();
+		expect(shopRowOf(html)).not.toBeNull();
 		const empty = [
 			...draw({ profile: NEW }).matchAll(/<(\w+)[^>]*class="([^"\s]*)[^"]*"[^>]*tabindex="0"/g),
 		];

@@ -1,9 +1,10 @@
 <script lang="ts">
 	// The buttons under a finished Daily Trivia's result that share it as a text, as the production
 	// client's: the platform's own share, "Share" or "Share on Discord", which copies where the
-	// platform has none, and "Copy"; and the line under them, which screen readers hear as it
-	// changes: "Copied: paste it anywhere", "Couldn't copy it", or the platform's failure, which points
-	// to "Copy". Each press asks the platform straight away.
+	// platform has none, the screen's main action; and "Copy", beside it, the lesser; and the line
+	// under them, which screen readers hear as it changes: "Copied: paste it anywhere", "Couldn't copy
+	// it", or the platform's failure, which points to "Copy". Each press asks the platform straight
+	// away.
 	import type { Capability, TextClipboard, TextShare } from '@partydita/core';
 	import GameButton from '@partydita/game-kit/GameButton';
 	import { ICONS } from '@partydita/game-kit/icons';
@@ -38,14 +39,18 @@
 	<div class="share">
 		<div class="buttons">
 			{#if sharing.shareLabel !== null}
-				<GameButton outlined narrow icon={ICONS.share} onclick={() => sharing.share(text)}>
-					{i18n.t(sharing.shareLabel)}
-				</GameButton>
+				<div class="one">
+					<GameButton icon={ICONS.share} onclick={() => sharing.share(text)}>
+						{i18n.t(sharing.shareLabel)}
+					</GameButton>
+				</div>
 			{/if}
 			{#if sharing.copies}
-				<GameButton outlined narrow icon={COPY} onclick={() => sharing.copy(text)}>
-					{i18n.t('daily.copy')}
-				</GameButton>
+				<div class="one">
+					<GameButton look="secondary" icon={COPY} onclick={() => sharing.copy(text)}>
+						{i18n.t('daily.copy')}
+					</GameButton>
+				</div>
 			{/if}
 		</div>
 		<!-- There while it says nothing too, so that screen readers hear what it comes to say. -->
@@ -57,22 +62,36 @@
 	.share {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 	}
 
+	/* Side by side, an equal share of the row each, and one under the other where the row is too
+	   narrow for both. */
 	.buttons {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
-		gap: 8px;
+		gap: var(--ui-space-3);
 	}
 
-	/* The production client's mint. */
+	.one {
+		flex: 1 1 10em;
+		min-width: 0;
+	}
+
 	.said {
 		margin: 0;
-		color: var(--kit-mint);
 		font-weight: 700;
 		text-align: center;
+	}
+
+	/* On a computer, at the start of a wider column, each as wide as its words, and never narrower
+	   than a phone's least. */
+	:global([data-layout='computer']) .one {
+		flex: none;
+		min-width: 10em;
+	}
+
+	:global([data-layout='computer']) .said {
+		text-align: start;
 	}
 </style>

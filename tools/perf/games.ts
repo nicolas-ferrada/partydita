@@ -290,3 +290,67 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 		own: null,
 	}),
 };
+
+/** Everyone's totals at a game's end: everyone scored, the player most. */
+const finals = (players: readonly string[]): Record<string, number> =>
+	each(players, (index) => (players.length - index) * 3);
+
+/**
+ * Each game's end, as its busy phase ends in the room: everyone scored, the player won, and the
+ * last of what the phase showed is done, as the server leaves it.
+ */
+const over =
+	(id: string, ending: (players: readonly string[], now: number) => object, phase = 'game_over') =>
+	(players: readonly string[], now: number): GameRun => {
+		const run = GAMES[id]?.(players, now);
+		if (!run) throw new Error(`No game ${id}`);
+		return {
+			...run,
+			phase,
+			deadline: now + MINUTE,
+			view: { ...(run.view as object), ...ending(players, now) },
+		};
+	};
+
+/** The end of a game's run, as each game's own end shows it. */
+const ended = (players: readonly string[]) => ({
+	scores: finals(players),
+	winners: players.slice(0, 1),
+	endReason: 'completed',
+});
+
+/** Every game's end, by its id: the phase each game's run ends in, five times over in the soak. */
+export const GAME_OVERS: Readonly<Record<string, GameOf>> = {
+	impostor: over('impostor', (players) => ({
+		...ended(players),
+		currentTurn: null,
+		result: {
+			word: 'apple',
+			impostorId: players[1] ?? '',
+			outcome: 'caught',
+			points: each(players, () => 1),
+		},
+	})),
+	tutti_frutti: over('tutti_frutti', ended),
+	rate: over('rate', ended),
+	dilemma: over('dilemma', (players) => ({ ...ended(players), history: [] })),
+	hidden_word: over('hidden_word', ended),
+	quiz: over('quiz', (players) => ({ ...ended(players), history: [] })),
+	twenty_one: over('twenty_one', ended),
+	shuffle: over('shuffle', ended),
+	awards: over(
+		'awards',
+		(players) => ({
+			award: null,
+			awards: [{ id: 'mvp', game: null, winners: players.slice(0, 1), value: 52 }],
+			table: players.map((id, index) => ({
+				id,
+				played: 7,
+				points: (players.length - index) * 3,
+				wins: index === 0 ? 4 : 0,
+				awards: index === 0 ? ['mvp'] : [],
+			})),
+		}),
+		'table',
+	),
+};

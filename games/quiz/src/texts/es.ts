@@ -19,6 +19,7 @@ export const es: GameTranslation<typeof en> = {
 	'question.double': '¡Vale doble!',
 	'question.sent': 'Respuesta enviada',
 	'question.answered': 'Respondieron {ready}/{total}',
+	'table.answered': 'respondió',
 	'question.change': 'Puedes cambiar hasta que se acabe el tiempo',
 	watching: 'Miras esta pregunta: juegas desde la próxima',
 
@@ -48,6 +49,8 @@ export const es: GameTranslation<typeof en> = {
 	'lobby.pickGame': 'Elige un juego',
 	'option.questions': 'Preguntas',
 	'option.categories': 'Categorías',
+	'option.allCategories': 'Todas',
+	'option.someCategories': '{count} de {total}',
 	'option.answerSec': 'Tiempo para responder',
 	'option.scoring': 'Puntaje',
 	'option.speed': 'Aciertos y rapidez',

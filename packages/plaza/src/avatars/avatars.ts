@@ -3,7 +3,7 @@
 import type * as THREE from 'three';
 import { blendAt, stepBlend, type Blend } from '../blend';
 import { TABLE } from '../layout';
-import type { NavGrid, Point } from '../nav/grid';
+import type { NavGrid, Obstacle, Point } from '../nav/grid';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { between, createRandom, type Random } from '../random';
 import type { SceneKit } from '../sceneKit';
@@ -12,6 +12,7 @@ import { createCrowd, type AvatarView, type Crowd, type Member } from './crowd';
 import { PLAYER, walkerDesigns, type Design, type Mood } from './design';
 import { detailFor, type Detail } from './detail';
 import { PLAYER_GAIT, WALKER_GAIT } from './gait';
+import { GESTURE_SECONDS, gestureMood, gesturePose, type GestureName } from './gestures';
 import { createAvatarMeshes } from './meshes';
 import { poseAt, restPose, type Pose } from './pose';
 
@@ -48,6 +49,21 @@ const GONE = 0.02;
 /** The order avatars are drawn in, which the quality's most avatars keeps to: the player first. */
 const RANK = { player: 0, member: 1, walker: 2 } as const;
 
+/**
+ * What a stunt draws over an avatar for a moment (`stunts/`): the face it makes over any other,
+ * whether soot darkens it, whether something it puts there covers what it wears on its head, and how
+ * it moves over its own pose, on every frame.
+ */
+export interface Overlay {
+	/** The face it makes meanwhile, over a reaction's and a gesture's, or null for theirs or its own. */
+	readonly mood: Mood | null;
+	readonly sooty: boolean;
+	/** Whether what it wears on its head is hidden, under what the stunt puts over it. */
+	readonly bare: boolean;
+	/** Writes its moves over `pose`, the avatar's own on this frame, its gesture's included. */
+	pose(pose: Pose): void;
+}
+
 export interface Avatars {
 	readonly crowd: Crowd;
 	/** The walkable ground the crowd walks. */
@@ -76,10 +92,30 @@ export interface Avatars {
 	/** Dims avatar `id`, as one who's away, or brings it back. */
 	dim(id: number, dimmed: boolean): void;
 	/**
+	 * Shrinks avatar `id` away where it is, as one in the way of the camera in close on the player,
+	 * or with false grows it back: it goes on walking meanwhile, and isn't drawn while it's away.
+	 */
+	setAside(id: number, aside: boolean): void;
+	/**
 	 * Gives each of avatars `ids` `mood` in place of its own, or with null its own back, from the
 	 * next frame on: only its face changes. A new look keeps the mood it was given.
 	 */
 	feel(ids: readonly number[], mood: Mood | null): void;
+	/**
+	 * Plays `gesture` on avatar `id` for a moment, over its own pose, with the gesture's face unless
+	 * a mood it was given shows: a new one takes over from one under way. With less motion, it holds
+	 * the gesture's shape still.
+	 */
+	gesture(id: number, gesture: GestureName): void;
+	/** Ends every gesture under way, as the plaza stops. */
+	endGestures(): void;
+	/**
+	 * Draws avatar `id` with `over` on top of its own pose and look from the next frame on, in place of
+	 * the one before, or with null, as itself again.
+	 */
+	overlay(id: number, over: Overlay | null): void;
+	/** Avatar `id`'s pose as drawn on the last frame, if it's there. */
+	poseOf(id: number): Readonly<Pose> | undefined;
 	/**
 	 * Draws avatar `id` in `design` from the next frame on, where it is and as it moves: only its
 	 * colors and what it wears change.
@@ -98,17 +134,26 @@ interface Entry {
 	design: Design;
 	/** A mood in place of its design's, for a moment, or null. */
 	mood: Mood | null;
+	/** The gesture it plays, and how far in it is, in seconds, or null. */
+	gesture: { readonly name: GestureName; age: number } | null;
+	/** A stunt drawn over it, or null. */
+	overlay: Overlay | null;
 	dimmed: boolean;
 	readonly pose: Pose;
 	/** How much of it shows, from 0 to 1, as it appears or leaves. */
 	readonly presence: Blend;
 	leaving: boolean;
+	/** How much of it the close-up on the player sets aside, from 0 to 1 (setAside). */
+	readonly aside: Blend;
 }
 
 /** Whether two designs draw the same. */
 const sameLook = (a: Design, b: Design): boolean =>
 	a.color === b.color &&
 	a.accessory === b.accessory &&
+	a.face === b.face &&
+	a.neck === b.neck &&
+	a.pattern === b.pattern &&
 	a.accent === b.accent &&
 	a.mood === b.mood &&
 	a.look === b.look;
@@ -126,19 +171,24 @@ function startSpot(grid: NavGrid, random: Random, taken: readonly Point[]): Poin
 	return free ?? grid.nearestFree((x0 + x1) / 2, (z0 + z1) / 2);
 }
 
-/** Builds the avatars into `parent`: the local player, and `walkers` strolling about. */
+/**
+ * Builds the avatars into `parent`: the local player, and `walkers` strolling about, none of them on
+ * `ground` either, besides the plaza's own obstacles, as a season's pieces take it.
+ */
 export function buildAvatars(
 	kit: Pick<SceneKit, 'materials' | 'outline' | 'onFrame' | 'reducedMotion'>,
 	parent: THREE.Object3D,
 	walkers: number,
+	ground: readonly Obstacle[] = [],
 ): Avatars {
 	const random = createRandom(SEED);
 	const grid = createPlazaGrid();
+	grid.setExtra(ground);
 	const members: Member[] = [
-		{ design: PLAYER, ...PLAYER_START, wanders: false, gait: PLAYER_GAIT },
+		{ design: PLAYER, ...PLAYER_START, wanders: false, gait: PLAYER_GAIT, stays: true },
 	];
 	for (const design of walkerDesigns(walkers, random)) {
-		const spot = startSpot(grid, random, members);
+		const spot = startSpot(grid.strolling, random, members);
 		const facing = between(random, -Math.PI, Math.PI);
 		members.push({ design, ...spot, facing, wanders: true, gait: WALKER_GAIT });
 	}
@@ -157,10 +207,13 @@ export function buildAvatars(
 		rank,
 		design: avatar.design,
 		mood: null,
+		gesture: null,
+		overlay: null,
 		dimmed: false,
 		pose: restPose(),
 		presence: blendAt(1),
 		leaving: false,
+		aside: blendAt(0),
 	});
 	// In the order they're drawn: by rank, and within one, in the order they came.
 	const order: Entry[] = crowd.avatars.map((a) =>
@@ -168,15 +221,28 @@ export function buildAvatars(
 	);
 	let poses: Pose[] = [];
 	let limit = Number.POSITIVE_INFINITY;
-	/** Gives the meshes who's drawn now, after anyone came, went or changed. */
+	/**
+	 * Whether it's drawn: not once it's all the way aside, where the smallest it's drawn would still
+	 * leave a dot of its ink line, which is as thick however small what it outlines.
+	 */
+	const shows = (e: Entry): boolean => e.aside.goal === 0 || e.aside.value < 1;
+	/** Gives the meshes who's drawn now, after anyone came, went, changed, or went aside or back. */
 	const reassign = (): void => {
+		const drawnNow = order.filter(shows);
 		meshes.assign(
-			order.map((e) => ({
-				design: e.mood === null ? e.design : { ...e.design, mood: e.mood },
-				dimmed: e.dimmed,
-			})),
+			drawnNow.map((e) => {
+				// A stunt's face shows over a mood it was given, which shows over its gesture's.
+				const mood =
+					e.overlay?.mood ?? e.mood ?? (e.gesture === null ? null : gestureMood(e.gesture.name));
+				const worn = e.overlay?.bare ? { ...e.design, accessory: null } : e.design;
+				return {
+					design: mood === null ? worn : { ...worn, mood },
+					dimmed: e.dimmed,
+					sooty: e.overlay?.sooty === true,
+				};
+			}),
 		);
-		poses = order.map((e) => e.pose);
+		poses = drawnNow.map((e) => e.pose);
 	};
 	const entry = (id: number): Entry | undefined => order.find((e) => e.avatar.id === id);
 
@@ -184,25 +250,49 @@ export function buildAvatars(
 	const place = (time: number): void => {
 		for (const e of order) {
 			poseAt(e.avatar, time, idle, e.pose);
-			e.pose.scale = Math.min(1, Math.max(GONE, e.presence.value));
+			if (e.gesture) {
+				const { name, age } = e.gesture;
+				gesturePose(name, age, kit.reducedMotion, e.pose, e.avatar.sit.value);
+			}
+			e.overlay?.pose(e.pose);
+			e.pose.scale = Math.min(1, Math.max(GONE, e.presence.value * (1 - e.aside.value)));
 		}
 		meshes.update(poses);
 	};
-	/** Grows and shrinks those appearing and leaving, and takes out those gone. */
+	/**
+	 * Grows and shrinks those appearing and leaving, and those set aside and back, takes out those
+	 * gone, and draws no more those all the way aside; and ages the gestures, ending those played.
+	 */
 	const pop = (dt: number): void => {
 		let gone = false;
+		let away = false;
+		let ended = false;
 		for (const e of order) {
+			if (e.gesture) {
+				e.gesture.age += dt;
+				if (e.gesture.age >= GESTURE_SECONDS) {
+					e.gesture = null;
+					ended = true;
+				}
+			}
 			stepBlend(e.presence, POP_RATE, dt);
 			if (e.leaving && e.presence.value < GONE) gone = true;
+			const { aside } = e;
+			if (aside.value === aside.goal) continue;
+			stepBlend(aside, POP_RATE, dt);
+			if (Math.abs(aside.value - aside.goal) < GONE) {
+				aside.value = aside.goal;
+				aside.velocity = 0;
+				away ||= aside.goal === 1;
+			}
 		}
-		if (!gone) return;
-		for (let i = order.length - 1; i >= 0; i--) {
+		for (let i = order.length - 1; gone && i >= 0; i--) {
 			const e = order[i];
 			if (!e?.leaving || e.presence.value >= GONE) continue;
 			order.splice(i, 1);
 			crowd.remove(e.avatar.id);
 		}
-		reassign();
+		if (gone || away || ended) reassign();
 	};
 	reassign();
 	place(0);
@@ -239,7 +329,6 @@ export function buildAvatars(
 				z,
 				facing: 0,
 				wanders: false,
-				yields: true,
 				gait: PLAYER_GAIT,
 			});
 			const joined = entryOf(avatar, RANK.member);
@@ -265,6 +354,19 @@ export function buildAvatars(
 			e.presence.value = kit.reducedMotion ? 1 : 0;
 			e.presence.velocity = 0;
 		},
+		setAside(id, aside) {
+			const e = entry(id);
+			const goal = aside ? 1 : 0;
+			if (!e || id === LOCAL_PLAYER || e.aside.goal === goal) return;
+			const was = shows(e);
+			e.aside.goal = goal;
+			// What moves only for show stays still: it goes and comes back at once.
+			if (kit.reducedMotion) {
+				e.aside.value = goal;
+				e.aside.velocity = 0;
+			}
+			if (shows(e) !== was) reassign();
+		},
 		dim(id, dimmed) {
 			const e = entry(id);
 			if (!e || e.dimmed === dimmed) return;
@@ -281,6 +383,33 @@ export function buildAvatars(
 			}
 			if (changed) reassign();
 		},
+		gesture(id, gesture) {
+			const e = entry(id);
+			if (!e || e.leaving) return;
+			const was = e.gesture?.name;
+			e.gesture = { name: gesture, age: 0 };
+			if (was !== gesture) reassign();
+		},
+		endGestures() {
+			let ended = false;
+			for (const e of order) {
+				if (e.gesture === null) continue;
+				e.gesture = null;
+				ended = true;
+			}
+			if (ended) reassign();
+		},
+		overlay(id, over) {
+			const e = entry(id);
+			if (!e) return;
+			const was = e.overlay;
+			e.overlay = over;
+			if (was?.mood !== over?.mood || was?.sooty !== over?.sooty || was?.bare !== over?.bare)
+				reassign();
+		},
+		poseOf(id) {
+			return entry(id)?.pose;
+		},
 		redress(id, design) {
 			const e = entry(id);
 			if (!e || sameLook(e.design, design)) return;
@@ -290,8 +419,12 @@ export function buildAvatars(
 			reassign();
 		},
 		drawn(id) {
-			const i = order.findIndex((e) => e.avatar.id === id);
-			return i >= 0 && i < limit && !order[i]?.leaving;
+			// Counted in the order the meshes draw, the one `reassign` gives them, without whoever is
+			// all the way aside: one set aside makes room under the limit for the next.
+			const drawnNow = order.filter(shows);
+			const i = drawnNow.findIndex((e) => e.avatar.id === id);
+			const e = drawnNow[i];
+			return i >= 0 && i < limit && !e?.leaving && e?.aside.goal === 0;
 		},
 		whileAllShown(compile) {
 			meshes.whileAllShown(compile);

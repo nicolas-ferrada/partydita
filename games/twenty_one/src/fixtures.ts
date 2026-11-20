@@ -1,7 +1,9 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
 // watches. It's the third of ten hands: Beto plays against Ana, and Caro against Dani, and where the
-// audience's seat is dealt in, it plays at Caro and Dani's table.
+// audience's seat is dealt in, it plays at Caro and Dani's table. A smaller room, of two or three, is
+// Beto's table alone, and a fuller one, of five or nine, seats Beto against Ana and Caro, and everyone
+// else two to a table.
 import {
 	FORGETFUL,
 	type GameContext,
@@ -145,6 +147,114 @@ export const SEATS: readonly GameSeat[] = [
 	seat(CARO, 'Caro'),
 	seat(DANI, 'Dani'),
 ];
+
+export const ELI = 'p-eli';
+export const FER = 'p-fer';
+export const GUS = 'p-gus';
+export const HUGO = 'p-hugo';
+export const IVAN = 'p-ivan';
+
+/**
+ * Everyone a fuller room seats, in the room's order, in the third hand: their name; their first
+ * card, how many lie face down after it and whether they stood, as the table sees their hand while
+ * it's played; their cards once it settled, how it ended and the points it gave; and their points
+ * before it. Beto's own cards are his `OWN`.
+ */
+const CROWD = [
+	[ANA, 'Ana', 'KD', 1, false, ['KD', '9H'], 'lose', 0, 2],
+	[BETO, 'Beto', '9S', 2, false, ['9S', '7D', '4H'], 'win', 1, 2],
+	[CARO, 'Caro', '4D', 2, true, ['4D', '10C', '9D'], 'bust', 0, 1],
+	[DANI, 'Dani', '5C', 2, false, ['5C', '10S', '2D'], 'lose', 0, 1],
+	[ELI, 'Eli', 'QH', 1, true, ['QH', '8D'], 'win', 1, 2],
+	[FER, 'Fer', '8S', 1, true, ['8S', '9C'], 'push', 1, 1],
+	[GUS, 'Gus', '7H', 2, false, ['7H', '3S', '7C'], 'push', 1, 2],
+	[HUGO, 'Hugo', '6D', 2, true, ['6D', '8H', 'QS'], 'bust', 0, 0],
+	[IVAN, 'Ivan', 'JC', 2, false, ['JC', '5S', '8C'], 'bust', 0, 1],
+] as const;
+
+type Crowded = (typeof CROWD)[number];
+
+/**
+ * The third hand with `tables` seated, while it's played and once it settled, and who sits at it,
+ * in the room's order.
+ */
+function crowdedOf(tables: readonly (readonly string[])[]) {
+	const crowd = CROWD.filter(([id]) => tables.some((table) => table.includes(id)));
+	const each = <Value>(value: (seat: Crowded) => Value): Record<string, Value> =>
+		Object.fromEntries(crowd.map((seat) => [seat[0], value(seat)]));
+	const before = each((seat) => seat[8]);
+	const after = each((seat) => seat[8] + seat[7]);
+	const players = crowd.map(([id]) => id);
+	return {
+		play: {
+			...play,
+			players,
+			scores: before,
+			wins: before,
+			hands: each(([, , first, hidden, done]) => ({ cards: [first], hidden, done })),
+			tables,
+		},
+		result: {
+			...result,
+			players,
+			scores: after,
+			wins: after,
+			hands: each((seat) => ({ cards: seat[5], done: true })),
+			tables,
+			result: { outcomes: each((seat) => ({ outcome: seat[6], points: seat[7] })) },
+		},
+		seats: crowd.map(([id, name]) => seat(id, name)),
+	};
+}
+
+/** Two at the table: Beto against Ana, alone at the game. */
+export const TWO = crowdedOf([[ANA, BETO]]);
+
+/** Three at the table: Beto against Ana and Caro, alone at the game. */
+export const THREE = crowdedOf([[ANA, BETO, CARO]]);
+
+/** Five at the table: Beto against Ana and Caro, and Dani against Eli. */
+export const FIVE = crowdedOf([
+	[ANA, BETO, CARO],
+	[DANI, ELI],
+]);
+
+/**
+ * Nine at the table: Beto against Ana and Caro, Dani against Eli, Fer against Gus and Hugo against
+ * Ivan. Once it settled, Beto won his table with 20, Eli hers with 18, Fer and Gus tied with 17, and
+ * Hugo and Ivan both went over.
+ */
+export const NINE = crowdedOf([
+	[ANA, BETO, CARO],
+	[DANI, ELI],
+	[FER, GUS],
+	[HUGO, IVAN],
+]);
+
+/**
+ * The room of five's hand, dealt to everyone but Beto, who came in after the deal and watches it:
+ * Ana plays against Caro, and once it settled, her 19 beat Caro's bust.
+ */
+export const FIVE_WATCHED = (() => {
+	const without = <Value>(record: Readonly<Record<string, Value>>): Record<string, Value> =>
+		Object.fromEntries(Object.entries(record).filter(([id]) => id !== BETO));
+	const tables = FIVE.play.tables.map((table) => table.filter((id) => id !== BETO));
+	const scores = { ...FIVE.result.scores, [ANA]: 3, [BETO]: 2 };
+	return {
+		play: { ...FIVE.play, hands: without(FIVE.play.hands), tables },
+		result: {
+			...FIVE.result,
+			scores,
+			wins: scores,
+			hands: without(FIVE.result.hands),
+			tables,
+			result: {
+				outcomes: { ...without(FIVE.result.result.outcomes), [ANA]: { outcome: 'win', points: 1 } },
+			},
+		},
+		seats: FIVE.seats,
+	};
+})();
 
 /** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
 export function snapshotOf(

@@ -2,6 +2,7 @@
 // character, unlinking a provider, logging out everywhere and deleting the account.
 import type { AvatarChoice } from './avatars';
 import type { CharacterKey } from './characters';
+import { shop, type Shop } from './cosmetics';
 import { arrayOf, object, oneOf, parser, string, type Parse } from './parse';
 import { PROVIDERS, type Provider } from './providers';
 import { noContent, type ApiRequest } from './request';
@@ -32,6 +33,11 @@ export interface Me {
 	};
 	/** Only the providers, never their ids or names: Discord first, Google last. */
 	readonly accounts: readonly LinkedAccount[];
+	/**
+	 * The player's coins and what their character may wear, where the server sells it: without
+	 * it, every item is free.
+	 */
+	readonly cosmetics?: Shop;
 }
 
 const provider = oneOf(PROVIDERS);
@@ -58,6 +64,7 @@ export const parseMe: Parse<Me> = parser(
 			'accounts',
 			arrayOf(object((account) => ({ provider: account.required('provider', provider) }))),
 		),
+		...me.optional('cosmetics', shop),
 	})),
 );
 
@@ -99,6 +106,8 @@ export type ProfileChange =
  * - `bad_nickname` and `blocked_word`: as a guest's sign-in answers them.
  * - `bad_avatar`: not a valid choice for this account, such as `'character'` without one.
  * - `bad_character`: not a character's key.
+ * - `locked_cosmetic`: the character wears an item the player can't wear yet: bought with coins,
+ *   or a rank's.
  * - `nothing_to_change`: no field was sent.
  * - `session_revoked`: the account no longer exists.
  * - `too_many_changes`: too many account changes for now.
@@ -108,6 +117,7 @@ export const PROFILE_ERROR_CODES = [
 	'blocked_word',
 	'bad_avatar',
 	'bad_character',
+	'locked_cosmetic',
 	'nothing_to_change',
 	'session_revoked',
 	'too_many_changes',

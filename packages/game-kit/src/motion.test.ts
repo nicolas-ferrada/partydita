@@ -1,5 +1,54 @@
 import { describe, expect, it } from 'vitest';
-import { COUNT_MS, countAt, easeOutCubic, SHAKE_MS, shakeAt, shakeFrames } from './motion';
+import {
+	COUNT_MS,
+	countAt,
+	easeOutCubic,
+	popGrowth,
+	roomToPop,
+	SHAKE_MS,
+	shakeAt,
+	shakeFrames,
+} from './motion';
+
+describe('roomToPop', () => {
+	it('is what a beat grows on each side, so that at its peak it fills its place', () => {
+		for (const to of [1.1, 1.12, 1.15, 1.25, 2]) {
+			expect((1 - 2 * roomToPop(to)) * to, String(to)).toBeCloseTo(1, 12);
+		}
+	});
+
+	it('is none for a beat that doesn’t grow', () => {
+		expect(roomToPop(1)).toBe(0);
+	});
+});
+
+describe('popGrowth', () => {
+	it('is what a beat grows over and under what it holds, so that at its peak it never goes past the room kept for it', () => {
+		// Rate's highlights as a browser lays them out, one line to four, and a card twice as big.
+		for (const to of [1.1, 1.12, 1.15, 1.25, 2]) {
+			for (const height of [0, 34, 89.2, 100, 110, 130.8, 133.8, 400.4]) {
+				const room = popGrowth(height, to);
+				const at = `${to} × ${height}`;
+				expect(Number.isInteger(room), at).toBe(true);
+				// Its peak within its own height and the room over and under it, to a float's error.
+				expect(height * to, at).toBeLessThanOrEqual(height + 2 * room + 1e-9);
+				// Never a whole pixel more than it grows.
+				expect(room - (height * (to - 1)) / 2, at).toBeLessThan(1);
+			}
+		}
+	});
+
+	it('takes what it grows to a whole pixel as it is, though the sum floats a hair over', () => {
+		expect(popGrowth(100, 1.1)).toBe(5);
+		expect(popGrowth(89.2, 1.1)).toBe(5);
+		expect(popGrowth(130.8, 1.1)).toBe(7);
+	});
+
+	it('is none for a beat that doesn’t grow, or for nothing to grow', () => {
+		expect(popGrowth(120, 1)).toBe(0);
+		expect(popGrowth(0, 1.1)).toBe(0);
+	});
+});
 
 describe('shakeAt', () => {
 	/** Where the shake is at each of many moments, from its start to its end. */

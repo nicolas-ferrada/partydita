@@ -37,7 +37,8 @@ export const WALK_INTERVAL_MS = 250;
 /** While steered, a walk goes out when the heading changes, and at least this often. */
 export const STEERED_WALK_INTERVAL_MS = 1_000;
 
-const place: Reader<Place> = (value, at) => {
+/** A place as the room passes it on: two numbers. */
+export const place: Reader<Place> = (value, at) => {
 	if (!Array.isArray(value) || value.length !== 2) throw new ProtocolError(at, 'two numbers');
 	return [number(value[0], `${at}[0]`), number(value[1], `${at}[1]`)];
 };
@@ -113,7 +114,12 @@ function roundPlace([x, z]: Place): Place | null {
 	return place.every((axis) => Number.isFinite(axis)) ? place : null;
 }
 
-// `+ 0` turns the -0 that a small negative rounds to into 0.
-function centimetres(metres: number): number {
+/**
+ * A place's x or z as the room takes it: rounded to the centimetre. Spots worked out from the
+ * places the room passes on, and from the player's own, come out the same on every screen when
+ * both are rounded alike.
+ */
+export function centimetres(metres: number): number {
+	// `+ 0` turns the -0 that a small negative rounds to into 0.
 	return Math.round(metres * 100) / 100 + 0;
 }

@@ -1,10 +1,6 @@
-// Turns a key and its parameters into the text of a locale.
-import { en } from './en';
-import { es } from './es';
+// Turns a key and its parameters into the text of a locale, from that locale's texts.
 import type { Locale } from './locale';
 import type { English, MessageKey, Messages } from './messages';
-
-export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, es };
 
 /** The parameter names in a text, such as 'platform' in 'Running in {platform}'. */
 type ParamNames<Text extends string> = Text extends `${string}{${infer Name}}${infer Rest}`
@@ -49,14 +45,14 @@ export function fillText(
 	});
 }
 
-/** The translation function of a locale. A number parameter is written the locale's way. */
-export function translator(locale: Locale): Translate {
-	const messages = MESSAGES[locale];
-	const numbers = new Intl.NumberFormat(locale);
+/**
+ * The translation function of a locale, over its texts. A number parameter is written the locale's
+ * way, by `numbers` where it's given, made ahead.
+ */
+export function translatorOf(
+	locale: Locale,
+	messages: Messages,
+	numbers: Intl.NumberFormat = new Intl.NumberFormat(locale),
+): Translate {
 	return (key, ...args) => fillText(messages[key], args[0], numbers);
-}
-
-/** A locale's name in its own language, as a language switch shows it. */
-export function localeName(locale: Locale): string {
-	return MESSAGES[locale]['language.name'];
 }

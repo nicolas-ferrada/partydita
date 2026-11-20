@@ -1,20 +1,24 @@
 // The account screen's calls: who the player is, changing their nickname, avatar or character,
-// unlinking an account, logging out everywhere and deleting the account. Each comes back as what
+// buying what the character wears, unlinking an account, logging out everywhere and deleting the
+// account. Each comes back as what
 // the screen shows, never as a rejection. A session_revoked says the account no longer exists: the
 // session forgets it, and the screen closes.
 import { describeFailure, type Failure, type MessageKey, type Session } from '@partydita/core';
 import {
+	buyItem,
 	changeProfile,
 	deleteAccount,
 	getMe,
 	logOutEverywhere,
 	unlinkAccount,
 	type ApiRequest,
+	type BuyErrorCode,
 	type Me,
 	type ProfileChange,
 	type ProfileErrorCode,
 	type Provider,
 	type PublicUser,
+	type Shop,
 	type UnlinkErrorCode,
 } from '@partydita/protocol';
 
@@ -52,6 +56,7 @@ const PROFILE_REFUSALS = {
 	blocked_word: 'account.blockedWord',
 	bad_avatar: 'account.badAvatar',
 	bad_character: 'account.badCharacter',
+	locked_cosmetic: 'account.lockedCosmetic',
 } as const satisfies Partial<Record<ProfileErrorCode, MessageKey>>;
 
 const PROFILE_CODES = [
@@ -59,6 +64,7 @@ const PROFILE_CODES = [
 	'blocked_word',
 	'bad_avatar',
 	'bad_character',
+	'locked_cosmetic',
 	REVOKED,
 ] as const satisfies readonly ProfileErrorCode[];
 
@@ -84,6 +90,41 @@ export async function saveProfile(
 		if (failure.kind !== 'own') return failure;
 		if (failure.code === REVOKED) return SIGNED_OUT;
 		return { kind: 'refused', text: PROFILE_REFUSALS[failure.code] };
+	}
+}
+
+/** What buying an item came to. */
+export type Bought =
+	/** Bought: the shop as the server answered it, the item now wearable. */
+	| { readonly kind: 'bought'; readonly shop: Shop }
+	/**
+	 * The shop the player saw was out of date, as bought on another device or with fewer coins than
+	 * it said: load it again, and it shows how things stand.
+	 */
+	| { readonly kind: 'stale' }
+	| { readonly kind: 'refused'; readonly text: 'account.buyTryAgain' }
+	| Failed;
+
+const BUY_CODES = [
+	'owned',
+	'not_enough_coins',
+	'try_again',
+	REVOKED,
+] as const satisfies readonly BuyErrorCode[];
+
+/**
+ * Buys `item` with the player's coins. An item the shop doesn't sell (`bad_item`) is the app's
+ * mistake, and shows as unexpected.
+ */
+export async function buy(session: Pick<Session, 'send'>, item: string): Promise<Bought> {
+	try {
+		return { kind: 'bought', shop: await session.send(buyItem(item)) };
+	} catch (error) {
+		const failure = describeFailure(error, BUY_CODES);
+		if (failure.kind !== 'own') return failure;
+		if (failure.code === REVOKED) return SIGNED_OUT;
+		if (failure.code === 'try_again') return { kind: 'refused', text: 'account.buyTryAgain' };
+		return { kind: 'stale' };
 	}
 }
 

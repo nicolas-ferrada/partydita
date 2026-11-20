@@ -34,6 +34,12 @@ export interface PlazaMember {
 	 * bots do, which every screen then moves on. Left out, they don't.
 	 */
 	readonly givesUpSeat?: boolean;
+	/**
+	 * Whether they stroll the plaza on their own, as a room's bots do: walking about or standing
+	 * still, they keep off the tables' seats, around them as around whatever is in the way, but not
+	 * on their way to sit. Left out, they don't. A change holds from their next walk.
+	 */
+	readonly strolls?: boolean;
 }
 
 /** What the members need of the avatars beyond the crowd (see Avatars). */
@@ -76,6 +82,11 @@ export interface Members {
 	avatarOf(id: string): number | undefined;
 	/** Whether the member drawn as `avatar` in the crowd gives their seat up to the player. */
 	givesUpSeat(avatar: number): boolean;
+	/**
+	 * Puts the members in the room's order, `ids`, which says who steps aside for whom (Crowd.rank):
+	 * one who isn't in it comes after those who are.
+	 */
+	order(ids: readonly string[]): void;
 	/** Plays the walks that came, and moves the members on by `dt` seconds: before the crowd steps. */
 	step(dt: number): void;
 }
@@ -99,7 +110,10 @@ export const FAR = 1.5;
 export const VERY_FAR = 8;
 /** How many times their usual pace a member walks at to catch up. */
 export const HURRY = 2;
-/** Within this distance of where they're told to stand, in metres, a member stays where drawn. */
+/**
+ * Within this distance of where they're told to stand, in metres, a member who stands still eases
+ * there rather than walk.
+ */
 const NEAR = 0.15;
 /** How quickly a steered member closes the gap to where their walk puts them, per second. */
 const CATCH_UP = 2;
@@ -152,6 +166,7 @@ interface Record {
 	away: boolean;
 	character: Character | null;
 	givesUpSeat: boolean;
+	strolls: boolean;
 	placed: boolean;
 	word: Word | null;
 	steering: Steering | null;
@@ -177,6 +192,12 @@ export function createMembers(options: MembersOptions): Members {
 	const records = new Map<string, Record>();
 	// The plaza's own clock: it moves only while the plaza draws.
 	let clock = 0;
+	// The room's order, by id.
+	let order: readonly string[] = [];
+	const rank = (id: string, r: Record): void => {
+		const place = order.indexOf(id);
+		crowd.rank(r.avatar, place < 0 ? Number.POSITIVE_INFINITY : place);
+	};
 
 	const seatOf = (ref: SeatRef): Seat | null =>
 		tables.find((t) => t.id === ref.table)?.seats[ref.seat] ?? null;
@@ -196,7 +217,8 @@ export function createMembers(options: MembersOptions): Members {
 	/**
 	 * Takes the member to `to`, or to `seat` when given, from wherever they're drawn: they appear
 	 * there when very far, or when `appearing`, walk there quickly when far, and walk there when
-	 * near. Seated there already, or standing still about there, they stay.
+	 * near. Seated there already, they stay, and standing still about there, or sitting there, they
+	 * ease there, standing up, so that every screen draws them where they stand.
 	 */
 	const goTo = (
 		r: Record,
@@ -213,8 +235,8 @@ export function createMembers(options: MembersOptions): Members {
 		if (seat) {
 			if (a.seat !== seat) crowd.sit(r.avatar, seat);
 		} else if (off <= NEAR && a.path.length === 0 && a.pending === null && a.steer === null) {
-			// Standing up where it sits, as from a bench, rather than step out to free ground.
-			crowd.stand(r.avatar);
+			// Standing up where it sits, as from a bench, rather than step out to free ground and back.
+			crowd.standAt(r.avatar, to.x, to.z);
 		} else {
 			crowd.walkTo(r.avatar, to.x, to.z);
 		}
@@ -228,6 +250,11 @@ export function createMembers(options: MembersOptions): Members {
 	const play = (r: Record, a: AvatarView, word: Word, appearing: boolean, dt: number): void => {
 		const { walk } = word;
 		const age = Math.max(0, word.since) + Math.max(0, now() - word.came);
+		// Off the seats as they walk about or stand, but not on their way to sit, nor by a table past
+		// its seats.
+		const strolls = r.strolls && (walk.kind === 'walking' || walk.kind === 'standing');
+		crowd.setStrolls(r.avatar, strolls);
+		const ground = strolls ? grid.strolling : grid;
 		const before = r.steering;
 		r.steering = null;
 		r.catching = null;
@@ -253,7 +280,7 @@ export function createMembers(options: MembersOptions): Members {
 				const placing = appearing || off > VERY_FAR;
 				// Arrived by now, as a walk that began long ago has: they're there. One placed anew
 				// has gone the path's length, longer than the straight line around what's in the way.
-				const way = placing ? Math.max(left, pathLength(grid, at, to)) : left;
+				const way = placing ? Math.max(left, pathLength(ground, at, to)) : left;
 				if (age * a.cruise >= way) {
 					goTo(r, a, to, seat, appearing);
 					return;
@@ -261,7 +288,7 @@ export function createMembers(options: MembersOptions): Members {
 				if (placing) {
 					// As far along their way as they'd have got by now. The path is worked out only
 					// here: one drawn near where the walk set off walks it as the crowd finds it.
-					const now = age > 0 ? pointAlong(grid, at, to, age * a.cruise) : at;
+					const now = age > 0 ? pointAlong(ground, at, to, age * a.cruise) : at;
 					if (appearing || distance(a, now) > VERY_FAR) appearAt(r, now);
 				}
 				if (seat) crowd.sit(r.avatar, seat);
@@ -358,23 +385,27 @@ export function createMembers(options: MembersOptions): Members {
 			const r = records.get(id);
 			if (!r) {
 				const avatar = avatars.join(designFor(id, member.character), entrance.x, entrance.z);
-				records.set(id, {
+				const added: Record = {
 					avatar,
 					name: member.name,
 					away: member.away,
 					character: member.character,
 					givesUpSeat: member.givesUpSeat ?? false,
+					strolls: member.strolls ?? false,
 					placed: false,
 					word: null,
 					steering: null,
 					catching: null,
 					sample: null,
-				});
+				};
+				records.set(id, added);
+				rank(id, added);
 				if (member.away) avatars.dim(avatar, true);
 				return;
 			}
 			r.name = member.name;
 			r.givesUpSeat = member.givesUpSeat ?? false;
+			r.strolls = member.strolls ?? false;
 			if (!sameCharacter(r.character, member.character)) {
 				r.character = member.character;
 				avatars.redress(r.avatar, designFor(id, member.character));
@@ -412,6 +443,10 @@ export function createMembers(options: MembersOptions): Members {
 		givesUpSeat(avatar) {
 			for (const r of records.values()) if (r.avatar === avatar) return r.givesUpSeat;
 			return false;
+		},
+		order(ids) {
+			order = ids;
+			for (const [id, r] of records) rank(id, r);
 		},
 		step(dt) {
 			clock += dt;

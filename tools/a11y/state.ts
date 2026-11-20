@@ -30,7 +30,13 @@ export type Step =
 	/** The room's socket closes, and every one after it closes as it opens, as with no connection. */
 	| { readonly drop: true }
 	/** The page's clock runs on by this many milliseconds at once, firing its timers on the way. */
-	| { readonly later: number };
+	| { readonly later: number }
+	/**
+	 * What scrolls an element, its nearest scrolling ancestor, goes to its end, as a player reads on
+	 * to it: where a foot sticks over what scrolls, as a lobby's Start bar, it covers nothing there,
+	 * which axe-core would otherwise count against what passes under it, wherever an opening left it.
+	 */
+	| { readonly scrollEnd: Named | string };
 
 /** An answer of the faked server, to a method and a path. */
 export interface Answer {
@@ -40,6 +46,8 @@ export interface Answer {
 	readonly status: number;
 	/** Its JSON body, or none. */
 	readonly body?: unknown;
+	/** Never sent while the state plays, as an answer still on its way: the state shows the wait. */
+	readonly held?: true;
 }
 
 /** The room the page opens in, by its code in the address. */
@@ -58,6 +66,11 @@ export interface FakedRoom {
 	 * message says so, and the `welcome` comes once they join.
 	 */
 	readonly door?: readonly string[];
+	/**
+	 * Why the room refuses the player as they come in, if it does, by its `err` code: the socket says
+	 * so, then closes as refused, with the code as its reason, and no `welcome` comes.
+	 */
+	readonly refused?: string;
 }
 
 export interface State {

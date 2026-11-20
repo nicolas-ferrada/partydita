@@ -1,5 +1,7 @@
-// The camera's sheet, drawn to HTML: the mode's switch, and while it's on, under "Secret card", a
-// switch for each game with secrets, named by the game, on while its secrets go into the card.
+// Streamer mode's sheet, drawn to HTML: a sheet named "Streamer mode", the mode's switch and its
+// line, and while it's off a picture of where the card goes, and while it's on, under "Secret
+// card", the card face down and a switch for each game with secrets, named by the game, on while
+// its secrets go into the card. The pictures are only a look, which screen readers skip.
 import { LOCALES, translator, UNAVAILABLE, type Locale } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -18,26 +20,57 @@ function sheetIn(
 	const mode = createStreamerMode(UNAVAILABLE);
 	mode.set(on);
 	return render(StreamerSheet, {
-		props: { i18n, mode, secrets, games: secretCardGames(GAMES), onClose() {} },
+		props: {
+			i18n,
+			mode,
+			onTurn: (next: boolean) => mode.set(next),
+			secrets,
+			games: secretCardGames(GAMES),
+			onClose() {},
+		},
 	}).body.replace(/<!--.*?-->/g, '');
 }
 
-/** Each switch the sheet draws: its name and whether it's on. */
+/** Each switch the sheet draws: the words that name it and whether it's on. */
 const switchesIn = (html: string) =>
 	[
 		...html.matchAll(
-			/<button[^>]*role="switch"[^>]*aria-checked="(true|false)"[^>]*>\s*<span[^>]*class="label[^"]*"[^>]*>([^<]*)<\/span>/g,
+			/<button[^>]*role="switch"[^>]*aria-checked="(true|false)"[^>]*aria-labelledby="([^"]+)"/g,
 		),
-	].map(([, checked, name]) => ({ name, on: checked === 'true' }));
+	].map(([, checked, title]) => ({
+		name: new RegExp(`id="${title}"[^>]*>([^<]*)<`).exec(html)?.[1],
+		on: checked === 'true',
+	}));
 
-describe('the camera’s sheet', () => {
-	it.each(LOCALES)('has only the mode’s switch while the mode is off, in %s', (locale) => {
+/** What screen readers skip: every part hidden from them, with what it holds. */
+const hiddenIn = (html: string) =>
+	[...html.matchAll(/<div[^>]*aria-hidden="true"[^>]*>([\s\S]*?)<\/div>/g)].map(([, inside]) =>
+		(inside ?? '').replace(/<[^>]+>/g, ' '),
+	);
+
+describe('streamer mode’s sheet', () => {
+	it.each(LOCALES)('is a sheet named "Streamer mode", with Close, in %s', (locale) => {
 		const t = translator(locale);
 		const html = sheetIn(locale, false);
-		expect(switchesIn(html)).toEqual([{ name: t('streamer.title'), on: false }]);
-		expect(html).not.toContain(t('streamer.secretCard'));
-		expect(html).not.toContain(t('streamer.secretGames'));
+		expect(html).toMatch(new RegExp(`<h2[^>]*>${t('streamer.title')}</h2>`));
+		expect(html).toContain(`aria-label="${t('streamer.close')}"`);
 	});
+
+	it.each(LOCALES)(
+		'has the mode’s switch, said more of by its line, and only a picture while it’s off, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = sheetIn(locale, false);
+			expect(switchesIn(html)).toEqual([{ name: t('streamer.title'), on: false }]);
+			const line = /role="switch"[^>]*aria-describedby="([^"]+)"/.exec(html)?.[1];
+			expect(html).toContain(`<p id="${line ?? ''}" class="line`);
+			expect(html).toContain(`>${t('streamer.hint')}</p>`);
+			expect(html).not.toContain(t('streamer.secretGames'));
+			expect(html).not.toContain('role="group"');
+			// The picture names the card, for the eyes alone.
+			expect(hiddenIn(html).some((inside) => inside.includes(t('streamer.secretCard')))).toBe(true);
+		},
+	);
 
 	it.each(LOCALES)(
 		'lists each game with secrets under "Secret card" while the mode is on, every one on, in %s',
@@ -54,10 +87,12 @@ describe('the camera’s sheet', () => {
 				/<div[^>]*role="group"[^>]*aria-labelledby="([^"]+)"[^>]*aria-describedby="([^"]+)"/.exec(
 					html,
 				);
-			expect(html).toContain(`id="${group?.[1] ?? ''}" class="heading`);
-			expect(html).toContain(`>${t('streamer.secretCard')}</h2>`);
-			expect(html).toContain(`id="${group?.[2] ?? ''}" class="line`);
+			expect(html).toContain(`<h3 id="${group?.[1] ?? ''}"`);
+			expect(html).toContain(`>${t('streamer.secretCard')}</h3>`);
+			expect(html).toContain(`<p id="${group?.[2] ?? ''}" class="small`);
 			expect(html).toContain(`>${t('streamer.secretGames')}</p>`);
+			// The card face down, as a game shows it, for the eyes alone.
+			expect(hiddenIn(html).some((inside) => inside.includes(t('kit.secretDown')))).toBe(true);
 		},
 	);
 

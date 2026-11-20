@@ -1,0 +1,26 @@
+// Each language's name in its own language, apart from its texts: a switch names every language,
+// so that a player finds theirs whatever the current one is, while only the texts of the one on
+// screen have come.
+import type { Locale } from '../locale';
+import { en } from './en';
+import { es } from './es';
+
+/** A language's name in its own language. */
+export interface LocaleNames {
+	/** In full, as a choice of language says it. */
+	readonly name: string;
+	/** Shortly, as a small switch shows it, at the start of its full name. */
+	readonly short: string;
+}
+
+const NAMES: Readonly<Record<Locale, LocaleNames>> = { en, es };
+
+/** A locale's name in its own language, as a language switch shows it. */
+export function localeName(locale: Locale): string {
+	return NAMES[locale].name;
+}
+
+/** A locale's short name in its own language, as a small language switch shows it. */
+export function localeShortName(locale: Locale): string {
+	return NAMES[locale].short;
+}

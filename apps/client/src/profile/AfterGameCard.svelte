@@ -1,7 +1,8 @@
 <script lang="ts">
-	// The card after a game, as the production client's: what the player's last game gave them, the
-	// XP popping in; a level up under confetti, the card's border yellow, pink otherwise; the part the
-	// Daily Trivia doubled, a new rank and becoming a founder, where the news says so; the bar filling
+	// The card after a game, as the production client's, on a sheet's tone: what the player's last
+	// game gave them, the XP popping in, and the coins beside it; a level up under confetti, the card's border the primary's
+	// yellow, the tip's pink otherwise; the part the Daily Trivia doubled, a new rank and becoming a
+	// founder, where the news says so; the bar filling
 	// from where it was, from empty on a level up; where a guest could keep it, how; and each
 	// achievement it unlocked, coming in one after another. Under it, who else went up a level. A
 	// press anywhere on it closes it, and so does its close button, which Tab and the d-pad reach,
@@ -10,10 +11,10 @@
 	import Confetti from '@partydita/game-kit/Confetti';
 	import Enter from '@partydita/game-kit/Enter';
 	import { ICONS } from '@partydita/game-kit/icons';
-	import { PALETTE } from '@partydita/game-kit/palette';
 	import Pop from '@partydita/game-kit/Pop';
 	import type { I18n } from '@partydita/ui';
 	import AchievementIcon from './AchievementIcon.svelte';
+	import Coins from './Coins.svelte';
 	import { mineLines, othersLine } from './afterGameLines';
 	import { raisedLevel, type AfterGameNews } from './afterGameNews';
 	import { FOUNDER_ICON, INFO_ICON, LEVEL_UP_ICON } from './profileIcons';
@@ -73,11 +74,6 @@
 
 <div
 	class={{ card: true, open: news !== null, up, mine: mine !== null }}
-	style:--accent={up ? PALETTE.yellow : PALETTE.pink}
-	style:--yellow={PALETTE.yellow}
-	style:--pink={PALETTE.pink}
-	style:--mint={PALETTE.mint}
-	style:--muted={PALETTE.muted}
 	bind:this={card}
 	onfocusin={keepFrom}
 >
@@ -97,6 +93,11 @@
 				<Pop trigger={`xp:${mine.xp}:${mine.level}`} to={1.25} inline>
 					<span class="xp">{lines.xp}</span>
 				</Pop>
+				{#if lines.coins}
+					<span class="coins"
+						><Coins text={lines.coins.text} label={lines.coins.label} size={20} /></span
+					>
+				{/if}
 			</div>
 			{#if lines.levelUp}
 				<Pop trigger={`level:${mine.level}`} to={1.2} inline>
@@ -155,8 +156,8 @@
 </div>
 
 <style>
-	/* The production client's card: its back, its rounded corners, its border in the accent, its
-	   shadow, and 12 px over it, 12 to its right, 14 under it and 16 to its left; at most 460 px wide.
+	/* The production client's card, in the theme's tones: its back, its rounded corners, its border
+	   in the tip's pink or, on a level up, the primary's yellow, its shadow, and 12 px over it, 12 to its right, 14 under it and 16 to its left; at most 460 px wide.
 	   Closed, it's nothing to see or press, and only its words' status stays. */
 	.card {
 		position: relative;
@@ -164,7 +165,7 @@
 		width: 100%;
 		max-width: 460px;
 		overflow: hidden;
-		color: #fff;
+		color: var(--ui-text);
 		font-size: 0.875rem;
 		line-height: 1.3;
 		pointer-events: none;
@@ -172,11 +173,15 @@
 
 	.card.open {
 		padding: 12px 12px 14px 16px;
-		border: 2px solid var(--accent);
+		border: 2px solid var(--ui-tip);
 		border-radius: 18px;
-		background: rgb(48 28 94 / 95%);
-		box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-2);
 		pointer-events: auto;
+	}
+
+	.card.open.up {
+		border-color: var(--ui-primary);
 	}
 
 	/* The whole card takes a press. No double-tap zoom, so a tap closes it at once. */
@@ -190,7 +195,7 @@
 
 	@media (hover: hover) {
 		.press:hover {
-			background: rgb(255 255 255 / 4%);
+			background: rgb(var(--ui-text-rgb) / 4%);
 		}
 	}
 
@@ -210,7 +215,7 @@
 		border: 0;
 		border-radius: 50%;
 		background: transparent;
-		color: var(--muted);
+		color: var(--ui-muted);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
@@ -222,8 +227,8 @@
 	}
 
 	.close:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: -3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: calc(-1 * var(--ui-size-ring));
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
@@ -250,12 +255,21 @@
 		fill: currentColor;
 	}
 
+	/* The XP, then the coins beside it. */
 	.first {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--ui-space-1) var(--ui-space-3);
 		padding-right: 26px;
 	}
 
+	.coins {
+		font: var(--ui-text-subheading);
+	}
+
 	.xp {
-		color: var(--yellow);
+		color: var(--ui-primary);
 		font-size: 1.375rem;
 		font-weight: 900;
 	}
@@ -265,15 +279,16 @@
 		font-weight: 900;
 	}
 
+	/* What the Daily Trivia doubled, as points won: the theme's success. */
 	.daily {
 		padding-top: 2px;
-		color: var(--mint);
+		color: var(--ui-success);
 		font-weight: 800;
 	}
 
 	.rank {
 		padding-top: 2px;
-		color: var(--yellow);
+		color: var(--ui-primary);
 		font-weight: 800;
 	}
 
@@ -282,7 +297,7 @@
 		align-items: center;
 		gap: 8px;
 		padding-top: 4px;
-		color: var(--pink);
+		color: var(--ui-tip);
 		font-weight: 800;
 	}
 
@@ -295,7 +310,7 @@
 		align-items: flex-start;
 		gap: 8px;
 		padding-top: 8px;
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 0.8125rem;
 	}
 
@@ -308,13 +323,13 @@
 	}
 
 	.achievement .look {
-		color: var(--yellow);
+		color: var(--ui-primary);
 	}
 
 	hr {
 		margin: 8px 0 9px;
 		border: 0;
-		border-top: 1px solid rgb(255 255 255 / 20%);
+		border-top: var(--ui-size-divider) solid var(--ui-raised);
 	}
 
 	/* White alone, with the close mark at its end; muted under the player's own news. */
@@ -328,10 +343,10 @@
 
 	.card.mine .others {
 		padding-right: 0;
-		color: var(--muted);
+		color: var(--ui-muted);
 	}
 
 	.others .look {
-		color: var(--mint);
+		color: var(--ui-success);
 	}
 </style>

@@ -122,56 +122,57 @@
 		min-width: 0;
 	}
 
-	/* As the rules' "?": a finger's size, its icon quiet. */
+	/* A round button, as the rules' "?": the surface's, its icon quiet, and at the one look of what
+	   can't be used once spent. */
 	.flag {
 		display: inline-grid;
 		flex: none;
 		place-items: center;
-		width: 40px;
-		height: 40px;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
 		margin: 0;
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
-		background: transparent;
-		color: var(--kit-on-surface-variant);
+		background: var(--ui-surface);
+		color: var(--ui-muted);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
 	.flag[aria-disabled='true'] {
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+		opacity: var(--ui-disabled);
 		cursor: default;
 	}
 
 	@media (hover: hover) {
 		.flag[aria-disabled='false']:hover {
-			background: rgb(255 255 255 / 8%);
+			color: var(--ui-text);
 		}
 	}
 
 	.flag[aria-disabled='false']:active {
-		background: rgb(255 255 255 / 10%);
+		transform: scale(0.97);
 	}
 
-	/* As a list that drops from a control, at the line's end, under the flag. */
+	/* As a list that drops from a control, at the line's end, under the flag, on a sheet. */
 	.reasons {
 		box-sizing: border-box;
 		width: max-content;
 		max-width: min(100%, 280px);
-		margin: 4px 0 0 auto;
-		padding: 8px 0;
-		border-radius: 4px;
-		background: var(--kit-menu);
-		box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+		margin: var(--ui-space-1) 0 0 auto;
+		padding: var(--ui-space-2) 0;
+		border-radius: var(--ui-radius-notice);
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-2);
 	}
 
 	.title {
 		margin: 0;
-		padding: 12px;
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
-		font-weight: 800;
+		padding: var(--ui-space-3);
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
 	}
 
 	ul {
@@ -185,37 +186,39 @@
 		align-items: center;
 		box-sizing: border-box;
 		width: 100%;
-		min-height: 48px;
+		min-height: var(--ui-size-touch);
 		margin: 0;
-		padding: 8px 12px;
+		padding: var(--ui-space-2) var(--ui-space-3);
 		border: 0;
 		background: transparent;
-		color: var(--kit-on-surface);
-		font: inherit;
+		color: var(--ui-text);
+		font: var(--ui-text-body);
 		text-align: start;
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* Under a mouse, a shade of the theme's words, as a row's; a press a little more. */
 	@media (hover: hover) {
 		.reason:hover {
-			background: rgb(255 255 255 / 8%);
+			background: rgb(var(--ui-text-rgb) / 8%);
 		}
 	}
 
 	.reason:active {
-		background: rgb(255 255 255 / 10%);
+		background: rgb(var(--ui-text-rgb) / 12%);
 	}
 
 	.flag:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 1px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
+	/* Inside the reason, as wide as the list: outside, it would stand past the list's edges. */
 	.reason:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: -3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: calc(-1 * var(--ui-size-ring));
 	}
 
 	:global(html:not([data-gamepad])) .flag:focus:not(:focus-visible),

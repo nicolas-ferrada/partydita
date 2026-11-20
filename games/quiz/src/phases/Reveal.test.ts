@@ -37,13 +37,20 @@ const reveal = (
 ): string =>
 	draw(snapshotOf('reveal', { you, view: { ...VIEWS.reveal, ...change }, seats: SEATS }), texts);
 
-/** Each tile as it reads, in its place's order: what a screen reader hears, and its fill. */
-const tilesOf = (html: string): { label: string; fill: string }[] =>
-	[
-		...html.matchAll(
-			/<div class="tile[^"]*" role="img" aria-label="([^"]*)">\s*<span class="fill[^"]*" style="background-color: var\(--kit-(\w+)\);">/g,
-		),
-	].map(([, label, fill]) => ({ label: label ?? '', fill: fill ?? '' }));
+/**
+ * Each tile as it reads, in its place's order: what a screen reader hears, its option's gradient,
+ * and the ring out of its edge, by its tone, or '' where it has none.
+ */
+const tilesOf = (html: string): { label: string; option: string; ring: string }[] =>
+	html
+		.split(/(?=<div class="tile)/)
+		.slice(1)
+		.map((tile) => ({
+			label: /^<div class="tile[^"]*" role="img" aria-label="([^"]*)">/.exec(tile)?.[1] ?? '',
+			option:
+				/<span class="fill[^"]*" style="--fill: var\(--ui-option-(\d)\);">/.exec(tile)?.[1] ?? '',
+			ring: /<span class="ring (\w+)/.exec(tile)?.[1] ?? '',
+		}));
 
 /** How many faces each tile shows, and how many more it says there are, in its place's order. */
 const pickersOf = (html: string): { faces: number; more: string }[] =>
@@ -51,7 +58,7 @@ const pickersOf = (html: string): { faces: number; more: string }[] =>
 		.split(/<div class="tile/)
 		.slice(1)
 		.map((tile) => ({
-			faces: tile.match(/<span class="ring/g)?.length ?? 0,
+			faces: tile.match(/<span class="picker/g)?.length ?? 0,
 			more: /<span class="more[^"]*">([^<]*)<\/span>/.exec(tile)?.[1] ?? '',
 		}));
 
@@ -97,31 +104,31 @@ describe('a question’s reveal', () => {
 		}
 	});
 
-	it('shows the right answer in mint, the player’s wrong one in coral, and the rest aside', () => {
+	it('rings the right answer in success, the player’s wrong one in danger, each in its place’s gradient', () => {
 		const looks = (you: string): Record<string, string> =>
 			Object.fromEntries(
-				tilesOf(reveal({ you })).map(({ label, fill }) => [
+				tilesOf(reveal({ you })).map(({ label, ring }) => [
 					label.replace(/^kit\.option \w /, ''),
-					fill,
+					ring,
 				]),
 			);
 		expect(looks(BETO)).toEqual({
-			[`Canberra. ${kit('kit.rightAnswer')}`]: 'mint',
-			[`Sydney. ${kit('kit.yourAnswer')}`]: 'coral',
-			Melbourne: expect.not.stringMatching(/mint|coral/),
-			Perth: expect.not.stringMatching(/mint|coral/),
+			[`Canberra. ${kit('kit.rightAnswer')}`]: 'success',
+			[`Sydney. ${kit('kit.yourAnswer')}`]: 'danger',
+			Melbourne: '',
+			Perth: '',
 		});
-		expect(Object.keys(looks(BETO))).toHaveLength(4);
+		expect(tilesOf(reveal()).map(({ option }) => option)).toEqual(['1', '2', '3', '4']);
 		// Ana got it right, and Zoe watched: neither has a wrong one.
 		for (const you of [ANA, ZOE]) {
 			expect(
-				Object.values(looks(you)).filter((fill) => fill === 'coral'),
+				Object.values(looks(you)).filter((ring) => ring === 'danger'),
 				you,
 			).toEqual([]);
 			expect(
-				Object.values(looks(you)).filter((fill) => fill === 'mint'),
+				Object.values(looks(you)).filter((ring) => ring === 'success'),
 				you,
-			).toEqual(['mint']);
+			).toEqual(['success']);
 		}
 	});
 
@@ -215,7 +222,8 @@ describe('a question’s reveal', () => {
 			`Ana ${t('points', { count: 1000 })}`,
 			`${kit('kit.you', { name: 'Beto' })} ${kit('kit.gained', { points: 700 })} ${t('points', { count: 1800 })}`,
 		]);
-		expect(reveal()).toContain('style="height: 36px; transform: translateY(108px);"');
+		expect(reveal()).toContain('--ranked-row: 40px;');
+		expect(reveal()).toContain('style="--ranked-one: 3;');
 	});
 
 	it('says what comes next: the next question, or the results after the last', () => {

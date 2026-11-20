@@ -1,8 +1,15 @@
 import type { Timers } from '@partydita/core';
-import type { StripMoment } from '@partydita/game-kit';
+import type { StripMoment, StripStunt } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
 import { MOVE_MS } from '../move';
-import { createMomentPlayer, planMoment, SHORTEST_MS, type MomentShown } from './moment';
+import {
+	createMomentPlayer,
+	MARGIN_MS,
+	planMoment,
+	SHORTEST_MS,
+	type MomentShown,
+	type MomentStunts,
+} from './moment';
 
 /** Timers that run only when the test moves the time on. */
 function fakeTimers() {
@@ -40,6 +47,25 @@ const CAUGHT: StripMoment = {
 	detail: 'The impostor was caught!',
 	until: null,
 };
+
+/** The Impostor's moment as the impostor's stunt plays: flung into the fountain. */
+const LAUNCHED: StripMoment = {
+	...CAUGHT,
+	stunts: [{ stunt: 'launched', ids: ['ana'], to: 'fountain' }],
+};
+
+/** The plaza's stunts, which only record what they're asked to play, and what's ended. */
+function fakeStunts() {
+	const asked: [StripStunt, number | undefined, number | undefined][] = [];
+	const ended: string[] = [];
+	const stunts: MomentStunts = {
+		stunt: (stunt, within, until) => {
+			asked.push([stunt, within, until]);
+			return () => void ended.push(stunt.stunt);
+		},
+	};
+	return { stunts, asked, ended };
+}
 
 /** The plaza's camera, which only records whom it's asked to move in on. */
 function fakeCamera() {
@@ -172,5 +198,65 @@ describe('createMomentPlayer', () => {
 		expect(camera.asked).toEqual(['ana', null, 'cata']);
 		expect(shown.at(-1)).toMatchObject({ title: 'Cata!' });
 		expect(clock.pending()).toBe(1);
+	});
+
+	it('plays its stunts as it grows, what goes on after it by the phase’s end, and lets them finish', async () => {
+		const { clock, player, play } = setUp();
+		const camera = fakeCamera();
+		const { stunts, asked, ended } = fakeStunts();
+		play(LAUNCHED, 12_000, camera.closeUp, stunts);
+		const plan = planMoment(12_000, true);
+		const hold = plan?.grow ? plan.hold : 0;
+		// What it shows of them in its time, and the rest, as a launch's run back, by the phase's end.
+		expect(asked).toEqual([
+			[LAUNCHED.stunts?.[0], (MOVE_MS + hold) / 1000, (12_000 - MARGIN_MS) / 1000],
+		]);
+		// Over in its time, it leaves them to finish, until the next phase ends them.
+		clock.advance(MOVE_MS + hold);
+		await settled();
+		expect(player.state).toBeNull();
+		expect(ended).toEqual([]);
+		expect(player.end()).toBe(false);
+		expect(ended).toEqual([]);
+		player.endStunts();
+		expect(ended).toEqual(['launched']);
+		player.endStunts();
+		expect(ended).toEqual(['launched']);
+	});
+
+	it('ends its stunts with it as it’s ended early, and gives none an end with no end to the phase', async () => {
+		const { player, play } = setUp();
+		const { stunts, asked, ended } = fakeStunts();
+		play(LAUNCHED, null, fakeCamera().closeUp, stunts);
+		expect(asked[0]?.[2]).toBeUndefined();
+		player.end();
+		await settled();
+		expect(ended).toEqual(['launched']);
+		player.endStunts();
+		expect(ended).toEqual(['launched']);
+	});
+
+	it('plays its stunts for as long as its card shows, with less motion, and ends them as it’s skipped', async () => {
+		const { player, play } = setUp();
+		const { stunts, asked, ended } = fakeStunts();
+		play(LAUNCHED, null, null, stunts);
+		const plan = planMoment(null, false);
+		expect(asked).toEqual([
+			[LAUNCHED.stunts?.[0], (plan && !plan.grow ? plan.show : 0) / 1000, undefined],
+		]);
+		player.end();
+		await settled();
+		expect(ended).toEqual(['launched']);
+	});
+
+	it('plays no stunt where it doesn’t play, nor without the strip', async () => {
+		const { play } = setUp();
+		const { stunts, asked } = fakeStunts();
+		play(LAUNCHED, 900, fakeCamera().closeUp, stunts);
+		await settled();
+		expect(asked).toEqual([]);
+		const out = play(LAUNCHED, 12_000, null, null);
+		expect(out.back).toBe(false);
+		expect(asked).toEqual([]);
 	});
 });

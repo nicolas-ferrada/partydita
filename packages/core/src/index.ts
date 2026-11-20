@@ -1,5 +1,6 @@
 // The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface,
-// the version file, and the previous client's data carried over.
+// the version file and the chunks a newer build took away, how a wait shows, and the previous
+// client's data carried over.
 export {
 	createApiClient,
 	type ApiClient,
@@ -10,6 +11,7 @@ export {
 export { ApiError, NetworkError } from './api/errors';
 export { describeErrorCode, describeFailure, type Failure, type OwnCode } from './api/failure';
 export { carryOver, type CarryOverTargets } from './carryOver';
+export { fetchChunk, type ChunkFailure, type FetchedChunk, type VersionCheck } from './chunk';
 export { clamp } from './clamp';
 export { UNAVAILABLE, type Capability, type Unavailable } from './capability';
 export {
@@ -20,12 +22,15 @@ export {
 	type Locale,
 	type LocaleSources,
 } from './i18n/locale';
+export { translator } from './i18n/dictionaries';
+export { loadMessages, reloadIn } from './i18n/load';
 export type { MessageKey, Messages } from './i18n/messages';
+export { localeName, localeShortName } from './i18n/names/names';
 export { saveLocale, savedLocale } from './i18n/preference';
+export { languageCame, languageFailed, pickLanguage, type LocaleState } from './i18n/switch';
 export {
 	fillText,
-	localeName,
-	translator,
+	translatorOf,
 	type TextArgs,
 	type TextParams,
 	type Translate,
@@ -36,6 +41,7 @@ export {
 	type Authorization,
 	type ErasableStore,
 	type Identity,
+	type PlatformAccount,
 	type PlatformSignIn,
 	type SessionStore,
 	type SignInRedirect,
@@ -83,3 +89,4 @@ export { preferenceStorage, type KeyValueStore } from './storage';
 export { runsHot, type Thermal, type ThermalState } from './thermal';
 export type { Timers } from './timers';
 export { buildIn, isNewer, versionFile, VERSION_FILE } from './version';
+export { createWait, type Wait, type WaitLook, type WaitOptions } from './wait';

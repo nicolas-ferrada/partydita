@@ -1,8 +1,9 @@
 // The card after a game, on its clock, over a sequence of the room's messages faked: each piece of
 // news shows and starts its clock again, 7 s with the player's level up or an achievement and 5 s
 // otherwise; a press closes it, and so does a game starting and the stay changing; the player's own
-// level up adds nothing; several others' share the card; and news that raised the player's level
-// renews their session once, while any other news doesn't.
+// level up adds nothing; several others' share the card; news that raised the player's level
+// renews their session once, while any other news doesn't; and what the player's games gave them
+// goes to the account's shop, each once.
 import type { RoomConnection, RoomConnectionState, RoomSnapshot, Timers } from '@partydita/core';
 import type {
 	ProgressMessage,
@@ -156,7 +157,9 @@ function setup() {
 			return Promise.resolve(true);
 		},
 	};
-	const afterGame = followAfterGame({ rooms, session, timers: clock.timers });
+	const earned: Pick<ProgressMessage, 'coins'>[] = [];
+	const shop = { earned: (progress: Pick<ProgressMessage, 'coins'>) => void earned.push(progress) };
+	const afterGame = followAfterGame({ rooms, session, shop, timers: clock.timers });
 	const told: (AfterGameNews | null)[] = [];
 	afterGame.subscribe((news) => told.push(news));
 	const enter = (room = stay()) => {
@@ -168,7 +171,7 @@ function setup() {
 		roomsState = { kind: 'none' };
 		for (const run of [...roomsRuns]) run(roomsState);
 	};
-	return { clock, afterGame, told, enter, leave, renewals: () => renewals };
+	return { clock, afterGame, told, enter, leave, renewals: () => renewals, earned };
 }
 
 describe('the card after a game', () => {
@@ -329,9 +332,27 @@ describe('the player’s session after a level up', () => {
 			},
 		};
 		const session = { renew: () => Promise.reject(new Error('offline')) };
-		const afterGame = followAfterGame({ rooms, session, timers: clock.timers });
+		const afterGame = followAfterGame({
+			rooms,
+			session,
+			shop: { earned: () => {} },
+			timers: clock.timers,
+		});
 		room.say(LEVEL_UP);
 		await Promise.resolve();
 		expect(afterGame.state?.mine).toEqual(LEVEL_UP);
+	});
+});
+
+describe('the player’s coins after a game', () => {
+	it('tells the account’s shop what each of the player’s games gave them, once each', () => {
+		const { enter, earned } = setup();
+		const room = enter();
+		const coins: ProgressMessage = { ...XP, coins: 12 };
+		room.say(coins);
+		room.say(levelUp(BETO, 8));
+		room.say(STARTED);
+		room.say(LEVEL_UP);
+		expect(earned).toEqual([coins, LEVEL_UP]);
 	});
 });

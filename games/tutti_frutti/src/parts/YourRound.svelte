@@ -1,8 +1,10 @@
 <script lang="ts">
 	// The player's own round, as the production client lists it under its fold: each category in the
-	// round's order, a player's or the host's own in sky, the player's answer, struck where it scored
-	// nothing, a word not allowed hidden and no answer as a dash, and what it scored, as the server
-	// counted it. Only on the player's own screen.
+	// round's order, a player's or the host's own with a person before it, the player's answer, struck
+	// where it scored nothing, a word not allowed hidden and no answer as a dash, and what it scored,
+	// as the server counted it. Only on the player's own screen.
+	import { Icon } from '@partydita/game-kit';
+	import { ICONS } from '../icons';
 	import type { Play } from '../play';
 	import type { RoundAnswer } from '../result';
 
@@ -15,7 +17,10 @@
 <ul class="answers">
 	{#each answers as answer (answer.id)}
 		<li class="answer">
-			<span class={{ category: true, written: answer.written }}>{answer.name}</span>
+			<span class={{ category: true, written: answer.written }}>
+				{#if answer.written}<span class="own"><Icon icon={ICONS.person} size={14} /></span
+					>{/if}{answer.name}
+			</span>
 			{#if answer.struck}
 				<s class="text">{textOf(answer)}</s>
 			{:else}
@@ -35,9 +40,9 @@
 
 	.answer {
 		display: flex;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		align-items: baseline;
-		padding: 3px 0;
+		padding: var(--ui-space-1) 0;
 	}
 
 	/* Two parts to the category, three to the answer, as the production client shares the row, so
@@ -45,12 +50,14 @@
 	.category {
 		flex: 2 1 0;
 		min-width: 0;
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 		overflow-wrap: anywhere;
 	}
 
-	.category.written {
-		color: var(--kit-sky);
+	.own {
+		display: inline-flex;
+		margin-inline-end: var(--ui-space-1);
+		vertical-align: middle;
 	}
 
 	.text {
@@ -63,7 +70,7 @@
 	.points {
 		flex: none;
 		min-width: 2ch;
-		font-weight: 800;
+		font-weight: 700;
 		text-align: end;
 	}
 </style>

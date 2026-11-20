@@ -61,7 +61,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 ## 2026-11-06 · How the games look from the plaza [D]
 
 - **Decision:**
-  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes. (On a wide screen, replaced on 2026-11-08: the game is centered over the plaza.)
+  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes. (On a wide screen, replaced on 2026-11-08: the game is centered over the plaza. On a computer, replaced on 2026-11-12: the plaza is a column beside the game.)
   - **The strip informs instead of decorating:**
     - each avatar points at whoever they voted for;
     - it marks who is speaking on the call;
@@ -83,7 +83,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 - **Rejected alternatives** (mockups of eight options, then a second round with the favorites):
   - **Full-screen 2D:** the plaza disappears during play. It stays only as the fallback when 3D fails.
   - **A large 3D table with the game in a side panel,** or the same on PC only: the 3D takes most of the PC screen and is more decoration than information.
-  - **The strip on the side on PC:** the table is seen from above and the avatars lose expression, and PC and phones would end up with different layouts.
+  - **The strip on the side on PC:** the table is seen from above and the avatars lose expression, and PC and phones would end up with different layouts. (Taken up on 2026-11-12 at a table on a computer, as a column at the left: "On a computer, the plaza is a column beside the game".)
   - **The game played on the 3D table:** every game would be built twice, in 3D and as the 2D fallback, and it plays worse with small text or the keyboard open.
   - **On the stage:** left for after the switch, with the plaza's own things to do, among them the night's awards on the stage (2026-11-10, "After the switch, the plaza has things of its own to do"). Stream mode and the audience came in Threshold 9 without it.
 
@@ -142,17 +142,19 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - It stops at the end for the founder's manual test, in a browser and inside Discord.
   - The next threshold starts only when the test passes.
 - **Why:** each step is small enough to test by hand on real devices, and the first game proves the whole path (entry, room, plaza, game) before the rest are built on it.
-- **Production** keeps the current client until after Threshold 10, which makes this one ready for it (2026-11-11, "The switch is a plain deploy, after a game night on dev").
+- **Production** keeps the current client until after Threshold 10, which makes this one ready for it (2026-11-11, "The switch is a plain deploy, after a game night on dev"). (Threshold 11, the new look, joined on 2026-11-12, before production moves: "One theme: Mango". Threshold 12, the computer's look, joined on 2026-11-15: "The computer's own look".)
 
 ## 2026-11-08 · The games play as they do in the production client [D]
 
-- **Decision:** each game keeps the production client's experience: its screens' layout, its texts, its flow from phase to phase, its timers, its animations and its sounds. A game is ported, not redesigned.
+- **Decision:** each game keeps the production client's experience: its screens' layout, its texts, its flow from phase to phase, its timers, its animations and its sounds. A game is ported, not redesigned. (Their look, not their play, changed on 2026-11-12: "One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options".)
   - **What changes is only what the new client adds around the game:** the plaza, the strip with its cues, the end-of-round moment, the 3D character and portrait.
   - Where the two clash, the game's own screen follows the production client, and the new pieces fit around it.
 - **Why:** the games' feel was tuned with players over many nights. The first port of the Impostor changed it too much, and every game built after it would copy those changes.
 - **How:** each game's port starts from a side-by-side review of the production client's screens, and its PR lists what differs and why.
 
 ## 2026-11-08 · On a wide screen, the game is centered over the plaza [D]
+
+_Replaced on 2026-11-12 by "On a computer, the plaza is a column beside the game"._
 
 - **Decision:** during play, on a screen wider than tall with room to spare (a computer, and a phone turned sideways when it fits), the game sits centered, as in the production client, and the plaza fills the screen behind it: the space to the game's left frames the table, centered in it, and the space to its right shows the plaza. Nothing pushes the game aside. On a phone held upright, the strip stays on top.
   - **Replaces** part of "How the games look from the plaza" (2026-11-06): the same layout on PC and on phones, with the strip on top.
@@ -420,7 +422,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** the night's awards ("Tonight's Awards", "Premios de la noche", the production client's names) play as the production client's ceremony: its title card, one award at a time with its drumroll and its reveal, and the night's table, its texts, its looks and its sounds. Where it differs, or where the new client had to say how:
   - **A game at the plaza's one table,** played there as every game, with everyone seated and the strip watching, rather than a card in the lobby. It has its own tile in the table's choice, the last one, locked until the room's night reaches its mark: until the view's `session.played` reaches its `session.awardsFrom`, it says how many more games it waits for, "Opens in 2 more games", the concept's words, with the production client's word for a game in Spanish, as the line once it's open; from then on, the host's tile says how many the night played, "5 games played", and opens the ceremony at a press with the room's own action, never a pick, while everyone else reads that the host can open the awards, both in the production client's words. Every number is the view's, and a start the room finds early still says why, "No awards yet: play a little more.". How a game starts, picked or by an action of the room's own, and whether the room keeps it locked until the night's mark, are its registry line's data, so that the table's code names no game. A locked awards tile is a locked tile as any other: greyed, taped, and out of a controller's and the keyboard's way. Its tile is lilac, the palette's nearest to the deep violet of its concept.
-  - **One end-of-round moment, at the MVP's reveal,** on its first winner at the table, in the game's words; none when no winner is at the table.
+  - **One end-of-round moment, at the MVP's reveal,** on its first winner at the table, in the game's words; none when no winner is at the table. (And one at the consolation prize's reveal, its winner left dizzy, since 2026-11-18: "The last of the night is left dizzy".)
   - **The strip's cues:** nothing through the drumrolls, since who takes an award is the server's until it's revealed. At each reveal, the winners at the table are glad for an award to be proud of, and surprised for one that teases; at the night's table, the MVP's winners are glad.
   - **The height on a phone:** the game asks for it from the title card through the last award, one ask, and lets go at the night's table.
   - **The table's award icons and "+N"** are one button on each row, which unfolds the names of the awards it took in place, and a second press folds them, where the production client named them only on hover (`AGENTS.md`, rule 14).
@@ -567,7 +569,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Fair stalls:** games of about half a minute, for one or two, each launched from its stall. A stall's score, as any game's, is the server's (`AGENTS.md`, rule 1).
   - **Things that change:** the plaza dressed for the season's festivities, and a kiosk for a daily game.
   - **The stage hosts the night's awards:** the group goes up for the ceremony, once a night.
-  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server").
+  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server"). (On hold with the fair stalls, until the ball and the piñata keep players in the plaza, since 2026-11-12: "The plaza serves the table".)
   - **Tried cheaply first:** a ball and a piñata, to see whether players stay in the plaza between games, before any stall is built.
   - **All of it is extra:** nothing in it is needed to play, and without WebGL2 the games play as before (rule 9).
 - **Why:** a plaza to spend time in needs things to do in it, the time between games included: waiting for the group, or watching a game one isn't in. Walking is a chore when the whole group must do it to change games, as with the four tables, and fine when it's an event, as the awards once a night, or one player's own choice, as a stall.
@@ -589,7 +591,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · After the switch, the plaza is made to be shared, and light on the server [D]
 
 - **Decision:** a direction for after Threshold 10, in `plan.md`'s order. The plaza spreads through what players show in it, moments with a day and an hour, and what leaves it with a way back in, and almost none of it asks the server to keep anything.
-  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture.
+  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture. (On hold since 2026-11-12, and the weekly night comes first: "The plaza serves the table".)
   - **A weekly night:** a game night and the night's awards on the stage, at a fixed hour, open to everyone, with a free keepsake for those who came; and the plaza dressed for each season's festivities. Public by appointment, rather than plazas open all day.
   - **Everything shared carries a way back in:** the postcard of the night, grown from sharing a result as an image (2026-11-11, "Sharing a result as an image comes before the switch"), with the group's characters, the podium and the awards, and a house's picture, each naming Partydita's address, never a room's code. In Discord, the player's status can say they're in the plaza and how many are with them, so that friends join; it needs one more Discord permission, so a short check in real Discord comes first, as for Discord's own way to share a picture to the chat.
   - **Play that starts on its own:** the toys and the instrument (2026-11-10), gestures, and quick phrases from a list rather than open chat: lighter, fit for players from 13, and nothing to moderate. Later, a streamer's audience as small figures by the stage, cheering as it votes.
@@ -660,14 +662,14 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-10 · Streaming from OBS
 
 - **Decision:** streamer mode is one switch and a secret card, and the stream page that OBS showed is retired, with everything built only for it (`architecture.md`, § 3.22). The founder's calls are marked **[D]**:
-  - **The camera becomes the "Streamer mode" switch** **[D]**, remembered on the device. The room learns it through the contract's `live=1` and `room.live`, and is live while anyone in it streams.
+  - **The camera becomes the "Streamer mode" switch** **[D]**, remembered on the device. The room learns it through the contract's `live=1` and `room.live`, and is live while anyone in it streams. (Moved into the settings on 2026-11-12, with a chip in the plaza while it's on: "The plaza comes first: a bar on a phone, a dock on a computer".)
   - **A secret card** **[D]**: in streamer mode, only the secrets that would break a game if a viewer saw them, the Impostor's role and word, Rate Them's number and 21's hand, go into one small card, face down on the player's own screen until they first turn it up. A streamer who puts their webcam over it can leave it open; where nothing covers it, as on a phone, it's a peek.
   - **Only a press turns the card** **[D]**: it stays the way the player left it, into the next round, hand or game, and the device remembers it. The founder changed it while testing the threshold: it turned back down at each new round, and in 21 as the hands turned, so a streamer had to turn it up again each hand. A card left up shows nothing that streamer mode off wouldn't.
-  - **The card goes anywhere** **[D]**: dragged, it stays where it's dropped, and "Move" moves it in small steps by the arrows or the d-pad; the device remembers where, relative to the screen, for every game. It floats over the game, which keeps no room for it, so the player chooses what it covers. It first sits at the bottom right, over the plaza beside the table on a computer. The founder changed it from the four corners while testing the threshold: a streamer's webcam can sit anywhere in their layout.
+  - **The card goes anywhere** **[D]**: dragged, it stays where it's dropped, and "Move" moves it in small steps by the arrows or the d-pad; the device remembers where, relative to the screen, for every game. It floats over the game, which keeps no room for it, so the player chooses what it covers. (Amended on 2026-11-12: the game leaves room to scroll its last controls out from under it, "The games: one game over, timers as numbers, gradients for the options".) It first sits at the bottom right, over the plaza beside the table on a computer (amended on 2026-11-12: at the bottom left on a computer, over the plaza beside the game, and still at the bottom right on a phone, in the same entry). The founder changed it from the four corners while testing the threshold: a streamer's webcam can sit anywhere in their layout.
   - **Everything else shows as always** **[D]**: Trivia's and Dilemma's picks and Tutti Frutti's answers, whose secret is the control itself and which a stream's delay leaves of little use, and the room's code.
   - **Where a secret was, nothing tells it:** the Impostor's line in the card's place is the same for either role, and so is the vote's verdict sound, the outcome's, right as the impostor is caught and wrong as an innocent is, where out of streamer mode each side hears its own (changed on 2026-11-11, not a call of the founder's: the impostor heard "right" as an innocent went, and everyone else "wrong", which told the stream the streamer's role before the round's result showed who the impostor was); Rate's say where the number is; and in 21, Hit and Stand stay while the table sees the hand played, through a 21 or a bust, with no cheer and its last seconds ticking on, so that their going never tells the stream. A press after one is refused quietly, as one too late is.
   - **The stream page goes** **[D]**, with what it alone used: its route, the link kept in the tab, its own reload into a newer build, `Platform.onAir` and OBS's on-air report, the watch-only stay, the stream screen's calls, the OBS link's reader, the `on_air` message, its checks, and every game's "Hidden on stream" with game-kit's flag for the page. An OBS link opens the app as any other address does. Git keeps the history.
-  - **A live room sends every newcomer to the audience** **[D]**, and going live turns "Newcomers join the audience" on, which stays on until the host turns it off, so that a recording's code never seats anyone.
+  - **A live room sends every newcomer to the audience** **[D]**, and going live turns "Newcomers join the audience" on, which stays on until the host turns it off, so that a recording's code never seats anyone. (Reversed by the founder on 2026-11-18: the door going live turned on goes off as the stream ends, and the audience comes into the room, "Streamer mode off brings the audience into the room, warned first".)
   - **The room's code is public on purpose** **[D]**, on the streamer's own screen too, for "Play along".
   - **The door's notice stays** **[D]**: a newcomer to a live room is told who streams before coming in, as the terms promise.
   - **Rule 3 is reworded for the card** **[D]**: a private view is drawn only on its owner's screen, and in streamer mode the secrets that would break a game stay face down in the secret card until the player turns it up (`AGENTS.md`, rule 3, and its line under "Private data leaking"; `SECURITY.md`, "Player data").
@@ -715,7 +717,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** in streamer mode, the player chooses which games put their secrets in the secret card (`architecture.md` § 3.22). The founder's call is marked **[D]**:
   - **A switch for each game with secrets** **[D]**: the Impostor, Rate Them and 21, each by its name. Off, that game shows its secrets where it always does, as with streamer mode off; everything else streamer mode does, as the live room, its door and "Played with", stays the same. The founder asked for it while testing the threshold: a streamer may want 21's hand on screen, for the viewers to follow, in a room of friends who don't watch the stream.
-  - **In the camera's sheet, under the mode's switch,** while the mode is on: a "Secret card" heading, one line, and the games' switches, a little smaller than the mode's. Streamer modes elsewhere do it so, as Discord's, with one main switch and one for each thing it hides under it, and it keeps the one switch of "Streaming from OBS".
+  - **In the camera's sheet, under the mode's switch,** while the mode is on (streamer mode's sheet, opened from the settings, since 2026-11-12): a "Secret card" heading, one line, and the games' switches, a little smaller than the mode's. Streamer modes elsewhere do it so, as Discord's, with one main switch and one for each thing it hides under it, and it keeps the one switch of "Streaming from OBS".
   - **Hidden by default:** the device keeps only the games the player chose to show, so every game starts hidden, one that gets secrets later included.
   - **The device keeps it,** as it keeps the mode: across reloads and rooms, and for as long as the page where it can't.
   - **The registry marks the games with secrets** (`secretCard`), and the sheet lists those: adding a game with secrets is one line, and no game is named anywhere else.
@@ -727,7 +729,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · The switch is a plain deploy, after a game night on dev [D]
 
 - **Decision:** production moves to this client by a plain deploy, at the founder's go, and not within Threshold 10. In order:
-  1. Threshold 10 is built and tested: it makes the client ready for production (`plan.md`).
+  1. Threshold 10 is built and tested: it makes the client ready for production (`plan.md`). (Then Threshold 11, the new look, since 2026-11-12: "One theme: Mango"; and Threshold 12, the computer's look, since 2026-11-15: "The computer's own look".)
   2. Dev is polished.
   3. A game night is played on dev.
   4. What it finds is fixed.
@@ -743,7 +745,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · How the Daily Trivia meets the production client
 
 - **Decision:** the Daily Trivia comes to this client before the switch (`plan.md`), as the production client has it: five questions, the same for everyone each day, one try per player per day, played over HTTP rather than in a room, with its card, its screen and its result (`architecture.md` § 3.23). The server decides everything: the day, the questions and each player's order of their options, when the options open, what counts, every point, the streak and what a play gives. Where it differs, or where the new client had to say how, these are the main agent's calls, which the founder may still change:
-  - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot.
+  - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot. (In the new look since 2026-11-12, still full screen: "One theme: Mango", "On a phone, a sheet pushes the plaza into a framed box" and "The Daily Trivia in the new look, full screen".)
   - **Where it's launched from:** its card, in the panel over the plaza for a player in no room, under the ways into a room, over the 3D plaza and the 2D one alike; on the room's panel while the room waits for players (below); and the "Play" of the day's public page (below). No kiosk in the plaza, which belongs to its things to do (2026-11-10), and no button in the screen's bar, which has no room for one on a phone.
   - **Production doesn't wait for it:** where the server has none (`no_daily`), no card shows and nothing else changes, so that the server turning it on needs no release of the client.
   - **Small defaults:** no sounds, as the production client's; the time to answer yellow in its last seconds, as the room's Trivia, where the production client's turned pink; no timer while a question is read, as the production client's; and nothing special in streamer mode, which the streamer chooses to play it in.
@@ -787,15 +789,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · The legal texts are the production client's, and the privacy policy lists the new device data [D]
 
 - **Decision:** the founder's calls are marked **[D]**.
-  - **The consent says the production client's words exactly** **[D]**, wherever a player accepts the terms: the entry, "Before you play", and a session's review (`architecture.md` § 3.1). "Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It's all in the terms and the privacy notice.", "By accepting, you confirm you're 14 or older and that you accept the Terms of use and the Privacy notice.", and the links "Terms of use" and "Privacy notice", in Spanish as the production client says them too.
+  - **The consent says the production client's words exactly** **[D]**, wherever a player accepts the terms: the entry, "Before you play", and a session's review (`architecture.md` § 3.1). "Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It's all in the terms and the privacy notice.", "By accepting, you confirm you're 14 or older and that you accept the Terms of use and the Privacy notice.", and the links "Terms of use" and "Privacy notice", in Spanish as the production client says them too. (Replaced on 2026-11-12 by "The entry is one friendly field, and the consent one short line": one short line with the age and both links.)
   - **The age is the contract's,** 14, one protocol constant beside the consent's version (`CONSENT_MINIMUM_AGE`), which the text reads.
-  - **The consent's version doesn't change** **[D]**: it stays 2026-10-03, and no player is asked again.
+  - **The consent's version doesn't change** **[D]**: it stays 2026-10-03, and no player is asked again. (Replaced on 2026-11-12, in the same entry: the short line's new words take a new version, and every player accepts again.)
   - **The privacy policy, which the server serves, lists the data this client keeps on the device that the production client didn't** **[D]**, such as the graphics setting, the tips seen, the secret card's place and side, and streamer mode's choice for each game, with its date updated and no new consent. The founder reviews its text before it's published.
   - **The account screen's foot links the terms and the privacy notice,** as the production client's does, in the language on screen, and outside the app where the platform opens them, as the consent's links do.
 - **Why:** the server records which version of the consent each player accepted, and players accepted 2026-10-03 under the production client's words. This client said something else under the same version, so the same record would stand for different words depending on the client a player saw. The new device data never leaves the device, so naming it in the policy changes nothing a player gives the server.
 - **Rejected alternatives:**
   - **This client's own words under the same version:** the record would no longer say what each player read.
-  - **This client's words under a new version:** every player asked again, for a change of wording alone.
+  - **This client's words under a new version:** every player asked again, for a change of wording alone. (Taken on 2026-11-12 for the short line, which makes the entry lighter: "The entry is one friendly field, and the consent one short line".)
   - **A new consent for the privacy policy's update:** every player asked again for data that stays on their own device.
 
 ## 2026-11-11 · Accessibility and performance before the switch
@@ -805,7 +807,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The target is WCAG 2.2 at level AA, on every screen,** except the 3D plaza's canvas, since the 2D plaza is the accessible path, and the games' timers, which the server runs in real time (`architecture.md` § 8). There's no public claim of conformance.
   - **axe-core audits every screen state** (`npm run check:a11y`), as a dev dependency only: the app never loads it.
   - **The check fails on a serious or critical finding** once the first findings are fixed, run by hand before each merge (2026-11-11, "The accessibility and performance checks run before a merge, not in CI"). The first ones were fixed the same day ("Where the production client's look comes short of AA").
-  - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later.
+  - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later. (Amended on 2026-11-17: on a big screen, where the interface's own scale cancels page zoom, the settings' interface size, "The interface's size, a setting over its own scale".)
   - **No paid device farm:** the reference devices, testers and the founder's own.
   - **A screen-reader user tests the app after the switch,** once the passes' findings are fixed.
   - **The performance budgets** are the main agent's calls, set from the first baseline (`architecture.md` § 6, § 7.23):
@@ -841,10 +843,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · Sharing a result as an image comes before the switch
 
 - **Decision:** the founder's call is marked **[D]**; the rest are the main agent's calls, which the founder may still change (`architecture.md` § 3.24).
-  - **"Share" under every game's podium and under the night's table, before the switch, as the production client has it, built so that the later "postcard of the night" can grow from it** **[D]**. Everyone who sees the game's end has it, the audience included. A game that ended for too few players, which stands no podium, has none, as the production client's.
+  - **"Share" under every game's podium and under the night's table, before the switch, as the production client has it, built so that the later "postcard of the night" can grow from it** **[D]**. Everyone who sees the game's end has it, the audience included. A game that ended for too few players, which stands no podium, has none, as the production client's. (Amended on 2026-11-12: such a game now stands the podium of whoever scored, and still has no "Share", "game-kit's one game over: the podium of who scored, everyone ranked, and its actions".)
   - **Through the game's context:** the app offers sharing in the game's context (`GameContext.share`), and game-kit's end draws "Share" wherever it's offered, so that no game draws its own and a new game has it with no change. The game hands its result over: the podium's best three by default, or its own, as the night's table with the award the server features (`highlight`). The match of the Zapping shares its podium; a round of it is never offered sharing.
   - **Drawn on the device,** with the browser's 2D canvas and no dependency: a phone's story, 1080 × 1920, as the production client's card lays it out, in the app's Roboto, loaded before it draws. It names players only, never anything one wrote, as the award's quote, and never the room's code, and it goes to no server. It's drawn from data, what to show and then how to lay it out, so that a card of the whole night is another layout of the same.
-  - **The platform shares it** (`Platform.imageShare`): the share sheet where it takes images, a download where it doesn't, and inside Discord, whose frame does neither, the image shows with "Take a screenshot to share it.". The image is drawn as the dialog opens, so that a press only hands it over: a browser shares only right after one.
+  - **The platform shares it** (`Platform.imageShare`): the share sheet where it takes images, a download where it doesn't, and inside Discord, whose frame does neither, the image shows with "Take a screenshot to share it.". (Amended on 2026-11-15: on a computer, Discord's own share dialog takes it, "Discord's own share for an image, on a computer".) The image is drawn as the dialog opens, so that a press only hands it over: a browser shares only right after one.
   - **The dialog** is the app's panel over the game, as the Daily Trivia's, with "Share" for a title and "Close" at its top, where the production client's centered dialog had "Close" at its foot. After a download it stays open and says so, where the production client closed it and said so in a passing note; after a share it closes.
   - **Avatars as the app draws them:** a photo, the API's on the page's own origin; a 3D character's portrait where the page has rendered it, which it waits a moment for; a preset's icon; the initial where a picture doesn't come in time; and the audience's crowd.
   - **The award's icon** is in the ceremony's colors, pink for one that teases, where the production client's card drew it in gold.
@@ -937,12 +939,12 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · How the shell meets the production client
 
 - **Decision:** around the games, the app meets the production client's shell, its entry, its settings, the room's panel and its invites, as the entries above and `architecture.md` § 3.1, § 3.6 and § 3.11 say. Where it differs and no entry said so, these are the main agent's calls, which the founder may still change:
-  - **The providers' buttons show on the entry at once,** "Continue with Discord" and "Continue with Google" under "Accept and play" and its "or", where the production client kept them behind a quiet "Have an account? Log in". A player with an account signs in at one press, and playing as a guest still comes first.
+  - **The providers' buttons show on the entry at once,** "Continue with Discord" and "Continue with Google" under "Accept and play" and its "or", where the production client kept them behind a quiet "Have an account? Log in". A player with an account signs in at one press, and playing as a guest still comes first. (Under Play and "or sign in with your account" since 2026-11-12: "The entry is one friendly field, and the consent one short line".)
   - **The volume is one of five levels,** Off, Very low, Low, Medium and High, Low the default, as loud as the production client's own default, set from the speaker on the game's screen and from the settings' "Sound" group. The production client had a slider, with 0 for the mute, from a speaker in the bar on every screen and in the game's bar. Each level is a radio button that a finger, the mouse, the keyboard and a controller pick alike, and a phone's bar has no room for one more button. The production client's volume carries over to the nearest audible level, or to Off.
   - **Inside Discord, "Invite" opens Discord's own invite dialog,** which invites to the Activity, and so to its room, where the production client copied the room's web link: friends in Discord join from Discord, with no code or link to paste, and the room's code still shows for anyone else.
   - **No nickname for one room only:** the player's nickname is their account's, and a change saved on the account screen reaches the room they're in. The production client also let a player take another name in one room alone. One name everywhere is simpler, and renaming already reaches the room.
   - **Each first-time tip shows once on the device,** which remembers it (game-kit's `takeTip`): where and when a tip shows is the production client's, but not who sees it. The production client showed a game's tips to a profile that had played none of it, each once while the app stayed open, and kept nothing on the device. So a player who comes back from the production client sees each tip once on this client, as there was nothing to carry over. A game's screen knows nothing of the player's numbers, which only "Your profile" asks the server for.
-  - **No splash before the script runs:** until the app's script runs, the page shows nothing, and then the first screen shows at once, with the plaza loading behind it ("Loading the plaza…"). The production client showed a page of plain HTML first, with its logo, a spinner and what it was loading, a room's code included. This client's first screen comes within its budget, in 1.5 to 2 s on the throttled phone (`architecture.md` § 7.23), and a splash in the player's language would need a script of its own before the app's, since Discord's CSP allows no inline one (`AGENTS.md`, rule 8).
+  - **No splash before the script runs:** until the app's script runs, the page shows nothing, and then the first screen shows at once, with the plaza loading behind it ("Loading the plaza…"). The production client showed a page of plain HTML first, with its logo, a spinner and what it was loading, a room's code included. This client's first screen comes within its budget, in 1.5 to 2 s on the throttled phone (`architecture.md` § 7.23), and a splash in the player's language would need a script of its own before the app's, since Discord's CSP allows no inline one (`AGENTS.md`, rule 8). (Since 2026-11-14, a splash of plain HTML shows the brand's logo until the script runs: "The splash shows the brand's logo", and on until the plaza or the entry shows: "The splash stays until the plaza or the entry shows".)
   - **In the plaza, the note that the room is reconnecting waits a few seconds** (`RECONNECTING_GRACE_MS`), and a quick reconnect, as most drops heal, shows nothing; at a table, the game's yellow banner says it at once, as the production client's did everywhere (`architecture.md` § 3.6). A note at every quick drop would flash for nothing over the plaza.
 - **Why:** the games play as they do in the production client (2026-11-08), and so does what's around them. Where this client's shell differs, it's for touch, the mouse, the keyboard and a controller alike (`AGENTS.md`, rule 14), for a phone's room, or for one thing fewer to keep.
 - **Rejected alternatives:**
@@ -975,7 +977,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The Impostor's "no clue" is 60% white,** which came to 4.05:1 at 50%.
   - **The bar's profile button is "Luna, your profile"** rather than "Your profile (Luna)", and an avatar draws its initial rather than writing it, so that a control is named first by the words it shows, for a voice saying them to press it. Tutti Frutti's answer card is named by what it shows, in its order, then whether the player objects.
   - **The room's panel ends 120 px above the screen's foot,** where it ran down to 8 px above it, so that the 2D plaza keeps room for its biggest control under it on a short screen or zoomed to 200%; and a part that scrolls with nothing to press in it takes the focus itself, for the keyboard and a controller to scroll it.
-- **Why:** WCAG 2.2 AA is the target before production moves (above), and the production client's palette reads well for most, but its pink with white words, its muted words on the lighter pills and its faded rows don't reach it. Each fix keeps the color's role and its look as near as it goes.
+- **Why:** WCAG 2.2 AA is the target before production moves (above), and the production client's palette reads well for most, but its pink with white words, its muted words on the lighter pills and its faded rows don't reach it. Each fix keeps the color's role and its look as near as it goes. (On 2026-11-12, Mango's palette replaces the one most of these fixes were made in, held to the same target: "One theme: Mango".)
 - **Rejected alternatives:**
   - **A darker pink for the fills, with white words:** the pink is the brand's main color everywhere, and pink words on the dark would read worse still.
   - **The palette's pink a little lighter for everything:** enough for a lobby's panel, not for the player's own highlight, where only a lighter pink for words reaches 4.5:1.
@@ -996,6 +998,1993 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Releases as tags on `main`, with no `dev`:** every merge would land on the branch production deploys from, and the test build would have no branch of its own.
   - **A release branch cut from `dev` for each release:** one more branch to merge back, for releases that take `dev` as it is.
   - **Deploying the previous release again to undo a bad one:** the pages already open keep the bad build, since nothing tells them a lower build number is newer.
+
+## 2026-11-12 · How the Mango theme lives in code
+
+- **Decision:** every value of the design system lives in `ui`'s theme alone, which the page reads as custom properties on its root and game-kit re-exports under its own names (`architecture.md` § 3.25). These are the main agent's calls within the founder's one theme, which the founder may still change:
+  - **The bokeh at 8%,** not the design boards' 24%: where words pass over a circle on the sky's foot, 24% takes the muted ones to 3.44:1, and 8% keeps them at 4.53:1.
+  - **A tone for danger as words,** `danger-words` (#FFC7C0): the boards' danger comes to 4.45:1 on a card and 3.98:1 on the sky's foot, so it stays a fill, with ink words.
+  - **One ink for every bright fill** (#3A0F24), the boards' darker violet on mint folded into it, at 11.17:1 there.
+  - **Spacing on a 4 px scale,** 4, 8, 12, 16, 20, 24 and 32: the boards' in-between values round to the nearest step, up on a tie.
+  - **The layout from today's rule:** a computer's where a game goes centered over the plaza, a phone's anywhere else, until the computer's own layout sets its rule.
+  - **Until game-kit's controls take the theme's look, the production client's tones are each the nearest role,** so that every game draws on the sky and the new surfaces at once, and a lesser button's pink words are the theme's `text`: no pink reaches 4.5:1 on the sky's foot.
+  - **A card's scene keeps the plaza's ink** for its outline and its letters, as the 3D plaza outlines everything, where words on a bright fill take the theme's ink.
+- **Why:** one source for each value keeps the shell, game-kit and the games alike as their screens move to the new look one ticket at a time, and the contrast test keeps every pair of words at 4.5:1 as they do.
+- **Rejected alternatives:**
+  - **A stylesheet for each layout, switched by the layout's attribute:** Discord's policy takes no `<style>` element, and the stylesheet would name every value a second time.
+  - **game-kit keeping its own palette, mapped onto the theme's:** two places for each color.
+  - **The boards' 24% bokeh, with no words over a circle:** a game's words go anywhere on its sky.
+
+## 2026-11-12 · One theme: Mango [D]
+
+- **Decision:** the founder closed a redesign of the whole app on 2026-11-12, after rounds of design boards for every screen on a phone and a computer, and a review of every board against today's app, whose fixes the founder took whole. The app has one theme, Mango, a festive dusk, with no light and dark modes and no setting to choose between them:
+  - **The sky,** behind the games and every screen the plaza doesn't fill: a dusk gradient from violet to plum (#4B3A85 → #643F86 → #7E4782), with soft colored bokeh drifting over it.
+  - **Violet surfaces,** each a step of the same violet, for cards, bars, sheets and fields.
+  - **No white or pale surface,** but where a thing needs one to work or to be itself: the room's QR code, 21's card faces and Google's sign-in button.
+  - **Play in mango yellow** (#FFD166), with dark words, and each screen's main action with it.
+  - **One color for each role:** peach for links only, never a filled button; pink for tips; mint for what's online or won.
+  - **Nothing today's screens have is lost** (the review): every piece of information and every action they have stays in the new look, where the boards left it out. And each thing has one look across the app: what's picked, what's disabled, a secondary button, an action that can't be undone, a notice.
+  - **It comes before production moves,** as Threshold 11 (`plan.md`): the game night on dev plays the new look, and players meet it with the switch (2026-11-11, "The switch is a plain deploy, after a game night on dev").
+- **Why:** the production client's dark violet reads gloomy for a party game, and today's screens read heavy. A dusk sky with bright colors over it has a party's joy, and echoes the plaza's warm dusk light (2026-11-06, "The plaza's look: cozy"). White and pale surfaces tire the eyes, on a night of games most of all. One theme is one look to draw, to keep and to check for contrast on every screen.
+- **Rejected alternatives:**
+  - **Separate light and dark modes,** with a setting to pick one or to follow the device: two looks for every screen, and the light one's pale surfaces tire the eyes.
+  - **The production client's dark violet, polished:** it keeps the gloom.
+  - **The other palettes drawn:** among them a soft plum, an indigo with confetti, the same dusk with pale cards and dark words, and the same dusk with a peach, pink, mint or coral Play.
+
+## 2026-11-12 · The plaza comes first: a bar on a phone, a dock on a computer [D]
+
+- **Decision:** the plaza fills the screen, and what a player does from it is a press away, with nothing else over it:
+  - **On a phone:** the room's chip at the top left, the gear alone at the top right, and a bar at the screen's foot with Friends, Play and Profile, Play in its middle.
+  - **On a computer:** the same in a computer's shape, less like a phone's: the chip and the gear at the top, a dock at the bottom left with Friends and Profile, Play at the bottom right, and smaller radii.
+  - **Play sits the player at the table.** Friends holds the ways into a room, or the room's own panel in one, which no longer sits over the plaza; Profile opens "Your profile".
+  - **The language moves into the settings,** with a small switch on the entry only, for a first visit.
+  - **Streamer mode moves into the settings,** and a chip in the plaza says it's on while it is.
+  - **"Hide plaza" stays an eye on the game's strip.**
+  - **Out of a room, the plaza is the player's own:** the boards' public plaza waits on its own decision (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server").
+  - **No queue is drawn:** whoever isn't seated watches, as today, in today's words.
+  - **Out of a room, Play creates a room the player hosts** **[D]** and sits them at its table, at the game choice, where they can add bots or invite, so that one press starts the way to a game. The other way, Play opening Friends to create a room or join one, was set aside. Today, sitting at the table out of a room only says to get into one first.
+- **Why:** the plaza is what sets Partydita apart, and reaching a game should take the fewest presses. Today a phone's screen holds a bar at the top with the player, the language, the streamer's camera and the gear, and the room's panel over the plaza, and sitting at the table takes walking to it or a button that shows only near it. A bar of three at the foot sits where a thumb reaches, with Play, the reason to be there, in its middle, and what a player changes rarely goes behind the gear, in a corner, as games put it. A computer's wide screen gets the same three without looking like a phone.
+- **Rejected alternatives** (the founder picked among concepts for entering and playing with the fewest presses, then among bars):
+  - **One "Play now" into a public room,** or **two doors, public and private:** both need public plazas, a decision of their own.
+  - **Five in the bar,** the language and the settings with the three: crowded on a phone, for what a player changes rarely.
+  - **The profile and the settings in one button:** the settings would hide behind the profile.
+  - **The language beside the gear:** a player picks it once, and the entry's switch covers the first visit.
+  - **"Hide plaza" in the settings,** beside the graphics' "Off": away from the game, where it's used.
+  - **A queue for a seat,** as the boards drew it: the API's contract has none, and whoever isn't seated already watches.
+
+## 2026-11-12 · On a phone, a sheet pushes the plaza into a framed box [D]
+
+- **Decision:** on a phone, what opens over the plaza comes up from the screen's foot as a sheet, and no longer covers the 3D plaza: the plaza shrinks into a framed box above it, which shows the table, and grows back as the sheet closes.
+  - **The box frames the table** with whoever sits at it, never a close-up (the review).
+  - **A game keeps its strip:** at a table, a phone shows the strip along the top, never a box.
+  - **On a computer, a sheet is a panel at the right,** as tall as what it holds, never over the gear, the dock or Play, with the plaza in view beside it, so it needs no box.
+  - **A question is a dialog,** centered over a veil that covers the whole screen, on a phone and a computer alike.
+  - **The Daily Trivia stays full screen,** on a phone and a computer.
+- **Why:** the plaza comes first, and a sheet over it hides the room just as the player looks at its people or their own settings; in a box, the table and who's at it stay in view. A computer's screen has room for a panel beside the plaza, and a panel the screen's height, as the boards first drew it, was mostly empty and covered the gear, the dock and Play. A question asks before something happens, so it stops everything behind it. The Daily Trivia is played alone, with no table to show, and the boards' panel for it left a third of a computer's screen empty.
+- **Rejected alternatives:**
+  - **The sheet over the plaza,** as today's panels and the boards' first screens: the plaza hides behind it.
+  - **On a computer, panels the screen's height:** mostly empty, and over the gear, the dock and Play.
+  - **The Daily Trivia as a panel at the right on a computer,** as the boards drew it: a third of the screen left empty.
+
+## 2026-11-12 · On a computer, the plaza is a column beside the game [D]
+
+- **Decision:** at a table on a computer, the plaza is a column about 400 px wide at the left, the screen's height, framing the table, and the game fills the rest of the screen, its column centered in it. (Amended on 2026-11-15: the column is the plaza alone, and narrows on a narrow page, "The computer's own look".)
+  - **It replaces** "On a wide screen, the game is centered over the plaza" (2026-11-08) and its table's rim: the game no longer sits in the middle with the plaza around it.
+  - **From which width it applies,** and what a narrower screen gets, is recorded with the layout as it's built. (Replaced on 2026-11-15: a page in landscape from about 960×520 CSS pixels takes a computer's layout, so that a Discord window on a laptop does, "The computer's own look".)
+  - **The computer's own layouts,** drawn by hand screen by screen, come after the game night on dev. Until then, a computer shows the phone's screens adapted to it: sheets as panels at the right, questions as dialogs, the dock, and the game beside the column. (Amended on 2026-11-15: drawn on the founder's design boards and decided, they're "The computer's own look", built as Threshold 12 before production moves.)
+- **Why:** with the game centered, the space at its right showed the plaza with nothing of the table in it, and read as dead space. A column frames the table whole, and the game takes everything else, so it has more room than in the middle with its rim, and its column still sits centered in its own place, where the side strip first built on 2026-11-08 pushed the game off-center. The computer and the phone already part ways in the plaza, with the dock and the bar, so the layout no longer has to be the same on both (2026-11-06, "How the games look from the plaza").
+- **Rejected alternatives:**
+  - **The game centered with the plaza around it,** as since 2026-11-08: the space at the game's right says nothing.
+  - **A larger plaza, with the game in a smaller panel:** the game, which is what's being played, gets less room.
+
+## 2026-11-12 · The entry is one friendly field, and the consent one short line [D]
+
+- **Decision:** a player's first screen asks one thing.
+  - **The entry:** "What should we call you?", the nickname already written in its field, with a dice at its end for another, and "You can change it anytime" under it; Play, which enters; one line with the age and both links, the terms and the privacy notice; and the accounts, Discord's and Google's buttons, under "or sign in with your account". The language's small switch sits on it too ("The plaza comes first", above).
+  - **The consent's words change,** to that one line, so its version changes, as the API's contract names it, and every player accepts again. The production client's summary of what Partydita keeps leaves the entry: the privacy notice, a press away, says it.
+  - **"We updated the terms"** shows only where a player accepted an earlier version; anyone else who must accept sees "Before you play". Both carry the line.
+  - **An invite names the room,** never who's in it.
+  - **It replaces** the bullets of "The legal texts are the production client's, and the privacy policy lists the new device data" (2026-11-11) on the consent's words and its unchanged version. The age stays the contract's, and the rest of that entry stands.
+- **Why:** today's entry reads heavy for a first visit, with a paragraph and a sentence of consent over the button that accepts them; a heading that asks one thing, a nickname already written and one button let a player in at once. The consent's version is what each player's record stands for (2026-11-11), so new words take a new version, and every player accepts the short line once. "We updated the terms" is only true for a player who accepted other ones. The app knows nobody in a room before it joins, and names on an invite would show to anyone with the link.
+- **Rejected alternatives:**
+  - **The other entries drawn:** a name card with the accounts behind a link, and the name on a tag over the player's character in the plaza, with no sheet.
+  - **The production client's words, under the same version,** as decided on 2026-11-11: they're what made the entry heavy.
+  - **The short line under the same version:** the record would no longer say what each player read.
+  - **"We updated the terms" for everyone:** a new player has accepted nothing that changed.
+  - **An invite naming who's waiting,** as the boards drew it: the app doesn't know, and the names would leak.
+
+## 2026-11-12 · The games: one game over, timers as numbers, gradients for the options [D]
+
+- **Decision:** the games take the new look and keep their play: each one's flow, texts, timers and sounds stay as ported (2026-11-08, "The games play as they do in the production client"). In the new look:
+  - **One game over for every game,** game-kit's: the podium with the top three, the rest of the ranking, "Share", and "Back to the room". Each game hands it its standings and its words, and no game chooses any more whether its end stands a podium, a trophy alone or neither.
+  - **A phase's timer is its number only,** restyled, with no bar: the API sends when a phase ends, not how long it lasts, so a bar would guess.
+  - **The answer options take four distinct gradients,** none in the main action's yellow, with dark words: pink to coral, sky to blue, mint to teal and lilac to violet. Tough Call's two cards take them too.
+  - **21's "Hit" and "Stand" weigh the same.**
+  - **21's cards keep today's look:** white faces, red and dark suits, the pink back.
+  - **The table's tiles keep their illustrations and their states:** locked, coming soon and picked.
+  - **An award's card is centered.**
+  - **The brand's logo replaces the name written as a wordmark.**
+  - **The secret card still goes anywhere** (2026-11-10, "Streaming from OBS"), and no longer leaves the game's last controls out of reach under it, as the review found on a phone and a computer. How it's met is the main agent's call, not the founder's, as the least change that does it: the game leaves room at its foot to scroll its last controls out from under the card. On a computer, the card first sits at the bottom left, over the plaza beside the game, which a column at the left keeps clear of the game, and still at the bottom right on a phone, over the room the game leaves under it; the same call. It amends "The card goes anywhere", whose "keeps no room for it" and first place get a note.
+- **Why:** one end says the same in every game, brings back the podium players share, which the boards drew for none, and leaves a new game no end to build. A timer's bar needs the phase's length, which the API doesn't send. The gradients give the options life on the dusk sky, and the yellow is the main action's alone, so an option in it would read as one. Hit and Stand are the game's own choice, which the screen mustn't lean. Players know today's cards, and the tiles' scenes tell the games apart at a glance (2026-11-09, "The table's choice is a grid of illustrated tiles"). The brand has a logo.
+- **Rejected alternatives:**
+  - **Each game's own end,** as today: a podium, a trophy alone or nothing, and every new game choosing again.
+  - **A bar from a phase's length the API would add:** a change on the server for a look, where the number already says how long is left.
+  - **The options' flat colors, as today,** the yellow among them, or **the yellow among the gradients:** an option in it would read as the main action.
+  - **Hit and Stand of different weights,** as the boards drew them: the screen would lean the choice.
+  - **The boards' own cards and tiles:** today's cards are what players know, and the tiles' scenes say what each game is.
+  - **The name as a gradient wordmark:** it isn't the brand's logo.
+
+## 2026-11-12 · The plaza serves the table [D]
+
+- **Decision:** Partydita is a pack of party games with a plaza around them, not a social world with games in it. The table is the product, and the plaza its frame: where the group gathers, waits, reacts and shows its characters. What comes after the switch follows from that, in `plan.md`'s order, and the designs of 2026-11-10 and 2026-11-11 stand ("After the switch, the plaza has things of its own to do"; "After the switch, the plaza is made to be shared, and light on the server"). (Since 2026-11-15, most of these steps come before the switch, on `dev`, as Threshold 13: "After Threshold 12, the plaza's next steps come on dev before the switch".)
+  - **Playing stays one press away,** as "The plaza comes first: a bar on a phone, a dock on a computer" set it, above all inside Discord: no walk to the table, and no wait on the 3D, since the games play without it (rule 9). The plaza fills the time that's already there: waiting for the group, between rounds, someone joining late, or watching a game one isn't in.
+  - **First, what brings a group back to the table:** the weekly night with the night's awards on the stage, the postcard of the night with everything shared carrying a way back in, the table dressed for each game, the plaza dressed for each season's festivities, and new games and content at a steady pace.
+  - **Kept small and cheap:** the two short checks in real Discord, gestures and quick phrases, and a ball and a piñata, the test of whether players stay in the plaza between games.
+  - **On hold until play shows they're wanted:** the houses and the fair stalls, until the ball and the piñata keep players in the plaza; public plazas open all day, until the weekly night fills, as 2026-11-11 set.
+  - **The characters and their accessories stay where the group sees them:** at the table, in the strip and in what's shared.
+- **Why:**
+  - Most matches are played inside Discord, where the group is already together on a call (2026-11-05, "One web client, one codebase"). The call is where they hang out, and the games are what they open Partydita for. Discord's own guidance for Activities asks for a fast join and an early first interaction.
+  - A group comes back for the games it plays together. Social spaces that last tend to grow on top of a game people already play, as a pre-game lobby where players walk, chat and change outfits while the host sets up.
+  - A world to spend time in needs people in it at every hour, a steady stream of things to do and moderation once strangers meet, while a room of friends feels alive with three people in it.
+  - Party games are played on game nights and holidays more than every day, so a night at a fixed hour, the Daily Trivia and a postcard that brings friends in are what bring a group back.
+- **Rejected alternatives:**
+  - **The social world first,** as the order of 2026-11-10 and 2026-11-11 had it, with the houses before the weekly night and the stalls after it: it builds the place before the games keep groups coming back, and an empty public space pushes players away.
+  - **No plaza at all,** a room code and a list of games: it would throw away the table's reactions, the end of a round and the characters, which make a game night feel like a place.
+
+## 2026-11-12 · One of each control, in `ui`
+
+- **Decision:** the shell draws from one button, round button, chip, card, group of rows, field, switch and segmented choice, in `ui`, with one disabled look, one focus ring and one picked look (`architecture.md` § 3.25). These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One secondary button, the raised fill:** the boards' outlined and surface-filled lesser buttons, and their peach fills, go. Peach is a link's words only, and a link never sits on a chip or a secondary button, where it comes short of 4.5:1.
+  - **A switch that's on, and a picked segment, in the primary's yellow,** where the boards drew the switch in peach.
+  - **Today's plain button is the primary** until each screen moves to the looks' names, as it was the filled one: a screen with several shows several yellow buttons until its own ticket.
+  - **The level and live chips stay within the name's line,** no taller than it, so that today's rows don't grow by them; a row of the new look, 54 px tall, can take the full 30 px chip.
+  - **The live chip's word as it's written,** as the boards draw it, rather than in capitals.
+  - **The chrome's icons are Lucide's, in `ui`,** in the boards' round strokes; the content icons, as categories, achievements and awards, stay game-kit's.
+  - **A text field shows its focus ring whenever it takes typing,** a tap included, as browsers show a field's focus, where every other control shows it for the keyboard and a controller only.
+- **Why:** the design review found the same thing drawn several ways across the boards; one control of each, with every value from the theme, keeps the screens alike as each moves to it, and every pair of words at 4.5:1.
+- **Rejected alternatives:**
+  - **Each screen styling its own buttons and rows:** what the review found, several looks for one thing.
+  - **The settings' radio groups as buttons that say they're pressed:** a radio group is what the keyboard's arrows and screen readers expect of a choice among a few.
+
+## 2026-11-12 · One sheet, one dialog and one notice, in `ui`
+
+- **Decision:** whatever opens over a screen is one of three pieces in `ui`: a sheet for a screen, a dialog for a question, and a notice for what the player should know (`architecture.md` § 3.25). The shell's frame for its screens, its confirmations and its notices are each moved onto them. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **A sheet on a computer keeps a step from the gear's row and Play's,** each the screen's inset from its edges, a new size of the theme (12 px on a phone, 24 on a computer), which the chip, the gear, the bar, the dock and Play take too as they come. A veil covers the rest of the screen there too, as the boards draw it, since the sheet holds the focus until it closes.
+  - **A sheet on a phone stops under the row of the chip and the gear,** or a tenth of a short screen's height from its top, until the plaza's box takes the place over it; all of it scrolls, its head too, so that what it holds has the room it had.
+  - **A question's focus starts on its safe choice,** "Stay" or "Cancel", where today's did, so that a press meant for something else never confirms; one with none takes the focus on itself.
+  - **Each question has a title, the question, over what it means,** as the boards draw it: logging out everywhere, deleting the account and unlinking split their words in two, and leaving the Daily Trivia gains "Leave the Daily Trivia?" (new wording). Leaving the room is its question alone.
+  - **Leaving the room or the Daily Trivia is the primary,** since it can be undone; deleting the account and blocking someone are danger.
+  - **A member's menu is a dialog,** its removal and block asking in it, until the room's own screens are drawn in the new look.
+  - **One notice:** its icon in a disc of the raised tone, rather than the boards' peach or pink, which are for links and tips; its action a small secondary button; and today's words.
+  - **A notice is heard from the status it shows in,** there before it, as the shell's notices' place is, since a status that comes with its words is read unreliably; one shown elsewhere says what it is itself.
+  - **What reads on the old frame's ink and no longer on a sheet** takes the theme's word tones: the founder's progress in "Your profile" in the tip's pink, and the Daily Trivia's answers in success and danger as words.
+- **Why:** the design review found dialogs on a phone without a veil over the whole screen, computer panels the screen's height that covered the gear, and the same notice drawn several ways. One piece of each, with every value from the theme, keeps every layer alike, as every screen and game that opens one later does.
+- **Rejected alternatives:**
+  - **The boards' sheet for leaving the room on a phone:** a question stops everything behind it, and a dialog says so on a phone and a computer alike.
+  - **The focus on the dialog itself for every question:** today's questions start on their safe choice, where a press meant for something else only stays or cancels, and that holds; the dialog takes the focus on itself where it has none.
+  - **A sheet's head held while what it holds scrolls:** on a short screen, or zoomed in, the room left under it was too small for a group of tiles to show whole. (Amended on 2026-11-15: a computer's panel holds its head, where a computer's layout leaves it room, "A computer's panel shows there's more below, and Friends copies the room's link"; a phone's sheet, and a page zoomed in, still scroll it whole.)
+
+## 2026-11-12 · game-kit's controls in the new look
+
+- **Decision:** game-kit's buttons, answer options, fields, choices and layers take the design system's look (`architecture.md` § 3.2), so that every game takes it at once. Within the founder's calls ("One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options", both above), these are the main agent's, which the founder may still change:
+  - **A button's look by name** (`look`): the primary, the secondary, a link or danger. The production client's pink fill, pink words and pink outline go: a lesser action is the secondary, and the header's "End game", which only asks, a small secondary, where the question's own "End game", which can't be undone, is danger's.
+  - **Both of a pair of equal weight are the secondary,** whatever look a game gives them, so that 21's Hit and Stand weigh the same with no change of 21's own.
+  - **An option's state is a ring out of its edge, over the screen,** with its mark, and the gradient of its place stays: the player's pick in selected, the right answer in success and the wrong one in danger. Each tile keeps the room its ring takes, so that the right answer's ring and the wrong one's never meet.
+  - **Under a mouse, an option's gradient brightens,** as ui's fills do, rather than take a shade of ink: 8% of ink over option D's violet takes its words to 4.14:1.
+  - **One look for what's picked among choices,** a ring (`Ring.svelte`): an answer, a vote, a player, a list's item. A control's own state, a picked segment or a chip turned on, is filled in the primary with ink words, as the design system draws a picked segment: a lobby's chips sit 6 px apart, where two rings 6 px out of their edges would meet.
+  - **A field's label sits over it,** as the design boards draw it, in the theme's words, and a player's own category is told by the person before its words rather than by its label in sky blue, which comes to 2.77:1 on the sky.
+  - **A lobby's marks are ui's chips,** "Host" with ui's crown, as the shell's rows draw them.
+  - **The panel is a card,** and its highlight a ring inside its edge, tip pink or the primary's yellow, with no tint behind its words.
+- **Why:** the games share game-kit's pieces, so one look there reaches all nine, and every state reads by more than its color: the founder's gradients stay under the rings.
+- **Rejected alternatives:**
+  - **The boards' outlined secondary button:** a second look for the same thing, where the design system keeps one.
+  - **The right and wrong answers in their own fills, mint and coral, as today:** color alone would tell them, and the place's gradient would go.
+  - **A ring inside an option's edge:** success's mint vanishes on option C's mint, and danger on option A's pink; out of the edge, each ring is on the sky.
+  - **A ring on a chip turned on:** with 6 px between chips, two rings meet.
+  - **The label inside the field, rising as it takes the focus,** as Material draws it and today's field does: the boards draw it over the field, and a field 44 px tall on a computer has no room for both.
+
+## 2026-11-12 · The entry and "Before you play" in the new look
+
+- **Decision:** the entry and "Before you play" open in `ui`'s sheet, as the founder's friendly field draws them ("The entry is one friendly field, and the consent one short line", above; `architecture.md` § 3.1, § 3.25). These are the main agent's calls within the founder's design, which the founder may still change:
+  - **A sheet that stays, with no veil:** neither has a "Close", and the screen's bar stays within reach over them, its gear among it, as today's entry leaves it. The boards' veil behind "We updated the terms" on a computer goes with it.
+  - **The invite in the title,** as the boards draw it: "You're invited to room KMRT" in place of "What should we call you?", which the field's "Your nickname" asks as well.
+  - **Enter in the field enters,** as "Play" does, where it moved the focus to the button before.
+  - **The limit, said where it's reached:** "You can change it anytime." under the field, until the nickname is as long as it may be, and then the limit, which screen readers hear as it comes; the field keeps it as before.
+  - **The dice writes another suggestion over whatever the field holds,** never the one already there, and screen readers hear it.
+  - **The language switch's short names, "ES" and "EN",** each in its own language, heard in full, "Español" and "English", which start with them; each a finger's 44 px wide.
+  - **The consent under "Play",** where the boards draw its line, in small, muted words with its links in the link's peach, and in its words and version until the short line replaces them. (The short line since 2026-11-12: "The consent's one line: where it sits, and who reads that the terms changed".)
+  - **"Before you play" with the terms' icon in a disc of the raised tone,** as a notice's, rather than the boards' tip pink; "Accept and continue" the primary and "Not now" the secondary, each as wide as the sheet.
+  - **The terms' notice says "Review",** heard with its words; the bar's own status keeps "Review the terms", which stands alone.
+  - **The providers' buttons keep their own looks and words,** side by side where both fit and one under the other where they don't, which on a phone and in a computer's 440 px panel is one under the other; their focus ring is the app's.
+  - **Every sheet stands on a phone's keyboard,** following the visible part of the screen, so that the entry's field and "Play" stay in view while the player types; in the sheet rather than in the entry alone, since every sheet with a field needs it.
+- **Why:** one sheet for every screen over the plaza is the one the plaza's box pushes on a phone, and the bar's gear, the graphics and the sound among it, is as much a first visit's as anyone's. The entry asks one thing, so its title can say which room the player was invited to, and a field that names one action enters on Enter. A limit said before the player reaches it is a line nobody needs; said as it's reached, it explains why the field stops.
+- **Rejected alternatives:**
+  - **A veil behind them, as behind every other sheet:** it would cover the bar and its gear, which the entry leaves within reach today.
+  - **The entry's own frame, outside `ui`'s sheet:** a second sheet to keep, which the plaza's box couldn't push.
+  - **Enter moving the focus to "Play", as before:** two presses for the one thing the screen asks.
+  - **The boards' "Discord" and "Google" side by side:** Google's rules allow only its own words on its button, which don't fit side by side on a phone.
+  - **The languages' full names on the entry:** the founder asked for a small switch in the sheet's corner.
+
+## 2026-11-12 · game-kit's one game over: the podium of who scored, everyone ranked, and its actions
+
+- **Decision:** every game ends on game-kit's one end (`architecture.md` § 3.2), the founder's call ("The games: one game over, timers as numbers, gradients for the options"). Each game hands it its standings, its words, whether it ended early, each row's line and what it shows besides, and nothing chooses a podium, a trophy or neither any more. Where the founder's call leaves a case open, these are the main agent's calls, which the founder may still change:
+  - **The podium stands the best three who scored,** one rule for every end, whether the game played to its end or ended early: a game that ended for too few players stands the podium of whoever scored, one alone on one step, and where nobody scored, none stands, as before, so that no podium of zeros shows, and the headline opens the end. No trophy stands in its place.
+  - **A game that ended for too few players** says so in game-kit's words, "Too few players left", with no number, in place of who won and how a tie was settled, as before, and has no "Share", as the production client's and as "Sharing a result as an image comes before the switch" (2026-11-11) has it.
+  - **The ranking keeps everyone,** the podium's three included, on a card, as today and as the design boards draw Trivia's and 21's ends: a row's line, as the right answers, the hands or rounds won and the night's games and wins, and the awards each took on the night's table, stay for the best three too ("One theme: Mango": nothing today's screens have is lost). The rows come in one after another, 60 ms apart, in every game, as the night's table's did.
+  - **The actions at the foot,** under the ranking and what the game shows besides, as the boards draw "Share": the host's "Back to the lobby" is the screen's primary action, with "Share" beside it as the secondary; for everyone else, "Share" is the primary. Then the line saying when the room goes back by itself. The way back keeps today's words, "Back to the lobby", as the line under it says where it goes.
+  - **The image to share holds who stands on the podium,** so that the screen and the image name the same three: today's three wherever the third scored.
+  - **The night's table is the night's game over:** its podium is the table's best three by their position in the server's order, "Tonight's table" is its headline, its rows are game-kit's, with each row's awards as what the night adds to it, before the points, and it shares its own result, with the award the server features.
+  - **The podium in the new look:** steps in the theme's surface, each with its place, the first place's crown in the primary's yellow, and each one's face, name and points over it. Screen readers skip it, since the ranking under it says everyone's place and points.
+- **Why:** one rule from the standings alone needs nothing of a game but its standings, so a new game has its end with no choice to make, and an early end still shows who was ahead, as the founder's call asks of one game over. The ranking whole keeps what each game says of its players, where the podium has room for a name and points only. The host's way back moves the room on for everyone, so it's their main action, and everyone else's is "Share".
+- **Rejected alternatives:**
+  - **The ranking from fourth, under the podium:** the best three's lines and the night's awards would go.
+  - **The podium only where the game played to its end, a trophy otherwise,** as before: an early end would show nothing of who was ahead, and each game would still choose.
+  - **"Share" for a game that ended early:** the production client offers none there.
+  - **"Share" under the podium,** as before: away from the screen's other action, and above who won.
+
+## 2026-11-12 · The Daily Trivia in the new look, full screen
+
+- **Decision:** the Daily Trivia's screen covers the whole screen on a phone and a computer alike, on the sky, its column a game's, centered, and its card and screen take the design system's pieces (`architecture.md` § 3.23). Within the founder's calls ("One theme: Mango"; "On a phone, a sheet pushes the plaza into a framed box", whose "The Daily Trivia stays full screen" this builds), these are the main agent's, which the founder may still change:
+  - **Its own frame, in the Daily Trivia's folder,** rather than a fourth layer in `ui`: it's the one screen that covers everything, so a piece for it would have a single user. It takes the focus and gives it back as `ui`'s sheet and dialog do, through the same function.
+  - **Nothing outside it to tap:** "Close", Escape and B close it, and ask first during a question, as before; the tap outside that closed the sheet at any other step has no outside left.
+  - **On a phone, the main action at the foot,** "Play", "Continue" and a question's options, where a thumb is, as the boards draw them; **on a computer, everything in the screen's middle,** together, where the foot of a tall window would leave "Play" far from what it starts. A long result starts at the top and scrolls.
+  - **The start gains "How many can you get?",** the card's own question, as its heading, over the day's calendar, and the questions still to play as an empty grid, as the boards draw it; a play left halfway shows the stats before "Continue", with "The question you left counts as wrong." over it.
+  - **A question's category on its card,** over its text, as the boards draw it, rather than after "Question 2 of 5". The boards' bar of the time left goes: a timer is its number (2026-11-12, "The games: one game over, timers as numbers, gradients for the options").
+  - **Nothing moves as a question opens or its answer goes:** "Get ready…" keeps the options' room, and the line that says "Answer sent" is there, empty, before it does, which screen readers then hear more surely.
+  - **The Daily Trivia's accent is the tip's pink,** as the theme names it, where the boards drew the calendar and today's bar in peach, which is for links alone: the calendar on the card and the screen, and today's bar in the stats, whose words turn to the theme's own rather than quieter, so that it doesn't stand out by its color alone.
+  - **The streak on a chip keeps its words,** "🔥 Streak: 3 days", where the boards drew a flame: the card and the shared text say it the same way.
+  - **"Share" is the result's main action,** and "Copy" the lesser, side by side, as the boards draw them, where both were outlined.
+  - **The questions under the result on the sky,** as the boards draw them, each mark a disc of success or danger with the ink's check or cross, where they were on a card: every word there reads at 4.5:1 on the sky's foot.
+  - **What a play gave says "+14 XP" in success,** as any points won, and becoming a founder in the theme's words: the tip's pink as words comes short of 4.5:1 on a card. On the card after a game, "×2 for the Daily Trivia" turns to success too.
+  - **The card's button is the secondary,** a lesser action beside the plaza's own, and one button whatever it says, so that the focus comes back to it as the screen closes on a play it started, which by then it opens the result of.
+  - **The card stays where it is today for a player in no room,** under the ways into a room: where it sits in the new plaza, over its bar or beside its dock, is the new plaza's to say as it's built, and nothing decided moves it before then.
+- **Why:** full screen is the founder's call, and a game's column, centered, leaves no empty third on a computer, where the boards' panel at the right did. The design system has one look for each piece, and the Daily Trivia takes them as the games do, keeping everything today's screen shows and does.
+- **Rejected alternatives:**
+  - **A full-screen form of `ui`'s sheet:** one user, and a sheet's own rules, its handle, its veil and its width, would each need an exception.
+  - **Everything at the top on a computer:** "Play" and the options would move as the rest came, and a tall window would leave its foot empty.
+  - **The boards' peach for the calendar and today's bar:** peach is for links alone (2026-11-12, "One of each control, in `ui`").
+
+## 2026-11-12 · The settings in a sheet, with streamer mode in them and a chip while it's on
+
+- **Decision:** the settings are a sheet of rows, each saying what it's set to, whose choices open in the sheet's place, and streamer mode lives in them, with a chip in the screen's bar while it's on (`architecture.md` § 3.11, § 3.22), as "The plaza comes first: a bar on a phone, a dock on a computer" decided. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One group for the language, the sound, the graphics and streamer mode:** the boards set the language apart only around "Appearance", which one theme leaves out.
+  - **A setting's choices take the sheet's place,** headed by Back where Close was, as the boards draw them; Escape and B go back a step there too, and a tap outside closes the whole sheet. The settings open with the focus on themselves, as every sheet does, where today's menu opened on the graphics' choice.
+  - **The choices are a radio group drawn as rows** (`ui`'s `ChoiceRows`), the picked one in bold with a check in the primary's yellow, where the boards drew it in the links' peach.
+  - **The graphics' choices each say what they do,** in the boards' words.
+  - **Streamer mode's row turns it by its switch and opens its settings by its words,** as the boards draw it: two controls in one row.
+  - **Streamer mode stays a signed-in player's,** as the camera was: the room learns it only from one.
+  - **The chip goes at the bar's start, before the player's nickname,** until the redrawn bar sets it beside the room's chip, and opens streamer mode's own sheet, with Close, rather than the settings' step.
+  - **Its pictures are for the eyes alone,** the card's back and where it goes, their icons in the muted tone rather than the boards' peach; each game's switch has a dot of its tile's color.
+  - **The terms' links take a link's look wherever they show,** the consent and the account screen too, so that the one component keeps one look.
+- **Why:** a row that says its value lets the settings fit a phone with the sheet's box over them, and each choice gets room for a line that says what it does; the radio group keeps what the keyboard's arrows and screen readers expect of a choice (2026-11-12, "One of each control, in `ui`"). The chip says the mode is on where the camera used to, with the camera gone from the bar.
+- **Rejected alternatives:**
+  - **Every choice on the settings' face,** as today's menu: too tall for a phone's sheet beside the plaza's box.
+  - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
+  - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
+
+## 2026-11-12 · Tutti Frutti in the new look
+
+- **Decision:** Tutti Frutti's screens draw from the theme's roles and game-kit's pieces alone (`architecture.md` § 3.13), as the design boards draw them, with everything today's screens show. Within the founder's calls ("One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options", both above), these are the main agent's, which the founder may still change:
+  - **The round's letter stands at the start of the row of points,** as the boards draw it, in the game's yellow: the boards' peach is the design system's for links alone. Screen readers hear it as "The letter is M".
+  - **A player's or the host's own category is told by a person before its name,** over its field, in the review and in the player's round, rather than in sky blue, which comes to 2.77:1 on the sky. **A category's hint sits after its name,** quieter, as the boards draw it, so that no line under a field reads as the next one's.
+  - **The draw lists the categories one under another,** on the surface, as the boards draw it, its highlight the one ring of what's picked, with the check where it lands; what's played comes on a card that scrolls into sight under a long list.
+  - **Ready stands at the frame's foot** in the review and the round's result, as the boards draw it, so that it stays in reach however many answers there are, where the game's place is 480 px tall or more. Where it's shorter, as at 200% zoom, it goes under the phase, as today: at the foot, the header and Ready leave too little room for an answer's card to scroll whole into sight.
+  - **An answer a player may object to says what a tap does,** "Tap to object", and once objected to, that they did, with a check and the ring of what's picked, words screen readers heard alone until now. The boards draw the first.
+  - **The answers nobody else gave sit on the tip's pink,** in ink, as the boards draw them, and the ranking on a card, where the points won read in success, in the boards' 48 px rows rather than the production client's 34.
+  - **Who's done writing their category shows their faces,** game-kit's who's-done row, as the boards draw it, counted as every game counts who's ready, so that one who left is no longer waited for.
+  - **No progress bar under the header:** the boards draw one, but a timer is its number alone.
+  - **The game over's "who wrote each category" and the audience's line at the foot of its sheet are in the theme's words,** not its quieter ones: on the sky's foot, where two bubbles overlap, `muted` touches 4.48:1 and 4.28:1.
+  - **game-kit's own chip's ✕ takes the pointer,** acting only on the ✕ or a press with none, as the keyboard's and a controller's: under a button that let the pointer through, a hit at its middle found the chip's name, so that its focus read as covered.
+- **Why:** the boards are the look, and the theme's roles are what reads at 4.5:1 on the new sky; where a board's color or place comes short of that, or of a check at 200% zoom, the theme's role or today's place wins.
+- **Rejected alternatives:**
+  - **The boards' peach letter:** peach is for links only.
+  - **The draw's categories as a wrap of pills,** as today: the boards draw rows, and a long list is followed by what's played coming into sight.
+  - **Ready always at the foot:** at 200% zoom, an answer's card can't scroll whole into sight over it.
+  - **Ready always under the phase,** as today: with many answers, it scrolls out of reach, and the boards stand it at the foot.
+
+## 2026-11-12 · How the Impostor takes the new look
+
+- **Decision:** the Impostor's phases take the new look on game-kit's pieces and the theme's tokens (`architecture.md` § 3.9), keeping every piece of information and every action of today's screens. Where the design boards and the design system part, these are the main agent's calls, which the founder may still change:
+  - **The secret word stays in the palette's yellow,** on the role's card and at the round's result, and **the impostor's masks sit in a disc of its pink,** where the boards drew both in peach: peach is a link's alone ("One theme: Mango").
+  - **The clues list every player as a row of one group,** their clues at its end, as the boards draw it, whose turn it is ringed inside in the tip's pink, as game-kit's highlight, where the boards ringed it in peach. The discussion's players keep a card each, game-kit's player row, with their clues under the name and their suspicions as a chip.
+  - **The discussion keeps its countdown in numbers,** game-kit's big countdown, where the boards drew a bar ("The games: one game over, timers as numbers, gradients for the options"), under the player's card, as today.
+  - **The caught impostor's options are a tile each, two to a row,** a tried one struck out, ringed as a wrong answer and dimmed, and the audience's pick ringed as anything picked, with its check. Everyone who can't guess still sees them dimmed, as today, where the boards drew them whole, so that nothing invites a press that does nothing.
+  - **The round's ranking sits on a card,** each row apart from the next by a line, as the boards draw it, and its "+N" stays the one look of points won, words in success, where the boards drew a mint chip.
+  - **A tie shows the tied players' faces** over the votes, as the boards draw it, and the votes are rows of one card.
+  - **A draft too long for a clue says so in the notice's look,** as the refusal it foretells does, rather than in yellow words.
+  - **The lobby keeps its cards and every option,** game-kit's pieces in the new look, its own labels in the type scale: the stage around it is the table's.
+  - **game-kit's frame brings a focused control into sight above the room it leaves under the secret card,** and exports its ring for a game's own choices: with the card over the clues' foot, the focus put "Send" under the card, where a finger could scroll it clear.
+- **Why:** the founder's one role for each color holds through every game, game-kit's pieces keep the games alike, and what today's screens say and do stays, as the founder asked of the new look.
+- **Rejected alternatives:**
+  - **The boards' peach word, masks and turn:** peach would read as a link.
+  - **The boards' bar for the discussion's countdown:** the founder's call keeps timers as numbers, and the review found the number lost.
+  - **A card for each player in the clues, as today:** the boards' group is shorter, which a phone needs under the strip.
+  - **The guess's options whole for everyone:** onlookers would press options that can't be picked.
+
+## 2026-11-12 · Rate Them and Tough Call in the new look
+
+- **Decision:** both games take the design system's look on game-kit's pieces (`architecture.md` § 3.14, § 3.16), within the founder's calls ("One theme: Mango"; "The games: one game over, timers as numbers, gradients for the options"). Their play, texts, timers and sounds stay as ported. Where the boards leave room or draw against the design system, these are the main agent's calls, which the founder may still change:
+  - **Rate's number sits at the end of the round's card,** as the boards draw it, and the first-time tip comes before what to write, which sits right over the field it names.
+  - **"Another idea" is a small secondary button** beside "Out of ideas? Tap one:", where the boards drew a link: it does something rather than go somewhere, and peach words come short of 4.5:1 low on the sky.
+  - **A guess picked is filled in the primary's yellow, as today and as the boards draw it, and ringed** as anything picked among choices is, so that it shows by more than its color.
+  - **The reveal's guesses are cards of the theme's surface,** one that hit the number ringed in success, as the boards draw it, and the player's own edged in the border's tone rather than lighter: on the raised tone, points won in success come to 3.97:1. The number stays in the primary's yellow and the author's points sit on a chip in success, where the boards drew peach, which is a link's alone.
+  - **The round's ranking is on a card,** in the boards' 48 px rows with a line between them, so that points won in success read whatever the sky behind.
+  - **Tough Call's header asks the question,** "Which one?", with the dilemma's number on a chip at the end of its row, as the boards draw it, and the line that asked it over the options goes, which gives the options its height. A round of a match keeps the question and loses the number, which the match's banner says. Where the place is tight, the one row keeps the number in the question's place, as before.
+  - **Each option shows its letter in a white disc while it's picked,** as an answer's does, and none at the reveal, where its share leads.
+  - **The side the player didn't pick stays as it is,** where it faded: it's still a button that changes the pick, and a faded control's words come short of 4.5:1. The pick shows by its ring out of its edge and its badge, "Your pick" with a check.
+  - **At the reveal, the side more picked keeps its gradient and pops, and the other is washed out to the theme's surface,** where the boards draw both on dark cards: A and B stay told apart by their colors, and the bigger side stands out by more than its color.
+  - **The player's line where they scored is on a chip in success,** where it was yellow words: at the low and tight places' 18 and 16 px, words in the primary or in success come short of 4.5:1 at the sky's foot under a bubble.
+  - **The disc between the options is the options' sky with an ink word,** ringed in the sheet's tone, as the boards draw it.
+  - **Words low on the sky are the theme's, not its quieter ones,** as the lines under the field and under the numbers, and "Next dilemma": where two bubbles cross at the sky's foot, the quieter words come to 4.0:1.
+  - **The lobbies keep the layout every game's lobby shares,** in the theme's type and spacing, with every option, the advanced ones included, which the boards left out.
+- **Why:** the boards are the founder's design; where they draw peach as a fill or as words, faded controls, or color alone for a state, the design system's rules win (2026-11-12, "One of each control, in `ui`", "game-kit's controls in the new look"), and every text reads at 4.5:1 at its worst pixel.
+- **Rejected alternatives:**
+  - **The boards' dark cards at Tough Call's reveal:** which side is which would rest on its place alone.
+  - **The boards' progress bar under the header:** timers are their number only (2026-11-12, the founder's call).
+  - **The player's own guess on the raised tone,** as today's lighter tile: points won in success come short of 4.5:1 there.
+
+## 2026-11-12 · 21, the Zapping and the night's awards in the new look
+
+- **Decision:** the three games take the new look on game-kit's pieces (`architecture.md` § 3.17–3.19), within the founder's calls ("The games: one game over, timers as numbers, gradients for the options", above): 21's cards as today, Hit and Stand of equal weight, and an award's card centered. These are the main agent's calls, which the founder may still change:
+  - **21 keeps its header and its table's top,** "Hand 3/10" and "Table" with whom the player plays against and the deck, where the boards drew "Your hand" as the title and dropped the deck: every card flies from the deck, and the table's top says the hand's reveal and its verdict, which the boards didn't draw. Its rows go on cards, the rivals' and the other tables', and the hand's points on another, where the points won read.
+  - **The card's peach is the theme's,** a card's back (`cardBack`) beside its face, so that 21's cards keep their look with no color of their own.
+  - **A hand's outcome in success or in danger as words,** bold, where the boards drew a win in mint and a loss in the danger tone, which comes short of 4.5:1 on a card; the hand's card keeps its pink ring while it waits on the player, and none at the result.
+  - **An award's place among them in the header's chip,** as a game's round, and the host's "End game" under the title, where a game's header keeps it, so that the title never wraps beside both.
+  - **An award's own icon in a disc of its color,** gold or pink, in ink, where the boards drew one star for every award; the title card's trophy in the awards' lilac, as their card.
+  - **The host's "Next" is the primary,** at the foot, the host's one action through the ceremony, where it was a lesser button under the card.
+  - **The Zapping keeps its banner,** one row over the spin, the standings and each round, as the production client's: in a round, the round's game draws its own header under it, which the boards merged with the banner. Between rounds, its round is the screen's title.
+  - **The Zapping's skip is danger,** as ending the game is: a skipped round doesn't come back.
+  - **The rounds played, as chips,** under the match's ranking, where the boards drew each in its game's color, which the theme doesn't hold.
+- **Why:** each keeps what today's screens have, a piece of information or a way to act, while every color comes from the theme and every text reads at 4.5:1.
+- **Rejected alternatives:**
+  - **The boards' 21 header, "Your hand" over the hand's number:** the hand's own card says it, and the table's top, with the deck the cards fly from, would go.
+  - **One star for every award,** as the boards drew it: each award's icon tells it apart.
+  - **The Zapping's banner and a round's header as one,** as the boards drew them: a round's game draws its own frame, which the match never reaches into.
+
+## 2026-11-12 · The game table in the new look
+
+- **Decision:** the table's choice, a game's lobby around it, its sound, sharing a result and the notices at a table take the design system's look (`architecture.md` § 3.8, § 3.11, § 3.24). The tiles keep their scenes and their states, the founder's call ("The games: one game over, timers as numbers, gradients for the options"). Within it, these are the main agent's calls, which the founder may still change:
+  - **The table's panel is drawn on the sky,** as a game's screen is, which stays put while the panel scrolls over it, so that a lobby's foot sits on the sky's foot as it does under a game.
+  - **Each step heads the panel,** as the boards draw it: "Pick a game", or the pick's name. The table's name, "Game table", names the panel for screen readers alone, as the boards show none.
+  - **The host reads "Pick a game" with the chip that says they host,** and everyone else, on a card with the host's face, that the host picks, as the boards draw it.
+  - **The room's pick wears the one picked look:** a ring in `selected` out of its edge and "Picked" with its check, where today's pink border was. The focus is every control's ring, and a tile no longer grows with it.
+  - **"Locked" is taped in the primary's yellow,** in the type scale's least size, but on a phone turned sideways, where the tape keeps today's smaller letters so that it doesn't cover the tile.
+  - **The rules' "?" stays in each game's lobby,** beside its line, where the boards draw it by the game's name: the table knows no game's rules, and moving it would take a new extension point of every game's lobby.
+  - **The way back to the plaza and "Hide plaza" stay at the panel's foot, both secondary,** so that a lobby's "Start" is its one primary. Where the strip draws its own buttons is the computer's and the phone's layout's call. (Amended on 2026-11-14: they go with the game's screen's buttons, over the plaza or at the panel's head, and the foot is Start's alone, "On a phone, a lobby's Start at the screen's foot".)
+  - **The sound is a sheet,** `ui`'s, with its round "Close" alone, where the board drew a second "Close" at its foot; its levels are the settings' radio group of rows (`ui`'s `ChoiceRows`).
+  - **Sharing's button is the sheet's primary, as wide as the sheet, with no icon:** its words say what the platform does, and no icon tells sharing from saving without asking which platform it is. While the image is drawn, "Getting the image ready…" sits in its place.
+- **Why:** one look for the table's pieces, from the theme, with every piece of information and every action the table had, and every pair of words at 4.5:1.
+- **Rejected alternatives:**
+  - **The boards' flat tiles with a glyph:** the founder kept the scenes.
+  - **The table's panel on the plaza's ink, as today:** a lobby's foot is drawn on the sky's foot, and would show as a band across it.
+  - **"Game table" over every step:** a heading the boards don't draw, over the one that says what to do.
+  - **A ring inside a tile's edge for the pick:** a scene's own colors would hide it, where out of the edge it's on the sky.
+
+## 2026-11-12 · Hidden Word and Trivia in the new look
+
+- **Decision:** both games take the new look on game-kit's pieces (`architecture.md` § 3.12, § 3.15), as the design boards draw them, with everything today's screens show. Where the boards leave a choice open, or draw something the design system keeps for another role, these are the main agent's calls, which the founder may still change:
+  - **Whose turn it is, in the tip's pink:** "Your turn!" a pink chip with ink words, and the turn order's ring pink, as game-kit marks whose turn it is, where the boards drew them in the links' peach, and today in the primary's yellow, which is for a screen's main action.
+  - **Hidden Word's category on the header's own line,** as the boards draw it and as Trivia's, rather than over the board: the turn keeps more room for its keys on a phone. (Replaced on 2026-11-19 by "Hidden Word's clue over the board, and a call as the turn becomes the player's": the category big over the board, out of the header.)
+  - **A found letter in success:** a key asked and in the word filled in the mint, as the ticket asks, and an uncovered tile lined in it too, where the boards lined it in peach; one asked and not in it struck out in danger's words, only its edge drawn. A letter typed while the word is risked is drawn as a field. (Replaced on 2026-11-15 at the founder's test: a found letter in the primary's yellow and a missed one in danger, "Hidden Word in the games' colors, and its turn order sized for how many play".)
+  - **On anyone else's turn, the keys at the one look of what can't be used** (40%), where the boards faded them to 55%.
+  - **The balloon stays,** the production client's, smaller, in a row with how many mistakes and the last move, and the boards' dots, one for each mistake it takes. Its full color is the palette's coral, rather than a red of its own.
+  - **"Risk the word" keeps its lightbulb,** the secondary, where the boards drew a pencil on a peach fill.
+  - **A round's ranking on a card,** the game over's group of rows, with a line between places, in rows of 40 px: Hidden Word's word result and Trivia's reveal. On the sky's foot under a bubble, the points won in success came short of 4.5:1.
+  - **Trivia's question on the sky,** in the title's type, with no card, as the boards draw it; at the reveal, smaller, in the subheading's. How the player did stays a line under the options, large, where the boards moved it into the title, and "Question 4/10" stays the header's title, as game-kit's header lays it out.
+  - **Words low on the sky in the theme's words, not its quieter ones:** the help over the keys, "You can change until the time runs out", "Next question" and the report's thanks. At the sky's foot under a bubble, the quieter words this small come short of 4.5:1.
+- **Why:** the design system keeps each color for one role, and the games' ranked lists, keys and lines must read at 4.5:1 wherever the sky puts them. The rest keeps what players know, as the balloon and the lightbulb, where the boards didn't say otherwise.
+- **Rejected alternatives:**
+  - **The boards' peach for "Your turn!" and the uncovered tiles:** peach is a link's alone.
+  - **The ranking on the sky, its points won in another tone:** no tone of success reads on the sky's foot and still says "won".
+  - **The boards' dots alone, without the balloon:** the balloon is the game's own picture.
+
+## 2026-11-12 · The consent's one line: where it sits, and who reads that the terms changed
+
+- **Decision:** the consent is the one line the founder decided on ("The entry is one friendly field, and the consent one short line", above), under the API's contract's new version, wherever a player accepts the terms (`architecture.md` § 3.1). These are the main agent's calls within the founder's, which the founder may still change:
+  - **The line names the button it goes with, in that button's own words:** "Play" on the entry, and "Accept and continue" on "Before you play" and "We updated the terms". It reads the same everywhere but for them.
+  - **On the entry, centered under "Play",** as the boards draw it. **On "Before you play" and "We updated the terms", over both buttons,** where the boards put the links, aligned as the words over it, so that "Accept and continue" and "Not now" stay together.
+  - **The terms of use and the privacy notice are links within the line,** in its size, in the link's peach, bold and underlined, each whole on one of its lines. Within a sentence, WCAG asks no finger-sized target of them. The account screen's and the settings' feet keep their finger-sized links.
+  - **That a link opens a new tab is its description for screen readers,** wherever the links show, rather than part of its name, so that the line, which describes the button that accepts, reads as its words alone.
+  - **"We updated the terms" is for a session that carries an earlier version,** as one that renewed and still does, or a provider's or the Activity's sign-in that the server let in with one. A sign-in waiting for the terms gets "Before you play", since nothing says what its account accepted before.
+  - **A version later than this app's counts as accepted:** a newer client asked for it, and nothing asks again.
+- **Why:** a line that names its button says which press accepts, on any screen it shows on, and keeping the two answers together keeps "Not now" as easy to find as "Accept and continue". Within the line, the links name what's accepted where it's said. A link's name that ended in "(opens in a new tab)" would say so twice in the button's description.
+- **Rejected alternatives:**
+  - **The line between "Accept and continue" and "Not now",** under the button it names, as on the entry: it would part the sheet's two answers.
+  - **The links on a line of their own, as the boards draw them on "We updated the terms":** two places would name the same pages.
+  - **"We updated the terms" for a sign-in waiting for them:** the API's contract doesn't say whether its account accepted earlier terms.
+
+## 2026-11-12 · The phone's plaza: the room's chip, the gear, and the bar with Friends, Play and Profile
+
+- **Decision:** the plaza is drawn as the founder decided ("The plaza comes first: a bar on a phone, a dock on a computer", above): the room's chip and streamer mode's at the top left, the gear alone at the top right, and the bar at the foot with Friends, Play and Profile (`architecture.md` § 3.6, § 3.8). These are the main agent's calls within it, which the founder may still change:
+  - **Friends holds today's ways into a room and the room's panel as they are,** in a sheet, until the room's own screens are drawn in the new look; the panel no longer folds, since nothing of it sits over the plaza.
+  - **Friends opens by itself** where what it holds says what the player has to see: why a way in failed, Play's own included, why the last stay ended without the player leaving, a stay that stopped, and a live room's door, which asks first. Over the plaza, they showed as they came.
+  - **A room naming a game this app doesn't have, how the platform gets ready and how its own sign-in goes are notices,** under the chip and the gear, where they showed in the room's panel and the old bar.
+  - **Enter and a controller's A press Play from anywhere in the plaza,** as Play does, with no table nearby, so the plaza no longer follows which table the player stands next to.
+  - **Out of a room, Play's room on its way makes it busy,** and further presses wait for it; a room that fails opens Friends, which says why.
+  - **The bar is for a player who's in,** and Friends and Play wait, faded, until they may play. Under a sheet or a dialog, it hides but stays, so that the focus goes back to what opened them, and the plaza's camera holds still under them.
+  - **The Daily Trivia's card floats over the bar for a player in no room,** where it showed under the ways in; in a room, it stays on the room's panel, in Friends, while the room waits for players. On a screen under 500 px tall, as a phone turned sideways, it waits in Friends under the ways in, as before, and the first-time tip waits for a taller screen: with the bar, they would leave the plaza no room.
+  - **The card's button says "Answer" / "Responder" before today's play,** the boards' word, where it said "Play": floating over the bar beside Play, the two would share a name, which a voice or a screen reader can't tell apart. The screen's own start keeps "Play", and the card's other words stay.
+  - **The first-time tip sits between the card and Play,** pointing at Play, where the boards' first visit moved the card under the chip: one place for the card, and the tip anchored to what it's about. It goes for good once the player first sits, however they sit. (Or as the player closes it, since 2026-11-14: "The tip over Play is two words, and it closes".)
+  - **Play rises 26 px over the bar,** centered on it with 36 px taken off its top, as the boards' styles draw it.
+  - **Friends' and Profile's icons are muted at rest,** as every icon of the chrome, where the boards drew Friends' in peach, which is for links.
+  - **The room's chip counts who's in the room as its panel does,** bots included, and shows the online dot while the room has the player.
+  - **What covers the top and the foot together counts as 60% at most,** each giving up as much as it takes of both, as the top alone did.
+- **Why:** the room's panel is redrawn on its own, so moving it whole into a sheet keeps everything it shows while the plaza comes first; what it said over the plaza that the player has to act on, as a door that times out or a host who took them out, can't wait behind a press. A tip that moves the card would move it again as the tip goes, and the bar that stays under a sheet keeps the focus where the player left it.
+- **Rejected alternatives:**
+  - **Notices for every stay that ends or fails:** two places that say the same, and a door asks with two answers, where a notice holds one.
+  - **The card under the chip while the tip shows,** as the boards' first visit draws it: the card would jump as the player first sits.
+  - **The bar taken out under a sheet:** the focus that opened it would have nowhere to go back to.
+
+## 2026-11-12 · The computer's plaza: the dock, Play at the corner, and panels that fit what they hold
+
+- **Decision:** on a computer, the plaza is drawn as the founder decided ("The plaza comes first: a bar on a phone, a dock on a computer", above): the room's chip and the gear at the top, the dock at the bottom left with Friends and Profile, and Play at the bottom right, and what opens over the plaza is a panel at the right as tall as what it holds, or a dialog for a question (`architecture.md` § 3.6, § 3.25). These are the main agent's calls within it, which the founder may still change:
+  - **No letter key opens Friends or Profile,** where the boards drew "A" and "P" on them: A walks the plaza, and a single key's shortcut troubles speech input (WCAG 2.1.4) unless it can be turned off. Enter and a controller's A press Play with nothing focused, as on a phone; Tab and the d-pad reach the rest.
+  - **Play's hint says the key of the input in use:** "Enter" while the keyboard is, and the controller's "A" while one is, the controller's first where both were used; none after a tap or a click, as with the focus ring.
+  - **Play keeps one width whichever hint shows,** what shows centered in what it takes with Enter's: a pointer going down takes the hint away, and Play shrinking from its left under the press would lose the click.
+  - **The dock, Play and the card stay in view under a panel or a question,** under its veil and out of reach, where a phone's bar hides: the review found the boards' panels hiding them, and a panel at the right leaves room for them. (Amended on 2026-11-15: the card goes, and the Daily Trivia's chip at the top left takes its place, as on a phone, "The computer's own look".)
+  - **The tab whose panel is open shows raised,** as the boards' raised Friends, and so does a tab under a mouse. Their icons are muted, as every icon of the chrome, where the boards drew Friends' in peach.
+  - **The Daily Trivia's card sits under the row and its notices,** in line with the chip, a step of spacing under them as a panel is, and the top's cover counts it, so that the 3D plaza's camera keeps the player below it and the 2D plaza starts under it. At the boards' fixed place, a notice, up to 600 px wide in the middle, would run into it on a 1280 px screen. (Amended on 2026-11-15: the card goes, and the Daily Trivia's chip at the top left takes its place, as on a phone, "The computer's own look".)
+  - **The first-time tip sits over Play, its right edge on Play's,** its arrow pointing at Play: anchored to what it's about, and within the screen's inset, where centered on Play it came 10 px from the edge. The foot's cover is the row of the dock and Play alone, the tip left out: it's narrow, in a corner, and gone once the player first sits.
+  - **The chip and the gear 20 px from the screen's edges, and the dock, Play and the panels 24,** as the ticket and the boards' styles have them, with a token of its own for the top's row (`--ui-size-inset-top`).
+  - **Up and down, the d-pad goes to what lies between before what's in line,** where it's nearer, edge to edge, as Android TV's focus does: the chip over the dock and the gear over Play are in line, and going only by what's in line, a notice's button under the gear, and the 2D plaza's in the middle, were out of the d-pad's reach. Along a row, what's in line still wins. In Tutti Frutti's wrap of categories, from a row's end over a shorter row, the d-pad now goes to that row, where the production client's went on to the next one in line.
+  - **The phone's three buttons are the computer's too,** moved rather than drawn again as the page turns from one layout to the other, as zoomed in, so that the focus goes back to the one that opened a panel.
+- **Why:** the boards adapted the phone's screens to a computer, and the review found what that broke: panels over the gear, the dock and Play, and the screen's height with little in it. A computer is driven by a mouse, the keyboard or a controller, and the hint that says which key plays is only worth its room while that input is the one in use.
+- **Rejected alternatives:**
+  - **Letter shortcuts for Friends and Profile,** as the boards drew them.
+  - **Play growing and shrinking with its hint:** a click on its icon right after the keyboard would miss it.
+  - **The dock and Play hidden under a panel,** as a phone's bar is: the panel would seem to cover them, as the boards' did.
+  - **The card under the chip at a fixed place,** whatever notice shows.
+  - **Notices in the top's row between the chip and the gear,** as the boards drew one, which would put a notice's button in line with them: a second notice, and a narrow screen with streamer mode's chip, have no room there, and the 2D plaza's buttons would stay out of reach.
+  - **The d-pad going wherever lies nearest, in line or not,** for every direction: a header's back button would go to what's under it rather than along the header.
+
+## 2026-11-12 · Friends and the room in the new look
+
+- **Decision:** Friends, the room's panel, a member's card and leaving are drawn as the founder's boards draw them (`architecture.md` § 3.6), keeping everything they showed and offered before. These are the main agent's calls within the boards, which the founder may still change:
+  - **The room heads Friends:** "Room" over its code, big and set apart, with "Leave", small and secondary, and "Close" at the head's end, as the boards draw them; out of a room, "Play with friends". One sheet in or out of a room, so that it stays open while a way in gets the player into one. `ui`'s sheet lets its holder draw its head where it's more than words, the title still naming it.
+  - **Each member's row says how they are,** under their name: what they are ("You", "Host", "Bot") and then "Watching", "Away", or where the plaza has them, "At the game table" or "In the plaza", in the 2D plaza's words, which the boards had left out (the review). Where the plaza has nobody, as in the audience, which gets no walks, it says only what they are.
+  - **The host's crown after the name,** as the boards draw it, rather than on the avatar, whose corner the rank's ring now takes; the level on a full chip at the row's end, with the chevron where the row opens something.
+  - **The community's ways in are links, at the panel's foot,** with a conversation's icon and a plus, as the boards draw them: Discord's round mark beside "Invite" goes, and "Add Partydita to your server" moves under "Join the community", once a game was played. "Your profile" keeps Discord's symbol before its link until its own ticket draws it.
+  - **A member's card is a sheet,** and each question it asks is a dialog over it, the question as its title over what it means, as the boards draw removing someone mid-game: today's sentences, split at the question, in both languages. Removing and blocking take the danger's look, which can't be undone, and handing on the host's role the primary. Closing a question comes back to the card, where it used to close everything.
+  - **The host's choices go over the card,** right under who they are, a row each: the card runs long with every achievement, and at its foot, where the boards draw them over a shorter card, they'd be out of view as it opens, where the old dialog kept them in view. Anyone else's "Report" stays at the foot, as the boards draw it.
+  - **Leaving keeps its dialog,** in the boards' order, "Stay" then "Leave", the primary, and watching from the audience as a row with the audience's eye, after "or".
+- **Why:** the design review found the boards had lost how each person in the room is and the rank's ring, drew peach buttons where peach is a link's, and a gendered "Host" in Spanish; the room's own screens now carry all of it in the new look. A question stops everything behind it, so it's a dialog, as for leaving.
+- **Rejected alternatives:**
+  - **The boards' sheets for removing someone and for leaving:** a question is a dialog over the veil, on a phone and a computer alike (2026-11-12, "One sheet, one dialog and one notice, in `ui`").
+  - **The host's choices at the card's foot:** under 24 achievements on a phone, the host would scroll past them all to remove someone.
+  - **Discord's round mark kept beside "Invite":** the boards give that line to "Invite" and the QR code alone, and a link at the foot says in words where it leads.
+
+## 2026-11-12 · The plaza's box over a phone's sheet
+
+- **Decision:** the box is drawn as the founder decided ("On a phone, a sheet pushes the plaza into a framed box", above): on a screen in portrait, every sheet over the plaza shrinks it into a box above the sheet, which frames the table, and it grows back as the sheet closes (`architecture.md` § 3.4, § 3.6). These are the main agent's calls within it, which the founder may still change:
+  - **The 2D plaza takes the same box** as the 3D one, where there's no WebGL2, the plaza is off or it was too slow, so that a sheet lays the screen out one way whatever draws the plaza; the box was first to be the 3D plaza's alone.
+  - **The box frames the seats taken as the strip does,** the table's wide shot of whoever sits there and its middle, refit to the box: with nobody seated, the table's middle with the plaza behind it, and with the room seated, the whole table and everyone's name.
+  - **It keeps 120 px at least under the row of the room's chip and the gear** (`--ui-size-box`), which stands over its top, 164 px in all, and a sheet scrolls within what's left; the camera frames the table under that row and the notices under it, with room for the names over the seats, so the names of a full table show whole and none under the chip or the gear. It first kept 120 px in all, which left a full table 76 px under the row: the names stacked over the table's far side slid under the chip and the gear, and no framing could show the whole table with every name clear of them, since the chip alone takes about two fifths of the box's width.
+  - **While a phone's keyboard covers part of the page, the box steps out of sight,** whenever it does, rather than only where the box and the sheet no longer fit: a phone's keyboard leaves about half the screen, too little for the box and a sheet with a field in it, and the sheet gets all of it, as it did before the box.
+  - **Around the box, the sky's top in one color,** the backdrop a table already shows, rather than the boards' sky gradient: the box's rounded corners are pieces drawn over the canvas's corners, and one color under them matches them to the pixel.
+  - **The sheet's veil stays, clear,** so that a tap on the box, or anywhere outside the sheet, still closes it, as a tap on the veil did. But a sheet over another shades it, and the box: the one under it is often taller, as "Your profile" under a guest's account screen, and showed its top over the one on it. A shade between them is one rule for every pair, where the sheet on top growing to the one under it would leave it empty at its foot, and grow again whenever the one under it does.
+  - **Its shadow is the bar's elevation,** the nearest of the theme's to the boards' shadow under the box.
+- **Why:** the founder's decision draws a box with rounded corners over a canvas that nothing may cut or mask (`architecture.md` § 3.2, "the layers"), so the host takes the box's size and draws at it, and its corners are drawn over it. One layout for the 3D and the 2D plaza keeps a sheet where it is whatever the device draws. The strip's framing is the one every table view shares, tested for every party, so the box frames the table with no camera of its own.
+- **Rejected alternatives:**
+  - **Rounded corners cut into the canvas or its host,** with `overflow` and `border-radius`, or a mask: composited differently by each graphics card and driver, as a hole cut in the host once flickered.
+  - **No box with the 2D plaza,** the sheet coming over its veil there: two layouts for one screen, by what the device draws.
+  - **A higher view of the table in a tall box,** as beside a game on a computer: with few seated, it comes in close on them, which the review asked the box not to do.
+  - **The box measured from the sheet in the next frame only,** as the resize observer tells it: with less motion, the plaza would draw one frame at the whole screen's size squeezed into the box.
+
+## 2026-11-12 · Your profile, your character and your account in the new look
+
+- **Decision:** "Your profile", the account screen and the player's character take the design system's look (`architecture.md` § 3.1, § 3.20), as the design boards draw them, with everything today's screens show: every achievement, the rank's ring, every body and accessory color, the providers' own marks, who the player played with and their recent games. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **"Your character" is a step of the account screen,** which a row opens, headed by Back, as the boards draw it, with the avatar's choices under its preview. A pick of the avatar is still saved at once, and the character's wait for "Save". (Amended on 2026-11-15: a step of "Your profile", which its own row opens, and "Save" goes back to it, "Your character opens from your profile".)
+  - **The account screen over "Your profile" is headed by Back alone,** "Back to your profile", in Close's place, where the boards draw both: a Close there would close two screens in one press, which Escape and B never do, and a tap outside closes it as Back does. Opened alone, as after a sign-in that comes back to it, it has Close.
+  - **The character's row says what it is under its title,** "Orange · Beanie", where the boards put it at the row's end: on a phone, in Spanish, it pushed the title onto two lines.
+  - **The level line in the primary's yellow,** as the XP bar's fill, and an achievement done in a disc of it, where the boards drew both in the links' peach.
+  - **A locked achievement fades its icon alone,** its words whole, where the production client faded the whole row.
+  - **The founder's badge on the tip's pink, as the guest's,** with ink words: the boards drew the guest's alone, and the production client draws the founder's in pink.
+  - **The guest's sign-in buttons stay the providers' own,** Discord's and Google's (2026-11-10, "The providers' buttons follow the providers' own rules"), where the boards drew the primary and an outlined button.
+  - **Who the player played with and their recent games are rows,** as the boards draw the other lists: each person's games together spelled out, "9 games", where today's wrap showed the number alone.
+  - **Every choice wraps, the avatar's presets too,** where the boards cut the presets, the colors and the accessories off at the side.
+  - **The preview stands on the dusk its portrait does,** the plaza's own, where today's had a sky and a paving of its own.
+- **Why:** one look for the profile's and the account's pieces, from the theme, with every piece of information and every action they had, and every pair of words at 4.5:1. A step keeps the account short enough for a phone's sheet beside the plaza's box, as the settings' steps do.
+- **Rejected alternatives:**
+  - **The character's choices on the account screen's face, as today:** taller than a phone's sheet beside the plaza's box, where the boards give them a screen of their own.
+  - **Back and Close both at the account screen's head:** two ways out that look alike and do differently.
+  - **The boards' peach for the level and the achievements:** peach is a link's alone.
+
+## 2026-11-12 · The logo, the 2D plaza and the screens that stop everything in the new look
+
+- **Decision:** the brand's logo takes the gradient wordmark's place, as the founder decided ("The games: one game over, timers as numbers, gradients for the options", above), and the 2D plaza, the maintenance screen and the app that can't open take the boards' look (`architecture.md` § 3.1, § 3.25, § 5). No queue for a seat is drawn, as "The plaza comes first" set. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One copy of the logo, at three times its 30 px,** lossy WebP at 3.7 KB: sharp on a phone of three pixels to the CSS pixel, and on one of two, which shrinks it. Over the invited entry's title, as the boards draw it, and at the top of the 2D plaza, the maintenance screen and the app that can't open, where the boards draw none, as the ticket asks. (The splash shows a larger copy of its own since 2026-11-14: "The splash shows the brand's logo".)
+  - **The table's card holds "Sit at the game table",** secondary, under who sits there, rather than the whole card pressing: a button the card's size names none of the words it shows, and on a page zoomed to 200% it never fits whole between the row at the top and the bar. Play stays the screen's one main action.
+  - **The table in the 3D plaza's wood and cream,** outlined in its ink, where the boards drew it in peach, which is a link's alone. Only the seats taken are drawn, evenly round it, the player at its foot, ringed in yellow, as the boards mark them.
+  - **The drawing shrinks so that the table's card fits between the top and the foot,** the note under it too where it can, down to 120 px, rather than going under the Daily Trivia's card, as the review found on a computer.
+  - **The game running is on the table's card,** where it was over the list of who's in the room; the list keeps everyone, where they are, who watches and who's away, now in rows, each with their face.
+  - **Maintenance is a dialog over a veil,** as the boards draw it, where it was a screen of the plaza's ink; the app that can't open stays on the sky, with what couldn't connect on a chip's pill, as the boards draw it. Each icon is in a disc of the surface's tone, in the words' color, where the boards drew it in peach, and each button is as wide as its words.
+  - **The papel picado over the 2D plaza goes,** with the wordmark: the boards draw the sky alone, as behind every other screen.
+- **Why:** the brand has a logo, and the boards draw it; a logo that shows soft on most phones would be the first thing to look off. A card the player sits from with a button says what the press does, as Play does, and every control has to reach the screen whole for the keyboard and the zoom. The table is the 3D plaza's, so it wears its colors. What the boards drew across a computer's whole width held a drawing a fifth as wide.
+- **Rejected alternatives:**
+  - **The logo at twice its size,** soft on a phone of three pixels to the CSS pixel, or **a copy for each,** which the size check counts both of, where the browser fetches one.
+  - **The whole card as one button:** it fails WCAG's label in name, and doesn't fit whole at 200%.
+  - **The boards' peach table and icons:** peach is a link's alone.
+  - **The boards' cards across a computer's screen:** a column 560 px wide, as a game's, holds the same.
+
+## 2026-11-12 · The room's QR code, its audience and the community in the new look
+
+- **Decision:** the room's QR code, the host's list of its audience, the audience's card, the door of a room where someone streams, the community's cards and the dialog with a link's address are drawn as the founder's boards draw them (`architecture.md` § 3.1, § 3.6, § 3.21), keeping everything they showed and offered before. These are the main agent's calls within the boards, which the founder may still change:
+  - **The QR code dark on its light square,** the theme's `qr-dark` on `qr-light`, with its quiet zone, where the boards drew it light on the sheet's dark (the review): many cameras read a code only dark on light.
+  - **The audience's list is a sheet with a round Back,** as the boards draw it, and blocking someone from it asks in a dialog over it, the question over what it means, as a member's card does; the list's one-sentence question goes. "Block" is a small secondary and "Invite", what the list is for, the small primary.
+  - **The audience's card goes over who's in the room,** as the boards draw it, and "Move to the players" gives the primary's look to the invitation's "Play" while it lasts, so that the card has one primary.
+  - **An icon sits in a disc of the raised tone,** as a notice's does, where the boards drew peach discs: peach is a link's. The door's camera keeps the boards' disc of the surface's tone, in the live chip's color.
+  - **"Join the community" on a card is a link in a secondary button's look:** it leads out of the app, so it stays a link, which a controller's A on a link reaches as every other (`architecture.md` § 3.1); and it's neither a peach fill (the review) nor Discord's Blurple, a brand's color the theme doesn't hold. A conversation's icon replaces Discord's symbol, as on the panel's own link to the community. On a short screen, the card stays one row, as the Daily Trivia's does.
+  - **At the door, the panel holds the door alone,** as the boards draw it: the player isn't in the room yet, so it offers no "Invite", lists nobody and has no link to the community.
+  - **"Go back" before "Join", and "Close" before "Copy",** as every question's safe choice comes before its action, the primary last; the focus stays where it was, on the door itself and on "Copy".
+- **Why:** the design review found the boards' QR code inverted, a filled peach button on the community's card, and the dialog for a link's address without a veil over the whole screen on a phone, which `ui`'s dialog now has. The audience's and the community's pieces now share the shell's one look of each control.
+- **Rejected alternatives:**
+  - **The boards' QR code, light on dark:** it reads well on a screen, and badly through many phones' cameras.
+  - **A "Close" for the audience's list, as a member's card has:** the boards give the list a Back, and closing it goes back to the room's panel under it.
+  - **The community card's link in Discord's Blurple:** a brand's color outside the theme, for a link whose card already says it leads to Discord.
+
+## 2026-11-12 · The plaza's column beside a computer's game, and the game screen's buttons
+
+- **Decision:** at a table on a computer, the plaza is a column at the left and the game's panel takes the rest, as the founder decided ("On a computer, the plaza is a column beside the game", above), and the game screen's buttons go over the plaza (`architecture.md` § 3.2, § 3.4). These are the main agent's calls within it, which the founder may still change:
+  - **A computer's layout from 1032 px wide, in landscape,** worked out from the constants rather than written as a number: the column, 400 px, the gap beside it and at the screen's edge, 24 px, and a game's column, 560 px, with half a gap of room on each side within its panel. Narrower windows, tablets turned sideways at 1024×768 and phones get the phone's, with the strip on top. The one rule decides the page's layout everywhere, so the dock and the panels at the right start there too, where they started at 1160 px with the centered game. (Replaced on 2026-11-15, with the founder's design, "The computer's own look": a computer's layout from 960×520, written as the design's breakpoint, which no sum of the sizes gives, and the column 30% of the page's width, from 300 to 360 px; `architecture.md` § 3.2.)
+  - **The table goes over the plaza** wherever the 3D plaza shows beside it, clear but for its panel, which is drawn on top of the canvas: on a phone, the panel's top a radius over the strip's foot, so that its rounded corners show the strip behind them, and the buttons over the strip, in the panel's layer, take their presses over the plaza.
+  - **The round's moment pushes the panel out of the plaza's way** as the plaza grows to the whole screen, down under a phone's strip and to the right beside a computer's column, its edge along the plaza's, rather than the plaza growing over it: the panel's rounded top would jump by its radius as the plaza went over it and back under it. It moves by its margin, never a transform, and the buttons over the plaza fade out of its way meanwhile.
+  - **With the plaza hidden, without the 3D plaza or from the audience, the panel takes the whole screen,** flush to its edges on a computer too, rather than keeping its gaps on the sky: the game gets all of it, and the secret card goes within it at the bottom right, as on a phone.
+  - **The buttons over a computer's column:** "Back to the plaza" in words, the sound and the eye at the column's other edge, and the room's LIVE mark and the audience's counter under them, since the column's 360 px don't hold all five in a row in Spanish. On a phone, the buttons are round at any width, over the strip, beside the band and over the game, where from 600 px wide they took their words.
+  - **The audience's counter is the one counter,** the chip with the eye and the number, as in the room's panel, beside the eye that hides the plaza; and the sound's button crosses the speaker out while the sound is off.
+  - **The strip shrinks to the band whenever the player types in the game on a phone,** from the moment a field the keyboard writes in takes the focus, before the keyboard opens, in portrait and turned sideways alike; where the keyboard leaves under 360 px, it still steps aside.
+  - **The moment's words go on a card,** in a sheet's fill, with "Skip" on a chip under them, rather than over a shade on the 3D picture, where no word sits; as a card in the screen's middle, the same card over the veil.
+- **Why:** a canvas nothing may cut or mask can only look rounded where something is drawn over it, and the buttons over the strip, which the boards draw, need a layer over the plaza that the panel then shares. A layout that moves as a whole keeps every edge where the player's eye left it. The column takes less width than the space the centered game left the table, so a computer's layout fits narrower windows than before.
+- **Rejected alternatives:**
+  - **The panel under the plaza, with its rounded top drawn as a piece over the strip's foot:** the buttons over the strip would have no layer over the plaza to sit in.
+  - **The plaza raised over the panel for the moment:** the panel's rounded top would show and hide its radius in one frame, at the moment's start and end.
+  - **The panel keeping its gaps with no plaza beside it:** room taken from the game for a frame around nothing.
+  - **The computer's way back as a round arrow,** as the boards drew it: the review found its words lost.
+  - **The computer's layout from 1160 px,** the centered game's rule: it left windows from 1032 to 1159 px wide with a phone's strip, though the column and the game fit.
+
+## 2026-11-14 · On a phone, the Daily Trivia is a chip at the top
+
+- **Decision:** on a phone, for a player in no room, the Daily Trivia's card over the bar gives way to one chip at the top left, where the room's chip sits in a room, its size and look: the calendar and "Daily Trivia" / "Trivia del día", and a check once today's play is finished (`architecture.md` § 3.6, § 3.23). It opens the Daily Trivia's screen as the card's button did, which shows the start, a play left halfway or the result. The founder found the card covering too much of the plaza on a phone and asked for something very small there; the chip is the main agent's reading of that, which the founder may still change:
+  - **The top left,** which is empty out of a room, rather than a smaller card over the bar: the row at the top already covers that much of the plaza, so the plaza's camera and the 2D plaza keep only the bar's room at the foot, and nothing floats over the bar. The first-time tip stays over Play.
+  - **Its title in words,** rather than a round button with the calendar alone: the chip and the gear fit the row at 375 px wide in Spanish, and where streamer mode's chip doesn't fit beside it, it goes under it, as beside the room's chip.
+  - **Only whether today's is played:** the day's number, the streak, the grid and the hits stay on the screen it opens. Screen readers hear the check as "Daily Trivia: played today" / "Trivia del día: jugada hoy", the title first, so that a voice saying what the chip shows presses it. A play left halfway shows no mark, and its screen says so.
+  - **At any height:** a phone turned sideways, or a page zoomed to 200%, keeps the chip, where the card waited in Friends; a computer's card still does on a screen under 500 px tall. (Amended on 2026-11-15: a computer keeps the chip at any height too, and Friends holds no card for a player in no room.)
+  - **The chip and the computer's card are both on the page,** the one the layout doesn't use unseen, rather than one swapped for the other: a page zoomed in from a computer's layout to a phone's and back, with the screen open, would otherwise lose the button the focus goes back to. (Amended on 2026-11-15: the one chip serves both layouts.)
+  - **The computer's card at the top left and the card on the room's panel stay as they were.** (Amended on 2026-11-15: on a computer too, the chip takes the card's place at the top left, "The computer's own look".)
+- **Why:** the card over the bar raised what covers the plaza's foot from the bar's 114 px to 258 px on a phone (`architecture.md` § 3.4's measures), and the chip takes none of it: it sits in a row that's there anyway. It's the room's chip's twin, so the top of the plaza reads the same in a room and out of one.
+- **Rejected alternatives:**
+  - **A smaller card over the bar,** its title and button alone: still a band over the plaza's foot, beside Play's tip.
+  - **A round button with the calendar alone:** the row has room for the words, and a calendar alone doesn't say what it opens.
+  - **The Daily Trivia in Friends alone:** the founder asked for it small, not gone.
+  - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone. (Taken on 2026-11-15: the founder found the card too big on a computer too, "The computer's own look".)
+
+## 2026-11-14 · A swipe down closes a sheet on a phone
+
+- **Decision:** on a phone's layout, a finger's swipe down closes every sheet, as its handle suggests, and takes the table's panel back to the plaza, as "Back to the plaza" does (`architecture.md` § 3.25, § 3.8). The founder found in the playtest that it felt like it should and didn't; how it swipes is the main agent's call, which the founder may still change:
+  - **Where it starts:** on a sheet's handle or head, or anywhere in it, or in the table's panel, while what the finger is on shows its top; elsewhere a finger moving down scrolls back up, as it did.
+  - **When it closes:** past a third of the height, or on a flick down of half a CSS pixel a millisecond, however short, but never under 16 px, so that a tap's wobble never closes anything, nor on a flick back up as the finger lets go. Short of that, it springs back.
+  - **The table moves whole,** its panel and the sky around it, and its own move takes it on down to the plaza or back up, rather than the panel's content sliding within a frame that stays.
+  - **Never during a game,** nor while the panel says one would appear there: a swipe there must not take the player out of it.
+  - **With less motion,** it closes, or not, as the finger lets go, with nothing following the finger.
+  - **Not on a computer's layout,** where the sheet is a panel at the right, nor with a mouse or a pen.
+- **Why:** the handle says a sheet comes down as it came up, and a phone's own sheets do. "Close", a tap outside, Escape and B stay, so the swipe is only quicker, never the one way (`AGENTS.md`, rule 14).
+- **Rejected alternatives:**
+  - **`touch-action` alone, panning only up at a sheet's top:** it's read as the finger lands, before it moves, and Safari has no direction in it, so an iPhone could swipe from the head alone. The touch's first move is cancelled instead, where it swipes.
+  - **Closing as the finger crosses the threshold with less motion:** the rest of the touch would fall to what's under it once the sheet had gone, as the page, which could refresh.
+  - **Closing on any downward drag at a sheet's top, however short:** a tap with a wobble would close it.
+
+## 2026-11-14 · Play sits the player at once, and the table says the room is on its way
+
+- **Decision:** out of a room, Play sits the player at the table in the same press, as it sends the room's creation, rather than once the room has them (`architecture.md` § 3.8). The table's panel says "Getting the room ready…" (`table.roomComing`) in the game choice's place, in the muted line a game's lobby says it's loading in, until the room has the player, and the game choice then takes its place. The founder found a long wait between Play and the table in the playtest on a phone's browser; how the wait shows is the main agent's call, which the founder may still change:
+  - **One line for the whole wait,** the room's creation and its first opening alike, rather than "Creating the room…" then "Getting in…": two lines in a second and a half read as a flicker.
+  - **A line, not a skeleton of the tiles:** the grid's shape changes with the screen and the games, and a skeleton that doesn't match it jumps as the tiles come.
+  - **A creation that fails takes the player back to the plaza,** where Friends opens and says why, as before; a player who went back meanwhile stays in the plaza when the room comes, and Play sits them again while it's still on its way.
+- **Why:** measured on a phone 4 times slower, with the server faked at a phone network's 150 ms each way, the room's creation, its ticket and its socket took about 1.3 s, and the table showed only after them, at about 1.5 s, fully up at 2.2 s. Sitting at once shows the table in about 0.1 s, fully up at 0.8 s, with the plaza's move done as the room comes; the game choice shows when it did, as soon as the room has the player.
+- **Rejected alternatives:**
+  - **Faster round trips:** the creation, the ticket and the socket follow each other by the API's contract, which the app doesn't change.
+  - **A room made ahead, before Play:** it would create rooms nobody plays in, and the server decides when one is made.
+
+## 2026-11-14 · On a phone, a lobby's Start at the screen's foot
+
+- **Decision:** on a phone, a game's lobby at the table takes the rest of the panel's height, so its Start bar sits flush at the screen's foot, within its safe area, however short the lobby is, and a longer one scrolls under it (`architecture.md` § 3.8). Nothing shows under it: the panel has no padding at its foot, and its buttons, the way back to the plaza and the eye that hides the plaza, go where the game's screen's go, the same buttons at the choice and in a lobby: round over a phone's strip, over a computer's column's top with the way back in its words, and in a row at the panel's head where no plaza shows beside it. The founder found Start sitting high on a phone, with the way back floating under it, and asked for Start at the foot; where the buttons go is the main agent's reading of that, which the founder may still change:
+  - **The game's screen's places for them,** rather than a place of the panel's own: the strip's round buttons are where the player finds the way back once the game starts, and the boards draw them there at the table's choice and its lobby too.
+  - **On a computer, the bar follows the lobby,** as the boards draw it, rather than at the panel's foot under an empty middle; it sticks flush at the panel's foot as a long lobby scrolls, with nothing showing under it there either.
+  - **The sound stays in the settings and on the game's screen,** where the boards also draw it over the strip at the table's choice and lobby: this moves the panel's own buttons, and adds none.
+- **Why:** a phone's Start sat wherever the lobby ended, and under it the panel's padding showed the lobby scrolling past, with the way back and "Hide plaza" floating under that. Start is the lobby's one primary, and its place is where a thumb rests.
+- **Rejected alternatives:**
+  - **The way back at the panel's foot, under Start:** it's what the playtest found floating there.
+  - **The bar fixed to the screen,** out of the lobby: it would leave the lobby's column, as wide as a game's, and the focus's clearance (`focusClear.ts`), which counts what scrolls, for one of its own.
+  - **Start at the panel's foot on a computer too:** a short lobby would leave Start far under it, where the boards draw it right after.
+
+## 2026-11-14 · The splash shows the brand's logo
+
+- **Decision:** from the page's first paint, before the app's script runs, the page shows the brand's logo as a banner in the middle of the sky, and the first screen, while the plaza loads, shows it in the name's place (`architecture.md` § 3.25, § 4). The founder, in the playtest on a phone's browser, asked for the loading screen to show the brand's real logo rather than what it showed: a dark page until the script ran, then the name in large letters over "Loading the plaza…". How is the main agent's call, which the founder may still change:
+  - **Plain HTML and a stylesheet the page links,** which Discord's CSP lets draw before any script: the logo, named "Partydita" for screen readers, on the theme's sky, whose values the build writes into the splash's stylesheet from the theme, since only the script writes them on the page's root. The script mounts the first screen in its place in the same task.
+  - **A banner,** 60% of a phone's width and at most 320 px on a wider screen, from a copy of its own, 540 px wide, over twice the 234 px it shows at on a phone, as lossy WebP like the screens' copy: 6.2 KB, which the entry counts, taking it to 243.92 of its 250 KB. The screens' 30 px logo read as a small word in the middle of an empty screen.
+  - **The first screen's heading is the screens' logo, at their 30 px,** where it wrote the name in large letters, so that the whole load reads as one screen under the logo. It stays the page's heading, which screen readers hear as "Partydita", unseen over the plaza as before. (Since "The splash stays until the plaza or the entry shows", the same day, the heading is unseen there too, the name in words, and the splash is the first screen's look.)
+  - **Nothing else on the splash,** no spinner and no words: it shows for the second or so the script takes to come, and the first screen then says what it's loading. (Since "The splash stays until the plaza or the entry shows", the same day, it stays until then, with three dots that say it loads.)
+- **Why:** the logo is the first thing a player sees of the app, where a dark page said nothing. A splash of plain HTML needs no script of its own, which is what "How the shell meets the production client" (2026-11-11) weighed against one, and it costs the first screen no time: the CSP check's first screens came as fast as on `dev`.
+- **Rejected alternatives:**
+  - **The screens' 30 px logo on the splash,** its file shared: too small for the first thing a player sees.
+  - **The screens' file stretched to a banner:** soft, at more than twice its size.
+  - **A larger banner file,** 600 px at quality 75: 9.9 KB, which took the entry to 247.6 KB, for no difference a phone's screen shows; at 480 px, its letters' edges went soft.
+  - **The banner as the first screen's heading too:** the screens that name the app show the logo at 30 px, and the first screen keeps to them.
+  - **The sky's colors written into the splash's stylesheet by hand:** a second source for the sky.
+  - **The logo in the page as a data: URL:** the page is fetched anew on every visit, where the logo's file stays cached, and the screens after the splash would fetch it again.
+
+## 2026-11-14 · The splash stays until the plaza or the entry shows
+
+- **Decision:** the splash is the loading look from the page's first paint until the plaza, 3D or 2D, or the entry shows, and nothing that can't be pressed yet shows over it: no gear, no bar, no chips and no player (`architecture.md` § 4). It's prettier too: the banner in a soft glow of the tip's pink that breathes slowly, the theme's bokeh drifting around it, and three dots under it lighting up in turn. The founder, in the playtest on a phone's browser, found the loading plain, with icons on it that went before they could be tapped; how is the main agent's call, which the founder may still change:
+  - **The splash stays under the first screen, as its look,** rather than the first screen drawing a copy of it: the page's own markup and stylesheet draw from the first paint, so nothing jumps as the script mounts, and the bokeh and the dots go on where they were. The first screen hides it in the frame the plaza or the entry shows in, and shows it again while the 3D plaza loads once it's turned back on from the 2D one.
+  - **The first screen shows nothing of its own** but the platform's sign-in where it stopped, at its top, with its press, as over the plaza: a press that works. Screen readers hear the app's name and how it loads, as before, and the splash is hidden from them once the script runs, so that they don't hear the name twice.
+  - **The gear waits for the plaza,** as Profile does in the bar: the founder asked for no icons on the loading screen, and a 3D plaza that can't draw falls back to the 2D one by itself.
+  - **The theme's values alone:** the bokeh's colors at its strength, 8%, as behind a game, the glow in the tip's pink, and the dots in the words' color. With less motion, nothing moves, and the dots hold still as an ellipsis fading out. Only transforms and opacity move, which the graphics card does, so it keeps moving while the page's script is busy.
+  - **CSS alone, no image:** the entry is at 243.9 of its 250 KB.
+- **Why:** the load showed the logo, then a second screen with the small logo, the player's pill, "Loading the plaza…" and the gear, which went about two seconds later on a phone four times slower, as the plaza came with its controls elsewhere. One look until the plaza can be used reads as one wait, and the plaza comes when it did.
+- **Rejected alternatives:**
+  - **The first screen drawing the splash's look itself, the page's splash removed as it mounts:** the bokeh and the dots would start over as the script mounts, a jump on every load.
+  - **The gear on the splash, so that the 3D plaza can be turned off while it loads:** it's what the founder found on it.
+  - **Words on the splash, as "Loading the plaza…":** the dots say it in every language, and screen readers hear the words.
+  - **The bokeh stronger, as the boards' 24%:** no words pass over the splash's circles, but the strength is one of the theme's values, the games' backgrounds' too.
+
+## 2026-11-14 · The tip over Play is two words, and it closes
+
+- **Decision:** the first-time tip over Play says "Start here" / "Empieza aquí", on one line, and a round X at its end hides it for good on the device, as sitting at a table already did (`architecture.md` § 3.6, § 3.25). The founder, in the playtest on a phone's browser, found the tip taking too much of the screen, with no way to close it. The words and the X's look are the main agent's calls, which the founder may still change:
+  - **Two words,** since Play right under them says what it does: one line on a 375 px phone in both languages, where the sentence took two.
+  - **The X a small disc,** 30 px in the ink's tint, with a finger's 44 px target around it reaching past the bubble's edge, so that the bubble stays one short line and still takes a thumb.
+  - **Closing it marks what sitting marks,** the one mark on the device: either way, the player knows where to start.
+  - **A focus on the X goes to Play as it closes,** so that Tab and the d-pad go on from what the tip was about, rather than from the page's start.
+- **Why:** the tip is there to point at Play once. A bubble of two lines over the plaza's foot covered more than it said, and a tip that can't be closed stays in the way of a player who already knows.
+- **Rejected alternatives:**
+  - **A shorter sentence,** as "Tap Play to play": still more words than the arrow and Play need.
+  - **A tap anywhere on the bubble closing it:** a tap meant for Play that lands on the bubble would close it unasked, and the bubble lets taps through to the plaza.
+  - **A 44 px round button inside the bubble:** a bubble nearly as tall as the two lines it replaces.
+  - **The tip going by itself after a while:** a player who looked away would miss it.
+
+## 2026-11-14 · "Join the community" carries Discord's symbol
+
+- **Decision:** every "Join the community" shows Discord's symbol before its words, where a conversation's icon stood: at the foot of the room's panel, on the community's cards, in the settings, and on "Your profile", which had it already (`architecture.md` § 3.1, § 3.6). The founder, in the playtest on a phone's browser, asked for Discord's logo there, since it leads to Discord's server. How it's drawn is the main agent's call, which the founder may still change:
+  - **Discord's white symbol, its own file,** the one its sign-in button shows, never recolored, as Discord's brand guidelines ask of its marks (in color, black or white): on a card's secondary look and in the settings' and the profile's rows, it's the words' own white; at the panel's foot, beside the link's peach words, it stays white.
+  - **In the look each one had,** a link at the panel's foot, a secondary on a card, a row in the settings and the profile, its words saying where it leads; never Discord's Blurple, a brand's color the theme doesn't hold.
+  - **As wide as a chrome icon** before a card's and a row's words, and as a small one before the panel's link, as the plus under it.
+  - **A card's own icon, beside its title, stays a conversation's,** since the card is about the community, and its link now says it's on Discord.
+- **Why:** the logo says at a glance where the link leads, which a conversation's icon didn't.
+- **Rejected alternatives:**
+  - **The symbol in the link's peach at the panel's foot,** as the icons beside it: Discord's guidelines ask that its marks never be recolored.
+  - **The symbol in a card's disc as well:** two of it on one card.
+
+## 2026-11-14 · The achievements open from a row, on a step of their own
+
+- **Decision:** "Your profile" shows one row for the achievements, the trophy, "Achievements" and how many are unlocked, "12 of 24", with a chevron, where it listed every one; the row shows them in the profile's place, as a step of its sheet with a round Back, as "Your character" is in the account (`architecture.md` § 3.20). A member's card, which showed every achievement as a tile, does the same. The founder, in the playtest on a phone's browser, found the profile crowded with the achievements in full, and asked for a button and a screen of their own. How the step reads is the main agent's call, which the founder may still change:
+  - **The step is headed by their count,** "Achievements · 12 of 24", the list's own heading until now, so that everything the list showed still shows, and the groups' headings follow it as the sheet's next level.
+  - **On a member's card, who they are stays at the head,** with Back in Close's place, and the count heads the tiles, as before: the step says whose achievements they are. The host's choices and anyone's "Report" wait while it shows, as the account's do while "Your character" shows.
+  - **The row stands where the list stood,** after the games' numbers, on the profile and the card alike. (Amended on 2026-11-15: on the profile, under the head, beside "Your character"'s, "Your character opens from your profile"; the card's stays.)
+  - **The step takes the focus on its first group or tile, the sheet back at its top,** so that its head and Back show; Back, Escape and B go back, the focus on the row, which scrolls into view.
+- **Why:** the list ran the profile and the card several screens long on a phone, and pushed who the player played with and their recent games, and a host's way to "Report", far down; a row keeps what each holds within a screen, and the achievements a press away.
+- **Rejected alternatives:**
+  - **A sheet of their own over the profile:** a second sheet over the first, where a step keeps one, as the settings and the account do.
+  - **"Achievements" alone at the step's head, the count under it:** the same word twice, one over the other.
+  - **The member's card left as it was:** the card ran as long as the profile did.
+
+## 2026-11-14 · Every way to the table out of a room creates one
+
+- **Decision:** a tap on the 3D plaza's table and the 2D plaza's "Sit at the game table" take Play's way (`play.ts`), so that out of a room each creates a room the player hosts and sits them at once, the table saying "Getting the room ready…" from its first frame, and a failed creation takes them back to the plaza with Friends saying why (`architecture.md` § 3.8). The table's "To play, get into a room first: create one or join one from the plaza." is gone: where the table has no room, it says the room is on its way. The founder, in the playtest on a phone's browser, found that notice at the table out of a room, of little use, and asked for it gone, with the room created by itself or buttons instead. The details are the main agent's call, which the founder may still change:
+  - **A room created by itself,** rather than buttons to create or join one: Play already does it in one press, and a code to type is Friends'.
+  - **One function for every way,** Play's: the views hand it the tables tapped, and the 2D plaza's button calls it, so that no way to the table can skip the room.
+  - **A tap on the table does what Play does then, and nothing more:** before the player may play, or while another way in, as a room's link, is on its way, it opens nothing, as Play does.
+- **Why:** Play created the room before it sat the player, but a tap on the table, or the 2D plaza's button, sat them with no room on its way, and the table said to get into one, until they went back.
+- **Rejected alternatives:**
+  - **"Create a room" and "Join" buttons in the notice:** a second step, at the table, for what Play does from the plaza in one.
+  - **A tap that opens nothing out of a room:** the table looks like the way to play, and Play would still need a tip to explain why a tap did nothing.
+
+## 2026-11-14 · A drag on the plaza steers, as a floating stick [D]
+
+- **Decision:** pressing anywhere on the plaza and dragging steers the player that way, measured from where the press went down, until it's let go, with a small ring under the thumb meanwhile; a tap still walks to where it lands, and one on the table still opens it (`architecture.md` § 3.4). It's one path for every pointer, so a mouse drags as a finger does, and the keys and a controller keep their ways. (Amended on 2026-11-15: a mouse's drag raises no stick, and a mouse clicks to walk, "A mouse clicks to walk; the stick is for touch".) The plaza view's camera stays automatic, at its one angle, with no turning and no zoom of its own. The founder's call, after the playtest on a phone's browser found tapping the only way to walk. How it steers is the main agent's reading of it, which the founder may still change:
+  - **A tap's 9 px stray is the stick's dead zone,** and it steers all the way 50 px out: a press that stays within it is still a tap, and the player stops when the finger comes back to it, the drag going on.
+  - **The ring sits where the press went down, as wide as that reach, with a knob under the finger** that stops at its rim, so the thumb sees how far it steers. It fades in and out, at once with less motion, and shows either way: it answers the player's own finger.
+  - **One finger's touch moves are cancelled from the first,** so the page neither scrolls nor pulls to refresh, while the canvas keeps `touch-action: manipulation`; a second finger ends the drag and zooms the page, as before.
+  - **The protocol doesn't change:** a drag sends the steered walk the keys and the stick send.
+- **Why:** on a phone, a player expects to steer with the thumb, as many games there let them, where a tap only walks to one spot at a time. A stick that floats where the thumb lands is always under it and shows only while it's used, where a fixed one misses when the thumb lands off its centre. Tap-to-walk stays the one-finger way without a drag, which WCAG 2.5.1 and 2.5.7 ask for. The plaza is built for its one angle, its houses fronts along the back and one side, so a camera that turned would show what isn't built.
+- **Rejected alternatives:**
+  - **A fixed joystick** in a corner of the screen: it covers the plaza all the time, and a thumb that lands off its centre misses it or sets off at once.
+  - **Turning the camera with two fingers:** it would show the plaza's unbuilt sides, and it needs `touch-action: none` on the plaza, which takes the browser's pinch zoom from the page.
+  - **Zooming the camera with a pinch:** the pinch is the page's zoom, which a player who needs it keeps.
+
+## 2026-11-15 · The computer's own look [D]
+
+- **Decision:** a computer gets screens of its own, as "On a computer, the plaza is a column beside the game" (2026-11-12) planned. The founder tested Threshold 11's look on a phone and approved it, then designed the computer's screens on the founder's design boards, at a computer's sizes, a Discord window's and a big screen's among them, and approved them on 2026-11-15, after one round of changes. They come before production moves, as Threshold 12 (`plan.md`):
+  - **One app that adapts, not two** **[D]**: the computer's look is built responsive and adaptive: the same components, markup, flows and texts on every platform and size. A computer's shape comes from CSS that adapts by itself, as grids that fit what they hold, rows that wrap and sizes that clamp, and where a real switch is needed, from the one layout signal the page already has (`data-layout`, `architecture.md` § 3.25), never from separate components or a separate tree per layout or per platform. JavaScript reads the layout only where behavior truly differs, as the plaza's camera does. Container queries come only as a progressive enhancement, since iOS 15's Safari, a reference device (`AGENTS.md` § Verifying), lacks them. The logic never mixes with the screens: what to show, and every rule, lives in pure modules with tests, and a component only draws what it's given and adapts (`AGENTS.md` § Design principles, "Pure logic stays pure"). It's a principle, not a dogma: where following it would risk a bug, the simple, safe way wins, and the exception is named in its PR and told to the founder.
+  - **The same screens and flows as a phone, in a computer's shape:** side by side where a phone stacks, grids where a phone lists, one row where a phone wraps. Nothing a phone has is lost, and no flow changes.
+  - **A computer's layout from a Discord window's size:** a page in landscape from about 960×520 CSS pixels takes it, so Discord's Activity in its window on a laptop gets a computer's screens, not a phone's. The plaza's column narrows on a narrow page.
+  - **At a table, the column is the plaza alone,** framing the table with whoever sits at it, with nothing over it but its buttons. The founder set aside a list of who's at the table under it: it took room from the plaza.
+  - **Who has done what the step asks, and the points, go in a row under the game's header,** a chip for each player at the table, in the games that don't already show everyone: Trivia, Tough Call, Rate Them, Tutti Frutti and a game's lobby. The Impostor, 21 and the game over already show everyone, with their points.
+  - **A game's header is one row on a computer:** the title and its line at its start; the round, the timer, the points, the rules and "End game" at its end. (Amended on 2026-11-15: with the plaza hidden, the way back, the sound and the eye keep their own row above the game, where the boards draw them in the header's row, "With the plaza hidden on a computer, its buttons keep their row".)
+  - **Games use the width:** Trivia's answers two by two; the Impostor's clues and votes as a grid of cards; Tutti Frutti's letter big beside its categories in two columns; Tough Call's two choices side by side; Rate Them's ten numbers in one row; 21's hand at the center with the other tables in a row.
+  - **A game's lobby in two columns:** the game's picture and how it's played at the left, its options at the right, and Start at the bottom right; who's at the table in the row above them.
+  - **The game over in two columns:** the podium at the left, everyone ranked at the right, its actions at the bottom right.
+  - **The Daily Trivia, still full screen, in two columns:** the question and its answers at the left, the steps and the streak at the right.
+  - **The Daily Trivia's chip is the computer's too,** in place of its card: the founder found the card too big on a computer as on a phone.
+  - **The entry is a title screen:** the card at the left with the logo, the plaza alive at its right.
+  - **The room's chip shows its faces, with Invite beside it,** on a computer.
+  - **A panel's content scrolls within it, and shows that it does.**
+  - **Editing your character on a computer, the plaza's camera comes close to you.**
+  - **From 1600 px wide, the interface grows by a quarter,** so a big screen shows a game, not a small page in a violet sea. (Amended on 2026-11-15, once the founder tried it at 1080p and 1440p: it scales with the screen, "On a big screen, the interface scales with it, by the page's zoom"; and on 2026-11-18, a ninth smaller, "On a big screen, the interface draws a ninth smaller".)
+  - **The exact sizes each rule switches at,** as the column's widths, and how each screen is built, are recorded with each as it's built, as the main agent's calls within the founder's design.
+- **Why:**
+  - Keeping two programs in step, a phone's and a computer's, is double the work, and they drift apart. One that adapts also works on the sizes nobody drew: a Discord window, a tablet, a TV.
+  - A computer showed the phone's screens adapted to it, as planned until its own were drawn, and they left half its screen empty: a phone's single column in a wide panel, a header in three rows where a computer has room for one, a game over whose ranking ran under the screen's edge, the Daily Trivia as a phone's column in the middle of a full screen, and the entry as a phone's card over the plaza.
+  - A computer's layout started at 1032 px wide, so Discord's Activity in its window on a laptop got a phone's screens: the bar in the middle of the foot, and at a table, a phone's strip over a phone's column. Most matches are played inside Discord (2026-11-12, "The plaza serves the table").
+  - Beside a game, the column showed more sky and floor than table, and the names over the table's far side piled up at its edge. Framing the table with whoever sits at it, it shows the group, and the row under the header says how each of them stands, where some games said only who had done the step, at their foot.
+  - On a computer, the Daily Trivia's card covered the plaza's top left, inviting took opening Friends, a panel taller than the screen was cut at its foot with nothing saying there was more, and editing your character, the camera stayed where it was, so the player didn't see their character change in 3D.
+  - On a big screen, the interface kept a 1280 px screen's sizes, and read as a small page in a big sky.
+- **Rejected alternatives:**
+  - **A computer's own components beside the phone's:** two programs to keep in step, which drift apart.
+  - **The computer's screens as the phone's adapted,** as since 2026-11-12: they leave half the screen empty, and a Discord window gets a phone's.
+  - **A list of who's at the table under the column:** the founder's call, it takes room from the plaza.
+  - **The Daily Trivia's card kept on a computer,** as "On a phone, the Daily Trivia is a chip at the top" (2026-11-14) kept it: too big there, as on a phone.
+
+## 2026-11-15 · The entry as a title screen on a computer
+
+- **Decision:** on a computer, the entry, and "Before you play" and "We updated the terms" with it, is a title screen, as the founder's design boards draw it (2026-11-15, "The computer's own look"): the same sheet as a phone's, with the same pieces, which CSS places as a card at the screen's left, the brand's logo atop it, over a shade from that side, with the plaza alive at its right; and the plaza's camera keeps the player clear of the card (`architecture.md` § 3.1, § 3.4, § 3.25). On a phone, nothing changes. The details are the main agent's calls within the founder's design, which the founder may still change:
+  - **The boards' sizes,** as the theme's: the card 400 px wide, 72 px from the screen's left and 32 px inside, its title in the title's type; the logo 48 px tall, a little under the boards' 53, where its file stays sharp on a screen of two pixels to the CSS pixel; and the shade at the boards' 78%, 45% and none, at 0, 38% and 60% of the width, in the veil's color, as the theme doesn't hold the boards' own.
+  - **The gear stays, with the language switch beside it** at the top right, where the boards draw the switch alone: the gear's settings, the sound and the graphics among them, are there on the entry today.
+  - **In the middle of the height under the row of the gear and its notices,** never over them: a notice, as the one that says the 3D plaza draws without the graphics card, shows in the middle of the screen's top, where the card's top would reach.
+  - **"Before you play" and "We updated the terms" with the logo atop them too,** the entry's title card: the boards draw the entry alone, and one title screen in the same place and look serves every way in.
+  - **What the card covers of the plaza, for the camera, is worked out from the theme's sizes that place it,** in one pure function, rather than measured from the card on every resize.
+  - **A card taller than its place scrolls within it,** as every sheet does, as on a computer's shortest pages: the providers' buttons stay one under the other, as their words don't fit side by side in the card in either language.
+- **Why:** the boards draw one screen, the entry at 1280×720; these say what goes around it, at the other sizes, while keeping everything the entry has today.
+- **Rejected alternatives:**
+  - **The language switch in the gear's place, the gear gone from the entry:** the settings would be out of reach until the player is in.
+  - **The card in the middle of the whole height, over the row of the gear:** a notice under the row would cover its top.
+  - **The camera's cover measured from the card's box:** a measure on every resize, of a place the theme's sizes already fix.
+
+## 2026-11-15 · The game over on a computer: what scrolls, its width, and its podium on a short screen
+
+- **Decision:** on a computer, game-kit's end lays its pieces out in two columns, as "The computer's own look" decides (`architecture.md` § 3.2). How it fits a computer's screens is the main agent's call, which the founder may still change:
+  - **The ranking's column scrolls, not the card alone:** the ranking, the audience's top and what the game adds under them, as Trivia's questions or Hidden Word's words, stay one under the other at the right, as on a phone, and scroll together within the column, where they don't fit, while the headline, the podium and the actions stay put. The card scrolls within the column with what follows it.
+  - **The end keeps the game's column's width,** up to 800 px (`WIDE_COLUMN_WIDTH`), so that it lines up with the header over it; the ranking takes a card's width, 380 px, up to 45% of it, and the podium the rest.
+  - **On a screen shorter than 720 px, the podium's steps give up height,** each in proportion to its own, down to a phone's heights, so that the actions stay in view in a Discord window; where even that isn't enough, the frame scrolls the end whole, so nothing is cut.
+  - **The steps in the theme's colors:** the first in the primary's yellow, the second in lilac, the third in orange, the accents nearest to the design boards' colors.
+  - **When the room goes back to the lobby** goes at the foot's start, across from the actions.
+- **Why:** what the game adds under the ranking may be long, as a game's questions, each with its report, unfolded; a card that scrolled within a column that scrolls too would nest one scroll in another. A wider end would leave its two columns out of line with the header over them. The steps are the podium's only part that can shrink without cutting a word.
+- **Rejected alternatives:**
+  - **The card alone scrolling, what the game adds under it in a place of its own:** a second scroll, or a place taken from the podium.
+  - **The end as wide as the panel, past 800 px:** out of line with the header, and a row's name and its points too far apart.
+  - **The steps as tall on every screen:** at 1000×600 the actions went under the screen's foot.
+
+## 2026-11-15 · The Daily Trivia's two columns show what it knows
+
+- **Decision:** on a computer, the Daily Trivia's two columns (2026-11-15, "The computer's own look") show what its screen shows today, and only what the API gives. These are the main agent's calls, which the founder may still change:
+  - **The time to answer stays with "Question 2 of 5",** on the card beside the question, rather than at the end of the screen's head.
+  - **The marks of the day's questions** beside a question say closed, on screen and still to play, never right or wrong.
+  - **The streak beside a question** is the one its start showed; the best streak is the stats', beside the result, as today.
+  - **The week's row of days and its tally,** which the founder's boards draw, aren't drawn: the API gives no day's history.
+  - **The result's questions stay on the screen,** under its two columns, as many side by side as the width takes, rather than behind a button.
+  - **The start and a play left halfway,** which the boards don't draw, go in the same two columns: what they say and their main action at the start, and beside it the day's questions and the streak, or the player's stats.
+- **Why:** no flow changes, and nothing a phone shows is lost; the Daily Trivia says right or wrong only in its result (`architecture.md` § 3.23); and the app never works out a number the server owns, as the streak today's play will make (`AGENTS.md`, rule 1).
+- **Alternatives:**
+  - **The timer at the end of the screen's head, as the boards draw it:** the head is the frame's, which comes with the entry, and the question is the screen's own chunk; the round "Close" is there too.
+  - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
+  - **A streak worked out for today's play:** the server's to say, once the play is done.
+
+## 2026-11-15 · The room's chip on a computer: whose faces, and how Invite says it went
+
+- **Decision:** on a computer, the room's chip shows its faces and Invite stands beside it, as "The computer's own look" decides (`architecture.md` § 3.6). These are the main agent's calls within it, which the founder may still change:
+  - **The faces are the first five in the room's order,** the order its panel lists them in, bots included, and the count is everyone, as the chip counted before. Each wears its rank's ring, as every avatar of a player does.
+  - **How Invite went shows as a notice under the chips for 6 seconds,** the room's panel's words: "Invitation copied!", or that it couldn't open, with the room's code to tell. Discord's dialog and the share sheet say nothing more, as in the panel. The founder's boards draw no answer to the press, and a copy that says nothing looks like a press that did nothing.
+  - **Who may invite is one rule** for the panel's Invite and the chip's: one of the room's members, never from its audience nor at a live room's door.
+  - **A phone mounts no faces,** though the chip's markup is the same in both layouts: the page's layout, as the plaza's camera reads it, decides which faces the chip gets, since a face that mounts renders its 3D portrait or loads its photo, and a cheap phone inside Discord shouldn't pay for faces it never shows. It's the one exception here to the layout read in CSS alone ("The computer's own look").
+  - **The chip says the same to screen readers in either layout,** "Room KMRT · 6": on a computer, the faces stand where a phone writes the dot, which stays for screen readers alone.
+- **Why:** the room's order is the one the player sees in the panel, so the faces match its first rows; a notice is where the plaza already says what the player should know, and it goes by itself, as the host's does, since the chip itself shows the code.
+- **Rejected alternatives:**
+  - **The faces of who's online first, or of people before bots:** a second order beside the panel's, which moves as people come and go.
+  - **Invite's words in the chip itself, for a moment:** a long failure, with the code, doesn't fit a chip, and a button whose name changes under the focus confuses a screen reader.
+  - **A notice that stays until it's closed:** one more button over the plaza for a line that's done once read.
+
+## 2026-11-15 · The Impostor on a computer
+
+- **Decision:** on a computer, the Impostor's phases lie in the width as the founder's design boards draw the clues and the vote (2026-11-15, "The computer's own look"), with the same parts, texts and presses as a phone's, each part laying itself out by the page's layout (`architecture.md` § 3.9). These are the main agent's calls, which the founder may still change:
+  - **One press votes, as on a phone,** and no "Vote for …" button shows at the bottom right, as the boards draw one: a button that casts the vote picked would be a step a phone doesn't have. The pick is ringed; each card's check says who voted, never for whom.
+  - **The player has no card of their own in the vote,** where the boards draw it dimmed: it's no choice, and a phone's vote doesn't show it.
+  - **The clues' cards say "Writing…" on their turn and "Waiting for their turn" before it,** as the boards draw them, where a card would otherwise be empty: two new texts. A phone's rows don't show them, nor the points, as before.
+  - **The points show on the clues' cards,** as the boards draw them, and not as a round of a match, whose banner holds them. The header keeps the player's points, which open everyone's, where the boards draw none: nothing a phone has is lost.
+  - **The lap stays over the cards,** where the boards write it in the header's line: the header is game-kit's, the same for every game.
+  - **The phases the boards don't draw use the same cards:** the discussion's players three to a row, the votes of its result two to a row, the guess's options four to a row, and the round's result in two columns, the word at the left and the ranking at the right. The role's reveal stays one big card, centered.
+- **Why:** one app that adapts (2026-11-15, "The computer's own look"): no flow changes, and nothing a phone shows is lost.
+- **Alternatives:**
+  - **The vote's button, as the boards draw it:** a second step to vote, on a computer alone.
+  - **The points' chip out of the header, as the boards draw it:** everyone's points would be a press away only in the clues.
+
+## 2026-11-15 · Tutti Frutti on a computer: the letter beside every phase of the round, and the table's row in each
+
+- **Decision:** on a computer, Tutti Frutti's letter stands big beside its categories, as "The computer's own look" decides (`architecture.md` § 3.13). Where the founder's boards, which draw the writing alone, leave room, these are the main agent's calls, which the founder may still change:
+  - **The letter beside every phase of the round,** the writing, its close, the review and the round's result, and never in the header's row on a computer, where it would sit after the timer.
+  - **"Everything with M" under it,** as the boards draw it, in the game's texts.
+  - **The table's row in every phase but the game's end,** with everyone's points, and a check for who wrote their category, as the who's-done row counts them, or who said they're ready in the review and the round's result. While the round's moment plays, the points from before the round, as the ranking holds them; as a round of a match, no points.
+  - **As typing opens, the letter falls in alone,** as on a phone, and the row comes with the sheet.
+  - **STOP!'s bar keeps its count in a chip,** at its start, the button at its end, half a card wide, rather than the boards' sentence.
+  - **The draw's categories two by two, and the players' categories' field and "Done" side by side.**
+- **Why:** one place for the round's letter through the whole round, beside what it's checked against; the row stays put under the header as the phases change; who's ready shows on a computer as who answered does in the other games; and no flow changes, nor any text a phone shows.
+- **Rejected alternatives:**
+  - **The letter in the header's row on a computer,** after the timer, where game-kit's one row puts the points: small, and apart from the categories.
+  - **The letter beside the writing alone:** in the review and the result it would go back to the header, two places in one round.
+  - **The boards' sentence at STOP!'s bar ("3 of 6. Once they're all filled, you can call STOP!"):** a text a phone doesn't have, where the chip already says the count.
+  - **The review's answers two by two:** beside the letter, the room left is narrower than two cards.
+
+## 2026-11-15 · Trivia, Tough Call and Rate Them on a computer: what the table's row holds
+
+- **Decision:** on a computer, the three games put the table's row under their header and use the width, as "The computer's own look" decides (`architecture.md` § 3.14–3.16). Where the founder's design boards leave a choice, these are the main agent's calls, which the founder may still change:
+  - **Trivia's reveal:** the table's row holds the ranking, everyone at the table by their points, most first, with what the question gave each, in place of the ranking's card, as the boards draw it. The audience's seat, which the row never shows, keeps its total in everyone's points, behind the header's chip.
+  - **Trivia's options, larger:** twice an option's least height, their words in the heading's type, rather than a size of their own.
+  - **Tough Call's header grows with its two halves,** as the phase grows past the column, so that the header, the table's row and the halves line up, as the boards draw them.
+  - **Rate Them's row shows on a computer alone,** while everyone writes, a but is guessed and it's revealed; a phone keeps each phase's own count line, which has no faces. The round's result and the game's end have none: they show everyone already.
+  - **No note on who wrote the but being guessed,** which the boards draw on its author's chip: the view keeps the author secret until the reveal.
+  - **Rate Them's writing keeps its card's width,** the field and Send in one row, rather than spreading its pieces over the column, where the tip's arrow points at the field under it.
+- **Why:** no flow changes and no phone changes; the row says what the view says and no more (`AGENTS.md`, rules 1 and 3); every size comes from a token.
+- **Alternatives:**
+  - **The ranking's card under the reveal too:** each one's points and gains twice on one screen.
+  - **The table's row on a phone in Rate Them,** in the count lines' place: a phone would gain faces it doesn't show today.
+  - **The author's note while a but is guessed, as the boards draw it:** the game's secret, which the view doesn't hold.
+
+## 2026-11-15 · A game's lobby on a computer keeps what a phone's says
+
+- **Decision:** on a computer, a game's lobby in two columns (2026-11-15, "The computer's own look") shows what a phone's lobby shows, laid out for the width (`architecture.md` § 3.2). These are the main agent's calls, which the founder may still change:
+  - **Every game's lobby is laid out by one piece of game-kit's** (`LobbyLayout`), into which each game puts its options, rather than each game laying out its own: one place for both layouts, and every lobby alike.
+  - **Everyone else reads what the host picked as today:** the pace and the words' language, on the options' card, rather than each option the boards list, which would take a reader of every option in every game.
+  - **The game's line stays,** under its picture at the left, with "How to play", which opens the rules the game already has; the boards' list of its rules under the line isn't drawn, since the rules are behind "How to play".
+  - **The row's far end counts who's in the room,** "Players (4)", for the host too, as the players' card's title did; the boards' line under the host's lobby, how many are at the table and the words' language, isn't drawn, since the row and the options say both.
+  - **Enter and a controller's A press the host's Start with nothing focused,** as the boards' hint on it says, as Play's do in the plaza, on a phone too, where no hint shows; not while its rules show over the lobby, nor while a layer over the table covers it.
+  - **The host takes a bot out by a small round "×" at its chip's end,** as the players' card's row does, since the boards draw no bot in the row.
+  - **The game's picture is as wide as a column beside the main one,** and never more than about a third of the lobby, 280 px at 1280×720 as the boards draw it, and shortens where the height runs short, as on a Discord window.
+- **Why:** no flow changes, and nothing a phone's lobby has is lost: who's in the room, their levels, the host's crown, adding and taking out bots, every option, and why the room refused an ask.
+- **Alternatives:**
+  - **The players' card restyled into the row on a computer, as one piece:** the row is the same piece a game shows under its header, and the card's looks would be drawn a second time in it.
+  - **Each option written out for everyone else, as the boards draw it:** a new reader per game, which this ticket doesn't change.
+
+## 2026-11-15 · Your character on a computer: the camera in close
+
+- **Decision:** on a computer, while "Your character" shows, the 3D plaza's camera comes in close on the player at the left of the panel, as "The computer's own look" decides (`architecture.md` § 3.1, § 3.4, § 3.25). How is the main agent's call, which the founder may still change:
+  - **Straight in from the plaza view's angle,** the founder's boards' look, a zoomed plaza: the camera turns no way round, so it never swings toward a building or a tree the plaza view has behind it.
+  - **The player turns to face it,** so that what they wear shows from the front.
+  - **Whoever stands a step before them steps aside,** shrinking away where they stand, and comes back as they walk out of the way or the camera moves out. Who stands beside or behind them stays, so the plaza around them stays alive.
+  - **Each pick shows on their avatar as they make it,** before "Save", in their own plaza only: nothing goes to the server until they save, and the plaza draws them as saved again as the step goes.
+  - **The panel's veil lets the plaza show unshaded** meanwhile, as the boards draw it; it still closes the panel at a tap.
+  - **The panel keeps its preview,** which the boards leave out: the same panel on every layout, and the character still shows there where the 3D plaza can't draw it.
+- **Why:** the close-up is for the player to see their character change; in a room, its members start where the player does, and in the room the checks fake, one of them stood a step before the player, half over them, and a bot walking by showed as big as the picture; and under the two veils of "Your profile" and the account screen, the plaza showed at about a third of its light.
+- **Rejected alternatives:**
+  - **The camera turning round the player to a side nobody stands on,** as the end-of-round close-up does at a table: the plaza has no outline of its buildings, trees and stalls for it to keep off.
+  - **A higher camera, over whoever stands before them:** at 35°, someone a step before them still covered half of them.
+  - **The veil kept:** the close-up under it was too dark to see a color change.
+  - **The preview left out on a computer:** a different panel for one layout, and nothing showing the character with the 3D plaza off.
+
+## 2026-11-15 · With the plaza hidden on a computer, its buttons keep their row [D]
+
+- **Decision:** with the plaza hidden on a computer, without the 3D plaza, or from the audience, the way back, the sound, the eye, the LIVE mark and the audience's counter keep their own row above the game, as they did before Threshold 12, rather than going into the game's header row as the founder's design boards draw them. It's an exception to "The computer's own look" (above), which the founder took on the main agent's recommendation: its rule that the simple, safe way wins where following the design would risk a bug. (Amended on 2026-11-15: in that row, they keep the places they have over the column, as wide as it at the screen's left, so that the eye stays under the pointer that pressed it.)
+- **Why:**
+  - **The header is the game's own,** drawn by game-kit inside the game's tree, which the page's styles can't reach: a game knows nothing of the app (`AGENTS.md`, rule 6), and the app's buttons belong to the app. Putting them in that row takes either a second copy of each, drawn by the header, or the app's own elements moved into the game's tree and back.
+  - **A second copy** lost the focus when the page turned from one layout to the other with the sound's menu open: Escape left it on nothing.
+  - **Moving the app's elements into the game's tree** worked and passed every check, but elements that move between two components' trees, and must be given back before either goes, are where rare bugs come from, as a game ending or changing while they're lent.
+  - **The header had to grow past the phase** to hold them beside the game's own controls, so the table's row under it and the game over no longer lined up with it.
+  - **What it saves is small:** one row, about 60 px, and only with the plaza hidden.
+- **Rejected alternatives:**
+  - **The app's buttons moved into the game's header while the plaza is hidden,** built and set aside: fragile, and out of line with what's under it.
+  - **The header drawing its own copy of the app's buttons:** two copies of each, and the focus lost as the layout flips.
+
+## 2026-11-15 · 21, Hidden Word, the Zapping and the night's awards on a computer
+
+- **Decision:** on a computer, the four games use the width, as "The computer's own look" decides (`architecture.md` § 3.12, § 3.17–3.19), by each phase's styles alone. Where the founder's design boards leave a choice, these are the main agent's calls, which the founder may still change:
+  - **No table's row in any of the four:** 21 and the awards show everyone already, Hidden Word's turn order shows who plays when and its result ranks everyone, and the Zapping's standings rank everyone after each round, its spin a few seconds where nobody does anything; in a round, the round's game brings its own.
+  - **21's table top stays over the player's hand,** with whom they play against and the deck, where the boards put whom in the header's line: every card flies from the deck, and the header's line would change a phone's header.
+  - **21's rivals stand at the left, set apart from the other tables beside them under "Other tables",** each other table starting a row of its own, where the boards draw one row of three with no words: the tables and the words a phone shows stay. (Replaced on 2026-11-19 by "21 draws your table as one block": the rivals in a well of the player's table, and every other table a line in a narrow column at its right.)
+  - **The points on 21's cards** have a line of their own under what the hand reads, as everyone's points stand on screen, before the hand until every hand turns; a phone keeps them in everyone's points. (Replaced on 2026-11-19 by "21 draws your table as one block": no row shows points, and everyone's points show once every hand turned.)
+  - **The player's cards grow by half, to 90 px,** where the boards draw 84: a card in whole pixels, where the boards' 84 makes it 117.6 px tall. Hit and Stand, and the awards' "Next", take an answer's height and a subheading's words, the theme's, rather than sizes of their own.
+  - **The awards' "Next" goes at the foot's right, as wide as its words,** as the game over's actions do. (Amended on 2026-11-15: right under the award, at its right, "On a computer, a game's phase sits in the middle of the height".) The boards' "Previous" and its Enter key aren't drawn: the API has no step back, and "Next" has no key on a phone either. The winner's face stays 64 px, where the boards draw 96: game-kit's face takes one size for both layouts.
+  - **Hidden Word's word result side by side,** the ranking at the right as the game over's, so that "Ready" stays in view however many play; its turn stays as it is, the keys at its foot across the width, and on a page under 644 px tall, as a Discord window at 1000×600, it's the production client's short turn, without the turn order.
+  - **The Zapping's spin side by side,** the names' panel beside the wheel; its standings stay a list, whose rows slide.
+- **Why:** no flow changes and nothing a phone shows is lost; every size comes from a token or the game's own pieces; and nothing new is decided here (`AGENTS.md`, rule 1).
+- **Alternatives:**
+  - **The table's row in Hidden Word and the Zapping:** everyone twice on one screen, or a row over a spin where nobody acts.
+  - **21's words in the header's line and no deck, as the boards draw it:** a phone's header changes, and the cards fly from nowhere.
+  - **21's other hands in one row with no words, as the boards draw it:** whom the player plays against and who sits at which table are lost.
+  - **"Previous" for the host, as the boards draw it:** a step the API doesn't have.
+
+## 2026-11-15 · A computer's panel shows there's more below, and Friends copies the room's link
+
+- **Decision:** on a computer, a panel at the right that holds more than it shows scrolls within itself and shows it, and Friends in a room offers "Copy link" beside "Invite", as "The computer's own look" decides (`architecture.md` § 3.1, § 3.6, § 3.25). These are the main agent's calls within it, which the founder may still change:
+  - **The panel's head stays put while what it holds scrolls under it,** where "One sheet, one dialog and one notice, in `ui`" (2026-11-12) scrolled it too: a computer's layout starts at 960×520, where the head still leaves 260 px under it, and a page zoomed in takes a phone's layout, whose sheet still scrolls whole. A title screen's card keeps its head with what it holds.
+  - **The panel itself scrolls, its head held to its top,** rather than what it holds in a part of its own: the keyboard's arrows, Page Down and End scroll the panel from the focus it takes as it opens, as they did, and the code that brings a step to its top keeps working.
+  - **The fade is 32 px, the panel's foot's own spacing,** from nothing to the panel's tone, held to its foot as it scrolls: once all of it shows, it rests after what the panel holds, over nothing, so that it shows only while there's more, with no script reading the scroll. A panel that fits ends 8 px lower than before.
+  - **The scroll bar is the browser's, thin, in the theme's outline color:** where the system hides scroll bars until the player scrolls, as macOS does by default, it hides there too, and the fade says there's more.
+  - **"Copy link" copies the link alone,** the one the QR code carries, not the invite's line, and says "Link copied!" under "Invite", where the invite says how it went, or where it can't, the room's code to tell friends, as the invite does: two new texts, besides the button's.
+  - **On a computer alone, by the layout, in CSS:** on a phone, Invite's share sheet, or its copy where there's none, carries the link already, and its line stays as it was.
+  - **Only where the platform invites by the room's link,** as a capability within the invite (`linkCopy`), never a check of which platform it is: on the web and the apps; in Discord, Invite is Discord's own dialog into the Activity, and the room's link would open the room in a browser, out of it.
+- **Why:** the founder's design boards draw a panel taller than its place with its head held, a visible scroll bar and a fade at its foot, and "Copy link" beside "Invite" in Friends; these fill in what the boards leave, keeping what each panel and the phone do today.
+- **Rejected alternatives:**
+  - **What the panel holds scrolling in a part of its own, under the head:** the scroll bar would start under the head, as the boards draw it, but the keyboard's arrows wouldn't scroll it from the panel as it opens, and each step that goes back to the panel's top would need to find that part.
+  - **The boards' 56 px fade over what the panel holds, shown by a script that reads the scroll:** more code in the entry for every panel, and a fade that could lag behind the scroll.
+  - **"Copy link" in Discord, copying the site's link:** it would take friends out of the Activity, which Discord's invite brings them into.
+  - **"Copy link" on a phone too:** the share sheet already copies, and a phone's line would change.
+
+## 2026-11-15 · On a big screen, the interface scales with it, by the page's zoom
+
+- **Decision:** on a computer's screen bigger than the one its screens are designed at, the interface draws as that design scaled to the page, as "The computer's own look" decides and the founder amended (`architecture.md` § 3.25):
+  - **The scale follows the screen** **[D]**: `min(width / 1280, height / 720)` CSS pixels, never under 1 and never over 3: 1366×768 about ×1.07, 1600×900 ×1.25, 1920×1080 ×1.5, 2560×1440 ×2, 3840×2160 ×3; under 1280×720 either way, nothing changes. The founder tried the first rule, a quarter from 1600 px wide, at 1080p and 1440p, and found the games very small, smaller still on bigger screens. (Amended on 2026-11-17: the player can make it bigger still, "The interface's size, a setting over its own scale". Amended on 2026-11-18: a ninth smaller wherever it grows, `min(width / 1440, height / 810)`, "On a big screen, the interface draws a ninth smaller".)
+  - **By CSS `zoom` on the page's root,** which lays the page out as the 1280×720 design, or a little wider or taller on a screen of another shape: every piece grows in proportion from the same tokens, and the browser keeps every box, scroll and press in step with what it draws. The rest are the main agent's calls, which the founder may still change:
+  - **The scale rounded down to a thousandth,** so that the page never lays out a fraction under 1280×720, and the root says it in a few digits.
+  - **The 3D plaza keeps the screen's own pixels:** its host undoes the zoom, so that its canvas draws at the screen's resolution and every tap, drag and camera framing works as before; its column grows as the interface does, and the client tells it what the interface covers in its pixels. Its names over the avatars keep their size, as the plaza draws them. (Amended on 2026-11-15: they grow with the interface, "The names over the avatars grow with the interface".)
+  - **Only where the browser draws zoom as the standard says,** which the page asks once as it first gets that big; elsewhere it keeps the screen's own size, as before.
+  - **Three rules, each with its places listed in `architecture.md`:** a box or a pointer read off the screen is divided by the zoom before anything is placed from it; a canvas draws at the screen's pixels it covers; and a viewport unit is divided by the scale. A test keeps the last, and the media queries, from coming back, and the accessibility check plays every state at 1920×1080 too, where the rest would show.
+- **Why:** the boards draw a 1536×864 layout scaled up, which a zoom on the page draws exactly, with no size written twice. On the screens measured, the plaza, its panels, a lobby, a game, its end and the Daily Trivia showed scaled to the screen, the 3D plaza's canvas at the screen's own resolution, and taps, drags and the table's press landed where they pointed; with the zoom alone, the secret card stood off the screen and the d-pad counted a panel's last fifth out of sight, which the rules fixed.
+- **Where script reads it:** the page's layout decides the scale, as it decides the layout, and the client multiplies what covers the 3D plaza by it, where the interface's pixels meet the plaza's; nothing else reads it but the CSS that divides a viewport unit by it. (Amended on 2026-11-15: the client tells the plaza the scale too, for its names, "The names over the avatars grow with the interface".)
+- **Rejected alternatives:**
+  - **A quarter bigger from 1600×900 and no more,** the first rule: the founder found the games small at 1080p and smaller still at 1440p.
+  - **Every size times a scale in the theme's tokens:** some 470 sizes written in the components and the games, and the ones a game computes with in its script, would each need it, and one missed would draw out of proportion.
+  - **A transform scaling the page:** what's fixed to the screen would be fixed to the scaled page instead, and boxes and pointers would need the same rules.
+  - **The 3D plaza zoomed with the page, drawing at a higher pixel ratio:** its quality's ladder, its drag's ring and its pointer's slop would each need the scale, where the plaza undoing the zoom needs none.
+  - **The zoom on any browser:** Safari before the standard's zoom read a zoomed element's box unzoomed, and a browser without zoom would divide its viewport units for nothing.
+
+## 2026-11-15 · Hidden Word in the games' colors, and its turn order sized for how many play
+
+- **Decision:** the founder, testing, found Hidden Word's mint out of place, and its turn order's faces too small. A letter found, on the board and on its key, is in the primary's yellow with ink words, and the line of a move that found one in it; a key asked that isn't in the word, and the line of a mistake, are in danger. The turn order's avatars are twice a full table's with up to four at the word, an eighth less for each one more, and a full table's from twelve, on a phone and a computer alike (`architecture.md` § 3.12). Within that, these are the main agent's calls, which the founder may still change:
+  - **A missed key filled in danger with ink words, struck out,** as a found one is filled in yellow: both read as asked, and the line says it where colors don't. The theme's danger is its red, a coral pink, which ink reads on at 9.7:1, and the primary at 11.4:1.
+  - **A mistake's line in the words danger reads in,** as a hand lost in 21 and a wrong answer in Trivia, where it was in the theme's quieter words.
+  - **The size steps down by the count alone,** an eighth for each one past four, with no breakpoint of its own; where that doesn't fit the row, the seats narrow with no arrows and their avatars and names follow the seat down to a full table's, before the row scrolls. On a phone, four are half as big again rather than twice, so that they fit with no scroll; three are twice.
+  - **The names grow a third as much as the avatars,** from 13 px to 17: twice the size would cut most names short in their seat.
+  - **The points won in the word's ranking stay in success,** game-kit's one look of points won in every game.
+- **Why:** the founder asked for the games' yellow and red, and for faces sized for how many play; the rest keeps the turn order's rules and every text at 4.5:1.
+- **Rejected alternatives:**
+  - **A missed key with only its edge in danger, as before but red:** a found key is filled, so the two asked looks would differ in more than their color, and a thin edge reads faintly as red.
+  - **The size from the row's width alone:** three would stay as small as twelve wherever twelve fit.
+  - **The points won in yellow in Hidden Word:** one game's points would read unlike every other's.
+
+## 2026-11-15 · A mouse clicks to walk; the stick is for touch [D]
+
+- **Decision:** a mouse's drag on the plaza raises no stick: with a mouse, a click walks to where it points, and the keys and a controller steer, as they did; a finger and a pen keep the floating stick, on a phone, a tablet and a touch laptop alike (`architecture.md` § 3.4). It amends "A drag on the plaza steers, as a floating stick" (2026-11-14), which took a mouse's drag for a finger's. The founder's call, testing Threshold 12 on a computer: the stick worked, but with a mouse it felt like a phone; the stick is for touch, and a mouse clicks to walk. How the pointers are told apart is the main agent's reading, which the founder may still change:
+  - **By the pointer event's own type** (`pointerType`), never by the platform, the layout or whether the device has a touch screen: a touch laptop's finger keeps the stick and its mouse clicks, and a pointer the browser can't name keeps the stick, as every pointer did.
+  - **A mouse's press that strays past a tap is nothing,** as it was before the stick: neither a drag nor a tap, so it neither steers nor sets off a walk to where it's let go, and, captured as any press is, it presses nothing it strays over.
+  - **A mouse's click is unchanged:** within a tap's 9 px and 700 ms, it walks there, or opens the table.
+- **Why:** on a computer, a player expects to click where to walk, and to steer with the keys or a controller's stick; a stick dragged with a mouse is a phone's way. The pointer, not the device, says which way the player is using, so a computer with a touch screen gets both.
+- **Rejected alternatives:**
+  - **The mouse's button held down walks toward the pointer,** as some computer games steer: a new way to walk the founder didn't ask for.
+  - **A mouse's drag walking to where it's let go:** a walk the player didn't aim, from a press that wobbled.
+  - **The stick off by the layout or the platform,** on a computer or outside a phone: a touch laptop, or a tablet in a computer's layout, would lose it, and platform checks stay in `platform/` (`AGENTS.md`, rule 5).
+
+## 2026-11-15 · On a computer, a game's phase sits in the middle of the height
+
+- **Decision:** on a computer, a phase shorter than its place sits in the middle of the height under the game's header, as much room over it as under it, with what closes it right under it, as the founder asked after testing on a computer: content held to the top and actions to the foot left a dead band in the middle of the screen. A taller phase scrolls as before, its actions in reach. A phone keeps the phase at the top and its actions at the foot, where a thumb is. The rule lives in game-kit's frame, in its styles alone, by the page's layout (`architecture.md` § 3.2), so that each game has it with no code of its own. Where the founder's ask leaves a choice, these are the main agent's calls, which the founder may still change:
+  - **The table's row comes with the phase,** right over what it shows, in the middle of the height with it, rather than held under the header: every game that has one draws it as a piece of its phases, and holding it apart would split each of them in two.
+  - **Hidden Word's keys stay at the foot,** as a keyboard does, the turn in the middle of what they leave (`Frame`'s `pinned`). Tutti Frutti's STOP! and Ready, the frame's foot too, come right under the phase.
+  - **A phase that holds the height keeps it:** Tough Call's two halves and the Zapping's spin fill it, as before. The night's awards' title card and awards, which filled it only to sit in its middle, sit there as any phase on a computer, the host's "Next" right under them (`fill` `'middle'`).
+  - **The Impostor's field, and the awards' "Next", right under what they close,** where the founder's design boards drew them at the foot: the boards' pieces filled the height, ours leave room.
+  - **The game over and a game's lobby are as tall as what they hold,** up to the height, in its middle: the ranking and a lobby's options scroll within their column and card only past it, and the actions and Start stay right under them, in view.
+  - **The Daily Trivia's result sits in the middle too,** as its start, a play left halfway and each question already did; a long one starts at the top.
+  - **The table's choice of games stays at the top:** nothing closes it from under it.
+  - **A phase that grows moves up by half of what it grows,** as when a line comes under it: centered, it can't hold its top still, and no script holds it. (Superseded on 2026-11-17 where it let what shows move: a line that comes into a phase has its place kept from the start, so that the phase doesn't grow, "A line that comes into a phase keeps its place from the start".)
+  - **While streamer mode's secret card shows, the phase fills the height,** as on a phone, rather than sitting in the middle: there, a short phase's last controls could sit under the card with nothing to scroll them out from under it, and the room the card asks would grow the phase and move it under the card again. Codex found it on the review; reading the room against the place the phase would fill, first built, left those controls covered.
+- **Why:** on a computer, the pointer and the eyes go from what a phase shows to what closes it; at the screen's foot, that's a trip across an empty band on every screen. The browser's auto margins put a phase in the middle and come to nothing where it's taller, so its top never goes out of reach and nothing measures it.
+- **Rejected alternatives:**
+  - **The table's row held under the header,** the phase in the middle under it: each game's row taken out of its phases into a place of the frame's, in every game that has one, for a row that reads as well over what it counts.
+  - **Centering by `justify-content: center`:** a phase taller than its place would lose its top out of the scroll's reach.
+  - **A script that pads the phase into the middle:** a measure on every change, for what the styles do alone.
+  - **The foot moved into what scrolls on a computer, held to its foot:** another place for it on one layout, and the phone's keyboard follow and side foot built around where it is.
+  - **Every phase that fills put in the middle:** Tough Call's halves would shrink to their words.
+
+## 2026-11-15 · Your character opens from your profile
+
+- **Decision:** "Your character" opens from "Your profile" itself, a row of its own beside the achievements', where it was a step of "Edit your account", and "Save" goes back to the profile once the server says it's saved (`architecture.md` § 3.1, § 3.20). The founder, testing, found it odd inside the account, and that saving left the player on the step. How is the main agent's call, which the founder may still change:
+  - **A step of the profile, as the achievements are,** in the profile's place, headed by its title and a round Back in Close's place, "Back to your profile", with the same camera close-up on a computer: one sheet, as the founder's design boards draw it, with Back.
+  - **The avatar's choices stay in it,** under its preview, as they were in the account's step and the phone's boards draw them: the account keeps the nickname, the linked accounts and the ways out. The step asks for them (`GET /api/me`) as it shows, and says it's loading meanwhile; a pick of the avatar is still saved at once, and stays on the step.
+  - **The two rows stand under the head,** the achievements' and the character's, side by side on a computer as the founder's design boards draw them, and one under the other on a phone, by the layout, in CSS: the achievements' row moves up from after the games' numbers. Each has its line under its title, the achievements' count included, and no chevron, as the boards draw them: with one, half a computer's panel cut "Your character" onto two lines.
+  - **The character's row keeps the character drawn flat,** at an icon's size, and what it is in words, "Orange · Beanie", where the boards draw a person and "Colors and accessory": what the account's row showed still shows.
+  - **"Save" with nothing changed goes back too,** sending nothing, since the profile has it; a pick made while a save was on its way stays, with the step, for its own "Save"; a refusal or a failure says why, and the step stays. The "Saved." line goes: the profile's row says the new character, and the plaza wears it.
+  - **Back, and saving, show the profile from its top,** the focus on the row, rather than where the step was scrolled.
+- **Why:** what's the player's character sits with the player's profile, a press away, and the account holds only what's the account's; a step keeps one sheet, as the achievements and the settings do; and going back once it's saved ends the task where it started, the change in view on the row and, on a computer, on the avatar as the camera eases back.
+- **Rejected alternatives:**
+  - **The account screen opened straight on the step from the profile:** a second sheet over the profile, and the step still the account's in the code.
+  - **A sheet of its own over the profile:** a second sheet over the first, as for the achievements (2026-11-14).
+  - **The avatar's choices left on the account screen:** a change the founder didn't ask for, and the portrait of the character away from the character.
+  - **The rows with their chevrons, side by side:** both titles cut onto two lines on a computer.
+  - **The board's words, "Colors and accessory":** the character in words says more, as the account's row did.
+
+## 2026-11-15 · The names over the avatars grow with the interface
+
+- **Decision:** on a big screen, the names over the avatars in the 3D plaza grow by the interface's scale, as the rest of the interface does, and the camera's room for them over a table grows with them (`architecture.md` § 3.4). It amends "On a big screen, the interface scales with it, by the page's zoom", which kept them at the screen's 13 px, small beside the grown interface at ×2 and ×3. How is the main agent's call, which the founder may still change:
+  - **The whole name grows, not only its text:** its padding, its corners, the gaps between the names at a table and how fast one glides to a new place, so that a name at 2560×1440 looks as one at 1280×720, twice as big.
+  - **Those at a table are placed in the interface's own pixels,** as at its own size, and drawn that many times bigger: at ×2 they stack, and are cut short, exactly as they would at 1280×720, and they keep their places as the window grows or shrinks.
+  - **The client tells the plaza the scale as a number** (`setInterfaceScale`), as it tells it what the interface covers, rather than the plaza reading the page's CSS: the plaza knows nothing of the interface's properties.
+  - **Set as the page's text, bigger,** rather than the names' layer zoomed: no box or pointer read off the screen needs dividing, and a browser that draws zoom otherwise is no matter, since there the scale stays 1.
+  - **The drag's ring and a tap's slop keep the screen's pixels:** they answer a finger or a pen on the plaza, which a computer's mouse doesn't raise, rather than something to read.
+- **Why:** at ×2 and ×3, the names read at a third to a half of the interface's words around them; grown, they read at its size, and the column at a table with twelve frames them as it does at 1280×720. Under 1280×720, and on every phone, the scale is 1 and nothing changes.
+- **Rejected alternatives:**
+  - **The text alone grown, its padding and gaps kept:** names would crowd each other at ×3, at 2 px apart, where the design keeps them in proportion.
+  - **The names' layer zoomed by the scale:** every place it's put at and every width it's measured at would need dividing by it, as the three rules say of the page.
+
+## 2026-11-15 · After Threshold 12, the plaza's next steps come on dev before the switch [D]
+
+- **Decision:** the plaza's next steps, which "The plaza serves the table" (2026-11-12) set for after the switch, are built before it, on `dev`, as Threshold 13 (`plan.md`), at the founder's ask once Threshold 12 was built. It doesn't change when production moves: still at the founder's go, after a game night on dev (2026-11-11, "The switch is a plain deploy, after a game night on dev").
+  - **What comes,** each as its decision drew it (2026-11-10 and 2026-11-11): the table dressed for each game, the postcard of the night, the plaza dressed for the season, gestures and quick phrases, a ball and a piñata, and in Discord the player's status and sharing to the chat, with their checks in real Discord.
+  - **What waits:** the weekly night, for its hour, which the founder sets; the houses and the fair stalls, for what the ball and the piñata show; and public plazas open all day, for the weekly night filling, as 2026-11-12 set.
+  - **Each piece stays extra,** as 2026-11-10 set: nothing in it is needed to play, and without the 3D plaza the games play as before (`AGENTS.md`, rule 9).
+- **Why:** these steps were already drawn and decided, and the founder asked to go on past Threshold 12 rather than wait for the switch. On `dev`, the founder tries them before any player meets them, and production still moves only by a release at the founder's OK (2026-11-11, "The work gathers in dev, and main is production's"). The weekly night's hour is what makes it a meeting, and only the founder can set it; the houses and the stalls wait for what players do with the ball and the piñata, which they're built to show.
+- **Rejected alternatives:**
+  - **Waiting for the switch to start them,** as 2026-11-12 had it: the work would stand still for a switch that waits on the founder's go, not on the work.
+  - **Holding the switch for Threshold 13:** the switch waits for the polish and a game night, and pieces that are all extra shouldn't move it.
+
+## 2026-11-15 · Seats a metre apart, arms at their sides, and the close-up square on and closer
+
+- **Decision:** at the table, neighbours' arms never touch, and the end-of-round close-up shows the player bigger, whole, with those beside them apart at its sides rather than over them, as the founder asked after testing (`architecture.md` § 3.4). These are the main agent's calls:
+  - **The seats stand 1 m apart, where they stood 0.86 m,** and seated there, an avatar rests its arms closer to its sides than standing (`ARM.seated`, 0.15 rad where it stands at 0.45). The two middle ones face the same way, so their arms meet head on: with the arms as they stand, they'd need about 1.1 m, and twelve that far apart would come round past the horseshoe's ends.
+  - **Round its sides, the row eases out from the table,** by 20 cm at its last seats, so that the table's views, which frame the row from high or near, still show every face: a metre apart, those seats came further round toward the camera and covered the face of the next one in, in a tall column.
+  - **The close-up looks square on to the row they sit in,** across the line through the seats beside them, where it looked from the strip's side: round the table's sides, those beside them stood behind or before them in the picture, half of them or more showing.
+  - **It frames at least 2.05 m tall, where it framed 2.6 m:** the least that keeps the player whole on a computer, from the foot of their mouth over the words' lower third to a top hat's crown and the name over them, so they show a quarter bigger. On a phone in portrait, as wide as them with their arms out still frames them, from further back.
+  - **Whoever passes before them, toward the camera, steps aside** while it's in close, as before the close-up on the player.
+- **What it costs:** a party of six shows about a tenth smaller in the table's views, on the band at 39 px a metre on a phone in portrait, where a table of six showed them at 41; and on a computer, the close-up still shows those beside the player whole, apart from them at its sides.
+- **Rejected alternatives:**
+  - **The seats 1.1 m apart, the arms as they stand:** the row of twelve would reach past the horseshoe's ends, and its ends would cover faces in the strip, the band and the column.
+  - **The middle seats further apart than the rest:** a gap in the middle of the row, and the seats round its sides pushed round further, where the column showed them covering each other.
+  - **A bigger table:** the plaza's layout, its paths and every view of the table change.
+  - **The close-up 1.6 m wide on every screen, those beside them a sliver:** on a computer it shows the player's face, their hat and the top of their head cut, too close. With them whole, their hat and name over the words' lower third, a 16:9 screen can't frame narrower than about 3.6 m, and those beside them, a metre away, show whole; keeping them to half would cut the player's hat.
+  - **Neighbours stepping aside for the close-up:** the table empties for the moment, and they pop back.
+
+## 2026-11-15 · The table dressed for each game
+
+- **Decision:** the plaza's table dresses for the game the room picks or plays, and stands plain at the choice, as 2026-11-10 set ("After the switch, the table dresses for the game it plays" [D]; `architecture.md` § 3.4). How is the main agent's call, which the founder may still change:
+  - **A cloth for most games,** under their props: the Impostor the purple velvet of its old table, Tutti Frutti the picnic's gingham, Tough Call its A's pink on the left and its B's yellow on the right, Rate Them its yellow, Hidden Word a teal board under its tiles, and the Zapping the wheel's six colors round the curve, as 21 its green felt. Props of a few centimetres read only up close, and not at all on a phone's band, where a cloth's edge still shows which game it is. Trivia keeps the stone, its bulbs and beams doing that, and so do the night's awards, the stage's lights.
+  - **The Impostor's lamp stands behind the row,** between the two middle seats, its arm over their heads: on the table's far edge, its post stood before a middle player on a phone's strip. It isn't an obstacle on the walking grid, so someone walking there passes through its post.
+  - **What's tall stands toward the open side,** the signpost, the big 10, the fruit bowl and the wheel, which lies tilted up rather than stand: anything on the top before the seats covers a face on the strip's low view, since a face sits just over the top.
+  - **The Zapping wears one look for its whole match,** as the ticket asks ("a little of each"), rather than one for each spin of its wheel, as 2026-11-10 said: the table would change every round, and the wheel already says which game plays.
+  - **No bounce and no sound** as the table changes: the mood eases there, and the props appear once built. Each dressing's props are merged, as the plaza's, so a bounce would mean drawing them apart.
+  - **A dressing shows nothing of the room's view yet:** no paddle up as a vote is revealed, nor a buzzer lit as its player answers, which 2026-11-10 left for later.
+  - **The plaza names no game:** its looks have names of their own (`dusk`, `quizShow`, `felt`, `papers`, `paddles`, `numbers`, `tiles`, `mix`, `stage`), and the client's registry says which game wears which. A new game adds its line there, and a new look a file in the plaza's `dressings/` and its line in their list, the dresser untouched.
+  - **The game running wins over the pick,** and the table stays dressed in the lobby after a game until the host goes back to the choice.
+  - **No light is added:** a lamp, beams and the mood are glows, cones that add their color, and the existing lights' intensities, since a new light compiles every lit program again as it comes and goes.
+  - **The lowest tier keeps a few,** each look's cloth and its main prop, without the beams, the seats' props or the extras.
+- **Why:** the group sees at once which game the table is set for, from the plaza, a computer's column and a phone's strip, and the look costs no weight before a game is picked: each look is a piece of its own, a few draws while it's on, and nothing once it's off.
+- **Rejected alternatives:**
+  - **Each game's look in its own folder, as data through game-kit:** a game can't import the plaza (`AGENTS.md`, rule 6), so the props' vocabulary would be a contract kept in two packages, and places in the plaza's metres would sit in a game's folder.
+  - **The props alone, as the plain table's bit of each:** in a computer's column the looks were told apart only up close, and on a phone's band not at all.
+  - **A real light for the lamp and the stage:** see above.
+
+## 2026-11-15 · Gestures and quick phrases: Emotes opens a sheet
+
+- **Decision:** the gestures and quick phrases the founder set (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server") are made from one button, Emotes, which opens them in a sheet (`architecture.md` § 3.26). These are the main agent's calls within the ticket, which the founder may still change:
+  - **A sheet, as everything that opens over the plaza:** on a phone it pushes the plaza into its box while it shows, as any sheet does, and a pick closes it so that the player sees their gesture or phrase play. It brings no new kind of layer, and its focus, Escape, B and the controller's walk are the sheet's. A quicker menu over the button, as a game's emote wheel, was the other way: a new kind of layer to make reachable by every input, for a few presses saved.
+  - **On a phone, round over the bar's right end,** rather than a fourth tab, which would take Play from the bar's middle; on a computer, a third tab in the dock. The same button, laid out by the page's shape.
+  - **At a table too,** among the game's and the table panel's round buttons, since "Good game!" and "One more?" are said there; but not beside the slim band, which has room for two buttons a side, while the game needs the screen's height or the player types.
+  - **Words, not pictures,** for the gestures in the sheet: an emoji draws differently on every device, and not at all on some.
+  - **Five gestures** the plaza draws on the avatar itself, eased in and out over its own pose; with less motion, held still. A phrase shows over its speaker for 4 seconds, and by their name in the 2D plaza.
+  - **The room's limit is the room's:** a refused moment is dropped quietly, the sender having seen their own already.
+- **Why:** one press to open and one to pick keeps the moments light, and the sheet keeps them reachable by every input on every screen with nothing new to learn or to break.
+- **Rejected alternatives:**
+  - **A fourth tab in the phone's bar:** Play would leave its middle.
+  - **Free text:** nothing to moderate is the point (2026-11-11).
+
+## 2026-11-15 · The postcard of the night
+
+- **Decision:** after the night's awards, "Share the night" makes the night's postcard, grown from sharing a result as an image, as the founder set it (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server"): the group's characters, the podium and the awards, the date and Partydita's address, drawn on the device and shared the platform's way (`architecture.md` § 3.24). How is the main agent's call, which the founder may still change:
+  - **One shape, a 4:5 portrait, 1080 × 1350,** for a phone's story and a chat alike: the tallest shape social apps show whole in a feed, which a story shows whole on a band of color, and which a chat, scaling a tall picture down to the height it gives pictures, shows wider than a 9:16 story. It holds a full table of twelve and the ceremony's ten awards whole, at nine tenths of their size.
+  - **"Share the night" where "Share" stood under the night's table,** the one button there, in the game's words: the postcard holds all the night's card held, its best three and the award it features, and more. A game's own podium still shares as before. Only after the awards: their table is where the app holds the whole night, everyone at it and every award.
+  - **What it shows:** at its head, the logo, and at its right "Game night" over the day the night began (the view's `since`), on the device's calendar, as the language on screen writes it whole; the podium as the game's end stands it, its best three who scored, second, first and third, each one's face over their name and points on a step in the podium's colors with their place; everyone else at the night's table, in its order, each one's face over their name, the audience's seat as its crowd; every award, two to a row, its icon in its look's color beside its title and who took it; and at the foot, "Play free at partydita.com". Each face as the app draws the avatar, a 3D character's portrait as the plaza renders it.
+  - **What it leaves out:** an award's game and its line, which the ceremony said and the room for twelve doesn't keep; and, as the night's card, the room's code, any id, and anything a player wrote but their name, as an award's quote.
+  - **It fits the night it's given:** everyone else in one row, or two where one would leave each too little room; a big night shrinks as a whole, a full table and ten awards to nine tenths; a small one grows, up to 1.3 times, laid out narrower to keep the same width.
+  - **Drawn and shared as a game's image is,** on the device, the same dialog, the same press and the same platform share (`imageShare`), so that Discord's own share, once it comes, is that one capability. The layout picks the postcard from what the game hands over (`SharedResult`'s `night`), so that no other game changes.
+- **Why:** a night with friends is what's worth showing, and the night's table is where it ends; a postcard that names Partydita's address, never a room's code, brings people to the app rather than into a room. One shape that reads in a story and a chat is one image to make and test. The canvas and the game-kit pieces the story already draws with weigh a few KB in the share's own chunk.
+- **Rejected alternatives:**
+  - **A 9:16 story, as a game's image:** narrow and small in a chat.
+  - **A square:** small in a story, and short for a full table and ten awards.
+  - **Two buttons under the night's table,** the night's card and its postcard: two images to choose between, where one holds the other.
+  - **The postcard from every game's end:** the app holds the night only at the awards' table; keeping it for later games would be a store of its own.
+  - **Each award's game and line on it:** a full night's ten wouldn't fit at a size that reads.
+
+## 2026-11-15 · The piñata: by the stage, as the room counts it, swung by "Hit it!", a tap or Enter
+
+- **Decision:** the piñata the founder set (2026-11-10, "After the switch, the plaza has things of its own to do"; 2026-11-12, "The plaza serves the table") hangs by the stage, and every page draws it as the room counts it, the room saying when it breaks (`architecture.md` § 3.4, § 3.27). These are the main agent's calls within the ticket, which the founder may still change:
+  - **From an arm on a post on the stage's front edge,** over the paving before it, between the microphone and the right speaker: the post stands on the deck, which nobody walks on, so the walkable ground and the plaza's first frame stay as they were, and the whole of it comes in a chunk of its own once a room has one.
+  - **Nothing of the player's own shows before the room's count:** a swing sends one hit, and the piñata sways as the room passes it back, the player's own as everyone's, so that every page sways it at the same hit, in the room's order, and breaks it at the same one. A sway at the press, before the count, would show a swing the room refused as a hit.
+  - **Its wear shows the count without a number:** a point drops for every share of the hits that break it, the last staying on until it breaks, so a player who comes late sees how far the room has got. The hits and how many break it are the room's, drawn as they come.
+  - **"Hit it!" while the player stands within its reach** ("¡Dale!", the chant's own word, in Spanish): on a phone, over the bar's left end, as Emotes is over its right; on a computer, in the middle of the line along the foot. A tap or a click on the piñata swings too, and from further away walks the player under it.
+  - **Enter and a controller's A swing at it** within its reach, with no control focused, rather than press Play, whose button still plays: as the plaza's action does what the player stands next to, and as games put the thing at hand on the main button. On a computer, "Hit it!" carries their hint while the keyboard or a controller is in use, and Play's gives way to it.
+  - **A refused swing is dropped quietly,** `no_pinata` too: it comes only from a swing just as the next one was due, on a clock a little ahead of the server's, and the next swing goes. Putting the piñata away would hide it until the next `welcome`.
+  - **The hitter's avatar makes no swing of its own:** the piñata swings away from them and turns from their side, which says who hit it. A swing of the arms would be a gesture of a length of its own, for a later ticket if the founder misses it. Nor is who broke it named: the issue doesn't ask, and the moment is the room's.
+  - **The break's candy and confetti** are pools made once and sent out again at every break, few on the low tier, and none flying with less motion: the candy lies on the ground at once.
+- **Why:** the piñata is a toy the room shares, and only the room's count can show the same thing on every page; drawn as it comes, nothing on a page can disagree with another. A press within reach, by any input, keeps it one press away, as the plaza's other actions are.
+- **Rejected alternatives:**
+  - **A post on the paving:** it would need the walkable ground to change in the plaza's first frame, for a toy that's there only in a room.
+  - **A key of its own, as Space or a controller's X:** one more control to learn and to hint, where Enter and A already act on what the player stands next to.
+  - **A count in numbers over it:** words in the plaza, and the wear says it.
+
+## 2026-11-15 · Discord's own share for an image, on a computer
+
+- **Decision:** in Discord on a computer, a result's image, a game's story or the night's postcard, goes to Discord's own share dialog, where the player picks a channel or a conversation, as the founder set it (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server"), with its check in real Discord before players meet it (`architecture.md` § 3.1, § 3.24). How is the main agent's call, which the founder may still change:
+  - **"Share on Discord"** in the share's dialog, where "Take a screenshot to share it." stood: the image uploads as the player's attachment to Discord's API, and Discord's dialog (`openShareMomentDialog`) opens with it. Discord says itself how it went from there, and the app's dialog closes. Any failure says "Couldn't share it: take a screenshot.", as a failed share does elsewhere.
+  - **Only on a computer:** Discord's SDK offers the dialog in its app on a computer and in a browser, not in its apps on a phone, where the image still shows for a screenshot, as it does where Discord names no device.
+  - **No new scope:** the upload and the dialog need the SDK authenticated with the player's Discord token, for any scope, so the sign-in's `identify` is enough, and what Discord's authorization asks players doesn't change.
+  - **The token is the one the sign-in answers** for the SDK's `authenticate`, as the API's contract offers it: handed to the platform, kept only in memory. Where the player got in without it, by the renewal at start or by accepting the terms, one more sign-in by code fetches it, once, quietly, behind the first screen, and only on a computer.
+  - **The player's status comes apart:** it needs one more scope in the sign-in's authorization (`rpc.activities.write`), which every player would be asked for once, and it comes once the API's contract takes that scope.
+- **Why:** Discord's dialog is the share players know there, and puts the picture in the chat where the group already is, without leaving the Activity; a screenshot, the only way before, is clumsy and loses the picture's quality. The upload goes from the device straight to Discord's API, which Discord's CSP lets the Activity call, with a token the API's contract already answers, so the server does nothing new. The quiet sign-in is one more call per start on a computer, behind the first screen, and none on a phone.
+- **Rejected alternatives:**
+  - **The server uploading the image:** a picture is drawn on the device and sent nowhere else (2026-11-11), and the server would need a call of its own for it.
+  - **Keeping Discord's token on the device between starts:** the API's contract asks never to store it.
+  - **Fetching the token only at the press:** the platform can't sign in by itself, so the press would have to wait on the app's sign-in, and the status, which comes next, needs it from the start anyway.
+  - **Signing in by code at every start instead of renewing:** a failure at Discord's exchange would keep a player with a live session out.
+
+## 2026-11-15 · The plaza dressed for the season
+
+- **Decision:** the plaza dresses for each season's festivities, as 2026-11-10 and 2026-11-12 set, by the day and the hour in the player's time zone, each season and its pieces as data, the first being Christmas and the New Year, from December 1 through January 6 (`architecture.md` § 3.4). These are the main agent's calls, which the founder may still change:
+  - **"After dark" on New Year's Eve is from 20:00 until 2:00,** dark by then in most of the players' time zones, the far south of the continent apart, where December's sun sets near 21:00, and on past midnight, when fireworks matter most. A night sky, darker than the plaza's dusk, comes with them, so that they show.
+  - **The fireworks burst behind the stage and the houses beside it, low over their roofs,** rather than high over the stage's sign: the plaza view looks down from high over the plaza's front, and its top edge stays where the overview's is, so bursts over the sign would be above the screen. Low over the roofs, a phone's narrower view, which sees the sky over the houses before the stage, shows them too.
+  - **The tree stands between the fountain and the table, and the gifts behind the table, on the houses' side,** where a phone's view from the player's start shows them over the counter, each on ground nobody walks into while the season stands, as with the plaza's own obstacles: an avatar walking through a tree would show. Every seat stays within reach, and the paths round them stay open.
+  - **The lowest tier keeps the tree, the gifts, the night sky and the fireworks,** a draw or two each, and leaves out the strings of lights, the most bulbs and the only twinkle.
+  - **No banner on the stage** for this season: its words would have to be drawn in each player's language, and the sign keeps the logo.
+  - **The test build's day comes from its address,** `?plazaDate=2026-12-20`, or with an hour, `2026-12-31T22:00`, its clock running on from there, behind a build setting that production's leaves empty, so that production carries none of it. Inside Discord, the address can't say it, and a season shows there on its own days. `npm run check:perf -- --date` dresses the check's sessions the same way. The accessibility check plays every state with the 3D plaza off, which a season never dresses, so it takes no date.
+- **Why:** a season's dressing brings a group back only if it shows where the group looks, on every device that draws the plaza, and never costs what the games need: a draw or two a piece, the plaza's own programs, a chunk that loads after the plaza has drawn, and nothing at all without the 3D plaza.
+- **Rejected alternatives:**
+  - **The pieces only where nobody walks already, the walkable ground untouched:** near the fountain, that's the lawn past the plaza's edge, out of a phone's view.
+  - **The date in a build setting of its own:** the whole test build, inside Discord too, would dress for that day for every tester until the setting changed again.
+  - **Every piece on the lowest tier:** the strings of lights are the most of it to draw, and the tier that keeps few is the last before no 3D at all.
+
+## 2026-11-15 · A ball to kick
+
+- **Decision:** the ball the founder set (2026-11-10, "After the switch, the plaza has things of its own to do"; 2026-11-11, "After the switch, the plaza is made to be shared, and light on the server") rolls the same way on every screen from each kick the room passes on, and decides nothing (`architecture.md` § 3.4, § 3.28). These are the main agent's calls within the ticket, which the founder may still change:
+  - **What it bounces off:** the plaza's edges, where avatars may stand, and everything walking keeps clear of, the fountain's basin, the table, the stage and every prop: the one list of what stands where, so that the ball never rests where nobody can reach it, nor rolls through what a player walks round. It rolls through the avatars, whose places differ a little on each screen, and over the poufs, which walking crosses too. While a season dresses the plaza, it bounces off the season's tree and gifts too, as walking keeps off them: a season comes by each player's own day and time zone, so on the hours one starts or ends, two screens may roll the same kick differently past those pieces, until the next kick: a rare mismatch, against a ball rolling through a tree all season.
+  - **The same everywhere, by a fixed step:** the roll is worked out step by step from the kick, at 1/120 s, never by a device's frames, so that the same kick lands in the same place on every screen; the player's own rolls from the very values that go to the room, rounded as the room rounds them.
+  - **The player's own kick rolls at once,** and rolls on as the room passes it back, rather than wait for the room: the contract allows it, and a ball that waits a round trip feels stuck and gets kicked again. The others' screens start it as it reaches them, a moment later, on the same path.
+  - **Two kicks:** walking into it nudges it about 3 m, so that walking after it dribbles it, about one kick a second; a tap or a click on it, or Space or a controller's X with it near, kicks it about 8 m. A tap on it from further walks the player to it and kicks it as they get there.
+  - **Space and X, with nothing on screen:** walking into it kicks it with every input (`AGENTS.md`, rule 14), and a press is the harder kick for whoever finds it. A and Enter stay Play's, or the piñata's beside it. A hint over the plaza would be one more thing on the screen for a toy.
+  - **A refused kick is dropped, and the player's ball rolls on:** putting it back where the room has it would jump it under their feet, and the next kick that goes through starts every screen's ball from it again.
+  - **Its spot,** before the table, a couple of steps from where the player comes in, inside a phone's narrower view; and a hop as it's kicked, only for show, none with less motion.
+  - **Weight:** its code and its look are a chunk of their own, 2.66 KB brotli, fetched after the plaza's first frame. What tells the plaza and the room its kicks adds 0.56 KB to the plaza's code and 0.38 KB to the entry, which follows the room as the gestures' does. The ball's chunk takes what it shares with the plaza's from the scene's kit where it can, such as the ink line's thickness: imported from the plaza's own module, it had the bundler split three.js's renderer out of the plaza's code, 1.2 KB more to load.
+- **Why:** a toy that keeps a group in the plaza between games has to answer at once and look the same to everyone, without asking the server to keep or decide anything (2026-11-11, "light on the server").
+- **Rejected alternatives:**
+  - **The room rolling the ball:** it decides nothing in the plaza but the piñata's count, and would have to keep the ball's place and send it on.
+  - **Each screen rolling it by its own frames:** a phone at 30 fps and a computer at 144 would land the same kick in different places.
+  - **Waiting for the room before the player's own kick rolls:** a round trip on every touch, the player walking on into a ball that hasn't moved yet.
+  - **A hint on screen for Space and X,** above.
+
+## 2026-11-16 · A mouse walks as it's pressed, and after the cursor while held [D]
+
+- **Decision:** with a mouse, a press on the plaza walks to the ground under it as it goes down, however the mouse moves or however long it's held after, and while it's held, the walk goes after the cursor; the right button walks too, and the page's menu doesn't open over the plaza for it (`architecture.md` § 3.4). A finger, a pen, the keys and a controller keep their ways. It amends "A mouse clicks to walk; the stick is for touch" (2026-11-15), whose click counted only within a tap's 9 px and 700 ms and walked once let go, and takes up what it rejected, the button held down walking toward the pointer. The founder's call, testing Threshold 13 on a computer: clicking around felt rough, and many clicks weren't counted; it should feel like a click-to-move game. How it's done is the main agent's reading, which the founder may still change:
+  - **A press on the ball, a table or the piñata acts as it goes down,** as a tap does once let go, and holding it walks nowhere.
+  - **The walk goes after the cursor on the plaza's frames,** sought anew only once the ground under it is a walking grid's cell from where the walk last went: never more than one path a frame, however fast the mouse reports its moves. As the camera follows the player, a press held still ahead of them keeps them walking that way.
+  - **The right button walks, and the middle one stays the browser's.** The page's menu is kept from opening only on the plaza's canvas, and only for a mouse: a finger's long press keeps whatever the browser does with it.
+- **Why:** a click made while the mouse moves strays past 9 px, and one held a little long lasts past 700 ms: both were dropped, and nothing moved until the button came up.
+- **Rejected alternatives:**
+  - **A wider tap for the mouse,** more pixels and milliseconds: the walk would still wait for the release, and a slower or longer click would still be dropped.
+  - **A new path on every move of the mouse:** a mouse reports moves faster than the plaza draws, and each could search the walking grid.
+
+## 2026-11-16 · What's coming shows its shape, and fades in
+
+- **Decision:** a wait no longer shows a line of words and then everything at once. Where it lasts, it shows the shape of what's coming, and what comes fades in where that shape stood (`architecture.md` § 3.25, § 4). The founder asked for it after testing Threshold 13; how is the main agent's call, which the founder may still change:
+  - **Nothing for a short wait, then the shape, kept a moment:** a wait under 180 ms shows nothing of its own; past it, the shape shows, and stays at least 300 ms. A shape that flashes for a frame or two reads as a glitch, worse than none, and one that goes the moment it came flickers.
+  - **The shape of what's coming, not a spinner:** soft blocks in the theme's tones and radii where the words, the avatars, the rows and the buttons will be, laid out as the screen is, on a phone and a computer, so that what comes lands where its shape stood. A spinner says only that something waits, and the page then jumps as it comes.
+  - **A slow breath, not a sweep:** the blocks' opacity alone, between 1 and 0.45 over 1.6 s, in step. A light sweeping across them repaints every block every frame on the processor, where opacity is the graphics card's alone, as the splash's own movement is; on a cheap phone inside Discord, that's the difference.
+  - **What comes fades in, rising 6 px, in 180 ms,** a CSS animation as game-kit's `Enter`: long enough to read as a soft arrival, short enough never to hold the player up.
+  - **With less motion,** the shape holds still and what comes shows at once.
+  - **The loading words stay** for screen readers, as a status they hear as before, unseen; the shape is theirs to skip.
+  - **The splash cross-fades** into the first screen: it fades out under the plaza or the entry as the 3D plaza, or the 2D one, fades in over it, rather than popping.
+  - **One place that waits, `Wait`,** in `ui`, with its timing pure in `core`, used by every wait; each screen draws its own shape from `Skeleton`'s pieces. Where a shape showed while the code came, the data's wait goes on showing it at once, so that the two waits read as one.
+  - **No shape** where the splash already is one (the platform getting ready, the 3D plaza's load), nor where the image of a shared result already holds its place as it draws.
+- **Why:** the founder's test: the loading screens looked bad, with everything appearing at once. Waiting shown as what's coming feels shorter and lets the eye land where the content will be, and a page that doesn't jump reads as one smooth screen.
+- **Rejected alternatives:**
+  - **A spinner or a progress bar:** nothing to say how far a request has gone, and the jump as the content comes stays.
+  - **A shimmer sweeping across the blocks:** the common look, but a repaint of every block on every frame on the processor.
+  - **No delay and no least time:** a quick load flashes a shape for a frame, and a load just past the delay flickers.
+  - **A component of its own for each screen's wait:** the timing and the fade would be copied into each.
+
+## 2026-11-16 · The table's move: one motion, and the canvas made once
+
+- **Decision:** on a computer, the table's panel comes in from the right and goes back there, its edge pushing the plaza into the column, rather than rising from below while the plaza shrinks to the left; and in every layout, the plaza's host takes its new shape at once while the plaza moves its picture there on the views' move, in a canvas made once a move, rather than the host and its canvas resizing on every frame of it (`architecture.md` § 3.2, § 3.4, § 7.32). On a phone, the strip and its panel look and move as before. The main agent's calls within the ticket:
+  - **The canvas keeps the larger shape for the move,** and the picture is drawn in its part of it, the rest cleared in the host's own color, which is what showed round the host before; so the strip's, the band's, the box's and the moment's moves look as they did, with the box's corners and shadow where the picture is (`--plaza-frame`).
+  - **The page's clock:** the picture's move is timed by an animation of its own on the page, which moves nothing, so that the browser starts it with the panel's move and eases it the same way, rather than a clock of the plaza's own, which ran a frame or more ahead of the panel.
+  - **A computer's panel moves by its edges,** `left` and `right`, on the page's own thread, as the plaza's picture is drawn there: moved by a transform, apart from the page, it kept a frame ahead of the picture, and as it went back, a gap opened between them. On a layer of its own, so moving it paints nothing.
+  - **On the CPU, a growing picture stretches the canvas it has,** a little blurry, as it did before, and the canvas is made 200 ms after the move, once the CPU is done drawing it: drawn sharp at the larger size from the move's start, every frame cost as much as the whole screen's, where the CPU draws a few frames a second. A shrinking one is drawn sharp, as on the graphics card, in its part of the larger canvas.
+  - **At once as the window resizes,** which a drag does on every frame: the picture follows the window, rather than easing after it.
+  - **A swipe down on the table's panel is a phone's only,** as the docs said: on a computer's layout, as a tablet's turned sideways, the panel goes back to the right.
+- **Why:** the founder found the move into a table on a computer sometimes stutters, and two rectangles moved at once at right angles, "as if two screens were mixed". A trace showed the canvas made again on every frame of the move, about 40 a move, each one making the page wait for the graphics card to finish what it had queued. One motion, along the screen's width where the column and the panel lie, and one canvas a move, answer both.
+- **Rejected alternatives:**
+  - **The host keeping its CSS move, and the canvas following it:** the canvas made on every frame, as before.
+  - **The canvas held at its size and stretched over the picture as it grows, everywhere,** as on the CPU: on the graphics card, where drawing the larger picture costs little, a column's canvas stretched to the whole screen, five times as wide, is a blur for the length of the move.
+  - **The canvas the whole screen at all times:** three times the drawing buffer a phone's strip needs, every frame it shows.
+  - **Cutting the canvas with the host's box** (`overflow: hidden`): the plaza is never cut or masked (§ 3.2, the layers).
+
+## 2026-11-16 · The games load ahead in a room
+
+- **Decision:** once the player is in a room and the plaza has come, drawn or in 2D, every game's module loads ahead, one at a time in the page's idle moments, in the table's order, so that a game, its lobby included, opens at once the first time too (`architecture.md` § 3.2). The founder asked for it after testing Threshold 13, where every game the session hadn't opened showed its loading shape first. How is the main agent's call:
+  - **After the plaza, never with it:** the games are about 185 KB brotli, which on a slow network would hold the plaza's first frame back.
+  - **Only in a room,** where games are played: out of one, nothing loads.
+  - **One at a time, in idle moments,** so that none holds up a frame or crowds what the player does meanwhile.
+  - **Not where the player asks the browser to save data:** there each game loads as it opens, as before.
+  - **A module that fails is let be:** opening its game loads it again, and says so if that fails too.
+- **Why:** each game is a chunk of its own so that the app opens fast (`architecture.md` § 6), and loading it as it opened put a round trip before every first game: through Discord's proxy on a phone, often longer than the wait's delay, so its shape showed every time.
+- **Rejected alternatives:**
+  - **The games in the entry:** past the entry's budget, and a slower first screen for everyone.
+  - **Loading a game as its tile is focused or the list opens:** only the host opens the list, the others see the lobby first, and a touch screen has no focus to go by.
+  - **The games named for the browser to fetch with the page:** they'd come with the first screen and the plaza, slowing both.
+
+## 2026-11-16 · A move between two shapes: painted first, and the camera framed for where it ends
+
+- **Decision:** two rules for every move in which the plaza's host changes shape as the camera moves, as sitting down at the table from the plaza and getting up (`architecture.md` § 3.2, § 3.4):
+  - **The camera goes from where it was to its view as framed for the host's new shape** (`Director.shot(aspect, toward)`): the start held as the host set off, the end fixed, rather than both views refit to each shape on the way.
+    - A view's framing has corners: a field of view that opens up to a cap and then steps back (`fit`), or the seats' width taking over from a least height.
+    - Refit to a narrowing picture, the table's column view came in toward the near shot a wide picture gets, then turned round and backed away. The plaza view opened up below 1.6 wide over tall too.
+    - The turn, halfway through, read as a jolt. A phone's strip, which stays wide, never crossed a corner.
+  - **What the move shows is painted before the move starts.** The table's panel painted its game tiles for the first time in the move's first frames. The graphics card's process spent about a tenth of a second on it, holding frames back, and everything on the clock jumped ahead. The panel now opens once unseen beforehand (`App.svelte`'s `warm`).
+- **Why:** the founder saw both as "a little jump" of the camera opening the table on a computer. Both were found by measuring, not by looking:
+  - three.js's own render calls, recording each frame's camera, viewport and canvas box, with a point of the table projected onto the page: a jolt is a turn or a step in that path;
+  - the graphics card's process, in a trace.
+
+  The numbers are in `architecture.md` § 7.33 and § 7.34.
+- **How to apply it to a new move:**
+  - A view whose framing depends on the picture's shape is framed for the end shape while the picture moves.
+  - Anything the move reveals for the first time is painted before it starts, unseen, or the move waits for it.
+- **Rejected alternatives:**
+  - **Smoothing the corners of each view's fit:** the camera still turns, only more gently, wherever two views refit in opposite directions.
+  - **Holding both ends at the starting shape:** the table's view, framed for the screen's shape, cuts the outer seats off on the narrow column.
+  - **Painting the panel off the screen, or at opacity 0, before moving:** the browser rasterizes neither.
+  - **The tiles' pictures as images:** they cost the same to rasterize.
+
+## 2026-11-16 · A game's lobby is the game's world [D]
+
+- **Decision:** at the table, a game's lobby is the game's world, the founder's pick among concepts on their boards where the game predominates over its options: the panel takes the game's color, and the lobby heads itself with the game's name in large letters, its line and its whole picture, then its description, its options and a foot with who's in the room and Start (`architecture.md` § 3.2, § 3.8). It replaces "A game's lobby on a computer keeps what a phone's says" (2026-11-15) where they differ. How is the main agent's call, which the founder may still change:
+  - **The color under a veil of black,** as deep as the words need wherever they go, on every game's color (the theme's world shades, measured in `world.test.ts`), lighter only where no word goes, toward the picture on a computer: the boards' bright gradients put white words on yellow.
+  - **The panel paints the world,** from the room's view, rather than the lobby: the panel's paddings and its rounded top on a phone are the world's edges, and a lobby stays a piece that draws on whatever it shows over.
+  - **The picture whole,** its card's scene on its card's color as a tile draws it, without the tile's words: the name is in large letters beside it.
+  - **Who's in the room as their faces in the foot,** five and "+N", with how many they are, which open the list of them in the foot over the rest, where the host takes a bot out; the players' card and the table's row are gone. The list opens in place, so it needs no Back and is never off the screen.
+  - **"Picked by" for everyone but the host,** over the name: the host knows.
+  - **One layout on a phone and a computer,** the lobby taking the rest of the panel's height on both, its foot at the screen's foot: a computer's lobby no longer sits in the middle of the height with its options scrolling inside their card.
+- **Why:** the lobby was mostly options, the game a small picture and a line; the world shows what is about to be played, and the options come after it.
+- **Rejected alternatives:**
+  - **The boards' bright gradients behind the words:** white and yellow words on a yellow or orange game fall under 4.5:1.
+  - **The list of who's in the room as a dialog or a sheet:** opened from the foot of a lobby taller than the screen, either one could open out of sight.
+  - **Each game painting its own world:** every game would carry the same layout, and the panel's edges are the app's.
+
+## 2026-11-16 · A lobby's options as chips: the four that matter most in sight [D]
+
+- **Decision:** a game's lobby shows its four options that matter most as small chips in line, the founder's pick among four ways to set a game up on their boards: the pace and the games' language in every game, and two of its own; the rest is closed under "More settings" (`architecture.md` § 3.2). The founder asked for the four always outside, the rest inside, and chips slightly smaller than a field: at most 46 px on a computer and 44 px on a phone. Which two of each game's are the main agent's call, which the founder may still change:
+  - **Impostor:** the category and where the words are from. **Tutti Frutti:** the rounds and the letters. **Rate Them:** the rounds and the time to write. **Trivia:** the categories and the questions. **Dilemma:** the dilemmas and the time to pick. **Hidden Word:** the words and the time per turn. **21:** the hands and the time to decide. **Zapping:** the rounds and the games that can come up.
+  - **A count or a list of games first,** then a time: what changes a game most, after its pace. An option on or off, whose words are a sentence, stays under "More settings", where a switch says it whole.
+  - **Dilemma and Hidden Word have no "More settings":** their four chips are everything they offer.
+  - **The choices open in place,** across the row of chips under the one pressed, rather than in a popover beside it, as the boards drew it: nothing to place on a screen of any size, and no Back to claim, as the drop-down before them.
+  - **Everyone else reads the same four chips,** with nothing to press, rather than the pace and the language alone: the chips are the same piece either way.
+  - **The drop-down, the pace's segments and the summary lines go,** since nothing draws them any more.
+- **Why:** the options took more of the lobby than the game; four chips say how the game will play at a glance, and the host changes one with two presses.
+- **Rejected alternatives:**
+  - **A sheet or a dialog with every option:** the founder found the dialog odd, and a sheet hides the game it sets up.
+  - **The game's card turning over to its settings,** and **a tab in the world:** the founder's other boards; the chips keep the game and its options in sight together.
+  - **Every option as a chip:** Tutti Frutti alone would draw a dozen.
+
+## 2026-11-16 · The host changes the game from a strip over its lobby [D]
+
+- **Decision:** at the table, the host changes the game from a strip of every game's small tile over the pick's lobby, the founder's pick on their boards, so that the host flips between games without leaving the world they're in (`architecture.md` § 3.2, § 3.8). A press on a game in the strip asks the room what its tile in the grid does. It replaces the host's way back from the lobby to the grid, "Change game", where the room's pick was ringed ("The table's choice is a grid of illustrated tiles", 2026-11-09). Before the first pick, the grid stays as it was, for the host and for everyone waiting, and everyone but the host sees no strip. How is the main agent's call, which the founder may still change:
+  - **Each game's picture alone,** its card's scene whole on its color, as the lobby's own picture, with no words: screen readers hear each game's name, the pick's "Picked" and why a locked one is locked, and the strip as "Change game".
+  - **The pick larger and in the one picked look,** a ring in `selected` out of its edge, as any choice among tiles, so that it never reads as the keyboard's yellow focus ring.
+  - **A locked game greyed, with a padlock at its corner,** since the grid's "Locked" tape doesn't fit a square that small; it can't be pressed, as in the grid.
+  - **A phone's strip scrolls sideways,** with the pick brought to its middle as it shows and as the room holds another, scrolling the strip alone, never what's around it; **a computer's takes as many rows as it needs,** since a mouse has no easy way to scroll sideways, and every game fits one row at 1280 px wide.
+  - **No Back of its own:** with no choice to go back from, Back at the table goes back to the plaza, as everywhere, and nothing about a change in the making is kept as the player stands up.
+- **Why:** going back to the grid to change the game took the host out of the game's world and back again, a screen and two steps for what is one press, while everyone else stayed in the lobby.
+- **Rejected alternatives:**
+  - **"Change game" and the grid, as before:** the host leaves the lobby to change the game.
+  - **Each game's name under its picture:** nine names don't fit a phone's row, and the strip would push the lobby down.
+  - **The games in a sheet over the lobby:** one more layer, with Back of its own, for what a row does in place.
+
+## 2026-11-16 · Every game starts at the quick pace
+
+- **Decision:** the host's press on a game's tile picks it at its quick pace, its preset in the API's contract, rather than at the room's defaults, which are the normal pace (`architecture.md` § 3.2). The founder asked for the quick pace by default. How is the main agent's call:
+  - **The app sends the preset with the pick,** from each game's registry line: the contract documents the presets for the app to offer, and the room still decides what it takes.
+  - **The host still picks the pace** in the game's lobby: the quick pace is only where it starts.
+- **Why:** a table that just sat down plays a short game first, and the host lengthens the next one if it went well.
+- **Rejected alternatives:**
+  - **The room's defaults changed to the quick pace:** they're the server's, and every client that picks a game at its defaults would change with them.
+  - **The lobby sending the quick pace as it opens:** a second ask after every pick, and everyone else would see the normal pace first.
+
+## 2026-11-16 · The Zapping, the recommended game [D]
+
+- **Decision:** the table recommends the Zapping to start with, as the founder asked: its tile in the game choice says "Recommended" on a small chip with a star, and its square in the host's strip carries a small star (`architecture.md` § 3.8). How is the main agent's call, which the founder may still change:
+  - **A mark on the game's registry line** (`recommended`), as a mode's or the secret card's, so that no component names a game, and another game is recommended by moving one line.
+  - **A chip at the tile's top corner,** the star and the word in ink on the primary's yellow, the "Locked" tape's colors, which read over any scene; on a banner, over its dark fade, above the name, never over the scene.
+  - **The star alone in the strip,** on the primary's yellow at the square's top corner, as the padlock at its foot: no word fits a square that small. Screen readers hear "Recommended" with the game's name in both.
+  - **A locked game shows no recommendation,** since it can't be picked.
+  - **game-kit's filled star,** since the chrome's own icons have none, rather than a path drawn for it: a module of its own, as the audience's crowd, so that the entry takes the star alone, never game-kit's other icons.
+- **Why:** a table that doesn't know what to play sees where to start, and the Zapping plays a bit of every game, so one match shows them all.
+- **Rejected alternatives:**
+  - **The choice's code naming the game it recommends:** the choice draws whatever the registry lists, and names none.
+  - **A tape across the corner, as "Locked":** a recommendation would read like the lock, which says the opposite.
+  - **A star alone on the tile:** without its word, a star may read as a rating or a favorite.
+  - **A recommendation that follows what the room played:** more than a table needs to start, and left for later.
+
+## 2026-11-16 · Every wait shows its shape, never words alone
+
+- **Decision:** a place that waits for what it shows draws the shape of what's coming, never its loading words alone, and the shape lays out as what comes, so that nothing jumps (`architecture.md` § 3.25). The founder asked for it as a rule, after the table said "Getting the room ready…" with nothing under it. The three places that still showed words alone draw their shape now: the table before its room is there (the game choice's), the room's panel getting in with nothing of the room yet (the panel's own), and the shared image while it's drawn and while its code comes (the image's place). How is the main agent's call:
+  - **The shape shares its layout's piece** where it can, the choice's grid and the image's place, rather than copying its rules, so that the two can't drift apart.
+  - **The table's shape is the host's** where the player creates the room, as every way to the table out of one does, and the card that says the host picks otherwise: the choice is what a new room shows, and a lobby there is the room's to pick.
+  - **A note over what shows already,** as reconnecting or the platform getting ready over the plaza, stays words: nothing there waits to take its place.
+  - **The rule is a reviewer's flag** in `AGENTS.md`, so that a new wait gets its shape from the start.
+- **Why:** words alone leave a place empty, and what comes then pushes everything around it; a shape holds the place and says what's coming at a glance.
+- **Rejected alternatives:**
+  - **A spinner in the place:** it holds no place, and what comes still pushes the rest.
+  - **A test that finds loading words in the markup:** the words are the same keys in a wait's label, where they belong; a reviewer tells the two apart.
+
+## 2026-11-16 · The table opens on the recommended game [D]
+
+- **Decision:** the table has no grid of games any more: it opens on a game's lobby, and where the room holds no game, as a new room, the host's app picks the one the table recommends, the Zapping, at the quick pace (`architecture.md` § 3.2, § 3.8). The host changes it from the strip over the lobby, and "Recommended" shows over the recommended game's name. The founder asked for it: with the strip, the grid added a step and little else. It replaces the grid of "The table's choice is a grid of illustrated tiles" (2026-11-09) and where "The Zapping, the recommended game" put its chip. How is the main agent's call:
+  - **The host's app picks it, rather than the server's new room:** the contract leaves a new room with no game for the host to pick, and the app sends the pick a press would, the room still deciding; the server's rooms, and every client of them, stay as they are.
+  - **Once a stay, and only where the room holds none:** a pick the host made, or one the room holds that this app can't show, stays; a refusal isn't asked again, and the strip still picks.
+  - **Everyone else, until the room holds a pick, reads that the host picks,** by the host's face, rather than a shape: they wait for a person, not for something loading.
+  - **The table's shape while its room comes is the lobby's,** with the host's strip over it where the player creates the room, laid out by the same pieces as the lobby (`TableStage.svelte`, `GameStrip.svelte`).
+- **Why:** the table opens where the game is, one step closer to playing, and the strip keeps every game one press away.
+- **Rejected alternatives:**
+  - **The server's new room holding the Zapping:** a change to the contract and to every client's new rooms, production's included, for what the host's app can ask.
+  - **The grid kept for the first pick only:** the step the founder asked to remove.
+
+## 2026-11-16 · Coins earned by playing [D]
+
+- **Decision:** players earn coins by playing, as the founder asked; what they buy comes later. The server counts them, as it counts the level, and the app shows them (`architecture.md` § 3.2's profile and the card after a game): how many the player has, at the end of their level's line in "Your profile", and how many a game gave, beside its XP on the card after it and on the Daily Trivia's result, each by a coin. How is the main agent's call, which the founder may still change:
+  - **The server's rule,** as the API's contract documents it: the coins follow the XP the games give, so they count the time played and nothing for practice, and each achievement adds some. They're earned only: never bought, and never staked in any game.
+  - **Only the player's own:** another player's card shows none of them.
+  - **A coin drawn as a disc in the primary's yellow,** with a ring inside, the app's own drawing, rather than an icon set's.
+  - **Read where the server sends them,** so that a server without them still reads, and the app shows nothing then.
+- **Why:** a currency to spend on what the founder decides next, earned from what players already do, with nothing new to keep.
+- **Rejected alternatives:**
+  - **Coins in the plaza's bar, always in sight:** nothing spends them yet, and the bar is the plaza's way to its places.
+  - **Coins on the public card:** what a player earned is theirs to show, once they can buy something others see.
+
+## 2026-11-16 · Coins buy what a character wears [D]
+
+- **Decision:** the coins buy what a player's 3D character wears, without locking everything, as the founder decided: the basics stay free, most accessories cost coins, and a few are earned by a rank and never sold. The server says what each player may wear, sells it, and refuses a character or a room's change that wears what the player can't (the API's contract: the account's `cosmetics`, buying on `POST /api/profile`, `locked_cosmetic`). The app shows it, in "Your character" (`architecture.md` § 3.20):
+  - **What the player can't wear yet carries its lock by its name:** its price by a coin, or a padlock and the rank that earns it, and screen readers hear it after the name.
+  - **It can still be picked, to try it on,** in the preview and on the player in the plaza, as any pick, with nothing sent.
+  - **While the character wears it, "Save" gives way to how to get it:** "Buy for N coins" on the same button where the player's coins pay for it, with their coins over it, else how many more it takes or the rank that earns it. Once bought, it's theirs, "Save" is back on that same button, the focus still on it, and a line says to save to wear it.
+  - **One press buys, with no confirmation:** the price is on the button, and the coins are earned, never paid for.
+  - **The look an id gives a player who chose no character takes only a free accessory** (`CHARACTER_FREE_ACCESSORIES`, as the contract lists them), so that nobody seems to wear one they didn't get.
+  - **Prices and ranks are the server's:** the app shows them and never decides them, and a server without the shop leaves everything wearable.
+  - (Since 2026-11-17, the coins show from the start, a lock is a price or a padlock alone, and "Buy and wear" buys the look and saves it in one press: "Buying is simpler: buy and wear in one press, and gestures bought where they're made".)
+- **Why:** a goal for the coins that the group sees, with every player able to make a character of their own from the first minute.
+- **Rejected alternatives:**
+  - **Everything locked:** a new player couldn't make anything of their own, and the coins would have little to buy for long.
+  - **A shop of its own, a screen apart:** what's bought is worn, so it's bought where it's tried on.
+  - **Locked items hidden until bought:** nobody would know what the coins are for.
+
+## 2026-11-16 · Characters wear a head, a face, a neck and a pattern [D]
+
+- **Decision:** the founder picked every piece of the cosmetics board: a character wears one piece on the head, one on the face, one on the neck and a pattern on the body, with one color for all of them, as the API's contract documents the key and its lists. Glasses and the scarf move to the face and the neck. New pieces come in every slot, some for coins, some for a rank, an achievement or an event, and two gestures, bow and cumbia, are sold too.
+  - **No feet or legs:** the table's strip shows the characters from under their mouths up, and the portraits cut the feet off.
+  - **One color for everything worn,** as the one accessory had, so a character still reads as a few colors at the strip's size.
+  - **An achievement's piece names the achievement, and an event's the event,** in its lock, as a rank's names the rank.
+  - **A newer server's key reads part by part,** so a piece this app doesn't draw yet never takes the whole character away.
+- **Why:** a character of one's own reads at every size the table shows it, and the coins have pieces to buy for months.
+- **Rejected alternatives:**
+  - **Fall Guys' upper and lower halves:** our framings never show the lower half.
+  - **A color per slot:** more choices than a phone's sheet holds well, and a busier character at the strip's size.
+
+## 2026-11-16 · Gestures for coins: the sheet says where to get one
+
+- **Decision:** the main agent's call, within the founder's decision above. The gestures' sheet shows the two sold ones after the five free ones, and one the player doesn't own carries a padlock and its price; its press sends nothing, and the sheet stays and says where to get it, in "Your character". They're bought there, under the character's choices, one press each, as a piece is. A refusal from the room for a gesture the player doesn't own, from a shop the app had out of date, opens the sheet again with that same line, and the shop is asked for again. Both gestures are poses of the avatar the plaza already draws, with no new mesh or effect, so the cumbia has no music notes.
+- **Why:** the sheet is for making a gesture, so a locked one says where to get it rather than take the player away from the room; "Your character" opens only from the profile's own row, so naming the way is all the sheet can do without a new way in. A refusal comes just after the press, and the sheet is where the player was looking.
+- **Rejected alternatives:**
+  - **Hiding the sold gestures until bought:** nobody would know they're there, as the decision on pieces says.
+  - **A notice among the plaza's for the refusal:** at a table the notices hide, and the sheet already says it.
+  - **Music notes over the cumbia:** the plaza has no cheap way to draw something over an avatar but its bubbles, which hold its phrases; a new effect isn't worth two gestures.
+  - **Trying a gesture on before buying it:** the preview draws one still frame per pick, and the plaza behind the profile's sheet is covered on a phone.
+- (Since 2026-11-17, gestures are bought in the sheet itself, and "Your character" sells none: "Buying is simpler: buy and wear in one press, and gestures bought where they're made".)
+
+## 2026-11-16 · The head's pieces: the accent where the board colors with it
+
+- **Decision:** the eleven new head pieces draw as the cosmetics board draws them, in 3D and flat (`architecture.md` § 3.4). Where the board left it open, these are the main agent's calls, which the founder may still change:
+  - **The accent colors what the board colors with one of the accents,** and the rest keeps its own colors: the party hat's cone, the cat's ears, the chullo, a third of the crown's flowers, the piñata's ball, the wizard's band, the graduation cap and the laurels. The vueltiao, the detective's cap and the holiday hat keep theirs whole, cane, tweed and red, since those colors are what makes them what they are; on them, the accent shows only on what else the character wears.
+  - **The tallest are a little shorter than the board's,** the party hat, the piñata and the wizard's hat, so that none stands over a top hat's crown, which the portraits and the camera's framings keep in.
+  - **In the plaza's own chunk, built only when worn,** rather than a chunk of their own: their code is a few KB, and what the plaza's start would have carried is building them, which now waits for someone to wear one.
+- **Why:** the player's one color reads on most pieces, and the few that are a costume look like it.
+- **Rejected alternatives:**
+  - **An accent band on every piece:** a vueltiao or a holiday hat banded in pink stops looking like one.
+  - **The pieces in a chunk of their own:** the parts are all made when the plaza starts, so a later chunk would have meant parts added after it, for a few KB.
+
+## 2026-11-17 · The face's, the neck's and the pattern's pieces: the body draws its pattern
+
+- **Decision:** the face's, the neck's and the pattern's pieces draw as the cosmetics board draws them, in 3D and flat, each with any head piece (`architecture.md` § 3.4). Where the board left it open, these are the main agent's calls, which the founder may still change:
+  - **The accent colors** the glasses, the heart glasses, the mask's dots, the scarf, the bandana, the poncho's cloth and fringe, the stripes and the dots. The clown's nose, the mustache, the gold medal and the belly keep colors of their own whole, and so does the mask's dark, and the poncho's two stripes, yellow and red, as the board draws them. Which pieces keep only their own is one list of the plaza's (`OWN_COLORED`), which "Your character" reads to know whether the accent shows.
+  - **A pattern is drawn by the body's own shader,** not as a part: the body's instances carry which pattern and its color, and the shader colors each point of the body by where it is on it, in the body's own units, as the flat drawing clips the pattern to the body's outline. It costs no geometry and no draw; the body draws with a program of its own, one more to compile as the plaza starts.
+  - **The mask and the bandana are cloths laid on the body,** thin enough that the eyes stand out of the mask, showing through it smaller as the board draws them, and thick enough that their edges draw the ink line. The bandana is tied behind, and the medal's ribbon goes round the neck, so that both read from the back.
+  - **The poncho's fringe is the near set's only:** the far set's avatar is some 40 px across, where a fringe is noise.
+- **Why:** the board's pieces, the player's one color where they take one, and patterns that cost the plaza nothing, as the board promised.
+- **Rejected alternatives:**
+  - **A pattern as a part of its own,** stripes laid on the body or dots as discs: one more draw and its ink line per pattern, and geometry that fights the body's surface at a distance.
+  - **The pattern in every avatar's toon:** no program more, but every part would then carry a pattern it never shows, and every pixel of theirs would look for one.
+  - **A poncho of its own colors:** the chullo, its Andean sibling, takes the accent, and the board's orange is one of the accents.
+
+## 2026-11-17 · Buying is simpler: buy and wear in one press, and gestures bought where they're made
+
+- **Decision:** the founder tried buying on the test build and found it hard to follow, so buying changes within "Coins buy what a character wears" and replaces "Gestures for coins: the sheet says where to get one". Where everything is always for sale, as here, games sell where the player tries things on, and buying wears what's bought. So (`architecture.md` § 3.20 and § 3.26):
+  - **The coins are always in sight** in "Your character", under the player's name, from the moment it opens.
+  - **Two lock looks, not four:** a piece for sale shows a coin and its price, and one earned elsewhere, a rank's, an achievement's or an event's, a padlock alone, in the pills and the color swatches alike. Screen readers keep the full words of how each is had.
+  - **One action at the foot, from every piece of the look the player doesn't own:** "Save" when it's all theirs; with only pieces for sale and enough coins, each by its name and price, and "Buy and wear for N coins", whose one press buys each piece in turn, then saves the character and goes back, as "Save" does; else no button, and each piece in the way by its name, with its price or how it's earned, and how many more coins the look takes. A purchase refused partway keeps what was bought, says why, and the button counts what's left.
+  - **Gestures are bought in the plaza's gestures:** a sold one shows its coin and price, and pressing it shows the player's coins and "Buy for N coins" under the gestures, the focus staying on the gesture, so that a second press buys nothing; buying makes the gesture and closes the sheet, and with too few coins, it says how many more it takes. "Your character" has no gestures section.
+  - **No confirmation:** coins are earned by playing, never bought, and the total and the coins are in sight.
+  - **Only what the API already has:** each piece's purchase, then the profile change that saves the character.
+  - **Where the issue left it open, the main agent's calls,** which the founder may still change:
+    - **In the way, with too few coins,** are every piece for sale, each with its price, and the look's shortfall said once, since together they cost more than the coins even where each alone doesn't; with a piece earned elsewhere and coins enough for the rest, only the earned pieces are in the way.
+    - **A gesture earned elsewhere,** pressed, and one the room refused, say the account's own line that it isn't the player's yet: no gesture is earned elsewhere today, and naming an achievement there would bring the achievements' names into the entry.
+    - **"Buy" for a gesture comes in the room's parts' chunk,** which every room fetches, and the sheet opens only in a room; the coins and the lines stay with the sheet, in the entry, so that no module the entry and that chunk share moves to a chunk of its own.
+- **Why:** today's flow made the player buy, then save, or lose what they paid for on Back; the same button offered the next locked piece, naming neither; a rank's piece hid the button without saying which piece; four lock looks shared one row; the coins showed only once a locked piece was picked; and gestures were bought three screens from where they're made.
+- **Rejected alternatives:**
+  - **A shop of its own, with a wardrobe of what the player owns:** two places to learn and a second preview, a split made for stock that rotates and sells for money.
+  - **Today's flow, saving after "Buy", with a confirmation:** it fixes only the first confusion, adds a dialog, and keeps the four looks and the gestures apart.
+  - **A line per piece of how many more coins it takes:** where each alone fits the coins and both together don't, no piece takes more on its own.
+
+## 2026-11-17 · Trivia's question keeps its options' place while it's read
+
+- **Decision:** while a question is read alone, its options' place is kept, with "Get ready…" in its middle, so that the question stays where it first shows as its options open under it, as the founder asked after it jumped up on a computer, where the phase sits in the middle of the height (`architecture.md` § 3.15). How is the main agent's call:
+  - **The options themselves hold the place,** laid out as they'll open, in the player's own order, but unseen (`visibility: hidden`) and inert: the place is theirs to the pixel, a long option's second line, Spanish and a computer's two by two included, and nothing of them is seen, tapped, focused or read, on a browser without inert too. Their texts are in the question's view from its reading on, so the page holds nothing the device didn't have already. A key still answers nothing until they open, as before.
+  - **They come in again as they open,** from the side, one after another, as before: the place holds still, only the tiles move in it.
+  - **One who watches has their line's place kept too,** unseen with the options, and it shows as they open, as before.
+- **Why:** the question is what the player reads while it's alone; it shouldn't run away from them as the options come.
+- **Rejected alternatives:**
+  - **The options' shape, an option's least height each, as the Daily Trivia first kept its room:** a long option's second line would still push the question up, as it pushed the Daily Trivia's, which now keeps its options' place this same way: one way for both. And the reading isn't a load: the options are there, held back by the server's clock, and breathing blocks would make it look like one.
+  - **The question at the top on a computer too:** the phase in the middle of the height is the computer's look (2026-11-15, "On a computer, a game's phase sits in the middle of the height"), and what doesn't grow doesn't move in it.
+
+## 2026-11-17 · A line that comes into a phase keeps its place from the start
+
+- **Decision:** a line a phase says once the player acts, as Trivia's "Answer sent" and the audience's "You can change until the time runs out" under its options, and Tutti Frutti's line that says the player's category under its field, has its place kept from the phase's first showing, empty to the eye until it's said, so that nothing that shows moves as it comes (`architecture.md` § 3.13, § 3.15). It supersedes "On a computer, a game's phase sits in the middle of the height" (2026-11-15) where that let a phase that grows move up by half of what it grows: the phase still sits in the middle, and a line coming into it no longer grows it. The rule is the founder's: what shows doesn't move when something comes in, after "Answer sent" moved Trivia's question up on a computer. How is the main agent's call:
+  - **The line itself holds its place,** drawn with its words but unseen (`visibility: hidden`), as the options hold theirs while the question is read (2026-11-17, "Trivia's question keeps its options' place while it's read"): the place is the line's own to the pixel, in either language and any font, and where its words wrap, as at 200%.
+  - **"Answer sent" is a status that's there before it says anything,** its words coming into view in it, so that screen readers hear it as it shows, as the Daily Trivia's line is there before it says it.
+  - **Only where it can come:** for one who answers, and the audience's line in the audience; one who watches never answers, and keeps no place for it, nor for a category they don't write. Tutti Frutti's line keeps the words it says before there's a category, a line of them: a category's longest name still fits that line beside them on a computer.
+  - **What changes a phase's height in another way as the player acts,** as a field that gives way to a line, a button row that goes, a card that takes a longer word, or a line that quotes what the player wrote at more length than a line holds, isn't a line said in a place kept for it: each game's is its own fix, under the same rule.
+- **Why:** the player's eyes are on what they act on; the screen answering them shouldn't move what they're reading. On a phone, nothing moved, since the phase sits at the top; there, the line's place keeps what's under it, the table's row, still too.
+- **Rejected alternatives:**
+  - **The phase held to the top on a computer:** the computer's look sits it in the middle of the height (2026-11-15), and what doesn't grow doesn't move in it.
+  - **An empty line a line tall, its words written in as it's said,** as the Daily Trivia keeps its own: a line of the label's type has no line height of its own to keep without measuring the font, and the audience's line wraps at 200%, where a line's height would no longer be its place.
+  - **The line drawn over the foot of the phase, out of its flow:** it would cover what's under it, the table's row on a phone, or need room kept for it all the same.
+
+## 2026-11-17 · An answer tile keeps its mark's room in every look
+
+- **Decision:** game-kit's answer tile keeps the room of the mark at its end in every look, marked or not, so that a pick, a vote that changes, or the reveal's marks change how a tile looks and never its size: the mark took its room from the words as it came, a long option's words went onto one more line, and on a computer, where the phase sits in the middle of the height, the question moved (`architecture.md` § 3.2). The rule is the founder's: what shows doesn't move when something comes in. How is the main agent's call:
+  - **The room is kept, empty, where there's no mark,** as wide as a mark and its gap, in Trivia's question and reveal and in the Daily Trivia alike, which share the tile.
+  - **Every option's words wrap a little sooner,** by a mark's width, the same in every look, so that a tile's height is set by its words from the start.
+- **Why:** the player's eyes are on the option they pick; picking it shouldn't move it, or the question over it.
+- **Rejected alternatives:**
+  - **The mark drawn over the tile's padding, out of the words' flow:** the padding at the tile's end is narrower than a mark, so the mark would cover the words' last letters, or the padding would grow to a mark's width in every tile, which is the same room kept, less plainly.
+  - **The mark under the words, or beside the letter:** under them, it would grow the tile it marks; beside the letter, it would take the same room from the words, only at the start.
+
+## 2026-11-17 · What a phase swaps as the player acts keeps the larger's place
+
+- **Decision:** Rate's writing, 21's hand, the Impostor's clues and Hidden Word's turn hold still as the player acts, under the founder's rule that nothing jumps (2026-11-17, "A line that comes into a phase keeps its place from the start"): what comes in has its place kept from the start, what goes leaves its place behind, and what swaps keeps the larger of the two, each kept unseen (`visibility: hidden`) and, where it holds a control, out of reach (`inert`), so that the place is its own to the pixel in either language (`architecture.md` § 3.9, § 3.12, § 3.14, § 3.17). How is the main agent's call:
+  - **Rate, writing:** "Your but: “…”" keeps two lines' place from the start, unseen until the but is in: the most a but's longest length (`RATE_BUT`) takes in a phone's column, where a computer's takes one, but for a run of letters with no space. Its words are what the room keeps, so its place can't follow the field as the player types without moving what's under it while they type.
+  - **21, a hand:** Hit and Stand keep their place while the hand is played, kept unseen once it's done, with how it stands over them, and with no place for the focus to come back to. A 21's cheer, on the deal or by a hit, shows over how the hand stands, in that place, rather than over the cards: on a hit to 21 it moved the cards down by its height.
+  - **The Impostor, the clues:** for one who gives clues this round, the field and whose turn it is share one place, the field itself kept, with its words, with no draft and no focus, and whose turn it is kept on the player's own, the host's skip with it. The first-time tip over the field keeps its room from the player's first turn to the round's end, rather than to their turn's. On a computer, a card's line under the name is as tall as a clue's, and "Writing…" shows only where a card has no clue yet, as "The Impostor on a computer" (2026-11-15) decided, "where a card would otherwise be empty": the cards had drawn it under the clues from the second lap, a line that came and went with every turn. A card with clues says whose turn it is by its ring, and by its words to screen readers.
+  - **Hidden Word, a turn:** what the player's turn says, or in the audience what their vote says, the words already risked, and, while the audience's seat plays the word, the audience's line, each keep their place from the word's start. "Risk the word", the words already risked and the audience's line keep theirs on a computer alone: there, the turn sits in the middle of what the keys leave; a phone's turn sits at the top, where they move nothing over them, and it's short of room under the strip, its own turn scrolling already with a word of two lines.
+- **Why:** the founder's rule, after Rate's line, 21's Hit and Stand, the Impostor's field and Hidden Word's help moved their phases up to 56 px on a computer as the player acted. Keeping the place in the markup holds it in any font and language, with no script, as the lines of 2026-11-17 do.
+- **Rejected alternatives:**
+  - **A script that keeps the tallest the phase has been:** it holds what goes, never what comes, and measures on every change.
+  - **Rate's line cut to one line with an ellipsis:** it's the one place the whole but shows at once, since the field scrolls it.
+  - **21's cheer's place kept over the cards:** 40 px more over every hand, which would push Hit and Stand toward a phone's fold, for a cheer few hands have.
+  - **"Writing…" kept under the clues from the second lap, its line's place kept on every card:** an empty line under every card for what the ring says.
+  - **Hidden Word's "Risk the word", words tried and audience's line kept on a phone too:** nothing over them moves there as they come and go, and the turn would lose up to a row and two lines of room, which on the player's own turn would scroll its help out of sight. There, as the first word tried or the audience's line comes, only what shows under it moves down by its line: one who watches's line, and the words tried as the audience's line comes over them.
+
+## 2026-11-17 · The entry carries one language's texts, and the screens the first one doesn't show come later
+
+- **Decision:** the entry carries no language's texts. Each language's is a chunk of its own: the page asks for the player's as it starts, and the first screen waits for it under the splash; another language's comes as the player picks it. The table's games and the account screen's parts come as chunks of their own too, so that the entry has its margin back: 239.97 KB brotli of its 250, the larger language's texts counted (`architecture.md` § 4, § 7.35). The founder asked for the margin; how is the main agent's call, which the founder may still change:
+  - **The first screen waits under the splash** for its language's texts, rather than showing English first, or keys: the splash is the look until the first screen anyway, so nothing blank, and no text of another language, ever shows. The texts are asked for as soon as the entry's module runs, before it sets the rest of the page up, so that their fetch overlaps that work.
+  - **Asked again until they come:** a second after the first failure, twice as long after each, at most 8 s. Nothing of the first screen can show without them, and the splash says the page is loading meanwhile, as it does while any of the entry's files come.
+  - **A switch keeps the language on screen until the new one's texts come,** then switches every text at once, as before, and only then remembers it on the device. If they can't come, a line under the switch says so in the language on screen, with "Try again", which asks for them again, as picking the language again does. The switch's radios keep the language on screen checked meanwhile, and the sheet it's in says it's busy to screen readers.
+  - **Each language's own name is apart from its texts,** a locale file each (`packages/core/src/i18n/names/`), as a game's name is apart from its texts, so that a switch names both languages with one's texts there.
+  - **The tests and the build's tools read both languages' texts at once** (`dictionaries.ts`), which the app never imports: `npm run check:size` fails if any language's texts load with the entry, and counts the larger language's as part of it.
+  - **The screens moved are the biggest the first screen doesn't show,** by the measurement: the table's games before one starts, its choice and a game's lobby, fetched once the player is in a room or at the table, the table's shape standing for them, which their own wait carries on, before the panel's first paint; and the account screen's parts but who the player is, fetched as it opens, while the account loads, under the account's shape. Each says it couldn't connect where its code can't come, with "Try again".
+- **What it costs:** on a slowed phone on a slow network, the first screen comes about 0.25 s later, still within its budget: the texts take one more round trip once the entry's files are in (`architecture.md` § 7.35). Only the page naming them for the browser to fetch with the entry's files would take it back, and the page can't know the player's language before any of the entry's script runs: a module script of its own in the page doesn't, since the build bundles every module script of the page into the one entry, and anything else is a build step of our own. **[D]** The founder took the 0.25 s for the margin (2026-11-17): it's the first cold load's alone, since the texts are cached after it.
+- **Why:** the entry had 0.64 KB to spare, and the next threshold adds screens and texts in both languages. A player reads one language, so the entry carried 16 KB of texts of which one language's went unread, and screens that only open later.
+- **Rejected alternatives:**
+  - **English in the entry, and Spanish as a chunk:** a Spanish player would wait for what an English one doesn't, and the entry would still carry texts they never read.
+  - **The first screen in English while the player's texts come:** it shows another language's texts, which a player of the other language reads as the wrong app.
+  - **Each language's texts split by screen:** each screen would wait for its texts as well as its code, a bigger change than the margin needs now; it's what could go next (`architecture.md` § 6).
+  - **The first screen's texts in the page's HTML:** the page is the same for every language, and Discord's CSP refuses an inline script to pick them.
+
+## 2026-11-17 · Rate's idea keeps a place that holds whatever idea comes
+
+- **Decision:** in Rate's writing, the idea under "Another idea" has a place of its own from the phase's first showing: a card's padding around three lines of its words on a phone, and two on a computer, whose wider column holds in two what a phone's holds in three. The card sits at the place's top, as tall as its words, and grows into it as a longer idea comes; an idea longer than the place shows its first lines with an ellipsis, its whole words read by a screen reader and put into the field as the player takes it (`architecture.md` § 3.14). "Another idea" brings an idea the app can't know the length of ahead, and the phase moved as it came, 9 px on a computer and 29 px on a phone, against the founder's rule that nothing jumps (2026-11-17, "What a phase swaps as the player acts keeps the larger's place"). How is the main agent's call:
+  - **No longest idea is counted on:** the API's contract documents none, so the place holds whatever comes rather than whatever length is guessed for it. Its lines hold an idea as long as a but's longest length (`RATE_BUT`), what the field sends as it is: three in a phone's column, a 360 px phone's too, and two in a computer's, a run of letters with no space included.
+  - **The room is lines of the card's own type,** unseen, under each other, so that the place is the card's to the pixel in either language and any font, as "Your but" keeps its two lines.
+- **Why:** the idea is what the player reads as it changes; the screen answering "Another idea" shouldn't move "Another idea", or what's around it.
+- **Rejected alternatives:**
+  - **A place as tall as the longest idea:** the contract documents no longest one, and a length guessed from what ideas look like is a number of the server's the app can't know.
+  - **The idea's words drawn smaller to fit the place:** a script that measures on every idea, and words under the type scale's smallest for a long one, or cut all the same past it.
+  - **What's under the idea held at the phase's foot:** on a computer the phase sits in the middle of the height, so anything that grows in it moves it, whatever stays under it.
+  - **The place growing past its lines with a longer idea:** the phase would move again with an idea the place doesn't hold, and the contract doesn't say there's none.
+
+## 2026-11-17 · The plaza opens the gaps a body fits through
+
+- **Decision:** where the plaza's drawing leaves room for a character, a character passes, as the founder found between the fountain and the bench beside it, and between the orange tree and the mast by the left lawn, which the walkable grid had closed (`architecture.md` § 3.4). How is the main agent's call:
+  - **Each prop's footprint is what it draws at a character's height, and no more:** the least, to the centimetre, that keeps out of its meshes both a body keeping the clearance from it, as its outline is from its feet to the top of its head, and the ball rolling against it. A test builds each prop and checks its footprint against what it draws. The fountain's comes in to its rim's lip, the bench's to its seat, legs and back, and a post's to its foot; a pot's grows to the bush that spills over its rim.
+  - **A tree keeps more than its trunk:** its lowest leaves hang down to a character's head, so a footprint of its trunk alone would walk heads into them. It keeps 0.6 m round it, what the plaza's smallest tree needs; a bigger tree's leaves hang higher, and need less.
+  - **Finer cells, 0.2 m rather than 0.35:** a grid of cells loses up to a cell's diagonal across a gap, depending on which way it runs and where it falls on the cells, and the gap by the fountain has 0.3 m to spare beyond the body. The longest search across the plaza takes 2.9 ms on a phone six times slower, from 1.3, within the two a frame the crowd allows; the grid is built quicker than before, each obstacle looking only at the cells in the box round it.
+  - **A box's clearance is rounded at its corners,** as a circle's is: it kept a square corner, reaching about 1.4 times the clearance out diagonally, which by itself closed the gap at the bench's corner.
+- **Why:** the founder saw room for a character and the plaza refused it. Footprints matched to the drawing keep anyone from walking into a prop, and cells fine enough keep every gap with room to spare open, wherever it is.
+- **Rejected alternatives:**
+  - **Footprints alone, on the 0.35 m cells:** the two gaps open, by where they happen to fall on the cells; a gap like them a few centimetres over would not.
+  - **A tree's trunk as its footprint:** a character standing by it would have its head in its lowest leaves.
+  - **Hats counted in a character's height:** a top hat or a straw hat's brim brushes a tree's lowest leaves near its trunk; counting them would close the gap by the orange tree again.
+
+## 2026-11-17 · The soak counts what the plaza holds, not what it has shown
+
+- **Decision:** `npm run check:perf` counts the 3D plaza's WebGL textures and geometries once it has drawn its whole scene, nothing culled for being out of the camera's sight (`tools/perf/probe.ts`, `readWebGL`). three.js puts a geometry or a texture on the graphics card only when it first draws it, and the fountain comes into sight only from some framings, which a busy machine may pass through without drawing a frame: when the soak first saw it after its first count, it read the fountain's water, its ripple and its jet as a leak (`architecture.md` § 7.36). The ticket left the way open; it's the main agent's call.
+- **Why:** the check fails on a leak, before every merge, and a count that hung on the frames a busy machine drew failed merges that had leaked nothing. Drawn whole, the count is of what the plaza's scene holds, and of anything put on the graphics card outside it, which is where a leak shows: the leak made on purpose still fails it.
+- **Rejected alternatives:**
+  - **One more round of the soak before the first count:** every view the soak passes through already comes before it; whether a frame is drawn while the fountain is in sight is still up to the machine.
+  - **Counting only what three.js holds that the scene no longer reaches,** with a hook on where three.js registers each one from the page's start: it finds what leaked out of the scene, but not a scene that grows, and reaches into three.js's own bookkeeping.
+  - **Hidden objects drawn too:** hiding is the plaza's own choice, and showing a hidden group can bring in a light, which changes every material's program; nothing hidden came or went between the counts in the runs.
+
+## 2026-11-17 · The Zapping's card beats within its place
+
+- **Decision:** the spin's card, which beats to 1.25 times its size as the wheel lands, leaves a tenth of its place's width free on each side, what the beat grows, so that at the beat's peak it fills its place and never goes past it (`architecture.md` § 3.19). It leaves that room whether it beats or not, so that the card is one width in every case. The rule is the founder's: the beat shows whole, and nothing around it moves. How is the main agent's call.
+- **Why:** the card was as wide as its place, a phone's column or, on a computer, the column's part beside the wheel, and its beat grew it an eighth of its width past each side, where the phase's own scroll cut it, and on a phone the screen's edges.
+- **What it costs:** the card is a fifth narrower at rest. On a phone, the longest names, as Rate's in Spanish, take two lines, and the card is that much taller through the whole spin, since it's as tall as its longest name.
+- **Rejected alternatives:**
+  - **A smaller beat:** a phone leaves the card 16 px on each side, room for a beat to 1.09 times its size, which hardly reads; the production client's is 1.25.
+  - **Nothing that clips it:** the spin scrolls on its own where it's taller than its place, and a scroll one way clips the other; on a phone, the screen's edges would still cut it.
+  - **The room only while it beats:** the card would narrow as it lands, which moves it and what it holds.
+
+## 2026-11-17 · The interface's size, a setting over its own scale
+
+- **Decision:** the settings have an "Interface size" of their own, which grows the whole interface over the size it draws at by itself: 100%, 125%, 150%, 175% or 200%, which the device keeps (`architecture.md` § 3.11, § 3.25). On a computer's screen bigger than 1280×720, the interface's own scale is worked out from the page's size in CSS pixels, which the browser's zoom shrinks: zoomed in, the page laid out smaller and the scale shrank by as much, so that at 1920×1080 the zoom changed nothing until 150%, and at 200% drew the text a third bigger, not twice. `architecture.md` names page zoom as the way to enlarge text (WCAG 1.4.4). How is the main agent's call, which the founder may still change:
+  - **A share of the interface's own size, times the scale it draws at by itself:** 200% at 1920×1080 draws it three times bigger, twice its own 1.5. (Amended on 2026-11-18: 2.666 times, twice its own 1.333, "On a big screen, the interface draws a ninth smaller".)
+  - **The layout the page lays out at:** the screen's size divided by the scale, and a phone's where that's under a computer's least, 960×520, as the browser's zoom does: at 1920×1080, from 150%, and at 200% the page lays out at 640×360, as a browser at 200% lays out a 1280×720 screen. (Amended on 2026-11-18: from 175%, and at 200% at 720×405, as a browser at 200% lays out a 1440×810 screen, "On a big screen, the interface draws a ninth smaller".)
+  - **Never laid out under 320×360 CSS pixels,** as wide as WCAG's reflow asks and as tall as a computer's screen at 200% zoom, both of which the accessibility check plays: on a phone, or in a small window, it grows only as far as that, which a line under the choices says, and a page already smaller keeps its size.
+  - **Offered only where the browser draws the page's zoom as the standard says,** as the scale itself is: elsewhere it couldn't change anything.
+  - **A short page said on the page's root, not asked by media queries:** the page lays out at a height its screen doesn't have, which a media query, answered for the screen, can't see. The three that asked how short the screen is, the room's panel's cards at 700 px and the plaza's tip at 500, ask the root instead (`data-short`), which the page's layout writes from the heights it lists, and a test fails on any media query on a width or a height.
+  - **The choices as shares in the language's own way of writing them,** "125%" or "125 %", which need no texts of their own.
+  - **The accessibility check plays every state at 1920×1080 at 200%** too, and reads it as its zoomed walks read a page at 200%: no rule broken, the page no wider than the screen, and every control whole. The keyboard's and a controller's walks there, in a phone's layout turned sideways, wait for what they find to be fixed in a ticket of its own: they find the same on a page that size at the browser's 200%, which the check never walked by them.
+- **Why:** no value the browser's zoom leaves alone gives the page's own size on every browser the app runs in. Chromium's pixel ratio grows with the zoom, but holds the system's display scale too, which nothing tells apart; Firefox's screen size shrinks with the zoom; Safari's pixel ratio doesn't follow it; and the screen isn't the page, which a window or Discord's frame makes smaller. A setting does the same everywhere, in Discord too, whose own zoom is the browser's.
+- **Rejected alternatives:**
+  - **The scale from the screen's size,** which Chromium and Safari keep as the zoom changes: Firefox's follows the zoom, and a window smaller than the screen, as Discord's on a laptop, would lay out as a phone's.
+  - **The zoom read from the pixel ratio:** it holds the system's display scale too, and Safari's doesn't follow the zoom.
+  - **The setting stopping where a computer's layout still fits:** at 1920×1080, about 1.38 times, short of twice the text (1.5 times since 2026-11-18).
+  - **Container queries for the short page:** the old iPhone's Safari, a reference device, has none, and would lose the short page's layout.
+
+## 2026-11-17 · Hidden Word's turn order takes the focus while it scrolls
+
+- **Decision:** where Hidden Word's turn order is wider than its row, as twelve on a phone, it keeps scrolling sideways to keep the turn's seat in its middle, and while it scrolls it takes the focus itself, as a part that scrolls with nothing to press in it does (`reachWhileScrolling`, `architecture.md` § 3.12, § 8): Tab and the d-pad reach it after the header, and the arrows and the d-pad scroll it. Axe-core marked it serious (`scrollable-region-focusable`): the keyboard and the d-pad couldn't reach who sat at its ends. The issue left the way open, a row they reach or a layout that never scrolls; this is the main agent's call, which the founder may still change.
+- **Why:** it costs no height, and the turn's place on a phone has none to spare. A row that fits still takes no focus, so a computer, and a phone with fewer at the word, walk as before.
+- **Rejected alternatives:**
+  - **The seats in as few rows as hold them, never scrolling:** twelve on a phone fit in two rows of six, each seat 56 px, but the turn order grew from 76 px to 151, and nine to 169. With the 3D plaza's band at 390×844, the phase then scrolled 33 px on the player's own turn with twelve and 51 with nine, its help line cut, where nothing scrolled before: one scroll swapped for another, which the phase would then have taken the focus for.
+  - **The next few seats and a count of the rest:** a single row that never scrolls, but who already played this lap would no longer show, and the row would move on by a seat every turn.
+
+## 2026-11-17 · A card that beats as wide as its place beats within it
+
+- **Decision:** a card as wide as its place that beats as it shows, Trivia's "Double points!", Rate's highlights at a round's result and Tutti Frutti's, leaves free on each side what its beat grows, so that at the beat's peak it fills its place and never goes past it (game-kit's `Pop`, `within`; `architecture.md` § 3.2). It leaves that room whether it beats or not, so that the card is one width with less motion too. The rule is the founder's: the beat shows whole, and nothing around it moves. How is the main agent's call: the Zapping's card's way (2026-11-17, "The Zapping's card beats within its place"), in game-kit, so that a card that beats so takes it with one word, and the room's share is one function (`roomToPop`), which the Zapping's card reads too.
+- **Why:** each card was as wide as its place, and its beat grew it past the place's sides, where the phase's own scroll cut it: Trivia's by up to 18 px a side, Rate's by up to 7 and Tutti Frutti's by up to 12, and each grew the phase something to scroll sideways while it beat.
+- **What it costs:** each card is narrower at rest by what its beat grows: Trivia's by 11%, Rate's by 9% and Tutti Frutti's by 13%. A long quote or answer may take one more line, and its card is that much taller.
+- **Rejected alternatives:**
+  - **Smaller beats:** a phone leaves each card 16 px on each side, and a computer 32 px beside a card twice as wide, room for a beat to about 1.09 times its size at most; the beats are the production client's.
+  - **Room for only what the place's sides leave short,** the phase's padding counted: the card would depend on the padding of whatever holds it, a phone's, a computer's or a round's of the Zapping, and break as one changes.
+  - **Every beat leaving that room:** the others are narrower than their place, or sit in a line of text, and show whole as they are; the room would only narrow them.
+
+## 2026-11-17 · A card that beats within its place keeps room over and under it too
+
+- **Decision:** a card that beats within its place (game-kit's `Pop`, `within`; 2026-11-17, "A card that beats as wide as its place beats within it") keeps over and under it what its beat grows its height, as it leaves at its sides what the beat grows its width, so that at the beat's peak it fills its place top to foot and nothing cuts it or draws over it (`architecture.md` § 3.2). The room follows the card's height as the browser lays it out (`popGrowth`, a twentieth of it each way for Rate's beat to 1.1, rounded up to a whole pixel), read with `ui`'s one way to read a height (`borderHeight`): as the page is laid out, before the frame that first shows the card is drawn, and again only as its height changes, never as it beats. It's there whether it beats or not, with less motion too. It covers Rate's highlights at a round's result, where it was found, and Trivia's "Double points!" and Tutti Frutti's highlights, which beat within their place too. The rule is the founder's: nothing jumps, and nothing is cut. How is the main agent's call.
+- **Why:** Rate's highlights beat at once, each to 1.1 times its size, which grows its height a twentieth over its top and as much under its foot: the card under drew over the foot of the one above, and the first went past the phase's top, where the phase's own scroll cut it. The taller the card, the more, and its height has no bound a CSS length could keep room for: a long but, a long name, Spanish, a narrow phone or a zoom each take more lines. With the API's longest buts and names, the card under drew 7 px over the one above on a phone, and at 200% zoom, where a card is 400 px tall, 33 px, the first cut 15 px at its top. CSS has no length that follows an element's own height (a margin's or a padding's percentages are of its place's width), so the room is read.
+- **What it costs:** each card stands further from what's over and under it, at rest too, by what its beat grows: Rate's highlights 18 px apart rather than 8 at 1280×720 and on a phone, the first 5 px lower, 24 px apart with the longest buts and names on a phone, and 48 px at 200% zoom; Trivia's "Double points!" and Tutti Frutti's highlight 3 or 4 px further from what's over and under them. One resize observer on each such card while it shows.
+- **Rejected alternatives:**
+  - **The beats one after another,** so that two never peak together: alone, the first still goes past the phase's top, and each card still grows over the one at rest beside it once its twentieth is more than the 8 px between them, at 160 px tall, which a zoom passes.
+  - **A fixed room for the tallest card the API's longest but makes:** it holds at the heights measured, not at every height a card can take, as a zoom or a narrower screen's; and short cards would stand as far apart as the longest.
+  - **The card drawn smaller at rest, at its place's size at the peak:** CSS alone, but every word on it would be drawn smaller than the theme's type.
+  - **A measure once as the card shows:** a phone turned, or the browser's text size changed, would keep the room of a height the card no longer has; the observer reads again only as the height changes, never every frame, and doesn't hold the first frame's task to lay the page out, as a read as it mounts would.
+
+## 2026-11-17 · A layer gives the focus back to what shows
+
+- **Decision:** a layer that closes onto a control that no longer shows, as one a page turning from a computer's layout to a phone's leaves out, gives the focus to the control that shows nearest it, so that the keyboard and a controller go on from there rather than from nowhere (`architecture.md` § 3.25). Every sheet and dialog of `ui`'s does, and the Daily Trivia's screen, from the one place that gives the focus back (`holdFocus`). How is the main agent's call:
+  - **Nearest in the page, not on the screen:** the closest part of the page around it that holds a control that shows, and in it the control after it in the page's order, as Tab would go on from it, or else the last one before it.
+  - **Only while nothing else took the focus meanwhile,** as another layer opening, and never a control of the layer that closes.
+- **Why:** a control that doesn't show takes no focus, and the focus fell to the page itself, from which Tab starts at the page's top and the d-pad at the screen's edge. The founder's rule is one app that adapts, the same controls in either layout, so such a control is the exception, and the net under it is shared rather than wired per screen. The Daily Trivia's chip, where it was found, is already one control in both layouts.
+- **Rejected alternatives:**
+  - **A twin named for each control a layout leaves out:** wiring for each screen, for a case the one-app rule keeps rare.
+  - **The nearest control on the screen, by distance:** a control that doesn't show has no place on the screen to measure from.
+  - **The page's first control:** as far from where the player was as the page itself.
+
+## 2026-11-17 · The host's strip names its games, on a tray, with arrows where it scrolls
+
+- **Decision:** the host's strip of games over the lobby reads as something to press: its squares on a tray in the world's light glass, as the lobby's other controls are, each drawn as a key, and each game's name under its square, at most two lines in the theme's smallest type. Where it scrolls sideways, as on a phone, an arrow at each end with more that way moves it by a page (`architecture.md` § 3.8). It replaces the call of each game's picture alone, with no words ("The host changes the game from a strip over its lobby", 2026-11-16). The founder asked for it, worried that a player wouldn't know the strip changes the game; which names, and how, is the main agent's call:
+  - **Every game's name, under its square, in two lines,** of the options tried on a phone and a computer in Spanish, the longer language: no names; the pick's name alone; every name under its square in one line; in two; over the square; and no names with "Change game" over the strip.
+  - **Every square in the pick's height,** so that the names sit on one line and the strip keeps its height whichever game is picked: nothing moves as the pick changes.
+  - **The arrows are a pointer's:** Tab and the d-pad go along the squares, each scrolling into sight clear of the arrows, so the arrows stay out of the Tab order and away from screen readers.
+- **Why:** a row of pictures reads as decoration to a player who doesn't know the games yet; with its name under each, it's a list of games to pick from, and the tray and the keys make each one something to press. The arrows say that it goes on past its ends, where a swipe was the only sign.
+- **What it costs:** the strip is about 47 px taller on a phone and a computer, which moves the lobby down: on a short phone, as at 360×640, its last option goes under its foot sooner, where the lobby scrolls. In Spanish, the night's awards' name is cut short at its second line on a phone.
+- **Rejected alternatives:**
+  - **No names:** the pictures alone are new to a new player, which is the worry.
+  - **The pick's name alone:** the lobby's heading says it right under the strip, in its largest words.
+  - **The names in one line:** most Spanish names would be cut short.
+  - **The names over the squares:** on a 52 px square, they'd be smaller than the theme's smallest type, and they'd cover the scene.
+  - **"Change game" over the strip, with no names:** it says what the strip does, but not which games it has, for a line as tall.
+  - **The arrows in the Tab order:** they'd do what Tab and the d-pad already do along the squares, two more stops on every pass.
+
+## 2026-11-17 · The plaza's table is lower, so it hides less of who sits behind it
+
+- **Decision:** the table's top stands 0.44 m high rather than 0.56, as the founder asked after it covered those seated behind it almost whole, so that they looked small (`architecture.md` § 3.4). Everything on it and round it reads its height from its one value (`TABLE.top`), so its props, its cloths, every dressing, the lamp's pool and the boxes a tap and the close-up go by came down with it. How low is the main agent's call:
+  - **0.44 m, of the three tried, 0.48, 0.44 and 0.40:** from the strip's camera, the lowest that looks at the whole row, as the band does, those seated show whole from below their mouths up, the line to the foot of their mouth 9 cm over the top, where 0.56 covered their mouths and 0.48 cleared them by 5. From the plaza's camera, higher, they show from about their middle up. The close-up still frames them over the top's edge, their feet just under it on a phone.
+  - **A test holds it:** the line from the strip's camera to every point of a seated face, the foot of the mouth included, keeps 5 cm over the top and what stands on it, as the close-up keeps it for their breath and lean.
+  - **Trivia's buzzer on the plain table is boxed as its dome draws it,** 0.36 m across and 0.23 m high rather than 0.44 and 0.25: on the lower top, its box was what hid the ground just behind the table's middle from a phone's camera by its right arm, and a tap there opened the table rather than walking. Its base, 4 cm wider, stands 6 cm high, within a tap's margin.
+- **Why:** the table is where the players are; the plaza is about seeing them.
+- **Rejected alternatives:**
+  - **0.48 m:** the smallest step, but the mouths of those in the middle of the row clear the top by just the 5 cm a breath and a lean take.
+  - **0.40 m:** more of them shows, but the top comes down to a quarter of their height, and on a phone's close-up their poufs show over it: it reads as a low counter they stand behind more than a table they sit at.
+  - **The seats raised instead:** they'd sit over their poufs, and the strip's and the close-up's framings, set for where they sit, would all move.
+
+## 2026-11-17 · `ui` says its modules have no side effects, but its components'
+
+- **Decision:** `ui` tells the bundler that none of its modules does anything as it's imported but its components and styles (`"sideEffects": ["**/*.css", "**/*.svelte"]` in its `package.json`), as `protocol` and `core` say it of all theirs. A chunk that imports one thing from its barrel then brings only what it uses: the entry is 7.43 KB lighter, 241.19 to 233.76 KB brotli, and no game's first load moves by more than 0.04 KB (`architecture.md` § 6, § 7.37). Which packages say it is the main agent's call:
+  - **`ui`, whose barrel the entry and every screen import,** and none of whose modules does anything at import but a component, which brings its style and registers the events it listens for.
+  - **Not `game-kit` yet,** though the same holds of its modules: its flag, measured with `ui`'s, would leave each game only what it uses, eight games' first loads 6.4 to 27.8 KB lighter, but as the pieces each set of games shares, each file compressed on its own. The Impostor, which uses almost all of it, would fetch 47 files rather than 26 and 4.30 KB more, 70.01 to 74.31 KB, and a night of several games more than before, the Impostor, Trivia and Rate together 100.22 to 110.88 KB. Through Discord's proxy, a cheap phone pays for each request, so `game-kit` says it once its pieces are grouped as well, so that each game's first load shrinks without more requests.
+  - **Not the games, the plaza or the platforms:** none of their modules does anything at import either, but saying so moved no load by more than a build's noise.
+- **Why:** the entry is the budget every player waits on, and it had 8.81 KB to spare as the next threshold adds what characters wear.
+- **Rejected alternatives:**
+  - **`ui` and `game-kit` together now:** eight games' first loads much lighter, but the Impostor's and a night's heavier, in more requests.
+  - **Every workspace package:** the same loads, and one more promise that only holds while nobody adds a module that does something as it's imported.
+  - **`false` outright:** it builds the same, since the bundler keeps a style a component imports anyway, but it says what isn't true of a component.
+  - **Marking each top-level call pure (`/* @__PURE__ */`):** what a barrel brought were whole components, which a mark on a call doesn't drop, and `protocol`'s readers already drop where unused.
+
+## 2026-11-17 · What sat the player at a table takes the focus back as they come back
+
+- **Decision:** what had the focus as the player sat at a table, Play or the 2D plaza's "Sit at the game table", takes it back as they come back to the plaza, once the plaza is within reach again and while nothing else has it, as a layer gives it back to what opened it; Play in its new self, since the bar is drawn anew (`architecture.md` § 3.6). It's the main agent's call, made fixing Friends closing onto nothing after the server refused Play's room.
+- **Why:** the plaza's controls give the focus up as the table opens, so at the table nothing has it, and Friends, opening there to say why Play's room was refused, had nothing to give it back to. The table took it from Play, so the table gives it back. It holds for every way back from a table, which all left the focus on nothing.
+- **What it costs:** after "Back to the plaza", Escape or B, the focus is on Play, ringed for the keyboard and a controller, where it was on nothing. Enter and A press Play either way.
+- **Rejected alternatives:**
+  - **Friends told what to give the focus back to,** as it opens by itself for Play's refusal: it would need to know which way in failed, and what pressed it, for one of the ways back from a table.
+  - **The shared return (`holdFocus`) falling back on something:** what it holds is the page itself, and Play is gone from the page by then, so it has nothing to go on.
+  - **Friends opening only once the player is back in the plaza:** the focus would still be on nothing as it opens.
+
+## 2026-11-18 · On a big screen, the interface draws a ninth smaller [D]
+
+- **Decision:** on a big computer's screen, the interface draws about a tenth smaller than it did, and never more than a fifth smaller **[D]**: the founder found it a little too big there, where some screens needed a scroll, as a lobby on a 1640×1080 page. It amends "On a big screen, the interface scales with it, by the page's zoom" (2026-11-15, `architecture.md` § 3.25). How much is the main agent's call, which the founder may still change:
+  - **A big screen lays out at no less than 1440×810 CSS pixels,** rather than the 1280×720 the screens are designed at: the scale is `min(width / 1440, height / 810)`, a ninth smaller wherever it grows: 1600×900 about 1.11 times, 1640×1080 1.138, 1920×1080 1.333, 2560×1440 1.777 and 3840×2160 2.666. A page up to 1440×810 either way lays out at its own size, as one up to 1280×720 did, and a computer's layout still starts at 960×520, where the screens still work.
+  - **It grows no more than on a 3840×2160 screen,** as before: 2.666 times there, so that a bigger screen draws it a ninth smaller too.
+  - **The interface's size in the settings multiplies the new scale as it did the old:** at 200%, the text is still twice its own size, 2.666 times at 1920×1080, laid out as a phone's at 720×405; and at 1920×1080 the page keeps a computer's layout up to 150%, at 960×540, where it took a phone's from 150% before.
+  - **The screens are still designed at 1280×720, and the theme's sizes stay as they are:** laid out at 1440×810, the screens have more room around them, as on a 1440×900 screen, which lays out at its own size.
+- **Why:** 1440×810 keeps the design's 16:9 shape, an eighth bigger than 1280×720 either way, which draws everything a ninth smaller, about 11%: the tenth the founder asked for, well inside the fifth at most. One number moves, the size the page grows past, and every scale follows it.
+- **Rejected alternatives:**
+  - **A tenth exactly, 1422.2×800:** a width that's no whole number of pixels, for no difference anyone would see beside a ninth.
+  - **A fifth, 1600×900:** the most the founder allowed, which would draw a 1920×1080 screen at 1.2 times, close to the small page in a big sky the scale was made to avoid.
+  - **The theme's sizes a tenth smaller:** every size in the components and the games would change at 1280×720 and on a phone too, which nobody asked for.
+  - **The most it grows kept at 3:** a screen past 3840×2160, as 5120×2880, would draw it as big as before.
+
+## 2026-11-18 · The card after a game stands at the foot of a computer's column
+
+- **Decision:** at a table beside a computer's column of the plaza, the card after a game shows over the column, at its foot, as wide as the column within the closer inset its buttons keep, rather than at the top of the screen, centered, where it covered the table's strip of games and a game's end's head. Everywhere else it stays at the top of the screen, which on a phone is over the plaza's strip. It moves between the two on the views' move (`architecture.md` § 3.20). It's the main agent's call, made fixing the card covering the strip on a computer.
+- **Why:**
+  - **On a computer's table,** the panel beside the column holds controls from its top to its foot: the strip of games and the lobby's Start, or a game's head and its end's actions. The column's top holds the table's buttons, and during a game the room's mark and the audience's counter under them. Its foot holds nothing but the plaza, and the column is the screen's height, so the card always fits there.
+  - **On a phone,** the strip is a third of the screen's height, the table's buttons along its top and the table's players under them, whom the plaza cheers at a game's end. At its top, the card covers the buttons as before and stays over the strip; lower, it covers the players, or reaches the panel.
+  - **One rule, read from the layout as the plaza's place is:** over the plaza where it shows beside the table, and the screen's top otherwise; a phone's strip is at the top already, and a computer's column has its foot free.
+- **What it costs:**
+  - On a computer's table, the card shows at the screen's bottom left, where the production client's never did.
+  - With no plaza beside the table (hidden, from the room's audience, or without the 3D plaza), the table takes the whole screen and nothing on it is free at every size: the card stays at the top, over the top of the table's strip or a game's head, as before.
+  - On a phone turned sideways, the strip is shorter than a card with more than its XP and its bar, which reaches the panel's strip of games wherever it goes, as before.
+- **Rejected alternatives:**
+  - **Within the table's panel, under its strip:** it covers the lobby's own controls, and at a game's end there's no strip, so it covers the end's head; and the panel scrolls, so the card would need a place in it, moving what's under it.
+  - **At the foot of the plaza beside the table on a phone too:** on a phone that's the strip's foot, over the table's players, and turned sideways the strip is too short for the card.
+  - **At the column's top, under its buttons:** during a game it covers the room's mark and the audience's counter under them, and it would copy the buttons' height.
+  - **At the column's top, over its buttons, as on a phone:** it covers the way back, the gestures and the eye, which a computer's column has room to leave clear.
+
+## 2026-11-18 · The table's moments end in slapstick: the plaza's stunts [D]
+
+- **Decision [D]:** the founder's go, so that the table's moments are worth clipping and sharing, as party games' best clips are a character's comic failure and the table's reaction: the games' moments ask the plaza for short slapstick stunts, each picked by the founder. A launch into the fountain or onto its rim (the Impostor), blown back off one's pouf, scorched (Hidden Word's balloon in the face, Trivia's lightning), floated by a balloon (Hidden Word's word), and dizzy (first the ball, whoever it rolled into; after trying it, the founder moved it to the night's consolation prize, the last of the night's punishment, dizzy as their award is revealed, since kicking the ball around with friends left everyone dizzy all the time). They look physical without being physics: springs, arcs and squash, no physics engine and no new dependency, and a moment lasts no longer for them (`architecture.md` § 3.2, § 3.4).
+- **How it's built,** the main agent's calls within it:
+  - **A stunt is data a game names:** which one, from a closed list, whom it's for, and for a launch, where to, with its end-of-round moment or on its own as its news comes. The plaza alone decides how it moves and sounds, so a game that adds one touches only its own files, and the client carries it as it carries a reaction.
+  - **Drawn over the pose, the crowd never moved:** each stunt is a pure function of its time, drawn over the character's own pose, so that it ends where the room has them, seated where they sat, a screen that comes in after it sees them there, and nothing a stunt does reaches the room or another screen.
+  - **Quickened to fit, never slowed:** each is played in the time it's given, the moment's or a reaction's, and ends with the moment.
+  - **What it draws besides comes in a piece of its own,** after the plaza's first frame, drawn with the programs the plaza has compiled already, so that nothing compiles as a stunt plays, and few draws: none more for a character, and one for each kind of effect.
+  - **Its sounds were made for it,** synthesized from tones and noise, so that the six go together (`docs/sounds.md`).
+  - **The test build's show** (`?plazaStunts=`) plays them by itself, before any game asks for one: the harness for the founder's pass and for the performance check's frames while they play.
+- **Why:** the table is where the friends are; a clip of a friend flung into the fountain is what gets shared.
+- **Rejected alternatives:**
+  - **A physics engine:** weight, a step that differs between devices, and every screen could show the fall differently.
+  - **Each game drawing its own:** every game would reach into the plaza, and the stunts wouldn't share a look.
+  - **Moving the character in the crowd itself:** the room's walks would fight it, and a screen that came in meanwhile would see them where the stunt left them, not where the room has them.
+  - **Animation clips made in a modeling tool:** a pipeline and a weight the plaza has none of, for motions that arcs and eases draw.
+
+## 2026-11-18 · Who steps aside is the room's order, worked out from where each one stands
+
+- **Decision:** of two who stand closer than personal space, the one later in the room's order steps aside, as a seat taken twice is kept by the one earlier, and the player who steps aside tells the room where they now stand (`architecture.md` § 3.4). The ticket set that rule; how it's worked out is the main agent's call:
+  - **From where each one stands of its own accord, never from how they got there:** each spot is worked out in the room's order, each one stepped out of the personal space of those before it, from where its walk, its stroll or its rest puts it, all to the centimetre, as the room passes places on. Every screen has the same walks, so it works out the same spots, whatever its frames, bots included, who tell nobody where they stand; each one then eases to its spot.
+  - **The player stays where they stepped aside to;** everyone else goes back to where they were told to stand once whoever they stepped aside for has gone. The player's own screen says where they stand, and tells it once they're there, so a spot they step aside to for a moment, as a neighbour comes to rest, isn't told.
+  - **One who moves goes around whoever stands,** who no longer step aside for a passer-by, and one heading for a spot within someone's personal space walks on into it, and the two part once both stand: otherwise a walk to beside someone would be held off its goal forever.
+  - **A player who comes to rest is told where they stand, to the centimetre,** once they rest, and a member told to stand within 0.15 m of where they stand eases there, rather than stay where they were drawn. A walk ends within a step of its goal and eases the rest of the way.
+  - **As the page hides, or is left, the player stops,** unless at a table, and the room is told at once: the frames that walk and tell stop with the page.
+- **Why:** the founder saw players standing together on different spots on each screen. Each screen stepped the others aside for its own player, each a way of its own, and told nobody, and a resting player was told again only 25 cm off, and drawn as far as 15 cm from where they were told.
+- **What it costs:** a player who steps aside sends one walk, where they sent none, and a stop sends one more where it doesn't end as foreseen: a steered stop three or four walks, from two or three. Standing still sends nothing.
+- **Rejected alternatives:**
+  - **A push between two, eased on every frame, as before, with only the later one moving:** where each comes to rest would hang on the frames each screen draws and on how each got there, so a cluster, and a bot beside a player, which nobody tells, could still come out apart.
+  - **Each player stepping aside only on their own screen, the others drawn where they tell:** two who never tell, as a bot or a player in the 2D plaza, stay one inside the other, and every walk that arrives late shows them so meanwhile.
+  - **Changing the walk's shape,** to tell who steps aside: the room passes walks on knowing nothing of the plaza, and every screen already has what it needs to work it out.
+
+
+## 2026-11-18 · A launch is a spring and a run back [D]
+
+- **Decision [D]:** the founder tried the launch to the fountain and found it read as levitation, lifted off the seat and carried back in a hop; they asked for a spring under the pouf that throws the impostor, and the impostor running back to their pouf on foot, wet: the run back is the joke (`architecture.md` § 3.4).
+- **How it's built,** the main agent's calls within it:
+  - **Still drawn over the pose, the crowd never moved:** the run back is part of the stunt, along a path the stunt finds on the plaza's walkable grid, the same on every screen. So their seat stays theirs, a screen that comes in meanwhile sees them seated, and the next phase ending it puts them back as the room has them.
+  - **The spring pops out of the pouf's top:** the poufs are drawn merged with the table, and stay as they are; they sink into theirs as it winds, and a coil pops out under them.
+  - **A beat before the spring,** while the camera comes in on them, so that the close-up shows it throw them.
+  - **The moment lasts no longer:** it shows the spring, the flight, the landing and the run setting off; the run goes on after it, in the plaza's own view, back by the phase's end. A moment over in its time leaves its stunts to finish, and the next phase ends them.
+  - **The spring's sound is the boing** the stunts have already.
+- **Rejected alternatives:**
+  - **Walking them back in the crowd:** the room's walks and seats would have to give way to it, and a screen that came in mid-run would draw them elsewhere than the others.
+  - **Squashing the pouf itself:** it's part of the table's merged draw; it would have to be drawn on its own, for a squash the character's own shows.
+
+## 2026-11-18 · The last of the night is left dizzy [D]
+
+- **Decision [D]:** the founder moved the dizzy stunt from the plaza's ball to a punishment for the last of the night: as the consolation prize (`lantern`) is revealed, the camera moves in on its first winner at the table, as the MVP's reveal does, in the award's own words, and they're dizzy for the moment's time, stars circling their head. The MVP's moment stays as it was, and no other award gets one (`architecture.md` § 3.18).
+- **How it's built,** the main agent's calls within it:
+  - **The moments are data:** the awards whose reveal brings one, in ceremony order, each its round, and the stunt its focus plays; the API's contract puts the MVP last, so the consolation prize's comes first.
+  - **Dizzy for the stunt's own time,** 2.4 s from the reveal, within the close-up's 3.5 s: a moment's stunts are never slowed to fill it, and the plaza is left as it is.
+  - **Only the focus is dizzy,** the first winner at the table, whom the close-up frames, though up to three may share the prize: the words name them all.
+- **Rejected alternatives:**
+  - **Dizzy on everyone who shares it:** those beside the focus in the close-up would wobble too, but the moment is about one face, as the MVP's.
+
+## 2026-11-18 · The soak counts the stunts' pieces before any plays
+
+- **Decision:** `npm run check:perf`'s count of what the 3D plaza holds draws what the stunts draw besides the characters, the stars, the smoke, the flash, the balloon, the water, the spring and the drips, as if a stunt played, though each stays hidden until one does (`tools/perf/probe.ts`, `readWebGL`). It finds them under the name the plaza gives their group, `stunts`. Nothing else hidden is drawn for the count, as the 2026-11-17 decision has it.
+- **Why:** a game's moment may ask for a stunt in the middle of the soak and not before it, as the night's awards will once the last of the night gets dizzy as their consolation prize is revealed, and three.js puts a piece on the graphics card only when it first draws it: the soak read that as a leak (54 to 55 geometries, when the ball made people dizzy). Drawn at each count, the stunts' pieces are on the graphics card at both, and a leak still shows: whatever is put on the graphics card and never let go counts as before.
+- **Rejected alternatives:**
+  - **Every hidden object drawn for the count:** rejected on 2026-11-17, since hiding is the plaza's own choice and a hidden group could bring in a light, which changes every material's program; the stunts' pieces are meshes only, hidden only while nothing plays.
+  - **The soak plays a stunt in its warm-up:** the faked room plays no game's moment for certain, and the test build's show of the stunts, the other way to play one, goes on for the whole soak, under its timed mounts too.
+  - **The ball makes the player dizzy before the soak,** as it did while the ball made anyone dizzy: tied to the ball, which no longer does.
+
+## 2026-11-18 · Streamer mode off brings the audience into the room, warned first [D]
+
+- **Decision [D]:** the founder reversed the 2026-11-10 call that the door going live turned on stays on after the stream ("Streaming from OBS"): streamer mode off is the audience off, with nobody stranded, and the streamer is warned first, as a raid warns before it moves its viewers. The API's contract says how the room does it: as its last streamer turns their mode off, leaves, is removed or moves to the audience, the room turns off the door going live turned on and the host no longer picks; in the lobby the audience takes the free places, raised hands first, and during a game it does as the game ends; whoever doesn't fit takes a place later. A door the host turned on themselves stays on, and nothing of that happens (`architecture.md` § 3.21, § 3.22). How the app meets it is the main agent's call, which the founder may still change:
+  - **It asks only where it brings someone in:** to the room's last streamer, where the view says the door that's on closes with the stream (`audience.closesWithStream`) and someone watches. Anywhere else, the mode goes off at once, as before.
+  - **The counts are the view's,** as it shows them while the question does: who fits, and who comes in, are the room's.
+  - **"Cancel" comes first and takes the focus,** as every question's safe choice, so that a press meant for something else never ends a stream; Escape, B and a tap outside cancel too.
+  - **"They join when this game ends." only where someone fits:** in a full room it would promise what the words before it take back.
+  - **What it brings is told by notices that go by themselves,** for a few seconds, where the host's goes: to each one the room seats as its stream ends, by the room's own word for it (`audience_seated`'s `live_ended`), and to the audience during a game, as the room stops being live with its door off. Never to one in the audience with their own streamer mode on, whom the stream's end doesn't bring in; but to one who moved to the audience themselves, whom it doesn't either, since nothing the room says tells how they came.
+  - **A hand left up asks nothing once the host no longer picks:** the audience's card shows as in a room that never streamed, where "Move to the players" takes a free seat.
+  - **A view without the door's field still reads,** as one with no door that closes, where the API's contract sends it always: the question never shows from a server that doesn't say it, and turning the mode off goes on as before.
+- **Why:** turning the mode off left the audience stuck: the door stayed on, the host still picked, and "Move to the players" only raised a hand. A streamer ending a stream with viewers in the audience moves them into the room, so they should know before, and the viewers should know why they're in.
+- **Rejected alternatives:**
+  - **No question:** the streamer would bring a crowd into their room without knowing, and can't take it back.
+  - **The counts as the press saw them:** an audience that changes while the question shows would leave it saying what's no longer so.
+  - **Working out here who fits:** the room's order, raised hands first, then by arrival, and who it leaves out, are the server's.
+  - **A notice to stay until "Got it":** it asks nothing of the player, as the host's doesn't, and a game's screen keeps no room for one.
+
+## 2026-11-18 · The bar's Profile shows the level and the coins
+
+- **Decision:** the bar's Profile shows the player's level on its chip and their coins by a coin, small, as the founder asked: on a computer after its word in the dock, as the room's panel puts a member's level after their name; on a phone, in its word's place under the avatar, since the bar is as tall as a picture over one line. The level is the session's, and the coins the account's shop's (`GET /api/me`'s `cosmetics`), which is now asked for once the player may play, rather than as the gestures' sheet first opens, and once more after a game or a Daily Trivia gave the player coins. Screen readers hear it by its word, then the level and the coins in words (`architecture.md` § 3.6). How is the main agent's call, which the founder may still change.
+- **Why:**
+  - **One source for the coins:** the shop already holds them and is kept up to date by every purchase, the sheet's and "Your character"'s. Asking for it as the player may play is one call per start, and the sheet then opens with it.
+  - **Asked again rather than added up:** what a game gave is the server's number, but the coins the player has are what they earned less what they spent, on any device; the shop's answer is the server's own count.
+  - **A phone's word gives way:** under the avatar, the word and the numbers would make three lines in a bar sized for two, and Profile's avatar would no longer line up with Friends' icon. The avatar says whose button it is, and screen readers still hear the word first.
+  - **Its name says what it shows:** its word, then the level and the coins in words, so that it holds the words on the button, as WCAG 2.5.3 asks and the accessibility check's audit holds it to. It changes after a game, so the checks find the button by its mark.
+  - **Nothing moves as the coins come:** in Discord, the bar shows as the sign-in ends, with the shop still on its way, so the coins hold their place from the first frame.
+- **What it costs:** one more call to the API at each start, and the entry grows about 0.2 KB brotli.
+- **Rejected alternatives:**
+  - **"Your profile" asked for at each start** (`GET /api/profile`): it carries the player's history and achievements too, which the bar doesn't need.
+  - **The coins a game gave added to the ones kept:** the count would drift from the server's after a purchase on another device, or an answer that already counted them.
+  - **Named by its word alone, the numbers its description:** the name leaves out words the button shows, which the audit fails (`label-content-name-mismatch`).
+  - **The numbers under the word on a computer:** two lines in a 44 px tab, for no more than one line says.
+  - **The word over the numbers on a phone:** three lines in the bar (above).
+
+## 2026-11-18 · The character's preview plays a gesture, with room for it
+
+- **Decision:** the character's preview plays a gesture when asked, for the Shop, where picking one plays it (`architecture.md` § 3.4, § 3.20). The ticket set what it plays; how it shows is the main agent's call:
+  - **Framed with room over its head for the highest a gesture lifts it,** a cheer's jump, worked out from the gestures' own shapes (`GESTURE_LIFT`), so that a top hat's crown stays in the frame at the jump's top. Still, the character stands about an eighth smaller in today's 120×144 preview, with that room over it.
+  - **The flat drawing moves its whole body as the plaza moves it,** seen from the front, from the same poses (`gestureBody`): its lift a hop, its sway a roll about its feet, its lean the body shortening toward them, with the same room over it, so that it stands as tall as the 3D character in the same frame. Its arms stay. Keyframes the graphics card plays, a thirtieth of a second apart, so that nothing runs on the page while it plays, nor once it's over.
+  - **With less motion, the shape the gesture holds, drawn once,** and the character as it stands at its end, with nothing eased in or out, and no frame in between: on the flat drawing, only the body's part of it, which only a bow and a laugh move, a little.
+  - **Asked by a gesture and a key,** as the ticket has it: another gesture, or the same one with another key, plays from its start; none asked lets one under way end, so that a Shop that clears its pick on leaving a tab doesn't cut a gesture short.
+- **Why:** framed as before, a cheer's jump took the top of whatever the character wears out of the frame, a top hat's crown and half its height; and a flat drawing moving by rules of its own would be a second record of how each gesture moves.
+- **What it costs:** the still character is smaller in its frame; on the flat drawing, with less motion, a gesture whose shape is in its arms, as a wave, shows nothing.
+- **Rejected alternatives:**
+  - **The frame as before:** the jump left it.
+  - **The camera following the jump:** with nothing in the frame but the character, the jump wouldn't show.
+  - **A fixed sway or hop for each gesture on the flat drawing:** a second record of how each moves, to keep in step with the plaza's.
+  - **Moving the flat drawing's arms too:** each frame would move parts of its SVG, which old Safari, on a reference device, doesn't move on the graphics card; the ticket asked for a sway or a hop.
+
+## 2026-11-18 · The Impostor's reminder centers its word, and keeps its height
+
+- **Decision:** beside the clues and the discussion, the player's card draws each part centered under the one before, as the role's reveal does: "Your word" over the word, its main line, and how to hide it under them; the impostor's, that they're the impostor over the category. The founder, playing on a computer, found the word at the card's right edge, where it read as a label's value rather than the card's point. The card keeps the lines of the word's face in its place, empty and unseen (`visibility: hidden`), as a swapped line keeps the larger's place (2026-11-17, "What a phase swaps as the player acts keeps the larger's place"), so that it's as tall face down as face up, before the round's card comes as after, and for either role (`architecture.md` § 3.9). How is the main agent's call.
+- **Why:** the word is what the player looks at the card for, and the founder's rule is that nothing jumps: the card already grew by 16 to 38 px as it turned up, moving the clues under it, and with three lines it would grow by up to 49. Its back being as tall for either role keeps it from saying which the player is, which hiding the card is for.
+- **What it costs:** where the options hide the word, the reminder is 95 px tall, where it was 46 to 52 face down and 68 to 90 face up; where they don't, it's 73, where it was 46 to 68.
+- **Rejected alternatives:**
+  - **The label and the word side by side, centered as a pair:** the word stays a label's value, and a long word leaves no room for the label.
+  - **The height as a number:** the face's own lines hold it in any font, size and language, as the type scale changes them.
+  - **The face itself drawn unseen while the card is down:** the word would be on the page while it's hidden, and a civilian's back would be taller than the impostor's.
+  - **The same kept height at the role's reveal:** the impostor's big card is taller than a civilian's by the masks' disc and a longer hint, so a civilian's would stand much taller than its words. It keeps its own height, which grows as it turns up, as before. (Taken up on 2026-11-19, under the founder's rule that nothing jumps: "The role's big card is as tall for either role".)
+
+## 2026-11-18 · One Shop: every piece and gesture tried on and bought in one place [D]
+
+- **Decision [D]:** the founder decided on one place, named "Shop" / "Tienda", where everything is previewed and bought, with the preview always in sight and no page scroll on any platform, as games with a fixed catalog and earned coins do it: one screen, the character pinned, categories as tabs, trying on free, and one button that buys and wears. It amends "Buying is simpler: buy and wear in one press, and gestures bought where they're made" (2026-11-17) only where gestures were bought where they're made, and keeps the rest of it: one press buys and wears, no confirmation, the coins always in sight, the two lock looks, trying on sends nothing, "N more coins" with no button, a refusal partway keeps what was bought, the full words for screen readers, and the prices the server's. "Your character" becomes the Shop, the profile's row and the step titled "Shop" (`architecture.md` § 3.20, § 3.26). How is the main agent's call, which the founder may still change:
+  - **Six tabs as a group of radio buttons,** the colors, the head, the face, the neck, the pattern and the gestures: the arrows go from one to the next and a controller's d-pad reaches each, as the character's choices are reached; Tab goes from the tabs to the tab's choices and on to the foot. A controller's shoulder buttons, which the standard mapping reads as simply as A and B, go to the tab before or after from anywhere in the Shop, the focus on that tab.
+  - **The step fills the profile's sheet** (the sheet's `fills`), as tall as the sheet may stand, so that changing tabs moves nothing: the top, the tabs and the foot stay in sight, and the tab's choices scroll within their own place, which counts nothing toward the sheet's height, so that the sheet never asks for more than it has; where it still can't hold the rest and two rows of choices, all of it scrolls with the sheet.
+  - **The layout follows the page's shape, read on the page's root,** never a media query, as the app's other short pages: on a phone held upright and on a computer, one part under the other, the preview smaller on a computer, where the plaza shows the player in close beside the panel, and on a phone shorter than 700 px; on a page as short as a phone held sideways (500 px) and on a computer's under 700 px, the tabs across the top, the preview and the coins at the left of the choices, and the foot in one line, its button first; and on a phone's page from 600 px down that isn't that short, as a phone at 200% zoom, nothing pinned, one part under the other scrolling with the sheet, as WCAG's reflow asks. The page's root says the 600 px step too (`pageLayout.ts`'s `SHORT_AT`). A computer at 200% zoom, laid out at 640×360, is a phone held sideways, which keeps its two columns: nothing is cut or wider than the screen there.
+  - **The foot is a line and one button, by the tab:** on a piece's tab, the look's, as before, its pieces on the line, and in the button's place, how the tab's earned pieces are had, or the first's on a tab with none, rather than each one's, so that the foot stays a line or two; on the gestures', the gesture picked, its price on the line and "Buy for N coins", or how it's had or how many more coins it takes; nothing for one the player has or none picked, the line keeping its place. A refusal or a failure says why on the line, and the button, still there, tries again, so that the foot never grows a second button.
+  - **A gesture picked plays,** on the preview and on the player in the plaza, on the player's screen alone, on every layout: nothing reads the layout for it, and a computer, whose camera is in close on the player, shows it best. Picked again, it plays again.
+  - **One store for the account's shop** (`gestureShop.ts`), which the Shop and the gestures' sheet both read and buy with, so that a gesture bought in either is the player's in both at once.
+  - **The avatar's choices stay after the tab's choices,** on every tab, until they move to the account screen. (Since 2026-11-19, on the account screen, after the nickname: "The Shop from the gestures' sheet, one press from the profile, and the avatar on the account".)
+- **Why:** one place to learn, where the player sees on their own character what they're about to buy, gestures included, as the games with a fixed catalog and earned coins do it: Overwatch's gallery, Apex's, Pokémon GO's style shop and Animal Crossing's fitting room.
+- **Rejected alternatives:**
+  - **Tabs as a strip that scrolls sideways, or down the list:** a tab out of sight is a tab a player never finds, and six short names fit a phone's width.
+  - **The top and the foot stuck to the sheet's own scroll:** what the focus or a zoomed walk scrolls into view would end under them.
+  - **Container queries for the layout:** the old iPhone's Safari, a reference device, has none.
+  - **"Save" on the gestures' tab:** a button there would save a look the tab doesn't show.
+
+## 2026-11-18 · A chunk an older page can't fetch says a new version is ready
+
+- **Decision:** where the share dialog's code doesn't come, the dialog asks the version watch for a check at once and waits for its answer: with a newer build out, it says "A new version is ready" with the platform's relaunch; otherwise, that it couldn't connect, with "Try again" (`architecture.md` § 3.24, § 4.1). The main agent's call, which the founder may still change.
+- **Why:**
+  - **The page can't get it any other way:** every build names its entry anew, and about half the chunks with it, and a deploy replaces every file the host serves, so a page older than the deploy asks for a name the host no longer has. "Try again" asked for the same name and got the same 404 forever, under a line that blamed the player's connection.
+  - **The check is the one the page already trusts:** the version file says whether a newer build is out, as the notice in the plaza does; a failed fetch of it says nothing, so a device that's really offline still hears that it couldn't connect, and its "Try again" works once it's back.
+  - **One answer, not two:** the dialog keeps the image's shape until the check answers, a moment, so that it never says one thing and then another.
+- **What it costs:** one fetch of the version file each time the dialog's code doesn't come.
+- **Rejected alternatives:**
+  - **Keeping the previous deploys' files on the host:** the dialog would open as before on a page one deploy old, but the deploy would have to fetch and upload the live build's files each time, and a page two deploys old, as the test build's often is, would fail all the same.
+  - **Reloading the page by itself:** it takes the player out of what they were doing without asking.
+  - **Fetching the dialog's code as a game starts:** it helps only a deploy that comes during the game, and costs a cheap phone the fetch in every game.
+
+## 2026-11-19 · The Shop from the gestures' sheet, one press from the profile, and the avatar on the account
+
+- **Decision:** the founder decided (2026-11-18, "One Shop") that the Shop is the one place to buy, and that the avatar's choices go back to the account. How it's reached is the main agent's call, which the founder may still change (`architecture.md` § 3.1, § 3.6, § 3.20, § 3.26):
+  - **The gestures' sheet buys nothing.** A gesture the player doesn't own keeps its price or its padlock, and its press opens the Shop over the sheet, in a sheet of its own, on the gestures' tab with that gesture picked and playing, on the preview and on the player in the plaza. The gestures' sheet stays under it, inert. The Shop's round Back, "Back to gestures and phrases", Escape, B, a tap outside and a save go back to it, the focus on the gesture pressed. A gesture earned another way opens the Shop too, whose foot says how it's had.
+  - **The bar's Profile stays one button.** Its coins open nothing of their own, and the Shop's row stands under "Your profile"'s head, so the Shop is two presses from the bar: Profile, then the Shop.
+  - **The avatar's choices are the account screen's,** after the nickname, as one more detail of the account, in the account screen's chunk.
+  - **The Shop's shape comes with the entry,** as "Your profile"'s does, so that the Shop's frame over the gestures' sheet has it while the Shop's code comes; the Shop's code is shared with "Your profile"'s chunk.
+- **Why:**
+  - **A sheet over a sheet goes back by itself:** the gestures' sheet keeps the gesture pressed, and the Shop, closing, gives the focus back to it, as the account screen over "Your profile" does. Nothing has to remember where the focus was.
+  - **Two presses on one button confuse a finger and a controller:** on a phone, the coins are a few millimetres under the avatar in a third of the bar, a target far under a finger's size, and a controller's d-pad goes from button to button, not into one. Splitting the button would put two targets where one was, or show the coins as a button only on a computer, a layout of its own. The Shop's row is in sight as the profile opens, at its top, on every size.
+  - **The account holds what names the player:** the nickname and the avatar both show wherever the player shows, and both are saved at once; the Shop holds what's tried on and bought.
+  - **A frame waits with the shape of what's coming,** as every screen's does: the Shop over the sheet opens at once, its shape in place, and the Shop takes it on as its code comes, so that one shape shows throughout.
+- **What it costs:** the entry grows 1.37 KB brotli, the Shop's shape and its frame's layout, its sheet and the store that opens it, and the room's parts shrink 0.47 KB (`architecture.md` § 3.26).
+- **Rejected alternatives:**
+  - **Closing the gestures' sheet as the Shop opens, and opening it again on Back:** the sheet would open anew, its focus on its first gesture, and closing it then would give the focus back to nothing, since what opened it, the Shop's Back, would be gone.
+  - **"Your profile" opened on its Shop step:** it asks for the whole profile, history and achievements included, that the Shop doesn't show, and its wait's shape is the profile's.
+  - **The coins in the bar as a button of their own:** above.
+  - **The avatar's choices as a step of the account screen:** one more press for one group of choices that fits under the nickname.
+  - **The Shop's shape in the room's parts' chunk,** which every room fetches before the sheet can open, as "Buy" was: the entry would stay where it was, but the shape would show only where that chunk came, and the Shop's frame, which its chunk shares, would split into a chunk of its own.
+  - **No shape, the Shop's code fetched as the sheet opens:** a wait with its words alone, wherever that code is slower than the press.
+
+## 2026-11-19 · The role's big card is as tall for either role
+
+- **Decision:** at the Impostor's role reveal, the big card stands as tall for a civilian as for the impostor, face down and face up, so that nothing under it moves as it turns, as the founder's rule that nothing jumps asks: where the options hide the word, it grew by 74 to 197 px for a civilian and 131 to 351 for the impostor as it turned up, moving "Got it" by 37 to 351. It amends "The Impostor's reminder centers its word, and keeps its height" (2026-11-18), and takes up what it rejected, the same kept height at the role's reveal (`architecture.md` § 3.9). The main agent's call, under that rule and with the card's back saying no role (`AGENTS.md`, rule 3), which the founder may still change. How:
+  - **The card keeps both roles' faces in its place,** unseen (`visibility: hidden`) and hidden from screen readers, in the one cell the face that shows sits in, as the reminder keeps the word's: the civilian's, "Your word", the word and its hint, and the impostor's, the masks' disc, "You are the impostor", its hint and the category, each with the line "Tap to hide" takes where the options hide the word. The card is as tall as the taller, as each face's own lines lay it out, in any font, size and language.
+  - **Nothing in them is a player's:** the word and the category are blank, a line each of its own type, and the rest are the card's own words, the same on every player's screen, so that the kept place is the same markup for either role, and before the round's card comes as after.
+  - **A face shorter than the card sits in its middle,** as the back's "Tap to see your word" does.
+- **Why:** the reveal is where each player looks at their own card, beside the others; a card that grows as it turns moves the one button the phase asks for, and a back as tall as either face keeps it from saying which the player is.
+- **What it costs:** a civilian's card stands taller than its words, by the masks' disc and the impostor's longer hint: face up on a computer, 238 px where it was 179, and 212 where the options show the word, where it was 152; face down, as tall as face up, where it was 105. On a phone held sideways (640×360) and with the interface at twice its size on a big screen, "Got it" now starts under the fold, where only turning the card up had pushed it there: the page scrolls to it, and Tab and a controller's d-pad bring it into sight, as they did.
+- **Rejected alternatives:**
+  - **The word kept in the place, unseen:** the word would be on the page while the card is down, and the place would differ by role.
+  - **The hints' lines kept blank, as the word's:** the impostor's hint takes two lines on a phone, which a blank line doesn't hold.
+  - **The round's category kept in the impostor's line:** the place would change as the player's card comes, and the longest categories take one line down to a 320 px phone.
+  - **The height as a number:** the faces' own lines hold it in any font, size and language, as the reminder's do.
+
+## 2026-11-19 · 21 draws your table as one block [D]
+
+- **Decision [D]:** the founder picked, of three concepts, "Your table, one block": in 21, the player's own table is one card, "Your table", whom they play against or the goal, the deck, their rivals' hands in a well, "vs" on a line across the card and their own hand at its foot; every other table is one line, its players' faces with a check for who stood, their names joined by "vs", and once every hand turned who won there, in the player's table's words, with no cards; and the points, once every hand turned, are a compact ranked list, two to a row on a phone and one on a computer, still sliding and counting up. On a computer, the other tables and the points stand in a narrow column at the table's right (`architecture.md` § 3.17). It replaces how 21 drew everyone else's hands, a row each, under the player's hand, and on a computer a card each in a grid ("21, Hidden Word, the Zapping and the night's awards on a computer", 2026-11-15). How is the main agent's call, which the founder may still change:
+  - **The deal goes round the player's table alone,** whose cards alone the screen draws, in the players' order, so that no card waits on a seat nobody sees dealt: at a table of three, the last of its six cards flies at 450 ms, where with nine at the game it would fly at 990 ms, after pauses for six seats whose cards no longer show. One who watches sees no cards.
+  - **game-kit's ranked list lays itself out in one column or two by the game's styles alone** (`--ranked-columns`, 1 by default): each row knows its place in both, and slides across as well as down. Every other game keeps one column, as it was.
+  - **A place for each row, from 1, in the list's order,** as everyone's points sheet numbers them, rather than a place that equal totals share; the total in numbers, which a screen reader hears in words.
+  - **What a check means is heard too:** after each name in a table's line, a screen reader hears what that one's hand reads, "Stood" or "Thinking…", as the rows said.
+  - **The computer's narrow column stays while it holds nothing yet,** as with two at the game before every hand turned, so that the table never changes its width as the points come. (Amended the same day: the column holds the points from the hand's first moment, everyone where they stood before it, the same list sliding once every hand turned, so that the table and its column sit centered together; a phone still shows them only then. On a computer, which sits the hand in the middle of the height, every line the hand's result brings keeps its place from the start, unseen, the player's hint and Hit and Stand's, each other table's verdict and the audience's line, so that the block keeps its size and nothing moves as the hand settles and turns: the main agent's call, where a phone gives those places up as before.)
+  - **One who watches keeps "Other tables"** over every table's line, as before, rather than a title of its own.
+  - **Spaces in the table's card come down a little,** under its top, around "vs" and in the rivals' rows, so that a phone at 390×844, under the plaza's band, holds five at the game, and their points, with no scroll.
+- **Why:** with every hand drawn alike, the player couldn't tell whom they played against: "Against Ana and Caro" sat at the table's top, and their hands three blocks lower; on a computer it read as one list, and with nine, a phone scrolled about 550 px once the points showed. One block says whom you play, and lines keep the rest in sight.
+- **What it costs:** the other tables' cards no longer show, their first cards and backs included; their verdict says how they went once every hand turned.
+- **Rejected alternatives:**
+  - **The player's table drawn as a table,** a felt with the rivals seated across and the deck in its middle, and the other tables and the points as chips.
+  - **"You against them" pinned under the header,** the other tables folded into one line that opens a sheet, and the points as tiles.
+  - **The two-column list as a game's own markup:** the slide and the count-up are the ranked list's, which every game shares.
+  - **The column count read in code:** the layout is the page's styles', as every screen's.
+
+## 2026-11-19 · Hidden Word's clue over the board, and a call as the turn becomes the player's
+
+- **Decision:** in Hidden Word, the word's category, its only clue, leaves the header's line for the phase, big over the board, its icon and its name in a heading's size, on every turn of the word and over the word's result. As the turn becomes the player's, a call says so over the middle of the board, "You start!" on the word's first move, "Your turn!" after it, and to someone in the audience on its seat's turn, "Vote a letter!", then fades; and while the turn is theirs, the keys are ringed in pink, with "Your turn!" beside "Risk the word" (`architecture.md` § 3.12). How is the main agent's call, which the founder may still change:
+  - **The clue in the phase, over the board,** rather than in the header's region over the turn order, where it would stay put from the turns to the result: there it would sit two rows from the board, and on a computer far from it. It holds its place on every turn of the word; the word's result is a phase of its own, which comes in anew with the clue over its board.
+  - **The call reuses game-kit's beat** (`Pop`) and the pink game-kit marks whose turn it is with, in a display size, as its own small piece in the game (`parts/TurnCall.svelte`): no other game calls a turn yet, so it isn't game-kit's.
+  - **The call follows the room's news, as the turn's sound does,** once a turn, and also on the game's first turn once the room says the game started here, which the news alone doesn't tell; the turn's sound plays then too. A screen that comes mid-turn, as on coming back to a game, makes no call: the lasting sign says whose turn it is.
+  - **The lasting sign** is the keys' ring with "Your turn!" in words beside "Risk the word", so that it isn't told by color alone; the header's chip stays.
+  - **A little less room between the turn's parts,** 12 px over the balloon's row and over what the turn says rather than 16, and 8 px between the clue and the board, so that a computer's turn still fits what its keys leave at 1280×720, as it did with no clue.
+- **Why:** the clue sat in small, quieter words at the header's top left, and "Your turn!" was a small chip there too: whoever started a word didn't notice it was them.
+- **Rejected alternatives:**
+  - **The call as the strip's moment,** which moves the plaza's camera: the plaza is hidden or small on many screens, and the turn is the board's.
+  - **The keys lit by color alone,** brighter or tinted: it would say whose turn it is by color only.
+
+## 2026-11-19 · The strip frames those seated over the table's panel
+
+- **Decision:** on a phone, where the table's panel goes under the strip along the top, its rounded top a panel's radius over the strip's foot, the plaza's camera frames those seated at the table in the part of the strip over the panel, rather than on the whole strip, behind the panel's top (`architecture.md` § 3.2, § 3.4). The client tells the plaza how much of the strip's foot the panel covers, from the theme's radius, and the strip's view is framed for the part over it, with more of the same picture under it, behind the panel's rounded corners. The main agent's call, which the founder may still change.
+- **Why:** framed on the whole strip, a few seated stood in its foot, as close as the strip lets them come, and the panel covered them from their eyes or their mouths down: at 390×677, as Discord's on a phone, two showed from their eyes up, and on a phone turned sideways, where the panel covers 26 px of a strip of 117, everyone did. Over the panel, every seated avatar shows whole, down to where the table's top hides it.
+- **What it costs:**
+  - In portrait, one or two seated show a little smaller, at 74 px a metre at 390×677 where they showed at 85; from four, as big as before, and higher.
+  - Turned sideways, the part over the panel is 91 px of the strip's 117, shorter than any strip the table's shot is framed for: everyone shows a fifth smaller, and the room for the names over them shrinks with it, so that long names side by side are cut short from about four seated, where ten showed whole.
+- **Rejected alternatives:**
+  - **The panel no longer over the strip,** its top at the strip's foot: its rounded corners would show the backdrop rather than the plaza, which the founder's boards draw behind them, and the game would lose 26 px of a phone's height.
+  - **The picture moved up by the panel's 26 px, at the same size:** the room over the seated for their names would lose all 26 px of them, and turned sideways keep less than a row.
+  - **The panel's 26 px in the plaza's own numbers:** the radius is the theme's, which the client knows, and the plaza knows nothing of what covers it, as with the bar's and the notices' covers.
+
+## 2026-11-19 · A phone's strip looks from as high as the column
+
+- **Decision:** on a phone held upright, the strip along the top looks at the table from as high as a computer's column, 34°, so that the table's top shows under those seated with what a game put on it, rather than from the table's own 16°, almost head-on (`architecture.md` § 3.2, § 3.4). It frames them as the band does, from what stands at the table: as far back as keeps each of them within the strip's width, and within its height the names over them, their faces and the table's top right before each of them, as far as what a game puts on it. The first row of names keeps under the buttons over the strip's top, which the client tells the plaza, as it tells it the panel over its foot. The pitch follows the strip's shape: as high as the column on a strip as tall for its width as a phone's in portrait, as low as the table's own shot on one as wide as a phone's turned sideways, which keeps what it showed, and eased between. The main agent's call, under the founder's ask to see the table under those seated, as on a computer, which the founder may still change.
+- **Why:** on a phone, the strip and its band looked at the table almost head-on, and the table barely showed under those seated; on a computer, the column's higher look shows the table's top and the game on it.
+- **What it costs:**
+  - Those seated show smaller where the strip's height says how big they show: at 390×677, as Discord's on a phone, a pair at 55 px a metre where it showed at 74, five at 43 (56) and nine at 29 (34); at 390×844, a pair at 80 (95), and from five on, as big or bigger. The table's top takes height under them, and the names' first row keeps under the buttons.
+  - Names raised onto the first row may go up beside the buttons on a strip too short for both, as at 390×677 with nine seated.
+  - A window resized across the client's rule while seated, a computer's, moves the camera a little less smoothly: the player's pace on screen changes by up to 2.2% of the screen's shorter side in a frame, where it did by under 1.7%.
+- **The band keeps its look,** from as low as the table's own shot: from 20° with the table's top under them, a band 100 px tall showed a pair a quarter smaller, and four to six two fifths smaller, for a sliver of the table at its foot, and names cut short from nine seated.
+- **Rejected alternatives:**
+  - **The band from higher too,** as above.
+  - **The whole row of the buttons kept clear for every row of names:** at 390×677, a pair showed at 49 px a metre, and five at 27.
+  - **The pitch by the strip's height in pixels rather than its shape:** the strip shrinking to the band would pass from high to low on every game that asks for the height.
+  - **The strip's view framed for each shape its picture passes:** on its way to the band, the names' rows took a greater share of a shorter picture, and the camera swung by up to 40 cm a frame and back.
+
+## 2026-11-19 · A pie in the face of whoever goes over at 21 [D]
+
+- **Decision [D]:** the founder's go for more of the table's moments worth clipping, as the clips that travel are short, read without context or sound, and show a character's comic failure; within it, the pick is the main agent's: 21 throws a cream pie in the face of each one at the table whose hand went over, as every hand turns face up. A new stunt on the plaza's list, `pie` (`architecture.md` § 3.4, § 3.17).
+- **How it's built,** the main agent's calls within it:
+  - **As news, at the turn, never before:** a bust is its owner's until the hands turn for everyone, so the game asks for it as it reacts, from the view's outcomes once the turn came on this screen, beside the surprise those who went over already showed, which stays under it. A screen that comes in after the turn throws none, and streamer mode changes nothing, since nothing of a player's own cards reaches the strip.
+  - **In a reaction's time:** 2.4 s from the turn, within the reaction's 2.5 s a game's news gets, so it plays at its own pace, and nothing waits for it: the result lasts what the room says, and the stunt is quickened to fit, as every one is, should it ever get less.
+  - **Thrown from before them and to their side, flat with its cream and its cherry up,** turning its cream to their face only over the last of its flight: so it crosses the camera's view rather than coming down it, and from a camera above the table it reads as a pie before it hits. Then the tin stuck on the face, which the camera at the table sees square on.
+  - **A light aluminium tin with its cream over the rim, 60 cm across:** a crust's brown tin read as a cookie on a face, and a smaller one was lost in a phone's band; light and as wide as a face and its cheeks, it shows on any character's color.
+  - **The cream over the whole face but the eyes,** dollops on the body's own curve, drawn on the body as the avatars' meshes place it, so that it follows the head knocked back and the shake; the eyes look out of it, half shut and blinking, the deadpan the gag ends on. Round the eyes and the mouth only, it read as a white beard.
+  - **Three pieces of the stunts' own,** the pie, the cream on a face and the cream that splatters, each one instanced mesh drawn with the programs the plaza has compiled already, the first two with their ink line; and a splat of its own, synthesized as the others are, the throw's whoosh the one the stunts have.
+- **Why:** a pie in the face is the best known of slapstick's failures, a birthday tradition across Latin America, and going over 21 is the hand's failure; until now 21 asked for no stunt.
+- **Rejected alternatives:**
+  - **The cream as soot is, the body's color:** it would whiten the whole character, not the face.
+  - **The cream as a picture on the face:** a texture, and a program to draw it, for what a few dollops draw with the programs the plaza has.
+  - **Thrown from the camera's side, straight at the face:** the pie would fly away from the camera, shrinking, its arc hidden.
+  - **The pie in place of the surprise for those who went over:** the surprise is the strip's reaction as it was, and the pie's own face comes over it while it plays.
+
+## 2026-11-19 · Whoever picks alone gets the crickets
+
+- **Decision:** under the founder's go for more of the table's moments worth clipping, Dilemma's reveal leaves whoever picked alone on their side against two or more alone with the crickets (`crickets`): a spotlight drops on them, they shrink into their seat, a cricket chirps, a tumbleweed rolls past before them, and the rest of their table turns to stare at them (`architecture.md` § 3.4, § 3.16). Awkward silence is a gag that reads in a clip without sound or context: one lit, everyone else turned to them. The pick, this stunt for this game, is the main agent's call within the founder's go, as is how it's built:
+  - **Who is alone is whom the screen already says is:** no points from the view, and two or more picks of the other side, the audience's seat's counted as any, as the sounds and their line ("Only you") tell it (`fareOf`). With the seat on their side, they aren't alone, though the only one at the table there; with the seat and one other against them, they are. The seat itself never gets it.
+  - **It takes the place of the surprise** whoever was alone had: its first beat is the same startled face, and both at once pulled their arms and lean two ways.
+  - **The table stares without a new kind of data:** the game names only whoever is alone; the plaza finds everyone else seated at their table from where the crowd seats them, the same on every screen, and plays the stunt on them as a stare, drawn over their own pose, turning them to the one alone, silent, drawing nothing besides, and keeping their own face, a reaction's included, so that those who scored still grin.
+  - **The spotlight draws with a program the plaza compiled already,** the street lamps' glows', a map's light added to what's behind it, so that nothing compiles as it plays: a mesh of its own for each alone at once, one draw each. It's dim where it falls on them, so that their face shows through it, and brightest over their head, where it reads from the column and the band.
+  - **The tumbleweed rolls round the table's top before them,** where the strip and its band both show it, and across the ground before one standing.
+  - **Its sounds were made for it,** as the other stunts' were: a cricket's chirp, three times, and the tumbleweed's rustle (`docs/sounds.md`).
+- **What it costs:** the stunts' chunk grows by 1.6 KB brotli and their sounds by 23 KB, all fetched after the plaza's first frame; while it plays, a draw for each spotlight, and two for the tumbleweeds and their ink line.
+- **Rejected alternatives:**
+  - **The plaza darkened round the spotlight,** as a stage: the clearest spotlight, but it changes the plaza's light for everyone, over the table's dressing's own, for a stunt that's drawn over a pose.
+  - **The spotlight as an instanced mesh:** one draw for any number at once, but a program of its own, compiled as the first one plays or ahead of it.
+  - **Those who stare named by the game:** a new kind of data each game would have to work out, where the plaza already knows who sits at the table.
+  - **Only who is alone at the table, the seat's pick aside:** the crickets would play under "1 picked like you", and not under "Only you".
+
+## 2026-11-19 · Tomatoes for the but the table missed most [D]
+
+- **Decision [D]:** the founder's go for more of the table's moments worth clipping; within it, the pick is the main agent's: Rate throws a volley of tomatoes at the author of the round's missed but, as a stage's audience would at a line nobody could read. A new stunt on the plaza's list, `tomatoes` (`architecture.md` § 3.2, § 3.4, § 3.14).
+- **The ticket's "in frame" over its "as the result comes",** the main agent's call: the ticket asked for both, and the round's moment, which stays as it is, moves the camera in on the clearest clue's author as the result comes, always someone else, since each player writes one but a round. The close-up frames them at least 1.5 m wide, so on a phone nobody beside them shows, and on a computer only the two beside them: tomatoes thrown as the result came would fly at someone off screen. So where a moment plays, they wait for it to give the screen back, and fly on the strip; where none plays, at once. A clip of tomatoes flying at someone nobody sees is no clip.
+- **What it costs:** after a moment, they fly about 3.5 s into the result. A result of a few seconds leaves too little after it, so there, none fly; a longer one leaves room for the whole volley.
+- **How it's built,** the main agent's calls within it:
+  - **A stunt asked as news may say when it's over by** (`StripCues.stunt`'s `until`, on the server's clock, as a moment's): small and generic, since any game's news stunt asked a while after its news may need it. The host has it over by then less a moment's margin, quickened to fit, and plays none with less left than a moment's words need: the moment's own two numbers, so that one rule holds for both. Left out, a stunt plays as long as a reaction, as before.
+  - **From the camera's side, as from an audience before them,** halfway round between the way they face and the camera, so that none flies through them to their face: each screen throws from its own camera's side, as a flash bursts on it, and the splats are on the body, the same on every screen.
+  - **Five tomatoes, about a sixth of a second apart, after a beat of 0.3 s,** so that the camera is mostly back on the strip for the first hit, and they read as a volley, not one throw. Several small red hits, 22 cm tomatoes and splats about 20 cm across, over a table's top: smaller ones were lost in a computer's column, and those on the belly behind the table.
+  - **Shielding with the arms as far as they reach:** the characters' arms are short, so raised and swung forward they frame the face rather than cover it, and the head turning away and the eyes squeezed shut carry the flinch. The stunts' pose gained the arms' forward swing for it, which the characters' pose already had.
+  - **The pie's sounds:** a whoosh every other throw, softer than one each, and a splat at each hit.
+- **Why:** the missed but is the round's comic failure, its author the one a stage would boo; until now Rate asked for no stunt.
+- **Rejected alternatives:**
+  - **Thrown as the result comes, beside the moment:** most of the volley off screen during the close-up.
+  - **Thrown with the moment, as its stunt:** the same, the camera on the clearest clue's author.
+  - **The moment moved onto the missed but's author:** the ticket keeps the moment as it is.
+  - **The volley waiting for the moment, but with no deadline:** in a short result, it would run into the next round's writing.
+
+## 2026-11-19 · A watermelon on the head of whoever called STOP! too soon
+
+- **Decision:** under the founder's go for more of the table's moments worth clipping, a round of Tutti Frutti drops a watermelon on whoever its result says called STOP! too soon and scores nothing for it (`bastaPenalty`): overconfidence punished, with the fruit the game is named after. It falls with a whistle, bonks, splits, squashes them into their seat, and they pop back up wearing half of it as a helmet while the other half lies cut face up on the table's top before them (`watermelon`, `architecture.md` § 3.4, § 3.13). The pick, this stunt for this game, is the main agent's call within the founder's go, as is how it's built:
+  - **After the round's moment, as the tomatoes are:** the moment's close-up is on the round's top scorer, never the one penalized, who scores nothing; so the watermelon waits for it to give the screen back, then falls on the strip, over by the result's end, quickened to fit, and not at all with too little left (the news stunt's deadline, `until`, as Rate's tomatoes have it). Where no moment plays, it falls at once.
+  - **What they wear on their head is hidden under the helmet,** left out of their look while it's on and back as it goes, as a stunt's face is given out: sunk into the head instead, a wide brim, a straw hat's or a top hat's, poked out of the body round the helmet.
+  - **One shape for its halves,** a striped dome over a red face with its seeds, two for each watermelon: face to face as it falls whole, then one worn and one thrown off, in one instanced mesh with its ink line, drawn with the programs the plaza has.
+  - **The half thrown off lands on the middle of the table's top,** nearer the camera than the faces: just before them, it covered their face from the band's low camera, and to their side, their neighbour's.
+  - **Its sounds were made for it,** as the other stunts' were: a falling whistle, a hollow bonk and a wet crack (`docs/sounds.md`).
+- **What it costs:** the stunts' chunk grows by 1.3 KB brotli and their sounds by 15 KB, all fetched after the plaza's first frame. While it plays, two draws for the halves and their ink line, and a new look given out twice, as the helmet goes on and off.
+- **Rejected alternatives:**
+  - **The watermelon with the round's moment,** on its top scorer's close-up: the one penalized is someone else, out of its frame.
+  - **The hat sunk into the head under the helmet,** with the pose's `hat`: wide brims poked out of the body.
+  - **The helmet perched on whatever they wear:** each hat its own height, and a top hat's would stand it a hat over their head.
+
+## 2026-11-19 · Every chunk an older page can't fetch goes one way
+
+- **Decision:** every place that fetches a chunk of its own says, where it doesn't come, what the share dialog says (2026-11-18, "A chunk an older page can't fetch says a new version is ready"): "A new version is ready" with the platform's relaunch where a newer build is out, and its own words with "Try again" otherwise (`architecture.md` § 4.1). The main agent's call, which the founder may still change:
+  - **One way, not a copy per place:** `core`'s `fetchChunk` tells the two apart, `createChunk` holds a chunk a place draws, and `ui`'s `ChunkFailureNote` says it. `fetchChunk` moved from the client to `core`, so that a switch of language, whose state is `ui`'s, goes the same way.
+  - **Outdated stays:** once a newer build took a chunk away, the place never fetches it again, as it opens again or otherwise, so that what says so never turns back into the wait for a fetch that can't work.
+  - **Over the place's other failures:** where the account screen's parts or a member's card's code are gone, the screen and the card say a new version is ready whatever else failed, since the relaunch asks for the rest anew.
+  - **The games keep their own note's look:** a game's screen, its lobby and a round's place say it where they say "Couldn't load the game.", with their own button.
+- **Why:**
+  - **Production deploys from now on:** after each release, every open page is older than the files the host serves, and at each place a "Try again" that asks for the same name gets the same 404.
+  - **One way is one place to get right,** and a new place takes it by fetching through it.
+- **What it costs:** one fetch of the version file the first time each chunk doesn't come, and none once a newer build is out; and 0.41 KB brotli in the entry, 238.89 to 239.30 KB (`architecture.md` § 4.1).
+- **Rejected alternatives:**
+  - **The plaza's notice alone,** which says a new version is ready as the check finds one: the place would still say it couldn't connect, with a "Try again" that can't work, under it.
+  - **Keeping the previous deploys' files on the host:** as 2026-11-18 says.
 
 ## Open
 

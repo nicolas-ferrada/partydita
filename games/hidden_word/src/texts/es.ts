@@ -24,6 +24,9 @@ export const es: GameTranslation<typeof en> = {
 	'turn.help':
 		'Pide una letra (+{letter} por cada casilla) o arriesga la palabra (+{guess} por cada casilla que falta)',
 	'turn.helpShort': 'Pide una letra o arriesga la palabra',
+	'call.start': '¡Empiezas tú!',
+	'call.turn': '¡Te toca!',
+	'call.vote': '¡Vota una letra!',
 	balloon: '{misses} de {max} errores',
 	'last.letterOne': '{name} pidió la {letter}: ¡hay una!',
 	'last.letterMany': '{name} pidió la {letter}: ¡hay {count}!',

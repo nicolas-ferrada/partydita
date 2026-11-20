@@ -1,10 +1,11 @@
 <script lang="ts">
-	// Someone else's hand in a row, as the production client draws one: their face, faint while
-	// they're away, their name on one line with what their hand reads under it, their cards,
-	// overlapping, and what those face up are worth, faint while any lies face down, and once the hand
-	// settled and every card shows, the one total it settled with. Its cards fly in from the deck with
-	// the deal where this screen saw the hand dealt. Once every hand turned, what it reads is how the
-	// hand ended, in mint where it scored and in coral where it didn't.
+	// A rival's hand in a row, in the player's table's well, as the production client draws one: their
+	// face, faint while they're away, their name on one line with what their hand reads under it,
+	// their cards, overlapping, and what those face up are worth, quieter while any lies face down, and
+	// once the hand settled and every card shows, the one total it settled with. Its cards fly in from
+	// the deck with the deal where this screen saw the hand dealt. Once every hand turned, what it
+	// reads is how the hand ended, bold, in the theme's success where it scored and its danger where it
+	// didn't. The same row on every layout: the well lays the rows out.
 	import { Face } from '@partydita/game-kit';
 	import type { TwentyOneCard } from '@partydita/protocol';
 	import type { DealPlace } from '../deal';
@@ -46,20 +47,22 @@
 </script>
 
 <div class="row">
-	<Face seat={play.seatOf(id)} left={{ id, name }} size={28} />
+	<span class="face"><Face seat={play.seatOf(id)} left={{ id, name }} size={28} /></span>
 	<p class="who">
 		<span class="name">{name}</span>
 		<span class={['status', tone]}>{status}</span>
 	</p>
-	<CardRow
-		{cards}
-		{hidden}
-		width={CARD_WIDTHS.others}
-		overlap
-		label={rowLabel(play.t, cards, hidden, settled)}
-		{place}
-		{deck}
-	/>
+	<span class="cards">
+		<CardRow
+			{cards}
+			{hidden}
+			width={CARD_WIDTHS.others}
+			overlap
+			label={rowLabel(play.t, cards, hidden, settled)}
+			{place}
+			{deck}
+		/>
+	</span>
 	<span class={{ total: true, faded: hidden > 0 }}>
 		{rowTotal(play.t, cards, hidden, settled)}
 	</span>
@@ -69,7 +72,14 @@
 	.row {
 		display: flex;
 		align-items: center;
-		padding: 4px 0;
+		min-width: 0;
+		padding: 2px 0;
+	}
+
+	.face,
+	.cards {
+		display: flex;
+		flex: none;
 	}
 
 	/* Its name and status take what the face, the cards and the total leave, 10 px after the face. */
@@ -78,7 +88,7 @@
 		flex: 1;
 		flex-direction: column;
 		min-width: 0;
-		margin: 0 0 0 10px;
+		margin: 0 var(--ui-space-2) 0 10px;
 	}
 
 	.name {
@@ -89,27 +99,32 @@
 	}
 
 	.status {
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.scored,
+	.missed {
+		font-weight: 700;
 	}
 
 	.scored {
-		color: var(--kit-mint);
+		color: var(--ui-success);
 	}
 
 	.missed {
-		color: var(--kit-coral);
+		color: var(--ui-danger-words);
 	}
 
-	/* What the cards face up are worth, at the row's end in the production client's 52 px. */
+	/* What the cards face up are worth, at the row's end, as wide as a soft total at least. */
 	.total {
 		flex: none;
-		width: 52px;
-		font-weight: 800;
+		min-width: 2.5em;
+		font-weight: 700;
 		text-align: right;
 	}
 
 	.faded {
-		color: rgb(255 255 255 / 60%);
+		color: var(--ui-muted);
 	}
 </style>

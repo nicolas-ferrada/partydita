@@ -136,7 +136,7 @@ describe('Game', () => {
 		}
 	});
 
-	it('shows the word’s category under the header, in the turns and the word’s result', () => {
+	it('shows the word’s category, its clue, in the turns and the word’s result', () => {
 		for (const phase of ['turn', 'word_result'] as const) {
 			expect(draw(snapshotOf(phase)), phase).toContain(`>${VIEWS[phase].category.name}</span>`);
 		}

@@ -9,6 +9,7 @@ import { render } from 'svelte/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	ANA,
+	audienceOf,
 	BETO,
 	CARO,
 	contextOf,
@@ -50,7 +51,7 @@ const inputOf = (html: string): string => /<input[^>]*>/.exec(html)?.[0] ?? '';
 
 /** The filled button under the field: its words, and whether it's dimmed. */
 const sendOf = (html: string) => {
-	const button = /<button type="button" class="button filled[^"]*"([^>]*)>([^<]*)<\/button>/.exec(
+	const button = /<button type="button" class="button primary[^"]*"([^>]*)>([^<]*)<\/button>/.exec(
 		html,
 	);
 	return { words: button?.[2]?.trim() ?? '', dimmed: button?.[1]?.includes('disabled') ?? false };
@@ -58,9 +59,8 @@ const sendOf = (html: string) => {
 
 /** The text button under the idea: its words, and whether it's dimmed. */
 const anotherOf = (html: string) => {
-	const button = /<button type="button" class="button text[^"]*"([^>]*)>([^<]*)<\/button>/.exec(
-		html,
-	);
+	const button =
+		/<button type="button" class="button secondary[^"]*"([^>]*)>([^<]*)<\/button>/.exec(html);
 	return { words: button?.[2]?.trim() ?? '', dimmed: button?.[1]?.includes('disabled') ?? false };
 };
 
@@ -85,22 +85,77 @@ const entryOf = (html: string): string => {
 	return at < 0 ? '' : divAt(html, at);
 };
 
+/**
+ * The phase's own line of how many have written, as a phone shows it, or nothing: a computer's
+ * table's row says it too.
+ */
+const progressOf = (html: string): string =>
+	/<p class="progress[^"]*">([^<]*)<\/p>/.exec(html)?.[1] ?? '';
+
+// The line under Send that says the player's but: the room kept for it, and its words.
+const YOURS =
+	/<p class="yours[^"]*">\s*<span class="room[^"]*" aria-hidden="true">([\s\S]*?)<\/span>\s*<span class="words([^"]*)">\s*([\s\S]*?)\s*<\/span>\s*<\/p>/;
+
+/**
+ * The line that says the player's but, as drawn: its words, whether they show or only keep their
+ * place, and how many lines its room keeps; null where it has none.
+ */
+function yoursOf(html: string): { words: string; shown: boolean; lines: number } | null {
+	const [, room, classes = '', words = ''] = YOURS.exec(html) ?? [];
+	if (room === undefined) return null;
+	return {
+		words,
+		shown: !/\bunseen\b/.test(classes),
+		lines: room.split(/<br\s*\/?>/).length,
+	};
+}
+
+/** How many `<br>` a piece of HTML breaks its lines with. */
+const breaksIn = (html: string): number => html.match(/<br\s*\/?>/g)?.length ?? 0;
+
+/**
+ * The idea's place, as drawn: how many lines of words its room keeps on a phone, and on a computer,
+ * which leaves its third out, and the idea's words in it; null where there's none.
+ */
+function placeOf(html: string): { phone: number; computer: number; idea: string } | null {
+	const at = html.search(/<div class="place[\s"]/);
+	if (at < 0) return null;
+	const place = divAt(html, at);
+	const room =
+		/^<div[^>]*>\s*<span class="room[^"]*" aria-hidden="true">([\s\S]*?)<\/span>\s*<\/span>\s*<button/.exec(
+			place,
+		)?.[1];
+	const third = /<span class="third[^"]*">([\s\S]*?)$/.exec(room ?? '')?.[1] ?? '';
+	const idea =
+		/<button type="button" class="idea[^"]*">[\s\S]*?<span class="text[^"]*">([^<]*)<\/span>/.exec(
+			place,
+		)?.[1];
+	if (room === undefined || idea === undefined) return null;
+	return {
+		phone: breaksIn(room) + 1,
+		computer: breaksIn(room) - breaksIn(third) + 1,
+		idea: idea.trim(),
+	};
+}
+
 /** How many places say what the room said of the player's last action. */
 const notesIn = (html: string): number => html.match(/role="alert"/g)?.length ?? 0;
 
 describe('Writing', () => {
-	it('draws the round’s line, the player’s number and what to write, over the field and Send, in each language', () => {
+	it('draws the round’s line with the player’s number at its end, the tip, and what to write over the field and Send, in each language', () => {
 		for (const language of LANGUAGE_KEYS) {
 			const t = LANGUAGES[language];
 			const html = draw(writing(), language);
 			const at = (text: string) => html.indexOf(text);
 			expect(at(VIEWS.writing.prompt), language).toBeGreaterThan(-1);
 			expect(at(t('writing.number')), language).toBeGreaterThan(at(VIEWS.writing.prompt));
-			expect(html, language).toContain(`<strong class="svelte-`);
-			expect(html, language).toMatch(new RegExp(`<strong[^>]*>${NUMBER}</strong>`));
-			expect(at(t('writing.help')), language).toBeGreaterThan(at(t('writing.number')));
-			expect(html.search(TIP), language).toBeGreaterThan(at(t('writing.help')));
-			expect(at('<input'), language).toBeGreaterThan(html.search(TIP));
+			// The number in the card, beside the round's line.
+			expect(html, language).toMatch(
+				new RegExp(`<div class="card beside[^"]*">[\\s\\S]*?<strong[^>]*>${NUMBER}</strong>`),
+			);
+			expect(html.search(TIP), language).toBeGreaterThan(at(t('writing.number')));
+			expect(at(t('writing.help')), language).toBeGreaterThan(html.search(TIP));
+			expect(at('<input'), language).toBeGreaterThan(at(t('writing.help')));
 			expect(sendOf(html), language).toEqual({ words: t('writing.send'), dimmed: true });
 		}
 	});
@@ -133,7 +188,27 @@ describe('Writing', () => {
 	it('keeps Send until the room counts the player among who wrote', () => {
 		const html = draw(writing({ own: { ...OWN, but: 'snores' } }));
 		expect(sendOf(html)).toEqual({ words: LANGUAGES.en('writing.send'), dimmed: false });
-		expect(html).not.toContain(LANGUAGES.en('writing.yours', { text: 'snores' }));
+		expect(yoursOf(html)?.shown).toBe(false);
+	});
+
+	it('keeps the place of the player’s but from the start, two lines of it, unseen until it’s in, so that nothing moves as it comes', () => {
+		const view = { ...VIEWS.writing, ready: [BETO, CARO] };
+		const long = 'x'.repeat(RATE_BUT.max);
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			const before = yoursOf(draw(writing(), language));
+			const sent = yoursOf(draw(writing({ own: { ...OWN, but: 'snores' } }), language));
+			const short = yoursOf(draw(writing({ view, own: { ...OWN, but: 'snores' } }), language));
+			const longest = yoursOf(draw(writing({ view, own: { ...OWN, but: long } }), language));
+			expect([before, sent, short, longest], language).toEqual([
+				{ words: t('writing.yours', { text: '' }), shown: false, lines: 2 },
+				{ words: t('writing.yours', { text: 'snores' }), shown: false, lines: 2 },
+				{ words: t('writing.yours', { text: 'snores' }), shown: true, lines: 2 },
+				{ words: t('writing.yours', { text: long }), shown: true, lines: 2 },
+			]);
+		}
+		// One who watches writes none, and keeps no place for it.
+		expect(yoursOf(draw(writing({ you: ZOE, own: null })))).toBeNull();
 	});
 
 	it('holds Send back while the room opens again', () => {
@@ -165,6 +240,38 @@ describe('Writing', () => {
 		expect(anotherOf(draw(writing({ live: false }))).dimmed).toBe(true);
 	});
 
+	it('keeps the idea’s place from the start, three lines of it on a phone and two on a computer, whatever idea comes, so that nothing moves as another comes', () => {
+		const ideas = [
+			PRIVATE.writing().idea,
+			'never admits they were wrong, even when the whole table saw it happen twice',
+			'x'.repeat(RATE_BUT.max * 2),
+		];
+		for (const language of LANGUAGE_KEYS) {
+			for (const idea of ideas) {
+				const places = [
+					placeOf(draw(writing({ own: { ...OWN, idea } }), language)),
+					placeOf(draw(writing({ own: { ...OWN, idea, ideasLeft: 0 } }), language)),
+					placeOf(
+						draw(
+							writing({
+								view: { ...VIEWS.writing, ready: [BETO, CARO] },
+								own: { ...OWN, idea, but: 'snores' },
+							}),
+							language,
+						),
+					),
+				];
+				for (const place of places) {
+					expect(place, `${language}: ${idea}`).toEqual({ phone: 3, computer: 2, idea });
+				}
+			}
+		}
+		// One who watches, someone in the audience, and a player dealt no idea keep no place for one.
+		expect(placeOf(draw(writing({ you: ZOE, own: null })))).toBeNull();
+		expect(placeOf(draw(audienceOf('writing')))).toBeNull();
+		expect(placeOf(draw(writing({ own: { ...OWN, idea: null } })))).toBeNull();
+	});
+
 	it('shows no idea where the player has none', () => {
 		const html = draw(writing({ own: { ...OWN, idea: null } }));
 		expect(html).not.toContain(LANGUAGES.en('writing.ideas'));
@@ -175,7 +282,7 @@ describe('Writing', () => {
 	it('says how many have written, in each language', () => {
 		for (const language of LANGUAGE_KEYS) {
 			const t = LANGUAGES[language];
-			expect(draw(writing(), language), language).toContain(
+			expect(progressOf(draw(writing(), language)), language).toBe(
 				t('writing.progress', { ready: 2, total: 4 }),
 			);
 		}
@@ -187,9 +294,11 @@ describe('Writing', () => {
 			seats: SEATS.map((seat) => (ids.includes(seat.id) ? { ...seat, away: true } : seat)),
 		});
 		// Ana is away and hasn't written: the writing doesn't wait on her.
-		expect(draw(away([ANA]))).toContain(LANGUAGES.en('writing.progress', { ready: 2, total: 3 }));
+		expect(progressOf(draw(away([ANA])))).toBe(
+			LANGUAGES.en('writing.progress', { ready: 2, total: 3 }),
+		);
 		// Caro and Dani wrote and went: they still count.
-		expect(draw(away([CARO, DANI]))).toContain(
+		expect(progressOf(draw(away([CARO, DANI])))).toBe(
 			LANGUAGES.en('writing.progress', { ready: 2, total: 4 }),
 		);
 	});
@@ -197,7 +306,7 @@ describe('Writing', () => {
 	it('never reads more who wrote than who it waits on', () => {
 		// The view lists one who wrote and then left the table, and Zoe, who never sat.
 		const view = { ...VIEWS.writing, players: [ANA, BETO, CARO], ready: [CARO, DANI, ZOE] };
-		expect(draw(writing({ view }))).toContain(
+		expect(progressOf(draw(writing({ view })))).toBe(
 			LANGUAGES.en('writing.progress', { ready: 1, total: 3 }),
 		);
 	});
@@ -216,7 +325,8 @@ describe('Writing', () => {
 				expect(inputOf(html), language).toBe('');
 				expect(html, language).not.toMatch(TIP);
 				expect(html, language).not.toContain(t('writing.number'));
-				expect(html, language).not.toContain(t('writing.progress', { ready: 2, total: 4 }));
+				// The phase's own count, which a computer's table's row says for everyone instead.
+				expect(progressOf(html), language).toBe('');
 			}
 		}
 	});
@@ -241,7 +351,7 @@ describe('Writing', () => {
 				expect(entry, language).toMatch(new RegExp(`<strong[^>]*>${NUMBER}</strong>`));
 				expect(at('<input'), language).toBeGreaterThan(at(t('writing.number')));
 				expect(sendOf(entry).words, language).toBe(t('writing.send'));
-				const send = entry.search(/<button type="button" class="button filled/);
+				const send = entry.search(/<button type="button" class="button primary/);
 				expect(send, language).toBeGreaterThan(at('<input'));
 				expect(at('role="alert"'), language).toBeGreaterThan(send);
 			}

@@ -94,13 +94,18 @@ function halvesOf(html: string) {
 	);
 }
 
-/** Who-has-picked's words, and how many faces it shows. */
+/**
+ * Who-has-picked's words, in the table's row, and how many faces a phone shows of it: those marked
+ * as done.
+ */
 function pickedOf(html: string): { words: string; faces: number } | null {
-	const row = /<div class="done[^"]*">([\s\S]*?)<\/div>\s*<\/div>/.exec(html)?.[1];
+	const row = /<div class="picked[^"]*"><div class="table[^"]*">([\s\S]*?)<\/div>\s*<\/div>/.exec(
+		html,
+	)?.[1];
 	if (row === undefined) return null;
 	return {
 		words: /<span class="words[^"]*">([^<]*)<\/span>/.exec(row)?.[1] ?? '',
-		faces: [...row.matchAll(/class="face/g)].length,
+		faces: [...row.matchAll(/<li class="chip[^"]*\bdone\b/g)].length,
 	};
 }
 
@@ -118,7 +123,7 @@ describe('the pick', () => {
 			[translatorOf(es), es],
 		] as const) {
 			const html = draw(snapshotOf('choose'), texts);
-			expect(html).toContain(`>${words.question}</p>`);
+			expect(html).toContain(`>${words.question}</h2>`);
 			expect(html).toContain(texts('choose.score', { points: DILEMMA_POINTS.match }));
 			expect(html).toMatch(
 				new RegExp(`<span class="or[^"]*"[^>]*aria-hidden="true"[^>]*>${words.or}</span>`),
@@ -155,7 +160,7 @@ describe('the pick', () => {
 		]);
 	});
 
-	it('shows the pick the server holds as the player’s, ringed with “Your pick”, the other side faded', () => {
+	it('shows the pick the server holds as the player’s, ringed with “Your pick”, the other side open', () => {
 		const own = { index: 3, role: 'player', choice: 1 };
 		for (const [texts, words] of [
 			[t, en],
@@ -163,8 +168,9 @@ describe('the pick', () => {
 		] as const) {
 			const html = draw(snapshotOf('choose', { own }), texts);
 			const [first, second] = halvesOf(html);
-			expect(first).toMatchObject({ look: 'other', pressed: 'false' });
+			expect(first).toMatchObject({ look: 'open', pressed: 'false' });
 			expect(second).toMatchObject({ look: 'mine', pressed: 'true' });
+			expect(html.match(/<span class="ring selected/g)).toHaveLength(1);
 			expect(second?.label).toBe(
 				`${kit('kit.option', { letter: 'B', text: 'Tacos forever' })}. ${words['choose.yourPick']}`,
 			);
@@ -201,7 +207,7 @@ describe('the pick', () => {
 			const halves = halvesOf(html);
 			expect(halves).toHaveLength(2);
 			for (const half of halves) {
-				expect(half).toMatchObject({ button: false, look: 'other' });
+				expect(half).toMatchObject({ button: false, look: 'off' });
 				expect(half.side).toBeUndefined();
 			}
 			expect(html).not.toMatch(/<button[^>]*class="half/);
@@ -315,7 +321,7 @@ describe('a half', () => {
 		expect(full).toContain('class="badge');
 		const compact = drawHalf({ compact: true });
 		expect(compact).not.toContain('class="badge');
-		expect(compact).toMatch(/<span class="marks[^"]*"><svg[^>]*width="26"/);
+		expect(compact).toMatch(/<span class="marks[^"]*">[\s\S]*?<svg[^>]*width="26"/);
 		expect(compact).toMatch(/<span class="line[^"]*">/);
 		expect(drawHalf({ compact: true, sideBySide: true })).toMatch(/<span class="column[^"]*">/);
 	});
@@ -326,9 +332,18 @@ describe('a half', () => {
 		expect(drawHalf({ compact: true })).toContain('font-size: 20.8px');
 	});
 
+	it('shows its letter in a disc before its words, full or compact', () => {
+		const letter = /<span class="letter[^"]*" aria-hidden="true">B<\/span>/;
+		for (const more of [{}, { look: 'open' }, { compact: true }, { look: 'off' }]) {
+			const html = drawHalf(more);
+			expect(html, JSON.stringify(more)).toMatch(letter);
+			expect(html.search(letter), JSON.stringify(more)).toBeLessThan(html.indexOf('Tacos'));
+		}
+	});
+
 	it('is a button only while the player may pick it', () => {
 		expect(drawHalf({})).toMatch(/^<button/);
-		expect(drawHalf({ onpick: undefined, look: 'other' })).toMatch(/^<div[^>]*role="img"/);
+		expect(drawHalf({ onpick: undefined, look: 'off' })).toMatch(/^<div[^>]*role="img"/);
 	});
 
 	it('is washed out as the side fewer picked, at the reveal, still ringed where it’s the player’s', () => {

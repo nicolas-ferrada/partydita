@@ -38,14 +38,23 @@ const at = (extra: Parameters<typeof snapshotOf>[1] = {}): GameSnapshot =>
 const escaped = (text: string): string =>
 	text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/**
+ * The phase's own line of how many guessed, as a phone shows it, or nothing: a computer's table's
+ * row says it too.
+ */
+const countOf = (html: string): string =>
+	/<p class="count[^"]*">\s*([^<]*?)\s*<\/p>/.exec(html)?.[1] ?? '';
+
 /** Each number's button, in the order drawn, and whether it shows as picked. */
 const numbersOf = (html: string): { value: number; pressed: boolean }[] =>
-	[...html.matchAll(/<button[^>]*class="guess[^"]*"[^>]*>(\d+)<\/button>/g)].map(
-		([whole, value]) => ({
-			value: Number(value),
-			pressed: whole.includes('aria-pressed="true"'),
-		}),
-	);
+	[
+		...html.matchAll(
+			/<button[^>]*class="guess[^"]*"[^>]*>(\d+)(?:<span class="ring[^>]*><\/span>)?<\/button>/g,
+		),
+	].map(([whole, value]) => ({
+		value: Number(value),
+		pressed: whole.includes('aria-pressed="true"'),
+	}));
 
 describe('the rating', () => {
 	it('says which but of how many, over the card with the round’s line and the but, in each language', () => {
@@ -132,7 +141,7 @@ describe('the rating', () => {
 				expect(html, language).toContain(escaped(t('watching')));
 				expect(numbersOf(html), language).toEqual([]);
 				expect(html, language).not.toContain(escaped(t('rating.help', RATE_GUESS_POINTS)));
-				expect(html, language).toContain(t('rating.count', { guessed: 1, guessers: 3 }));
+				expect(countOf(html), language).toBe(t('rating.count', { guessed: 1, guessers: 3 }));
 			}
 		}
 		expect(draw(at())).not.toContain(escaped(LANGUAGES.en('watching')));
@@ -140,7 +149,7 @@ describe('the rating', () => {
 
 	it('counts who guessed out of who may, as the view says it, in each language', () => {
 		for (const [language, t] of Object.entries(LANGUAGES)) {
-			expect(draw(at(), language as Language), language).toContain(
+			expect(countOf(draw(at(), language as Language)), language).toBe(
 				t('rating.count', { guessed: 1, guessers: 3 }),
 			);
 		}
@@ -155,10 +164,10 @@ describe('the rating', () => {
 		// neither, nor Dani among who may.
 		const view = { ...VIEWS.rating, raters: [CARO, DANI, AUDIENCE_SEAT], guessers: 2, guessed: 1 };
 		const html = draw(at({ view }));
-		expect(html).toContain(LANGUAGES.en('rating.count', { guessed: 1, guessers: 2 }));
+		expect(countOf(html)).toBe(LANGUAGES.en('rating.count', { guessed: 1, guessers: 2 }));
 		// Dani came back, and the server sent a fresh view.
 		const back = { ...view, guessers: 3, guessed: 2 };
-		expect(draw(at({ view: back }))).toContain(
+		expect(countOf(draw(at({ view: back })))).toBe(
 			LANGUAGES.en('rating.count', { guessed: 2, guessers: 3 }),
 		);
 	});

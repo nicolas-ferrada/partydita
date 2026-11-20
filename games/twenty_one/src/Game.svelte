@@ -11,9 +11,10 @@
 	// snapshot to the next, which hand this screen saw dealt, whose cards fly in, what of the player's
 	// own hand is news, and where Hit or Stand had the focus, which the next hand gives back. Every
 	// hand turns face up at its moment on the server's clock, and until then the points stand where
-	// they were before it. The strip over it reacts as every hand turns and at the game's end, and its
-	// sounds play as the room's news comes and as every hand turns. In streamer mode, the player's own
-	// hand shows only in the secret card, where they put it, until every hand turned.
+	// they were before it. The strip over it reacts, and throws a pie in the face of whoever went over,
+	// as every hand turns, and reacts at the game's end, and its sounds play as the room's news comes
+	// and as every hand turns. In streamer mode, the player's own hand shows only in the secret card,
+	// where they put it, until every hand turned.
 	import {
 		ActionNote,
 		chipTotalOf,
@@ -164,7 +165,8 @@
 	// The player's own hand, in streamer mode, which the secret card holds.
 	const secret = $derived(secretOf(screen));
 
-	// The strip reacts as every hand turns on this screen, and at the game's end.
+	// The strip reacts, and throws its pies, as every hand turns on this screen, and reacts at the
+	// game's end.
 	const cue = cueStrip(given.strip);
 	$effect(() => cue({ game, turned }));
 
@@ -308,8 +310,8 @@
 
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
 		text-align: center;
-		opacity: 0.85;
 	}
 </style>

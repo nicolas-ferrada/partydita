@@ -2,9 +2,20 @@ import { LOCALES } from '@partydita/core';
 import type { GameModule, RoundsModule } from '@partydita/game-kit';
 import { sceneProblems } from '@partydita/game-kit/card';
 import { PALETTE } from '@partydita/game-kit/palette';
-import { openAwards, SHUFFLE_PRESETS, SHUFFLE_WHEEL } from '@partydita/protocol';
+import {
+	DILEMMA_PRESETS,
+	HIDDEN_WORD_PRESETS,
+	IMPOSTOR_PRESETS,
+	openAwards,
+	QUIZ_PRESETS,
+	RATE_PRESETS,
+	SHUFFLE_PRESETS,
+	SHUFFLE_WHEEL,
+	TUTTI_FRUTTI_PRESETS,
+	TWENTY_ONE_PRESETS,
+} from '@partydita/protocol';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { choiceShows, tileOrder } from './choice';
+import { choiceShows, pickGame, tileOrder } from './choice';
 import { fakeCard } from './fakeCard';
 import { otherGames } from './otherGames';
 import {
@@ -58,6 +69,27 @@ describe('GAMES', () => {
 	it('has the host pick every other game through the room', () => {
 		for (const { id, entry } of listedGames(GAMES)) {
 			if (id !== 'awards') expect(entry.opens, id).toBeUndefined();
+		}
+	});
+
+	it('picks every game the host picks through the room at its quick pace, as the contract’s presets set it', () => {
+		const quick: Readonly<Record<string, object>> = {
+			shuffle: SHUFFLE_PRESETS.quick,
+			impostor: IMPOSTOR_PRESETS.quick,
+			tutti_frutti: TUTTI_FRUTTI_PRESETS.quick,
+			rate: RATE_PRESETS.quick,
+			dilemma: DILEMMA_PRESETS.quick,
+			hidden_word: HIDDEN_WORD_PRESETS.quick,
+			quiz: QUIZ_PRESETS.quick,
+			twenty_one: TWENTY_ONE_PRESETS.quick,
+		};
+		const picked = listedGames(GAMES).filter(({ entry }) => entry.opens === undefined);
+		expect(picked.map(({ id }) => id).sort()).toEqual(Object.keys(quick).sort());
+		for (const game of picked) {
+			expect(pickGame(game), game.id).toMatchObject({
+				type: 'room.select_game',
+				payload: { gameId: game.id, options: quick[game.id] },
+			});
 		}
 	});
 
@@ -152,6 +184,12 @@ describe('GAMES', () => {
 		expect(gameEntry(GAMES, 'shuffle')?.available).toBe(true);
 	});
 
+	it('marks the Zapping alone as the game the table recommends to start with', () => {
+		for (const [id, entry] of Object.entries(GAMES)) {
+			expect(entry.recommended, id).toBe(id === 'shuffle' ? true : undefined);
+		}
+	});
+
 	it('draws the Zapping first in the table’s game choice, as its wide banner', () => {
 		expect(tileOrder(listedGames(GAMES)).map(({ id }) => id)[0]).toBe('shuffle');
 	});
@@ -159,11 +197,9 @@ describe('GAMES', () => {
 	it('opens a new room, which holds the Zapping at its defaults, on its lobby', () => {
 		// A new room holds the Zapping picked, as the API says, at its defaults, which are Normal's.
 		const selected = { id: 'shuffle', options: SHUFFLE_PRESETS.normal };
-		for (const hosting of [true, false]) {
-			const shows = choiceShows(listedGames(GAMES), selected, { hosting, changing: null });
-			expect(shows.kind, String(hosting)).toBe('lobby');
-			expect(shows.kind === 'lobby' && shows.game.id, String(hosting)).toBe('shuffle');
-		}
+		const shows = choiceShows(listedGames(GAMES), selected);
+		expect(shows.kind).toBe('lobby');
+		expect(shows.kind === 'lobby' && shows.game.id).toBe('shuffle');
 	});
 });
 

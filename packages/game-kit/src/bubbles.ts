@@ -1,6 +1,6 @@
-// The soft bubbles that rise behind a game, as behind every screen of the production client: the
-// same fourteen everywhere, each from a seed of its own, so every screen shows the same sky.
-import { ACCENTS } from './palette';
+// The soft bubbles that rise behind a game, the theme's bokeh: the same fourteen everywhere, each
+// from a seed of its own, so every screen shows the same sky.
+import { BOKEH_COLORS } from './palette';
 
 /** One bubble: where it rises, how fast, how far along it starts, its size and its color. */
 export interface Bubble {
@@ -36,7 +36,7 @@ export function bubbles(): readonly Bubble[] {
 			speed: 0.015 + random() * 0.03,
 			offset: random(),
 			radius: 18 + random() * 46,
-			color: ACCENTS[i % ACCENTS.length] ?? ACCENTS[0],
+			color: BOKEH_COLORS[i % BOKEH_COLORS.length] ?? BOKEH_COLORS[0],
 		};
 	});
 }

@@ -172,6 +172,28 @@ describe('hiddenWordSounds', () => {
 		expect(names()).toEqual(['yourTurn', 'reveal', 'reveal']);
 	});
 
+	it('plays the turn’s sound once as its call comes on a screen the news says nothing of', () => {
+		const { sound, names } = fakeSound();
+		const sounds = hiddenWordSounds(sound, { now: () => 0 });
+		const mine = screenIn('turn', {}, { you: DANI });
+		// The game's first screen, then the room saying the game started here: the call comes.
+		sounds.hear(mine);
+		sounds.hear(mine, { turn: VIEWS.turn.turn, call: 'turn' });
+		sounds.hear(mine, { turn: VIEWS.turn.turn, call: 'turn' });
+		expect(names()).toEqual(['yourTurn']);
+	});
+
+	it('plays the turn’s sound once where the news and the call both bring it', () => {
+		const { sound, names } = fakeSound();
+		const sounds = hiddenWordSounds(sound, { now: () => 0 });
+		const ana = { you: ANA };
+		sounds.hear(screenIn('turn', {}, ana));
+		const called = { turn: MOVES.hit.turn, call: 'turn' } as const;
+		sounds.hear(after('hit', ana), called);
+		sounds.hear(after('hit', ana), called);
+		expect(names()).toEqual(['yourTurn']);
+	});
+
 	it("ticks each of the turn's last seconds on the server's clock, on the player's turn alone", () => {
 		const { sound, names } = fakeSound();
 		let now = 0;

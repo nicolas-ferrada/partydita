@@ -6,7 +6,7 @@ import { BOUNDS, createPlazaGrid } from '../nav/walkable';
 import { OVERVIEW } from '../overview';
 import { applyShot, cameraPosition, type Shot } from '../shot';
 import {
-	coverOf,
+	coversOf,
 	followFraming,
 	followShot,
 	halfWidth,
@@ -15,6 +15,7 @@ import {
 	MAX_COVER,
 	MAX_FOV,
 	reachToward,
+	sideOf,
 	SLACK,
 	type Spot,
 } from './frame';
@@ -303,7 +304,211 @@ describe('followShot under a cover', () => {
 				}
 			}
 		}
-		expect(coverOf(0.3)).toBe(0.3);
+		expect(coversOf(0.3)).toEqual({ top: 0.3, bottom: 0 });
+	});
+});
+
+describe('followShot over a cover at the foot', () => {
+	// A phone in portrait, 390×844 and 375×667: the chip and the gear at the top, 12 px in and 44
+	// px tall; at the foot, the bar, 12 px in and 76 px tall, and Play rising 26 px over it; the
+	// Daily Trivia's card over that, 8 px above Play, as its card lays out on a phone; and the first
+	// time on the device, the tip between them.
+	const PHONES = [
+		{ name: '390×844', aspect: PHONE, height: 844 },
+		{ name: '375×667', aspect: 375 / 667, height: 667 },
+	] as const;
+	const TOP = 12 + 44;
+	const BAR = 12 + 76 + 26;
+	const CARD = 8 + 128 + 8;
+	const TIP = 61 + 8;
+	const covers = (height: number) =>
+		[
+			{ name: 'the bar', top: TOP / height, foot: BAR / height },
+			{ name: 'the bar and the card', top: TOP / height, foot: (BAR + CARD) / height },
+			{
+				name: 'the bar, the card and the tip',
+				top: TOP / height,
+				foot: (BAR + CARD + TIP) / height,
+			},
+		] as const;
+	// Where the foot's cover's top edge lies on screen, from -1 at its bottom to 1 at its top.
+	const edge = (foot: number): number => -1 + 2 * foot;
+
+	it('keeps the player whole between what covers the top and the foot, anywhere on the plaza', () => {
+		for (const phone of PHONES) {
+			for (const cover of covers(phone.height)) {
+				const middle = cover.foot - cover.top;
+				const half = 1 - cover.top - cover.foot;
+				for (const spot of walkableSpots()) {
+					const shot = followShot(spot, phone.aspect, cover.top, cover.foot);
+					const feet = onScreen(shot, phone.aspect, spot.x, 0, spot.z);
+					const head = onScreen(shot, phone.aspect, spot.x, AVATAR, spot.z);
+					const where = `${phone.name} over ${cover.name} at ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`;
+					expect(Math.abs(feet.x), where).toBeLessThanOrEqual(KEEP.across + 1e-6);
+					expect(feet.y, where).toBeGreaterThanOrEqual(middle - KEEP.upDown * half - 1e-6);
+					expect(feet.y, where).toBeLessThanOrEqual(middle + SLACK.upDown * half + 1e-6);
+					// Never under the bar or the card, nor under the chip and the gear.
+					expect(feet.y, where).toBeGreaterThan(edge(cover.foot));
+					expect(head.y, where).toBeLessThan(1 - 2 * cover.top);
+				}
+			}
+		}
+	});
+
+	it('keeps the player above it along the front of the plaza, where it would otherwise show them under it', () => {
+		for (const phone of PHONES) {
+			for (const cover of covers(phone.height)) {
+				let under = 0;
+				for (let x = BOUNDS.x0 + 0.2; x < BOUNDS.x1; x += 0.5) {
+					const front = { x, z: BOUNDS.z1 - 0.2 };
+					const open = onScreen(followShot(front, phone.aspect), phone.aspect, x, 0, front.z);
+					const shot = followShot(front, phone.aspect, cover.top, cover.foot);
+					const feet = onScreen(shot, phone.aspect, x, 0, front.z);
+					const where = `${phone.name} over ${cover.name} at ${x.toFixed(1)}`;
+					expect(feet.y, where).toBeGreaterThan(edge(cover.foot));
+					// Uncovered, the camera holds over the plaza's front with the player low on the
+					// screen; covered, it looks further forward, as far as keeps them at the edge of
+					// what's left.
+					if (open.y > edge(cover.foot)) continue;
+					under++;
+					const half = 1 - cover.top - cover.foot;
+					expect(feet.y, where).toBeCloseTo(cover.foot - cover.top - KEEP.upDown * half, 6);
+				}
+				// Over the card, somewhere along the front, they would have stood under it.
+				if (cover.name !== 'the bar') {
+					expect(under, `${phone.name} over ${cover.name}`).toBeGreaterThan(0);
+				}
+			}
+		}
+	});
+
+	it('frames the same, from the same angle, only looking elsewhere', () => {
+		for (const phone of PHONES) {
+			for (const cover of covers(phone.height)) {
+				for (const spot of walkableSpots()) {
+					const open = followShot(spot, phone.aspect);
+					const shot = followShot(spot, phone.aspect, cover.top, cover.foot);
+					expect({ ...shot, target: open.target }).toEqual(open);
+				}
+			}
+		}
+	});
+
+	it('leaves the part between the covers no shorter than the most it leaves to them', () => {
+		expect(coversOf(0.1, 0.2)).toEqual({ top: 0.1, bottom: 0.2 });
+		expect(coversOf(0, 0.4)).toEqual({ top: 0, bottom: 0.4 });
+		for (const [top, bottom] of [
+			[0.3, 0.6],
+			[0.5, 0.5],
+			[0.1, 2],
+			[Number.POSITIVE_INFINITY, 0.3],
+		] as const) {
+			const capped = coversOf(top, bottom);
+			expect(capped.top + capped.bottom).toBeCloseTo(MAX_COVER, 9);
+			expect(capped.top).toBeLessThanOrEqual(Math.min(top, MAX_COVER));
+			expect(capped.bottom).toBeLessThanOrEqual(Math.min(bottom, MAX_COVER));
+		}
+		// Each gives up as much as it takes of both.
+		const half = coversOf(0.4, 0.4);
+		expect(half.top).toBeCloseTo(0.3, 9);
+		expect(half.bottom).toBeCloseTo(0.3, 9);
+		for (const nothing of [0, -0.2, Number.NaN]) {
+			expect(coversOf(0.2, nothing)).toEqual({ top: 0.2, bottom: 0 });
+			expect(coversOf(nothing, 0.2)).toEqual({ top: 0, bottom: 0.2 });
+		}
+		const spot = { x: 0, z: BOUNDS.z1 - 0.2 };
+		expect(followShot(spot, PHONE, 0.5, 0.5)).toEqual(followShot(spot, PHONE, 0.3, 0.3));
+	});
+});
+
+describe('followShot beside a cover at the left', () => {
+	// A title screen's card on a computer, 72 px in and 400 px wide, as the entry's, under the gear's
+	// row, 20 px in and 44 px tall, at the sizes a computer's layout takes, down to its least.
+	const SCREENS = [
+		{ name: '1920×1080', width: 1920, height: 1080 },
+		{ name: '1280×720', width: 1280, height: 720 },
+		{ name: '1000×600', width: 1000, height: 600 },
+		{ name: '960×520', width: 960, height: 520 },
+	] as const;
+	const CARD = 72 + 400;
+	const TOP = 20 + 44;
+	const covers = (screen: (typeof SCREENS)[number]) => ({
+		aspect: screen.width / screen.height,
+		top: TOP / screen.height,
+		side: CARD / screen.width,
+	});
+	// Where the card's right edge lies on screen, from -1 at the screen's left to 1 at its right.
+	const edge = (side: number): number => -1 + 2 * side;
+
+	it('keeps the player whole at its right, anywhere on the plaza', () => {
+		for (const screen of SCREENS) {
+			const { aspect, top, side } = covers(screen);
+			const middle = side;
+			const half = 1 - side;
+			for (const spot of walkableSpots()) {
+				const shot = followShot(spot, aspect, top, 0, side);
+				const feet = onScreen(shot, aspect, spot.x, 0, spot.z);
+				const head = onScreen(shot, aspect, spot.x, AVATAR, spot.z);
+				const where = `${screen.name} at ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`;
+				expect(feet.x, where).toBeGreaterThanOrEqual(middle - KEEP.across * half - 1e-6);
+				expect(feet.x, where).toBeLessThanOrEqual(middle + KEEP.across * half + 1e-6);
+				// Clear of the card by more than a tenth of what it leaves, their body's side too.
+				expect(feet.x - edge(side), where).toBeGreaterThan(0.2 * half);
+				expect(head.y, where).toBeLessThan(1 - 2 * top);
+			}
+		}
+	});
+
+	it('moves the player standing where the plaza starts them only as far as the slack of what it leaves', () => {
+		let moved = 0;
+		for (const screen of SCREENS) {
+			const { aspect, top, side } = covers(screen);
+			const start = { x: PLAYER_START.x, z: PLAYER_START.z };
+			const open = onScreen(followShot(start, aspect, top), aspect, start.x, 0, start.z);
+			const feet = onScreen(followShot(start, aspect, top, 0, side), aspect, start.x, 0, start.z);
+			// Uncovered, they stand near the screen's middle: on a wide screen within the slack of
+			// what the card leaves already, and on a narrower one, by the card's edge or under it,
+			// where it moves only as far as that slack.
+			const slack = side - SLACK.across * (1 - side);
+			expect(feet.x, screen.name).toBeGreaterThanOrEqual(slack - 1e-6);
+			if (open.x >= slack) continue;
+			expect(feet.x, screen.name).toBeCloseTo(slack, 6);
+			moved++;
+		}
+		expect(moved).toBe(SCREENS.length - 1);
+	});
+
+	it('frames the same, from the same angle, only looking elsewhere', () => {
+		for (const screen of SCREENS) {
+			const { aspect, top, side } = covers(screen);
+			for (const spot of walkableSpots()) {
+				const open = followShot(spot, aspect, top);
+				const shot = followShot(spot, aspect, top, 0, side);
+				expect({ ...shot, target: open.target }).toEqual(open);
+			}
+		}
+	});
+
+	it('frames as uncovered with nothing at its left, and no further aside than the most', () => {
+		for (const aspect of [PHONE, PC]) {
+			for (const spot of [
+				{ x: -1, z: BOUNDS.z0 + 0.2 },
+				{ x: 9, z: 6 },
+			]) {
+				const open = followShot(spot, aspect, 0.1);
+				for (const nothing of [0, -0.3, Number.NaN]) {
+					expect(followShot(spot, aspect, 0.1, 0, nothing)).toEqual(open);
+				}
+				for (const past of [0.8, 1.5, Number.POSITIVE_INFINITY]) {
+					expect(followShot(spot, aspect, 0.1, 0, past)).toEqual(
+						followShot(spot, aspect, 0.1, 0, MAX_COVER),
+					);
+				}
+			}
+		}
+		expect(sideOf(0.37)).toBe(0.37);
+		expect(sideOf(2)).toBe(MAX_COVER);
+		for (const nothing of [0, -0.2, Number.NaN]) expect(sideOf(nothing)).toBe(0);
 	});
 });
 

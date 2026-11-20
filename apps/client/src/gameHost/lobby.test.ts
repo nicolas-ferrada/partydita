@@ -1,6 +1,7 @@
 // A game's lobby where it's launched from, with a second game, fake, that the client knows only
 // through the registry: its own lobby mounts with the room's lobby, its own texts and game-kit's,
-// sends the room's actions, follows the room, and goes as the place lets it go.
+// sends the room's actions, follows the room, takes Back and Start's keys, gets its picture drawn
+// where the place draws one, and goes as the place lets it go.
 import {
 	translator,
 	type ActionOutcome,
@@ -13,7 +14,7 @@ import type { GameModule, LobbyContext, LobbySnapshot } from '@partydita/game-ki
 import { selectGame, type Action, type RoomPlayer, type RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { fakeCard } from './fakeCard';
-import { lobbyBack, lobbyLauncher, lobbySnapshot } from './lobby';
+import { lobbyBack, lobbyLauncher, lobbySnapshot, lobbyStart } from './lobby';
 import { listedGames, type GameRegistry, type ListedGame } from './registry';
 
 const SOL = 'p-sol';
@@ -145,7 +146,20 @@ function fakeStay(room: RoomSnapshot = roomWith()) {
 /** Lets what the launcher awaits settle. */
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-function setUp({ failing = false, loads = (module: GameModule) => Promise.resolve(module) } = {}) {
+function setUp({
+	failing = false,
+	loads = (module: GameModule) => Promise.resolve(module),
+	newer = false,
+	picture,
+	invite,
+}: {
+	failing?: boolean;
+	loads?: (module: GameModule) => Promise<GameModule>;
+	/** Whether the version watch finds a newer build out, as a check it's asked for answers. */
+	newer?: boolean;
+	picture?: (game: ListedGame, target: HTMLElement) => () => void;
+	invite?: () => Promise<string>;
+} = {}) {
 	const quiz = fakeQuiz({ failing });
 	let locale: Locale = 'en';
 	const reported: unknown[] = [];
@@ -153,11 +167,18 @@ function setUp({ failing = false, loads = (module: GameModule) => Promise.resolv
 	const [game] = listedGames(registry) as [ListedGame];
 	const stay = fakeStay();
 	const back = lobbyBack();
+	const start = lobbyStart();
 	const launch = lobbyLauncher({
 		registry,
 		locale: () => locale,
+		// The app's translation in the language on screen, which game-kit's texts follow.
+		kit: (key, ...args) => translator(locale)(key, ...args),
 		report: (error) => reported.push(error),
+		version: { checkNow: () => Promise.resolve(newer) },
 		back,
+		start,
+		...(picture && { picture }),
+		...(invite && { invite }),
 	});
 	return {
 		quiz,
@@ -165,6 +186,7 @@ function setUp({ failing = false, loads = (module: GameModule) => Promise.resolv
 		stay,
 		reported,
 		back,
+		start,
 		launched: launch(game, stay.connection),
 		setLocale: (next: Locale) => (locale = next),
 	};
@@ -296,6 +318,24 @@ describe('a game’s lobby where it’s launched from', () => {
 		expect(quiz.lobbies).toHaveLength(1);
 	});
 
+	it('says a new version is ready where a newer build took the game’s module away, and loads nothing again on "Try again"', async () => {
+		let attempts = 0;
+		const { quiz, launched } = setUp({
+			newer: true,
+			loads: () => {
+				attempts += 1;
+				return Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
+			},
+		});
+		launched.attach(target());
+		await settled();
+		expect(launched.state).toBe('outdated');
+		launched.retry();
+		expect(launched.state).toBe('outdated');
+		expect(attempts).toBe(1);
+		expect(quiz.lobbies).toHaveLength(0);
+	});
+
 	it('says a lobby that failed to mount failed, and reports why', async () => {
 		const { launched, reported } = setUp({ failing: true });
 		launched.attach(target());
@@ -306,17 +346,6 @@ describe('a game’s lobby where it’s launched from', () => {
 });
 
 describe('Back in a game’s lobby', () => {
-	it('is claimed by the place too, for a layer of its own, through the launcher', () => {
-		const back = lobbyBack();
-		const launch = lobbyLauncher({ registry: {}, locale: () => 'en', report() {}, back });
-		const taken: string[] = [];
-		const giveUp = launch.claimBack(() => taken.push('choice'));
-		expect(back.back()).toBe(true);
-		expect(taken).toEqual(['choice']);
-		giveUp();
-		expect(back.back()).toBe(false);
-	});
-
 	it('goes to the last layer of the lobby that claimed it, until it gives it up', async () => {
 		const { quiz, launched, back } = setUp();
 		launched.attach(target());
@@ -330,5 +359,65 @@ describe('Back in a game’s lobby', () => {
 		expect(taken).toEqual(['rules']);
 		giveUp();
 		expect(back.back()).toBe(false);
+	});
+});
+
+describe('Start’s keys in a game’s lobby', () => {
+	it('go to the last Start that claimed them, until it gives them up', async () => {
+		const { quiz, launched, start } = setUp();
+		launched.attach(target());
+		await settled();
+		const { claimStart } = quiz.lobbies[0]?.context ?? expect.unreachable();
+		expect(start.press()).toBe(false);
+		const started: string[] = [];
+		const giveUp = claimStart?.(() => started.push('start')) ?? expect.unreachable();
+		expect(start.press()).toBe(true);
+		expect(started).toEqual(['start']);
+		giveUp();
+		expect(start.press()).toBe(false);
+		expect(started).toEqual(['start']);
+	});
+});
+
+describe('the game’s picture in its lobby', () => {
+	it('is drawn by the place, for the game launched, where the lobby asks, until it lets it go', async () => {
+		const drawn: string[] = [];
+		const { quiz, game, launched } = setUp({
+			picture: (shown, where) => {
+				drawn.push(`${shown.id} in ${where.id}`);
+				return () => drawn.push(`${shown.id} gone`);
+			},
+		});
+		launched.attach(target());
+		await settled();
+		const { picture } = quiz.lobbies[0]?.context ?? expect.unreachable();
+		const stop = picture?.({ id: 'hero' } as HTMLElement) ?? expect.unreachable();
+		expect(drawn).toEqual([`${game.id} in hero`]);
+		stop();
+		expect(drawn).toEqual([`${game.id} in hero`, `${game.id} gone`]);
+	});
+
+	it('is none where the place draws none', async () => {
+		const { quiz, launched } = setUp();
+		launched.attach(target());
+		await settled();
+		expect(quiz.lobbies[0]?.context.picture).toBeUndefined();
+	});
+});
+
+describe('inviting friends from the lobby', () => {
+	it('is the place’s invite, saying how it went', async () => {
+		const { quiz, launched } = setUp({ invite: () => Promise.resolve('Copied') });
+		launched.attach(target());
+		await settled();
+		const { invite } = quiz.lobbies[0]?.context ?? expect.unreachable();
+		await expect(invite?.()).resolves.toBe('Copied');
+	});
+
+	it('is none where the place can’t invite', async () => {
+		const { quiz, launched } = setUp();
+		launched.attach(target());
+		await settled();
+		expect(quiz.lobbies[0]?.context.invite).toBeUndefined();
 	});
 });

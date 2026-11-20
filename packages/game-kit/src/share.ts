@@ -1,10 +1,11 @@
 // A game's result as the image the app shares, as the game hands it over: its podium's best three,
-// and for the night's awards, the award it features. Only what the players are called, never anything
-// one wrote. The app adds the game's name and its brand, draws it on the device and offers it the
-// platform's way. A game's frame tells game-kit's pieces under it whether the app offers it, as the
+// and for the night's awards, the award it features and the whole night, for its postcard. Only what
+// the players are called, never anything one wrote. The app adds the game's name and its brand, draws
+// it on the device and offers it the platform's way. A game's frame tells game-kit's pieces under it whether the app offers it, as the
 // game's end does with its "Share".
 import { getContext, setContext } from 'svelte';
 import type { IconShape } from './icons';
+import { PODIUM_PLACES, podiumOf } from './podium';
 import type { Standing } from './standings';
 
 /** One the image names: who, as the screen names them, and their avatar. */
@@ -37,10 +38,29 @@ export interface SharedAward {
 	readonly winners: readonly SharedPerson[];
 }
 
-/** What the image of a game's result shows: its best three, best first, and maybe an award. */
+/**
+ * A whole night, as its postcard shows it: its title in the game's words, when it began, everyone
+ * who played it and every award it gave.
+ */
+export interface SharedNight {
+	/** What the postcard calls the night, as "Game night". */
+	readonly title: string;
+	/** When the night began, on the server's clock in ms, which the postcard dates it by. */
+	readonly since: number;
+	/** Everyone who played it, in the night's table's order. */
+	readonly group: readonly SharedPerson[];
+	/** Every award it gave, in the ceremony's order. */
+	readonly awards: readonly SharedAward[];
+}
+
+/**
+ * What the image of a game's result shows: its best three, best first, and maybe an award; and for a
+ * whole night, the night, which the app draws as its postcard.
+ */
 export interface SharedResult {
 	readonly podium: readonly SharedPlace[];
 	readonly award?: SharedAward;
+	readonly night?: SharedNight;
 }
 
 /**
@@ -50,11 +70,11 @@ export interface SharedResult {
 export type ShareResult = (result: SharedResult) => void;
 
 /** How many of the podium the image shows, as the podium does. */
-export const SHARED_PLACES = 3;
+export const SHARED_PLACES = PODIUM_PLACES;
 
 /**
- * The image of a podium: the first three of `standings`, each by name, avatar and points as `who`
- * gives them.
+ * The image of a podium: who stands on it of `standings`, the best three who scored, as the game's
+ * end stands them, each by name, avatar and points as `who` gives them.
  */
 export function sharedPodium(
 	standings: readonly Pick<Standing, 'id' | 'total' | 'place'>[],
@@ -64,7 +84,7 @@ export function sharedPodium(
 		readonly points: (total: number) => string;
 	},
 ): readonly SharedPlace[] {
-	return standings.slice(0, SHARED_PLACES).map(({ id, total, place }) => ({
+	return podiumOf(standings).map(({ id, total, place }) => ({
 		id,
 		name: who.nameOf(id),
 		avatar: who.avatarOf(id),

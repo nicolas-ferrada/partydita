@@ -1,39 +1,31 @@
 <script lang="ts">
-	// The terms of use and the privacy notice, in the language on screen, each opening in a new tab,
-	// or outside the app where the platform opens them: in the consent, and at the account screen's
-	// foot.
+	// The terms of use and the privacy notice, each a link in the language on screen, as a list: at
+	// the account screen's foot, and centered at the settings' foot, a dot between them.
 	import type { I18n } from '@partydita/ui';
+	import LegalLink from './LegalLink.svelte';
+	import { LEGAL_PAGES } from './legalPages';
 	import type { OpenPage } from './siteLinks';
 
 	let {
 		i18n,
 		openPage,
+		centered = false,
 	}: {
 		i18n: I18n;
 		/** Opens the pages outside the app, where a plain link can't. */
 		openPage: OpenPage | undefined;
+		/** In the middle of what holds them, a dot between them, as at the settings' foot. */
+		centered?: boolean;
 	} = $props();
-
-	// On the page's own origin, the server's, which serves both in either language.
-	const LINKS = [
-		{ path: '/terms', name: 'legal.terms' },
-		{ path: '/privacy', name: 'legal.privacy' },
-	] as const;
-
-	const open = (event: MouseEvent, page: string) => {
-		if (!openPage) return;
-		event.preventDefault();
-		openPage(page);
-	};
 </script>
 
-<ul class="links">
-	{#each LINKS as link (link.path)}
-		{@const page = `${link.path}?lang=${i18n.locale}`}
+<ul class={{ links: true, centered }}>
+	{#each LEGAL_PAGES as page, i (page)}
 		<li>
-			<a href={page} target="_blank" rel="noopener" onclick={(event) => open(event, page)}>
-				{i18n.t(link.name)}<span class="hidden"> {i18n.t('legal.newTab')}</span>
-			</a>
+			{#if centered && i > 0}
+				<span class="dot" aria-hidden="true">·</span>
+			{/if}
+			<LegalLink {i18n} {page} {openPage} />
 		</li>
 	{/each}
 </ul>
@@ -42,44 +34,25 @@
 	.links {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 20px;
+		gap: 0 var(--ui-space-5);
 		margin: 0;
 		padding: 0;
-		font-size: 0.9375rem;
+		font: var(--ui-text-label);
 		list-style: none;
 	}
 
-	/* Finger-sized, though they read as text. */
-	a {
-		display: inline-flex;
+	.centered {
+		justify-content: center;
+		gap: 0 var(--ui-space-2);
+	}
+
+	li {
+		display: flex;
 		align-items: center;
-		min-height: 44px;
-		border-radius: 4px;
-		color: inherit;
-		font-weight: 600;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		-webkit-tap-highlight-color: transparent;
+		gap: var(--ui-space-2);
 	}
 
-	a:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
-	}
-
-	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. Safari
-	   before 15.4 has no :focus-visible and skips this rule, so it keeps the ring on every focus. */
-	:global(html:not([data-gamepad])) a:focus:not(:focus-visible) {
-		outline: none;
-	}
-
-	/* For screen readers only. */
-	.hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-		white-space: nowrap;
+	.dot {
+		color: var(--ui-muted);
 	}
 </style>

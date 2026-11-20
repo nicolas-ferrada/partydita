@@ -96,7 +96,7 @@ describe('avatarOptions', () => {
 	});
 
 	it('offers no portrait without a character, or for one it can’t read', () => {
-		for (const character of [null, 'pink.jetpack.white']) {
+		for (const character of [null, 'purple.bow.white']) {
 			const account = me();
 			const options = avatarOptions({ ...account, user: { ...account.user, character } });
 			expect(options.some((option) => option.kind === 'character')).toBe(false);

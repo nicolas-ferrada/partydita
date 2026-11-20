@@ -75,16 +75,56 @@ export interface NavGrid {
 	 * when `to` isn't free.
 	 */
 	findPath(from: Point, to: Point): Point[];
+	/**
+	 * Blocks the ground `obstacles` take up as well, as the grid's own obstacles block theirs, in
+	 * place of those it was given before: none leaves the grid's own alone. Whoever stands there
+	 * already steps out as they next move.
+	 */
+	setExtra(obstacles: readonly Obstacle[]): void;
+	/**
+	 * The same ground as whoever strolls on their own keeps to: off what the grid's `keepOff` takes
+	 * up too, and around it as around what stands in the way. It shares this grid's cells, the
+	 * extra ones included, and its own `strolling` is itself.
+	 */
+	readonly strolling: NavGrid;
 }
 
 const DIAGONAL = Math.SQRT2;
+
+/**
+ * What a cell is besides free, 0: kept off only by whoever strolls, or blocked. A grid's queries
+ * take a cell at or past their own stop as blocked.
+ */
+const KEPT_OFF = 1;
+const BLOCKED = 2;
 
 /** Whether (x, z) is inside the obstacle grown by `clearance` on every side. */
 function covers(o: Obstacle, x: number, z: number, clearance: number): boolean {
 	if (o.kind === 'circle') return Math.hypot(x - o.x, z - o.z) < o.r + clearance;
 	if (o.kind === 'arc') return fromArc(o, x, z) < clearance;
 	if (o.kind === 'union') return o.parts.some((part) => covers(part, x, z, clearance));
-	return Math.abs(x - o.x) < o.hx + clearance && Math.abs(z - o.z) < o.hz + clearance;
+	const dx = Math.abs(x - o.x) - o.hx;
+	const dz = Math.abs(z - o.z) - o.hz;
+	// How far from it, negative within it, and past a corner from the corner itself, so that the
+	// clearance rounds its corners as it does a circle's.
+	return (dx > 0 && dz > 0 ? Math.hypot(dx, dz) : Math.max(dx, dz)) < clearance;
+}
+
+/** A box round the ground `o` covers, grown by `grow` on every side. */
+function boxAround(o: Obstacle, grow: number): Bounds {
+	if (o.kind === 'union') {
+		const boxes = o.parts.map((part) => boxAround(part, grow));
+		return {
+			x0: Math.min(...boxes.map((b) => b.x0)),
+			x1: Math.max(...boxes.map((b) => b.x1)),
+			z0: Math.min(...boxes.map((b) => b.z0)),
+			z1: Math.max(...boxes.map((b) => b.z1)),
+		};
+	}
+	// An arc's, round its whole circle.
+	const hx = (o.kind === 'rect' ? o.hx : o.kind === 'arc' ? o.r + o.half : o.r) + grow;
+	const hz = (o.kind === 'rect' ? o.hz : o.kind === 'arc' ? o.r + o.half : o.r) + grow;
+	return { x0: o.x - hx, x1: o.x + hx, z0: o.z - hz, z1: o.z + hz };
 }
 
 /** A binary min-heap of cells, ordered by a score that the search keeps in `score`. */
@@ -136,6 +176,8 @@ function createHeap(score: Float64Array) {
  * `clearance` of an obstacle, so whatever walks its free cells keeps that far from every one. The
  * cells under the `open` spots stay free whatever stands near: a seat stands closer to its table
  * than walking keeps, and its cell's middle can stand closer still, so a walk there ends on it.
+ * Those within `clearance` of what `keepOff` covers are free too, but for whoever strolls
+ * (`strolling`): a stroll keeps off the tables' seats, and a walk to sit in one goes in.
  */
 export function createNavGrid(
 	bounds: Bounds,
@@ -143,43 +185,75 @@ export function createNavGrid(
 	clearance: number,
 	cell: number,
 	open: readonly Point[] = [],
+	keepOff: readonly Obstacle[] = [],
 ): NavGrid {
 	const columns = Math.ceil((bounds.x1 - bounds.x0) / cell);
 	const rows = Math.ceil((bounds.z1 - bounds.z0) / cell);
 	const blocked = new Uint8Array(columns * rows);
 	const centerX = (i: number): number => bounds.x0 + (i + 0.5) * cell;
 	const centerZ = (j: number): number => bounds.z0 + (j + 0.5) * cell;
-	for (let j = 0; j < rows; j++) {
-		for (let i = 0; i < columns; i++) {
-			const x = centerX(i);
-			const z = centerZ(j);
-			const outside = x > bounds.x1 || z > bounds.z1;
-			if (outside || obstacles.some((o) => covers(o, x, z, clearance)))
-				blocked[j * columns + i] = 1;
-		}
-	}
+	// The cells under the open spots, which no obstacle blocks.
+	const opened = new Uint8Array(blocked.length);
 	for (const { x, z } of open) {
 		const i = Math.floor((x - bounds.x0) / cell);
 		const j = Math.floor((z - bounds.z0) / cell);
-		if (i >= 0 && j >= 0 && i < columns && j < rows) blocked[j * columns + i] = 0;
+		if (i >= 0 && j >= 0 && i < columns && j < rows) opened[j * columns + i] = 1;
 	}
+	/** Whether cell `c` may be set to `value`: never further back, nor an open one to blocked. */
+	const takes = (c: number, value: number): boolean =>
+		(blocked[c] ?? BLOCKED) < value && (value !== BLOCKED || opened[c] === 0);
+	/** Sets the cells `some` cover to `value`, as `takes` lets it. */
+	const mark = (some: readonly Obstacle[], value: number): void => {
+		// Each looks only at the cells in the box round it: the rest are too far for it to cover.
+		for (const o of some) {
+			const box = boxAround(o, clearance);
+			const i0 = Math.max(0, Math.floor((box.x0 - bounds.x0) / cell));
+			const i1 = Math.min(columns - 1, Math.floor((box.x1 - bounds.x0) / cell));
+			const j0 = Math.max(0, Math.floor((box.z0 - bounds.z0) / cell));
+			const j1 = Math.min(rows - 1, Math.floor((box.z1 - bounds.z0) / cell));
+			for (let j = j0; j <= j1; j++) {
+				for (let i = i0; i <= i1; i++) {
+					const c = j * columns + i;
+					if (takes(c, value) && covers(o, centerX(i), centerZ(j), clearance)) blocked[c] = value;
+				}
+			}
+		}
+	};
+	// Those past the far bounds, then what the grid's own obstacles block, then what it keeps
+	// strollers off.
+	for (let j = 0; j < rows; j++) {
+		for (let i = 0; i < columns; i++) {
+			const c = j * columns + i;
+			if ((centerX(i) > bounds.x1 || centerZ(j) > bounds.z1) && takes(c, BLOCKED))
+				blocked[c] = BLOCKED;
+		}
+	}
+	mark(obstacles, BLOCKED);
+	mark(keepOff, KEPT_OFF);
+	// The grid's own, which the extra ones are added to.
+	const own = blocked.slice();
+	const setExtra = (extra: readonly Obstacle[]): void => {
+		blocked.set(own);
+		mark(extra, BLOCKED);
+	};
 
 	const column = (x: number): number =>
 		Math.min(columns - 1, Math.max(0, Math.floor((x - bounds.x0) / cell)));
 	const row = (z: number): number =>
 		Math.min(rows - 1, Math.max(0, Math.floor((z - bounds.z0) / cell)));
-	const isBlocked = (i: number, j: number): boolean =>
-		i < 0 || j < 0 || i >= columns || j >= rows || blocked[j * columns + i] === 1;
+	const isBlocked = (i: number, j: number, stop: number): boolean =>
+		i < 0 || j < 0 || i >= columns || j >= rows || (blocked[j * columns + i] ?? BLOCKED) >= stop;
 	const inBounds = (x: number, z: number): boolean =>
 		x >= bounds.x0 && x <= bounds.x1 && z >= bounds.z0 && z <= bounds.z1;
-	const isFree = (x: number, z: number): boolean => inBounds(x, z) && !isBlocked(column(x), row(z));
+	const isFree = (x: number, z: number, stop: number): boolean =>
+		inBounds(x, z) && !isBlocked(column(x), row(z), stop);
 	const center = (c: number): Point => ({
 		x: centerX(c % columns),
 		z: centerZ(Math.floor(c / columns)),
 	});
 
-	const lineFree = (a: Point, b: Point): boolean => {
-		if (!isFree(a.x, a.z) || !isFree(b.x, b.z)) return false;
+	const lineFree = (a: Point, b: Point, stop: number): boolean => {
+		if (!isFree(a.x, a.z, stop) || !isFree(b.x, b.z, stop)) return false;
 		let i = column(a.x);
 		let j = row(a.z);
 		const ti = column(b.x);
@@ -203,26 +277,26 @@ export function createNavGrid(
 				nextZ += stepZ;
 			} else {
 				// Through a corner: both cells beside it count as crossed.
-				if (isBlocked(i + si, j) || isBlocked(i, j + sj)) return false;
+				if (isBlocked(i + si, j, stop) || isBlocked(i, j + sj, stop)) return false;
 				i += si;
 				j += sj;
 				nextX += stepX;
 				nextZ += stepZ;
 				n--;
 			}
-			if (isBlocked(i, j)) return false;
+			if (isBlocked(i, j, stop)) return false;
 		}
 		return true;
 	};
 
-	const nearestFree = (x: number, z: number): Point => {
+	const nearestFree = (x: number, z: number, stop: number): Point => {
 		const cx = Math.min(bounds.x1, Math.max(bounds.x0, x));
 		const cz = Math.min(bounds.z1, Math.max(bounds.z0, z));
-		if (isFree(cx, cz)) return { x: cx, z: cz };
+		if (isFree(cx, cz, stop)) return { x: cx, z: cz };
 		let best = -1;
 		let bestDistance = Infinity;
 		for (let c = 0; c < blocked.length; c++) {
-			if (blocked[c] === 1) continue;
+			if ((blocked[c] ?? BLOCKED) >= stop) continue;
 			const p = center(c);
 			const d = Math.hypot(p.x - x, p.z - z);
 			if (d < bestDistance) {
@@ -240,7 +314,7 @@ export function createNavGrid(
 	const closed = new Uint8Array(blocked.length);
 
 	/** The cells from the one after `s` to `t`, or null when `t` can't be reached. */
-	const search = (s: number, t: number): number[] | null => {
+	const search = (s: number, t: number, stop: number): number[] | null => {
 		cost.fill(Infinity);
 		came.fill(-1);
 		closed.fill(0);
@@ -268,9 +342,14 @@ export function createNavGrid(
 					if (di === 0 && dj === 0) continue;
 					const ni = ci + di;
 					const nj = cj + dj;
-					if (isBlocked(ni, nj)) continue;
+					if (isBlocked(ni, nj, stop)) continue;
 					// No cutting a corner: a diagonal step needs both cells beside it free.
-					if (di !== 0 && dj !== 0 && (isBlocked(ci + di, cj) || isBlocked(ci, cj + dj))) continue;
+					if (
+						di !== 0 &&
+						dj !== 0 &&
+						(isBlocked(ci + di, cj, stop) || isBlocked(ci, cj + dj, stop))
+					)
+						continue;
 					const n = nj * columns + ni;
 					if (closed[n] === 1) continue;
 					const g = (cost[c] ?? Infinity) + (di !== 0 && dj !== 0 ? DIAGONAL : 1);
@@ -289,12 +368,13 @@ export function createNavGrid(
 		return cells.reverse();
 	};
 
-	const findPath = (from: Point, to: Point): Point[] => {
-		if (!isFree(to.x, to.z)) return [];
-		if (lineFree(from, to)) return [to];
+	const findPath = (from: Point, to: Point, stop: number): Point[] => {
+		if (!isFree(to.x, to.z, stop)) return [];
+		if (lineFree(from, to, stop)) return [to];
 		const cells = search(
 			row(from.z) * columns + column(from.x),
 			row(to.z) * columns + column(to.x),
+			stop,
 		);
 		if (!cells) return [];
 		const corners = cells.map(center);
@@ -304,7 +384,7 @@ export function createNavGrid(
 		let at = from;
 		for (let k = 0; k < corners.length;) {
 			let far = k;
-			while (far + 1 < corners.length && lineFree(at, corners[far + 1] ?? at)) far++;
+			while (far + 1 < corners.length && lineFree(at, corners[far + 1] ?? at, stop)) far++;
 			const next = corners[far] ?? to;
 			path.push(next);
 			at = next;
@@ -313,5 +393,21 @@ export function createNavGrid(
 		return path;
 	};
 
-	return { bounds, cell, isFree, nearestFree, lineFree, findPath };
+	/** The grid as one whose queries take a cell at or past `stop` as blocked. */
+	const queries = (stop: number): Omit<NavGrid, 'strolling'> => ({
+		bounds,
+		cell,
+		isFree: (x: number, z: number) => isFree(x, z, stop),
+		nearestFree: (x: number, z: number) => nearestFree(x, z, stop),
+		lineFree: (a: Point, b: Point) => lineFree(a, b, stop),
+		findPath: (from: Point, to: Point) => findPath(from, to, stop),
+		setExtra,
+	});
+	const strolling: NavGrid = {
+		...queries(KEPT_OFF),
+		get strolling() {
+			return strolling;
+		},
+	};
+	return { ...queries(BLOCKED), strolling };
 }

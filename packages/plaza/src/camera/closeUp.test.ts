@@ -2,17 +2,22 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from '../avatars/avatars';
 import { BODY_PROFILE, NAME_HEIGHT, SCALE } from '../avatars/body';
-import { createCrowd, LIFT } from '../avatars/crowd';
+import { createCrowd, LIFT, type Seat } from '../avatars/crowd';
 import { PLAYER } from '../avatars/design';
+import { blendAt, facing } from '../blend';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
+import { NAME_SIZE, nameTall } from '../labels';
+import { PROPS } from '../layout';
 import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
-import { tableOf, TABLES } from '../tables';
+import type { StuntMove } from '../stunts/list';
+import { BLOWN, restStunt, stuntLength, stuntPose, type Place } from '../stunts/motion';
+import { tableOf, TABLES, type Table } from '../tables';
 import { createTableVisit } from '../tableVisit';
-import { closeUpView, RAISE } from './closeUp';
+import { closeUpFacing, closeUpSees, closeUpView, inTheWay, RAISE, stepsAside } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
-import { bandView, besideView, spaceBeside, stripView } from './strip';
+import { bandView, columnView, overFoot, wideView } from './strip';
 
 const DT = 1 / 60;
 
@@ -30,6 +35,13 @@ function onScreen(shot: Shot, aspect: number, point: Point): { x: number; y: num
 	applyShot(camera, shot, aspect);
 	const { x, y } = new Vector3(point.x, point.y, point.z).project(camera);
 	return { x, y };
+}
+
+/** Whether `point` is before the camera framed by `shot`, rather than behind it. */
+function ahead(shot: Shot, aspect: number, point: Point): boolean {
+	const camera = new PerspectiveCamera();
+	applyShot(camera, shot, aspect);
+	return new Vector3(point.x, point.y, point.z).applyMatrix4(camera.matrixWorldInverse).z < 0;
 }
 
 /** A point on the screen, in CSS pixels from its top left corner. */
@@ -99,10 +111,13 @@ function hull(points: readonly Pixel[]): Pixel[] {
 
 /** Whether `point` is inside the convex outline `shape`. */
 function inside(shape: readonly Pixel[], point: Pixel): boolean {
-	return shape.every((a, i) => {
-		const b = shape[(i + 1) % shape.length]!;
-		return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0;
-	});
+	return (
+		shape.length > 2 &&
+		shape.every((a, i) => {
+			const b = shape[(i + 1) % shape.length]!;
+			return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0;
+		})
+	);
 }
 
 /**
@@ -112,10 +127,12 @@ function inside(shape: readonly Pixel[], point: Pixel): boolean {
  */
 function silhouette(shot: Shot, width: number, height: number, at: Point): Pixel[][] {
 	const toPixels = pixelsOf(shot, width, height);
+	// Of what's before the camera only: what's behind it shows nowhere.
 	const ring = (radius: number, y: number): Pixel[] =>
-		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).map((a) =>
-			toPixels(at.x + Math.cos(a) * radius, at.y + y, at.z + Math.sin(a) * radius),
-		);
+		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).flatMap((a) => {
+			const point = { x: at.x + Math.cos(a) * radius, y: at.y + y, z: at.z + Math.sin(a) * radius };
+			return ahead(shot, width / height, point) ? [toPixels(point.x, point.y, point.z)] : [];
+		});
 	return [
 		hull(BODY_PROFILE.flatMap(([radius, y]) => ring(radius * SCALE, y * SCALE))),
 		hull([0.615, 0.645].flatMap((y) => ring(0.3 * SCALE, y * SCALE))),
@@ -123,41 +140,128 @@ function silhouette(shot: Shot, width: number, height: number, at: Point): Pixel
 	];
 }
 
+/** Screens the moment takes whole, in CSS pixels. */
 const SCREENS = [
-	['a phone in portrait', 390 / 844],
-	['a phone turned sideways', 844 / 390],
-	['a PC', 1440 / 900],
+	['a phone in portrait', 390, 844],
+	['a phone turned sideways', 844, 390],
+	['a Discord window on a laptop', 1000, 600],
+	['a 16:10 PC', 1440, 900],
+	['a 16:9 PC', 1920, 1080],
 ] as const;
+
+/** How high the crown of the tallest hat anyone wears, a top hat, stands over their feet, in metres. */
+const HAT_TOP = 0.98 * SCALE;
+
+/**
+ * Where `seat`'s body shows across a screen of `aspect` framed by `shot`, from its left to its
+ * right, `lift` metres over its seat, of what's before the camera: what's behind it shows nowhere.
+ */
+function bodyAcross(shot: Shot, aspect: number, seat: Seat, lift = 0): [number, number] | null {
+	const xs = BODY_PROFILE.flatMap(([radius, y]) =>
+		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).flatMap((a) => {
+			const point = {
+				x: seat.x + Math.cos(a) * radius * SCALE,
+				y: seat.height + lift + y * SCALE,
+				z: seat.z + Math.sin(a) * radius * SCALE,
+			};
+			return ahead(shot, aspect, point) ? [onScreen(shot, aspect, point).x] : [];
+		}),
+	);
+	return xs.length === 0 ? null : [Math.min(...xs), Math.max(...xs)];
+}
+
+/**
+ * How much of `seat`'s body shows across a screen of `aspect` framed by `shot`, as a share of how
+ * wide it shows: none when it's wholly off the screen's sides, 1 when wholly within them.
+ */
+function shareShown(shot: Shot, aspect: number, seat: Seat): number {
+	const across = bodyAcross(shot, aspect, seat);
+	if (!across) return 0;
+	const [left, right] = across;
+	return Math.max(0, Math.min(1, right) - Math.max(-1, left)) / (right - left);
+}
+
+/** The two seats nearest `seat` among `table`'s others: those beside it. */
+const besideOf = (table: Table, seat: Seat): Seat[] =>
+	table.seats
+		.filter((other) => other !== seat)
+		.sort((a, b) => Math.hypot(a.x - seat.x, a.z - seat.z) - Math.hypot(b.x - seat.x, b.z - seat.z))
+		.slice(0, 2);
 
 describe('closeUpView', () => {
 	it.each(SCREENS)(
-		'frames someone seated at the table whole, with their name, above the lower third, on %s',
-		(_, aspect) => {
-			const seat = TABLE.seats[0];
-			if (!seat) throw new Error('no seat');
-			const at = { x: seat.x, y: seat.height, z: seat.z };
-			const shot = closeUpView(TABLE, () => at)(aspect);
-			const middle = onScreen(shot, aspect, { ...at, y: at.y + 0.7 });
-			expect(middle.x).toBeCloseTo(0, 5);
-			expect(middle.y).toBeCloseTo(RAISE, 5);
-			// Their name over them shows under the top, and their feet over the lower third, where the
-			// words go.
-			expect(onScreen(shot, aspect, { ...at, y: at.y + NAME_HEIGHT + 0.1 }).y).toBeLessThan(0.95);
-			expect(onScreen(shot, aspect, at).y).toBeGreaterThan(-1 / 3);
-			// As wide as they are with their arms out, across the camera's view.
-			const across = {
-				x: Math.sin((shot.az * Math.PI) / 180),
-				z: -Math.cos((shot.az * Math.PI) / 180),
-			};
-			for (const side of [-0.75, 0.75]) {
-				const edge = { x: at.x + across.x * side, y: at.y + 0.5, z: at.z + across.z * side };
-				expect(Math.abs(onScreen(shot, aspect, edge).x)).toBeLessThan(1);
+		'frames someone seated at the table whole, their hat and their name included, their face over the lower third, on %s',
+		(_, width, height) => {
+			const aspect = width / height;
+			for (const seat of TABLE.seats) {
+				// Risen in their seat, as they stand out.
+				const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
+				const shot = closeUpView(TABLE, () => at)(aspect);
+				// In the middle across, where it aims at 65% of the picture's height.
+				expect(onScreen(shot, aspect, { ...at, y: at.y + 0.5 }).x).toBeCloseTo(0, 5);
+				expect(onScreen(shot, aspect, shot.target).y).toBeCloseTo(RAISE, 5);
+				// Their face over the lower third, where the words go.
+				for (const point of faceAt(shot, at))
+					expect(onScreen(shot, aspect, point).y).toBeGreaterThan(-1 / 3);
+				// The crown of a top hat under the top, and over it the name over them whole, its foot as
+				// high over them as it hangs (labels place it), and its text over that.
+				const name = onScreen(shot, aspect, { ...at, y: at.y + NAME_HEIGHT }).y;
+				expect(onScreen(shot, aspect, { ...at, y: at.y + HAT_TOP }).y).toBeLessThan(name);
+				expect(name + (2 * nameTall(NAME_SIZE)) / height).toBeLessThan(1);
+				// As wide as they are with an arm out, across the camera's view.
+				const across = {
+					x: Math.sin((shot.az * Math.PI) / 180),
+					z: -Math.cos((shot.az * Math.PI) / 180),
+				};
+				for (const side of [-0.75, 0.75]) {
+					const edge = { x: at.x + across.x * side, y: at.y + 0.5, z: at.z + across.z * side };
+					expect(Math.abs(onScreen(shot, aspect, edge).x)).toBeLessThan(1);
+				}
 			}
 		},
 	);
 
-	// The moment takes the whole screen, grown from the strip on top on a phone, and closing over
-	// the game centered on a computer, so it's framed for the screens themselves.
+	it.each(SCREENS)(
+		'shows those seated beside them apart from them, at every seat of the full table, on %s',
+		(_, width, height) => {
+			const aspect = width / height;
+			const merged: string[] = [];
+			for (const table of TABLES)
+				table.seats.forEach((seat, s) => {
+					const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
+					const shot = closeUpView(table, () => at)(aspect);
+					const [left = 0, right = 0] = bodyAcross(shot, aspect, seat, LIFT) ?? [];
+					// Neither of those beside them reaches into their body across the picture: at its sides,
+					// a gap between, rather than before or behind them.
+					for (const other of besideOf(table, seat)) {
+						const across = bodyAcross(shot, aspect, other);
+						if (across && across[1] > left && across[0] < right)
+							merged.push(`${table.id}, seat ${s}, with seat ${table.seats.indexOf(other)}`);
+					}
+				});
+			expect(merged).toEqual([]);
+		},
+	);
+
+	it('shows those seated beside them no more than a sliver at its sides on a phone in portrait, at every seat of the full table', () => {
+		// There the screen's width frames them, as wide as they are with their arms out.
+		const aspect = 390 / 844;
+		const shown: string[] = [];
+		for (const table of TABLES)
+			table.seats.forEach((seat, s) => {
+				const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
+				const shot = closeUpView(table, () => at)(aspect);
+				table.seats.forEach((other, o) => {
+					const share = o === s ? 0 : shareShown(shot, aspect, other);
+					if (share > 0.3)
+						shown.push(`${table.id}, seat ${s}: ${Math.round(share * 100)}% of seat ${o}`);
+				});
+			});
+		expect(shown).toEqual([]);
+	});
+
+	// The moment takes the whole screen, grown from the strip on top on a phone, and from the column
+	// at the left on a computer, so it's framed for the screens themselves.
 	it.each([
 		['a phone in portrait', 390, 844],
 		['a phone turned sideways', 844, 390],
@@ -217,12 +321,13 @@ describe('closeUpView', () => {
 	it('follows them as they move, holds where they were last once they go, and with nobody, the table', () => {
 		let at: Point | null = null;
 		const view = closeUpView(TABLE, () => at);
-		const aimedAt = (): Point => view(1.6).target;
-		expect(aimedAt()).toEqual({ x: TABLE.strip.target.x, y: 0.7, z: TABLE.strip.target.z });
+		// On a phone in portrait, where it aims at their middle.
+		const aimedAt = (): Point => view(390 / 844).target;
+		expect(aimedAt()).toEqual({ x: TABLE.strip.target.x, y: 0.8, z: TABLE.strip.target.z });
 		at = { x: -6, y: 0.5, z: -1 };
-		expect(aimedAt()).toEqual({ x: -6, y: 1.2, z: -1 });
+		expect(aimedAt()).toEqual({ x: -6, y: 1.3, z: -1 });
 		at = null;
-		expect(aimedAt()).toEqual({ x: -6, y: 1.2, z: -1 });
+		expect(aimedAt()).toEqual({ x: -6, y: 1.3, z: -1 });
 	});
 
 	it('reads what stands at the table turned as it stands, along the curve of its top', () => {
@@ -243,20 +348,140 @@ describe('closeUpView', () => {
 	it('keeps the angles it looks from where they were first found, as they move to another seat', () => {
 		const angles = (seat: { x: number; z: number }) =>
 			closeUpView(TABLE, () => ({ x: seat.x, y: 0, z: seat.z }))(1.6);
-		// The best framed seat, which it looks at straight from the strip's side, and one where it
-		// turns or rises round those seated nearer the camera, or what stands on the table.
+		// The best framed seat, and one it looks at from elsewhere: square on to the row round the
+		// table's side, and turned or risen there round those seated nearer the camera.
 		const [middle] = TABLE.seats;
-		const turned = TABLE.seats.find((seat) => {
-			const { az, el } = angles(seat);
-			return az !== TABLE.strip.az || el !== 10;
-		});
+		const turned = TABLE.seats.at(-1);
 		if (!middle || !turned) throw new Error('no seat');
-		expect(angles(middle)).toMatchObject({ az: TABLE.strip.az, el: 10 });
+		const { az, el } = angles(middle);
+		expect(angles(turned).az !== az || angles(turned).el !== el).toBe(true);
 		let at: Point = { x: turned.x, y: 0, z: turned.z };
 		const view = closeUpView(TABLE, () => at);
 		const first = view(1.6);
 		at = { x: middle.x, y: 0, z: middle.z };
 		expect(view(1.6)).toMatchObject({ az: first.az, el: first.el });
+	});
+});
+
+describe('closeUpFacing', () => {
+	it('faces whoever sits at each seat, or stands by the table, toward the close-up on them', () => {
+		for (const table of TABLES) {
+			const spots = [
+				...table.seats.map((s) => ({ x: s.x, y: s.height, z: s.z })),
+				{ x: table.strip.target.x, y: 0, z: table.strip.target.z },
+			];
+			for (const at of spots) {
+				const { az } = closeUpView(table, () => at)(16 / 9);
+				const a = (az * Math.PI) / 180;
+				const facing = closeUpFacing(table, at);
+				// The way they face is the way to the camera, which stands at that side of them.
+				expect(Math.sin(facing)).toBeCloseTo(Math.cos(a), 9);
+				expect(Math.cos(facing)).toBeCloseTo(Math.sin(a), 9);
+			}
+		}
+	});
+});
+
+describe('closeUpSees', () => {
+	it('tells whether a tree, a palm or a post stands between them and the close-up, on any screen', () => {
+		// The palm south of the fountain, at (7.4, 8.6).
+		const palm = PROPS.find((prop) => prop.kind === 'palm' && prop.at.z > 8 && prop.at.z < 9);
+		expect(palm?.at).toEqual({ x: 7.4, z: 8.6 });
+		const at = { x: 7.4, z: 5 };
+		// Looked at from its side, past it, as far back as a phone in portrait stands: not seen.
+		expect(closeUpSees(at, 0)).toBe(false);
+		expect(closeUpSees({ x: 7.9, z: 5 }, 0)).toBe(false);
+		// From elsewhere, or from its side a step or so off its line: seen.
+		expect(closeUpSees(at, Math.PI / 2)).toBe(true);
+		expect(closeUpSees(at, Math.PI)).toBe(true);
+		expect(closeUpSees({ x: 6.2, z: 5 }, 0)).toBe(true);
+		// Further from it than the close-up ever stands back: seen.
+		expect(closeUpSees({ x: 7.4, z: 1.5 }, 0)).toBe(true);
+		// What stands lower than the line to a face, as a pot or a bench, hides nothing.
+		const bench = PROPS.find((prop) => prop.kind === 'bench' && prop.at.x > 9);
+		expect(bench).toBeDefined();
+		if (bench) expect(closeUpSees({ x: bench.at.x + 2, z: bench.at.z }, -Math.PI / 2)).toBe(true);
+	});
+});
+
+describe('inTheWay', () => {
+	it('tells who stands before them, between them and the camera, from who stands beside or behind', () => {
+		const at = { x: 1, z: 1 };
+		const eye = { x: 1, z: 3 };
+		// Before them, toward the camera, a step or half a body, as between their seat and the table:
+		// in the way, a little to the side or not.
+		expect(inTheWay(at, { x: 1, z: 2 }, eye)).toBe(true);
+		expect(inTheWay(at, { x: 1.6, z: 1.8 }, eye)).toBe(true);
+		expect(inTheWay(at, { x: 1.4, z: 1.2 }, eye)).toBe(true);
+		// Beside them, or behind them: not.
+		expect(inTheWay(at, { x: 2, z: 1 }, eye)).toBe(false);
+		expect(inTheWay(at, { x: 1, z: 0 }, eye)).toBe(false);
+		// The same, whichever way the camera looks from.
+		expect(inTheWay(at, { x: 2, z: 1 }, { x: 3, z: 1 })).toBe(true);
+		expect(inTheWay(at, { x: 1, z: 2 }, { x: 3, z: 1 })).toBe(false);
+	});
+});
+
+describe('stepsAside', () => {
+	// Whom the close-up is on, standing by a table, and the camera in close on them.
+	const ON = 7;
+	const spot = { x: 1, z: 1 };
+	const eye = { x: 1, z: 3 };
+	const standing = (id: number, x: number, z: number) => ({ id, x, z, sit: blendAt(0) });
+	const seated = (id: number, x: number, z: number) => ({ id, x, z, sit: blendAt(1) });
+	/** Every stunt, a launch to each of its spots. */
+	const EVERY: readonly StuntMove[] = [
+		{ stunt: 'launched', to: 'fountain' },
+		{ stunt: 'launched', to: 'rim' },
+		{ stunt: 'blownBack' },
+		{ stunt: 'scorched' },
+		{ stunt: 'floated' },
+		{ stunt: 'dizzy' },
+		{ stunt: 'pie' },
+		{ stunt: 'crickets' },
+		{ stunt: 'tomatoes' },
+		{ stunt: 'watermelon' },
+	];
+	/** Where whom it's on is drawn, `t` seconds into `move`, from their spot, facing `toward`. */
+	const drawnAt = (move: StuntMove, t: number, toward: number): Point => {
+		const place: Place = { x: spot.x, y: 0, z: spot.z, facing: toward };
+		const pose = stuntPose(move, t, { from: place, now: place, ground: 0 }, restStunt());
+		return { x: spot.x + pose.x, y: pose.y, z: spot.z + pose.z };
+	};
+	// Turned to the camera, as they are while it's in close, and a little off it either way.
+	const toCamera = facing(spot.x, spot.z, eye.x, eye.z);
+	const FACINGS = [toCamera - 0.35, toCamera, toCamera + 0.35];
+	// Lying where the blast threw them, away from the camera.
+	const blown = drawnAt({ stunt: 'blownBack' }, BLOWN.fall + BLOWN.lie / 2, toCamera);
+
+	it('never sets aside whom it is on, wherever a stunt draws them off their own spot', () => {
+		// Where they're drawn, their own spot can stand before them, between them and the camera.
+		expect(inTheWay(blown, spot, eye)).toBe(true);
+		// The stunts that set them aside at any moment, facing any way.
+		const aside = EVERY.filter((move) =>
+			FACINGS.some((toward) => {
+				for (let t = 0; t < stuntLength(move); t += 0.05)
+					if (stepsAside(ON, drawnAt(move, t, toward), standing(ON, spot.x, spot.z), eye))
+						return true;
+				return false;
+			}),
+		);
+		expect(aside).toEqual([]);
+	});
+
+	it('sets aside whoever else stands before where they are drawn, and nobody seated', () => {
+		// Where they stand, as without a stunt: before them, toward the camera, and not beside or behind.
+		expect(stepsAside(ON, spot, standing(3, 1, 2), eye)).toBe(true);
+		expect(stepsAside(ON, spot, standing(3, 2, 1), eye)).toBe(false);
+		expect(stepsAside(ON, spot, standing(3, 1, 0), eye)).toBe(false);
+		// Blown back: before where they lie, toward the camera, and between there and their own spot.
+		expect(stepsAside(ON, blown, standing(3, 1.2, 1.4), eye)).toBe(true);
+		expect(stepsAside(ON, blown, standing(3, 1, 0.7), eye)).toBe(true);
+		expect(stepsAside(ON, blown, standing(3, 2, blown.z), eye)).toBe(false);
+		expect(stepsAside(ON, blown, standing(3, 1, 0), eye)).toBe(false);
+		// Seated, before them or not: never.
+		expect(stepsAside(ON, spot, seated(3, 1, 2), eye)).toBe(false);
+		expect(stepsAside(ON, blown, seated(3, 1, 0.7), eye)).toBe(false);
 	});
 });
 
@@ -291,18 +516,22 @@ describe.each(
 )(
 	'the close-up on seat %i handed to the director, with %s, the host growing and shrinking',
 	(place, party) => {
-		// With the game centered, it's as wide as the client gives it there, rim included.
 		it.each([
 			['a phone in portrait', 390, 844, 'wide', 0],
 			['a phone in portrait, with the band', 390, 844, 'band', 0],
 			['a small phone, with the band', 360, 640, 'band', 0],
-			['a PC', 1440, 900, 'wide', 0],
-			['a PC with the game centered', 1440, 900, 'beside', 840],
-			['a 16:9 PC with the game centered', 1280, 720, 'beside', 680],
-			['a big 16:9 PC with the game centered', 1920, 1080, 'beside', 1152],
+			['a wide window with the strip on top', 1440, 900, 'wide', 0],
+			['a 16:10 computer, with the column', 1280, 800, 'column', 0],
+			['a 16:9 computer, with the column', 1366, 768, 'column', 0],
+			['a big 16:9 computer, with the column', 1920, 1080, 'column', 0],
+			['a Discord window on a laptop, with the column', 1000, 600, 'column', 0],
+			// The table's panel over the strip's foot, its rounded top, 26 px as the client lays it.
+			['a phone in portrait, under the panel', 390, 844, 'wide', 26],
+			['Discord on a phone, under the panel', 390, 677, 'wide', 26],
+			['a phone turned sideways, under the panel', 844, 390, 'wide', 26],
 		] as const)(
 			'moves in and back out without a jump or a lurch on %s',
-			(_, width, height, shape, column) => {
+			(_, width, height, shape, panel) => {
 				const seat = TABLE.seats[place];
 				if (!seat) throw new Error('no seat');
 				// With every seat taken, members in all but the best framed one left, the player's.
@@ -339,21 +568,34 @@ describe.each(
 					shift: [0, 0],
 				});
 				const director = createDirector(plazaView);
-				const visit = createTableVisit(crowd, director, [TABLE], plazaView, () => width);
-				visit.setShape(shape === 'beside' ? { kind: shape, column } : { kind: shape });
+				// The strip's width, which the host keeps as it grows to the whole screen and back, and the
+				// strip along the top as it's laid out.
+				const foot = () => ({ foot: panel, width, home: { width, height: height * 0.3 } });
+				const visit = createTableVisit(
+					crowd,
+					director,
+					[TABLE],
+					plazaView,
+					undefined,
+					undefined,
+					foot,
+				);
+				visit.setShape({ kind: shape });
 				// The strip along the top, 30% of the height; the band there, 100 px tall, with a side
-				// for the screen's buttons on each, which grows to the whole screen as the strip does;
-				// or the whole screen beside the game, which fades out of its way instead.
+				// for the screen's buttons on each; or the column at the left, 30% of the screen's width
+				// from 300 to 360 px, and the screen's height: each grows to the whole screen and back.
 				const strip: Size =
 					shape === 'wide'
 						? { w: width, h: height * 0.3 }
 						: shape === 'band'
 							? { w: width - 120, h: 100 }
-							: { w: width, h: height };
+							: { w: Math.min(360, Math.max(300, width * 0.3)), h: height };
 				const full: Size = { w: width, h: height };
 				let aspect = strip.w / strip.h;
 				let time = 0;
 				const shots: Shot[] = [];
+				// The host's shape on each frame, width over height.
+				const aspects: number[] = [];
 				const run = (seconds: number, host: (t: number) => number = () => aspect): void => {
 					for (let t = 0; t < seconds; t += DT) {
 						aspect = host(t);
@@ -362,6 +604,7 @@ describe.each(
 						visit.step(DT);
 						director.step(DT);
 						shots.push(director.shot(aspect));
+						aspects.push(aspect);
 					}
 				};
 				/** The host's shape as the layout takes it from `from` to `to`. */
@@ -385,7 +628,6 @@ describe.each(
 				visit.closeUp(null, aspect);
 				run(3, resizing(full, strip));
 				expect(director.settled).toBe(true);
-				const space = spaceBeside(width, column);
 				// The seats framed: theirs, the player's, and the table's middle.
 				const seats = framedSeats(
 					TABLE,
@@ -393,10 +635,10 @@ describe.each(
 				);
 				const back =
 					shape === 'wide'
-						? stripView(TABLE, seats)
+						? overFoot(wideView(TABLE, seats, foot), foot)
 						: shape === 'band'
 							? bandView(TABLE, seats)
-							: besideView(TABLE, () => space, seats);
+							: columnView(TABLE, seats);
 				expect(shots.at(-1)).toEqual(back(aspect));
 
 				const where = (i: number): Point => {
@@ -424,7 +666,7 @@ describe.each(
 				// frame takes no more of the way the camera goes than of the way between the two.
 				for (const leg of legs) expect(leg.step).toBeLessThan(Math.max(way, leg.path) / 8);
 				// Nor does its pace change much from one frame to the next: by a share of that way, which
-				// is longer from as far back as the table's row of seats is framed beside a game, or by
+				// is longer from as far back as the table's row of seats is framed in a column, or by
 				// 25 cm on a short way.
 				for (const leg of legs)
 					expect(leg.lurch).toBeLessThan(Math.max(0.25, Math.max(way, leg.path) / 28));
@@ -442,6 +684,27 @@ describe.each(
 					expect(gap(where(i), seen), `frame ${i - start}`).toBeLessThanOrEqual(
 						near ? 1.04 * Math.max(from, to) : gap(where(i - 1), seen) + 1e-6,
 					);
+				// In the column, where whom it's about shows on it moves by a few hundredths of it a frame
+				// at most, the most at the move's start, as the column widens by up to a fifth of itself a
+				// frame: the held shot shows more to the sides as it widens, rather than refitting to it.
+				if (shape === 'column') {
+					const camera = new PerspectiveCamera();
+					const face = (i: number): { x: number; y: number } => {
+						const shot = shots[i];
+						const a = aspects[i];
+						if (!shot || a === undefined) throw new Error(`no frame ${i}`);
+						applyShot(camera, shot, a);
+						const { x, y } = new Vector3(seen.x, seen.y, seen.z).project(camera);
+						return { x: (x + 1) / 2, y: (1 - y) / 2 };
+					};
+					let moves = 0;
+					for (let i = start; i < shots.length; i++) {
+						const p = face(i - 1);
+						const q = face(i);
+						moves = Math.max(moves, Math.hypot(q.x - p.x, q.y - p.y));
+					}
+					expect(moves).toBeLessThan(0.04);
+				}
 			},
 		);
 	},

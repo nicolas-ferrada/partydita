@@ -28,6 +28,8 @@ export interface Look extends Walks {
 	readonly name: string;
 	readonly device: BrowserContextOptions;
 	readonly language: 'en' | 'es';
+	/** What the device keeps for every state, under each state's own: a setting the player picked. */
+	readonly storage?: Readonly<Record<string, string>>;
 }
 
 const TEXTS = { en, es } as const;
@@ -135,7 +137,7 @@ async function auditOne(
 	const problems: string[] = [];
 	const base = { state: state.name, look: look.name, violations: [], incomplete: [] };
 	try {
-		const server = await fakeServer(context, state);
+		const server = await fakeServer(context, state, look.storage);
 		const page = await context.newPage();
 		page.on('console', (message) => {
 			// A call that failed says so here, as the server's answers below do.
@@ -150,6 +152,17 @@ async function auditOne(
 			if (status < 400 || pathname.startsWith('/api/')) return;
 			if (!state.answers.some((answer) => answer.path === pathname && answer.status === status))
 				problems.push(`${status} for ${pathname}`);
+		});
+		// A file of the build's that never came, with no status to tell it by, as when the machine runs
+		// short of sockets under load: its console line is left out with the calls' above.
+		let unloaded = false;
+		page.on('requestfailed', (request) => {
+			const url = new URL(request.url());
+			if (url.origin !== new URL(origin).origin || url.pathname.startsWith('/api/')) return;
+			unloaded = true;
+			problems.push(
+				`${url.pathname} failed to load: ${request.failure()?.errorText ?? 'no answer'}`,
+			);
 		});
 		page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
 		// What moves on screen plays faster, to the same end, so that the audit reads what stays
@@ -183,6 +196,13 @@ async function auditOne(
 		}
 		await settle(page);
 		await shoot();
+		// A page that misses a file of its build isn't the state its data says, and isn't audited:
+		// axe-core can't read the rules of a stylesheet that failed, takes it for another site's, and
+		// fetches it again into a <style> of its own, which the page's CSP refuses as an inline style.
+		if (unloaded) {
+			const error = 'a file of its build failed to load, so it isn’t audited';
+			return { ...base, error, problems: [...problems, ...server.problems] };
+		}
 		if (opener && state.opener) {
 			opener = await find(page, look, state.opener).elementHandle({ timeout: STEP_TIMEOUT_MS });
 		}
@@ -220,6 +240,28 @@ async function play(
 	if ('drop' in step) return void (await server.drop());
 	if ('later' in step) return void (await page.clock.fastForward(step.later));
 	if ('pad' in step) return void (await padPress(page, look, devtools, step.pad));
+	if ('scrollEnd' in step) {
+		const within = find(page, look, step.scrollEnd);
+		await within.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS });
+		return void (await within.evaluate((element) => {
+			// The page's own, as much of it as this reads: the tools build without the DOM's types.
+			interface Box {
+				readonly parentElement: Box | null;
+				scrollTop: number;
+				readonly scrollHeight: number;
+			}
+			const page = globalThis as unknown as {
+				getComputedStyle(box: Box): { readonly overflowY: string };
+				readonly document: { readonly scrollingElement: Box | null };
+			};
+			let scroller = (element as unknown as Box).parentElement;
+			while (scroller && !/auto|scroll/.test(page.getComputedStyle(scroller).overflowY)) {
+				scroller = scroller.parentElement;
+			}
+			const end = scroller ?? page.document.scrollingElement;
+			if (end) end.scrollTop = end.scrollHeight;
+		}));
+	}
 	const target = find(page, look, step.press);
 	const pressed = await target.elementHandle({ timeout: STEP_TIMEOUT_MS });
 	if (look.device.hasTouch) await target.tap({ timeout: STEP_TIMEOUT_MS });

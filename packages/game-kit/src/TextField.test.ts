@@ -24,17 +24,18 @@ describe('TextField', () => {
 		expect(inputOf(draw({ max: 32 }))).toContain('maxlength="32"');
 	});
 
-	it('names the input by its label, inside the box, with its hint as the input’s', () => {
+	it('names the input by its label, over the box, with its hint as the input’s', () => {
 		const html = draw({ label: 'Fruit', hint: 'M…' });
-		expect(html).toMatch(/<label[^>]*>[\s\S]*<span class="label[^"]*">Fruit<\/span>[\s\S]*<input/);
+		expect(html).toMatch(
+			/<label[^>]*>\s*<span class="label[^"]*">Fruit<\/span>\s*<span class="box[^"]*">[\s\S]*<input/,
+		);
 		expect(inputOf(html)).toContain('placeholder="M…"');
-		expect(hasClass(html, 'labelled')).toBe(true);
 	});
 
 	it('takes the game’s own id, for a label of the game’s', () => {
 		const html = draw({ id: 'clue', hint: 'Up to three words' });
 		expect(inputOf(html)).toContain('id="clue"');
-		expect(hasClass(html, 'labelled')).toBe(false);
+		expect(hasClass(html, 'label')).toBe(false);
 	});
 
 	it('says its helper under it, which the input points to', () => {
@@ -55,11 +56,13 @@ describe('TextField', () => {
 	});
 
 	it('draws an icon before it and a mark after it, both out of screen readers’ way', () => {
-		const html = draw({ lead: ICONS.star, mark: ICONS.checkCircle, sky: true });
+		const html = draw({ lead: ICONS.star, mark: ICONS.checkCircle });
 		const icons = [...html.matchAll(/<svg[^>]*>\s*<path d="([^"]*)"/g)].map(([, d]) => d);
 		expect(icons).toEqual([ICONS.star.d, ICONS.checkCircle.d]);
 		expect(html.match(/aria-hidden="true"/g)).toHaveLength(2);
-		expect(hasClass(html, 'sky')).toBe(true);
+		expect(hasClass(html, 'mark')).toBe(true);
+		expect(hasClass(inputOf(html), 'leading')).toBe(true);
+		expect(hasClass(inputOf(html), 'marked')).toBe(true);
 	});
 
 	it('can’t be typed in while disabled', () => {

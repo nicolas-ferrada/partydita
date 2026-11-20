@@ -1,6 +1,6 @@
-// Writes the texts the page's head names by their keys, from the locale files, as the build makes
+// Writes the texts the page names by their keys, from the locale files, as the build makes
 // the page. A crawler or a link's preview reads the page before it has a language, so each text
-// says the Spanish and then the English.
+// says the Spanish and then the English, or once where they say it alike, as the app's name.
 import { en } from '../../packages/core/src/i18n/en.ts';
 import { es } from '../../packages/core/src/i18n/es.ts';
 
@@ -31,9 +31,12 @@ function textOf(texts: Texts, key: string): string {
 	return text;
 }
 
-/** The page with each text it names written in, in every one of `languages` in order, escaped. */
+/**
+ * The page with each text it names written in, in every one of `languages` in order, once where they
+ * say it alike, escaped.
+ */
 export function writePageTexts(html: string, languages: readonly Texts[] = PAGE_LANGUAGES): string {
 	return html.replace(PLACEHOLDER, (_, key: string) =>
-		escaped(languages.map((texts) => textOf(texts, key)).join(BETWEEN_LANGUAGES)),
+		escaped([...new Set(languages.map((texts) => textOf(texts, key)))].join(BETWEEN_LANGUAGES)),
 	);
 }

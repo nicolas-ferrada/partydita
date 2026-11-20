@@ -55,5 +55,8 @@ export const en = {
 	'lobby.pickGame': 'Pick a game',
 	'option.stages': 'Rounds',
 	'option.games': 'Games that can come up (at least {min})',
+	'option.gamesShort': 'Games',
+	'option.allGames': 'All',
+	'option.someGames': '{count} of {total}',
 	'option.doubleLast': 'The last round counts double',
 } as const;

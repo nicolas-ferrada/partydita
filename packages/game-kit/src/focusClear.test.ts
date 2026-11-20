@@ -18,11 +18,15 @@ function fakeStyle() {
 function fakePage({ observes = true } = {}) {
 	const observers: { fit: () => void; watched: unknown[]; boxes: unknown[]; on: boolean }[] = [];
 	const overflows = new Map<unknown, Overflow>();
+	const paddings = new Map<unknown, string>();
 	const root = { parentElement: null, style: fakeStyle() };
 	const document = {
 		documentElement: root,
 		defaultView: {
-			getComputedStyle: (element: unknown) => ({ overflowY: overflows.get(element) ?? 'visible' }),
+			getComputedStyle: (element: unknown) => ({
+				overflowY: overflows.get(element) ?? 'visible',
+				paddingBottom: paddings.get(element) ?? '0px',
+			}),
 			...(observes
 				? {
 						ResizeObserver: class {
@@ -59,6 +63,8 @@ function fakePage({ observes = true } = {}) {
 	return {
 		root,
 		element,
+		/** Gives `element` a bottom padding of its own, as its style would. */
+		pad: (element: object, bottom: string) => void paddings.set(element, bottom),
 		/** Tells every observer still on that what it watches changed size. */
 		resize: () => observers.filter(({ on }) => on).forEach(({ fit }) => fit()),
 		observers,
@@ -83,6 +89,16 @@ describe('keepFocusClear', () => {
 		expect(scroller.style.scrollPaddingBottom).toBe(`${78 + RING_ROOM}px`);
 		for (const passed of [place, lobby, page.root])
 			expect(passed.style.scrollPaddingBottom).toBe('');
+	});
+
+	it('reaches past what scrolls’ own padding at its foot, where a sticky foot stops', () => {
+		const page = fakePage();
+		const scroller = page.element(page.root, 'auto');
+		page.pad(scroller, '20px');
+		const bar = page.foot(page.element(scroller), 78);
+		keepFocusClear(asElement(bar));
+		expect(scroller.style.scrollPaddingBottom).toBe(`${78 + 20 + RING_ROOM}px`);
+		expect(bar.style.getPropertyValue('--focus-clear')).toBe(`${78 + 20 + RING_ROOM}px`);
 	});
 
 	it('tells its own controls as much, for the focus on them, always in sight, to scroll nothing', () => {

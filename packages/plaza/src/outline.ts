@@ -58,6 +58,8 @@ void main() {
 export interface Outline {
 	/** Scales every ink line of the plaza, so they keep their weight on screen whatever its size. */
 	readonly scale: { value: number };
+	/** The default ink line's thickness (OUTLINE), for a piece that carries it per vertex. */
+	readonly thickness: number;
 	/** The hull material for merged geometry, which carries each vertex's thickness (aThick). */
 	perVertexMaterial(): THREE.ShaderMaterial;
 	/**
@@ -101,6 +103,7 @@ export function createOutline(): Outline {
 	};
 	return {
 		scale,
+		thickness: OUTLINE,
 		perVertexMaterial: () => material('per-vertex', OUTLINE, { PER_VERTEX: '' }),
 		hullForInstanced(mesh, thickness = OUTLINE, variants = false) {
 			const kind = variants

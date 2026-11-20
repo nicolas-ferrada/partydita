@@ -15,6 +15,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import {
 	ANA,
+	audienceOf,
 	BETO,
 	CARO,
 	contextOf,
@@ -150,6 +151,25 @@ describe('the round’s result', () => {
 		expect(html.match(/<div class="pop[^"]*"[^>]*style="--to: 1.1;/g)).toHaveLength(3);
 	});
 
+	it('pops each highlight within its place, so that nothing that holds it cuts its peak', () => {
+		for (const [name, room] of Object.entries({
+			plays: at(),
+			audience: audienceOf('round_result'),
+		})) {
+			const list = /<ul class="highlights[\s\S]*?<\/ul>/.exec(draw(room))?.[0] ?? '';
+			const styles = [...list.matchAll(/<div class="pop[^"]*"[^>]*style="([^"]*)"/g)];
+			expect(styles.length, name).toBeGreaterThan(0);
+			for (const [, style = ''] of styles) {
+				// The card's width at the beat's peak, as a share of its place's.
+				const to = Number(/--to: ([\d.]+)/.exec(style)?.[1]);
+				const free = Number(/margin-inline: ([\d.]+)%/.exec(style)?.[1] ?? 0);
+				const peak = (1 - (2 * free) / 100) * to;
+				expect(peak, name).toBeLessThanOrEqual(1);
+				expect(peak, name).toBeGreaterThan(0.999);
+			}
+		}
+	});
+
 	it('says nothing of what the table said of a missed but nobody guessed', () => {
 		const view = {
 			...RESULT,
@@ -198,8 +218,9 @@ describe('the round’s result', () => {
 			`Dani ${kit('kit.gained', { points: 1 })} ${t('points', { count: 0 })}`,
 		]);
 		expect(html).not.toContain(kit('kit.gained', { points: 0 }));
-		const rows = [...html.matchAll(/style="height: 34px; transform: translateY\((\d+)px\);"/g)];
-		expect(rows.map(([, y]) => Number(y))).toEqual([34, 0, 68, 102]);
+		expect(html).toContain('--ranked-row: 48px;');
+		const rows = [...html.matchAll(/style="--ranked-one: (\d+);/g)];
+		expect(rows.map(([, at]) => Number(at))).toEqual([1, 0, 2, 3]);
 	});
 
 	it('ranks the players at the table and the audience’s seat once seated, never one who left', () => {
@@ -287,7 +308,7 @@ describe('while the round’s moment plays', () => {
 	it('keeps the ranking’s place empty, so that nothing under it moves as it comes', () => {
 		const held = drawHeld(false);
 		expect(rowsOf(held, 'ranked')).toEqual([]);
-		expect(held).toContain('style="min-height: 136px;"');
+		expect(held).toContain('style="min-height: 192px;');
 		expect(highlightsIn(held)).toHaveLength(3);
 		expect(readyButton(held)).toBeDefined();
 		expect(rowsOf(drawHeld(true), 'ranked')).toHaveLength(4);

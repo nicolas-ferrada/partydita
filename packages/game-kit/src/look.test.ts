@@ -1,8 +1,8 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
 // the game, the timer urgent from the seconds a phase says, a header with no row under its title,
-// the yellow panel, the yellow, the outlined and the paired buttons, the frame's foot and what stays
-// under the phase, the ranked list's rows at the game's height, the points as a game words them,
-// and the shake.
+// the highlighted panels, the buttons' looks and the pair of equal weight, the frame's foot and
+// what stays under the phase, the ranked list's rows at the game's height, the points as a game
+// words them, and the shake.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -24,10 +24,12 @@ const kit = translator('en');
 /** A snippet that draws `html`, as a game's would. */
 const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }));
 
-/** A snippet that draws a row's id and points, as a game's ranked list would. */
-const rowSnippet = createRawSnippet((id: () => string, points: () => number) => ({
-	render: () => `<span class="row">${id()} ${points()}</span>`,
-}));
+/** A snippet that draws a row's id, points and place, as a game's ranked list would. */
+const rowSnippet = createRawSnippet(
+	(id: () => string, points: () => number, place: () => number) => ({
+		render: () => `<span class="row">${id()} ${points()} ${place()}</span>`,
+	}),
+);
 
 /** `component` drawn to HTML with `props`, without Svelte's markers. */
 function draw<Props extends Record<string, unknown>>(
@@ -75,6 +77,28 @@ describe('Header', () => {
 		expect(hasClass(header({ deadline: 4_000 }), 'urgent')).toBe(true);
 	});
 
+	it('draws the timer as its clock and the seconds left, and nothing else', () => {
+		const timer = /<span class="timer[^"]*"[^>]*>([\s\S]*?)<\/span>\s*<\/div>/.exec(header())?.[1];
+		expect(timer).toBeDefined();
+		expect(timer).toContain('<svg');
+		expect(timer).toContain(`>${kit('kit.seconds', { seconds: 8 })}<`);
+		expect(timer).not.toMatch(/<progress|role="progressbar"|class="(?:bar|track)/);
+		expect(header()).toContain(`aria-label="${kit('kit.secondsLeft', { seconds: 8 })}"`);
+	});
+
+	it('draws the category on its own line under the title, with its icon, where the game has one', () => {
+		const html = header({
+			aside: 'Round 2/3',
+			category: { icon: ICONS.star, name: 'Fruits & vegetables' },
+		});
+		const line = /<p class="category[^"]*">([\s\S]*?)<\/p>/.exec(html);
+		expect(line?.[1]).toContain('<svg');
+		expect(line?.[1]).toMatch(/<span class="name[^"]*">Fruits &amp; vegetables<\/span>/);
+		expect(html.indexOf('class="category')).toBeGreaterThan(html.indexOf('Round 2/3'));
+		expect(html.indexOf('class="category')).toBeLessThan(html.indexOf('class="tools'));
+		expect(header()).not.toContain('class="category');
+	});
+
 	it('leaves no empty row where it has no points, timer or rules, as the night’s awards’', () => {
 		expect(hasClass(header({ deadline: null }), 'tools')).toBe(false);
 		const ended = header({ deadline: null, aside: snippet('<button>End game</button>') });
@@ -100,45 +124,54 @@ describe('Panel', () => {
 describe('GameButton', () => {
 	const children = snippet('<span>STOP!</span>');
 	const onclick = () => {};
+	const LOOKS = ['primary', 'secondary', 'link', 'danger'] as const;
 
-	it('fills the main action in yellow where it says, as a button still', () => {
-		const html = draw(GameButton, { onclick, children, yellow: true });
+	it('draws the main action in the primary by default, as a button', () => {
+		const html = draw(GameButton, { onclick, children });
 		expect(html).toMatch(/^<button type="button"/);
-		expect(hasClass(html, 'filled')).toBe(true);
-		expect(hasClass(html, 'yellow')).toBe(true);
+		expect(hasClass(html, 'primary')).toBe(true);
+		for (const look of LOOKS.slice(1)) expect(hasClass(html, look), look).toBe(false);
 	});
 
-	it('draws a lesser action in an outline, with its icon before its words', () => {
-		const html = draw(GameButton, { onclick, children, outlined: true, icon: ICONS.lightbulb });
-		expect(html).toMatch(/^<button type="button"/);
-		expect(hasClass(html, 'outlined')).toBe(true);
-		expect(hasClass(html, 'filled')).toBe(false);
+	it('draws each look it’s given, and that one alone', () => {
+		for (const look of LOOKS) {
+			const html = draw(GameButton, { onclick, children, look });
+			expect(
+				LOOKS.filter((each) => hasClass(html, each)),
+				look,
+			).toEqual([look]);
+		}
+	});
+
+	it('draws its icon before its words, and none where it has none', () => {
+		const html = draw(GameButton, { onclick, children, look: 'secondary', icon: ICONS.lightbulb });
 		expect(html.indexOf('<svg')).toBeGreaterThan(-1);
 		expect(html.indexOf('<svg')).toBeLessThan(html.indexOf('STOP!'));
 		expect(html).toContain('width="18"');
+		expect(draw(GameButton, { onclick, children })).not.toContain('<svg');
 	});
 
-	it('draws no icon where it has none, and stays pink and filled by default', () => {
-		const html = draw(GameButton, { onclick, children });
-		expect(html).not.toContain('<svg');
-		expect(hasClass(html, 'filled')).toBe(true);
-		expect(hasClass(html, 'yellow')).toBe(false);
-		expect(hasClass(html, 'outlined')).toBe(false);
+	it('draws a small one where it says, in any look', () => {
+		for (const look of LOOKS) {
+			const html = draw(GameButton, { onclick, children, look, small: true });
+			expect(hasClass(html, 'small'), look).toBe(true);
+			expect(hasClass(html, look), look).toBe(true);
+		}
+		expect(hasClass(draw(GameButton, { onclick, children }), 'small')).toBe(false);
 	});
 
-	it('draws two equal actions, filled and outlined, each paired, its words on a line that fits', () => {
-		const filled = draw(GameButton, { onclick, children, paired: true });
-		const outlined = draw(GameButton, { onclick, children, paired: true, outlined: true });
-		for (const html of [filled, outlined]) {
+	it('draws both of a pair of equal weight alike, the secondary whatever its look, its words on a line that fits', () => {
+		const drawn = LOOKS.map((look) => draw(GameButton, { onclick, children, paired: true, look }));
+		for (const html of drawn) {
 			expect(html).toMatch(/^<button type="button"/);
 			expect(hasClass(html, 'paired')).toBe(true);
+			expect(LOOKS.filter((look) => hasClass(html, look))).toEqual(['secondary']);
 			// The words in their own line, in the room it measures inside the button.
 			expect(html).toMatch(
 				/<span class="room[^"]*">\s*<span class="fit[^"]*">\s*<span>STOP!<\/span>\s*<\/span>\s*<\/span>\s*<\/button>$/,
 			);
 		}
-		expect(hasClass(filled, 'filled')).toBe(true);
-		expect(hasClass(outlined, 'outlined')).toBe(true);
+		expect(new Set(drawn).size).toBe(1);
 	});
 
 	it('keeps a paired action’s icon on the line that fits, before its words', () => {
@@ -150,8 +183,8 @@ describe('GameButton', () => {
 	});
 
 	it('draws an action that isn’t paired as before: its words straight in the button', () => {
-		for (const props of [{}, { outlined: true }, { text: true }, { yellow: true }]) {
-			const html = draw(GameButton, { onclick, children, ...props });
+		for (const look of LOOKS) {
+			const html = draw(GameButton, { onclick, children, look });
 			expect(hasClass(html, 'paired')).toBe(false);
 			expect(html).not.toContain('class="room');
 			expect(html).not.toContain('class="fit');
@@ -227,17 +260,36 @@ describe('RankedList', () => {
 	const before = { a: 0, b: 2, c: 1 };
 	const after = { a: 3, b: 2, c: 1 };
 
-	it('moves rows of the height the game says', () => {
+	/** Each row's place in one column and in two, and its side in two, by its id. */
+	const placesOf = (html: string): Record<string, number[]> =>
+		Object.fromEntries(
+			[
+				...html.matchAll(
+					/--ranked-one: (\d+); --ranked-two: (\d+); --ranked-side: (\d+);"><span class="row">(\w+)/g,
+				),
+			].map(([, one, two, side, id]) => [id, [Number(one), Number(two), Number(side)]]),
+		);
+
+	it('moves rows of the height the game says, as many rows as it takes in one column and in two', () => {
 		const html = draw(RankedList, { ids, before, after, row: rowSnippet, rowHeight: 34 });
-		expect(html).toContain('height: 102px');
-		expect(html.match(/height: 34px/g)).toHaveLength(3);
-		expect(html).toContain('translateY(68px)');
+		expect(html).toContain('--ranked-row: 34px; --ranked-rows-one: 3; --ranked-rows-two: 2;');
 	});
 
 	it('keeps the production client’s round result height by default', () => {
 		const html = draw(RankedList, { ids, before, after, row: rowSnippet });
-		expect(html).toContain('height: 138px');
-		expect(html.match(/height: 46px/g)).toHaveLength(3);
+		expect(html).toContain('--ranked-row: 46px;');
+	});
+
+	it('gives each row its place as they stood before, in one column and in two, row by row', () => {
+		const html = draw(RankedList, { ids, before, after, row: rowSnippet });
+		expect(placesOf(html)).toEqual({ b: [0, 0, 0], c: [1, 0, 1], a: [2, 1, 0] });
+		// Each row is handed its place, from 1, as its points count.
+		expect(html).toContain('<span class="row">a 0 3</span>');
+	});
+
+	it('draws them where they stood before on its first frame, whatever change it shows', () => {
+		const html = draw(RankedList, { ids, before, after, row: rowSnippet, change: 'turned' });
+		expect(placesOf(html)).toEqual({ b: [0, 0, 0], c: [1, 0, 1], a: [2, 1, 0] });
 	});
 });
 

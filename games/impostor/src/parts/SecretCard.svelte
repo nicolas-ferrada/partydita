@@ -1,9 +1,12 @@
 <script lang="ts">
-	// The player's own card, as the production client's: translucent, their word big in yellow, or
-	// the masks and that they're the impostor, with the category only the impostor needs. Only ever
-	// drawn from their private view, on their own screen. Where the options hide it, it's face down
-	// until tapped, and a tap turns it back, so that nobody beside them reads it: the whole card is
-	// the button, and the new face turns in. The big one, at the role's reveal, flips in as it shows.
+	// The player's own card, on the design system's card: their word big in yellow under "Your
+	// word", or the masks in their disc and that they're the impostor, with the category only the
+	// impostor needs, each part centered under the one before. Big at the role's reveal, with their
+	// hint; beside the clues and the discussion, a smaller reminder. Either is as tall whichever face
+	// shows and whichever role it holds. Only ever drawn from their private view, on their own
+	// screen. Where the options hide it, it's face down until tapped, its back striped as the secret
+	// card's, and a tap turns it back, so that nobody beside them reads it: the whole card is the
+	// button, and the new face turns in. The big one, at the role's reveal, flips in as it shows.
 	import { Icon } from '@partydita/game-kit';
 	import type { HideWordMode } from '@partydita/protocol';
 	import { ICONS } from '../icons';
@@ -33,49 +36,87 @@
 		shown = !shown;
 		turned = true;
 	};
+
+	// The two faces a card can have at the role's reveal, with nothing of a player's in them: the word
+	// and the category blank, each a line of its own type.
+	const BLANK = ' ';
+	const NO_CATEGORY = { id: '', name: BLANK, emoji: '' };
+	const ROOMS: readonly Card[] = [
+		{ kind: 'civilian', word: BLANK, category: NO_CATEGORY },
+		{ kind: 'impostor', category: NO_CATEGORY },
+	];
 </script>
 
-{#snippet face()}
-	{#if card.kind === 'civilian'}
-		<span class="muted">{play.t('card.word')}</span>
-		<span class="word">{card.word}</span>
+{#snippet face(of: Card)}
+	{#if of.kind === 'civilian'}
+		<span class="label">{play.t('card.word')}</span>
+		<span class="word">{of.word}</span>
 		{#if big}
 			<span class="hint">{play.t('card.civilianHint')}</span>
 		{/if}
-	{:else if card.kind === 'impostor'}
-		<Icon icon={ICONS.masks} size={big ? 44 : 22} />
-		<span class="impostor">{play.t('card.impostor')}</span>
+	{:else if of.kind === 'impostor'}
+		<span class="you">
+			<span class="masks"><Icon icon={ICONS.masks} size={big ? 34 : 22} /></span>
+			<span class="impostor">{play.t('card.impostor')}</span>
+		</span>
 		{#if big}
 			<span class="hint">{play.t('card.impostorHint')}</span>
 		{/if}
-		<span class="muted">{play.t('card.category', { name: card.category.name })}</span>
+		<span class="label">{play.t('card.category', { name: of.category.name })}</span>
 	{/if}
 {/snippet}
 
 {#snippet sides()}
-	{#key open}
-		<span class={{ side: true, turned }}>
-			{#if open}
-				{@render face()}
+	<span class="sides">
+		{#if big}
+			<!-- Both roles' faces, empty of the player's and unseen, the same on every player's screen:
+			     the big card is as tall as the taller, face down and face up, before the round's card
+			     comes as after, so nothing under it moves as it turns, and its height says no role. -->
+			{#each ROOMS as room (room.kind)}
+				<span class="room" aria-hidden="true">
+					{@render face(room)}
+					{#if hides}
+						<span class="hide">&nbsp;</span>
+					{/if}
+				</span>
+			{/each}
+		{:else}
+			<!-- The word's face, empty and unseen, so that nothing under the reminder moves as it
+			     turns or as the round's card comes, and its back is the same height for either role. -->
+			<span class="room" aria-hidden="true">
+				<span class="label">&nbsp;</span>
+				<span class="word">&nbsp;</span>
 				{#if hides}
-					<span class="hide">
-						<Icon icon={ICONS.eyeOff} size={16} />
-						{play.t('card.tapToHide')}
+					<span class="hide">&nbsp;</span>
+				{/if}
+			</span>
+		{/if}
+		{#key open}
+			<span class={{ side: true, turned }}>
+				{#if open}
+					{@render face(card)}
+					{#if hides}
+						<span class="hide">
+							<Icon icon={ICONS.eyeOff} size={16} />
+							{play.t('card.tapToHide')}
+						</span>
+					{/if}
+				{:else}
+					<span class="see">
+						<Icon icon={ICONS.eye} size={big ? 32 : 22} />
+						{play.t('card.tapToSee')}
 					</span>
 				{/if}
-			{:else}
-				<Icon icon={ICONS.eye} size={32} />
-				<span class="see">{play.t('card.tapToSee')}</span>
-			{/if}
-		</span>
-	{/key}
+			</span>
+		{/key}
+	</span>
 {/snippet}
 
 <div class={{ flip: big }}>
 	{#if hides}
 		<button
 			type="button"
-			class={{ card: true, big, up: open }}
+			class={{ card: true, big, down: !open }}
 			aria-pressed={open}
 			disabled={card.kind === 'none'}
 			onclick={turn}
@@ -83,7 +124,7 @@
 			{@render sides()}
 		</button>
 	{:else}
-		<div class={{ card: true, big, up: open }}>
+		<div class={{ card: true, big, down: !open }}>
 			{@render sides()}
 		</div>
 	{/if}
@@ -107,22 +148,28 @@
 		display: block;
 		width: 100%;
 		max-width: var(--kit-piece);
+		min-height: var(--ui-size-control);
 		margin: 0 auto;
-		padding: 12px;
-		border: 1px solid rgb(255 255 255 / 18%);
-		border-radius: 20px;
-		background: rgb(255 255 255 / 8%);
-		color: inherit;
-		font: inherit;
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border: 0;
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+		color: var(--ui-text);
+		font: var(--ui-text-body);
 		text-align: center;
 	}
 
 	.big {
-		padding: 20px;
+		padding: var(--ui-space-6) var(--ui-space-5);
 	}
 
-	.up {
-		background: rgb(255 255 255 / 14%);
+	/* Its back, face down: the secret card's stripes, in the theme's two surfaces. */
+	.down {
+		background: repeating-linear-gradient(
+			135deg,
+			var(--ui-surface) 0 14px,
+			var(--ui-raised) 14px 28px
+		);
 	}
 
 	button.card {
@@ -136,21 +183,42 @@
 	}
 
 	button.card:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) button.card:focus:not(:focus-visible) {
 		outline: none;
 	}
 
+	/* Its face and its kept place share one cell, so that it's as tall as the taller.
+	   Within the card rather than the card itself, a button where it turns, which older browsers
+	   don't lay out as a grid. */
+	.sides {
+		display: grid;
+	}
+
 	/* One face at a time: the new one turns in from the side, never edge-on, so it's tappable from
-	   the first frame. */
-	.side {
+	   the first frame. Each part under the one before, centered: the word, or that they're the
+	   impostor, is the card's main line. */
+	.side,
+	.room {
+		grid-area: 1 / 1;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 0;
+		justify-content: center;
+		gap: var(--ui-space-1);
+		min-width: 0;
+	}
+
+	.room {
+		visibility: hidden;
+	}
+
+	.big .side,
+	.big .room {
+		gap: var(--ui-space-2);
 	}
 
 	.side.turned {
@@ -170,47 +238,85 @@
 		}
 	}
 
-	.muted {
-		color: rgb(255 255 255 / 70%);
+	.label {
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
+	/* The board's own size for the word, bigger than the type scale's title. */
 	.word {
+		min-width: 0;
 		color: var(--kit-yellow);
-		font-size: 24px;
-		font-weight: 900;
+		font-size: 22px;
+		font-weight: 700;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
 
 	.big .word {
-		font-size: 40px;
+		font-size: 44px;
+		line-height: 1.1;
+	}
+
+	.you {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
+		min-width: 0;
+	}
+
+	.big .you {
+		flex-direction: column;
+		gap: var(--ui-space-3);
+	}
+
+	/* At the reveal, the masks in a disc of the game's pink, in ink. */
+	.masks {
+		display: inline-flex;
+		flex: none;
+	}
+
+	.big .masks {
+		align-items: center;
+		justify-content: center;
+		width: 64px;
+		height: 64px;
+		border-radius: 50%;
+		background: var(--kit-pink);
+		color: var(--kit-ink);
 	}
 
 	.impostor {
-		font-size: 18px;
-		font-weight: 900;
-		line-height: 1.25;
+		font: var(--ui-text-subheading);
 	}
 
 	.big .impostor {
-		font-size: 26px;
+		font: var(--ui-text-title);
 	}
 
 	.hint {
-		margin-top: 4px;
+		font: var(--ui-text-body);
 	}
 
 	.see {
-		margin-top: 6px;
-		font-weight: 700;
+		display: inline-flex;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-2);
+		font: var(--ui-text-label);
+	}
+
+	.big .see {
+		flex-direction: column;
 	}
 
 	.hide {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		margin-top: 6px;
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
+		justify-content: center;
+		gap: var(--ui-space-1);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 </style>

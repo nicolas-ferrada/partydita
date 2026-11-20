@@ -4,10 +4,14 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./body": "./src/avatars/body.ts",
 		"./characters": "./src/avatars/character.ts",
+		"./gestures": "./src/avatars/gestures.ts",
 		"./palette": "./src/kit/palette.ts",
+		"./pieces": "./src/avatars/pieces.ts",
 		"./seats": "./src/seatPlaces.ts",
-		"./stroll": "./src/stroll.ts"
+		"./stroll": "./src/stroll.ts",
+		"./stunts": "./src/stunts/list.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc"

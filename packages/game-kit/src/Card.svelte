@@ -1,6 +1,6 @@
 <script lang="ts">
-	// One of a lobby's cards, as the production client's: a translucent block with its title, if it
-	// has one, over what it holds.
+	// One of a lobby's cards, in the design system's card: its title, if it has one, over what it
+	// holds.
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -27,15 +27,14 @@
 		display: flex;
 		flex-direction: column;
 		width: 100%;
-		padding: 16px;
-		border-radius: 20px;
-		background: rgb(255 255 255 / 10%);
+		padding: var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
 		text-align: start;
 	}
 
 	.title {
-		margin: 0 0 10px;
-		font-size: 17px;
-		font-weight: 700;
+		margin: 0 0 var(--ui-space-2);
+		font: var(--ui-text-subheading);
 	}
 </style>

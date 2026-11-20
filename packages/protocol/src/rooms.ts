@@ -94,6 +94,8 @@ export interface ActivityInstance {
  * - `not_in_instance`: Discord says the player isn't in that instance.
  * - `instance_check_failed`: Discord couldn't be asked. Retry.
  * - `instance_check_unavailable`: this environment can't check instances.
+ * - `too_many_rooms`: this player asked for an instance's room too often lately. Let them try again
+ *   from the screen.
  */
 export const ACTIVITY_ROOM_ERROR_CODES = [
 	'bad_instance',
@@ -101,6 +103,7 @@ export const ACTIVITY_ROOM_ERROR_CODES = [
 	'not_in_instance',
 	'instance_check_failed',
 	'instance_check_unavailable',
+	'too_many_rooms',
 ] as const;
 
 export type ActivityRoomErrorCode = (typeof ACTIVITY_ROOM_ERROR_CODES)[number];

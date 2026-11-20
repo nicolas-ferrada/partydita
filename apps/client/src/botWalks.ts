@@ -72,14 +72,17 @@ function placeOf({ table, seat }: SeatRef): Place {
 	return seatPlaces(table)[seat] ?? standPlace(table);
 }
 
-/** Where a bot is at `time`, on the server's clock, as its walk has it, along the plaza's paths. */
+/**
+ * Where a bot is at `time`, on the server's clock, as its walk has it, along the plaza's paths: a
+ * stroll's, off the tables' seats, but on its way to sit.
+ */
 export function botPlace({ walk, began }: BotWalk, time: number): Place {
 	const seconds = Math.max(0, time - began) / 1000;
 	switch (walk.kind) {
 		case 'walking':
 			return walkedTo(walk.at, walk.to, seconds);
 		case 'sitting':
-			return walkedTo(walk.at, placeOf(walk.seat), seconds);
+			return walkedTo(walk.at, placeOf(walk.seat), seconds, false);
 		default:
 			return walk.at;
 	}

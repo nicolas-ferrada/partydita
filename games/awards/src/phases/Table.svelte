@@ -1,17 +1,16 @@
 <script lang="ts">
-	// The night's table, as the production client's: under confetti, "Tonight's table", then everyone
-	// in the server's order, one row after another, each with its place, which is its position in
-	// that order, and what the view says of their night; under it, where the app offers it, "Share",
-	// with the night's best three and the award the server features; when the room goes back to the
-	// lobby, by the phase's deadline; and, to the host who's seated, "Back to the lobby" now. It grows
-	// with the column, as every list does.
-	import { Enter, GameEnd } from '@partydita/game-kit';
+	// The night's table, the night's game over, on game-kit's (one game over for every game):
+	// "Tonight's table" over everyone in the server's order, each with its place, which is its position
+	// in that order, the games they played and won, and the awards they took, which unfold; "Share the
+	// night", where the app offers it, with the whole night for its postcard; and the host's way back
+	// to the lobby.
+	import { GameEnd } from '@partydita/game-kit';
 	import { awardsFinish, type AwardsPhaseViews } from '@partydita/protocol';
-	import Row from '../parts/Row.svelte';
+	import Marks from '../parts/Marks.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 	import { nightShared } from '../share';
-	import { lineOf, marksOf, placesOf, ROW_DELAY_MS } from '../table';
+	import { lineOf, marksOf, placesOf } from '../table';
 
 	let {
 		view,
@@ -27,6 +26,7 @@
 	} = $props();
 
 	const standings = $derived(placesOf(view.table));
+	const nightOf = (id: string) => view.table.find((row) => row.id === id);
 	const points = (count: number): string => play.t('points', { count });
 </script>
 
@@ -35,35 +35,27 @@
 	clock={play.clock}
 	deadline={screen.deadline}
 	{standings}
-	podium={false}
-	trophy={false}
 	headline={play.t('tableTitle')}
 	seatOf={play.seatOf}
 	nameOf={play.nameOf}
 	labelOf={(id) => play.labelOf(id, { away: false })}
+	detailOf={(id) => {
+		const night = nightOf(id);
+		return night ? lineOf(play.t, night) : '';
+	}}
 	{points}
 	shared={() => nightShared(view, play)}
+	shareLabel={play.t('shareNight')}
 	hosting={screen.hosting}
 	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', awardsFinish())}
 >
-	{#snippet row({ id, place })}
-		{@const night = view.table[place - 1]}
-		{#if night}
-			<Enter delay={ROW_DELAY_MS * (place - 1)}>
-				<Row
-					t={play.t}
-					{place}
-					seat={play.seatOf(id)}
-					left={{ id, name: play.nameOf(id) }}
-					label={play.labelOf(id, { away: false })}
-					name={play.nameOf(id)}
-					line={lineOf(play.t, night)}
-					points={points(night.points)}
-					marks={marksOf(night, view.awards, play)}
-				/>
-			</Enter>
+	{#snippet more({ id })}
+		{@const night = nightOf(id)}
+		{@const marks = night ? marksOf(night, view.awards, play) : []}
+		{#if marks.length > 0}
+			<Marks t={play.t} name={play.nameOf(id)} {marks} />
 		{/if}
 	{/snippet}
 </GameEnd>

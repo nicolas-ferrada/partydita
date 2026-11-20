@@ -8,9 +8,12 @@
 	// while the player writes, under the field, which takes it along over the phone's keyboard. From
 	// the writing to each but's reveal, the screen needs its height. The strip over it stands out each
 	// but's author as it's revealed and reacts as the game goes, and as a round's result comes, its
-	// moment moves in on the clearest clue's author, which the ranking waits for. Its sounds play as
+	// moment moves in on the clearest clue's author, which the ranking waits for, and once it gives
+	// the screen back, tomatoes fly at the author of the but the table missed most. Its sounds play as
 	// the room's news comes. In streamer mode, the player's number shows only in the secret card, where
-	// they put it.
+	// they put it. On a computer, the table's row goes under the header while everyone writes, a but
+	// is guessed and it's revealed, with who wrote theirs or guessed it, and everyone's points; a
+	// phone keeps each phase's own count.
 	import {
 		ActionNote,
 		chipTotalOf,
@@ -28,6 +31,7 @@
 		SecretCard,
 		sheetOf,
 		standingsIn,
+		TableRow,
 		TICK_UNDER_SECONDS,
 		type GameContext,
 		type Timers,
@@ -51,7 +55,9 @@
 	import { screenOf } from './screen';
 	import { secretOf } from './secret';
 	import { rateSounds } from './sounds';
+	import { rowIn } from './table';
 	import type { en } from './texts/en';
+	import { followTomatoes } from './tomatoes';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -113,6 +119,9 @@
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
+	// The table's row in the phase on screen, where it has one.
+	const row = $derived(game && rowIn(game, { seatOf: play.seatOf, you: screen.you }, t));
+
 	// While the round's moment plays over the screen, its result holds the ranking back, so that it
 	// moves into place as the moment gives the screen back. Asked before the screen draws the result,
 	// so that the ranking never shows first. The player's points aren't held: they came with each
@@ -125,6 +134,11 @@
 		(on) => (held = on),
 	);
 	$effect.pre(() => moments(game, screen.deadline));
+
+	// The round's tomatoes, at the author of the but the table missed most, once the moment gives the
+	// screen back, so that the strip shows them, over by the result's end.
+	const tomatoes = followTomatoes(given.strip);
+	$effect(() => tomatoes(game, screen.deadline, held));
 
 	// The game's line as it starts, where the room said it started while the player was in it: it
 	// shows once, for its few seconds, and the game stays mounted for the rest of it.
@@ -247,6 +261,17 @@
 			{/if}
 		{/snippet}
 
+		{#if row !== null}
+			<div class="table">
+				<TableRow
+					{kit}
+					chips={row.table.chips}
+					words={row.words}
+					points={play.points}
+					marks={row.marks}
+				/>
+			</div>
+		{/if}
 		{#if game === null}
 			<p class="unknown">{t('unknown')}</p>
 		{:else if game.phase === 'writing'}
@@ -288,9 +313,19 @@
 
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
 		text-align: center;
-		opacity: 0.85;
+	}
+
+	/* The table's row, on a computer alone: a phone says each phase's count in its own line. */
+	.table {
+		display: none;
+	}
+
+	:global(html[data-layout='computer']) .table {
+		display: block;
+		margin-bottom: var(--ui-space-4);
 	}
 
 	/* In the secret card, as the writing's yellow box says it, big in the card's middle, each size a
@@ -300,17 +335,17 @@
 		flex-direction: column;
 		align-items: center;
 		padding: calc(var(--card) * 0.02) calc(var(--card) * 0.12);
-		border-radius: 14px;
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-size: max(11px, calc(var(--card) * 0.075));
+		border-radius: var(--ui-radius-field);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font-size: max(12px, calc(var(--card) * 0.075));
 		font-weight: 700;
 		line-height: 1.2;
 	}
 
 	.number strong {
 		font-size: calc(var(--card) * 0.23);
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1.05;
 	}
 </style>

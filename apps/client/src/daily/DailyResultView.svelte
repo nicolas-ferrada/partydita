@@ -3,7 +3,10 @@
 	// hits and points, the streak and, right after the play, what it gave; the buttons that share it
 	// as a text, and copy it; when the next day's comes, counted on the device's clock to the day's
 	// end the server gave, as it shows, without ticking; the player's stats, today's bar marked; and
-	// the day's questions with their answers.
+	// the day's questions with their answers. From the top of the screen, which scrolls it. On a
+	// computer, in two columns, in the screen's middle where it's shorter, as the rest of the screen's
+	// views are: the head and the buttons at the start, the stats beside them, and the questions under
+	// both, as many side by side as the width takes.
 	import type { I18n } from '@partydita/ui';
 	import type { DailyFinished } from './dailyFinished';
 	import DailyResultHead from './DailyResultHead.svelte';
@@ -34,23 +37,75 @@
 </script>
 
 <div class="result">
-	<DailyResultHead {i18n} {finished} />
-	<DailyShare {i18n} {text} textShare={share.textShare} clipboard={share.clipboard} />
-	<p class="next">{next}</p>
-	<DailyStats {i18n} stats={finished.stats} streak={finished.streak} today={finished.hits} />
-	<DailyReview {i18n} review={finished.review} />
+	<div class="main">
+		<DailyResultHead {i18n} {finished} />
+		<div class="share">
+			<DailyShare {i18n} {text} textShare={share.textShare} clipboard={share.clipboard} />
+			<p class="next">{next}</p>
+		</div>
+	</div>
+	<div class="side">
+		<DailyStats {i18n} stats={finished.stats} streak={finished.streak} today={finished.hits} />
+	</div>
+	<div class="all">
+		<DailyReview {i18n} review={finished.review} />
+	</div>
 </div>
 
 <style>
+	/* On a phone, one column, as one with the rest: what goes side by side on a computer. */
 	.result {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: var(--ui-space-5);
+	}
+
+	.main,
+	.side,
+	.all {
+		display: contents;
+	}
+
+	/* On a computer, in the screen's middle where it's shorter: the head and the buttons at the start
+	   and the stats beside them, each in its own middle, and the questions under both. */
+	:global([data-layout='computer']) .result {
+		display: grid;
+		margin: auto 0;
+		grid-template-columns: minmax(0, 1fr) var(--ui-size-aside);
+		align-items: center;
+		gap: var(--ui-space-6) var(--ui-space-7);
+	}
+
+	:global([data-layout='computer']) .main {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-5);
+	}
+
+	:global([data-layout='computer']) .side {
+		display: block;
+	}
+
+	:global([data-layout='computer']) .all {
+		display: block;
+		grid-column: 1 / -1;
+	}
+
+	/* When the next one comes, close under the buttons. */
+	.share {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-2);
 	}
 
 	.next {
 		margin: 0;
-		color: var(--kit-muted);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 		text-align: center;
+	}
+
+	:global([data-layout='computer']) .next {
+		text-align: start;
 	}
 </style>

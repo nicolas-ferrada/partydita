@@ -22,6 +22,9 @@ const FLIP_AT: readonly number[] = FLIP_PAUSES_MS.map((_, at) =>
 /** How long the wheel turns, from the spin to its landing, in milliseconds. */
 export const SPIN_MS = FLIP_AT[FLIPS - 1] ?? 0;
 
+/** How big the names' card grows as the wheel lands, at its beat's peak: the production client's. */
+export const LANDING_POP = 1.25;
+
 /** A spin's wheel. */
 export interface Wheel {
 	/** The ids of the games it turns through, in the wheel's order. */

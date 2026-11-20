@@ -1,10 +1,10 @@
 // Where the games are launched from, at the plaza's table where every game is played: the host picks
 // one of them through the room, which holds the pick for everyone, and everyone there sees its
-// lobby. The host may go back from that lobby to the choice to change the pick: until the room holds
-// another, the host sees the choice, and everyone else the lobby of the pick the room still holds.
-// The choice is a grid of the games' tiles, the modes first. A game the room never picks, as the
-// night's awards, starts at the host's press with the room's own action, and the room may keep it
-// locked until the night has played enough: its registry line says both, and the choice reads them.
+// lobby, where the host changes it from a strip of the same games, the modes first. Where the room
+// holds none, as a new room, the host's app picks the game the table recommends, as the host's press
+// on it would. A game the room never picks, as the night's awards, starts at the host's press with
+// the room's own action, and the room may keep it locked until the night has played enough: its
+// registry line says both, and the choice reads them.
 import {
 	selectGame,
 	type Action,
@@ -13,8 +13,6 @@ import {
 	type SelectedGame,
 } from '@partydita/protocol';
 import type { ListedGame } from './registry';
-import { createStore } from './store';
-import type { Readable } from '@partydita/game-kit';
 
 /**
  * The game the room picked, if it's one of `games`, can be played here and is picked at all: one the
@@ -29,44 +27,93 @@ export function pickAmong(
 	);
 }
 
-/** `games` as the choice's tiles go: the modes first, as banners over the rest, then the others. */
+/** `games` as the strip goes: the modes first, then the others. */
 export function tileOrder(games: readonly ListedGame[]): readonly ListedGame[] {
 	const mode = ({ entry }: ListedGame): boolean => entry.mode === true;
 	return [...games.filter(mode), ...games.filter((game) => !mode(game))];
 }
 
-/** What the place shows: the choice, with the room's pick among its games, or the pick's lobby. */
-export type ChoiceShows =
-	| { readonly kind: 'choice'; readonly picked: ListedGame | undefined }
-	| { readonly kind: 'lobby'; readonly game: ListedGame };
-
-export interface Chooser {
-	/** The player hosts the room: theirs is the pick. */
-	readonly hosting: boolean;
-	/** The pick the host went back to the choice from, to change it, by its id, or null. */
-	readonly changing: string | null;
+/**
+ * The game the table recommends, the first of `games` its registry line marks so (`recommended`)
+ * that can be played here and is picked at all.
+ */
+export function recommendedOf(games: readonly ListedGame[]): ListedGame | undefined {
+	return games.find(
+		({ entry }) => entry.recommended === true && entry.available && entry.opens === undefined,
+	);
 }
 
-/** What the place shows the player, from the room's pick of a game. */
+/** Who looks at the table, and whether the room is open, rather than opening again. */
+export interface Picker {
+	readonly hosting: boolean;
+	readonly live: boolean;
+}
+
+/**
+ * The game the host's app picks by itself, as the host's press on it would: the recommended one, where
+ * the room is open and holds no game, picked or running, and the player hosts it. None otherwise,
+ * so that a pick the host made, or one the room holds that this app can't show, stays.
+ */
+export function pickByItself(
+	games: readonly ListedGame[],
+	view: { readonly selectedGame: SelectedGame | null; readonly game: unknown },
+	{ hosting, live }: Picker,
+): ListedGame | undefined {
+	if (!hosting || !live || view.selectedGame !== null || view.game !== null) return undefined;
+	return recommendedOf(games);
+}
+
+/** What the place shows: the choice, or the pick's lobby. */
+export type ChoiceShows =
+	{ readonly kind: 'choice' } | { readonly kind: 'lobby'; readonly game: ListedGame };
+
+/** What the place shows everyone there, the host included, from the room's pick of a game. */
 export function choiceShows(
 	games: readonly ListedGame[],
 	selected: SelectedGame | null,
-	{ hosting, changing }: Chooser,
 ): ChoiceShows {
 	const picked = pickAmong(games, selected);
-	return picked === undefined || (hosting && changing === picked.id)
-		? { kind: 'choice', picked }
-		: { kind: 'lobby', game: picked };
+	return picked === undefined ? { kind: 'choice' } : { kind: 'lobby', game: picked };
+}
+
+/** What of the choice may still be on its way, as its place knows it. */
+export interface ChoiceOnItsWay {
+	/** The host's app asked for the game it picks by itself already, for this stay. */
+	readonly asked: boolean;
+	/** An ask of the host's is on its way to the room. */
+	readonly sending: boolean;
+	/** The pick's lobby is on its way, its game's module loading. */
+	readonly lobby: boolean;
+}
+
+/**
+ * Whether the choice is still on its way, which the table's shape stands for meanwhile: where the
+ * room holds a pick, its lobby; otherwise, for the host, an ask on its way, or the recommended game
+ * the host's app picks by itself until it has asked, even while the room opens again, since it asks
+ * once the room is open. Everyone else reads at once that the host picks, and a pick the room
+ * refused, or took without holding it, leaves the strip to the host.
+ */
+export function choiceComing(
+	games: readonly ListedGame[],
+	view: { readonly selectedGame: SelectedGame | null; readonly game: unknown },
+	hosting: boolean,
+	{ asked, sending, lobby }: ChoiceOnItsWay,
+): boolean {
+	if (choiceShows(games, view.selectedGame).kind === 'lobby') return lobby;
+	if (!hosting) return false;
+	return sending || (!asked && pickByItself(games, view, { hosting, live: true }) !== undefined);
 }
 
 /**
  * What the host's press on `game`'s tile asks the room: the room's own action, which starts it at
- * once, for a game it never picks, or the pick of it at its defaults, which its own lobby then sets.
+ * once, for a game it never picks, or the pick of it its registry line says, at the quick pace, which
+ * its own lobby then sets; with none, at the room's defaults.
  */
 export function pickGame(game: ListedGame): Action<string> {
-	const { opens } = game.entry;
+	const { opens, pick } = game.entry;
 	// A game the host can't pick is one the room starts on its own, whose registry line says how.
-	return opens ? opens.action() : selectGame(game.id as SelectableGameId);
+	if (opens) return opens.action();
+	return pick?.() ?? selectGame(game.id as SelectableGameId);
 }
 
 /** What a tile says in place of its card's line, in the table's words. */
@@ -109,35 +156,4 @@ export function tileSays(
 /** Whether a tile that says `says` is locked: it can't be pressed, and says why. */
 export function locks(says: TileSays | null): boolean {
 	return says?.kind === 'soon' || says?.kind === 'night';
-}
-
-/** The host going back to the choice to change the pick, which takes Back while it is open. */
-export interface Changing extends Readable<string | null> {
-	/** Goes back to the choice from `game`'s lobby. Nothing happens while it is already open. */
-	start(game: string): void;
-	/** Closes it, back to the lobby, and gives Back up. */
-	stop(): void;
-}
-
-/** `claimBack` is a layer's way to take Back (Escape, B), so that the first press only closes it. */
-export function createChanging(claimBack: (onBack: () => void) => () => void): Changing {
-	const state = createStore<string | null>(null);
-	let release: (() => void) | undefined;
-	const stop = (): void => {
-		release?.();
-		release = undefined;
-		state.set(null);
-	};
-	return {
-		subscribe: state.subscribe,
-		get state() {
-			return state.state;
-		},
-		start(game) {
-			if (state.state !== null) return;
-			release = claimBack(stop);
-			state.set(game);
-		},
-		stop,
-	};
 }

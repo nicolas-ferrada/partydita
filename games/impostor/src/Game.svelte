@@ -19,7 +19,6 @@
 		FORGETFUL,
 		Frame,
 		Header,
-		Icon,
 		IconButton,
 		ICONS,
 		keptVote,
@@ -233,15 +232,12 @@
 				aside={game && !asRound
 					? t('round', { round: game.view.round, total: game.view.totalRounds })
 					: ''}
+				category={game && game.view.category.id !== ''
+					? { icon: categoryIcon(game.view.category.id), name: game.view.category.name }
+					: undefined}
 				deadline={screen.deadline}
 				clock={play.clock}
 			>
-				{#snippet detail()}
-					{#if game && game.view.category.id !== ''}
-						<Icon icon={categoryIcon(game.view.category.id)} size={16} />
-						<span class="category">{game.view.category.name}</span>
-					{/if}
-				{/snippet}
 				{#snippet score()}
 					{#if game && !asRound}
 						<ScoreChip
@@ -303,6 +299,7 @@
 				{play}
 				sending={waiting('clue')}
 				said={asked.current.note}
+				{asRound}
 				{note}
 			/>
 		{:else if game.phase === 'discussion'}
@@ -357,18 +354,11 @@
 		height: 100%;
 	}
 
-	.category {
-		min-width: 0;
-		overflow: hidden;
-		color: rgb(255 255 255 / 70%);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 		text-align: center;
-		opacity: 0.85;
 	}
 </style>

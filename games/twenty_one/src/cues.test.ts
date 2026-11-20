@@ -1,7 +1,7 @@
 // What 21 asks of the strip: nothing while a hand is played nor before every hand turns; at a turn
-// this screen saw, joy for those who scored at their table and surprise for those who went over;
-// joy for the game's winners. Never the audience's seat, never anything of a player's own cards,
-// and no end-of-round moment.
+// this screen saw, joy for those who scored at their table, and surprise and a pie in the face for
+// those who went over; joy for the game's winners. Never the audience's seat, never anything of a
+// player's own cards, and no end-of-round moment.
 import type { GameSnapshot, StripCues } from '@partydita/game-kit';
 import {
 	AUDIENCE_SEAT,
@@ -11,7 +11,7 @@ import {
 	type TwentyOnePhase,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { cueStrip, reactionsBetween } from './cues';
+import { cueStrip, reactionsBetween, stuntsBetween } from './cues';
 import { ANA, BETO, CARO, DANI, snapshotOf, VIEWS } from './fixtures';
 import type { Shown } from './news';
 import { screenOf } from './screen';
@@ -42,6 +42,7 @@ function fakeStrip() {
 		point: (pointing) => void asked.push(['point', pointing]),
 		turn: (id) => void asked.push(['turn', id]),
 		react: (ids, reaction) => void asked.push(['react', ids, reaction]),
+		stunt: (stunt) => void asked.push(['stunt', stunt.stunt, stunt.ids]),
 		moment: (moment) => {
 			asked.push(['moment', moment]);
 			return Promise.resolve();
@@ -168,6 +169,67 @@ describe('reactionsBetween', () => {
 	});
 });
 
+describe('stuntsBetween', () => {
+	it('throws a pie at the turn in the face of each at the table who went over, as the view says', () => {
+		const turned = shownIn('result', {}, true);
+		expect(stuntsBetween(shownIn('result'), turned)).toEqual([{ stunt: 'pie', ids: [DANI] }]);
+		expect(stuntsBetween(shownIn('play'), turned)).toEqual([{ stunt: 'pie', ids: [DANI] }]);
+		const busts = outcomes({
+			[ANA]: { outcome: 'bust', points: 0 },
+			[BETO]: { outcome: 'win', points: 1 },
+			[CARO]: { outcome: 'bust', points: 0 },
+			[DANI]: { outcome: 'bust', points: 0 },
+		});
+		expect(stuntsBetween(shownIn('result', busts), shownIn('result', busts, true))).toEqual([
+			{ stunt: 'pie', ids: [ANA, CARO, DANI] },
+		]);
+	});
+
+	it('throws none where nobody went over: a win, a tie or a plain loss', () => {
+		const none = outcomes({
+			[ANA]: { outcome: 'lose', points: 0 },
+			[BETO]: { outcome: 'win', points: 1 },
+			[CARO]: { outcome: 'push', points: 1 },
+			[DANI]: { outcome: 'push', points: 1 },
+		});
+		expect(stuntsBetween(shownIn('result', none), shownIn('result', none, true))).toEqual([]);
+	});
+
+	it('throws none before the turn, as a hand is played or settles, nor at the game’s end', () => {
+		expect(stuntsBetween(shownIn('play'), shownIn('play'))).toEqual([]);
+		expect(stuntsBetween(shownIn('play'), shownIn('result'))).toEqual([]);
+		expect(stuntsBetween(shownIn('result'), shownIn('result'))).toEqual([]);
+		expect(stuntsBetween(shownIn('result', {}, true), shownIn('game_over'))).toEqual([]);
+		expect(stuntsBetween(shownIn('play'), shownIn('game_over'))).toEqual([]);
+	});
+
+	it('leaves out the audience’s seat, where no one sits, and one who left as the hand settled', () => {
+		const view = {
+			players: [ANA, BETO, CARO, DANI, AUDIENCE_SEAT],
+			hands: { ...VIEWS.result.hands, [AUDIENCE_SEAT]: { cards: ['KS', 'QS', '5D'], done: true } },
+			...outcomes({
+				...VIEWS.result.result.outcomes,
+				[AUDIENCE_SEAT]: { outcome: 'bust', points: 0 },
+				'p-gone': { outcome: 'bust', points: 0 },
+			}),
+		};
+		expect(stuntsBetween(shownIn('result', view), shownIn('result', view, true))).toEqual([
+			{ stunt: 'pie', ids: [DANI] },
+		]);
+	});
+
+	it('throws none on a first screen, nor as the same screen comes back, nor for one it can’t read', () => {
+		for (const phase of TWENTY_ONE_PHASES) {
+			for (const turned of [false, true]) {
+				const now = shownIn(phase, {}, turned);
+				expect(stuntsBetween(null, now), phase).toEqual([]);
+				expect(stuntsBetween(now, now), phase).toEqual([]);
+				expect(stuntsBetween({ game: null, turned: false }, now), phase).toEqual([]);
+			}
+		}
+	});
+});
+
 describe('cueStrip', () => {
 	/**
 	 * Follows a scripted game on the strip, as `Game.svelte` does: each snapshot at its time on the
@@ -206,10 +268,31 @@ describe('cueStrip', () => {
 		).toEqual([
 			['react', [BETO, CARO], 'joy'],
 			['react', [DANI], 'surprise'],
+			['stunt', 'pie', [DANI]],
 			['react', [BETO, CARO], 'joy'],
 			['react', [DANI], 'surprise'],
+			['stunt', 'pie', [DANI]],
 			['react', [ANA], 'joy'],
 		]);
+	});
+
+	it('throws no pie for a bust that is still its owner’s, on their own screen, until every hand turns', () => {
+		// Dani's own bust, which only Dani's screen knows, as the hand is played and settles.
+		const bust = { own: { hand: 3, cards: ['KD', 'QD', '5C'], done: true } };
+		expect(
+			cueing([
+				[snapshotOf('play', bust), 15_000],
+				[snapshotOf('result', bust), VIEWS.result.revealAt + 100],
+				[snapshotOf('result', bust), AT - 1],
+			]),
+		).toEqual([]);
+		expect(
+			cueing([
+				[snapshotOf('play', bust), 15_000],
+				[snapshotOf('result', bust), AT - 1],
+				[snapshotOf('result', bust), AT],
+			]),
+		).toContainEqual(['stunt', 'pie', [DANI]]);
 	});
 
 	it('reacts at a turn on a screen that came in before the moment, never on one that came after it', () => {
@@ -221,6 +304,7 @@ describe('cueStrip', () => {
 		).toEqual([
 			['react', [BETO, CARO], 'joy'],
 			['react', [DANI], 'surprise'],
+			['stunt', 'pie', [DANI]],
 		]);
 		expect(
 			cueing([

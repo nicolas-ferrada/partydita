@@ -61,13 +61,16 @@ describe('Closing', () => {
 		}
 	});
 
-	it('shows the answers sent with a check, and on their way otherwise', () => {
+	it('shows the answers sent with a check, in success, and on their way otherwise', () => {
 		const t = LANGUAGES.en;
-		expect(draw(t, 'sent')).toContain(KIT_ICONS.checkCircle.d);
+		const sent = draw(t, 'sent');
+		expect(sent).toContain(KIT_ICONS.check.d);
+		expect(sent).toMatch(/class="said [^"]*sent/);
 		for (const delivery of ['sending', 'late', 'unsure'] as const) {
 			const html = draw(t, delivery);
 			expect(html, delivery).toContain(ICONS.cloudUpload.d);
-			expect(html, delivery).not.toContain(KIT_ICONS.checkCircle.d);
+			expect(html, delivery).not.toContain(KIT_ICONS.check.d);
+			expect(html, delivery).not.toMatch(/class="said [^"]*sent/);
 		}
 	});
 });

@@ -1,6 +1,6 @@
 // The game's screen drawn to HTML, in every phase, in English and Spanish, as one who plays, the
 // host and one who watches, as the production client frames it: the question's number or that the
-// game is over, the question's category in its chip, the points as the game words them, and the
+// game is over, the question's category on its own line, the points as the game words them, and the
 // timer, which counts to when the options open, then to when answering closes.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { QUIZ_PHASES, type QuizPhase } from '@partydita/protocol';
@@ -39,9 +39,9 @@ const draw = (
 const titleOf = (html: string): string =>
 	(/<h2 class="title[^"]*">([\s\S]*?)<\/h2>/.exec(html)?.[1] ?? '').trim();
 
-/** The category's chip at the end of the title's row, by its words, or undefined for none. */
-const chipOf = (html: string): string | undefined =>
-	/<div class="drawn[^"]*">[\s\S]*?<span class="label[^"]*">([^<]*)<\/span>/.exec(html)?.[1];
+/** The category's line under the title's row, by its words, or undefined for none. */
+const categoryOf = (html: string): string | undefined =>
+	/<p class="category[^"]*">[\s\S]*?<span class="name[^"]*">([^<]*)<\/span>/.exec(html)?.[1];
 
 /** The timer as it reads: its seconds left, and whether it's urgent; or undefined for none. */
 function timerOf(html: string): { seconds: number; urgent: boolean } | undefined {
@@ -74,13 +74,13 @@ describe('Game', () => {
 		}
 	});
 
-	it('shows the question’s category in its chip, with its icon, until the game is over', () => {
+	it('shows the question’s category on its own line, with its icon, until the game is over', () => {
 		for (const phase of ['question', 'reveal'] as const) {
 			const html = draw(snapshotOf(phase));
-			expect(chipOf(html), phase).toBe(VIEWS[phase].question.catName);
-			expect(html, phase).toMatch(/<div class="drawn[^"]*">[\s\S]*?<svg/);
+			expect(categoryOf(html), phase).toBe(VIEWS[phase].question.catName);
+			expect(html, phase).toMatch(/<p class="category[^"]*">[\s\S]*?<svg/);
 		}
-		expect(chipOf(draw(snapshotOf('game_over')))).toBeUndefined();
+		expect(categoryOf(draw(snapshotOf('game_over')))).toBeUndefined();
 	});
 
 	it('shows the question’s category as the view names it, one this app doesn’t know too', () => {
@@ -88,7 +88,7 @@ describe('Game', () => {
 			...VIEWS.question,
 			question: { ...VIEWS.question.question, cat: 'cooking', catName: 'Cocina' },
 		};
-		expect(chipOf(draw(snapshotOf('question', { view })))).toBe('Cocina');
+		expect(categoryOf(draw(snapshotOf('question', { view })))).toBe('Cocina');
 	});
 
 	it('counts to when the options open while the question is read, never urgent', () => {
@@ -133,9 +133,12 @@ describe('Game', () => {
 	});
 
 	it('shows one who watches “Points” rather than a total', () => {
-		const html = draw(snapshotOf('question', { you: ZOE }));
-		expect(html).toContain(kit('kit.scores'));
-		expect(html).not.toContain(t('points', { count: 0 }));
+		// In the header, since the table's row says everyone's points to a screen reader.
+		const header = /<header[\s\S]*?<\/header>/.exec(
+			draw(snapshotOf('question', { you: ZOE })),
+		)?.[0];
+		expect(header).toContain(kit('kit.scores'));
+		expect(header).not.toContain(t('points', { count: 0 }));
 	});
 
 	it('says a part it can’t draw doesn’t show in this version, in each language', () => {

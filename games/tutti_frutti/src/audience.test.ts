@@ -91,7 +91,7 @@ describe('before round 1, to someone in the audience', () => {
 			expect(html, language).toMatch(/<p class="wait[^"]*">/);
 			expect(html, language).toContain(texts('audience.noCategory'));
 			expect(html, language).not.toContain('<input');
-			expect(html, language).not.toContain(texts('category.send'));
+			expect(html, language).not.toMatch(new RegExp(`<button[^>]*>\\s*${texts('category.send')}`));
 			expect(html, language).not.toContain(texts('watching'));
 		}
 	});

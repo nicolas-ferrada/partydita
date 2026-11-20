@@ -2,21 +2,68 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
-## 0.58.0 (unreleased)
+## 0.58.0
 
 The first release of a new Partydita app, which replaces the previous one and carries on its version numbers. It plays with the same server, so your account, your rank and your Daily Trivia streak are the ones you had, and the previous app's session and settings on your device come along.
 
-What it brings:
+### The plaza
 
-- **A 3D plaza** where the room gathers: everyone walks around as their character and sits at the table in the middle, where every game starts. Where 3D can't run, or it's turned off, a 2D plaza takes its place, and every game still plays.
-- **The plaza beside the game:** on a phone, the table stays in a strip along the top; on a wide screen, the game sits over the plaza, framed as the table's rim. The players at the table react to what happens, and the end of a round can take the whole screen for a moment.
-- **The games:** Impostor, Tutti Frutti, Hidden Word, Trivia, Rate Them, Tough Call, 21, Shuffle, which plays rounds of the others, and Tonight's Awards to close the night.
-- **The audience:** when the table is full, more people can watch from the audience, vote together as one more seat, and earn their own points.
-- **Streamer mode:** one switch, and the secrets that would spoil a game on stream, such as a role or a secret word, stay face down in a card until you turn it up.
-- **Characters and profiles:** a 3D character as your portrait, and a profile with your rank, your games and your achievements.
-- **The Daily Trivia,** played from the plaza, from a room while it waits for players, or straight from the day's page.
-- **Sharing a result** as an image, from any game's podium and the night's table.
+- **A new look:** a festive dusk sky with bright colors over it, Play in mango yellow, and Partydita's logo from the moment the app opens.
+- **The plaza comes first.** It fills the screen, everyone in the room walks around in it as their character, and Play sits you at the table in the middle, starting a room of your own if you're in none.
+- **On a phone,** Friends, Play and Profile sit in a bar at the foot, and the settings behind a gear. What opens slides up from below while the plaza shrinks into a framed box above it, the table still in sight, and a swipe down closes it.
+- **On a computer,** Friends and Profile sit at the bottom left and Play at the bottom right, and what opens is a panel at the right. Getting in is a title card beside the plaza, and on a big screen the interface grows with it.
+- **Gestures and quick phrases** from Emotes, in the plaza and at the table: wave, clap or dance, and say "Good game!" or "One more?". Two more gestures, Bow and Cumbia, are in the Shop.
+- **A ball and a piñata** in the 3D plaza: walk into the ball to dribble it or tap it for a big kick, and break the piñata by the stage together with "Hit it!".
+- **The 3D plaza dresses for the season:** from December 1 to January 6, a Christmas tree, gifts and lights, and fireworks on New Year's Eve.
+- **Where 3D can't run,** or it's turned off, a 2D plaza takes its place, and every game still plays.
+
+### At the table
+
+- **The plaza stays beside the game:** on a computer, as a column at the left framing the table; on a phone, as a strip along the top, with the table and what's on it in view. You can hide it at any time.
+- **The table dresses for each game:** the Impostor's purple velvet and lamp, Tutti Frutti's picnic gingham, 21's green felt and chips, a quiz show's lights for Trivia, the stage's spotlights for Tonight's Awards, and a look of its own for every other game.
+- **The players at the table react** to what happens and point at whoever they voted for, and the end of a round can take the whole screen for a moment, which you can skip.
+- **In the 3D plaza, the table's big moments can end in slapstick:**
+  - Impostor: a caught impostor is sprung off their pouf into the fountain, or onto its rim if they guessed the word, and runs back; one who gets away blows everyone else off their poufs.
+  - Hidden Word: the balloon pops in the face of whoever popped it, and whoever gets the word floats up on it.
+  - Trivia: lightning strikes whoever misses the question.
+  - Tough Call: whoever picked alone gets a spotlight, crickets and a tumbleweed, with the whole table staring.
+  - Rate Them: whoever wrote the "but" the table missed most gets a volley of tomatoes.
+  - Tutti Frutti: whoever called STOP! too soon gets a watermelon on the head, and wears half of it.
+  - 21: whoever goes over gets a cream pie in the face.
+  - Tonight's Awards: the last of the night is left dizzy.
+
+### The games
+
+- **Impostor, Tutti Frutti, Hidden Word, Trivia, Rate Them, Tough Call, 21, Shuffle,** which plays rounds of the others, **and Tonight's Awards** to close the night.
+- **A game's lobby is its world:** its colors, its picture and how to play it, its main options in sight and the rest under "More settings". The table opens on Shuffle, recommended to start, and the host switches games from a strip over the lobby.
+- **Every game ends the same way:** a podium of its top three, everyone else ranked under it, and Share.
+- **Clearer screens:** timers count down in numbers, answers come in four bright colors, Hidden Word shows its category big over the board and calls out your turn, and 21 shows your own table as one block and every other table as a line.
+- **On a computer,** each game spreads across the screen's width.
+- **The Daily Trivia,** on the days there's one: the same questions for everyone, played alone from the plaza, from a room while it waits for players, or straight from the day's page.
+
+### Your character, your coins and your profile
+
+- **Your 3D character,** which can be your portrait, can wear a piece on its head, one on its face, one on its neck and a pattern, in the color you pick.
+- **Coins, earned by playing:** the card after each game shows the XP and coins it gave you, and the bar's Profile shows your level and coins at a glance.
+- **The Shop,** from your profile: try every piece and gesture on your character for free, and buy it in one press, a look going straight on. The basics are free, most pieces cost coins, and a few are earned by a rank, an achievement or an event.
+- **Your profile:** your level and rank, your coins, your achievements, who you've played with and your recent games.
+
+### Sharing
+
+- **Invite friends** with the room's link or its QR code.
+- **A game's podium** as a picture for your story, and after Tonight's Awards, **the postcard of the night:** everyone's characters, the podium, the awards and the date. In a browser it goes to your share sheet or downloads; in Discord on a computer, straight into a channel or a chat; in Discord on a phone, it shows for a screenshot.
+- **Your Daily Trivia result,** copied as a row of squares that gives no answer away.
 - **Partydita's Discord community** and adding Partydita to your own server, a press away from the room and your profile.
-- **Touch, mouse, keyboard and controller** reach everything.
-- **Settings** for the graphics, which also lighten by themselves on a device that struggles, and the sound, with the version at their foot.
+
+### Streaming and the audience
+
+- **Streamer mode:** one switch in the settings, and the secrets that would spoil a game on stream, such as a role or a secret word, stay face down in a card you can put anywhere, for the games you choose, until you turn it up. A chip says it's on.
+- **The audience:** when the table is full, or someone in the room streams, more people watch from the audience, vote together as one more seat and earn their own points, and the host invites them to play.
+- **Turning streamer mode off,** as the room's last streamer, brings the audience in as players, as many as fit, and asks you first.
+
+### For everyone
+
+- **Getting in,** in a browser, takes one question: your nickname, already written for you, or a sign-in with Discord or Google.
+- **Touch, mouse, keyboard and controller** reach everything. Your character walks where you tap or click, follows a drag on a touch screen or the mouse held down, and takes the keys and a controller.
+- **Settings** for the graphics, which also lighten by themselves on a device that struggles, the sound, the interface's size, up to 200%, streamer mode and the language, with the version at their foot.
 - **English and Spanish,** switched at any time.

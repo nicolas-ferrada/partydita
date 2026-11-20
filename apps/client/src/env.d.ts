@@ -23,6 +23,16 @@ interface ImportMetaEnv {
 	 * room's members by hand.
 	 */
 	readonly VITE_PLAZA_TEST_MEMBERS?: string;
+	/**
+	 * 1 lets the page's address set the day and hour the plaza dresses for the season by, for
+	 * checking a season by hand: the test build sets it.
+	 */
+	readonly VITE_PLAZA_TEST_DATES?: string;
+	/**
+	 * 1 lets the page's address name stunts the plaza plays itself, each in turn, for checking them
+	 * by hand and measuring them: the test build sets it.
+	 */
+	readonly VITE_PLAZA_TEST_STUNTS?: string;
 	/** The error tracker project's public key. Without it, no error is reported. */
 	readonly VITE_ERROR_REPORTS_KEY?: string;
 	/** The error tracker project's number. Without it, no error is reported. */

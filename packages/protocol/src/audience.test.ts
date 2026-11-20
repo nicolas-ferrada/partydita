@@ -47,6 +47,12 @@ describe('roomAudience', () => {
 		expect(read({ ...empty, hostPicks: true }).hostPicks).toBe(true);
 	});
 
+	it('reads whether the door that’s on closes with the stream, and leaves it missing where it is', () => {
+		expect(read({ ...busy, closesWithStream: true })).toEqual({ ...busy, closesWithStream: true });
+		expect(read({ ...busy, closesWithStream: false }).closesWithStream).toBe(false);
+		expect('closesWithStream' in read(busy)).toBe(false);
+	});
+
 	it('reads a Zapping vote’s key as it came', () => {
 		const last = { game: 'shuffle', key: '3@1767225600000:1:0', counts: [0, 2], value: 7 };
 		expect(read({ ...busy, last }).last).toEqual(last);
@@ -95,6 +101,8 @@ describe('roomAudience', () => {
 			{ ...busy, hostPicks: 'yes' },
 			{ ...busy, hostPicks: null },
 			{ ...busy, hostPicks: 1 },
+			{ ...busy, closesWithStream: 'yes' },
+			{ ...busy, closesWithStream: null },
 		];
 		for (const value of offShape) expect(() => read(value)).toThrow(ProtocolError);
 	});

@@ -2,7 +2,24 @@
 // then its part. Each says what it sets up (world.ts) and what shows once it's reached. The games'
 // views are their fixtures': Beto plays on this screen, Ana hosts, and Zoe watches from the room's
 // audience. Adding a screen, or a game's phase, is a line here.
-import { DAILY_QUESTIONS, type DailyStatus, type GameState } from '@partydita/protocol';
+import {
+	CHARACTER_ACCESSORIES,
+	CHARACTER_FACES,
+	CHARACTER_NECKS,
+	CHARACTER_PATTERNS,
+	DAILY_QUESTIONS,
+	DILEMMA_PRESETS,
+	HIDDEN_WORD_AUTO_MAX_SECONDS,
+	HIDDEN_WORD_PRESETS,
+	QUIZ_PRESETS,
+	RATE_PRESETS,
+	RATE_RESULT_SECONDS,
+	RATE_REVEAL_SECONDS,
+	TUTTI_FRUTTI_CLASSIC,
+	TUTTI_FRUTTI_PRESETS,
+	type DailyStatus,
+	type GameState,
+} from '@partydita/protocol';
 import * as awards from '../../../games/awards/src/fixtures.ts';
 import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
 import * as hiddenWord from '../../../games/hidden_word/src/fixtures.ts';
@@ -20,9 +37,14 @@ import {
 	CODE,
 	changeTo,
 	DAILY_QUESTION,
+	dailyFinished,
 	dailyPlayed,
 	PEOPLE,
+	ROOM_ID,
+	sessionAnswers,
+	SHOP,
 	stateOf,
+	ZOE,
 	type Person,
 	type Room,
 } from './world.ts';
@@ -33,6 +55,12 @@ import {
 const GAME = '.stage .frame';
 /** A game's lobby, once its module has drawn it at the table. */
 const LOBBY = '.lobby:not([hidden]) > *';
+/**
+ * The image in the share sheet, once it's drawn on the device: the sheet shows before it, while it's
+ * drawn, and the button that shares it comes with it. Walked before, the keyboard could read the
+ * sheet without the button and the d-pad with it, a moment later.
+ */
+const SHARED_IMAGE = '[role="dialog"] .share img';
 
 const named = (name: Named['name'], role: Named['role'] = 'heading', values?: Named['values']) =>
 	({ name, role, ...(values ? { values } : {}) }) as const satisfies Named;
@@ -42,10 +70,80 @@ const press = (name: Named['name'], values?: Named['values']): Step => ({
 	press: { name, ...(values ? { values } : {}) },
 });
 
-// The steps into the screens over the plaza.
-const SIT = press('table.sit');
-const OPEN_PROFILE = press('profile.open', { name: 'Beto' });
+// The steps into the screens over the plaza: Play, from the bar at its foot, which sits the player at
+// the table; Friends and Profile, beside it; and the gear.
+const SIT: Step = { press: 'button.play' };
+const OPEN_FRIENDS = press('bar.friends');
+const OPEN_SETTINGS = press('settings.title');
+/** A setting's row in the settings, by the end of its id: its name says what it's set to too. */
+const openSetting = (which: 'language' | 'sound' | 'graphics' | 'size' | 'streamer'): Step => ({
+	press: `[role="dialog"] [id$="-${which}"]`,
+});
+/** Profile, by its mark: its name goes on with the player's level and coins. */
+const OPEN_PROFILE: Step = { press: 'button.tab.profile' };
+// The gestures and quick phrases, from Emotes: in the bar or the dock, and among a table's buttons.
+const OPEN_MOMENTS = press('moments.short');
 const EDIT_ACCOUNT = press('profile.edit');
+/** The profile's row for the Shop, by the end of its id: its name says what the character is too. */
+const SHOP_ROW = '[role="dialog"] [id$="-shop"]';
+const OPEN_SHOP: Step = { press: SHOP_ROW };
+/** What the Shop offers for each piece a character wears, in the picker's order. */
+const PIECE_LISTS = {
+	accessory: CHARACTER_ACCESSORIES,
+	face: CHARACTER_FACES,
+	neck: CHARACTER_NECKS,
+	pattern: CHARACTER_PATTERNS,
+} as const;
+/** The Shop's tab of each piece, a radio among its tabs, by its title. */
+const PIECE_TABS = {
+	accessory: 'account.characterHead',
+	face: 'account.characterFace',
+	neck: 'account.characterNeck',
+	pattern: 'account.characterPattern',
+} as const;
+/**
+ * The Shop's `name` of `piece`, on its piece's tab, at its place in the piece's list, which the
+ * picker follows, among its group's radios, which are named after the piece.
+ */
+const pickPiece = <P extends keyof typeof PIECE_LISTS>(
+	piece: P,
+	name: (typeof PIECE_LISTS)[P][number],
+): Step[] => {
+	const place = (PIECE_LISTS[piece] as readonly string[]).indexOf(name) + 1;
+	return [
+		{ press: named(PIECE_TABS[piece], 'radio') },
+		{ press: `[role="dialog"] .pills > label:nth-child(${place}) input[name$="-${piece}"]` },
+	];
+};
+/** The Shop's gestures' tab. */
+const GESTURES_TAB: Step = { press: named('moments.gestures', 'radio') };
+/** Pieces the faked shop sells that the player doesn't own. */
+const FLOWER = 'accessory:flower';
+const GLASSES = 'face:glasses';
+const DOTS = 'pattern:dots';
+/** The gesture the faked shop sells that the player doesn't own. */
+const BOW = 'gesture:bow';
+/** The bow, on the Shop's gestures' tab, after the five every player has. */
+const PICK_BOW: Step = {
+	press: '[role="dialog"] .pills > label:nth-child(6) input[name$="-gesture"]',
+};
+/** The bow in the gestures' sheet, by its price's mark: its name goes on with its price. */
+const LOCKED_GESTURE = '[role="dialog"] .choice.locked';
+/** Pressed, it opens the Shop over the sheet, on the bow. */
+const PRESS_LOCKED_GESTURE: Step = { press: LOCKED_GESTURE };
+const priceOf = (item: string): number => SHOP.items.find((line) => line.item === item)?.price ?? 0;
+/** Fewer coins than the bow costs. */
+const FEW_COINS = 20;
+/**
+ * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
+ * says how many are unlocked too.
+ */
+const OPEN_ACHIEVEMENTS: Step = { press: '[role="dialog"] [id$="-achievements"]' };
+/**
+ * "Share the night", under the night's table, in the game's own words: the first of the game's end's
+ * actions, and the only one for a player who doesn't host.
+ */
+const SHARE_NIGHT: Step = { press: '.end .actions button' };
 
 // --- The shell -----------------------------------------------------------------------------------
 
@@ -72,6 +170,24 @@ const LOBBY_ROOM: Room = {
 /** The same, hosted by Beto, with two in its audience. */
 const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
 
+/**
+ * The same, with three in its audience and a seat to give: Zoe asked to play, and two have points
+ * on its top.
+ */
+const CROWDED_ROOM: Room = {
+	...HOSTED_ROOM,
+	audience: {
+		count: 3,
+		hands: [{ id: ZOE, name: 'Zoe', avatar: null }],
+		top: [
+			{ id: 'a11y-eli', name: 'Eli', points: 3 },
+			{ id: 'a11y-fede', name: 'Fede', points: 1 },
+		],
+		seats: 1,
+		hostPicks: true,
+	},
+};
+
 /** The Impostor's first step, with Beto seated and a civilian. */
 const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
 	game: {
@@ -83,7 +199,54 @@ const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
 	own: impostor.PRIVATE.civilian(),
 };
 
-// --- The Daily Trivia, from its card over the plaza ------------------------------------------------
+/** Ana streams, and the door that going live turned on is on, which closes with the stream. */
+const STREAMING: Pick<Room, 'live' | 'audience'> = {
+	live: [ANA],
+	audience: { first: true, closesWithStream: true, hostPicks: true, count: 1, seats: 1 },
+};
+
+/** Ana's stream ended: the door it opened is off, and the host no longer picks who plays. */
+const STREAM_ENDED: Pick<Room, 'live' | 'audience'> = {
+	live: [],
+	audience: { first: false, closesWithStream: false, hostPicks: false, count: 1, seats: 1 },
+};
+
+/** The Impostor's first step, as Zoe watches it from the room's audience. */
+const WATCHED_ROLE_REVEAL: Pick<Room, 'game' | 'viewer'> = {
+	game: {
+		id: 'impostor',
+		phase: 'role_reveal',
+		deadline: 60_000,
+		view: impostor.seatedView('role_reveal'),
+	},
+	viewer: 'audience',
+};
+
+/** Beto's own answer to a GET, still on its way, which the state shows the wait for. */
+function heldGet(path: string): Answer {
+	const answer = sessionAnswers(BETO, 'account').find((each) => each.path === path);
+	if (!answer) throw new Error(`No answer to hold for ${path}`);
+	return { ...answer, held: true };
+}
+
+/** The room Play creates, whose answer is still on its way. */
+const ROOM_CREATED_LATER: Answer = {
+	method: 'POST',
+	path: '/api/rooms',
+	status: 200,
+	body: { roomId: ROOM_ID, code: CODE },
+	held: true,
+};
+
+/** The room Play asks for, refused: the player created too many rooms lately. */
+const ROOM_REFUSED: Answer = {
+	method: 'POST',
+	path: '/api/rooms',
+	status: 429,
+	body: { error: 'too_many_rooms' },
+};
+
+// --- The Daily Trivia, from the plaza's chip -----------------------------------------------------
 
 const dailyStatus = (status: DailyStatus): Answer => ({
 	method: 'GET',
@@ -97,41 +260,80 @@ const DAILY_START: Answer = {
 	status: 200,
 	body: DAILY_QUESTION,
 };
-const OPEN_DAILY = press('daily.play');
-// The screen's own "Play", and its "Close", rather than the card's, or the tap outside it.
+// The same question, read for longer than the check waits, so that it's still "Get readyâ€¦".
+const DAILY_READING: Answer = { ...DAILY_START, body: { ...DAILY_QUESTION, opensIn: 600_000 } };
+// The last question, whose answer finishes the play with what it gave.
+const DAILY_LAST: Answer = {
+	...DAILY_START,
+	body: { ...DAILY_QUESTION, index: DAILY_QUESTIONS - 1 },
+};
+const DAILY_FINISHED: Answer = {
+	method: 'POST',
+	path: '/api/daily/answer',
+	status: 200,
+	body: dailyFinished(),
+};
+// What opens it in the plaza for a player in no room: its chip at the top, on a phone and a computer
+// alike. Found by its place: a search by role skips what's hidden, as the chip under the screen it
+// opened.
+const PLAZA_DAILY = 'button.daily-chip';
+const OPEN_PLAZA_DAILY: Step = { press: PLAZA_DAILY };
+// The card on the room's panel, in Friends.
+const OPEN_DAILY = press('daily.cardStart');
+// The screen's own "Play", and its "Close", rather than the card's.
 const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
-const CLOSE_DAILY: Step = { press: '[role="dialog"] .top button' };
+const CLOSE_DAILY: Step = { press: '[role="dialog"] .head button' };
+const ANSWER_DAILY: Step = { press: '[role="dialog"] button.tile[data-place="1"]' };
 
 const DAILY: readonly State[] = [
 	stateOf('daily/start', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
-		steps: [OPEN_DAILY],
+		steps: [OPEN_PLAZA_DAILY],
+	}),
+	stateOf('daily/reading', named('daily.getReady', 'text'), {
+		answers: [DAILY_READING],
+		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY],
 	}),
 	stateOf('daily/question', '[role="dialog"] button.tile', {
 		answers: [DAILY_START],
-		steps: [OPEN_DAILY, PLAY_DAILY],
+		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY],
 	}),
-	stateOf('daily/leave', named('daily.leaveAsk', 'alertdialog'), {
+	// Right after the play, with what it gave. What opened it then opens its result.
+	stateOf('daily/finished', named('daily.review'), {
+		answers: [DAILY_LAST, DAILY_FINISHED],
+		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY, ANSWER_DAILY],
+		opener: PLAZA_DAILY,
+	}),
+	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
 		answers: [DAILY_START],
-		steps: [OPEN_DAILY, PLAY_DAILY, CLOSE_DAILY],
+		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY, CLOSE_DAILY],
 	}),
 	stateOf('daily/unfinished', named('daily.resumeHint', 'text'), {
 		answers: [dailyStatus(dailyPlayed(2))],
-		steps: [press('daily.resume')],
+		steps: [OPEN_PLAZA_DAILY],
 	}),
 	stateOf('daily/result', named('daily.review'), {
 		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
-		steps: [press('daily.seeResult')],
+		steps: [OPEN_PLAZA_DAILY],
 	}),
 ];
 
 const SHELL: readonly State[] = [
 	stateOf('entry', named('entry.title'), { account: null }),
-	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'oldTerms' }),
-	stateOf('notice/terms', named('signIn.reviewTerms', 'button'), {
-		account: 'oldTerms',
+	// Opened from a room's link: its title says which room, and nothing of who's in it.
+	stateOf('entry/invited', named('entry.invited', 'heading', { code: CODE }), {
+		account: null,
+		room: {},
+	}),
+	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'noTerms' }),
+	// A session that accepted earlier terms: the same, saying they changed.
+	stateOf('before-you-play/updated', named('beforeYouPlay.updatedTitle'), {
+		account: 'earlierTerms',
+	}),
+	stateOf('notice/terms', named('signIn.review', 'button'), {
+		account: 'noTerms',
 		steps: [press('beforeYouPlay.notNow')],
 	}),
-	stateOf('notice/version', named('newVersion.title'), {
+	stateOf('notice/version', named('newVersion.title', 'text'), {
 		answers: [NEWER_BUILD],
 		steps: [A_MINUTE_LATER],
 	}),
@@ -148,6 +350,18 @@ const SHELL: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [{ send: changeTo({ ...LOBBY_ROOM, host: BETO }) }],
 	}),
+	// Ana's stream ended, and the room seated Zoe from its audience, for a few seconds.
+	stateOf('notice/live-ended', named('liveOff.seated', 'text'), {
+		room: { ...LOBBY_ROOM, viewer: 'audience', ...STREAMING },
+		steps: [
+			{
+				send: {
+					...changeTo({ ...LOBBY_ROOM, viewer: 'audience', ...STREAM_ENDED }),
+					events: [{ type: 'audience_seated', data: { id: ZOE, reason: 'live_ended' } }],
+				},
+			},
+		],
+	}),
 	stateOf('maintenance', named('maintenance.title'), {
 		room: LOBBY_ROOM,
 		answers: [
@@ -159,88 +373,327 @@ const SHELL: readonly State[] = [
 			},
 		],
 	}),
-	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [press('settings.title')] }),
-	stateOf('streamer/sheet', named('streamer.title', 'dialog'), { steps: [press('streamer.off')] }),
+	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [OPEN_SETTINGS] }),
+	// Each setting's choices, in the settings' place: Escape goes back to its row.
+	stateOf('menu/settings/language', named('language.label', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('language')],
+	}),
+	stateOf('menu/settings/sound', named('sound.title', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('sound')],
+	}),
+	stateOf('menu/settings/graphics', named('graphics.title', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('graphics')],
+	}),
+	stateOf('menu/settings/size', named('size.title', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('size')],
+	}),
+	// Streamer mode's settings, off, from its row in the settings.
+	stateOf('streamer/sheet', named('streamer.title', 'dialog'), {
+		steps: [OPEN_SETTINGS, openSetting('streamer')],
+	}),
+	// On, from the chip that says so, in its own sheet.
 	stateOf('streamer/sheet-on', named('streamer.secretCard'), {
 		storage: { 'partydita.streamerMode': 'on' },
 		steps: [press('streamer.on')],
+	}),
+	// Turned off by Beto, the room's last streamer, with three watching and two places free: the
+	// question before it goes off, over its sheet. Escape goes back to the switch, still on.
+	stateOf('streamer/live-off', named('liveOff.title', 'alertdialog'), {
+		storage: { 'partydita.streamerMode': 'on' },
+		room: {
+			...LOBBY_ROOM,
+			live: [BETO],
+			audience: { first: true, closesWithStream: true, hostPicks: true, count: 3, seats: 2 },
+		},
+		steps: [press('streamer.on'), { press: named('streamer.title', 'switch') }],
 	}),
 	stateOf('profile', named('profile.byGame'), { steps: [OPEN_PROFILE] }),
 	stateOf('profile/guest', named('profile.guestTitle'), {
 		account: 'guest',
 		steps: [OPEN_PROFILE],
 	}),
+	// A character dressed in every slot, in the pieces with the longest names, whose row says each.
+	stateOf('profile/dressed', named('profile.byGame'), {
+		character: 'sky.detective.gold.face=hearts.neck=medal.pattern=dots',
+		steps: [OPEN_PROFILE],
+	}),
+	// The achievements' step, from their row, in the profile's place, its count heading it.
+	stateOf('profile/achievements', named('achievements.group.pack'), {
+		steps: [OPEN_PROFILE, OPEN_ACHIEVEMENTS],
+	}),
+	// The Shop, from its row, in the profile's place, once the account's shop came: its tabs, the
+	// colors' showing.
+	stateOf('profile/shop', named('shop.title', 'radiogroup'), {
+		steps: [OPEN_PROFILE, OPEN_SHOP],
+	}),
+	// Trying on two pieces the coins buy, each on its tab: each by its name and price on the foot's
+	// line, and "Buy and wear" for their total in "Save"'s place.
+	stateOf(
+		'profile/shop/buy',
+		named('account.buyAndWear', 'button', { count: priceOf(FLOWER) + priceOf(DOTS) }),
+		{
+			steps: [
+				OPEN_PROFILE,
+				OPEN_SHOP,
+				...pickPiece('accessory', 'flower'),
+				...pickPiece('pattern', 'dots'),
+			],
+			opener: SHOP_ROW,
+		},
+	),
+	// Two the coins don't pay for together: no button, each by its name and price, and how many more
+	// coins they take.
+	stateOf(
+		'profile/shop/short',
+		named('account.coinsShort', 'text', {
+			count: priceOf(FLOWER) + priceOf(GLASSES) - SHOP.coins,
+		}),
+		{
+			steps: [
+				OPEN_PROFILE,
+				OPEN_SHOP,
+				...pickPiece('accessory', 'flower'),
+				...pickPiece('face', 'glasses'),
+			],
+			opener: SHOP_ROW,
+		},
+	),
+	// A rank's, an achievement's and an event's pieces: no button, and how each is had.
+	stateOf('profile/shop/earned', named('account.eventGives.night_winner', 'text'), {
+		steps: [
+			OPEN_PROFILE,
+			OPEN_SHOP,
+			...pickPiece('accessory', 'crown'),
+			...pickPiece('face', 'mask'),
+			...pickPiece('neck', 'medal'),
+		],
+		opener: SHOP_ROW,
+	}),
+	// Dressed in every slot, the straw hat and the stripes bought already, and the glasses to buy,
+	// whose purchase the server refuses: it says why, and "Buy and wear" stays.
+	stateOf('profile/shop/refused', named('account.buyTryAgain', 'text'), {
+		answers: [{ method: 'POST', path: '/api/profile', status: 409, body: { error: 'try_again' } }],
+		steps: [
+			OPEN_PROFILE,
+			OPEN_SHOP,
+			...pickPiece('accessory', 'straw'),
+			...pickPiece('neck', 'poncho'),
+			...pickPiece('pattern', 'stripes'),
+			...pickPiece('face', 'glasses'),
+			press('account.buyAndWear', { count: priceOf(GLASSES) }),
+		],
+		opener: SHOP_ROW,
+	}),
+	// The gestures' tab, the bow picked, which the shop sells: its price on the foot's line, and "Buy"
+	// for it.
+	stateOf('profile/shop/gesture', named('account.buyFor', 'button', { count: priceOf(BOW) }), {
+		steps: [OPEN_PROFILE, OPEN_SHOP, GESTURES_TAB, PICK_BOW],
+		opener: SHOP_ROW,
+	}),
+	// With fewer coins than it costs: how many more it takes, in "Buy"'s place.
+	stateOf(
+		'profile/shop/gesture-short',
+		named('account.coinsShort', 'text', { count: priceOf(BOW) - FEW_COINS }),
+		{
+			coins: FEW_COINS,
+			steps: [OPEN_PROFILE, OPEN_SHOP, GESTURES_TAB, PICK_BOW],
+			opener: SHOP_ROW,
+		},
+	),
+	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
+	// one shape, laid out as the profile will be; the account. Not the character's choices: while
+	// they come, the focus is on the profile's sheet, which still shows once Escape has gone back
+	// from the step, so that the walk can't tell it went.
+	stateOf('profile/loading', '[role="dialog"] .shape > .view', {
+		answers: [heldGet('/api/profile')],
+		steps: [OPEN_PROFILE],
+	}),
+	stateOf('account/loading', '[role="dialog"] .shape > .who', {
+		answers: [heldGet('/api/me')],
+		steps: [OPEN_PROFILE, EDIT_ACCOUNT],
+	}),
 	stateOf('account', named('account.accounts'), { steps: [OPEN_PROFILE, EDIT_ACCOUNT] }),
 	stateOf('account/guest', named('account.guest', 'text'), {
 		account: 'guest',
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT],
 	}),
-	stateOf('account/log-out-everywhere', named('account.logOutEverywhereConfirm', 'alertdialog'), {
+	stateOf('account/log-out-everywhere', named('account.logOutEverywhereTitle', 'alertdialog'), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.logOutEverywhere')],
 	}),
-	stateOf('account/delete', named('account.deleteConfirm', 'alertdialog'), {
+	stateOf('account/delete', named('account.deleteTitle', 'alertdialog'), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.delete')],
 	}),
-	stateOf('account/unlink', named('account.unlinkConfirm', 'group', { provider: 'Google' }), {
+	stateOf('account/unlink', named('account.unlinkTitle', 'alertdialog', { provider: 'Google' }), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
-	stateOf('plaza', named('room.title')),
+	// The plaza with its bar, the first time on the device, with the tip over Play, which a page laid
+	// out too short for it leaves out, and the Daily Trivia's chip at the top.
+	stateOf('plaza', "html:not([data-short~='500']) .tip, html[data-short~='500'] button.play"),
+	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
+	// Play out of a room: the table at once, the game choice's shape while the server creates the room,
+	// once a wait that long shows it.
+	stateOf('plaza/play-coming', '.shape:not(.unseen) > .lobby-stage', {
+		answers: [ROOM_CREATED_LATER],
+		steps: [SIT],
+	}),
+	// The 2D plaza's button out of a room, which takes Play's way: the same table, the room on its way.
+	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .lobby-stage', {
+		answers: [ROOM_CREATED_LATER],
+		steps: [press('table.sit')],
+	}),
+	// Play's room refused: back in the plaza, Friends says why, and gives the focus back to Play as it
+	// closes; and the same from the 2D plaza's button.
+	stateOf('plaza/play-refused', named('room.tooManyRooms', 'text'), {
+		answers: [ROOM_REFUSED],
+		steps: [SIT],
+	}),
+	stateOf('plaza/sit-refused', named('room.tooManyRooms', 'text'), {
+		answers: [ROOM_REFUSED],
+		steps: [press('table.sit')],
+	}),
+	// "Create a room" refused, as too many rooms lately: Friends says why under the ways in, where any
+	// way in that fails says it, and closes back to Friends in the bar, the tab it holds open, found
+	// by its place: a search by role skips what's out of reach under the sheet.
+	stateOf('plaza/create-refused', named('room.tooManyRooms', 'text'), {
+		answers: [
+			{ method: 'POST', path: '/api/rooms', status: 429, body: { error: 'too_many_rooms' } },
+		],
+		steps: [OPEN_FRIENDS, press('room.create')],
+		opener: 'button.tab[aria-expanded="true"]',
+	}),
 	...DAILY,
 ];
 
 // --- The room ------------------------------------------------------------------------------------
 
 const ROOM: readonly State[] = [
+	// The plaza in a room, with the room's chip, and Friends, which holds the room's panel.
 	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
-	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), { room: HOSTED_ROOM }),
+	stateOf('room/friends', '[role="dialog"] .members', {
+		room: LOBBY_ROOM,
+		steps: [OPEN_FRIENDS],
+	}),
+	// The gestures and quick phrases, from Emotes in the bar or the dock.
+	stateOf('room/moments', named('moments.title', 'dialog'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_MOMENTS],
+	}),
+	// A gesture the shop sells that the player doesn't own, its price by a coin, pressed: the Shop
+	// over the sheet, on the gestures' tab with that gesture picked, its price on the foot's line and
+	// "Buy" for it. Escape and B go back to the sheet, the focus on the gesture.
+	stateOf('room/moments/shop', named('account.buyFor', 'button', { count: priceOf(BOW) }), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_MOMENTS, PRESS_LOCKED_GESTURE],
+		opener: LOCKED_GESTURE,
+	}),
+	// With fewer coins than it costs: how many more it takes, in "Buy"'s place.
+	stateOf(
+		'room/moments/shop-short',
+		named('account.coinsShort', 'text', { count: priceOf(BOW) - FEW_COINS }),
+		{
+			room: LOBBY_ROOM,
+			coins: FEW_COINS,
+			steps: [OPEN_MOMENTS, PRESS_LOCKED_GESTURE],
+			opener: LOCKED_GESTURE,
+		},
+	),
+	// What Ana says, by her name in the 2D plaza, in the language on screen.
+	stateOf('room/phrase', named('moments.phrase.good_game', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [{ send: { t: 'plaza', id: ANA, kind: 'phrase', phrase: 'good_game' } }],
+	}),
+	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), {
+		room: HOSTED_ROOM,
+		steps: [OPEN_FRIENDS],
+	}),
 	stateOf('room/audience', named('inAudience.title'), {
 		room: { ...LOBBY_ROOM, viewer: 'audience' },
+		steps: [OPEN_FRIENDS],
 	}),
+	// The host's invitation on the audience's card, with "No, thanks" and "Play".
+	stateOf('room/audience/invited', named('inAudience.invited', 'text'), {
+		room: {
+			...LOBBY_ROOM,
+			viewer: 'audience',
+			audience: { invite: { id: ZOE, name: 'Zoe', at: 0 }, seats: 1, hostPicks: true },
+		},
+		steps: [OPEN_FRIENDS],
+	}),
+	// Friends opens by itself at the door.
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
 	}),
-	stateOf('room/member-menu', '[role="dialog"] h2', {
+	// The room's first entry refused, the servers full: Friends opens by itself on the room's panel,
+	// which says so, with "Try again".
+	stateOf('room/servers-full', named('room.serversFull', 'text'), {
+		room: { ...LOBBY_ROOM, refused: 'servers_full' },
+	}),
+	// A member's card, from their row: who they are, their card, and "Report".
+	stateOf('room/member-menu', '[role="dialog"] h2.name', {
 		room: LOBBY_ROOM,
-		steps: [{ press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+	}),
+	// While their card comes, its shape in its place, under who they are.
+	stateOf('room/member-menu/loading', '[role="dialog"] .card .shape', {
+		room: LOBBY_ROOM,
+		answers: [heldGet(`/api/profile/${CARO}/card`)],
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+	}),
+	// Their card's achievements, from its row, in the card's place, under who they are.
+	stateOf('room/member-menu/achievements', named('achievements.group.pack'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }, OPEN_ACHIEVEMENTS],
+	}),
+	// Reporting them asks why, in a dialog over their card.
+	stateOf('room/member-menu/report', named('member.reportWhy', 'heading', { name: 'Caro' }), {
+		room: LOBBY_ROOM,
+		steps: [
+			OPEN_FRIENDS,
+			{ press: '.members button.member:has-text("Caro")' },
+			press('member.report'),
+		],
 	}),
 	// What the host may do to someone in the room: make them host, remove or block them.
-	stateOf('room/member-menu/host', '[role="dialog"] h2', {
+	stateOf('room/member-menu/host', '[role="dialog"] h2.name', {
 		room: HOSTED_ROOM,
-		steps: [{ press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
 	}),
-	// Removing someone while a game runs with them seated: their points still count.
-	stateOf(
-		'room/member-menu/remove-mid-game',
-		named('member.removeConfirmInGame', 'text', { name: 'Caro' }),
-		{
-			room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
-			steps: [
-				press('table.back'),
-				{ press: '.members button.member:has-text("Caro")' },
-				press('member.remove'),
-			],
-			// The removal asks in the menu, in its choices' place: Escape closes the menu.
-			opener: '.members button.member:has-text("Caro")',
-		},
-	),
+	// Removing someone while a game runs with them seated, in a dialog over their card: their points
+	// still count. Escape closes the dialog, back on "Remove".
+	stateOf('room/member-menu/remove-mid-game', named('member.removeMeansInGame', 'text'), {
+		room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
+		steps: [
+			press('table.back'),
+			OPEN_FRIENDS,
+			{ press: '.members button.member:has-text("Caro")' },
+			press('member.remove'),
+		],
+	}),
+	// The host's list of the audience, from its count: the door option, who asked to play and its top,
+	// each with "Block" and "Invite".
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
-		room: HOSTED_ROOM,
-		steps: [press('roomAudience.count', { count: 2 })],
+		room: CROWDED_ROOM,
+		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 3 })],
+	}),
+	// Blocking someone from it asks first, in a dialog over the list. Escape goes back to the list.
+	stateOf('room/audience-list/block', named('member.blockAsk', 'heading', { name: 'Zoe' }), {
+		room: CROWDED_ROOM,
+		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 3 }), press('member.block')],
 	}),
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
-		steps: [press('room.leave')],
+		steps: [OPEN_FRIENDS, press('room.leave')],
 	}),
 	// The room's link as a QR code, from the panel's first line.
 	stateOf('room/qr', named('room.qrTitle', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [press('room.qr')],
+		steps: [OPEN_FRIENDS, press('room.qr')],
 	}),
 	// A controller's A on a link to a new tab, which the browser won't open from it: its address,
 	// to open in the browser.
 	stateOf('room/blocked-link', named('blockedLink.title', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [{ pad: named('community.addToServer', 'link') }],
+		steps: [OPEN_FRIENDS, { pad: named('community.addToServer', 'link') }],
 	}),
 	// The community's cards: while the room waits for players, once today's Daily Trivia is
 	// finished, since an unplayed one shows in its place, and after the night's awards, with the
@@ -248,27 +701,63 @@ const ROOM: readonly State[] = [
 	stateOf('room/community-waiting', named('community.waitingTitle'), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
 		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
+		steps: [OPEN_FRIENDS],
 	}),
 	// The Daily Trivia's card on the room's panel while the room waits, and its screen over the room.
 	stateOf('room/daily-waiting', named('daily.number', 'heading', { day: 42 }), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
+		steps: [OPEN_FRIENDS],
 	}),
 	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
-		steps: [OPEN_DAILY],
+		steps: [OPEN_FRIENDS, OPEN_DAILY],
 	}),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
+		steps: [OPEN_FRIENDS],
 	}),
-	stateOf('table/choice', named('table.pick'), { room: HOSTED_ROOM, steps: [SIT] }),
+	// The host at a table whose room holds no game: the strip, once the recommended game's pick has
+	// gone, which the faked room takes without holding it, and the table's shape with it.
+	stateOf('table/no-pick', named('table.change', 'list'), { room: HOSTED_ROOM, steps: [SIT] }),
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
 		room: LOBBY_ROOM,
+		steps: [SIT],
+	}),
+	// The pick's lobby as its host reads it, under the strip of every game to change it from: the
+	// pick ringed, and the night's awards locked.
+	stateOf('table/lobby-host', LOBBY, {
+		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
+		steps: [SIT],
+	}),
+	// The lobby's (+) open, as its host reads it with room for a bot: inviting friends or adding a bot.
+	stateOf('table/lobby-add', '.lobby .adds', {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id: 'impostor', options: {} },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, press('lobby.addPlayers')],
+	}),
+	// The pick's lobby as everyone but the host reads it, under its name.
+	stateOf('table/lobby-waiting', LOBBY, {
+		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
 		room: ROLE_REVEAL,
 		steps: [{ send: changeTo({ ...ROLE_REVEAL, host: CARO }) }],
+	}),
+	// Ana's stream ended mid-game, for a few seconds over the game Zoe watches from the audience: she
+	// joins the players as it ends.
+	stateOf('table/live-ended', named('liveOff.later', 'text'), {
+		room: { ...WATCHED_ROLE_REVEAL, ...STREAMING },
+		steps: [{ send: changeTo({ ...WATCHED_ROLE_REVEAL, ...STREAM_ENDED }) }],
+	}),
+	// A game the room picked that this version doesn't have: its notice, over the choice.
+	stateOf('table/missing-game', named('newVersion.missingGame', 'text'), {
+		room: { ...HOSTED_ROOM, selected: { id: 'a_newer_game', options: {} } },
+		steps: [SIT],
 	}),
 ];
 
@@ -283,6 +772,31 @@ const lobby = (id: string): State =>
 			bots: { max: 4, seats: 0, humansOnly: [] },
 		},
 		steps: [SIT],
+	});
+
+/** A game's lobby with the options the room holds, as its host sees it, its advanced ones open. */
+const advancedLobby = (id: string, options: object): State =>
+	stateOf(`${id}/lobby/advanced`, '.lobby .fold .body', {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id, options },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, { press: '.lobby .fold > button' }, { scrollEnd: '.lobby .fold .body' }],
+	});
+
+/**
+ * A game's lobby with the options the room holds, as its host sees it, its third chip open, the
+ * first of the game's own options: its choices across the row of chips under it.
+ */
+const chipLobby = (id: string, options: object): State =>
+	stateOf(`${id}/lobby/chip`, '.lobby .choices', {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id, options },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, { press: '.lobby .chips > .option:nth-child(3) > button' }],
 	});
 
 /** How a game's phase plays: its view, the viewer's private view, and the server's clock. */
@@ -303,6 +817,8 @@ interface Phase {
 	readonly audience?: boolean;
 	/** A variant of the phase, named after it. */
 	readonly variant?: string;
+	/** Beto hosts the room, rather than Ana. */
+	readonly host?: boolean;
 }
 
 /** What a game's state adds to its phase: the device's storage, steps, and what shows then. */
@@ -330,6 +846,7 @@ function phase(id: string, name: string, play: Phase, more: More = {}): State {
 			own: play.own ?? null,
 			clock,
 			...(play.people ? { people: play.people } : {}),
+			...(play.host ? { host: BETO } : {}),
 			...(play.audience ? { viewer: 'audience' } : {}),
 			...(play.crowd ? { audience: play.crowd } : {}),
 		},
@@ -357,6 +874,19 @@ const IMPOSTOR = Object.keys(impostor.VIEWS).flatMap((name) => {
 	];
 });
 
+// A full table of twelve, Beto on his turn to give a clue, in the phases where how many sit there
+// changes the screen most.
+const IMPOSTOR_TWELVE = Object.entries(impostor.TWELVE_VIEWS).map(([name, view]) =>
+	phase('impostor', name, {
+		view,
+		own: (impostor.SEATED_PHASES as readonly string[]).includes(name)
+			? impostor.PRIVATE.civilian()
+			: null,
+		people: impostor.TWELVE_SEATS,
+		variant: 'twelve',
+	}),
+);
+
 // The second round's writing, twenty seconds in.
 const TUTTI_FRUTTI_CLOCK = tuttiFrutti.INPUT_OPENS_AT + 20_000;
 const TUTTI_FRUTTI_OWN: Readonly<Record<string, unknown>> = {
@@ -364,18 +894,50 @@ const TUTTI_FRUTTI_OWN: Readonly<Record<string, unknown>> = {
 	writing: tuttiFrutti.PRIVATE.answers(),
 	closing: tuttiFrutti.PRIVATE.answers(),
 };
-const TUTTI_FRUTTI = Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.VIEWS, name),
-		own: TUTTI_FRUTTI_OWN[name] ?? null,
+const TUTTI_FRUTTI = [
+	...Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.VIEWS, name),
+			own: TUTTI_FRUTTI_OWN[name] ?? null,
+			clock: TUTTI_FRUTTI_CLOCK,
+		}),
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
+			clock: TUTTI_FRUTTI_CLOCK,
+			audience: true,
+		}),
+	]),
+	// Beto's objection to Ana's answer, ringed as anything picked.
+	phase('tutti_frutti', 'review', {
+		view: tuttiFrutti.OBJECTED_REVIEW,
 		clock: TUTTI_FRUTTI_CLOCK,
+		variant: 'objecting',
 	}),
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
-		clock: TUTTI_FRUTTI_CLOCK,
-		audience: true,
+	// The lobby as Beto hosts it, its advanced options open on the categories he picks, two of them
+	// his own, and scrolled to their end by a press on the timers the room holds, which asks nothing:
+	// the lobby's start stays over what passes under it, which axe-core counts as covering it.
+	stateOf('tutti_frutti/lobby/advanced', '.picker .chips', {
+		room: {
+			...HOSTED_ROOM,
+			selected: {
+				id: 'tutti_frutti',
+				options: {
+					...TUTTI_FRUTTI_PRESETS.normal,
+					gamer: false,
+					categoryMode: 'chosen',
+					chosen: TUTTI_FRUTTI_CLASSIC.slice(0, 6),
+					custom: ['Things in a fridge', 'A Simpsons character'],
+				},
+			},
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [
+			SIT,
+			{ press: '.fold > button[aria-expanded="false"]' },
+			{ press: '.fold .body > .segmented:last-child .picked' },
+		],
 	}),
-]);
+];
 
 const RATE_OWN: Readonly<Record<string, unknown>> = {
 	writing: rate.PRIVATE.writing(),
@@ -420,6 +982,26 @@ const HIDDEN_WORD = [
 		view: { ...hiddenWord.VIEWS.turn, turnOf: BETO, next: CARO },
 		variant: 'yours',
 	}),
+	// His turn at a full table of twelve, the most the turn order shows.
+	phase('hidden_word', 'turn', {
+		view: hiddenWord.TWELVE_TURN,
+		people: hiddenWord.TWELVE_SEATS,
+		variant: 'twelve',
+	}),
+	// The same turn, with Beto risking the word: two of its three hidden letters typed in.
+	phase(
+		'hidden_word',
+		'turn',
+		{ view: { ...hiddenWord.VIEWS.turn, turnOf: BETO, next: CARO }, variant: 'risk' },
+		{
+			steps: [
+				{ press: '.keys .open button' },
+				{ press: '.keys button[data-letter="p"]' },
+				{ press: '.keys button[data-letter="l"]' },
+			],
+			shows: '.keys .send button',
+		},
+	),
 	...Object.keys(hiddenWord.AUDIENCE_VIEWS).map((name) =>
 		phase('hidden_word', name === 'asked' ? 'turn' : name, {
 			view: viewOf(hiddenWord.AUDIENCE_VIEWS, name),
@@ -433,15 +1015,21 @@ const HIDDEN_WORD = [
 
 // Five seconds into the question's answering.
 const QUIZ_CLOCK = quiz.OPENS_AT + 5_000;
+// A question Beto hasn't answered yet.
+const QUIZ_QUESTION: Phase = {
+	view: { ...quiz.VIEWS.question, answered: [ANA] },
+	own: { index: 3, role: 'player', choice: null },
+	clock: QUIZ_CLOCK,
+	deadline: quiz.DEADLINE,
+};
 const QUIZ = Object.keys(quiz.VIEWS).flatMap((name) => [
-	phase('quiz', name, {
-		// Beto hasn't answered yet.
-		view:
-			name === 'question' ? { ...quiz.VIEWS.question, answered: [ANA] } : viewOf(quiz.VIEWS, name),
-		own: name === 'question' ? { index: 3, role: 'player', choice: null } : null,
-		clock: QUIZ_CLOCK,
-		deadline: quiz.DEADLINE,
-	}),
+	phase(
+		'quiz',
+		name,
+		name === 'question'
+			? QUIZ_QUESTION
+			: { view: viewOf(quiz.VIEWS, name), own: null, clock: QUIZ_CLOCK, deadline: quiz.DEADLINE },
+	),
 	phase('quiz', name, {
 		view: viewOf(quiz.AUDIENCE_VIEWS, name),
 		clock: QUIZ_CLOCK,
@@ -472,6 +1060,96 @@ const TWENTY_ONE = Object.keys(twentyOne.VIEWS).flatMap((name) => [
 		audience: true,
 	}),
 ]);
+const TWENTY_ONE_MORE = [
+	// The hand's result once every hand turned, a second after the reveal: how Beto's hand ended,
+	// every row's, and everyone's points.
+	phase('twenty_one', 'result', {
+		view: twentyOne.VIEWS.result,
+		clock: twentyOne.VIEWS.result.revealAt + 1_000,
+		deadline: twentyOne.DEADLINE,
+		variant: 'turned',
+	}),
+	// Beto's hand in the secret card, in streamer mode.
+	phase(
+		'twenty_one',
+		'play',
+		{
+			view: twentyOne.VIEWS.play,
+			own: twentyOne.OWN,
+			clock: TWENTY_ONE_CLOCK,
+			deadline: twentyOne.DEADLINE,
+			variant: 'secret-card',
+		},
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	// Two and three at the game, Beto's table alone, where a computer's column holds only the points:
+	// the hand played and its result once every hand turned.
+	...Object.entries({ two: twentyOne.TWO, three: twentyOne.THREE }).flatMap(([count, room]) => [
+		phase('twenty_one', 'play', {
+			view: room.play,
+			own: twentyOne.OWN,
+			clock: TWENTY_ONE_CLOCK,
+			deadline: twentyOne.DEADLINE,
+			people: room.seats,
+			variant: count,
+		}),
+		phase('twenty_one', 'result', {
+			view: room.result,
+			clock: room.result.revealAt + 1_000,
+			deadline: twentyOne.DEADLINE,
+			people: room.seats,
+			variant: `${count}-turned`,
+		}),
+	]),
+	// Five and nine at the game, Beto against Ana and Caro and everyone else two to a table: the
+	// hand played, its result once every hand turned, and Beto's hand in the secret card.
+	...Object.entries({ five: twentyOne.FIVE, nine: twentyOne.NINE }).flatMap(([count, room]) => [
+		phase('twenty_one', 'play', {
+			view: room.play,
+			own: twentyOne.OWN,
+			clock: TWENTY_ONE_CLOCK,
+			deadline: twentyOne.DEADLINE,
+			people: room.seats,
+			variant: count,
+		}),
+		phase('twenty_one', 'result', {
+			view: room.result,
+			clock: room.result.revealAt + 1_000,
+			deadline: twentyOne.DEADLINE,
+			people: room.seats,
+			variant: `${count}-turned`,
+		}),
+		phase(
+			'twenty_one',
+			'play',
+			{
+				view: room.play,
+				own: twentyOne.OWN,
+				clock: TWENTY_ONE_CLOCK,
+				deadline: twentyOne.DEADLINE,
+				people: room.seats,
+				variant: `${count}-secret-card`,
+			},
+			{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+		),
+	]),
+	// Five at the game, Beto watching the hand, which he came in after: every table a line, as it's
+	// played and once every hand turned.
+	phase('twenty_one', 'play', {
+		view: twentyOne.FIVE_WATCHED.play,
+		clock: TWENTY_ONE_CLOCK,
+		deadline: twentyOne.DEADLINE,
+		people: twentyOne.FIVE_WATCHED.seats,
+		variant: 'watching',
+	}),
+	phase('twenty_one', 'result', {
+		view: twentyOne.FIVE_WATCHED.result,
+		clock: twentyOne.FIVE_WATCHED.result.revealAt + 1_000,
+		deadline: twentyOne.DEADLINE,
+		people: twentyOne.FIVE_WATCHED.seats,
+		variant: 'watching-turned',
+	}),
+];
 
 // A Zapping's round is Trivia's question, as Trivia's fixtures have it.
 const shuffleView = (name: string): object =>
@@ -502,6 +1180,26 @@ const SHUFFLE = Object.keys(shuffle.VIEWS).flatMap((name) => {
 		phase('shuffle', name, { ...play, audience: true }),
 	];
 });
+// The spin as its host sees it, the skip in its banner, and the question the skip asks first.
+const SHUFFLE_SPIN: Phase = {
+	view: shuffle.VIEWS.spin,
+	roomPhase: shuffle.ROOM_PHASES.spin,
+	people: shuffle.SEATS,
+	deadline: shuffle.DEADLINE,
+	host: true,
+};
+const SHUFFLE_MORE = [
+	phase('shuffle', 'spin', { ...SHUFFLE_SPIN, variant: 'host' }),
+	phase(
+		'shuffle',
+		'spin',
+		{ ...SHUFFLE_SPIN, variant: 'skip' },
+		{
+			steps: [{ press: '.banner .icon-button[aria-haspopup="dialog"]' }],
+			shows: '.scrim [role="dialog"]',
+		},
+	),
+];
 
 // Each phase just after its reveal, past the drumroll.
 const AWARDS = Object.entries(awards.VIEWS).flatMap(([name, view]) => [
@@ -513,8 +1211,70 @@ const AWARDS = Object.entries(awards.VIEWS).flatMap(([name, view]) => [
 		audience: true,
 	}),
 ]);
+const AWARDS_MORE = [
+	// An award as its host sees it once it's revealed: its place and "End game" in the header, and
+	// "Next" at the foot.
+	phase('awards', 'award', {
+		view: awards.VIEWS.award,
+		people: awards.SEATS,
+		clock: awards.VIEWS.award.revealAt + 1_000,
+		host: true,
+		variant: 'host',
+	}),
+	// Its drumroll, drawn out for as long as the check takes, "Next" waiting through it.
+	phase('awards', 'award', {
+		view: { ...awards.VIEWS.award, revealAt: awards.VIEWS.award.shownAt + 600_000 },
+		people: awards.SEATS,
+		clock: awards.VIEWS.award.shownAt + 1_000,
+		host: true,
+		variant: 'drumroll',
+	}),
+];
 
-// The night's awards have no lobby: the host starts them from the table's choice.
+// The night of a full table of twelve, the Impostor's, with ten awards, one of them a tie and one
+// quoting what someone wrote, which the postcard never shows; each row with the awards it took.
+const TWELVE_NIGHT = (() => {
+	const ids = impostor.TWELVE_SEATS.map(({ id }) => id);
+	const at = (i: number): string => ids[i % ids.length] ?? '';
+	const given = [
+		{ id: 'lucky', game: 'twenty_one', winners: [at(3)], value: 2 },
+		{ id: 'encyclopedia', game: 'quiz', winners: [at(1)], value: 9 },
+		{ id: 'fastest', game: 'quiz', winners: [at(5)], value: 2_300 },
+		{ id: 'framed', game: 'impostor', winners: [at(6)], value: 4 },
+		{ id: 'detective', game: 'impostor', winners: [at(4), at(9)], value: 3 },
+		{ id: 'telepath', game: 'rate', winners: [at(7)], value: 4 },
+		{ id: 'basta_burn', game: 'tutti_frutti', winners: [at(10)], value: 2 },
+		{
+			id: 'disputed',
+			game: 'tutti_frutti',
+			winners: [at(11)],
+			value: 4,
+			text: 'a pineapple pizza',
+			context: 'Something you eat',
+		},
+		{ id: 'all_rounder', game: null, winners: [at(2)], value: 4 },
+		{ id: 'mvp', game: null, winners: [at(0)], value: 58 },
+	];
+	return {
+		...awards.VIEWS.table,
+		played: 12,
+		total: given.length,
+		index: given.length,
+		names: Object.fromEntries(impostor.TWELVE_SEATS.map(({ id, name }) => [id, name])),
+		awards: given,
+		table: ids.map((id, i) => ({
+			id,
+			played: 12,
+			points: 58 - i * 4,
+			wins: Math.max(0, 3 - i),
+			awards: given.filter(({ winners }) => winners.includes(id)).map((award) => award.id),
+		})),
+		highlight: 'mvp',
+	};
+})();
+
+// The night's awards have no lobby: the host starts them from the table's choice, or the strip over
+// a lobby.
 const LOBBIES = [
 	'impostor',
 	'tutti_frutti',
@@ -526,20 +1286,105 @@ const LOBBIES = [
 	'shuffle',
 ].map(lobby);
 
+/** Every option a room's lobby holds for the Impostor, each in the range the API documents. */
+const IMPOSTOR_OPTIONS = {
+	category: 'mix',
+	region: '',
+	rounds: 0,
+	laps: 0,
+	turnSec: 0,
+	discussionSec: 60,
+	voteSec: 30,
+	timeScale: 1,
+	hideWord: 'auto',
+	gamer: false,
+};
+
+/** The Impostor's last chance, with Beto the caught impostor. */
+const IMPOSTOR_GUESSING = {
+	...impostor.VIEWS.impostor_guess,
+	guess: { ...(impostor.VIEWS.impostor_guess as { guess: object }).guess, impostorId: BETO },
+};
+
 const GAMES: readonly State[] = [
 	...LOBBIES,
+	// The Impostor's lobby as its host sees it with every option the room holds: where the words are
+	// from and the gamer categories too.
+	stateOf('impostor/lobby/options', LOBBY, {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id: 'impostor', options: IMPOSTOR_OPTIONS },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT],
+	}),
+	// Its category open: every category, with its icon, across the chips.
+	chipLobby('impostor', IMPOSTOR_OPTIONS),
+	chipLobby('hidden_word', {
+		...HIDDEN_WORD_PRESETS.normal,
+		autoMaxSec: HIDDEN_WORD_AUTO_MAX_SECONDS[0],
+	}),
+	advancedLobby('quiz', QUIZ_PRESETS.normal),
+	// Lobbies taller than the screen, as a computer's: a controller's d-pad reaches what follows
+	// them from their Start bar, wherever they're scrolled to.
+	advancedLobby('impostor', {
+		category: 'mix',
+		region: '',
+		rounds: 0,
+		laps: 0,
+		turnSec: 0,
+		discussionSec: 60,
+		voteSec: 30,
+		timeScale: 1,
+		hideWord: 'auto',
+		gamer: false,
+	}),
+	advancedLobby('rate', {
+		...RATE_PRESETS.normal,
+		revealSec: RATE_REVEAL_SECONDS[0],
+		resultSec: RATE_RESULT_SECONDS[0],
+	}),
+	chipLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
+	...IMPOSTOR_TWELVE,
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
 		own: impostor.PRIVATE.impostor(),
 		variant: 'impostor',
 	}),
-	// Beto's secret in the secret card, in streamer mode.
+	// Beto's secret in the secret card, in streamer mode; and on his turn to give a clue, the card
+	// over the foot of the phase, which scrolls its last control clear of it.
 	phase(
 		'impostor',
 		'role_reveal',
 		{ view: impostor.VIEWS.role_reveal, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
 		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	phase(
+		'impostor',
+		'clues',
+		{ view: impostor.VIEWS.clues, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	// Beto, the caught impostor, guessing the word; and as the host at the discussion, "Vote now"
+	// under the players and "End game" in the header.
+	phase('impostor', 'impostor_guess', {
+		view: IMPOSTOR_GUESSING,
+		own: impostor.PRIVATE.impostor(),
+		variant: 'impostor',
+	}),
+	phase('impostor', 'discussion', {
+		view: impostor.VIEWS.discussion,
+		own: impostor.PRIVATE.civilian(),
+		host: true,
+		variant: 'host',
+	}),
+	// The gestures and quick phrases, from Emotes among the game's buttons.
+	phase(
+		'impostor',
+		'vote',
+		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'moments' },
+		{ steps: [OPEN_MOMENTS], shows: named('moments.title', 'dialog') },
 	),
 	// The game's sound menu, from its speaker.
 	phase(
@@ -548,12 +1393,29 @@ const GAMES: readonly State[] = [
 		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'sound' },
 		{ steps: [press('sound.title')], shows: named('sound.title', 'dialog') },
 	),
-	// Sharing the game's result as an image, from its podium's "Share", and the night's.
+	// The game's end as its host sees it, the way back to the lobby beside "Share"; and a game that
+	// ended for too few players, Beto alone left, on the one step of the podium.
+	phase('impostor', 'game_over', { view: impostor.VIEWS.game_over, host: true, variant: 'host' }),
+	phase('quiz', 'game_over', {
+		view: {
+			...quiz.VIEWS.game_over,
+			players: [BETO],
+			right: { [BETO]: 3 },
+			history: quiz.VIEWS.game_over.history.slice(0, 4),
+			winners: [BETO],
+			endReason: 'not_enough_players',
+		},
+		clock: QUIZ_CLOCK,
+		deadline: quiz.DEADLINE,
+		variant: 'early',
+	}),
+	// Sharing the game's result as an image, from its podium's "Share", and the night's postcard, from
+	// its table's "Share the night", the night of four and a full table's.
 	phase(
 		'impostor',
 		'game_over',
 		{ view: impostor.VIEWS.game_over, variant: 'share' },
-		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+		{ steps: [press('share.share')], shows: SHARED_IMAGE },
 	),
 	phase(
 		'awards',
@@ -564,16 +1426,111 @@ const GAMES: readonly State[] = [
 			clock: awards.VIEWS.table.revealAt + 1_000,
 			variant: 'share',
 		},
-		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+		{ steps: [SHARE_NIGHT], shows: SHARED_IMAGE },
+	),
+	phase(
+		'awards',
+		'table',
+		{
+			view: TWELVE_NIGHT,
+			people: impostor.TWELVE_SEATS,
+			clock: awards.VIEWS.table.revealAt + 1_000,
+			variant: 'share-twelve',
+		},
+		{ steps: [SHARE_NIGHT], shows: SHARED_IMAGE },
 	),
 	...TUTTI_FRUTTI,
 	...RATE,
+	// Beto's number in the secret card, in streamer mode, while he writes.
+	phase(
+		'rate',
+		'writing',
+		{
+			view: rate.VIEWS.writing,
+			own: rate.PRIVATE.writing(),
+			clock: rate.NOW,
+			variant: 'secret-card',
+		},
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
 	...DILEMMA,
+	// Beto's pick, ringed, the other side still a button that changes it.
+	phase(
+		'dilemma',
+		'choose',
+		{
+			view: dilemma.VIEWS.choose,
+			own: { index: 3, role: 'player', choice: 1 },
+			deadline: dilemma.CLOSES_AT,
+			variant: 'picked',
+		},
+		{ shows: '.half[aria-pressed="true"]' },
+	),
 	...HIDDEN_WORD,
 	...QUIZ,
+	// A game's layers over its place, and an option picked, on Trivia's question: the rules from the
+	// header's "?", everyone's points from its chip, the host's question before ending the game, and
+	// Beto's answer, ringed.
+	phase(
+		'quiz',
+		'question',
+		{ ...QUIZ_QUESTION, variant: 'rules' },
+		{ steps: [press('kit.rules')], shows: named('kit.rules', 'dialog') },
+	),
+	phase(
+		'quiz',
+		'question',
+		{ ...QUIZ_QUESTION, variant: 'scores' },
+		{
+			steps: [{ press: '.frame button[aria-haspopup="dialog"]' }],
+			shows: named('kit.scores', 'dialog'),
+		},
+	),
+	phase(
+		'quiz',
+		'question',
+		{ ...QUIZ_QUESTION, host: true, variant: 'end' },
+		{ steps: [press('kit.endGame')], shows: named('kit.endAsk', 'dialog') },
+	),
+	phase(
+		'quiz',
+		'question',
+		{ ...QUIZ_QUESTION, variant: 'picked' },
+		{
+			steps: [press('kit.option', { letter: 'A', text: 'Canberra' })],
+			shows: '.tile[aria-pressed="true"]',
+		},
+	),
+	// A question that counts double, its banner over it.
+	phase('quiz', 'question', {
+		...QUIZ_QUESTION,
+		view: {
+			...QUIZ_QUESTION.view,
+			question: { ...quiz.VIEWS.question.question, double: true },
+		},
+		variant: 'double',
+	}),
+	// The question read alone for longer than the check takes, nobody's answer in yet: "Get ready…"
+	// in its options' place, which holds them unseen and out of reach.
+	phase(
+		'quiz',
+		'question',
+		{
+			...QUIZ_QUESTION,
+			view: { ...QUIZ_QUESTION.view, answered: [] },
+			clock: quiz.OPENS_AT - 600_000,
+			variant: 'reading',
+		},
+		{ shows: '.question .ready' },
+	),
 	...TWENTY_ONE,
+	...TWENTY_ONE_MORE,
+	advancedLobby('twenty_one', { hands: 10, decideSec: 20, doubleLast: true }),
 	...SHUFFLE,
+	...SHUFFLE_MORE,
+	advancedLobby('shuffle', { stages: 5, games: [], doubleLast: true }),
 	...AWARDS,
+	...AWARDS_MORE,
 ];
 
 export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];

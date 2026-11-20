@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The writing's close over the locked sheet, as the production client's yellow banner: who called
-	// STOP!, which shakes, or that the time is up, either beating once, and under it how the player's
-	// last save went: on its way, sent, too late, or that it may not have gone through, with
-	// "Try again".
+	// STOP!, which shakes, or that the time is up, either beating once, and under it, in a chip, how
+	// the player's last save went: on its way, sent, in the success it is, too late, or that it may
+	// not have gone through, with "Try again".
 	import { GameButton, Icon, ICONS as KIT_ICONS, Panel, Pop, Shake } from '@partydita/game-kit';
 	import { ICONS } from '../icons';
 	import type { Play } from '../play';
@@ -43,12 +43,14 @@
 		</Pop>
 	</Shake>
 	<div class="delivery">
-		<p role="status">
-			<Icon icon={delivery === 'sent' ? KIT_ICONS.checkCircle : ICONS.cloudUpload} size={16} />
+		<p class={{ said: true, sent: delivery === 'sent' }} role="status">
+			<Icon icon={delivery === 'sent' ? KIT_ICONS.check : ICONS.cloudUpload} size={16} />
 			<span>{said}</span>
 		</p>
 		{#if delivery === 'unsure'}
-			<GameButton text narrow onclick={onretry}>{play.kit('kit.retry')}</GameButton>
+			<GameButton look="secondary" small narrow onclick={onretry}>
+				{play.kit('kit.retry')}
+			</GameButton>
 		{/if}
 	</div>
 </Panel>
@@ -59,8 +61,7 @@
 	}
 
 	.called {
-		font-size: 22px;
-		font-weight: 900;
+		font: var(--ui-text-heading);
 		text-align: center;
 	}
 
@@ -69,12 +70,26 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
-		gap: 0 8px;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-2);
 	}
 
-	.delivery p {
-		display: flex;
+	/* A chip, grown to a second line where its words need one. */
+	.said {
+		box-sizing: border-box;
+		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--ui-space-1);
+		min-height: var(--ui-size-chip);
+		padding: var(--ui-space-1) var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-chip);
+	}
+
+	.sent {
+		background: var(--ui-success);
+		color: var(--ui-ink);
 	}
 </style>

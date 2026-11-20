@@ -42,7 +42,7 @@ export type Op =
 			readonly radius: number;
 			readonly fill: string;
 	  }
-	/** One line of words, `y` its middle, `x` its left or its middle as `align` says. */
+	/** One line of words, `y` its middle, `x` its left, its middle or its right as `align` says. */
 	| {
 			readonly kind: 'text';
 			readonly text: string;
@@ -51,7 +51,7 @@ export type Op =
 			readonly size: number;
 			readonly weight: number;
 			readonly color: string;
-			readonly align: 'left' | 'center';
+			readonly align: 'left' | 'center' | 'right';
 	  }
 	/**
 	 * An icon's paths, drawn in a square of `size` from its top left: filled, or stroked with round

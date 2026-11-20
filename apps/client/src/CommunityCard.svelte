@@ -1,13 +1,14 @@
 <script lang="ts">
-	// An invitation to the community at a moment of the room, as the production client's card:
-	// Discord's symbol, what the community is for there, a close, and "Join the community" in
-	// Discord's Blurple, which opens the community's invite through the platform where a plain link
-	// can't, straight from the press, and in a new tab otherwise. Its close and its use both say the
-	// player is done with it. On a short screen, one row: the symbol, the button and the close.
-	import type { I18n } from '@partydita/ui';
+	// An invitation to the community at a moment of the room, a card: a conversation's icon in a disc
+	// beside its title, a round close, what the community is for, and "Join the community", a link in
+	// a secondary button's look with Discord's symbol before its words, since it leads to Discord,
+	// which opens the community's invite through the platform where a plain link can't, straight
+	// from the press, and in a new tab otherwise. Its close and its use both say the player is done
+	// with it. On a short screen, one row: the icon, the link and the close.
+	import { Icon, IconButton, type I18n } from '@partydita/ui';
 	import type { CommunityCard } from './communityCards';
 	import { followLink, type OpenLink } from './communityLinks';
-	import { DISCORD_SYMBOL } from './marks/marks';
+	import DiscordSymbol from './marks/DiscordSymbol.svelte';
 
 	let {
 		i18n,
@@ -38,17 +39,11 @@
 
 <section class="invitation" aria-labelledby="{id}-title">
 	<div class="head">
-		<img class="mark" src={DISCORD_SYMBOL} alt="" />
-		<div class="words">
-			<h3 id="{id}-title">{i18n.t(texts.title)}</h3>
-			<p>{i18n.t(texts.body)}</p>
-		</div>
-		<button type="button" class="close" aria-label={i18n.t('community.close')} onclick={onDone}>
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<path d="M6 6l12 12M18 6L6 18" />
-			</svg>
-		</button>
+		<span class="mark"><Icon name="message" /></span>
+		<h3 id="{id}-title" class={{ night: card === 'night' }}>{i18n.t(texts.title)}</h3>
+		<IconButton icon="close" label={i18n.t('community.close')} onclick={onDone} />
 	</div>
+	<p>{i18n.t(texts.body)}</p>
 	<a
 		class="join"
 		href={invite}
@@ -59,94 +54,74 @@
 			onDone();
 		}}
 	>
-		{i18n.t('community.join')}
+		<DiscordSymbol />
+		<span>{i18n.t('community.join')}</span>
 	</a>
 </section>
 
 <style>
-	/* The production client's card, on the panel: white at 10%, Discord's symbol 26 px wide, the
-	   title 17 px and 700 over its muted 13 px line, the close at the end of the line, and the way
-	   in under them, as wide as the card. */
+	/* A card on the panel, one piece under the other. */
 	.invitation {
-		margin-top: 8px;
-		padding: 10px 8px 12px 14px;
-		border-radius: 16px;
-		background: rgb(255 255 255 / 10%);
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-3);
+		padding: var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+		color: var(--ui-text);
 	}
 
+	/* The icon and the title, and the close at the line's end. */
 	.head {
 		display: flex;
-		align-items: flex-start;
-		gap: 12px;
+		align-items: center;
+		gap: var(--ui-space-3);
 	}
 
+	/* In a disc of the raised tone, as a notice's icon. */
 	.mark {
-		flex: none;
-		width: 26px;
-		height: 19.7px;
-		margin-top: 6px;
-	}
-
-	.words {
-		flex: 1;
-		min-width: 0;
-		padding-top: 2px;
-	}
-
-	h3 {
-		margin: 0;
-		font-size: 1.0625rem;
-		font-weight: 700;
-	}
-
-	/* Quieter than the title, as the panel's own lines under a name: the production client's muted
-	   lilac reads too faint on the card, over the panel's ink. */
-	p {
-		margin: 2px 0 0;
-		color: rgb(255 255 255 / 80%);
-		font-size: 0.8125rem;
-	}
-
-	.close {
 		display: grid;
 		flex: none;
 		place-items: center;
-		width: 44px;
-		height: 44px;
-		margin: -6px 0 -6px -8px;
-		padding: 0;
-		border: 0;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
 		border-radius: 50%;
-		background: transparent;
-		color: #b9aedc;
-		cursor: pointer;
-		/* No double-tap zoom, so a tap acts at once. */
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
+		background: var(--ui-raised);
+		color: var(--ui-text);
 	}
 
-	.close svg {
-		width: 20px;
-		height: 20px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2.5;
-		stroke-linecap: round;
+	h3 {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		font: var(--ui-text-subheading);
 	}
 
-	/* Discord's Blurple, as on Discord's sign-in button: the card leads there. */
+	/* After the night's game, a question, and bigger. */
+	h3.night {
+		font: var(--ui-text-heading);
+	}
+
+	p {
+		margin: 0;
+		font: var(--ui-text-body);
+	}
+
+	/* A link, since it leads out of the app, in a secondary button's look, as wide as the card: the
+	   raised fill and the text's words, never a link's peach on a fill. */
 	.join {
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		box-sizing: border-box;
-		min-height: 44px;
-		margin: 10px 6px 0 0;
-		padding: 0 20px;
-		border-radius: 999px;
-		background: #5865f2;
-		color: #fff;
-		font-weight: 600;
+		gap: var(--ui-space-2);
+		min-height: var(--ui-size-control);
+		padding: 0 var(--ui-space-5);
+		border-radius: var(--ui-radius-button);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-button);
 		text-align: center;
 		text-decoration: none;
 		touch-action: manipulation;
@@ -154,12 +129,8 @@
 	}
 
 	@media (hover: hover) {
-		.close:hover {
-			background: rgb(255 255 255 / 22%);
-		}
-
 		.join:hover {
-			background: #6c77f4;
+			filter: brightness(1.08);
 		}
 	}
 
@@ -167,67 +138,58 @@
 		transform: scale(0.97);
 	}
 
-	.close:focus,
 	.join:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
-	:global(html:not([data-gamepad])) .close:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .join:focus:not(:focus-visible) {
 		outline: none;
 	}
 
 	/* On a screen too short for the whole card, which would end the room's panel past three quarters
-	   of it, as on a small phone, the panel leaves the plaza in view, as with the Daily Trivia's row:
-	   the card is one row, Discord's symbol, "Join the community", which says where it leads, and the
-	   close. Its title and its line stay for screen readers: beside them, the button has no room in
-	   a phone's row, and under them, the panel still ends past three quarters of a 320×568 screen.
-	   The button takes what's left, its words over two lines where they need them, and the close goes
-	   under it only where even the button's longest word doesn't fit beside the symbol, as zoomed in
-	   on a phone. */
-	@media (max-height: 700px) {
-		.invitation {
-			position: relative;
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			justify-content: flex-end;
-			gap: 6px 10px;
-			padding: 6px 0 6px 14px;
-		}
+	   of it, as on a small phone, the card is one row, as the Daily Trivia's: the icon, "Join the
+	   community", which says where it leads, and the close. Its title and its line stay for screen
+	   readers. The link takes what's left, its words over two lines where they need them, and the
+	   close goes under it only where even the link's longest word doesn't fit beside the icon, as
+	   zoomed in on a phone. Tab still meets the close before the link, as on the whole card. The
+	   page's root says how short it lays out, as a media query can't where the interface draws
+	   bigger than the screen's own size. */
+	:global(html[data-short~='700']) .invitation {
+		position: relative;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--ui-space-2) var(--ui-space-3);
+		padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
+	}
 
-		.head {
-			display: contents;
-		}
+	:global(html[data-short~='700']) .head {
+		display: contents;
+	}
 
-		.mark {
-			margin-top: 0;
-		}
+	:global(html[data-short~='700']) h3,
+	:global(html[data-short~='700']) p {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
 
-		.words {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			padding: 0;
-			overflow: hidden;
-			clip: rect(0 0 0 0);
-			white-space: nowrap;
-		}
+	:global(html[data-short~='700']) .join {
+		flex: 1 1 0;
+		min-height: var(--ui-size-control-small);
+		padding: 0 var(--ui-space-2);
+		line-height: 1.2;
+	}
 
-		.join {
-			flex: 1 1 0;
-			margin: 0;
-			padding: 0 8px;
-			line-height: 1.2;
-		}
-
-		/* At the row's end, where a close is looked for, its glyph clear of the button by its own
-		   room. Tab still meets it before the button, as on the whole card. */
-		.close {
-			order: 1;
-			margin: 0 0 0 -10px;
-		}
+	/* At the row's end, where a close is looked for. */
+	:global(html[data-short~='700']) .head > :global(button) {
+		order: 1;
 	}
 </style>

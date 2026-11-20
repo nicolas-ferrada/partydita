@@ -1,5 +1,5 @@
 // Whether the entry shows and which room it says the player was invited to; and the entry drawn
-// to HTML, which says so between the sign and the title, and nothing of a room without a link.
+// to HTML, whose title says so, and asks what to call the player without a link.
 import {
 	LOCALES,
 	translator,
@@ -32,7 +32,11 @@ const WITHOUT_ENTRY: Platform['identity'] = {
 	available: true,
 	...DEVICE,
 	entry: UNAVAILABLE,
-	signIn: { available: true, authorize: async () => ({ kind: 'declined' }) },
+	signIn: {
+		available: true,
+		authorize: async () => ({ kind: 'declined' }),
+		account: UNAVAILABLE,
+	},
 	redirect: UNAVAILABLE,
 };
 
@@ -97,31 +101,26 @@ describe('the entry drawn', () => {
 				pickUpAgain: undefined,
 				onMaintenance: unexpected,
 				onOutdated: unexpected,
+				relaunch: UNAVAILABLE,
 			},
 		}).body.replace(/<!--.*?-->/gs, '');
 	}
 
-	/** The entry's own element's opening tag. */
-	const sectionOf = (html: string): string => /<section[^>]*>/.exec(html)?.[0] ?? '';
+	/** The entry's title: the sheet's heading, which names it. */
+	const titleOf = (html: string): string => /<h2[^>]*>([^<]*)<\/h2>/.exec(html)?.[1] ?? '';
 
-	it.each(LOCALES)(
-		'says which room a link invites the player to, over the title, in %s',
-		(locale) => {
-			const t = translator(locale);
-			const html = entryIn(locale, 'KMRT');
-			const line = /<p id="([^"]+)" class="invited[^"]*">([^<]*)<\/p>/.exec(html);
-			const said = line?.[2] ?? '?';
-			expect(said).toBe(t('entry.invited', { code: 'KMRT' }));
-			expect(html.indexOf(t('app.name'))).toBeLessThan(html.indexOf(said));
-			expect(html.indexOf(said)).toBeLessThan(html.indexOf(t('entry.title')));
-			expect(sectionOf(html)).toContain(`aria-describedby="${line?.[1] ?? '?'}"`);
-		},
-	);
+	it.each(LOCALES)('says in its title which room a link invites the player to, in %s', (locale) => {
+		const t = translator(locale);
+		const html = entryIn(locale, 'KMRT');
+		expect(titleOf(html)).toBe(t('entry.invited', { code: 'KMRT' }));
+		// In place of the question, which the field's label asks as well.
+		expect(html).not.toContain(t('entry.title'));
+	});
 
-	it.each(LOCALES)('says nothing of a room without a link, in %s', (locale) => {
+	it.each(LOCALES)('asks what to call the player without a link, in %s', (locale) => {
+		const t = translator(locale);
 		const html = entryIn(locale, undefined);
-		expect(html).not.toContain('class="invited');
-		expect(sectionOf(html)).not.toContain('aria-describedby');
-		expect(html).toContain(translator(locale)('entry.title'));
+		expect(titleOf(html)).toBe(t('entry.title'));
+		expect(html).not.toContain(t('entry.invited', { code: 'KMRT' }).replace('KMRT', ''));
 	});
 });

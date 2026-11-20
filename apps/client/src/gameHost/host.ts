@@ -16,8 +16,16 @@
 // its own screen: each round is given what a game is, for the round alone, its layers taking Back
 // first and its asks for the height counting with the game's, and all of it goes as the round does,
 // or as the match ends. The game running is offered sharing its result as an image, while it runs,
-// and a round of it never is.
-import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
+// and a round of it never is. A module that didn't come is told apart once the version watch has
+// answered: a newer build took it away, or the device couldn't connect, and fetching it again may.
+import {
+	fetchChunk,
+	type Locale,
+	type RoomConnection,
+	type RoomConnectionState,
+	type Timers,
+	type VersionCheck,
+} from '@partydita/core';
 import type {
 	GameContext,
 	GameLocales,
@@ -25,6 +33,7 @@ import type {
 	GameSnapshot,
 	GameSound,
 	GameTexts,
+	KitTranslate,
 	MountedGame,
 	Readable,
 	SharedResult,
@@ -62,6 +71,7 @@ import { createScope, type Scope } from './scope';
 import { atTable } from './seating';
 import { gameSnapshot } from './snapshot';
 import { createStore, type Store } from './store';
+import { stuntUntil } from './stuntUntil';
 
 /** What the host shows: a snapshot, replaced whole by the next one. */
 export type HostState =
@@ -70,16 +80,20 @@ export type HostState =
 	/** A game this app doesn't have runs: a card says so, and the room goes on. */
 	| { readonly kind: 'missing' }
 	/**
-	 * A game this app has, played at `table`: its module loading, failed to load, mounted, or its
-	 * exit playing once it ended.
+	 * A game this app has, played at `table`: its module loading, in but waiting for a stage to
+	 * show it in (`came`), failed to load or mount, its module gone with a newer build
+	 * (`outdated`), mounted, or its exit playing once it ended.
 	 */
-	| { readonly kind: 'loading' | 'failed' | 'playing' | 'ending'; readonly table: TableId };
+	| {
+			readonly kind: 'loading' | 'came' | 'failed' | 'outdated' | 'playing' | 'ending';
+			readonly table: TableId;
+	  };
 
 /**
- * What draws a game's cues on its strip, and moves its camera in for the end-of-round moment: the
- * plaza, while the strip shows.
+ * What draws a game's cues on its strip, its reactions and its stunts, and moves its camera in for
+ * the end-of-round moment: the plaza, while the strip shows.
  */
-export type CueDrawer = Pick<Plaza, 'setCues' | 'react' | 'endReactions' | 'closeUp'>;
+export type CueDrawer = Pick<Plaza, 'setCues' | 'react' | 'stunt' | 'endReactions' | 'closeUp'>;
 
 /** The strip over the game, while it shows. */
 export interface ShownStrip {
@@ -95,10 +109,11 @@ export interface GameHost {
 	readonly state: HostState;
 	/**
 	 * Mounts the games in `stage` from now on: the element under the strip, or filling the screen
-	 * without one. Returns the function that lets it go.
+	 * without one, once it shows them. A game whose module came while there was none waits for it.
+	 * Returns the function that lets it go.
 	 */
 	attach(stage: HTMLElement): () => void;
-	/** Loads the game's module again, after it failed to load. */
+	/** Loads the game's module again, after it failed to load, but not once a newer build took it. */
 	retry(): void;
 	/**
 	 * Tells the host whether the strip shows over the game, and what draws the game's cues on it, or
@@ -136,6 +151,8 @@ export interface GameHostOptions {
 	readonly registry: GameRegistry;
 	/** The language on screen, which a game's texts follow. */
 	readonly locale: () => Locale;
+	/** Game-kit's own pieces' texts, the app's, in the language on screen as it switches. */
+	readonly kit: KitTranslate;
 	readonly timers: Timers;
 	/** A game this app has ended, or the stay it ran in did. */
 	readonly onEnd?: () => void;
@@ -165,11 +182,14 @@ export interface GameHostOptions {
 	readonly secretGames?: Pick<SecretGames, 'subscribe' | 'hides'>;
 	/**
 	 * Draws what the app says in a round's place while its game isn't there: that it loads, that it
-	 * failed to, or the card of a game this app doesn't have. Nothing when left out.
+	 * failed to, or the card of a game this app doesn't have; and says when the wait it shows is over,
+	 * for a game that came to show. Nothing when left out, where a round's game shows as it comes.
 	 */
 	readonly roundNotes?: RoundNotes;
 	/** A round of a game this app doesn't have was played: a newer build may have it. */
 	readonly onMissingRound?: () => void;
+	/** Asked where a game's module, or a round's, didn't come, whether a newer build took it away. */
+	readonly version: VersionCheck;
 	/**
 	 * Shares the result the game running hands over, as an image, saying which game it is: the game
 	 * is offered sharing it while it runs. No game is when left out.
@@ -199,7 +219,7 @@ interface Hosted {
 	view: RoomView;
 	/** The room said it started while the player was in it. */
 	started: boolean;
-	status: 'loading' | 'failed' | 'playing';
+	status: 'loading' | 'came' | 'failed' | 'outdated' | 'playing';
 	loaded?: LoadedGame;
 	mounted?: Mounted;
 	/** What the game mounted asks of the app. */
@@ -217,7 +237,10 @@ const NONE: HostState = { kind: 'none' };
 const MISSING: HostState = { kind: 'missing' };
 const NO_STRIP: StripState = { shown: false, atTable: [] };
 const SILENCE: GameSound = { load() {}, play() {} };
-const NO_NOTES: RoundNotes = () => () => {};
+const NO_NOTES: RoundNotes = (_place, note, _retry, show) =>
+	note.subscribe((now) => {
+		if (now === 'came') show();
+	});
 const NO_STREAMER_MODE: Pick<StreamerMode, 'subscribe' | 'on'> = {
 	on: false,
 	subscribe(run) {
@@ -250,6 +273,7 @@ export function createGameHost({
 	rooms,
 	registry,
 	locale,
+	kit,
 	timers,
 	onEnd,
 	report,
@@ -262,6 +286,7 @@ export function createGameHost({
 	roundNotes = NO_NOTES,
 	onMissingRound = () => {},
 	share,
+	version,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	const height = createStore(false);
@@ -328,7 +353,7 @@ export function createGameHost({
 	/**
 	 * Plays the moment a game, or its round, asks for, in what's left of its phase on the server's
 	 * clock, while the player looks at the game: grown on the strip, or as a card with less motion or
-	 * no strip.
+	 * no strip, its stunts on the strip while it shows.
 	 */
 	const playMoment = (hosted: Hosted, scope: Scope, moment: StripMoment): Promise<void> => {
 		if (current !== hosted || !gameShown) return Promise.resolve();
@@ -336,7 +361,7 @@ export function createGameHost({
 		const left = moment.until === null || now === null ? null : moment.until - now;
 		momentStep = scope.context.room.state.step;
 		momentOf = scope;
-		return moments.play(moment, left, reducedMotion() ? null : drawer);
+		return moments.play(moment, left, reducedMotion() ? null : drawer, drawer);
 	};
 
 	/**
@@ -355,6 +380,7 @@ export function createGameHost({
 			connection: hosted.connection,
 			strip: hosted.strip,
 			locale,
+			kit,
 			memory: memory(id),
 			kitMemory,
 			games,
@@ -372,6 +398,16 @@ export function createGameHost({
 			react: (ids, reaction) => {
 				if (current === hosted) drawer?.react(ids, reaction);
 			},
+			stunt: (stunt, until) => {
+				if (current !== hosted) return;
+				const now = hosted.connection.clock.now();
+				const by = stuntUntil(
+					until === undefined || until === null || now === null ? null : until - now,
+				);
+				// With too little of its time left, it doesn't play; with no end, the plaza gives it a
+				// reaction's time.
+				if (by !== null) drawer?.stunt(stunt, undefined, by);
+			},
 			moment: (moment) => playMoment(hosted, scope, moment),
 		});
 		return scope;
@@ -388,10 +424,18 @@ export function createGameHost({
 		});
 	};
 
-	/** Mounts the game whose module is in, once there's a stage. */
+	/**
+	 * Mounts the game whose module is in, once there's a stage; until then, it came. The screen gives
+	 * its stage only where it shows the game, so that a field the game focuses as it mounts, as on a
+	 * computer, takes the focus.
+	 */
 	const mount = (hosted: Hosted): void => {
 		const { loaded } = hosted;
-		if (!stage || !loaded || hosted.mounted) return;
+		if (!loaded || hosted.mounted) return;
+		if (!stage) {
+			hosted.status = 'came';
+			return;
+		}
 		const target = stage.ownerDocument.createElement('div');
 		target.className = 'game';
 		stage.append(target);
@@ -416,6 +460,7 @@ export function createGameHost({
 					scope: (id, module, room) => scopeFor(hosted, id, module.texts, room),
 					notes: roundNotes,
 					missing: onMissingRound,
+					version,
 					report,
 					covered: hosted.covered,
 					secretGames,
@@ -443,19 +488,16 @@ export function createGameHost({
 	const load = (hosted: Hosted): void => {
 		hosted.status = 'loading';
 		tell();
-		loadGame(hosted.entry).then(
-			(loaded) => {
-				if (current !== hosted) return;
-				hosted.loaded = loaded;
+		void fetchChunk(() => loadGame(hosted.entry), version).then((fetched) => {
+			if (current !== hosted) return;
+			if (fetched.kind === 'came') {
+				hosted.loaded = fetched.module;
 				mount(hosted);
-				tell();
-			},
-			() => {
-				if (current !== hosted) return;
-				hosted.status = 'failed';
-				tell();
-			},
-		);
+			} else {
+				hosted.status = fetched.kind === 'outdated' ? 'outdated' : 'failed';
+			}
+			tell();
+		});
 	};
 
 	/**
@@ -534,8 +576,12 @@ export function createGameHost({
 		const same =
 			current && current.id === id && current.connection === connection ? current : undefined;
 		if (same && same.audience === audience) {
-			// Before the game sees the phase that follows, and may ask for a moment of its own.
-			if (snapshot.step !== momentStep) moments.end();
+			// Before the game sees the phase that follows, and may ask for a moment of its own; and what
+			// a moment over in its time left playing, as a launch's run back, is done with it.
+			if (snapshot.step !== momentStep) {
+				moments.end();
+				moments.endStunts();
+			}
 			same.view = room.view;
 			same.room.set({ ...snapshot, started: same.started });
 			same.strip.set(stripOf(same));

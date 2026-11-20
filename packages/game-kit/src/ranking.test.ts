@@ -1,13 +1,6 @@
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import {
-	podiumShows,
-	rankedOf,
-	standingsIn,
-	totalsBefore,
-	type PointsView,
-	type Ranking,
-} from './ranking';
+import { rankedOf, standingsIn, totalsBefore } from './ranking';
 
 const ANA = 'p-ana';
 const BETO = 'p-beto';
@@ -137,37 +130,5 @@ describe('totalsBefore', () => {
 			constructor: 0,
 			[ANA]: 4,
 		});
-	});
-});
-
-describe('podiumShows', () => {
-	type Over = PointsView & { readonly endReason: string };
-	const over: Over = {
-		players: [ANA, BETO, CARO],
-		scores: { [ANA]: 4, [BETO]: 3, [CARO]: 0 },
-		winners: [ANA],
-		endReason: 'completed',
-	};
-	const shows = (view: Over, ranking: Ranking = {}): boolean =>
-		podiumShows(view, standingsIn(view, ranking));
-
-	it('stands the best on a podium where the server names winners among more than one', () => {
-		expect(shows(over)).toBe(true);
-		expect(shows({ ...over, winners: [ANA, BETO] })).toBe(true);
-	});
-
-	it('has no podium of zeros, where the server names no winners as nobody scored', () => {
-		expect(shows({ ...over, scores: {}, winners: [] })).toBe(false);
-	});
-
-	it('has no podium for one alone, and counts the audience’s seat once it’s ranked', () => {
-		const alone = { ...over, players: [BETO], winners: [BETO] };
-		expect(shows(alone)).toBe(false);
-		const audience = { ...alone, scores: { [BETO]: 3, [AUDIENCE_SEAT]: 1 } };
-		expect(shows(audience, { audience: 'scores' })).toBe(true);
-	});
-
-	it('has no podium where the game ended for too few players', () => {
-		expect(shows({ ...over, endReason: 'not_enough_players' })).toBe(false);
 	});
 });

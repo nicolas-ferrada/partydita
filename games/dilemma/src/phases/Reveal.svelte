@@ -1,25 +1,27 @@
 <script lang="ts">
-	// The reveal, as the production client lays it out in the place it fills: the question, unless the
-	// place is tight; the two halves under it, taking the rest of the height, each with its share in
-	// big numbers over how many picked it and its words, and the faces of who at the table picked it,
-	// the audience's seat as its crowd, ringed so that one in the half's color still shows, then how
-	// many more; compact, the share before the words and no faces. The side more picked pops and the
-	// other is washed out, neither on a tie, and the player's pick is ringed. Then, for everyone, the
-	// audience's vote, by its side's words, once the room says it; the player's line, yellow and
-	// beating where they scored; and what comes next, unless the place is tight, where the audience's
-	// line and the player's share one row, so that the halves keep their height. One who watches has
-	// no line and nothing ringed. Someone in the audience sees their own vote ringed, as their screen
-	// kept it, never the seat's, and a line with no points. Every number is the view's.
-	import { AudienceLine, Face, Pop } from '@partydita/game-kit';
+	// The reveal, as the production client lays it out in the place it fills, under the header that
+	// asks the question: the two halves, taking the height, each with its share in big numbers over
+	// how many picked it and its words, and the faces of who at the table picked it, the audience's
+	// seat as its crowd, ringed so that one in the half's color still shows, then how many more;
+	// compact, the share before the words and no faces. The side more picked pops and the other is
+	// washed out, neither on a tie, and the player's pick is ringed. Then, for everyone, the
+	// audience's vote, by its side's words, once the room says it; the player's line, on a chip in
+	// success and beating where they scored; and what comes next, unless the place is tight, where the
+	// audience's line and the player's share one row, so that the halves keep their height. One who
+	// watches has no line and nothing ringed. Someone in the audience sees their own vote ringed, as
+	// their screen kept it, never the seat's, and a line with no points. Every number is the view's.
+	// On a computer, the table's row under the header holds everyone's points, with what the dilemma
+	// gave each.
+	import { AudienceLine, Face, Pop, TableRow } from '@partydita/game-kit';
 	import type { DilemmaPhaseViews } from '@partydita/protocol';
 	import { DILEMMA } from '../lobby/options';
 	import { halfLabel } from '../duel';
 	import type { DuelLayout } from '../layout';
 	import Duel from '../parts/Duel.svelte';
 	import Option from '../parts/Option.svelte';
-	import Question from '../parts/Question.svelte';
 	import type { Play } from '../play';
 	import { revealOf, sayLine, votesOf, type Member } from '../reveal';
+	import { revealTable } from '../table';
 
 	let {
 		view,
@@ -39,6 +41,7 @@
 
 	const revealed = $derived(revealOf(view, play.you, watching, member));
 	const yours = $derived(play.t('choose.yourPick'));
+	const table = $derived(revealTable(view, { seatOf: play.seatOf, you: play.you }));
 </script>
 
 {#snippet line()}
@@ -53,9 +56,10 @@
 {/snippet}
 
 <div class="phase">
-	{#if !layout.tight}
-		<Question text={play.t('question')} {layout} />
-	{/if}
+	<!-- With no words and nobody marked, a phone shows nothing of it. -->
+	<div class="table">
+		<TableRow kit={play.kit} chips={table.chips} points={(count) => play.t('points', { count })} />
+	</div>
 	<Duel sideBySide={layout.sideBySide} or={play.t('or')}>
 		{#snippet half(place, compact)}
 			{@const side = revealed.sides[place]}
@@ -129,16 +133,26 @@
 		min-height: 0;
 	}
 
+	.table {
+		flex: none;
+	}
+
+	/* On a computer, the table's row under the header, as while the dilemma was picked. */
+	:global(html[data-layout='computer']) .table {
+		margin-bottom: var(--ui-space-2);
+	}
+
 	p {
 		margin: 0;
 		text-align: center;
 	}
 
-	/* The share, big and heavy, bigger side by side; compact, as big as the words. */
+	/* The share, big, bigger side by side; compact, as big as the words: the production client's
+	   sizes, over the type scale's. */
 	.share {
 		display: block;
 		font-size: 60px;
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1;
 	}
 
@@ -152,10 +166,8 @@
 
 	.votes {
 		display: block;
-		margin-bottom: 6px;
-		font-size: 16px;
-		font-weight: 700;
-		line-height: 1.43;
+		margin-bottom: var(--ui-space-2);
+		font: var(--ui-text-subheading);
 	}
 
 	.faces {
@@ -163,25 +175,28 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
-		gap: 4px;
-		margin-top: 10px;
+		gap: var(--ui-space-1);
+		margin-top: var(--ui-space-3);
 	}
 
+	/* Ringed in the theme's words, so that a face in the half's own color still shows. */
 	.ring {
 		display: inline-flex;
-		border: 2px solid #fff;
+		border: 2px solid var(--ui-text);
 		border-radius: 50%;
 	}
 
 	.more {
-		margin-left: 4px;
-		font-weight: 800;
+		margin-left: var(--ui-space-1);
+		font: var(--ui-text-chip);
 	}
 
-	/* Under the halves, what they leave: 10 px apart, or right under them where the place is tight. */
+	/* Under the halves, what they leave: right under the ring's room, or in one row where the place
+	   is tight. */
 	.after {
 		flex: none;
-		margin-top: 10px;
+		margin-top: var(--ui-space-1);
+		text-align: center;
 	}
 
 	/* Tight, the audience's line and the player's in one row, 16 px apart, wrapping if they must. */
@@ -190,13 +205,15 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
-		column-gap: 16px;
+		column-gap: var(--ui-space-4);
 		margin-top: 0;
 	}
 
+	/* The player's line, in the theme's words, the production client's sizes, which a low and a tight
+	   place make smaller. */
 	.line {
 		font-size: 22px;
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1.27;
 	}
 
@@ -208,11 +225,18 @@
 		font-size: 16px;
 	}
 
+	/* What they scored, on a chip in success with ink words, which read wherever the sky's foot puts
+	   it, as success's words don't under a bubble there. */
 	.gained {
-		color: var(--kit-yellow);
+		display: inline-block;
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-success);
+		color: var(--ui-ink);
 	}
 
+	/* What's next, low on the sky, in the theme's words rather than its quieter ones. */
 	.next {
-		color: rgb(255 255 255 / 70%);
+		font: var(--ui-text-small);
 	}
 </style>

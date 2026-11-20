@@ -35,14 +35,27 @@ const draw = (room: GameSnapshot, language: Language = 'en'): string =>
 const writing = (extra: Parameters<typeof snapshotOf>[1] = {}): GameSnapshot =>
 	snapshotOf('category_write', extra);
 
+/**
+ * The line under the field that says the player's category, as drawn: its words, and whether it
+ * shows or its place is kept unseen; null where it has none.
+ */
+function yoursOf(html: string): { words: string; shown: boolean } | null {
+	const [, classes = '', words = ''] = /<p class="yours\b([^"]*)">([^<]*)<\/p>/.exec(html) ?? [];
+	return words === '' ? null : { words: words.trim(), shown: !/\bunseen\b/.test(classes) };
+}
+
 /** The field's input element, as drawn. */
 const inputOf = (html: string): string => /<input[^>]*>/.exec(html)?.[0] ?? '';
 
 /** The text of the button at the field. */
 const buttonOf = (html: string): string =>
-	/<button type="button" class="button filled[^"]*"[^>]*>([^<]*)<\/button>/
+	/<button type="button" class="button primary[^"]*"[^>]*>([^<]*)<\/button>/
 		.exec(html)?.[1]
 		?.trim() ?? '';
+
+/** The classes of the table's row's place, which say whether a phone shows it. */
+const rowOf = (html: string): string =>
+	/<div class="(table(?: phone)?) svelte-[^"]*"><div class="table/.exec(html)?.[1] ?? '';
 
 const LANGUAGE_KEYS = Object.keys(LANGUAGES) as Language[];
 
@@ -85,7 +98,10 @@ describe('CategoryWrite', () => {
 			const t = LANGUAGES[language];
 			const html = draw(writing({ view, own: PRIVATE.category('Things in a fridge') }), language);
 			expect(buttonOf(html), language).toBe(t('category.change'));
-			expect(html, language).toContain(t('category.yours', { name: 'Things in a fridge' }));
+			expect(yoursOf(html), language).toEqual({
+				words: t('category.yours', { name: 'Things in a fridge' }),
+				shown: true,
+			});
 			expect(html, language).toContain(t('category.progress', { done: 1, total: 4 }));
 		}
 	});
@@ -93,15 +109,33 @@ describe('CategoryWrite', () => {
 	it('keeps "Done" until the room counts the player done', () => {
 		const html = draw(writing({ own: PRIVATE.category('Things in a fridge') }));
 		expect(buttonOf(html)).toBe(LANGUAGES.en('category.send'));
-		expect(html).not.toContain(LANGUAGES.en('category.yours', { name: 'Things in a fridge' }));
+		expect(yoursOf(html)?.shown).toBe(false);
+	});
+
+	it('keeps the place of the line that says the category from the start, unseen until it’s in, so that nothing moves as it comes', () => {
+		const view = { ...VIEWS.category_write, ready: [BETO] };
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			const before = yoursOf(draw(writing({ own: PRIVATE.category(null) }), language));
+			const after = yoursOf(
+				draw(writing({ view, own: PRIVATE.category('Things in a fridge') }), language),
+			);
+			expect(before, language).toEqual({
+				words: t('category.yours', { name: '' }).trim(),
+				shown: false,
+			});
+			expect(after?.shown, language).toBe(true);
+		}
+		// One who watches writes none, and keeps no place for it.
+		expect(yoursOf(draw(writing({ you: ZOE })))).toBeNull();
 	});
 
 	it('holds "Done" back while the room opens again', () => {
 		expect(draw(writing({ live: false }))).toMatch(
-			/<button type="button" class="button filled[^"]*"[^>]*disabled/,
+			/<button type="button" class="button primary[^"]*"[^>]*disabled/,
 		);
 		expect(draw(writing())).not.toMatch(
-			/<button type="button" class="button filled[^"]*"[^>]*disabled/,
+			/<button type="button" class="button primary[^"]*"[^>]*disabled/,
 		);
 	});
 
@@ -112,7 +146,13 @@ describe('CategoryWrite', () => {
 			expect(html, language).toContain(t('category.help'));
 			expect(html, language).toContain(t('watching'));
 			expect(inputOf(html), language).toBe('');
-			expect(html, language).not.toContain(t('category.progress', { done: 1, total: 4 }));
+			// How many are done only in the table's row that a computer shows over it all.
+			expect(html, language).toContain(t('category.progress', { done: 1, total: 4 }));
+			expect(rowOf(html), language).toBe('table');
 		}
+	});
+
+	it('shows how many are done on a phone too, under the field of one who writes a category', () => {
+		expect(rowOf(draw(writing()))).toBe('table phone');
 	});
 });

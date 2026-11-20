@@ -1,17 +1,20 @@
 <script lang="ts">
-	// The night's awards' screen, as the production client's: in its frame, under the ceremony's title
-	// alone, with no timer, no points and no rules, and the host's "End game", asked first, through
-	// the whole ceremony; the phase the room is in, drawn from its public view, coming in again as the
-	// phase or the award on screen changes, or, for a phase this version can't read, that it doesn't
-	// show here and goes on anyway; and under it, to the host who's seated, "Next", the same button
-	// from the title card through the last award, so that the focus stays on it, waiting through each
-	// award's drumroll. While the room opens again, a banner says so and nothing goes out. A refusal
-	// says why under the phase. Nobody plays: everyone in the room watches the same ceremony. Each
+	// The night's awards' screen, as the production client's: in its frame, under the ceremony's title,
+	// with no timer, no points and no rules, an award's place among them in a chip at the title's end,
+	// and under it, the host's "End game", asked first, through the whole ceremony; the phase the room
+	// is in, drawn from its public view, coming in again as the phase or the award on screen changes,
+	// the title card and each award in the middle of the place's height, or, for a phase this version
+	// can't read, that it doesn't show here and goes on anyway; and at its foot on a phone, right under
+	// it at its right on a computer, to the host who's seated, "Next", the same button from the title
+	// card through the last award, so that the focus stays on it, waiting through each award's drumroll.
+	// While the room opens again, a banner says so and nothing goes out. A refusal says why under the
+	// phase. Nobody plays: everyone in the room watches the same ceremony. Each
 	// award beats its drumroll and reveals its winners on the server's clock, so that every screen
 	// does at once. The night's table ends it, where the host who's seated may go back to the lobby.
 	// What this screen sees happen plays its sounds, and the strip over it reacts at each reveal and
-	// as the night's table comes, and moves in on the MVP as it's revealed. The ceremony asks for the
-	// screen's height from the title card through the last award.
+	// as the night's table comes, and moves in on the last of the night, left dizzy, as the consolation
+	// prize is revealed, and on the MVP as it's revealed. The ceremony asks for the screen's height
+	// from the title card through the last award.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -32,7 +35,7 @@
 	import { cueStrip } from './cues';
 	import { drumrollOf } from './drumroll';
 	import { needsHeight } from './height';
-	import { momentWords, mvpMomentIn, type MvpMoment } from './moment';
+	import { awardMomentIn, momentWords, type AwardMoment } from './moment';
 	import { ceremonyNames } from './names';
 	import { followNews, seenOf } from './news';
 	import { nextAction, nextOf } from './next';
@@ -56,6 +59,12 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+	// The award on screen's place among the ceremony's, from the view.
+	const place = $derived(
+		game?.phase === 'award'
+			? t('awardOf', { n: game.view.index + 1, total: game.view.total })
+			: null,
+	);
 
 	const send = (kind: AskKind, action: Action<string>): void => {
 		if (!screen.live) return;
@@ -107,12 +116,12 @@
 	const next = $derived(nextOf(game, screen, now));
 
 	// What this screen sees happen, as it draws the ceremony and reads the clock at each beat and as
-	// the winners show: its sounds, the strip's reactions, and the MVP's moment, which holds nothing
-	// back, each once.
+	// the winners show: its sounds, the strip's reactions, and the consolation prize's and the MVP's
+	// moments, which hold nothing back, each once.
 	const hear = followNews();
 	const sounds = awardsSounds(given.sound);
 	const cue = cueStrip(given.strip);
-	const moments = followMoments<MvpMoment | null, MvpMoment>(
+	const moments = followMoments<AwardMoment | null, AwardMoment>(
 		(_, found) => found,
 		given.strip,
 		(moment) => momentWords(t, play.nameOf, moment),
@@ -123,7 +132,7 @@
 		const atTable = atTableOf(screen);
 		sounds.hear(news, screen.you);
 		cue(news, atTable);
-		moments(mvpMomentIn(news, atTable), screen.deadline);
+		moments(awardMomentIn(news, atTable), screen.deadline);
 	});
 
 	// On a phone, an award's card shows under the strip only as its band: one ask from the title card
@@ -153,12 +162,7 @@
 
 {#snippet nextButton()}
 	<div class="next">
-		<GameButton
-			text
-			narrow
-			waiting={next === 'waiting' || !screen.live || waiting('next')}
-			onclick={pressNext}
-		>
+		<GameButton waiting={next === 'waiting' || !screen.live || waiting('next')} onclick={pressNext}>
 			{t('next')}
 		</GameButton>
 	</div>
@@ -171,17 +175,20 @@
 		crowd={screen.crowd}
 		share={given.share}
 		enter={enterOf(game)}
+		fill={game?.phase === 'intro' || game?.phase === 'award' ? 'middle' : false}
 		covered={layer !== null}
 		after={next === 'none' ? undefined : nextButton}
 	>
 		{#snippet header()}
-			<!-- The production client's bar: the title, and the host's "End game" at its end. -->
+			<!-- The title, with the award's place among them in a chip at its end; under it, the host's
+			     "End game" at the row's end, where a game's header keeps it. -->
 			<Header
 				{kit}
 				title={t('title')}
 				deadline={null}
 				clock={given.clock}
-				{...screen.hosting ? { aside: end } : {}}
+				{...place === null ? {} : { aside: place }}
+				{...screen.hosting ? { help: end } : {}}
 			/>
 		{/snippet}
 
@@ -231,13 +238,28 @@
 	}
 
 	.muted {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 	}
 
-	/* Under the phase and what it says of a refusal, centered, as the production client's. */
+	/* The host's main action, under the phase and what it says of a refusal: on a phone, at the place's
+	   foot, where the title card and an award fill it. */
 	.next {
+		flex: none;
+		padding-top: var(--ui-space-4);
+	}
+
+	/* On a computer, at the right, as wide as its words with room around them, taller, as an
+	   answer, in a subheading's words, as the founder's design boards draw the host's controls. */
+	:global(html[data-layout='computer']) .next {
+		--ui-size-control: var(--ui-size-option);
+		--ui-text-button: var(--ui-text-subheading);
 		display: flex;
-		justify-content: center;
-		padding-top: 16px;
+		justify-content: flex-end;
+	}
+
+	:global(html[data-layout='computer']) .next > :global(.button) {
+		width: auto;
+		margin-inline: 0;
+		padding-inline: var(--ui-space-7);
 	}
 </style>

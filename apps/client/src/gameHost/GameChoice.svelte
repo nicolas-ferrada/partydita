@@ -1,71 +1,80 @@
 <script lang="ts">
-	// The games where they're launched from, as the plaza's table where every game is played: a grid
-	// of their tiles, the modes first as wide banners, two to a row on a phone held upright, four on
-	// a computer and as many as fit on a phone turned sideways. The host picks one through the room,
-	// which holds the pick for everyone, and everyone there then sees its lobby; until then, everyone
-	// else reads the tiles as the host's choice to wait for. A locked game says so and can't be
-	// picked. From the pick's lobby, the host may go back to the choice to change it.
-	// A game the room never picks, as the night's awards, starts at the host's press, with no lobby,
-	// and one the room keeps locked until the night has played enough counts the games it waits for,
-	// then tells the host how many the night played, and everyone else who opens it.
-	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
+	// The games where they're launched from, as the plaza's table where every game is played: the
+	// room's pick's lobby, and over it, for the host, a strip of every game's picture and name, the
+	// modes first, the pick larger and ringed, which scrolls sideways where they don't all fit, with
+	// arrows at its ends there, and whose press picks a game through the room, which holds the pick
+	// for everyone. Where the room holds none, as a new room, the host's app picks the game the table
+	// recommends at once, once, as a press on it would; a refusal says why, and the strip still
+	// picks. Everyone else reads, on a card with the host's face, that the host picks.
+	// A locked game says so and can't be picked. A game the room never picks, as the night's awards,
+	// starts at the host's press, with no lobby, and one the room keeps locked until the night has
+	// played enough counts the games it waits for, then tells the host how many the night played.
+	// Where the table's shape stands for the choice, as the table opens, it shows no shape of its own,
+	// and tells the table whether it's still on its way: the host's pick, or the pick's lobby.
+	import type { Platform, RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
-	import { Button, type I18n } from '@partydita/ui';
+	import { MemberFace, Notice, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import {
+		choiceComing,
 		choiceShows,
-		createChanging,
 		locks,
+		pickByItself,
 		pickGame,
 		tileOrder,
 		tileSays,
 		type TileSays,
 	} from './choice';
-	import GameTile from './GameTile.svelte';
+	import GameShape from './GameShape.svelte';
+	import GameStrip from './GameStrip.svelte';
+	import GameStripTile from './GameStripTile.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
+	import StripArrows from './StripArrows.svelte';
+	import TableStage from './TableStage.svelte';
 
 	let {
 		i18n,
 		games,
 		room,
 		live,
-		open,
 		connection,
 		launch,
+		covered = false,
+		onComing,
+		relaunch,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, locked ones included. */
 		games: readonly ListedGame[];
 		/** The room as it is, or as it last was while it opens again. */
 		room: RoomSnapshot;
-		/** Whether the room is open, rather than opening again: until it is, the choice waits. */
+		/** Whether the room is open, rather than opening again: until it is, the strip waits. */
 		live: boolean;
-		/** Whether the player is at the table. Away from it, a change of game in the making is forgotten. */
-		open: boolean;
 		/** The stay, which is this choice's for as long as it shows. */
 		connection: RoomConnection;
 		launch: LobbyLauncher;
+		/** Whether the table's shape stands for the choice, which comes in with the table. */
+		covered?: boolean;
+		/** Whether the choice is still on its way, each time that may change: the host's pick or its lobby. */
+		onComing?: ((coming: boolean) => void) | undefined;
+		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
+		relaunch: Platform['relaunch'];
 	} = $props();
 
-	// The pick the host went back to the choice from, to change it. It takes Back while it is open,
-	// so that the first press returns to the pick's lobby and the next leaves the table.
-	const changing = untrack(() => createChanging(launch.claimBack));
-	const changed = fromStore(changing);
 	const hosting = $derived(room.view.hostId === room.you);
 	const host = $derived(room.view.players.find((player) => player.id === room.view.hostId));
-	const shows = $derived(
-		choiceShows(games, room.view.selectedGame, { hosting, changing: changed.current }),
-	);
+	const shows = $derived(choiceShows(games, room.view.selectedGame));
+	const order = $derived(tileOrder(games));
 	// The host's pick, which the room decides on, and why it didn't, until the next one.
 	const requests = untrack(() => createLobbyRequests<'game'>((action) => connection.act(action)));
 	const asked = fromStore(requests);
 	const note = $derived(asked.current.note);
+	const waiting = $derived(asked.current.waiting.length > 0);
 
-	const nameOf = (game: ListedGame): string => game.entry.name[i18n.locale];
 	const holds = (game: ListedGame): boolean => room.view.selectedGame?.id === game.id;
 
 	const say = (says: TileSays): string => {
@@ -85,16 +94,8 @@
 		}
 	};
 
-	// Away from the table, or once the room holds a pick other than the one being changed, nothing is
-	// being changed any more, and the lobby is what shows when the host comes back.
-	$effect(() => {
-		if (!open || shows.kind === 'lobby') changing.stop();
-	});
-	$effect(() => () => changing.stop());
-
+	// The room's pick, pressed again, asks nothing: the room already holds it.
 	const pick = (game: ListedGame): void => {
-		// The one the room holds goes back to its lobby; another shows once the room holds it.
-		if (holds(game)) changing.stop();
 		requests.pick(
 			'game',
 			() => holds(game),
@@ -102,163 +103,114 @@
 		);
 	};
 
-	// As the host comes back to the choice from the pick's lobby, the focus goes to the pick, so that
-	// the keyboard and a gamepad go on from there.
-	const focusPick = (list: HTMLElement): void => {
-		if (untrack(() => changed.current) === null) return;
-		list.querySelector<HTMLElement>('.picked button')?.focus();
-	};
+	// The recommended game, picked by the host's app where the room holds none, once for this stay:
+	// a refusal isn't asked again, and the strip still picks.
+	let picked = $state(false);
+	$effect(() => {
+		const game = pickByItself(games, room.view, { hosting, live });
+		if (untrack(() => picked) || game === undefined) return;
+		picked = true;
+		untrack(() => pick(game));
+	});
+	// Whether the pick's lobby is on its way, as it says.
+	let lobbyComing = $state(true);
+	const coming = $derived(
+		choiceComing(games, room.view, hosting, {
+			asked: picked,
+			sending: waiting,
+			lobby: lobbyComing,
+		}),
+	);
+	$effect(() => onComing?.(coming));
 </script>
 
-{#if shows.kind === 'lobby'}
-	{@const game = shows.game}
-	<div class="head">
-		<h3>{nameOf(game)}</h3>
+<TableStage>
+	{#snippet head()}
 		{#if hosting}
-			<Button quiet disabled={!live} onclick={() => changing.start(game.id)}>
-				{i18n.t('table.change')}
-			</Button>
-		{/if}
-	</div>
-	<!-- Another pick is another lobby. -->
-	{#key game.id}
-		<LobbyStage {i18n} {game} {connection} {launch} />
-	{/key}
-{:else}
-	<div class="choice" aria-busy={asked.current.waiting.length > 0}>
-		{#if hosting}
-			<h3>{i18n.t('table.pick')}</h3>
-		{:else if host !== undefined}
-			<p>{i18n.t('table.waitPick', { name: host.name })}</p>
-		{/if}
-		<ul {@attach focusPick}>
-			{#each tileOrder(games) as game (game.id)}
-				{@const picked = game === shows.picked}
-				{@const says = tileSays(game, room.view.session, { hosting, host: host?.name })}
-				{@const words = says === null ? undefined : say(says)}
-				<li class={{ picked, banner: game.entry.mode === true }}>
-					<GameTile
+			<!-- Every game's picture and name, the modes first, with arrows where it scrolls. -->
+			<GameStrip
+				items={order}
+				picked={(game) => shows.kind === 'lobby' && game === shows.game}
+				label={i18n.t('table.change')}
+				busy={waiting}
+			>
+				{#snippet tile(game, isPick)}
+					{@const says = tileSays(game, room.view.session, { hosting, host: host?.name })}
+					<GameStripTile
 						{i18n}
 						{game}
-						{picked}
-						locked={locks(says) ? words : undefined}
-						line={locks(says) ? undefined : words}
+						picked={isPick}
+						locked={says !== null && locks(says) ? say(says) : undefined}
 						disabled={!live}
-						onpick={hosting ? () => pick(game) : undefined}
+						onpick={() => pick(game)}
 					/>
-				</li>
-			{/each}
-		</ul>
-		{#if note}
-			<div class="note" role="alert">
-				<p>{i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}</p>
-				{#if note.kind === 'unanswered'}
-					<Button quiet onclick={requests.retry}>{i18n.t('failure.retry')}</Button>
-				{/if}
+				{/snippet}
+				{#snippet ends(strip)}
+					<StripArrows {strip} />
+				{/snippet}
+			</GameStrip>
+			{#if note && !covered}
+				<!-- As a lobby says it, in the notice's look, once the table shows it, so that screen
+				     readers hear it as it comes. -->
+				<Notice
+					role="alert"
+					icon="help"
+					title={i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}
+					action={note.kind === 'unanswered'
+						? { label: i18n.t('failure.retry'), onPress: requests.retry }
+						: undefined}
+				/>
+			{/if}
+		{:else if shows.kind === 'choice' && host !== undefined}
+			<div class="waiting">
+				<MemberFace
+					member={{ ...host, host: true, away: !room.online.includes(host.id) }}
+					size={40}
+					label={i18n.t('avatar.label', { name: host.name })}
+				/>
+				<p>{i18n.t('table.waitPick', { name: host.name })}</p>
 			</div>
 		{/if}
-	</div>
-{/if}
+	{/snippet}
+	{#if shows.kind === 'lobby'}
+		<!-- Another pick is another lobby. -->
+		{#key shows.game.id}
+			<LobbyStage
+				{i18n}
+				game={shows.game}
+				{connection}
+				{launch}
+				members={room.view.players.length}
+				pickedBy={!hosting}
+				{covered}
+				onComing={(lobby) => (lobbyComing = lobby)}
+				{relaunch}
+			/>
+		{/key}
+	{:else if hosting && !covered}
+		<!-- The lobby's shape while the host's next pick is on its way, as after one the room refused:
+		     the table's stood for the first. -->
+		<Wait {waiting} shown label={i18n.t('game.loading')}>
+			{#snippet shape()}
+				<GameShape lobby members={room.view.players.length} />
+			{/snippet}
+		</Wait>
+	{/if}
+</TableStage>
 
 <style>
-	h3 {
-		margin: 0;
-		font-size: 1.25rem;
-	}
-
 	p {
 		margin: 0;
-		opacity: 0.8;
 	}
 
-	/* The pick's name, and the host's way back to the choice beside it. */
-	.head {
+	/* That the host picks, on a card, by the host's face. */
+	.waiting {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		justify-content: center;
-		gap: 8px 16px;
-	}
-
-	.choice {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 16px;
-		box-sizing: border-box;
-		width: 100%;
-		max-width: 820px;
-	}
-
-	/* The tiles: square, two to a row, and a mode's banner across the row, 2.5 times as wide as
-	   tall. */
-	ul {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 12px;
-		width: 100%;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	li {
-		min-width: 0;
-		aspect-ratio: 1 / 1;
-	}
-
-	li.banner {
-		grid-column: 1 / -1;
-		aspect-ratio: 2.5 / 1;
-	}
-
-	/* On a computer, or a tablet: four to a row, under a banner 150 px tall. */
-	@media (min-width: 600px) {
-		ul {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-			gap: 16px;
-		}
-
-		li.banner {
-			height: 150px;
-			aspect-ratio: auto;
-		}
-	}
-
-	/* On a phone turned sideways, under the strip: as many to a row as fit at 120 px or more, six of
-	   them at 844 px, shorter than wide, under a tighter heading, so that every game fits with little
-	   scrolling; a mode's banner two tiles wide. */
-	@media (max-height: 500px) {
-		.choice {
-			gap: 10px;
-		}
-
-		h3 {
-			font-size: 1.0625rem;
-		}
-
-		ul {
-			grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-			grid-auto-rows: 104px;
-			gap: 10px;
-		}
-
-		li,
-		li.banner {
-			height: auto;
-			aspect-ratio: auto;
-		}
-
-		li.banner {
-			grid-column: span 2;
-		}
-	}
-
-	.note {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 4px 12px;
+		gap: var(--ui-space-3);
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+		font: var(--ui-text-subheading);
 	}
 </style>

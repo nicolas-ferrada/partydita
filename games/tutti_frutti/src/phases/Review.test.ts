@@ -1,9 +1,10 @@
 // The review drawn to HTML, in English and Spanish, as the production client lays it out: the
 // category under review and its place among those voted, a card per answer with what it's worth,
-// its authors and who objects, the answers that weren't voted, and "Ready" with how many people are.
+// its authors and who objects, the answers that weren't voted, and "Ready" with how many people are,
+// at the frame's foot.
 // What an answer is worth, the objections that count, how many void it and whether it's voided show
 // exactly as the view says them.
-import type { GameSnapshot } from '@partydita/game-kit';
+import { ICONS as KIT_ICONS, type GameSnapshot } from '@partydita/game-kit';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import {
@@ -19,6 +20,7 @@ import {
 	ZOE,
 } from '../fixtures';
 import Game from '../Game.svelte';
+import { ICONS } from '../icons';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
 
@@ -72,14 +74,15 @@ const textOf = (html: string, name: string): string[] =>
 
 /** The "Ready" button, as drawn. */
 const readyOf = (html: string): string =>
-	/<button type="button" class="button filled[^"]*"[^>]*>[^<]*<\/button>/.exec(html)?.[0] ?? '';
+	/<button type="button" class="button primary[^"]*"[^>]*>[^<]*<\/button>/.exec(html)?.[0] ?? '';
 
 describe('Review', () => {
 	it('names the category under review and its place among those voted, in each language', () => {
 		for (const language of LANGUAGE_KEYS) {
 			const t = LANGUAGES[language];
 			const html = draw(reviewing(), language);
-			expect(textOf(html, 'name'), language).toEqual(['Color']);
+			// The category's name, past the table's row and its players' names.
+			expect(textOf(html.slice(html.indexOf('<h3')), 'name'), language).toEqual(['Color']);
 			expect(html, language).toContain(t('review.progress', { position: 2, count: 2 }));
 			expect(html, language).toContain(t('review.tap'));
 		}
@@ -87,12 +90,14 @@ describe('Review', () => {
 		expect(draw(reviewing({ view: notVoted }))).toContain('>1/1<');
 	});
 
-	it('names a player’s or the host’s own category in sky', () => {
-		expect(draw(reviewing())).not.toMatch(/class="name own/);
+	it('names a player’s or the host’s own category with a person before it', () => {
+		const headOf = (html: string): string =>
+			/<h3 class="name[^"]*">(.*?)<\/h3>/s.exec(html)?.[1] ?? '';
+		expect(headOf(draw(reviewing()))).not.toContain(ICONS.person.d);
 		for (const id of ['player_2', 'custom_1']) {
-			expect(draw(reviewing({}, { id, name: 'Pizza topping' })), id).toMatch(
-				/<h3 class="name own[^"]*">Pizza topping</,
-			);
+			const head = headOf(draw(reviewing({}, { id, name: 'Pizza topping' })));
+			expect(head, id).toContain(ICONS.person.d);
+			expect(head, id).toMatch(/<\/span>\s*Pizza topping\s*$/);
 		}
 	});
 
@@ -160,13 +165,15 @@ describe('Review', () => {
 		// Named by its words, as they show, then whether the player objects, for screen readers.
 		expect(maroon).not.toContain('aria-label');
 		expect(maroon).toMatch(/the Maroon.*\+10.*Ana/s);
+		// What a tap does, as it shows, and no ring.
 		expect(maroon).toMatch(
-			new RegExp(`class="said[^"]*">\\s*${LANGUAGES.en('review.notObjecting')}\\s*</span>`),
+			new RegExp(`class="said[^"]*">.*?<span>${LANGUAGES.en('review.notObjecting')}</span>`, 's'),
 		);
-		expect(maroon).not.toContain('highlight');
+		expect(maroon).toContain(KIT_ICONS.close.d);
+		expect(maroon).not.toContain('class="ring');
 	});
 
-	it('shows the player’s objection the view holds, in yellow', () => {
+	it('shows the player’s objection the view holds, ringed as anything picked, with a check', () => {
 		const html = draw(
 			reviewing(
 				{},
@@ -184,7 +191,8 @@ describe('Review', () => {
 		);
 		const maroon = cardsOf(html)[1] ?? '';
 		expect(maroon).toMatch(/aria-pressed="true"/);
-		expect(maroon).toMatch(/class="panel highlight yellow/);
+		expect(maroon).toMatch(/class="ring selected/);
+		expect(maroon).toContain(KIT_ICONS.check.d);
 		expect(maroon).toContain(LANGUAGES.es('review.objecting'));
 		expect(maroon).toContain(LANGUAGES.es('review.objections', { names: 'Beto' }));
 	});

@@ -9,10 +9,12 @@
 	// game, over the margin beside the game's place too where there's one, as on a computer, and goes
 	// wherever it's dragged, whole on the screen; "Move", a small round button beside its top, moves
 	// it by the arrows or the d-pad, for the keyboard and a gamepad. The device keeps where it is and
-	// the side it shows, the same for every game (`secretSpot.ts`, `secretSide.ts`).
+	// the side it shows, the same for every game (`secretSpot.ts`, `secretSide.ts`). It tells the
+	// frame where it sits over the game's place, which leaves the phase room at its foot to scroll its
+	// last controls out from under it (`secretRoom.ts`).
 	import { untrack, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { PAD_PRESS, type PadButton } from '@partydita/ui';
+	import { PAD_PRESS, zoomOf, type PadButton } from '@partydita/ui';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
 	import { FORGETFUL, type GameMemory } from './memory';
@@ -20,6 +22,7 @@
 	import {
 		cardArea,
 		cardBox,
+		firstSpot,
 		keepSpot,
 		nudged,
 		spotAt,
@@ -59,7 +62,8 @@
 	const HANDLE = 30;
 
 	const where = secretPlaceOf();
-	let spot = $state.raw<CardSpot>(spotIn(untrack(() => memory) ?? FORGETFUL));
+	/** Where the player put it, or null until they first do: it then sits at its first spot. */
+	let moved = $state.raw<CardSpot | null>(spotIn(untrack(() => memory) ?? FORGETFUL));
 	let up = $state(isUp(untrack(() => memory) ?? FORGETFUL));
 
 	/** Keeps the side `to` for the next time the card shows. */
@@ -80,41 +84,76 @@
 
 	$effect(() => stopTurning);
 
+	// How many of the screen's pixels each of the card's own takes, as the page grows on a big screen:
+	// the screen, the game's place and a drag are read in the screen's, and the card placed in its own.
+	const zoomNow = (): number => untrack(() => zoomOf(face ?? document.documentElement));
 	// The screen and the game's place, as they are now: where the card can go, and its size, follow
 	// them. Drawn to HTML, there's no screen, and the card takes its smallest size.
-	const screenNow = (): CardSize =>
-		typeof document === 'undefined'
-			? { width: 0, height: 0 }
-			: {
-					width: document.documentElement.clientWidth,
-					height: document.documentElement.clientHeight,
-				};
+	const screenNow = (): CardSize => {
+		if (typeof document === 'undefined') return { width: 0, height: 0 };
+		const zoom = zoomNow();
+		return {
+			width: document.documentElement.clientWidth / zoom,
+			height: document.documentElement.clientHeight / zoom,
+		};
+	};
 	let screen = $state.raw<CardSize>(screenNow());
 	let placed = $state.raw<CardBox | null>(null);
 	const measure = (): void => {
 		screen = screenNow();
 		const box = where.place()?.getBoundingClientRect();
-		placed = box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null;
+		const zoom = zoomNow();
+		placed = box
+			? {
+					left: box.left / zoom,
+					top: box.top / zoom,
+					width: box.width / zoom,
+					height: box.height / zoom,
+				}
+			: null;
+	};
+	// The place moves without changing size as the app slides it in, as to a table on a computer: it's
+	// read again once whatever holds it ends a move, where its spot is the one it stays at.
+	const settled = (event: Event): void => {
+		const place = where.place();
+		if (place && event.target instanceof Node && event.target.contains(place)) measure();
 	};
 	$effect(() => {
 		const place = where.place();
 		measure();
 		window.addEventListener('resize', measure);
+		window.addEventListener('transitionend', settled, true);
+		window.addEventListener('animationend', settled, true);
 		const sizes =
 			place && typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
 		if (place) sizes?.observe(place);
 		return () => {
 			window.removeEventListener('resize', measure);
+			window.removeEventListener('transitionend', settled, true);
+			window.removeEventListener('animationend', settled, true);
 			sizes?.disconnect();
 		};
 	});
 
 	const area = $derived(cardArea(screen, placed));
+	const spot = $derived(moved ?? firstSpot(area));
 	const box = $derived(cardBox(spot, area));
+
+	// Where it sits over the game's place, from the place's top left, for the frame to leave room
+	// under it: placed on the screen, it's that far from the place's corner.
+	const over = $derived<CardBox | null>(
+		!area.whole
+			? box
+			: placed === null
+				? null
+				: { ...box, left: box.left - placed.left, top: box.top - placed.top },
+	);
+	$effect(() => where.cover(over));
+	$effect(() => () => where.cover(null));
 
 	/** Puts the card at `next`, and keeps it there. */
 	const keep = (next: CardSpot): void => {
-		spot = next;
+		moved = next;
 		keepSpot(memory ?? FORGETFUL, next);
 	};
 
@@ -128,7 +167,7 @@
 		x: number;
 		y: number;
 		from: CardBox;
-		was: CardSpot;
+		was: CardSpot | null;
 		dragging: boolean;
 	} | null = null;
 	/** Whether the card is being dragged now. */
@@ -231,7 +270,7 @@
 	const padMoves: Attachment<HTMLElement> = (button) => {
 		const take = (event: Event): void => {
 			const pressed = (event as CustomEvent<PadButton>).detail;
-			if (!moving || pressed === 'a') return;
+			if (!moving || pressed === 'a' || pressed === 'lb' || pressed === 'rb') return;
 			if (pressed === 'b') stop();
 			else nudge(pressed);
 			event.preventDefault();
@@ -261,7 +300,7 @@
 			x: event.clientX,
 			y: event.clientY,
 			from: box,
-			was: spot,
+			was: moved,
 			dragging: false,
 		};
 		follow(true);
@@ -271,8 +310,9 @@
 	// it.
 	const move = (event: PointerEvent): void => {
 		if (press === null || event.pointerId !== press.id) return;
-		const x = event.clientX - press.x;
-		const y = event.clientY - press.y;
+		const zoom = zoomNow();
+		const x = (event.clientX - press.x) / zoom;
+		const y = (event.clientY - press.y) / zoom;
 		if (!press.dragging) {
 			if (Math.hypot(x, y) < DRAG_PX) return;
 			press.dragging = true;
@@ -281,7 +321,7 @@
 			// card's box doesn't, so that the click it ends with does too.
 			press.on?.setPointerCapture(event.pointerId);
 		}
-		spot = spotAt({ left: press.from.left + x, top: press.from.top + y }, area);
+		moved = spotAt({ left: press.from.left + x, top: press.from.top + y }, area);
 	};
 
 	// Let go, it stays where it is, and the device keeps it there.
@@ -299,7 +339,7 @@
 	// A press the browser takes back, as for a scroll of its own, puts the card back where it was.
 	const cancel = (event: PointerEvent): void => {
 		if (press === null || event.pointerId !== press.id) return;
-		spot = press.was;
+		moved = press.was;
 		press = null;
 		dragging = false;
 		follow(false);
@@ -388,13 +428,13 @@
 
 	/* While "Move" moves it, a dashed line around it, and "Move" lit. */
 	.moving {
-		outline: 2px dashed #fff;
-		outline-offset: 3px;
+		outline: 2px dashed var(--ui-text);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	.moving .move {
-		background: #fff;
-		color: var(--kit-ink);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
 	}
 
 	.dragging .face,
@@ -415,8 +455,8 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* The card, ringed in white as a playing card is, and as round as the game's panels. What it
-	   holds never spills out of it. */
+	/* The card, edged as a field is, and as round as a card, lifted off what it covers. What it holds
+	   never spills out of it. */
 	.face {
 		position: relative;
 		display: flex;
@@ -426,52 +466,42 @@
 		align-self: stretch;
 		min-width: 0;
 		overflow: hidden;
-		border: 3px solid #fff;
-		border-radius: 16px;
-		box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+		border: var(--ui-size-edge) solid var(--ui-border);
+		border-radius: var(--ui-radius-card);
+		box-shadow: var(--ui-lift-1);
 		text-align: center;
 		cursor: pointer;
 	}
 
 	.dragging .face {
-		box-shadow: 0 8px 28px rgb(0 0 0 / 55%);
+		box-shadow: var(--ui-lift-3);
 	}
 
-	/* Its back, as the games' cards' backs: the palette's pink to lilac under a fine lattice, with a
-	   thin frame inside, and "Secret" in the middle in dark words, over how to turn it. */
+	/* Its back: the theme's two surfaces in stripes, "Secret" in their words, and how to turn it at
+	   its foot, as a secondary button, lifted off the stripes. */
 	.down {
 		justify-content: center;
 		gap: calc(var(--card) * 0.045);
-		padding: 10px;
-		background:
-			repeating-linear-gradient(45deg, rgb(255 255 255 / 14%) 0 1.5px, transparent 1.5px 12px),
-			repeating-linear-gradient(-45deg, rgb(255 255 255 / 14%) 0 1.5px, transparent 1.5px 12px),
-			linear-gradient(135deg, var(--kit-pink), var(--kit-lilac));
-		color: var(--kit-ink);
-	}
-
-	.down::before {
-		content: '';
-		position: absolute;
-		inset: 5px;
-		border: 1.5px solid rgb(255 255 255 / 65%);
-		border-radius: 11px;
-		pointer-events: none;
+		padding: var(--ui-space-2);
+		background: repeating-linear-gradient(
+			135deg,
+			var(--ui-surface) 0 14px,
+			var(--ui-raised) 14px 28px
+		);
+		color: var(--ui-text);
 	}
 
 	.back {
-		font-size: calc(var(--card) * 0.13);
-		font-weight: 900;
-		line-height: 1;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		font-size: calc(var(--card) * 0.11);
+		font-weight: 700;
+		line-height: 1.2;
 	}
 
-	/* Its face, dark as the game's own panels, with the secret in its middle. */
+	/* Its face, in a sheet's color, with the secret in its middle. */
 	.up {
-		padding: 6px 8px 5px;
-		background: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 4%)), var(--kit-top);
-		color: #fff;
+		padding: var(--ui-space-1) var(--ui-space-2);
+		background: var(--ui-sheet);
+		color: var(--ui-text);
 	}
 
 	.body {
@@ -497,29 +527,33 @@
 		white-space: nowrap;
 	}
 
-	/* How to turn it: on its back, a dark pill under "Secret"; on its face, quiet at its foot. */
+	/* How to turn it: on its back, a secondary button under "Secret"; on its face, quiet at its foot.
+	   Never under the type scale's 12 px. */
 	.hint {
 		display: inline-flex;
 		flex: none;
 		align-items: center;
-		gap: 4px;
+		justify-content: center;
+		gap: var(--ui-space-1);
+		box-sizing: border-box;
 		max-width: 100%;
-		font-size: max(11px, calc(var(--card) * 0.065));
+		font-size: max(12px, calc(var(--card) * 0.065));
 		font-weight: 700;
 		line-height: 1.2;
 	}
 
 	.down .hint {
-		padding: 3px 10px;
-		border-radius: 999px;
-		background: var(--kit-ink);
-		color: #fff;
+		align-self: stretch;
+		padding: var(--ui-space-1) var(--ui-space-2);
+		border-radius: var(--ui-radius-button-small);
+		background: var(--ui-raised);
+		box-shadow: var(--ui-lift-1);
+		color: var(--ui-text);
 	}
 
 	.up .hint {
 		margin-top: 3px;
-		color: rgb(255 255 255 / 60%);
-		font-size: max(10px, calc(var(--card) * 0.055));
+		color: var(--ui-muted);
 	}
 
 	.hint .words {
@@ -529,8 +563,8 @@
 		white-space: nowrap;
 	}
 
-	/* "Move": small and round beside the card's top, ringed in white as the card is, dark over the
-	   plaza and over the game alike. */
+	/* "Move": small and round beside the card's top, edged as the card is, in a sheet's color over
+	   the plaza and over the game alike. */
 	.move {
 		display: flex;
 		flex: none;
@@ -538,21 +572,21 @@
 		justify-content: center;
 		width: calc(var(--handle) - 4px);
 		height: calc(var(--handle) - 4px);
-		margin-left: 4px;
-		border: 2px solid #fff;
+		margin-left: var(--ui-space-1);
+		border: var(--ui-size-edge) solid var(--ui-border);
 		border-radius: 50%;
-		background: var(--kit-top);
-		box-shadow: 0 2px 8px rgb(0 0 0 / 40%);
-		color: #fff;
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-1);
+		color: var(--ui-text);
 		cursor: grab;
 	}
 
-	/* The ring on each press, so that it says which of the two has the focus: inside the card's white
+	/* The ring on each press, so that it says which of the two has the focus: inside the card's
 	   edge, and round "Move". */
 	.face:focus,
 	.move:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: -3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: calc(-1 * var(--ui-size-ring));
 	}
 
 	.move:focus {

@@ -2,6 +2,9 @@
 // faked server's data no longer meets fails here, before any browser plays it.
 import {
 	acceptConsent,
+	answerDaily,
+	buyItem,
+	createRoom,
 	findRoomByCode,
 	getDailyStatus,
 	getMe,
@@ -17,7 +20,7 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { STATES } from './states.ts';
-import { ANA, BETO, CARO, CODE, DANI, ROOM_ID, ZOE } from './world.ts';
+import { ANA, BETO, CARO, CODE, DAILY_QUESTION, DANI, ROOM_ID, ZOE } from './world.ts';
 
 // Every call the faked server answers, as the app makes it.
 const CALLS: readonly ApiRequest<unknown, string>[] = [
@@ -25,8 +28,12 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	acceptConsent(),
 	getMe(),
 	getMyProfile(),
+	// Buying, the one change to the profile a state answers.
+	buyItem('face:glasses'),
 	getDailyStatus('en'),
 	startDaily('en'),
+	...[answerDaily(DAILY_QUESTION, 1)].filter((call) => call !== null),
+	createRoom('en'),
 	findRoomByCode(CODE),
 	getRoomTicket(ROOM_ID),
 	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),
@@ -56,6 +63,16 @@ describe('the screen states', () => {
 				expect(() => call?.parse(answer.body)).not.toThrow();
 			}
 		}
+	});
+
+	it("wait for the shared image, not for the share sheet that shows while it's drawn", () => {
+		// The button that shares the image comes with it: walked before, the sheet would show without
+		// it to the keyboard and with it to the d-pad a moment later.
+		const sheetAlone = STATES.filter(
+			({ shows }) =>
+				typeof shows !== 'string' && shows.role === 'dialog' && shows.name === 'share.share',
+		);
+		expect(sheetAlone.map(({ name }) => name)).toEqual([]);
 	});
 
 	it("open their room with messages the room's socket reads", () => {

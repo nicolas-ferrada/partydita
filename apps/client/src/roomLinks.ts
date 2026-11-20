@@ -1,5 +1,6 @@
 // Where a room's invite link leads the friends it's sent to: the site, at its public origin. And
-// how they're invited, with that link and the line that says what it is.
+// how they're invited, with that link and the line that says what it is, or with the link alone,
+// copied, where the platform invites by it.
 import type { Capability, Invite, InviteOutcome } from '@partydita/core';
 import { roomLink } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
@@ -27,6 +28,11 @@ export interface RoomInvites {
 	 * platform can. Called straight from the press, which a browser needs to share or copy.
 	 */
 	readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
+	/**
+	 * Copies the room's link alone, and settles with whether it did, where the platform invites by
+	 * that link. Called straight from the press, as the invite is.
+	 */
+	readonly copyLink: ((code: string) => Promise<boolean>) | undefined;
 }
 
 /** The ways to bring friends to a room, through the platform's invite and with `link`'s links. */
@@ -36,6 +42,7 @@ export function roomInvites(
 	i18n: Pick<I18n, 'locale' | 't'>,
 ): RoomInvites {
 	const linkTo = (code: string) => link(code, i18n.locale);
+	const linkCopy = invite.available ? invite.linkCopy : invite;
 	return {
 		linkTo,
 		invite: invite.available
@@ -46,5 +53,6 @@ export function roomInvites(
 						message: i18n.t('room.inviteMessage', { code }),
 					})
 			: undefined,
+		copyLink: linkCopy.available ? (code) => linkCopy.copy(linkTo(code)) : undefined,
 	};
 }

@@ -1,5 +1,6 @@
 // Which built files a page loads before the app is interactive, with the fonts its first screen
-// draws in, and which a lazy chunk loads after it, read from Vite's build manifest.
+// draws in, and which a lazy chunk loads after it, read from Vite's build manifest; and whether the
+// chunks that are to load on their own do.
 
 /** A chunk of Vite's build manifest, which keys each chunk by its source path. */
 export interface ManifestChunk {
@@ -87,4 +88,54 @@ export function gamesInEntry(manifest: Manifest, html: string, games: readonly s
 		}
 		return entry.has(chunk.file) ? [`${key} loads with the entry`] : [];
 	});
+}
+
+/**
+ * What's wrong with where the plaza's later pieces load, a line each: each one's module, by its
+ * manifest key, as a dressing of the table or the piñata, is to be a lazy chunk of its own that
+ * neither the page `html` nor the plaza's chunk `plaza` loads, so that none weighs on the plaza
+ * until it's asked for: a dressing as a game is picked, the piñata as a room has one.
+ */
+export function piecesInPlaza(
+	manifest: Manifest,
+	html: string,
+	plaza: string,
+	pieces: readonly string[],
+): string[] {
+	const entry = entryFiles(manifest, html);
+	const loaded = new Set([...entry, ...lazyFiles(manifest, plaza, entry)]);
+	return pieces.flatMap((key) => {
+		const chunk = manifest[key];
+		if (!chunk?.isDynamicEntry) {
+			return [`${key} isn't a chunk of its own: load it with import()`];
+		}
+		return loaded.has(chunk.file) ? [`${key} loads with the plaza`] : [];
+	});
+}
+
+/**
+ * What's wrong with where the languages' texts load, a line each: each language's, by its manifest
+ * key, is to be a lazy chunk of its own that the page `html` doesn't load up front, so that a page
+ * carries the texts of the language it shows and not the others'.
+ */
+export function textsInEntry(manifest: Manifest, html: string, texts: readonly string[]): string[] {
+	const entry = new Set(entryFiles(manifest, html));
+	return texts.flatMap((key) => {
+		const chunk = manifest[key];
+		if (!chunk?.isDynamicEntry) {
+			return [
+				`${key} isn't a chunk of its own: load a language's texts with import(), one at a time`,
+			];
+		}
+		return entry.has(chunk.file) ? [`${key} loads with the entry`] : [];
+	});
+}
+
+/** The heaviest of several sets of files, by the sum of `size` over each one's files. */
+export function heaviest(
+	sets: readonly (readonly string[])[],
+	size: (path: string) => number,
+): readonly string[] {
+	const weigh = (set: readonly string[]): number => set.reduce((sum, path) => sum + size(path), 0);
+	return sets.reduce<readonly string[]>((most, set) => (weigh(set) > weigh(most) ? set : most), []);
 }

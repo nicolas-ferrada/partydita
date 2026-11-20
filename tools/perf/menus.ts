@@ -1,11 +1,12 @@
 // Every menu and dialog the player opens from the plaza in the room, as the check opens and closes
 // each one by the keyboard: found by its English name or the app's marks, opened with Enter, and
-// closed with Escape.
+// closed with Escape. What the room's panel opens, it opens from Friends, which closes after it.
 import type { Page } from 'playwright-core';
 import { TIMEOUT_MS } from './session.ts';
 
-/** The room's panel. */
-const ROOM_PANEL = '.rooms section.panel';
+/** Friends in a room, and the room's panel in it, under the room's head, which holds "Leave". */
+const FRIENDS = '[role="dialog"]:has(.panel)';
+const ROOM_PANEL = `${FRIENDS} .panel`;
 /** A menu or a dialog over the screen, and one still loading what it shows. */
 const LAYERS = ':is([role="dialog"], [role="alertdialog"])';
 const BUSY = `${LAYERS}[aria-busy="true"]`;
@@ -45,36 +46,65 @@ export interface Menu {
 	readonly run: (page: Page) => Promise<void>;
 }
 
-const pressing = (page: Page, selector: string) => () =>
-	page.locator(selector).first().press('Enter');
+/** Presses a button by its English name, the whole of it. */
+const pressingNamed = (page: Page, name: string) => () =>
+	page.getByRole('button', { name, exact: true }).first().press('Enter');
+
+/** Opens Friends from the bar, runs `step` over it, and closes Friends. */
+export async function inFriends(page: Page, step: () => Promise<void>): Promise<void> {
+	await openLayer(page, pressingNamed(page, 'Friends'), 'Friends');
+	await step();
+	await closeLayer(page, 'Friends');
+}
+
+/** Presses Profile, in the bar, by its mark: its name goes on with the player's level and coins. */
+const pressingProfile = (page: Page) => () =>
+	page.locator('button.tab.profile').first().press('Enter');
+
+/** A row that opens a step in its sheet's place, as a setting's, by the end of its id. */
+const settingRow = (page: Page, which: string) => page.locator(`${LAYERS} [id$="-${which}"]`);
+
+/**
+ * Opens a step from its row, in its sheet's place, as a setting's choices, waits until it shows,
+ * and what `shows` finds in it where it says, and goes back with Escape, until its row shows
+ * again. A sheet may keep the row hidden meanwhile, as "Your profile" does.
+ */
+async function stepInAndBack(page: Page, which: string, shows?: string): Promise<void> {
+	const row = settingRow(page, which);
+	await row.press('Enter');
+	await until(async () => !(await row.isVisible()), `the ${which} step`);
+	if (shows !== undefined) {
+		await until(async () => (await page.locator(shows).count()) > 0, `the ${which} step's content`);
+	}
+	await page.keyboard.press('Escape');
+	await until(() => row.isVisible(), `the ${which} row again`);
+}
 
 /** Every menu and dialog the player opens from the plaza in the room. */
 export const MENUS: readonly Menu[] = [
 	{
-		name: 'Graphics',
+		name: 'Settings',
 		run: async (page) => {
-			await openLayer(page, pressing(page, 'main .gear'), 'the graphics menu');
-			await closeLayer(page, 'the graphics menu');
-		},
-	},
-	{
-		name: 'Streamer mode',
-		run: async (page) => {
-			await openLayer(page, pressing(page, 'main .camera'), "the camera's sheet");
-			await closeLayer(page, "the camera's sheet");
+			await openLayer(page, pressingNamed(page, 'Settings'), 'the settings');
+			for (const which of ['language', 'sound', 'graphics', 'streamer']) {
+				await stepInAndBack(page, which);
+			}
+			await closeLayer(page, 'the settings');
 		},
 	},
 	{
 		name: 'Your profile',
 		run: async (page) => {
-			await openLayer(page, pressing(page, 'main .player button'), 'your profile');
+			await openLayer(page, pressingProfile(page), 'your profile');
+			// The Shop, whose preview draws the character in 3D once its choices came.
+			await stepInAndBack(page, 'shop', `${LAYERS} input:checked`);
 			await closeLayer(page, 'your profile');
 		},
 	},
 	{
 		name: 'Your account',
 		run: async (page) => {
-			await openLayer(page, pressing(page, 'main .player button'), 'your profile');
+			await openLayer(page, pressingProfile(page), 'your profile');
 			await openLayer(
 				page,
 				() => page.getByRole('button', { name: 'Edit your account' }).press('Enter'),
@@ -85,27 +115,59 @@ export const MENUS: readonly Menu[] = [
 		},
 	},
 	{
-		name: "A member's card",
+		name: 'Friends',
+		run: (page) => inFriends(page, async () => {}),
+	},
+	{
+		// A gesture, then a phrase, each from Emotes, whose sheet a pick closes, until the phrase's
+		// bubble is gone: nothing either leaves behind.
+		name: 'Gestures and phrases',
 		run: async (page) => {
-			// Unfolded, if it isn't, to reach the member, and left as it was.
-			const toggle = page.locator(`${ROOM_PANEL} button.toggle`);
-			const folded = (await toggle.getAttribute('aria-expanded')) === 'false';
-			if (folded) await toggle.press('Enter');
-			const member = page.locator(`${ROOM_PANEL} button.member`, { hasText: 'Other' });
-			await openLayer(page, () => member.press('Enter'), "a member's card");
-			await closeLayer(page, "a member's card");
-			if (folded) await toggle.press('Enter');
+			for (const pick of ['Dance', 'Good game!']) {
+				await openLayer(page, pressingNamed(page, 'Emotes'), 'the gestures and phrases');
+				const before = await layers(page);
+				await pressingNamed(page, pick)();
+				await until(async () => (await layers(page)) < before, 'the gestures and phrases to close');
+			}
+			const said = page.getByText('Good game!', { exact: true });
+			await until(async () => (await said.count()) === 0, 'the phrase to go');
 		},
 	},
 	{
+		name: "A member's card",
+		run: (page) =>
+			inFriends(page, async () => {
+				const member = page.locator(`${ROOM_PANEL} button.member`, { hasText: 'Other' });
+				await openLayer(page, () => member.press('Enter'), "a member's card");
+				await closeLayer(page, "a member's card");
+			}),
+	},
+	{
+		name: "The room's QR code",
+		run: (page) =>
+			inFriends(page, async () => {
+				await openLayer(
+					page,
+					() => page.locator(ROOM_PANEL).getByRole('button', { name: 'QR code' }).press('Enter'),
+					"the room's QR code",
+				);
+				await closeLayer(page, "the room's QR code");
+			}),
+	},
+	{
 		name: 'Leaving the room',
-		run: async (page) => {
-			await openLayer(
-				page,
-				() => page.locator(ROOM_PANEL).getByRole('button', { name: 'Leave' }).press('Enter'),
-				'the leaving dialog',
-			);
-			await closeLayer(page, 'the leaving dialog');
-		},
+		run: (page) =>
+			inFriends(page, async () => {
+				await openLayer(
+					page,
+					() =>
+						page
+							.locator(FRIENDS)
+							.getByRole('button', { name: 'Leave', exact: true })
+							.press('Enter'),
+					'the leaving dialog',
+				);
+				await closeLayer(page, 'the leaving dialog');
+			}),
 	},
 ];

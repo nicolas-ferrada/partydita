@@ -1,15 +1,19 @@
 <script lang="ts">
-	// The spin before each round, as the production client's: "Up next…" over the wheel, whose games'
-	// names flip by, slower and slower, from the server's spin on its clock, and land on the server's
-	// pick, which then says its line, and in the last round that it counts double; after a skip, which
-	// game the host skipped. Its flips pop softly and its landing sounds only while the player sees it
-	// turn: a screen that comes in after it landed shows the pick in place, silent. With less motion,
-	// the wheel stands on the pick and nothing pops; the landing still comes at its moment. The pick's
-	// game is fetched as the spin shows, for its round.
+	// The spin before each round, as the production client's: "Up next…" over the wheel, and under it
+	// a card whose games' names flip by, slower and slower, from the server's spin on its clock, and
+	// land on the server's pick, which then says its line in the card, and in the last round that it
+	// counts double; after a skip, which game the host skipped. Its flips pop softly and its landing
+	// sounds only while the player sees it turn: a screen that comes in after it landed shows the pick
+	// in place, silent. With less motion, the wheel stands on the pick and nothing pops; the landing
+	// still comes at its moment. The pick's game is fetched as the spin shows, for its round. Where the
+	// place is shorter than the spin, it scrolls on its own. On a computer, the card is beside the
+	// wheel rather than under it.
 	import {
 		lessMotion,
 		Panel,
 		Pop,
+		reachWhileScrolling,
+		roomToPop,
 		type GameTranslate,
 		type OtherGames,
 		type ServerClock,
@@ -24,6 +28,7 @@
 		elapsedSince,
 		flipsAt,
 		flipSound,
+		LANDING_POP,
 		landedAt,
 		shownAt,
 		turnWheel,
@@ -94,6 +99,11 @@
 		),
 	);
 
+	// The card's room on each side of it, as a share of its place's width, whether it beats or not:
+	// what its beat grows into, so that the beat's peak fills the place rather than go past it, where
+	// the phase's own scroll, and on a phone the screen's edges, would cut it.
+	const room = `${(roomToPop(LANDING_POP) * 100).toFixed(3)}%`;
+
 	// Its round shows as the spin ends, rather than wait for its game then.
 	$effect(() => {
 		preload(view.next);
@@ -108,6 +118,12 @@
 				<p class={{ name: true, shown: index === shown }}>{name}</p>
 			{/each}
 		</div>
+		<p
+			class={{ line: true, waiting: !landed, fade: beat }}
+			aria-hidden={landed ? undefined : 'true'}
+		>
+			{line}
+		</p>
 	</Panel>
 {/snippet}
 
@@ -115,7 +131,7 @@
 	<p class="double">{t('lastRound')}</p>
 {/snippet}
 
-<div class="spin">
+<div class="spin" {@attach reachWhileScrolling}>
 	<div class="column">
 		{#if view.skippedNow !== null}
 			<p class="skipped">{t('skipped', { game: gameNameOf(t, games, view.skippedNow) })}</p>
@@ -123,19 +139,13 @@
 		<p class="up">{t('upNext')}</p>
 		<Wheel {wheel} turning={turns && !shows.still} elapsed={shows.elapsed ?? 0} {landed} />
 		<!-- What it lands on comes anew as it lands, for a screen reader to say it then. -->
-		<div class="landing" role="status">
+		<div class="landing" role="status" style:padding-inline={room}>
 			{#key landed}
 				{#if beat}
-					<Pop trigger="landed" to={1.25} duration={500}>{@render panel()}</Pop>
+					<Pop trigger="landed" to={LANDING_POP} duration={500}>{@render panel()}</Pop>
 				{:else}
 					{@render panel()}
 				{/if}
-				<p
-					class={{ line: true, waiting: !landed, fade: beat }}
-					aria-hidden={landed ? undefined : 'true'}
-				>
-					{line}
-				</p>
 				{#if view.double}
 					{#if beat}
 						<Pop trigger="landed" to={1.3}>{@render double()}</Pop>
@@ -150,8 +160,8 @@
 
 <style>
 	/* The phase's whole place, to the column's edges, which it fills, as the production client
-	   centers the spin, scrolling on its own where it's taller. Its beats grow past the column without
-	   it scrolling sideways. */
+	   centers the spin, scrolling on its own where it's taller, never sideways. The card's beat grows
+	   into the room its place leaves it (`room`), never past the place. */
 	.spin {
 		display: flex;
 		flex: 1;
@@ -182,33 +192,31 @@
 	}
 
 	.skipped {
-		margin-bottom: 8px;
-		color: rgb(255 255 255 / 60%);
-		font-size: 14px;
+		margin-bottom: var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 
 	.up {
-		margin-bottom: 12px;
-		color: rgb(255 255 255 / 75%);
-		font-size: 16px;
-		font-weight: 700;
+		margin-bottom: var(--ui-space-4);
+		font: var(--ui-text-heading);
 	}
 
 	.landing {
-		margin-top: 12px;
+		margin-top: var(--ui-space-4);
 	}
 
 	.names {
 		display: grid;
-		padding: 8px 2px;
+		padding: var(--ui-space-1) 2px 0;
 	}
 
 	.name {
 		grid-area: 1 / 1;
 		align-self: center;
 		visibility: hidden;
-		font-size: 38px;
-		font-weight: 900;
+		font-size: 34px;
+		font-weight: 700;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
@@ -217,11 +225,10 @@
 		visibility: visible;
 	}
 
+	/* The pick's line, in the card under its name. */
 	.line {
-		margin-top: 16px;
-		font-size: 20px;
-		font-weight: 800;
-		line-height: 1.3;
+		margin-top: var(--ui-space-2);
+		font: var(--ui-text-subheading);
 	}
 
 	.waiting {
@@ -238,17 +245,53 @@
 		}
 	}
 
+	/* The last round's warning, filled in the game's yellow with ink words, as the banner's ×2, which
+	   reads wherever the sky behind it is. */
 	.double {
-		margin-top: 16px;
-		color: var(--kit-yellow);
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 1.3;
+		display: inline-block;
+		margin-top: var(--ui-space-4);
+		padding: var(--ui-space-1) var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--kit-yellow);
+		color: var(--kit-ink);
+		font: var(--ui-text-subheading);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.fade {
 			animation: none;
 		}
+	}
+
+	/* On a computer, side by side in the column's width rather than one under the other: "Up next…"
+	   over the wheel at the left, and the card it lands on at the right, in the middle of the wheel's
+	   height; what the host skipped over both. */
+	:global(html[data-layout='computer']) .column {
+		display: grid;
+		grid-template-areas:
+			'skipped skipped'
+			'up landing'
+			'wheel landing';
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--ui-space-7);
+		align-items: center;
+		max-width: none;
+	}
+
+	:global(html[data-layout='computer']) .skipped {
+		grid-area: skipped;
+	}
+
+	:global(html[data-layout='computer']) .up {
+		grid-area: up;
+	}
+
+	:global(html[data-layout='computer']) .column > :global(.wheel) {
+		grid-area: wheel;
+	}
+
+	:global(html[data-layout='computer']) .landing {
+		grid-area: landing;
+		margin-top: 0;
 	}
 </style>

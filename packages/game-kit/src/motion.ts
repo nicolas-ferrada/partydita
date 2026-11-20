@@ -17,6 +17,27 @@ export function easeOutCubic(t: number): number {
 	return 1 - left * left * left;
 }
 
+/**
+ * The share of its place's width a beat to `to` times its size leaves free on each side, so that at
+ * its peak what it holds fills its place and never goes past it, where what holds the place would
+ * cut it.
+ */
+export function roomToPop(to: number): number {
+	return (1 - 1 / to) / 2;
+}
+
+/**
+ * How far a beat to `to` times its size takes what it holds past its top and past its foot at its
+ * peak, from its `height`, in its own CSS pixels: the room kept over and under it, so that its peak
+ * never goes past it. Rounded up to a whole pixel, so that no rounding of the page's layout takes the
+ * peak past the room.
+ */
+export function popGrowth(height: number, to: number): number {
+	// A hair under, so that a product that floats a hair over a whole pixel, as 100 × 0.1 does, isn't
+	// taken one further.
+	return Math.max(0, Math.ceil((height * (to - 1)) / 2 - 1e-9));
+}
+
 /** How long a number takes to count to its new value, in milliseconds. */
 export const COUNT_MS = 700;
 
@@ -27,6 +48,12 @@ export const COUNT_MS = 700;
 export function countAt(from: number, to: number, elapsed: number): number {
 	return Math.round(from + (to - from) * easeOutCubic(elapsed / COUNT_MS));
 }
+
+/**
+ * How long each row of a game's end waits after the one before it to come in, in milliseconds, as
+ * the production client's night's table.
+ */
+export const ROW_DELAY_MS = 60;
 
 /** How long a shake takes, in milliseconds. */
 export const SHAKE_MS = 450;

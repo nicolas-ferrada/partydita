@@ -2,7 +2,8 @@
 // character, moved by the walks the room passes on, and the player's own walks go out to the room
 // as the plaza tells them, or, while the 2D plaza shows in its place, as that one seats them. A
 // seat two members sit in is kept by the one earlier in the room's order, but at a game's table,
-// where every screen seats each member the same, the player keeps their own. Bots, which send no
+// where every screen seats each member the same, the player keeps their own. Of two who stand too
+// close, the one later in the room's order steps aside, which the plaza is told. Bots, which send no
 // walks, are walked by every screen alike, seated or strolling, on the server's clock. The room is
 // followed with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn
 // later. A player the room put in its audience isn't in it: their plaza is their own.
@@ -24,7 +25,7 @@ import { fromRoomWalk, toRoomWalk } from './walkWire';
 /** What following the room asks of a plaza. */
 export type RoomPlaza = Pick<
 	Plaza,
-	'onWalk' | 'setMember' | 'moveMember' | 'removeMember' | 'changeSeat'
+	'onWalk' | 'setMember' | 'moveMember' | 'removeMember' | 'changeSeat' | 'setOrder'
 >;
 
 export interface PlazaRoom {
@@ -127,7 +128,10 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		for (const run of [...runs]) run(roster);
 	};
 
-	/** Brings the plaza's members to the room's: added in its order, updated, and taken out. */
+	/**
+	 * Brings the plaza's members to the room's: added in its order, updated, and taken out; and the
+	 * room's order, which says who steps aside.
+	 */
 	const draw = (): void => {
 		if (!plaza) return;
 		const members = new Map<string, PlazaMember>();
@@ -136,8 +140,10 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		for (const { id, name, away, you } of roster) {
 			// A key this app can't draw counts as none: the member wears their id's.
 			const character = readCharacterKey(characters.get(id) ?? null);
-			// A bot gives its seat up to a person, and every screen then moves it on.
-			if (!you) members.set(id, { name, away, character, givesUpSeat: isBot.has(id) });
+			// A bot gives its seat up to a person, and every screen then moves it on; and it strolls
+			// on its own, off the tables' seats.
+			const bot = isBot.has(id);
+			if (!you) members.set(id, { name, away, character, givesUpSeat: bot, strolls: bot });
 		}
 		for (const id of drawn.keys()) {
 			if (members.has(id)) continue;
@@ -150,6 +156,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 				was?.name === member.name &&
 				was.away === member.away &&
 				was.givesUpSeat === member.givesUpSeat &&
+				was.strolls === member.strolls &&
 				sameCharacter(was.character, member.character)
 			)
 				continue;
@@ -159,6 +166,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 			const walk = seen.get(id);
 			if (!was && walk) plaza.moveMember(id, walk.walk, age(walk));
 		}
+		plaza.setOrder(roster.map(({ id }) => id));
 	};
 
 	/**

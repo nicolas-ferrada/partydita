@@ -59,9 +59,9 @@ describe('the card of a game this version doesn’t have', () => {
 
 	it('ties the button to the line, which a screen reader hears with it', () => {
 		const html = draw(WEB, 'en');
-		const line = /<p id="([^"]+)"/.exec(html)?.[1];
-		expect(line).toBeDefined();
-		expect(html).toContain(`aria-describedby="${line}"`);
+		const described = /aria-describedby="([^"]+)"/.exec(html)?.[1];
+		const line = new RegExp(`id="${described ?? '-'}"[^>]*>\\s*<p[^>]*>([^<]*)</p>`).exec(html);
+		expect(line?.[1]).toBe(translator('en')('newVersion.missingGame'));
 	});
 
 	it('only tells, as a status, where the platform has no way to a newer version', () => {

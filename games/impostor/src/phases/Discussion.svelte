@@ -1,11 +1,12 @@
 <script lang="ts">
 	// The discussion, when the options have one, as the production client's: the player's card, or
-	// in streamer mode a line in its place that it's in the secret card, a big countdown to the vote,
-	// and every player in the room's order with their clues, whom the player points at in pink, and
-	// how many point at each, never who. A tap points, and a tap on the same one takes it back. "Ready to vote" says
-	// how many are; the host who plays may open the vote at once. Someone in the audience, whose seat
+	// in streamer mode a line in its place that it's in the secret card, a big countdown to the vote
+	// in numbers, and every player in the room's order with their clues, whom the player points at
+	// ringed as anything picked, and how many point at each, never who. A tap points, and a tap on
+	// the same one takes it back. "Ready to vote" says how many are; the host who plays may open the
+	// vote at once. Someone in the audience, whose seat
 	// neither points nor says it's ready, reads in the card's place that it only votes, and has the
-	// rows as one who watches does.
+	// rows as one who watches does. On a computer, the players are a grid of cards, three to a row.
 	import { AudienceWait, BigCountdown, GameButton, hostSeated } from '@partydita/game-kit';
 	import {
 		impostorMarkSuspect,
@@ -97,7 +98,7 @@
 	{#if hostSeated(screen)}
 		<div class="now">
 			<GameButton
-				text
+				look="secondary"
 				disabled={!screen.live}
 				onclick={() => play.send('startVote', impostorStartVote(view.round))}
 			>
@@ -114,28 +115,35 @@
 	}
 
 	.countdown {
-		margin-top: 10px;
+		margin-top: var(--ui-space-3);
 	}
 
 	.who {
-		margin: 12px 0 8px;
-		font-weight: 700;
+		margin: var(--ui-space-4) 0 var(--ui-space-2);
+		font: var(--ui-text-subheading);
 	}
 
 	.rows {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--ui-space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.ready {
-		margin-top: 18px;
+		margin-top: var(--ui-space-4);
 	}
 
 	.now {
-		margin-top: 6px;
+		margin-top: var(--ui-space-2);
+	}
+
+	/* On a computer, a card each, three to a row, as tall as one another. */
+	:global(html[data-layout='computer']) .rows {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--ui-space-3);
 	}
 </style>

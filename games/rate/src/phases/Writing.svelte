@@ -1,11 +1,13 @@
 <script lang="ts">
 	// The round's writing, where everyone writes a but for their secret number, as the production
-	// client's: the round's line on its card; then, for one who writes, their number in its yellow
-	// box and what to write; the first time on this device, a tip over the field with an example and
-	// what the numbers mean, which stays while they write and fades once their but is in; the field,
-	// which holds a but's longest length, and Send, or Enter, which turns Change once their but is in,
-	// with it under them as the room keeps it; an idea to take, which goes into the field as if typed,
-	// and "Another idea", dimmed while it's asked for; how many have written; and what the room said.
+	// client's: the round's line on its card, with, for one who writes, their number in its yellow
+	// box at the card's end; the first time on this device, a tip with an example and what the
+	// numbers mean, which stays while they write and fades once their but is in; what to write, over
+	// the field, which holds a but's longest length; Send, or Enter, which turns Change once their but
+	// is in, with it under them as the room keeps it, in a place kept for it from the start, so that
+	// nothing moves as it comes; "Another idea", dimmed while it's asked for, beside the line that
+	// offers the idea under it, which goes into the field as if typed, in a place of its own that
+	// holds whatever idea comes; how many have written; and what the room said.
 	// While the phone's keyboard is open, the field and Send sit right above it with the player's
 	// number beside them, which they need while they type, and what the room said under them; where
 	// the screen is cramped, the round's line too, over them, as what they answer. What the field
@@ -16,6 +18,8 @@
 	// secret card: a line in its box's place says so, the tip asks for a but for "your number", and
 	// the line over the keyboard has none. Someone in the audience, whose seat has no number and
 	// writes no but, reads under the card that it only votes.
+	// On a computer, the field and Send lie in one row, and how many have written is the table's row's
+	// to say, under the header.
 	import {
 		AudienceWait,
 		followKeyboard,
@@ -103,6 +107,8 @@
 	const news = $derived(hasNews({ text, done, held, taken }));
 	const asking = $derived(mine?.asking === true);
 	const progress = $derived(readyOf(view, play.seatOf, { bots: true }));
+	// One who writes this round: seated with a number, never the audience's seat.
+	const writer = $derived(writes === true && screen.number !== null && !screen.inAudience);
 
 	let input: HTMLInputElement | undefined = $state();
 
@@ -143,8 +149,15 @@
 	</span>
 {/snippet}
 
+{#snippet number()}
+	<div class="number">
+		<span>{play.t('writing.number')}</span>
+		<strong>{screen.number}</strong>
+	</div>
+{/snippet}
+
 <div class="phase">
-	<ButCard prompt={view.prompt} />
+	<ButCard prompt={view.prompt} aside={writer && !screen.streamerMode ? number : undefined} />
 	{#if writes === false}
 		<div class="watching">
 			<Panel><p>{play.t('watching')}</p></Panel>
@@ -161,22 +174,19 @@
 				<Icon icon={ICONS.visibilityOff} size={18} />
 				<span>{play.t('writing.inCard')}</span>
 			</p>
-		{:else}
-			<div class="number">
-				<span>{play.t('writing.number')}</span>
-				<strong>{screen.number}</strong>
-			</div>
 		{/if}
+		<div class="tip">
+			<Tip
+				text={screen.streamerMode
+					? play.t('tip.writeInCard')
+					: play.t('tip.write', { number: screen.number })}
+				when
+				{done}
+				take={() => takeTip(play.memory, 'write', screen)}
+				extra={scale}
+			/>
+		</div>
 		<label class="help" for="{id}-but">{play.t('writing.help')}</label>
-		<Tip
-			text={screen.streamerMode
-				? play.t('tip.writeInCard')
-				: play.t('tip.write', { number: screen.number })}
-			when
-			{done}
-			take={() => takeTip(play.memory, 'write', screen)}
-			extra={scale}
-		/>
 		<!-- Followed as the keyboard opens, and styled to dock, never moved: the field keeps the focus,
 		     and the keyboard stays open. -->
 		<div class="entry" {@attach followKeyboard}>
@@ -211,19 +221,21 @@
 					</GameButton>
 				</div>
 			</div>
-			{#if done && yours !== null}
-				<p class="yours">{play.t('writing.yours', { text: yours })}</p>
-			{/if}
+			<!-- The but as the room keeps it, in a place kept from the start for the two lines a but's
+			     longest takes, unseen until it's in, so that nothing moves as it comes or changes. -->
+			<p class="yours">
+				<span class="room" aria-hidden="true">&nbsp;<br />&nbsp;</span>
+				<span class={{ words: true, unseen: !done || yours === null }}>
+					{play.t('writing.yours', { text: yours ?? '' })}
+				</span>
+			</p>
 			{#if own?.idea}
 				{@const idea = own.idea}
-				<p class="ideas">{play.t('writing.ideas')}</p>
-				<button type="button" class="idea" onclick={() => but.type(idea)}>
-					<span class="bulb"><Icon icon={ICONS.lightbulb} size={20} /></span>
-					<span>{idea}</span>
-				</button>
-				<div class="another">
+				<div class="ideas">
+					<p class="offer">{play.t('writing.ideas')}</p>
 					<GameButton
-						text
+						look="secondary"
+						small
 						narrow
 						disabled={!screen.live || asking || own.ideasLeft === 0}
 						onclick={() => but.idea()}
@@ -236,6 +248,19 @@
 							{play.t('writing.anotherIdea', { count: own.ideasLeft })}
 						{/if}
 					</GameButton>
+				</div>
+				<!-- The idea's place, three lines of its words on a phone and two on a computer, kept
+				     from the start whatever idea comes, since the contract documents no longest one: the
+				     card sits at its top and grows into it, and an idea longer still shows its first
+				     lines, whole to a screen reader and in the field once taken. -->
+				<div class="place">
+					<span class="room" aria-hidden="true">
+						&nbsp;<br />&nbsp;<span class="third"><br />&nbsp;</span>
+					</span>
+					<button type="button" class="idea" onclick={() => but.type(idea)}>
+						<span class="bulb"><Icon icon={ICONS.lightbulb} size={20} /></span>
+						<span class="text">{idea}</span>
+					</button>
 				</div>
 			{/if}
 			<p class="progress">{play.t('writing.progress', progress)}</p>
@@ -262,13 +287,37 @@
 	}
 
 	.watching {
-		margin-top: 14px;
-		font-weight: 700;
+		margin-top: var(--ui-space-3);
+		font: var(--ui-text-subheading);
 		text-align: center;
 	}
 
 	.waiting {
-		margin-top: 14px;
+		margin-top: var(--ui-space-3);
+	}
+
+	/* The player's secret number at the card's end, in the primary's yellow: the but has to bring the
+	   10 down to it. */
+	.number {
+		box-sizing: border-box;
+		display: flex;
+		flex: none;
+		flex-direction: column;
+		align-items: center;
+		min-width: 76px;
+		padding: var(--ui-space-2) var(--ui-space-3);
+		border-radius: var(--ui-radius-field);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font: var(--ui-text-chip);
+		white-space: nowrap;
+	}
+
+	/* The board's own size, under the scale's title, which is the words' and not a number's. */
+	.number strong {
+		font-size: 34px;
+		font-weight: 700;
+		line-height: 1;
 	}
 
 	/* In streamer mode, where the number's box would be: that it's in the secret card. */
@@ -276,60 +325,47 @@
 		display: flex;
 		align-items: center;
 		align-self: center;
-		gap: 6px;
-		margin-top: 14px;
-		padding: 8px 16px;
-		border: 1px solid rgb(255 255 255 / 18%);
-		border-radius: 16px;
-		background: rgb(255 255 255 / 8%);
-		color: rgb(255 255 255 / 85%);
-		font-weight: 700;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-3);
+		padding: var(--ui-space-2) var(--ui-space-4);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-surface);
+		color: var(--ui-text);
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
-	/* The player's secret number, big, in yellow: the but has to bring the 10 down to it. */
-	.number {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		align-self: center;
-		margin-top: 14px;
-		padding: 8px 22px;
-		border-radius: 16px;
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-weight: 700;
+	.tip {
+		margin-top: var(--ui-space-3);
 	}
 
-	.number strong {
-		font-size: 44px;
-		font-weight: 900;
-		line-height: 1.1;
-	}
-
-	.help,
-	.ideas,
-	.yours,
-	.progress {
-		color: rgb(255 255 255 / 70%);
-	}
-
+	/* What to write, named the field's label, quieter, over it: high on the sky, where the quieter
+	   words read whatever the bubbles behind them. */
 	.help {
-		margin-top: 6px;
-		font-size: 13px;
-		text-align: center;
+		margin-top: var(--ui-space-3);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
+	/* Words under the field, lower on the sky, are the theme's words rather than its quieter ones:
+	   at the sky's foot, under two bubbles, the quieter ones come short of 4.5:1. */
+	.yours,
+	.offer,
+	.progress {
+		color: var(--ui-text);
+		font: var(--ui-text-small);
+	}
+
+	/* The tip's ink words, a little bigger where they're a number. */
 	.example {
 		display: block;
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-chip);
 	}
 
 	/* A guess's lowest, middle and highest, in three equal columns. */
 	.scale {
 		display: flex;
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 
 	.anchor {
@@ -341,29 +377,27 @@
 	}
 
 	.value {
-		font-size: 20px;
-		font-weight: 900;
+		font: var(--ui-text-heading);
 		line-height: 1.1;
 	}
 
 	.meaning {
-		font-size: 12px;
-		font-weight: 600;
+		font: var(--ui-text-key);
 	}
 
 	.entry {
 		display: flex;
 		flex-direction: column;
-		margin-top: 12px;
+		margin-top: var(--ui-space-2);
 		/* Scrolled into view with the room it needs above the keyboard. */
-		scroll-margin-bottom: calc(var(--keyboard, 0px) + 8px);
+		scroll-margin-bottom: calc(var(--keyboard, 0px) + var(--ui-space-2));
 	}
 
 	/* The field over Send. */
 	.row {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--ui-space-2);
 	}
 
 	.answers,
@@ -372,7 +406,8 @@
 	}
 
 	/* With the phone's keyboard open over the page's foot, they sit right above it, as wide as the
-	   screen, whatever the phase shows behind them, with what the room said under them. */
+	   screen, on the sheet's tone, whatever the phase shows behind them, with what the room said
+	   under them. */
 	.entry:global([data-keyboard]) {
 		position: fixed;
 		z-index: 1;
@@ -380,23 +415,22 @@
 		bottom: var(--keyboard);
 		left: 0;
 		margin: 0;
-		padding: 6px calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
-		border-radius: 16px 16px 0 0;
-		background: var(--kit-bottom);
-		box-shadow: 0 -4px 16px rgb(0 0 0 / 35%);
+		padding: var(--ui-space-2) calc(var(--ui-space-3) + env(safe-area-inset-right))
+			var(--ui-space-2) calc(var(--ui-space-3) + env(safe-area-inset-left));
+		border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0;
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-sheet);
 	}
 
 	/* Over the keyboard, or cramped where the page itself shrinks, only what the player types needs
 	   stays, so that it fits what's left and scrolls into it whole. */
 	.entry:global([data-keyboard]) .yours,
 	.entry:global([data-keyboard]) .ideas,
-	.entry:global([data-keyboard]) .idea,
-	.entry:global([data-keyboard]) .another,
+	.entry:global([data-keyboard]) .place,
 	.entry:global([data-keyboard]) .progress,
 	.entry:global([data-cramped]) .yours,
 	.entry:global([data-cramped]) .ideas,
-	.entry:global([data-cramped]) .idea,
-	.entry:global([data-cramped]) .another,
+	.entry:global([data-cramped]) .place,
 	.entry:global([data-cramped]) .progress {
 		display: none;
 	}
@@ -431,10 +465,8 @@
 	}
 
 	.answers {
-		margin-bottom: 4px;
-		font-size: 16px;
-		font-weight: 800;
-		line-height: 1.25;
+		margin-bottom: var(--ui-space-1);
+		font: var(--ui-text-subheading);
 		overflow-wrap: anywhere;
 	}
 
@@ -445,49 +477,80 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		height: 56px;
-		padding: 0 8px;
-		border-radius: 14px;
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-size: 11px;
-		font-weight: 700;
-		line-height: 1.2;
+		height: var(--ui-size-control);
+		padding: 0 var(--ui-space-2);
+		border-radius: var(--ui-radius-field);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font: var(--ui-text-key);
 		white-space: nowrap;
 	}
 
 	.mine strong {
-		font-size: 26px;
-		font-weight: 900;
+		font: var(--ui-text-heading);
 		line-height: 1.1;
 	}
 
+	/* Its words over two lines' room, the most a but's longest length takes in the column. */
 	.yours {
-		margin-top: 6px;
+		display: grid;
+		margin-top: var(--ui-space-2);
 		text-align: center;
 		overflow-wrap: anywhere;
 	}
 
-	.ideas {
-		margin-top: 16px;
-		font-size: 13px;
+	.yours > *,
+	.place > * {
+		grid-area: 1 / 1;
+		min-width: 0;
 	}
 
-	/* The whole card takes the idea: a tap, a click, Enter or a controller's A. */
+	/* Unseen, which no screen reader reads either. */
+	.room,
+	.unseen {
+		visibility: hidden;
+	}
+
+	/* The offer at the start, and "Another idea" at the end, under it where both don't fit. */
+	.ideas {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--ui-space-1) var(--ui-space-3);
+		margin-top: var(--ui-space-4);
+	}
+
+	/* The idea's place: a card's padding around three lines of its words, a phone's, or two, a
+	   computer's, which hold in its wider column what three do in a phone's. */
+	.place {
+		display: grid;
+		margin-top: var(--ui-space-2);
+	}
+
+	.place > .room {
+		box-sizing: border-box;
+		padding-block: var(--ui-space-3);
+		font: var(--ui-text-option);
+	}
+
+	/* The whole card takes the idea: a tap, a click, Enter or a controller's A. At the place's top,
+	   as tall as its words, which grow into the place. */
 	.idea {
 		box-sizing: border-box;
 		display: flex;
+		align-self: start;
 		align-items: center;
-		gap: 10px;
+		gap: var(--ui-space-3);
 		width: 100%;
-		margin: 6px 0 0;
-		padding: 12px;
+		min-height: var(--ui-size-control);
+		margin: 0;
+		padding: var(--ui-space-3) var(--ui-space-4);
 		border: 0;
-		border-radius: 14px;
-		background: rgb(255 255 255 / 8%);
-		color: inherit;
-		font: inherit;
-		font-weight: 600;
+		border-radius: var(--ui-radius-option);
+		background: var(--ui-surface);
+		color: var(--ui-text);
+		font: var(--ui-text-option);
 		text-align: start;
 		overflow-wrap: anywhere;
 		cursor: pointer;
@@ -498,22 +561,32 @@
 	.bulb {
 		display: inline-flex;
 		flex: none;
-		color: var(--kit-yellow);
+		color: var(--ui-primary);
 	}
 
+	/* Its words, as many lines as the place has, an ellipsis ending the last where they go on. */
+	.text {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+	}
+
+	/* Under a mouse, and pressed, the raised tone, where the theme's words still read. */
 	@media (hover: hover) {
 		.idea:hover {
-			background: rgb(255 255 255 / 12%);
+			background: var(--ui-raised);
 		}
 	}
 
 	.idea:active {
-		background: rgb(255 255 255 / 14%);
+		background: var(--ui-raised);
 	}
 
 	.idea:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
@@ -521,12 +594,37 @@
 		outline: none;
 	}
 
-	.another {
-		display: flex;
+	.progress {
+		margin-top: var(--ui-space-3);
+		text-align: center;
 	}
 
-	.progress {
-		margin-top: 8px;
-		text-align: center;
+	/* On a computer, the field and Send in one row, Send as wide as its words, and how many have
+	   written in the table's row under the header. */
+	:global(html[data-layout='computer']) .row {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	:global(html[data-layout='computer']) .field {
+		flex: 1;
+		min-width: 0;
+	}
+
+	:global(html[data-layout='computer']) .send {
+		flex: none;
+	}
+
+	:global(html[data-layout='computer']) .progress {
+		display: none;
+	}
+
+	:global(html[data-layout='computer']) .third {
+		display: none;
+	}
+
+	:global(html[data-layout='computer']) .text {
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 </style>

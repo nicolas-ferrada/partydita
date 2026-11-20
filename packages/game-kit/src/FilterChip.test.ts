@@ -1,4 +1,4 @@
-// The filter chip drawn to HTML, as the production client's: outlined while off, filled while on,
+// The filter chip drawn to HTML: raised while off, filled in the primary while on,
 // a check or its own icon before its name, and one that can't change disabled. One of the player's
 // own, which only its ✕ takes out, shows the ✕ only while it can go.
 import { render } from 'svelte/server';
@@ -22,7 +22,7 @@ const press = () => {};
 const STAR = ICONS.star;
 
 describe('FilterChip', () => {
-	it('is outlined while off: a button, not pressed, with its name and no check', () => {
+	it('is raised while off: a button, not pressed, with its name and no check', () => {
 		const html = draw({ label: 'Animals', on: false, onpress: press });
 		expect(opening(html)).toMatch(/^<button type="button" class="chip[\s"]/);
 		expect(hasClass(html, 'on')).toBe(false);

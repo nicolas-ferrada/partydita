@@ -1,5 +1,5 @@
-// The dialog that asks to confirm leaving the room, drawn to HTML: "Leave" and "Stay", which the
-// focus starts on, and under them, "Watch from the audience", with what it does.
+// The dialog that asks to confirm leaving the room, drawn to HTML: "Stay", which the focus starts
+// on, and "Leave", and under "or", "Watch from the audience", a row with what it does.
 import { LOCALES, translator, type ActionOutcome, type Locale } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -26,22 +26,37 @@ describe('the dialog that asks to confirm leaving', () => {
 			const t = translator(locale);
 			const html = dialogIn(locale);
 			const ask = html.indexOf(t('room.leaveConfirm'));
-			const stay = html.indexOf(`>${t('room.stay')}</button>`);
-			const watch = /<button[^>]*aria-describedby="([^"]+)"[^>]*>\s*([^<]*?)\s*<\/button>/g;
-			const described = [...html.matchAll(watch)].find(
-				([, , text]) => text === t('toAudience.watch'),
+			const leave = html.search(new RegExp(`</svg>${t('room.leave')}</button>`));
+			// One button, named by all its words: what it does, and what that means.
+			const watch = new RegExp(
+				`<button type="button" class="row[^"]*"[^>]*>.*?${t('toAudience.watch')}</span>.*?${t('toAudience.body')}</span>.*?</button>`,
+				's',
 			);
 			expect(ask).toBeGreaterThan(-1);
-			expect(described).toBeDefined();
-			expect(html.indexOf(t('toAudience.watch'))).toBeGreaterThan(stay);
-			expect(html).toContain(`id="${described?.[1] ?? ''}">${t('toAudience.body')}</p>`);
+			expect(leave).toBeGreaterThan(ask);
+			expect(html).toMatch(watch);
+			expect(html.indexOf(t('toAudience.watch'))).toBeGreaterThan(leave);
+			expect(html.indexOf(`>${t('room.or')}</p>`)).toBeGreaterThan(leave);
+			expect(html.indexOf(`>${t('room.or')}</p>`)).toBeLessThan(
+				html.indexOf(t('toAudience.watch')),
+			);
 		},
 	);
 
-	it('keeps "Stay" where the focus starts', () => {
+	it('keeps "Stay" first, where the focus starts, and "Leave" the main action', () => {
 		const t = translator('en');
-		expect(dialogIn('en')).toMatch(
-			new RegExp(`<span class="stay[^"]*"><button[^>]*>${t('room.stay')}</button></span>`),
+		const html = dialogIn('en');
+		expect(html).toMatch(
+			new RegExp(
+				`<span class="stay[^"]*"><button type="button" class="button secondary[^"]*"[^>]*>${t('room.stay')}</button></span>`,
+			),
 		);
+		expect(html).toMatch(
+			new RegExp(
+				`<button type="button" class="button primary[^"]*"[^>]*><svg.*?</svg>${t('room.leave')}</button>`,
+				's',
+			),
+		);
+		expect(html.indexOf(t('room.stay'))).toBeLessThan(html.indexOf(`</svg>${t('room.leave')}`));
 	});
 });

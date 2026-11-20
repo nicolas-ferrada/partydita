@@ -24,6 +24,8 @@ export const SOCKET_ERROR_CODES = {
 	bad_character: { reconnect: true },
 	bad_live: { reconnect: true },
 	bad_locale: { reconnect: true },
+	/** A plaza moment the room doesn't take. */
+	bad_moment: { reconnect: true },
 	bad_nickname: { reconnect: true },
 	blocked_word: { reconnect: true },
 	bad_option: { reconnect: true },
@@ -39,12 +41,16 @@ export const SOCKET_ERROR_CODES = {
 	in_game: { reconnect: true },
 	/** Blocked by the host. Closes with 4010, or 4003 when trying to come in. */
 	kicked: { reconnect: false },
+	/** A plaza gesture the shop sells that the player doesn't own. */
+	locked_gesture: { reconnect: true },
 	/** The server is in maintenance. Closes with 4013. */
 	maintenance: { reconnect: false },
 	no_awards_yet: { reconnect: true },
 	no_game: { reconnect: true },
 	no_game_selected: { reconnect: true },
 	no_invite: { reconnect: true },
+	/** A hit on the plaza's piñata while none hangs. */
+	no_pinata: { reconnect: true },
 	/** No place to give or take. */
 	no_seat: { reconnect: true },
 	not_due: { reconnect: true },
@@ -60,8 +66,15 @@ export const SOCKET_ERROR_CODES = {
 	removed: { reconnect: false },
 	/** No place in the room. On coming in, closes with 4003. */
 	room_full: { reconnect: false },
+	/**
+	 * The first one into a room nobody had entered, while the rooms in use fill the server's cap.
+	 * Closes with 4003: try again later.
+	 */
+	servers_full: { reconnect: false },
 	spectator: { reconnect: true },
 	stale_action: { reconnect: true },
+	/** The socket's ticket had already opened one: a ticket opens one socket. Closes with 4003. */
+	ticket_used: { reconnect: false },
 	too_few_players: { reconnect: true },
 	/** The audience has nothing to vote on now. */
 	too_late: { reconnect: true },
@@ -86,11 +99,21 @@ export const CLOSE_CODES = {
 	/**
 	 * `silent`: nothing came for too long, so the server took the socket for dead. `away`: the member
 	 * was away too long and a newcomer took their place: they come in again if there's room.
+	 * `session`: the session that opened the socket ended: it comes in again with a ticket from the
+	 * renewed session.
 	 */
-	4000: { reasons: ['silent', 'away'], reconnect: true },
+	4000: { reasons: ['silent', 'away', 'session'], reconnect: true },
 	/** Refused on coming in, with the `err` code as the reason. */
 	4003: {
-		reasons: ['room_full', 'kicked', 'audience_full', 'too_many_connections', 'not_member'],
+		reasons: [
+			'room_full',
+			'kicked',
+			'audience_full',
+			'too_many_connections',
+			'servers_full',
+			'ticket_used',
+			'not_member',
+		],
 		reconnect: false,
 	},
 	/** The socket sent too many messages: a bug in the app. It reconnects with the backoff. */

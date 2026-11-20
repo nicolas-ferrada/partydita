@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The host's "End game" in a game's header, as the production client's: pink words, which open
-	// the question it asks first (`EndGameDialog.svelte`).
+	// The host's "End game" in a game's header, as the production client's: a small secondary button,
+	// which opens the question it asks first (`EndGameDialog.svelte`), whose own "End game", the one
+	// that can't be undone, is in danger's look.
 	import GameButton from './GameButton.svelte';
 	import type { KitTranslate } from './texts';
 
@@ -17,4 +18,4 @@
 	} = $props();
 </script>
 
-<GameButton text narrow {disabled} {onclick}>{kit('kit.endGame')}</GameButton>
+<GameButton look="secondary" small narrow {disabled} {onclick}>{kit('kit.endGame')}</GameButton>

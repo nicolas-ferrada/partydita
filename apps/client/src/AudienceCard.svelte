@@ -1,19 +1,18 @@
 <script lang="ts">
-	// The card of a player the room put in its audience, in the room's panel under who's in the room,
-	// as the production client's: the audience's icon and that they're in it, that they vote in every
-	// game and earn their own points, and theirs, as the room last sent them. Then "Move to the
-	// players", which takes a free seat where the audience takes them, or raises the player's hand
-	// where the host picks, as the room's view says; while the hand is up, that they asked and the
-	// host picks, with "Cancel" in the same place, which lowers it; and under it, that the room is
-	// full while it has no seat to give, or that nobody is playing. Over it, the host's invitation to
-	// the player while it lasts on the server's clock, with "No, thanks" and "Play". A refusal says
+	// The card of a player the room put in its audience, in the room's panel over who's in the room:
+	// the audience's eye in a disc and that they're in it, that they vote in every game and earn
+	// their own points, and theirs, as the room last sent them, on a chip with a trophy. Then "Move
+	// to the players", the primary, which takes a free seat where the audience takes them, or raises
+	// the player's hand where the host picks, as the room's view says; while the hand is up and the
+	// host picks, that they asked, with "Cancel", a secondary, in the same place, which lowers it;
+	// and under it, that the room is full while it has no seat to give, or that nobody is playing.
+	// Over it, the host's invitation to the player while it lasts on the server's clock, with "No,
+	// thanks" and "Play", the primary, which "Move to the players" then gives way to. A refusal says
 	// why, and an ask with no answer offers "Try again". Nothing in it takes the focus as it changes,
 	// but a screen reader reads a new invitation as it shows, and a focus left on nothing by a button
 	// that went, as an invitation turned down, goes to the card's main button.
 	import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
-	import { CROWD } from '@partydita/game-kit/crowdIcon';
-	import { PALETTE } from '@partydita/game-kit/palette';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Button, Card, Chip, Icon, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { createAudienceAsks } from './audienceAsks';
@@ -32,12 +31,6 @@
 	} = $props();
 
 	const id = $props.id();
-
-	// event_seat, from Material Icons' round set (https://fonts.google.com/icons), as the production
-	// client draws it: the @material-design-icons/svg package, version 0.14.15, under its license in
-	// profile/material-icons-license.txt. A 24-unit square, filled.
-	const SEAT =
-		'M5.5 21c.83 0 1.5-.67 1.5-1.5V18h10v1.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V17c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v2.5c0 .83.67 1.5 1.5 1.5zM20 10h1c.55 0 1 .45 1 1v1c0 .55-.45 1-1 1h-1c-.55 0-1-.45-1-1v-1c0-.55.45-1 1-1zM3 10h1c.55 0 1 .45 1 1v1c0 .55-.45 1-1 1H3c-.55 0-1-.45-1-1v-1c0-.55.45-1 1-1zm14 3H7V5c0-1.1.9-2 2-2h6c1.1 0 2 .9 2 2v8z';
 
 	// Read again as the invitation stops lasting, on the server's clock.
 	let reads = $state(0);
@@ -100,110 +93,103 @@
 </script>
 
 {#if card}
-	<section class="card" aria-labelledby="{id}-title" {onfocusin} {onfocusout}>
-		<div class="head">
-			<span class="face" style:background={PALETTE.sky} aria-hidden="true">
-				<svg viewBox="0 0 24 24"><path d={CROWD.d} fill={PALETTE.ink} /></svg>
+	<section aria-labelledby="{id}-title" {onfocusin} {onfocusout}>
+		<Card>
+			<div class="head">
+				<span class="face"><Icon name="eye" /></span>
+				<div class="words">
+					<h3 id="{id}-title">{i18n.t('inAudience.title')}</h3>
+					<p class="quiet">{i18n.t('inAudience.vote')}</p>
+				</div>
+			</div>
+			<span class="points">
+				<Chip icon="trophy" text={i18n.t('inAudience.points', { points: card.points })} />
 			</span>
-			<h3 id="{id}-title">{i18n.t('inAudience.title')}</h3>
-		</div>
-		<p class="quiet">{i18n.t('inAudience.vote')}</p>
-		<p class="quiet">{i18n.t('inAudience.points', { points: card.points })}</p>
-		<!-- There before what it says, so that a screen reader reads an invitation as it shows. -->
-		<p class={{ invited: true, said: card.invited }} role="status">
+			<!-- There before what it says, so that a screen reader reads an invitation as it shows. -->
+			<p class={{ invited: true, said: card.invited }} role="status">
+				{card.invited ? i18n.t('inAudience.invited') : ''}
+			</p>
 			{#if card.invited}
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={SEAT} fill={PALETTE.pink} /></svg>
-				<span>{i18n.t('inAudience.invited')}</span>
+				<div class="choices">
+					<Button variant="secondary" onclick={asks.decline}>{i18n.t('inAudience.decline')}</Button>
+					<Button onclick={asks.accept}>{i18n.t('inAudience.accept')}</Button>
+				</div>
 			{/if}
-		</p>
-		{#if card.invited}
-			<div class="choices">
-				<Button quiet onclick={asks.decline}>{i18n.t('inAudience.decline')}</Button>
-				<Button onclick={asks.accept}>{i18n.t('inAudience.accept')}</Button>
+			{#if card.asked}
+				<p class="asked" id="{id}-asked">{i18n.t('inAudience.asked')}</p>
+			{/if}
+			<!-- One button for both, so that the focus stays on it as the hand goes up and down. -->
+			<div class="main" {@attach keepFocus}>
+				<Button
+					variant={card.asked || card.invited ? 'secondary' : 'primary'}
+					wide={!card.asked}
+					icon={card.asked ? undefined : 'play'}
+					disabled={!card.asked && card.play === 'none'}
+					{...described}
+					onclick={() => {
+						if (card.asked) asks.lower();
+						else if (card.play !== 'none') asks.play(card.play);
+					}}
+				>
+					{i18n.t(card.asked ? 'inAudience.cancel' : 'inAudience.play')}
+				</Button>
 			</div>
-		{/if}
-		{#if card.asked}
-			<p class="asked" id="{id}-asked">{i18n.t('inAudience.asked')}</p>
-		{/if}
-		<!-- One button for both, so that the focus stays on it as the hand goes up and down. -->
-		<div class={{ main: true, asked: card.asked }} {@attach keepFocus}>
-			<Button
-				quiet={card.asked}
-				disabled={!card.asked && card.play === 'none'}
-				{...described}
-				onclick={() => {
-					if (card.asked) asks.lower();
-					else if (card.play !== 'none') asks.play(card.play);
-				}}
-			>
-				{#if !card.asked}
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={SEAT} fill="currentColor" /></svg>
-				{/if}
-				{i18n.t(card.asked ? 'inAudience.cancel' : 'inAudience.play')}
-			</Button>
-		</div>
-		{#if why}
-			<p class="quiet" id="{id}-why">{i18n.t(why)}</p>
-		{/if}
-		{#if note}
-			<div class="note" role="alert">
-				<p>{i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}</p>
-				{#if note.kind === 'unanswered'}
-					<Button quiet onclick={asks.retry}>{i18n.t('failure.retry')}</Button>
-				{/if}
-			</div>
-		{/if}
+			{#if why}
+				<p class="quiet" id="{id}-why">{i18n.t(why)}</p>
+			{/if}
+			{#if note}
+				<div class="note" role="alert">
+					<p>{i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}</p>
+					{#if note.kind === 'unanswered'}
+						<Button variant="secondary" small onclick={asks.retry}>
+							{i18n.t('failure.retry')}
+						</Button>
+					{/if}
+				</div>
+			{/if}
+		</Card>
 	</section>
 {/if}
 
 <style>
-	/* Under who's in the room, set apart from the panel's ink by a lighter one, and as short as it
-	   can be, so that the plaza stays in view on a phone. */
-	.card {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		margin: 8px 6px 2px 0;
-		padding: 10px 12px 12px;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 8%);
+	p {
+		margin: 0;
 	}
 
+	/* The audience's eye in a disc of the raised tone, as a notice's icon, beside who they are. */
 	.head {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--ui-space-3);
 	}
 
-	/* The audience's own face, as a game draws its seat: its icon on the palette's sky. */
 	.face {
 		display: grid;
 		flex: none;
 		place-items: center;
-		width: 30px;
-		height: 30px;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
 		border-radius: 50%;
+		background: var(--ui-raised);
+		color: var(--ui-text);
 	}
 
-	.face svg {
-		width: 20px;
-		height: 20px;
+	.words {
+		min-width: 0;
 	}
 
 	h3 {
 		margin: 0;
-		font-size: 1rem;
-		font-weight: 800;
-		line-height: 1.2;
-	}
-
-	p {
-		margin: 0;
-		font-size: 0.875rem;
+		font: var(--ui-text-subheading);
 	}
 
 	.quiet {
-		opacity: 0.8;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.points {
+		display: flex;
 	}
 
 	/* An empty status takes no room. */
@@ -212,69 +198,36 @@
 	}
 
 	.invited.said {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		margin-top: 6px;
-		font-size: 1rem;
-		font-weight: 800;
+		display: block;
+		font: var(--ui-text-subheading);
 	}
 
-	.invited svg {
-		flex: none;
-		width: 24px;
-		height: 24px;
-	}
-
-	/* "No, thanks" and "Play", half the card each. */
+	/* "No, thanks" and "Play", half the card each, on one line down to a phone 320 px wide. */
 	.choices {
 		display: flex;
-		gap: 8px;
-		margin-bottom: 4px;
+		gap: var(--ui-space-2);
 	}
 
-	/* Each on one line down to a phone 320px wide, "No, gracias" included, so that the card stays
-	   short. */
 	.choices > :global(button) {
 		flex: 1;
-		padding: 0 12px;
+		padding: 0 var(--ui-space-3);
 		white-space: nowrap;
 	}
 
 	.asked {
-		margin-top: 6px;
-		font-weight: 700;
+		font: var(--ui-text-subheading);
 	}
 
+	/* "Move to the players" takes the card's width, and "Cancel" its own. */
 	.main {
-		margin-top: 6px;
-	}
-
-	/* "Move to the players" takes the card's width, as the production client's, and "Cancel" its
-	   own. */
-	.main :global(button) {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		width: 100%;
-	}
-
-	.main.asked :global(button) {
-		width: auto;
-	}
-
-	.main svg {
-		flex: none;
-		width: 20px;
-		height: 20px;
+		display: flex;
 	}
 
 	.note {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px 12px;
-		margin-top: 4px;
+		gap: var(--ui-space-1) var(--ui-space-3);
+		font: var(--ui-text-body);
 	}
 </style>

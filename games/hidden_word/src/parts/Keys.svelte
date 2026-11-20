@@ -1,23 +1,25 @@
 <script lang="ts">
-	// The turn's foot, as the production client's, shown to everyone: on the player's turn, "Risk the
-	// word", or while they risk it, Cancel and Send, which waits for every hidden tile; and the game's
-	// own keys, a phone's QWERTY in the view's alphabet, the letters asked in yellow where they're in
-	// the word and struck out in red where they aren't. Only the player whose turn it is presses a
-	// letter, which asks for it, or while they risk the word, types it into the next hidden tile, with
-	// a key to erase the last. Every other key is off, but keeps the focus, so that the keyboard and a
-	// gamepad never lose their place, and a control that goes as the turn changes gives the focus to
-	// the nearest that stays. While the word is risked, a physical keyboard types it too, Backspace
-	// erasing and Enter sending, and Back (Escape, a controller's B) cancels it. The phone's keyboard
-	// never opens. A press that asks, types or sends taps. On the audience's seat's turn, someone in
-	// the audience presses a letter as a player would, which is their vote, as often as they change
-	// it, and never risks the word.
+	// The turn's foot, as the production client's, shown to everyone: on the player's turn, ringed in
+	// the pink game-kit marks whose turn it is with, "Your turn!" beside "Risk the word", or while
+	// they risk it, Cancel and Send, which waits for every hidden tile, their place kept unseen on a
+	// computer on anyone else's turn, for one who plays the word; and the game's
+	// own keys, a phone's QWERTY in the view's alphabet, the letters asked filled with ink words: in the
+	// primary's yellow where they're in the word, and in danger, struck out, where they aren't. Only
+	// the player whose turn it is presses a letter, which asks for it, or while they risk the word,
+	// types it into the next hidden tile, with a key to erase the last; on anyone else's turn, the
+	// keys are faded as what can't be used. Every other key is off, but keeps the focus, so that the
+	// keyboard and a gamepad never lose their place, and a control that goes as the turn changes
+	// gives the focus to the nearest that stays. While the word is risked, a physical keyboard types
+	// it too, Backspace erasing and Enter sending, and Back (Escape, a controller's B) cancels it. The
+	// phone's keyboard never opens. A press that asks, types or sends taps. On the audience's seat's
+	// turn, someone in the audience presses a letter as a player would, which is their vote, as often
+	// as they change it, and never risks the word.
 	import { GameButton, Icon, ICONS as KIT_ICONS, pageKeys } from '@partydita/game-kit';
 	import {
 		hiddenWordGuess,
 		hiddenWordLetter,
 		type HiddenWordPhaseViews,
 	} from '@partydita/protocol';
-	import { channelsOf, MISS_RED } from '../balloon';
 	import { ICONS } from '../icons';
 	import { keepFocus } from '../keepFocus.svelte';
 	import { keyGrid, keyLook } from '../keyboard';
@@ -31,6 +33,7 @@
 		risking,
 		mine,
 		audience = false,
+		plays = false,
 		live,
 		sending,
 		short,
@@ -43,6 +46,8 @@
 		mine: boolean;
 		/** The player is in the audience, whose seat only asks for letters. */
 		audience?: boolean;
+		/** The player has turns of their own this word: seated, and not in the audience. */
+		plays?: boolean;
 		/** The room is live: while it opens again, nothing goes out, and the keys wait. */
 		live: boolean;
 		/** A letter or the word is on its way. */
@@ -114,16 +119,31 @@
 	};
 </script>
 
+<!-- "Risk the word", which opens the word to risk where `live`, else its place alone. -->
+{#snippet open(live: boolean)}
+	<div class="row open">
+		<span class="sign">{play.t('phase.yourTurn')}</span>
+		<GameButton
+			look="secondary"
+			narrow
+			icon={KIT_ICONS.lightbulb}
+			onclick={() => live && risking.open()}
+		>
+			{play.t('guess.open')}
+		</GameButton>
+	</div>
+{/snippet}
+
 <div
-	class={{ keys: true, short }}
+	class={{ keys: true, short, lit: mine }}
 	bind:this={foot}
 	{@attach risked && pageKeys(physical)}
-	style:--miss={MISS_RED}
-	style:--miss-rgb={channelsOf(MISS_RED).join(' ')}
 >
 	{#if risked}
 		<div class="row">
-			<GameButton text narrow onclick={() => risking.cancel()}>{play.t('guess.cancel')}</GameButton>
+			<GameButton look="secondary" narrow onclick={() => risking.cancel()}
+				>{play.t('guess.cancel')}</GameButton
+			>
 			<div class="send">
 				<GameButton disabled={!live || sending || !full} onclick={send}>
 					{play.t('guess.send')}
@@ -131,13 +151,17 @@
 			</div>
 		</div>
 	{:else if mine && !audience}
-		<div class="row open">
-			<GameButton outlined narrow icon={KIT_ICONS.lightbulb} onclick={() => risking.open()}>
-				{play.t('guess.open')}
-			</GameButton>
-		</div>
+		{@render open(true)}
+	{:else if plays}
+		<!-- On anyone else's turn, its place on a computer, unseen, where the turn sits in the middle
+		     of what the keys leave, so that the turn doesn't move as it goes on; a phone's turn sits
+		     at the top, and its keys keep the room. -->
+		<div class="kept" aria-hidden="true" inert>{@render open(false)}</div>
 	{/if}
-	<div class="grid" style:grid-template-columns="repeat({grid.columns}, minmax(0, 1fr))">
+	<div
+		class={{ grid: true, off: !mine || !live }}
+		style:grid-template-columns="repeat({grid.columns}, minmax(0, 1fr))"
+	>
 		{#each grid.keys as key (key.letter ?? '')}
 			{@const area = `${key.row} / ${key.column} / span 1 / span ${key.span}`}
 			{#if key.letter === null}
@@ -175,26 +199,54 @@
 		box-sizing: border-box;
 		max-width: var(--kit-piece);
 		margin-inline: auto;
-		padding: 6px 12px 12px;
+		padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
 	}
 
 	.keys.short {
-		padding: 2px 12px 8px;
+		padding: 0 var(--ui-space-3) var(--ui-space-2);
+	}
+
+	/* On the player's turn, a ring around the keys, drawn inside them so that nothing moves as it
+	   comes and goes: with the keys at full strength and "Your turn!" beside "Risk the word", it says
+	   whose turn it is by more than its color. */
+	.keys.lit {
+		border-radius: var(--ui-radius-card);
+		box-shadow: inset 0 0 0 var(--ui-size-ring) var(--ui-tip);
 	}
 
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		margin-bottom: 10px;
+		gap: var(--ui-space-2);
+		margin-bottom: var(--ui-space-3);
 	}
 
 	.short .row {
-		margin-bottom: 6px;
+		margin-bottom: var(--ui-space-2);
 	}
 
 	.open {
+		flex-wrap: wrap;
 		justify-content: center;
+	}
+
+	/* "Your turn!", as the header's: in the pink game-kit marks whose turn it is with, filled. */
+	.sign {
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-tip);
+		color: var(--ui-ink);
+		font: var(--ui-text-label);
+		line-height: 28px;
+	}
+
+	.kept {
+		display: none;
+		visibility: hidden;
+	}
+
+	:global(html[data-layout='computer']) .kept {
+		display: block;
 	}
 
 	.send {
@@ -206,28 +258,32 @@
 	.grid {
 		display: grid;
 		grid-auto-rows: 44px;
-		row-gap: 7px;
+		gap: var(--ui-space-2) var(--ui-space-1);
 	}
 
 	.short .grid {
 		grid-auto-rows: 40px;
 	}
 
-	/* Off, as a letter still to ask while the player can't press it, clearly so. */
+	/* Off the player's turn, or while the room opens again, every key at the one look of what can't
+	   be used. */
+	.grid.off {
+		opacity: var(--ui-disabled);
+	}
+
+	/* A letter still to ask, on the theme's surface. */
 	.key {
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		min-width: 0;
-		margin: 0 2.5px;
+		margin: 0;
 		padding: 0;
 		border: 0;
-		border-radius: 8px;
-		background: rgb(255 255 255 / 3%);
-		color: rgb(255 255 255 / 27%);
-		font: inherit;
-		font-size: 18px;
-		font-weight: 800;
+		border-radius: var(--ui-radius-segment);
+		background: var(--ui-surface);
+		color: var(--ui-text);
+		font: var(--ui-text-button);
 		line-height: 1;
 		cursor: default;
 		user-select: none;
@@ -237,44 +293,47 @@
 	}
 
 	.key.on {
-		background: rgb(255 255 255 / 14%);
-		color: #fff;
 		cursor: pointer;
 	}
 
+	/* A letter asked, filled with ink words: in the primary's yellow where it's in the word, as its
+	   tiles on the board, and in danger, struck out, where it isn't, so that the line says it where
+	   colors don't. */
 	.key.hit {
-		background: rgb(var(--kit-yellow-rgb) / 85%);
-		color: var(--kit-ink);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
 	}
 
 	.key.miss {
-		background: rgb(var(--miss-rgb) / 30%);
-		color: rgb(255 255 255 / 75%);
+		background: var(--ui-danger);
+		color: var(--ui-ink);
 		text-decoration-line: line-through;
-		text-decoration-color: var(--miss);
-		text-decoration-thickness: 3px;
+		text-decoration-thickness: 2px;
 	}
 
 	.key.erase {
-		background: rgb(255 255 255 / 22%);
-		color: #fff;
+		background: var(--ui-raised);
+		color: var(--ui-text);
 		cursor: pointer;
 	}
 
+	/* Under a mouse, as every fill: a little brighter; a press presses it in. */
 	@media (hover: hover) {
 		.key.on:hover,
 		.key.erase:hover {
-			background-image: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 8%));
+			filter: brightness(1.08);
 		}
 	}
 
 	.key.on:active,
 	.key.erase:active {
-		background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%));
+		transform: scale(0.97);
 	}
 
+	/* The theme's ring, closer than its usual 3 px: the keys are 4 px apart, and a neighbor would cover
+	   it. */
 	.key:focus {
-		outline: 3px solid #0b62d6;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
 		outline-offset: 1px;
 	}
 

@@ -2,7 +2,7 @@
 // its mark and its colors, Google's always saying one of the texts its guidelines allow, even while
 // the page leaves, when a line under the button says so; and on every screen that offers them, the
 // entry, the account screen and a guest's "Your profile", with each linked account's own mark.
-import { LOCALES, translator, type Locale, type Session } from '@partydita/core';
+import { LOCALES, translator, UNAVAILABLE, type Locale, type Session } from '@partydita/core';
 import {
 	WEB_SIGN_IN_PROVIDERS,
 	type Me,
@@ -65,10 +65,11 @@ const buttonsIn = (html: string): Drawn[] =>
  * Google's round icon button.
  */
 const rowMarksIn = (html: string) =>
-	[...html.matchAll(/<span class="who[^"]*">([\s\S]*?)<\/strong>/g)].map(([, row = '']) => ({
-		src: /<img[^>]*src="([^"]*)"/.exec(row)?.[1],
-		round: /<span class="mark round[^"]*"/.test(row),
-	}));
+	[
+		...html.matchAll(
+			/class="logo( round)?[^"]*"[^>]*?(?:src="([^"]*)"[^>]*>|>\s*<img[^>]*src="([^"]*)")/g,
+		),
+	].map(([, round, own, inner]) => ({ src: own ?? inner, round: round !== undefined }));
 
 /** Discord's symbol as it is, and Google's G, its button's own, in its round icon button. */
 const DISCORD_ROW = { src: BUTTON_MARKS.discord, round: false };
@@ -154,6 +155,7 @@ describe.each(LOCALES)('the providers’ buttons on every screen, in %s', (local
 			signInFailure: undefined,
 			pickUpAgain: undefined,
 			claimBack: () => () => {},
+			showQuestion() {},
 			onAccountsChanged() {},
 			onMaintenance() {},
 		});
@@ -171,6 +173,7 @@ describe.each(LOCALES)('the providers’ buttons on every screen, in %s', (local
 				pickUpAgain: undefined,
 				onMaintenance() {},
 				onOutdated() {},
+				relaunch: UNAVAILABLE,
 			});
 		expect(buttonsIn(entry(true))).toEqual(
 			WEB_SIGN_IN_PROVIDERS.map((provider) => button(provider, 'continue')),

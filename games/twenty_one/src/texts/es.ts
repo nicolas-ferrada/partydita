@@ -15,13 +15,14 @@ export const es: GameTranslation<typeof en> = {
 	unknown: 'Esta parte del juego no se ve en esta versión de la app. El juego sigue igual.',
 	watching: 'Miras esta mano: juegas desde la próxima',
 
-	'table.title': 'Mesa',
+	'table.title': 'Tu mesa',
 	'table.goal': 'Gana la mano quien quede más cerca de 21',
 	'table.against': 'Contra {names}',
 	'table.flipping': '¡A ver las cartas!',
 	'table.wins': 'Gana la mano {names} con {total}',
 	'table.tie': 'Empatan {names} con {total}',
 	'table.allBust': 'Todos se pasaron',
+	'table.vs': 'vs',
 	'table.others': 'Otras mesas',
 	double: 'Última mano: vale doble',
 

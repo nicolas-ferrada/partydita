@@ -1,10 +1,10 @@
-// The night's table shows "Share" under the table where the app offers sharing the night, to a
-// player and to one who only watches, and nowhere the app doesn't: game-kit's end draws it, from the
-// context the app fills, with the night the game hands over.
+// The night's table shows "Share the night" under its rows where the app offers sharing the night,
+// to a player and to one who only watches, and nowhere the app doesn't: game-kit's end draws it, from
+// the context the app fills, with the night the game hands over.
 import type { ShareResult } from '@partydita/game-kit';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { ANA, contextOf, kit, snapshotOf, translatorOf, VIEWS } from './fixtures';
+import { ANA, contextOf, snapshotOf, translatorOf, VIEWS } from './fixtures';
 import Game from './Game.svelte';
 import { en } from './texts/en';
 
@@ -24,18 +24,18 @@ const draw = (share: ShareResult | undefined, watching = false): string =>
 		},
 	}).body.replace(/<!--.*?-->/g, '');
 
-const SHARE = new RegExp(`class="share[^"]*"><button[^>]*>[\\s\\S]*?${kit('share.share')}`);
+const SHARE = new RegExp(`<button[^>]*>(?:(?!</button>)[\\s\\S])*${t('shareNight')}\\s*</button>`);
 
 describe('Sharing the night', () => {
-	it('shows “Share” under the table where the app offers it, for everyone who sees it', () => {
+	it('shows “Share the night” under the table where the app offers it, for everyone who sees it', () => {
 		for (const watching of [false, true]) {
 			const html = draw(() => {}, watching);
 			expect(html, String(watching)).toMatch(SHARE);
-			expect(html.indexOf('class="share')).toBeGreaterThan(html.indexOf('class="rows'));
+			expect(html.search(SHARE)).toBeGreaterThan(html.indexOf('class="rows'));
 		}
 	});
 
 	it('shows none where the app doesn’t offer it', () => {
-		expect(draw(undefined)).not.toContain('class="share');
+		expect(draw(undefined)).not.toMatch(SHARE);
 	});
 });

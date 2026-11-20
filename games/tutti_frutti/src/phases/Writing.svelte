@@ -5,6 +5,8 @@
 	// the frame's foot, with how many are filled. What the player writes goes to the server as the
 	// sheet says (`sheet.ts`). As the writing closes, or its time runs out, the fields lock and let
 	// go of the focus, and a banner says who called STOP!, or the time, and how the last save went.
+	// On a computer, once typing opens, the table's row with everyone's points goes over it all, the
+	// letter stands big at the left, and the categories lie two by two beside it.
 	//
 	// While the player writes, the screen needs its height, and with the phone's keyboard open, the
 	// field and STOP!'s bar stay in what it leaves, as the game's root follows it. Enter goes to the
@@ -28,6 +30,7 @@
 	import type { KeptSheets } from '../keptSheet';
 	import Answer from '../parts/Answer.svelte';
 	import AudienceHelp from '../parts/AudienceHelp.svelte';
+	import BesideLetter from '../parts/BesideLetter.svelte';
 	import BastaBar from '../parts/BastaBar.svelte';
 	import Closing from '../parts/Closing.svelte';
 	import LetterIntro from '../parts/LetterIntro.svelte';
@@ -43,6 +46,7 @@
 		kept,
 		sending,
 		note,
+		table,
 		onwaiting,
 	}: {
 		view: TuttiFruttiPhaseViews['writing'] | TuttiFruttiPhaseViews['closing'];
@@ -56,6 +60,8 @@
 		sending: boolean;
 		/** What the room said of the player's last ask. */
 		note: Snippet;
+		/** The table's row. */
+		table?: Snippet | undefined;
 		/**
 		 * Whether the sheet still waits on the player, each time that changes: while they write, until
 		 * every field is filled or it locks. Where the last seconds' ticks play.
@@ -191,54 +197,60 @@
 {/snippet}
 
 {#if screen.watching}
-	<Panel><p class="watching">{play.t('watching')}</p></Panel>
-	{@render note()}
+	{@render table?.()}
+	<BesideLetter letter={view.letter} {play}>
+		<Panel><p class="watching">{play.t('watching')}</p></Panel>
+		{@render note()}
+	</BesideLetter>
 {:else if intro}
 	<LetterIntro letter={view.letter} intro={play.t('writing.letterIs')} />
 {:else}
-	{#if locked}
-		<div class="closing" {@attach show}>
-			<Closing
-				round={view.round}
-				by={view.bastaBy === null ? null : play.nameOf(view.bastaBy)}
-				delivery={mine?.delivery ?? 'sending'}
-				{play}
-				onretry={() => sheet.retry()}
-			/>
-		</div>
-	{/if}
-	<ol
-		class="sheet"
-		bind:this={list}
-		onfocusout={() => sheet.leave()}
-		{@attach leaveOnBack(play.claimBack)}
-	>
-		{#each view.categories as category, at (category.id)}
-			<li>
-				<Answer
-					{category}
-					text={texts[category.id] ?? ''}
-					letter={view.letter}
-					articles={view.articles}
-					{locked}
-					last={at === view.categories.length - 1}
+	{@render table?.()}
+	<BesideLetter letter={view.letter} {play}>
+		{#if locked}
+			<div class="closing" {@attach show}>
+				<Closing
+					round={view.round}
+					by={view.bastaBy === null ? null : play.nameOf(view.bastaBy)}
+					delivery={mine?.delivery ?? 'sending'}
 					{play}
-					oninput={(text) => sheet.type(category.id, text)}
-					onenter={(event) => onenter(category.id, event)}
-					bind:input={inputs[category.id]}
+					onretry={() => sheet.retry()}
 				/>
-			</li>
-		{/each}
-	</ol>
-	{#if !bar}
-		{@render note()}
-	{/if}
+			</div>
+		{/if}
+		<ol
+			class="sheet"
+			bind:this={list}
+			onfocusout={() => sheet.leave()}
+			{@attach leaveOnBack(play.claimBack)}
+		>
+			{#each view.categories as category, at (category.id)}
+				<li>
+					<Answer
+						{category}
+						text={texts[category.id] ?? ''}
+						letter={view.letter}
+						articles={view.articles}
+						{locked}
+						last={at === view.categories.length - 1}
+						{play}
+						oninput={(text) => sheet.type(category.id, text)}
+						onenter={(event) => onenter(category.id, event)}
+						bind:input={inputs[category.id]}
+					/>
+				</li>
+			{/each}
+		</ol>
+		{#if !bar}
+			{@render note()}
+		{/if}
+	</BesideLetter>
 {/if}
 
 <style>
 	.watching {
 		margin: 0;
-		font-weight: 700;
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
@@ -251,20 +263,34 @@
 	}
 
 	.closing {
-		padding-bottom: 8px;
+		padding-bottom: var(--ui-space-3);
 	}
 
 	.sheet {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: var(--ui-space-3);
 		margin-block: 0;
-		padding: 4px 0 0;
+		padding: var(--ui-space-1) 0 0;
 		list-style: none;
 	}
 
 	/* A field taken into view keeps its line under it in view too. */
 	.sheet :global(input) {
 		scroll-margin-bottom: 28px;
+	}
+
+	/* On a computer, beside the letter, as wide as the room it leaves, the categories two by two, in
+	   their order along each row. */
+	:global(html[data-layout='computer']) .closing,
+	:global(html[data-layout='computer']) .sheet {
+		max-width: none;
+	}
+
+	:global(html[data-layout='computer']) .sheet {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+		gap: var(--ui-space-3) var(--ui-space-4);
 	}
 </style>

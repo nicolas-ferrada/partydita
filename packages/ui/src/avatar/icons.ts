@@ -1,7 +1,7 @@
 // The presets' icons, as the paths of a 24-unit square drawn with round 2-unit strokes. Eleven are
-// Lucide's (https://lucide.dev), version 1.70.0, under its license in lucide-license.txt beside
-// this file: its paw-print, rabbit, bird, pizza, ice-cream-cone, rocket, gamepad-2, music, zap,
-// heart and drama. Lucide has no bee, so the bee is drawn here in its style.
+// Lucide's (https://lucide.dev), version 1.70.0, under its license in ../lucide-license.txt, which
+// the chrome's icons share: its paw-print, rabbit, bird, pizza, ice-cream-cone, rocket, gamepad-2,
+// music, zap, heart and drama. Lucide has no bee, so the bee is drawn here in its style.
 import type { AvatarPreset } from '@partydita/protocol';
 
 /** A circle as a path: two half turns from its left edge. */

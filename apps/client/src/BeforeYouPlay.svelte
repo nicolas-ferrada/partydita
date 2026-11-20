@@ -1,13 +1,17 @@
 <script lang="ts">
-	// "Before you play", where a sign-in or a session waits for the player to accept the terms, over
-	// the plaza and under the screen's bar: the consent, "Accept", which runs the caller's own call,
-	// and "Not now", the caller's way out. A failure shows under the buttons, or as the maintenance
-	// screen. It opens with the focus on itself, not on "Accept", so that a press meant for
+	// "Before you play", where a sign-in or a session waits for the player to accept the terms: a
+	// sheet over the plaza, under the screen's bar, which stays until they answer, with the terms'
+	// icon, the consent's line, which names "Accept and continue", that button, which runs the
+	// caller's own call, and "Not now", the caller's way out. For a player who accepted earlier terms, its caller makes it "We updated the
+	// terms", with a line on what changed. A failure shows under the buttons, or as the maintenance
+	// screen. It takes the focus itself, not on "Accept and continue", so that a press meant for
 	// something else never accepts the terms: a finger, a mouse, Tab or a controller's d-pad reaches
-	// each control.
-	import { Button, FailureNote, type I18n } from '@partydita/ui';
+	// each control. On a computer, the same sheet is a title screen's card at the screen's left, as
+	// the entry's, the brand's logo atop it.
+	import { Button, FailureNote, Sheet, type I18n } from '@partydita/ui';
 	import type { Acceptance } from './acceptance';
 	import Consent from './Consent.svelte';
+	import Logo from './logo/Logo.svelte';
 	import type { Step } from './maintenance';
 	import type { OpenPage } from './siteLinks';
 
@@ -15,6 +19,7 @@
 		i18n,
 		top,
 		openPage,
+		changed = false,
 		onAccept,
 		onNotNow,
 		onMaintenance,
@@ -24,7 +29,9 @@
 		top: number;
 		/** Opens the terms outside the app, where a plain link can't. */
 		openPage: OpenPage | undefined;
-		/** "Accept": the caller's call that records the acceptance, and what it came to. */
+		/** Whether the player accepted earlier terms, which changed since: "We updated the terms". */
+		changed?: boolean;
+		/** "Accept and continue": the caller's call that records the acceptance, and what it came to. */
 		onAccept: () => Promise<Acceptance>;
 		/** "Not now": the caller's way out, which never leaves the player with nothing to do. */
 		onNotNow: () => void;
@@ -52,90 +59,64 @@
 		// While accepting, the answer decides.
 		if (!busy) onNotNow();
 	};
-
-	const focusOnShow = (screen: HTMLElement) => {
-		screen.focus({ preventScroll: true });
-	};
 </script>
 
-<section
-	class="before"
-	style:padding-top="{top}px"
-	style:scroll-padding-top="{top}px"
-	tabindex="-1"
-	aria-labelledby="{id}-title"
-	{@attach focusOnShow}
->
-	<div class="card" aria-busy={busy}>
-		<h2 id="{id}-title">{i18n.t('beforeYouPlay.title')}</h2>
-		<Consent {i18n} id="{id}-accepting" {openPage} />
-		<div class="choices">
-			<Button big describedby="{id}-accepting" onclick={() => void accept()}>
-				{i18n.t(busy ? 'beforeYouPlay.accepting' : 'beforeYouPlay.accept')}
-			</Button>
-			<Button quiet onclick={notNow}>{i18n.t('beforeYouPlay.notNow')}</Button>
-		</div>
-		{#if failure?.kind === 'note'}
-			<FailureNote {i18n} note={failure} onRetry={() => void accept()} />
-		{:else if failure?.kind === 'outdated'}
-			<p class="outdated" role="alert">{i18n.t('beforeYouPlay.outdated')}</p>
-		{/if}
+{#snippet logo()}
+	<div class="brand">
+		<Logo {i18n} title />
 	</div>
-</section>
+{/snippet}
+
+<Sheet
+	title={i18n.t(changed ? 'beforeYouPlay.updatedTitle' : 'beforeYouPlay.title')}
+	icon="terms"
+	{top}
+	{busy}
+	titleCard
+	lead={logo}
+>
+	{#if changed}
+		<p>{i18n.t('beforeYouPlay.changed')}</p>
+	{/if}
+	<Consent {i18n} id="{id}-accepting" action={i18n.t('beforeYouPlay.accept')} {openPage} />
+	<div class="choices">
+		<Button wide {busy} describedby="{id}-accepting" onclick={() => void accept()}>
+			{i18n.t(busy ? 'beforeYouPlay.accepting' : 'beforeYouPlay.accept')}
+		</Button>
+		<Button variant="secondary" wide onclick={notNow}>{i18n.t('beforeYouPlay.notNow')}</Button>
+	</div>
+	{#if failure?.kind === 'note'}
+		<FailureNote {i18n} note={failure} onRetry={() => void accept()} />
+	{:else if failure?.kind === 'outdated'}
+		<p class="outdated" role="alert">{i18n.t('beforeYouPlay.outdated')}</p>
+	{/if}
+</Sheet>
 
 <style>
-	/* Over the plaza, 3D or 2D, in its ink, which lets it show through; under the screen's bar and
-	   its notices. The card sits in the middle where it fits, and scrolls from the top where it
-	   doesn't. */
-	.before {
-		position: fixed;
-		z-index: 1;
-		inset: 0;
-		box-sizing: border-box;
-		display: flex;
-		overflow-y: auto;
-		padding-right: calc(16px + env(safe-area-inset-right));
-		padding-bottom: calc(16px + env(safe-area-inset-bottom));
-		padding-left: calc(16px + env(safe-area-inset-left));
-		background: rgb(29 20 64 / 80%);
-		color: #fff;
-	}
-
-	/* It takes the focus only so that Tab starts from it and a screen reader reads it: no ring. */
-	.before:focus {
-		outline: none;
-	}
-
-	.card {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		width: min(420px, 100%);
-		margin: auto;
-		padding: 20px 16px;
-		border-radius: 24px;
-		background: rgb(29 20 64);
-		box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
-	}
-
-	h2 {
+	p {
 		margin: 0;
-		font-size: 1.5rem;
-		line-height: 1.2;
+		font: var(--ui-text-body);
+	}
+
+	/* The brand's logo over the title, atop the title card on a computer alone. */
+	.brand {
+		display: none;
+	}
+
+	:global([data-layout='computer']) .brand {
+		display: flex;
+		flex: none;
 	}
 
 	.choices {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 	}
 
 	.outdated {
-		margin: 0;
-		color: #ffc2c2;
-		font-weight: 600;
+		color: var(--ui-danger-words);
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 </style>

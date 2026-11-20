@@ -93,15 +93,33 @@ export {
 	CHARACTER_ACCENTS,
 	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,
+	CHARACTER_FACES,
+	CHARACTER_FREE_ACCESSORIES,
+	CHARACTER_NECKS,
+	CHARACTER_PATTERNS,
 	characterKey,
 	readCharacterKey,
 	type Character,
 	type CharacterAccent,
 	type CharacterAccessory,
 	type CharacterBody,
+	type CharacterFace,
 	type CharacterKey,
+	type CharacterNeck,
+	type CharacterPattern,
 } from './characters';
 export { readSessionClaims, type SessionClaims } from './claims';
+export {
+	BUY_ERROR_CODES,
+	buyItem,
+	canWear,
+	characterItems,
+	parseShop,
+	shopItem,
+	type BuyErrorCode,
+	type Shop,
+	type ShopItem,
+} from './cosmetics';
 export {
 	actMessage,
 	writeClientMessage,
@@ -117,6 +135,7 @@ export {
 	CONSENT_VERSION,
 	hasConsent,
 	PENDING_ERROR_CODES,
+	termsChanged,
 	type ConsentAccept,
 	type ConsentErrorCode,
 	type PendingAccept,
@@ -376,6 +395,22 @@ export {
 } from './loginReturn';
 export { ProtocolError, type Parse } from './parse';
 export {
+	buildMoment,
+	isPlazaGesture,
+	isPlazaPhrase,
+	MOMENT_ERROR_CODES,
+	PLAZA_GESTURES,
+	PLAZA_PHRASES,
+	type Kick,
+	type Moment,
+	type MomentErrorCode,
+	type Pinata,
+	type PlazaGesture,
+	type PlazaMessage,
+	type PlazaPhrase,
+	type Toys,
+} from './plazaMoments';
+export {
 	getMyProfile,
 	getProfileCard,
 	hasCard,
@@ -578,9 +613,11 @@ export {
 	type TransferHostErrorCode,
 } from './roomActions';
 export {
+	AUDIENCE_SEATED_REASONS,
 	GAME_END_REASONS,
 	LEAVE_REASONS,
 	readRoomEvent,
+	type AudienceSeatedReason,
 	type GameEndReason,
 	type KnownRoomEvent,
 	type LeaveReason,
@@ -885,6 +922,7 @@ export {
 export { ACCOUNT_KINDS, NICKNAME_MAX_LENGTH, type AccountKind, type PublicUser } from './user';
 export {
 	buildWalk,
+	centimetres,
 	STEERED_WALK_INTERVAL_MS,
 	WALK_INTERVAL_MS,
 	type Place,

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { entryFiles, gamesInEntry, lazyFiles, type Manifest } from './entry.ts';
+import {
+	entryFiles,
+	gamesInEntry,
+	heaviest,
+	lazyFiles,
+	piecesInPlaza,
+	textsInEntry,
+	type Manifest,
+} from './entry.ts';
 
 // Shaped like the manifest Vite writes for a page whose entry imports a vendor chunk, and loads a
 // game and the plaza with import(). The entry's stylesheet refers to a font. The plaza shares a
@@ -164,5 +172,94 @@ describe('gamesInEntry', () => {
 		expect(gamesInEntry(eager, 'index.html', ['games/quiz/src/index.ts'])).toEqual([
 			'games/quiz/src/index.ts loads with the entry',
 		]);
+	});
+});
+
+describe('piecesInPlaza', () => {
+	const PLAZA = 'packages/plaza/src/index.ts';
+	const DUSK = 'packages/plaza/src/dressings/dusk.ts';
+	/** The manifest with the plaza loading a dressing as a chunk of its own, or importing it. */
+	const withDusk = (eager: boolean): Manifest => ({
+		...manifest,
+		[PLAZA]: {
+			file: 'assets/plaza-i9.js',
+			isDynamicEntry: true,
+			imports: ['_three-j1.js', ...(eager ? [DUSK] : [])],
+			dynamicImports: eager ? [] : [DUSK],
+		},
+		[DUSK]: { file: 'assets/dusk-m5.js', isDynamicEntry: true, imports: [PLAZA] },
+	});
+
+	it('finds nothing wrong with a dressing that is a lazy chunk of its own', () => {
+		expect(piecesInPlaza(withDusk(false), 'index.html', PLAZA, [DUSK])).toEqual([]);
+	});
+
+	it('finds one that the plaza imports with its own code', () => {
+		expect(piecesInPlaza(withDusk(true), 'index.html', PLAZA, [DUSK])).toEqual([
+			`${DUSK} loads with the plaza`,
+		]);
+	});
+
+	it('finds one with no chunk of its own', () => {
+		expect(piecesInPlaza(manifest, 'index.html', PLAZA, [DUSK])).toEqual([
+			`${DUSK} isn't a chunk of its own: load it with import()`,
+		]);
+	});
+});
+
+describe('textsInEntry', () => {
+	const EN = 'packages/core/src/i18n/en.ts';
+	const ES = 'packages/core/src/i18n/es.ts';
+	/** The manifest with the entry loading each language's texts as a chunk of its own. */
+	const lazyTexts: Manifest = {
+		...manifest,
+		'index.html': {
+			...manifest['index.html'],
+			file: 'assets/index-a1.js',
+			dynamicImports: [EN, ES],
+		},
+		[EN]: { file: 'assets/en-n1.js', isDynamicEntry: true },
+		[ES]: { file: 'assets/es-o2.js', isDynamicEntry: true },
+	};
+
+	it('finds nothing wrong with each language’s texts in a lazy chunk of its own', () => {
+		expect(textsInEntry(lazyTexts, 'index.html', [EN, ES])).toEqual([]);
+	});
+
+	it('finds the texts the entry imports, as both languages’ bundled with it', () => {
+		const bundled: Manifest = {
+			...manifest,
+			'index.html': { ...manifest['index.html'], file: 'assets/index-a1.js' },
+		};
+		expect(textsInEntry(bundled, 'index.html', [EN, ES])).toEqual([
+			`${EN} isn't a chunk of its own: load a language's texts with import(), one at a time`,
+			`${ES} isn't a chunk of its own: load a language's texts with import(), one at a time`,
+		]);
+	});
+
+	it('finds a language’s texts the entry loads up front, even as a chunk of its own', () => {
+		const eager: Manifest = {
+			...lazyTexts,
+			'index.html': { ...lazyTexts['index.html'], file: 'assets/index-a1.js', imports: [ES] },
+		};
+		expect(textsInEntry(eager, 'index.html', [EN, ES])).toEqual([`${ES} loads with the entry`]);
+	});
+});
+
+describe('heaviest', () => {
+	const sizes: Record<string, number> = { 'en.js': 8_800, 'es.js': 9_700, 'shared.js': 500 };
+	const size = (path: string): number => sizes[path] ?? 0;
+
+	it('takes the set whose files weigh the most together', () => {
+		expect(heaviest([['en.js'], ['es.js']], size)).toEqual(['es.js']);
+		expect(heaviest([['en.js', 'shared.js', 'shared.js'], ['es.js']], size)).toEqual([
+			'en.js',
+			'shared.js',
+			'shared.js',
+		]);
+	});
+
+	it('takes none of none', () => {
+		expect(heaviest([], size)).toEqual([]);
 	});
 });

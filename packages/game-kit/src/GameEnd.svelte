@@ -1,27 +1,35 @@
 <script lang="ts">
-	// A game's end, as the production client's games draw it: confetti, the top three on the podium,
-	// rising one after another, or a trophy alone, or neither, the game's headline, as who won, and a
-	// line under it where it has one, everyone with their place and points, and a line under each
-	// one's name where the game has one, or each one's row as the game draws it, the audience's top,
-	// where the room's audience, as the frame over it tells, has anyone in it, so that every game has
-	// it, what the game adds under them, and when the room goes back to the lobby, by the phase's
-	// deadline. The host may go back now, where they have a seat in the game: the room refuses it from
-	// a host who only watches. The game says what each line says, whether the podium or the trophy
-	// stands, and how its players and points read.
-	// Where the app offers sharing the game's result, as the frame over it tells, "Share" stands under
-	// the podium, for everyone who sees it, and shares its best three as the podium names them; or,
-	// where the game hands its own result, as the night's table with its award, under the ranking.
+	// Every game's end, one game over for all: confetti; the podium, the best three who scored, rising
+	// one after another, none where nobody did; the game's headline, as who won, and a line under it
+	// where it has one, or, for a game that ended for too few players, game-kit's words saying so;
+	// everyone ranked on a card, row after row, with their place, face, name, a line under it where
+	// the game has one, what the game adds to the row, and points; the audience's top, where the room's
+	// audience, as the frame over it tells, has anyone in it; what the game adds under them; "Share",
+	// or what the game names it, where the app offers it, as the frame over it tells, and there's a
+	// podium or a result of the game's own to share, but never for a game that ended early; the host's way back to the lobby now,
+	// where they have a seat in the game, since the room refuses it from a host who only watches;
+	// when the room goes back to the lobby by itself, by the phase's deadline; and what the game's
+	// asks say. The host's way back is the screen's main action, and "Share" everyone else's. The game
+	// hands it only its words, its data and what it shows besides, as the words played.
+	// On a phone, all of it one under the other, in the column that scrolls. On a computer, the same
+	// pieces in two columns, as the design boards draw it, as tall as what they hold up to the phase's
+	// whole height, in its middle where they're shorter: the headline over the podium at the left; the
+	// ranking, the audience's top and what the game adds at the right, scrolling within their column
+	// where they run past it; and the actions right under them, at the right, always in view.
 	import type { ServerClock } from '@partydita/core';
+	import { reachWhileScrolling } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import AudienceTop from './AudienceTop.svelte';
 	import Confetti from './Confetti.svelte';
 	import type { GameSeat } from './context';
 	import { secondsLeft } from './countdown';
 	import { crowdUnder } from './crowd';
+	import Enter from './Enter.svelte';
 	import GameButton from './GameButton.svelte';
-	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
+	import { ROW_DELAY_MS } from './motion';
 	import Podium from './Podium.svelte';
+	import { podiumOf } from './podium';
 	import { pointsOf, type PointsFormat } from './points';
 	import { hostSeated } from './reading';
 	import ScoreRow from './ScoreRow.svelte';
@@ -29,14 +37,14 @@
 	import { sharedPodium, shareUnder, type SharedResult } from './share';
 	import type { Standing } from './standings';
 	import type { KitTranslate } from './texts';
+	import { wholeHeightUnder } from './wholeHeight';
 
 	let {
 		kit,
 		clock,
 		deadline,
 		standings,
-		podium,
-		trophy = true,
+		early = false,
 		headline,
 		detail = null,
 		seatOf,
@@ -44,8 +52,9 @@
 		labelOf,
 		detailOf,
 		points = (count) => pointsOf(kit, count),
-		row,
+		more,
 		shared,
+		shareLabel,
 		hosting,
 		watching,
 		disabled,
@@ -57,16 +66,14 @@
 		clock: ServerClock;
 		/** When the room goes back to the lobby, on the server's clock, or null. */
 		deadline: number | null;
-		/** Everyone ranked, as the server's totals stand. */
+		/** Everyone ranked, as the server's totals stand: the podium is their best three who scored. */
 		standings: readonly Standing[];
-		/** The top three stand on the podium, rather than a trophy alone. */
-		podium: boolean;
 		/**
-		 * Where the podium doesn't stand, a trophy does, unless the game's end has neither, as a table
-		 * under its own title.
+		 * The game ended for too few players: game-kit's words say so in place of its headline and the
+		 * line under it, and it has no "Share", as the production client's.
 		 */
-		trophy?: boolean;
-		/** Who won, or why the game ended, or null for nothing. */
+		early?: boolean;
+		/** Who won, or null for nothing. */
 		headline: string | null;
 		/** A line under the headline, as how a tie at the top was settled. */
 		detail?: string | null;
@@ -79,17 +86,15 @@
 		detailOf?: (id: string) => string;
 		/** How the game words each total, where it does otherwise than game-kit. */
 		points?: PointsFormat;
-		/**
-		 * Each one's row, as the game draws it in place of a row of points, as one that holds more:
-		 * given their standing, with their place.
-		 */
-		row?: Snippet<[standing: Standing]>;
+		/** What the game adds to one's row in the ranking, before their points, as the awards they took. */
+		more?: Snippet<[standing: Standing]>;
 		/**
 		 * The game's own result to share, read as "Share" is pressed, where it shares more than its
-		 * podium, as the night's table with the award it features: "Share" goes under the ranking then,
-		 * podium or not.
+		 * podium, as the night's table with the whole night.
 		 */
 		shared?: () => SharedResult;
+		/** What "Share" says, where the game names what it shares, as "Share the night". */
+		shareLabel?: string;
 		/** The player hosts the room: "Back to the lobby" is theirs, where they have a seat. */
 		hosting: boolean;
 		/** The player has no seat in the game, as the game reads it: "Back to the lobby" isn't theirs. */
@@ -110,6 +115,14 @@
 	const share = shareUnder();
 	const sharing = $derived(share());
 
+	const podium = $derived(podiumOf(standings));
+	const title = $derived(early ? kit('kit.notEnough') : headline);
+	const line = $derived(early ? null : detail);
+	const back = $derived(hostSeated({ hosting, watching }));
+	const shareable = $derived(
+		sharing !== undefined && !early && (shared !== undefined || podium.length > 0),
+	);
+
 	// The podium's best three, as it names them, read as "Share" is pressed.
 	const podiumResult = (): SharedResult => ({
 		podium: sharedPodium(standings, {
@@ -118,75 +131,89 @@
 			points,
 		}),
 	});
-</script>
 
-{#snippet shareButton(result: () => SharedResult)}
-	<div class="share">
-		<GameButton outlined narrow icon={ICONS.share} onclick={() => sharing?.(result())}>
-			{kit('share.share')}
-		</GameButton>
-	</div>
-{/snippet}
+	// The phase's whole height, up to which a computer lays the two columns out, for as long as it
+	// shows.
+	const askWholeHeight = wholeHeightUnder();
+	$effect(() => askWholeHeight());
+</script>
 
 <div class="end">
 	<Confetti />
-	{#if podium}
-		<Podium
-			top={standings.slice(0, 3).map(({ id, total, place }) => ({
-				id,
-				name: nameOf(id),
-				points: points(total),
-				place,
-			}))}
-		/>
-		{#if sharing && !shared}
-			{@render shareButton(podiumResult)}
-		{/if}
-	{:else if trophy}
-		<span class="trophy"><Icon icon={ICONS.trophy} size={56} /></span>
-	{/if}
-	{#if headline !== null}
-		<p class={{ headline: true, top: !podium && !trophy }} role="status">{headline}</p>
-	{/if}
-	{#if detail !== null}
-		<p class="detail">{detail}</p>
-	{/if}
-	<ol class="rows">
-		{#each standings as standing (standing.id)}
-			<li>
-				{#if row}
-					{@render row(standing)}
-				{:else}
-					<ScoreRow
-						place={standing.place}
-						seat={seatOf(standing.id)}
-						id={standing.id}
-						name={labelOf(standing.id)}
-						detail={detailOf?.(standing.id) ?? ''}
-						points={points(standing.total)}
-					/>
-				{/if}
-			</li>
-		{/each}
-	</ol>
-	{#if sharing && shared}
-		{@render shareButton(shared)}
-	{/if}
-	{#if audienceTop.length > 0}
-		<div class="audience"><AudienceTop {kit} top={audienceTop} /></div>
-	{/if}
-	{@render children?.()}
-	{#if seconds !== null}
-		<p class="lobby">{kit('kit.lobbyIn', { seconds })}</p>
-	{/if}
-	{#if hostSeated({ hosting, watching })}
-		<div class="back">
-			<GameButton {disabled} onclick={onback}>
-				{kit('kit.toLobby')}
-			</GameButton>
+	{#if podium.length > 0}
+		<div class="stage">
+			<Podium
+				top={podium.map(({ id, total, place }) => ({
+					id,
+					name: nameOf(id),
+					seat: seatOf(id),
+					points: points(total),
+					place,
+				}))}
+			/>
 		</div>
 	{/if}
-	{@render note?.()}
+	{#if title !== null}
+		<p class={{ headline: true, top: podium.length === 0 }} role="status">{title}</p>
+	{/if}
+	{#if line !== null}
+		<p class="detail">{line}</p>
+	{/if}
+	<!-- On a computer, a column of its own, which scrolls: where it does with nothing in it to press,
+	     it takes the focus itself, for the keyboard and a controller to scroll it. -->
+	<div class="side" {@attach reachWhileScrolling}>
+		<ol class="rows">
+			{#each standings as standing, i (standing.id)}
+				<li>
+					<Enter delay={ROW_DELAY_MS * i}>
+						<ScoreRow
+							place={standing.place}
+							seat={seatOf(standing.id)}
+							id={standing.id}
+							left={{ id: standing.id, name: nameOf(standing.id) }}
+							name={labelOf(standing.id)}
+							detail={detailOf?.(standing.id) ?? ''}
+							points={points(standing.total)}
+						>
+							{@render more?.(standing)}
+						</ScoreRow>
+					</Enter>
+				</li>
+			{/each}
+		</ol>
+		{#if audienceTop.length > 0}
+			<div class="audience"><AudienceTop {kit} top={audienceTop} /></div>
+		{/if}
+		{@render children?.()}
+	</div>
+	{#if (shareable && sharing) || back || seconds !== null}
+		<div class="foot">
+			{#if (shareable && sharing) || back}
+				<div class="actions">
+					{#if shareable && sharing}
+						<GameButton
+							look={back ? 'secondary' : 'primary'}
+							icon={ICONS.share}
+							onclick={() => sharing((shared ?? podiumResult)())}
+						>
+							{shareLabel ?? kit('share.share')}
+						</GameButton>
+					{/if}
+					{#if back}
+						<GameButton {disabled} onclick={onback}>
+							{kit('kit.toLobby')}
+						</GameButton>
+					{/if}
+				</div>
+			{/if}
+			{#if seconds !== null}
+				<p class="lobby">{kit('kit.lobbyIn', { seconds })}</p>
+			{/if}
+		</div>
+	{/if}
+	{#if note}
+		<div class="asks">{@render note()}</div>
+	{/if}
 </div>
 
 <style>
@@ -200,52 +227,166 @@
 		margin: 0;
 	}
 
-	.trophy {
-		display: flex;
-		justify-content: center;
-	}
-
-	/* As wide as its words, in the middle, as the production client's. */
-	.share {
-		display: flex;
-		justify-content: center;
-		margin-top: 12px;
-	}
-
 	.headline {
-		margin-top: 8px;
-		font-size: 24px;
-		font-weight: 900;
-		line-height: 1.33;
+		margin-top: var(--ui-space-3);
+		font: var(--ui-text-title);
 		text-align: center;
 	}
 
-	/* With nothing standing over it, it opens the game's end, as a table's title. */
+	/* With no podium over it, it opens the game's end. */
 	.headline.top {
 		margin-top: 0;
 	}
 
-	.detail,
-	.lobby {
-		color: rgb(255 255 255 / 70%);
+	.detail {
+		margin-top: var(--ui-space-1);
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 		text-align: center;
 	}
 
+	/* A group of rows on a card, each apart from the next by a line, where every word reads at
+	   4.5:1 whatever the sky behind. */
 	.rows {
-		margin: 12px 0 0;
-		padding: 0;
+		margin: var(--ui-space-4) 0 0;
+		padding: 0 var(--ui-space-4);
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
 		list-style: none;
 	}
 
+	.rows > li {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-height: var(--ui-size-row);
+		border-bottom: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
+	.rows > li:last-child {
+		border-bottom: 0;
+	}
+
 	.audience {
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 
+	/* Side by side in equal parts, the main action at the end, as wide as an action goes, and one
+	   over the other where their least widths don't fit, as on a phone zoomed to 200%. */
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-3);
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin: var(--ui-space-4) auto 0;
+	}
+
+	.actions > :global(*) {
+		flex: 1 1 0;
+	}
+
+	/* In the theme's words rather than its quieter ones: at the sky's foot, under a bubble, muted
+	   words this small came to 4.3:1. */
 	.lobby {
-		margin-top: 12px;
+		margin-top: var(--ui-space-3);
+		color: var(--ui-text);
+		font: var(--ui-text-small);
+		text-align: center;
 	}
 
-	.back {
-		margin-top: 12px;
+	/* Where the ranking's column takes the focus itself, ringed inside, since it cuts what goes past
+	   its edges. */
+	.side:focus {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: calc(-1 * var(--ui-size-ring));
+	}
+
+	:global(html:not([data-gamepad])) .side:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	/* On a computer, in two columns, as tall as what they hold up to the phase's whole height, which
+	   the frame gives it, as the design boards draw it: the headline and the line under it over the
+	   podium, at the foot of what the column leaves it, at the left; the ranking at the right, as wide
+	   as a card up to a little under half; the actions under them, at the right, with when the room
+	   goes back at their left, and what the asks say under them. Taller than the phase's height, as the
+	   podium on a short screen, it goes past it, and the frame scrolls it whole. */
+	:global(html[data-layout='computer']) .end {
+		display: grid;
+		flex: 1 1 auto;
+		min-height: 0;
+		grid-template:
+			'headline side' auto
+			'detail side' auto
+			'stage side' minmax(auto, 1fr)
+			'foot foot' auto
+			'asks asks' auto
+			/ minmax(0, 1fr) min(var(--ui-size-card-width), 45%);
+		column-gap: var(--ui-space-6);
+	}
+
+	:global(html[data-layout='computer']) .headline {
+		grid-area: headline;
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .detail {
+		grid-area: detail;
+	}
+
+	:global(html[data-layout='computer']) .stage {
+		grid-area: stage;
+		align-self: end;
+		margin-top: var(--ui-space-3);
+	}
+
+	/* As tall as the rows it spans, which what it holds makes taller up to the phase's height, and
+	   past that scrolls within it, with a step of room inside for a ring, taken back outside, so that
+	   the card keeps to its column. */
+	:global(html[data-layout='computer']) .side {
+		grid-area: side;
+		min-height: 0;
+		margin: calc(-1 * var(--ui-space-2));
+		padding: var(--ui-space-2);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	:global(html[data-layout='computer']) .rows {
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-3) var(--ui-space-6);
+		align-items: center;
+		justify-content: flex-end;
+		grid-area: foot;
+		margin-top: var(--ui-space-4);
+	}
+
+	/* Each as wide as its words, the main action at the end. */
+	:global(html[data-layout='computer']) .actions {
+		justify-content: flex-end;
+		width: auto;
+		max-width: 100%;
+		margin: 0;
+	}
+
+	:global(html[data-layout='computer']) .end .actions > :global(*) {
+		flex: 0 1 auto;
+		width: auto;
+		margin-inline: 0;
+	}
+
+	:global(html[data-layout='computer']) .lobby {
+		order: -1;
+		margin: 0 auto 0 0;
+	}
+
+	:global(html[data-layout='computer']) .asks {
+		grid-area: asks;
 	}
 </style>

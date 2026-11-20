@@ -1,7 +1,9 @@
 <script lang="ts">
-	// The numbers a guess may be, as the production client draws them: two rows of five, each a
-	// button, the one the player picked filled in yellow. A press guesses it, and another changes the
-	// guess. They wait, dimmed, while the room opens again.
+	// The numbers a guess may be, as the production client draws them: two rows of five, or one row
+	// of ten on a computer, each a button on the design system's surface, the one the player picked
+	// filled in the primary's yellow with ink words and ringed as anything picked among choices is. A
+	// press guesses it, and another changes the guess. They wait, faded, while the room opens again.
+	import { Ring } from '@partydita/game-kit';
 	import { GUESSES } from '../rating';
 
 	let {
@@ -26,37 +28,42 @@
 			class={{ guess: true, picked: picked === value }}
 			aria-pressed={picked === value}
 			{disabled}
-			onclick={() => onguess(value)}>{value}</button
+			onclick={() => onguess(value)}
+			>{value}{#if picked === value}<Ring radius="var(--ui-radius-option)" />{/if}</button
 		>
 	{/each}
 </div>
 
 <style>
-	/* Five buttons and their gaps wide, so they wrap in two rows of five, and in more on a screen
-	   too narrow for five. */
+	/* Five in a row, each an equal share of it, so that they lie in two rows of five, or on a computer
+	   all ten in one row; each keeps the room its ring takes out of its edge from the next, and none
+	   is wider than the production client's. */
 	.guesses {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 8px;
-		width: calc(5 * 56px + 4 * 8px);
-		max-width: 100%;
+		--across: 5;
+		display: grid;
+		grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+		gap: var(--ui-space-3);
+		width: 100%;
+		max-width: calc(var(--across) * 64px + (var(--across) - 1) * var(--ui-space-3));
 		margin-inline: auto;
 	}
 
+	:global(html[data-layout='computer']) .guesses {
+		--across: 10;
+	}
+
 	.guess {
-		flex: none;
-		width: 56px;
-		height: 52px;
+		position: relative;
+		box-sizing: border-box;
+		min-width: 0;
+		height: var(--ui-size-option);
 		margin: 0;
 		padding: 0;
 		border: 0;
-		border-radius: 14px;
-		background: rgb(255 255 255 / 10%);
-		color: #fff;
-		font: inherit;
-		font-size: 22px;
-		font-weight: 900;
+		border-radius: var(--ui-radius-option);
+		background: var(--ui-surface);
+		color: var(--ui-text);
+		font: var(--ui-text-heading);
 		line-height: 1;
 		cursor: pointer;
 		touch-action: manipulation;
@@ -64,37 +71,39 @@
 	}
 
 	.picked {
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
 	}
 
-	/* Material's state layers, in the button's ink. */
+	/* Under a mouse and pressed, the raised tone, and the primary a little brighter, which only raise
+	   their words' contrast. */
 	@media (hover: hover) {
 		.guess:hover:not(:disabled) {
-			background-image: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 8%));
+			background: var(--ui-raised);
 		}
 
 		.picked:hover:not(:disabled) {
-			background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 8%), rgb(var(--kit-ink-rgb) / 8%));
+			background: var(--ui-primary);
+			filter: brightness(1.06);
 		}
 	}
 
 	.guess:active:not(:disabled) {
-		background-image: linear-gradient(rgb(255 255 255 / 12%), rgb(255 255 255 / 12%));
+		background: var(--ui-raised);
 	}
 
 	.picked:active:not(:disabled) {
-		background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 12%), rgb(var(--kit-ink-rgb) / 12%));
+		background: var(--ui-primary);
 	}
 
 	.guess:disabled {
-		opacity: 0.38;
+		opacity: var(--ui-disabled);
 		cursor: default;
 	}
 
 	.guess:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */

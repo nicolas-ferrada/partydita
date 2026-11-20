@@ -2,7 +2,9 @@
 // image kept for as long as the page lives, which every avatar showing that character shows. They're
 // rendered in 3D by one renderer for the whole page, once the 3D plaza has drawn, whose code it
 // shares, and flat, as the account screen draws a character, where 3D can't: without WebGL2, with
-// the plaza off, fallen back to 2D or drawing on the CPU, or once the renderer fails. Nothing is
+// the plaza off, fallen back to 2D or drawing on the CPU, or once the renderer fails. Neither way's
+// code comes with the entry: the renderer's is the plaza's, and the flat drawing's a chunk of its
+// own, fetched as the first portrait is drawn flat, while its avatars show the initial. Nothing is
 // rendered before the plaza, 3D or 2D, shows, so never on the first screen's way, and one at a
 // time, each in a moment the page is idle, so that none holds up the plaza's frames.
 import type { Character, CharacterKey } from '@partydita/protocol';
@@ -24,8 +26,8 @@ export interface PortraitsOptions {
 	 * can't render any more.
 	 */
 	readonly paint3D: (onLost: () => void) => Promise<PortraitPainter>;
-	/** `character`'s portrait drawn flat, as a picture. */
-	readonly drawFlat: (character: Character) => Blob;
+	/** Settles with `character`'s portrait drawn flat, as a picture, fetching its code the first time. */
+	readonly drawFlat: (character: Character) => Promise<Blob>;
 	/** A picture's address, for an image to show. */
 	readonly address: (picture: Blob) => string;
 	/** Settles in a moment the page is idle, after its next paint. */

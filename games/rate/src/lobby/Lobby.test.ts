@@ -1,8 +1,8 @@
-// Rate's lobby drawn to HTML from fake snapshots of the room's lobby, as the production client lays
-// it out: the host picks the pace and the words' language, with the advanced options closed, and
-// starts it from the foot; everyone else reads the pace and the words' language and waits for the
-// host; everyone sees who's in the room. The advanced options, drawn alone, offer exactly the
-// production client's values.
+// Rate's lobby drawn to HTML from fake snapshots of the room's lobby, laid out as the game's world:
+// the host sets its four options that matter most from chips, with the time to guess closed under
+// "More settings", and starts it from the foot; everyone else reads the same chips and waits for the
+// host; everyone sees who's in the room. The options under "More settings", drawn alone, offer
+// exactly the production client's values.
 import {
 	FORGETFUL,
 	localeName,
@@ -10,7 +10,7 @@ import {
 	type LobbyMember,
 	type LobbySnapshot,
 } from '@partydita/game-kit';
-import type { RateOptions } from '@partydita/protocol';
+import { RATE_WRITE_SECONDS, type RateOptions } from '@partydita/protocol';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +19,7 @@ import { en } from '../texts/en';
 import { es } from '../texts/es';
 import Advanced from './Advanced.svelte';
 import Lobby from './Lobby.svelte';
-import { RATE } from './options';
+import { RATE, ROUND_CHOICES } from './options';
 
 const t = translatorOf(en);
 
@@ -39,11 +39,12 @@ const member = (id: string, name: string, extra: Partial<LobbyMember> = {}): Lob
 	...extra,
 });
 
-/** The room's lobby on `you`'s screen: Sol hosts, with Luna and a bot, Rate picked. */
+/** The room's lobby on `you`'s screen: Sol hosts, with Luna and a bot, Rate picked, in Spanish. */
 function lobbyOf(
 	you: string,
 	{
 		selected = { id: RATE, options: HELD },
+		contentLocale = 'es',
 		bots = { more: true, watch: false },
 	}: Partial<LobbySnapshot> = {},
 ): LobbySnapshot {
@@ -52,7 +53,7 @@ function lobbyOf(
 		member('p-luna', 'Luna'),
 		member('@bot:1', 'Robotina', { bot: true }),
 	].map((each) => ({ ...each, you: each.id === you }));
-	return { selected, contentLocale: 'es', members, bots };
+	return { selected, contentLocale, members, bots };
 }
 
 /** The lobby's context, with the room fixed at `lobby`, sending nothing anywhere. */
@@ -81,13 +82,35 @@ const html = <Props extends Record<string, unknown>>(
 
 const draw = (lobby: LobbySnapshot): string => html(Lobby, { context: contextOf(lobby) });
 
-/** The advanced options over what the room holds, `changed` over the normal pace. */
+/** The options under "More settings" over what the room holds, `changed` over the normal pace. */
 const advanced = (changed: Partial<RateOptions>, language = t): string =>
 	html(Advanced, { t: language, options: { ...HELD, ...changed }, onchange: () => {} });
 
-/** The pace the host's picker shows pressed, by its name's key, or none. */
-const pressedPace = (markup: string): string | undefined =>
-	/aria-pressed="true"[^>]*>\s*<span class="name[^"]*">(kit\.\w+)</.exec(markup)?.[1];
+/** Each option's chip, as its words read: its name, then what the room holds. */
+const chipsOf = (markup: string): string[] =>
+	[...markup.matchAll(/<(button|div)[^>]*class="chip\b[^"]*"[^>]*>(.*?)<\/\1>/gs)].map(
+		([, , inner]) =>
+			(inner ?? '')
+				.replace(/<svg.*?<\/svg>/gs, '')
+				.replace(/<[^>]+>/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim(),
+	);
+
+/** The pace's chip as it reads for the pace named `name`, about `minutes` long. */
+const paceChip = (name: string, minutes: number): string =>
+	`${kit('kit.pace')} ${kit('kit.paceIs', { pace: name, length: kit('kit.minutes', { minutes }) })}`;
+
+/** The pace's chip as it reads when the room's options match no pace. */
+const CUSTOM = `${kit('kit.pace')} ${kit('kit.custom')}`;
+
+/** The chips as the room holds the normal pace, in Spanish. */
+const CHIPS = [
+	paceChip(kit('kit.normal'), 5),
+	`${kit('kit.gameLanguage')} ${localeName('es')}`,
+	`${t('option.rounds')} 2`,
+	`${t('option.writeSec')} ${t('option.seconds', { seconds: 45 })}`,
+];
 
 /** Each of a row's choices, by its words, and which is pressed, in the group named `label`. */
 function rowOf(markup: string, label: string): { choices: string[]; pressed: string[] } {
@@ -102,118 +125,110 @@ function rowOf(markup: string, label: string): { choices: string[]; pressed: str
 const holding = (options: RateOptions) => lobbyOf('p-sol', { selected: { id: RATE, options } });
 
 describe('Rate’s lobby', () => {
-	it('lets the host pick the pace, the one the room holds pressed, and start it from the foot', () => {
+	it('lets the host set its four options that matter most from chips, and start it from the foot', () => {
 		const markup = draw(lobbyOf('p-sol'));
-		expect(markup).toContain(kit('kit.pace'));
-		expect(pressedPace(markup)).toBe('kit.normal');
-		for (const minutes of [3, 5, 12]) expect(markup).toContain(kit('kit.minutes', { minutes }));
-		expect(markup).not.toContain(kit('kit.custom'));
+		expect(chipsOf(markup)).toEqual(CHIPS);
+		expect(markup.match(/<button[^>]*class="chip[^"]*"[^>]*aria-expanded="false"/g)).toHaveLength(
+			4,
+		);
 		expect(markup).toContain(kit('kit.start'));
 		expect(markup).not.toContain(t('lobby.pickGame'));
 	});
 
-	it('presses the pace whose rounds and times the room holds, whatever its other times', () => {
-		expect(pressedPace(draw(holding({ ...HELD, rounds: 1 })))).toBe('kit.quick');
-		expect(pressedPace(draw(holding({ ...HELD, rounds: 5, revealSec: 3 })))).toBe('kit.long');
+	it('offers on its chips exactly the production client’s rounds and times to write', () => {
+		expect(ROUND_CHOICES).toEqual([1, 2, 3, 5, 8]);
+		expect(RATE_WRITE_SECONDS).toEqual([30, 45, 60, 90]);
 	});
 
-	it('says "Custom", with no pace pressed, when the room’s rounds or times match none', () => {
+	it('says the pace whose rounds and times the room holds, whatever its other times', () => {
+		const quick = chipsOf(draw(holding({ ...HELD, rounds: 1 })));
+		expect(quick[0]).toBe(paceChip(kit('kit.quick'), 3));
+		expect(quick[2]).toBe(`${t('option.rounds')} 1`);
+		expect(chipsOf(draw(holding({ ...HELD, rounds: 5, revealSec: 3 })))[0]).toBe(
+			paceChip(kit('kit.long'), 12),
+		);
+	});
+
+	it('says "Custom" for the pace when the room’s rounds or times match none', () => {
 		for (const options of [
 			{ ...HELD, rounds: 3 },
 			{ ...HELD, writeSec: 90 },
 			{ ...HELD, rateSec: 8 },
 		]) {
-			const markup = draw(holding(options));
-			expect(markup).toContain(kit('kit.custom'));
-			expect(pressedPace(markup)).toBeUndefined();
+			expect(chipsOf(draw(holding(options)))[0]).toBe(CUSTOM);
 		}
 	});
 
-	it('offers the words’ language outside the pace', () => {
-		const markup = draw(lobbyOf('p-sol'));
-		expect(markup).toContain(kit('kit.gameLanguage'));
-		expect(markup).toMatch(
-			new RegExp(`aria-pressed="true"[^>]*lang="es"[^>]*>${localeName('es')}<`),
-		);
+	it('says the words’ language in its own name, outside the pace', () => {
+		const chips = chipsOf(draw(lobbyOf('p-sol', { contentLocale: 'en' })));
+		expect(chips[0]).toBe(CHIPS[0]);
+		expect(chips[1]).toBe(`${kit('kit.gameLanguage')} ${localeName('en')}`);
 	});
 
-	it('keeps the advanced options closed until the host opens them', () => {
+	it('keeps the rest closed under "More settings" until the host opens it', () => {
 		const markup = draw(lobbyOf('p-sol'));
-		expect(markup).toContain(kit('kit.advanced'));
-		expect(markup).toContain('aria-expanded="false"');
-		expect(markup).not.toContain(t('option.rounds'));
+		expect(markup).toMatch(
+			/aria-expanded="false"[^>]*>\s*<span class="title[^"]*">kit\.moreSettings</,
+		);
+		expect(markup).not.toContain(t('option.rateSec'));
 	});
 
 	it('asks the host to pick the game first, with "Start" off, until the room holds it', () => {
 		const markup = draw(lobbyOf('p-sol', { selected: null }));
 		expect(markup).toContain(t('lobby.pickGame'));
-		expect(markup).not.toContain(kit('kit.custom'));
-		expect(pressedPace(markup)).toBeUndefined();
+		expect(chipsOf(markup)).toEqual([kit('kit.pace'), CHIPS[1]]);
+		expect(markup).not.toContain(kit('kit.moreSettings'));
 		expect(markup).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
 	});
 
-	it('shows everyone else the pace and the words’ language, and who starts it, with no control', () => {
+	it('shows everyone else the same four chips, with nothing to press, and who starts it', () => {
 		const markup = draw(lobbyOf('p-luna'));
-		expect(markup).toContain(
-			kit('kit.paceIs', { pace: kit('kit.normal'), length: kit('kit.minutes', { minutes: 5 }) }),
-		);
-		expect(markup).toContain(kit('kit.gameInEs'));
+		expect(chipsOf(markup)).toEqual(CHIPS);
+		expect(markup.match(/<div class="chip still[^"]*"/g)).toHaveLength(4);
+		expect(markup).not.toMatch(/<button[^>]*class="chip/);
 		expect(markup).toContain(kit('kit.waitHost', { name: 'Sol' }));
 		expect(markup).not.toContain(kit('kit.start'));
-		expect(markup).not.toContain(`>${kit('kit.pace')}<`);
-		expect(markup).not.toContain(kit('kit.advanced'));
+		expect(markup).not.toContain(kit('kit.moreSettings'));
 		expect(markup).not.toContain('aria-pressed');
 	});
 
 	it('shows everyone else "Custom" when the room’s options match no pace', () => {
 		const custom = lobbyOf('p-luna', { selected: { id: RATE, options: { ...HELD, rounds: 8 } } });
-		expect(draw(custom)).toContain(kit('kit.custom'));
+		expect(chipsOf(draw(custom))[0]).toBe(CUSTOM);
 	});
 
 	it('says the game’s line, with its rules behind the "?"', () => {
 		const markup = draw(lobbyOf('p-luna'));
 		expect(markup).toContain(t('description'));
-		expect(markup).toContain(`aria-label="${kit('kit.rules')}"`);
+		expect(markup).toContain(`>${kit('kit.rules')}<`);
 	});
 
-	it('lists who’s in the room, with the host’s way to change the bots', () => {
+	it('counts who’s in the room, with the host’s way to add a bot', () => {
 		const hosting = draw(lobbyOf('p-sol'));
-		expect(hosting).toContain(kit('lobby.players', { count: 3 }));
-		expect(hosting).toContain(kit('member.removeBot', { name: 'Robotina' }));
+		expect(hosting).toContain(kit('lobby.count', { count: 3 }));
 		expect(hosting).toContain(kit('lobby.addBot'));
 		const waiting = draw(lobbyOf('p-luna'));
-		expect(waiting).not.toContain(kit('member.removeBot', { name: 'Robotina' }));
 		expect(waiting).not.toContain(kit('lobby.addBot'));
 	});
 });
 
-describe('the advanced options', () => {
-	it('offer exactly the production client’s rounds and times, each as the room holds it', () => {
+describe('the options under "More settings"', () => {
+	it('offer exactly the production client’s times to guess, the room’s pressed, and nothing the chips set', () => {
 		const markup = advanced({});
-		expect(rowOf(markup, t('option.rounds'))).toEqual({
-			choices: ['1', '2', '3', '5', '8'],
-			pressed: ['2'],
-		});
-		expect(rowOf(markup, t('option.writeSec'))).toEqual({
-			choices: ['30 s', '45 s', '60 s', '90 s'],
-			pressed: ['45 s'],
-		});
 		expect(rowOf(markup, t('option.rateSec'))).toEqual({
 			choices: ['8 s', '12 s', '15 s', '20 s'],
 			pressed: ['15 s'],
 		});
+		expect(markup).not.toContain(t('option.rounds'));
+		expect(markup).not.toContain(t('option.writeSec'));
 	});
 
-	it('press none where the room holds a value they don’t offer', () => {
-		expect(rowOf(advanced({ rounds: 4 }), t('option.rounds')).pressed).toEqual([]);
+	it('press none where the room holds a time they don’t offer', () => {
+		expect(rowOf(advanced({ rateSec: 10 }), t('option.rateSec')).pressed).toEqual([]);
 	});
 
-	it('name every row in Spanish', () => {
+	it('name their row in Spanish', () => {
 		const markup = advanced({}, translatorOf(es));
-		const rows = { rounds: 5, writeSec: 4, rateSec: 4 } as const;
-		for (const [option, choices] of Object.entries(rows)) {
-			const label = es[`option.${option as keyof typeof rows}`];
-			expect(rowOf(markup, label).choices, label).toHaveLength(choices);
-		}
+		expect(rowOf(markup, es['option.rateSec']).choices).toHaveLength(4);
 	});
 });

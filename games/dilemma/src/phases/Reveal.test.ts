@@ -33,7 +33,7 @@ const revealOf = (
 function optionsOf(html: string): { look: string[]; label: string; popping: boolean }[] {
 	return [
 		...html.matchAll(
-			/<div class="cell[^"]*">\s*(<div class="pop[^"]*"[^>]*>\s*)?<div class="half ([^"]*)" role="img" aria-label="([^"]*)">/g,
+			/<div class="cell[^"]*">\s*(<div class="pop[^"]*"[^>]*>\s*)?<div class="half ([^"]*)" role="img" aria-label="([^"]*)"[^>]*>/g,
 		),
 	].map(([, pop, look, label]) => ({
 		label: label ?? '',
