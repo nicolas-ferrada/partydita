@@ -1,7 +1,8 @@
-// Friends drawn to HTML: in no room, titled "Play with friends"; in one, headed by the room's
-// label over its code, or the live chip in the label's place while anyone streams, which screen
-// readers still hear, then "Leave", small, with its icon, and "Close"; named for screen readers by
-// the room's code; what its holder puts in it, under its head.
+// Friends drawn to HTML: where home couldn't come, titled "Play with friends"; in a room, headed by
+// the room's label over its code, or the live chip in the label's place while anyone streams, which
+// screen readers still hear, then "Leave", small, with its icon, where it goes anywhere new, and
+// "Close"; named for screen readers by the room's code; why the player was taken home, and what its
+// holder puts in it, under its head.
 import {
 	LOCALES,
 	translator,
@@ -16,6 +17,7 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Friends from './Friends.svelte';
+import type { Way } from './rooms';
 
 const LUNA = 'p-luna';
 const SOL = 'p-sol';
@@ -33,8 +35,8 @@ const player = (id: string, name: string, extra: Partial<RoomPlayer> = {}): Room
 	...extra,
 });
 
-/** Luna's room in its lobby, with Sol; those in `live` streaming. */
-function room(live: readonly string[] = []): RoomSnapshot {
+/** Luna's room in its lobby, with Sol, here unless `away`; those in `live` streaming. */
+function room(live: readonly string[] = [], away = false): RoomSnapshot {
 	const view: RoomView = {
 		id: 'room-8c1f2e',
 		code: 'QX7P',
@@ -61,11 +63,18 @@ function room(live: readonly string[] = []): RoomSnapshot {
 			hostPicks: false,
 		},
 	};
-	return { you: LUNA, seq: 7, view, private: null, online: [LUNA, SOL] };
+	return { you: LUNA, seq: 7, view, private: null, online: away ? [LUNA] : [LUNA, SOL] };
 }
 
-/** Friends as HTML, in the room where `state` says, or in none, and no comments. */
-function friendsIn(locale: Locale, state?: RoomConnectionState): string {
+/**
+ * Friends as HTML, in the room where `state` says, come to by `way`, or in none, saying `note`, and
+ * no comments.
+ */
+function friendsIn(
+	locale: Locale,
+	state?: RoomConnectionState,
+	{ way = 'code', note }: { readonly way?: Way; readonly note?: string } = {},
+): string {
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
 	const connection = state && {
 		subscribe(run: (value: RoomConnectionState) => void) {
@@ -79,8 +88,10 @@ function friendsIn(locale: Locale, state?: RoomConnectionState): string {
 			i18n,
 			room: connection && {
 				room: { roomId: 'room-8c1f2e', code: 'QX7P' },
+				way,
 				connection: connection as unknown as RoomConnection,
 			},
+			note,
 			lastRoom: { of: () => undefined },
 			onLeave() {},
 			onLeaveNow() {},
@@ -105,7 +116,7 @@ const heard = (html: string): string =>
 		.replace(/\s+/g, ' ')
 		.trim();
 
-describe('Friends in no room', () => {
+describe('Friends where home couldn’t come', () => {
 	it.each(LOCALES)('is titled "Play with friends", over what it holds, in %s', (locale) => {
 		const t = translator(locale);
 		const html = friendsIn(locale);
@@ -157,9 +168,32 @@ describe('Friends in a room', () => {
 		},
 	);
 
-	it('keeps the room’s head while the room opens', () => {
+	it('keeps the room’s head while the room opens, and offers "Leave" once the room says who’s in it', () => {
 		const html = friendsIn('en', { phase: 'connecting' });
 		expect(headOf(html)).toContain('QX7P');
-		expect(headOf(html)).toContain(translator('en')('room.leave'));
+		expect(headOf(html)).not.toContain(translator('en')('room.leave'));
+	});
+
+	it('offers no "Leave" to a player alone in the room, where home would be the same, or as empty', () => {
+		const t = translator('en');
+		const alone = { phase: 'in', room: room([], true) } as const;
+		expect(headOf(friendsIn('en', alone))).not.toContain(t('room.leave'));
+		expect(headOf(friendsIn('en', alone, { way: 'mine' }))).not.toContain(t('room.leave'));
+		const withSol = { phase: 'in', room: room() } as const;
+		expect(headOf(friendsIn('en', withSol, { way: 'mine' }))).toContain(t('room.leave'));
+	});
+
+	it('offers no "Leave" in the Activity’s room, which home would find again', () => {
+		const html = friendsIn('en', { phase: 'in', room: room() }, { way: 'activity' });
+		expect(headOf(html)).not.toContain(translator('en')('room.leave'));
+	});
+
+	it.each(LOCALES)('says why the player was taken home over what it holds, in %s', (locale) => {
+		const t = translator(locale);
+		const html = friendsIn(locale, { phase: 'in', room: room() }, { note: t('room.removed') });
+		const said = new RegExp(`<p class="note[^"]*" role="alert">${t('room.removed')}</p>`);
+		expect(html).toMatch(said);
+		expect(html.search(said)).toBeLessThan(html.indexOf('class="held"'));
+		expect(friendsIn(locale, { phase: 'in', room: room() })).not.toContain('class="note');
 	});
 });

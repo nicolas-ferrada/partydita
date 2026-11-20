@@ -101,7 +101,7 @@ describe('checkVersionOnReconnect', () => {
 		const { stay, rooms, check } = setUp();
 		stay.set({ phase: 'connecting' });
 		stay.set({ phase: 'out', exit: { why: 'closed', reason: 'replaced', code: 4009 } });
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(check).not.toHaveBeenCalled();
 	});
 });

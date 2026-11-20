@@ -43,14 +43,46 @@ const IN = { phase: 'in', room: {} } as unknown as RoomConnectionState;
 const out = (exit: unknown) => ({ phase: 'out', exit }) as RoomConnectionState;
 
 describe('openFriendsWhenNeeded', () => {
-	it('opens as a way into a room fails, and as the last stay ends without the player leaving', () => {
+	it('opens where home couldn’t come, and as a stay in the Activity’s room ends without the player leaving', () => {
 		const { rooms, opened } = setUp();
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(opened()).toBe(0);
-		rooms.set({ kind: 'none', failure: 'room.tooManyRooms' });
+		rooms.set({ kind: 'failed', failure: 'room.tooManyRooms' });
 		expect(opened()).toBe(1);
-		rooms.set({ kind: 'none', ended: 'room.removed' });
+		rooms.set({ kind: 'failed', failure: 'room.removed' });
 		expect(opened()).toBe(2);
+	});
+
+	it('opens once home has the player it was taken to, saying why, and not on the way there', () => {
+		const { rooms, stay, opened } = setUp();
+		rooms.set({ kind: 'finding', way: 'mine', back: 'room.removed' });
+		expect(opened()).toBe(0);
+		const home = {
+			kind: 'room',
+			room: { roomId: 'r2', code: 'ZQWD' },
+			way: 'mine',
+			connection: stay as unknown as RoomConnection,
+			back: 'room.removed',
+		} as const;
+		rooms.set(home);
+		expect(opened()).toBe(1);
+		// The same stay, as the room tells a change: not again.
+		rooms.set({ ...home });
+		stay.set(IN);
+		expect(opened()).toBe(1);
+	});
+
+	it('stays shut as the player goes home of their own accord, as after Leave', () => {
+		const { rooms, stay, opened } = setUp();
+		rooms.set({ kind: 'finding', way: 'mine' });
+		rooms.set({
+			kind: 'room',
+			room: { roomId: 'r2', code: 'ZQWD' },
+			way: 'mine',
+			connection: stay as unknown as RoomConnection,
+		});
+		stay.set(IN);
+		expect(opened()).toBe(0);
 	});
 
 	it('opens at the door of a room where someone streams, once', () => {

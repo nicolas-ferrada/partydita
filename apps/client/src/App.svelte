@@ -5,23 +5,27 @@
 	// behind it, and once it draws, it fills the screen with its controls over it, each on a surface
 	// of its own, with nothing else over it but the notices. At the top, in a room, the room's chip,
 	// with its code and how many are in it, and on a computer the faces of the first few, which
-	// opens Friends, and on a computer Invite beside it, where the player may invite, whose note
-	// among the notices says how it went where the platform doesn't; or for a player in no room, the
-	// Daily Trivia's chip in its place; and while streamer mode is on, its chip beside them,
+	// opens the room's panel, the one way there, the chip's shape holding its place while the room
+	// comes; or where home couldn't come, the Daily Trivia's chip in its place; and while streamer
+	// mode is on, its chip beside them,
 	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
 	// alone at the other end, which opens the settings menu, with the language, the sound, the
 	// graphics, the interface's size and, wherever the player is signed in, streamer mode, and at
 	// its foot the build's version and commit, so that a tester names what they ran. At the foot,
-	// within the screen's safe area, the bar: Friends, Play and Profile, which hides at a table and
-	// under anything over the plaza; on a computer, the dock at the bottom left with Friends and
+	// within the screen's safe area, the bar: Invite, Play and Profile, which hides at a table and
+	// under anything over the plaza; on a computer, the dock at the bottom left with Invite and
 	// Profile, and Play at the bottom right with a key's hint while the keyboard or a controller is
-	// in use, which stay in view under a panel or a question, out of reach. Friends opens the ways
-	// into a room, or in one, the room's panel, in a sheet, and opens by itself where they say what
-	// the player has to see. Play sits the player at the table from anywhere in the plaza, as a tap
-	// on it does, creating a room the player hosts meanwhile out of one, which the table's panel says
-	// is on its way, with a tip over it until the player first sits on the device. Profile opens "Your
-	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily
-	// Trivia's chip at the top opens its screen, which covers everything as "Your profile" does, its
+	// in use, which stay in view under a panel or a question, out of reach. Invite, where the player
+	// may invite, as the room's panel's, invites friends to the room at once, the platform's own way,
+	// waiting out of reach while the room isn't there, and a note among the notices says how it went
+	// where the platform doesn't. Friends, the room's panel from the room's chip, or where home
+	// couldn't come, why, with the ways into a room, in a sheet, opens by itself where they say what
+	// the player has to see. Play sits the player at their room's table from anywhere in the plaza,
+	// as a tap on it does, at once while the room is still on its way, which the table's panel says,
+	// going home again meanwhile where home couldn't come, with a tip over it until the player first
+	// sits on the device. Profile opens "Your profile", as the player's own row in the room's panel
+	// does. Where home couldn't come, the Daily Trivia's chip at the top opens its screen, which
+	// covers everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
 	// the top, with their notices, and the bar or the dock at the foot, as they change, and on a
 	// computer, clear of the entry's card at the left; and while the Shop shows there, it comes in
@@ -57,11 +61,16 @@
 	// same way, and shows why a sign-in that came back to it failed, and closing that comes back to
 	// the profile. A signed-in session that doesn't carry the current terms gets "Before you play"
 	// once the start is over, and after "Not now" a note under the gear shows them again. Once the
-	// player may play, Friends offers the ways into a room, or, in one, shows it and who's in it,
+	// player may play, they're always in a room, their own or the Activity's unless a link names
+	// another: Friends shows it and who's in it, under why the player was taken home to it where they
+	// didn't choose to come, or where home couldn't come, why, with "Try again" and a room's code,
 	// its code coming once the player is in a room or opens Friends,
 	// with the Daily Trivia's card while the room waits for players, its screen covering the room,
-	// which goes on under it, and "Leave", which asks first in a dialog that covers everything as the
-	// settings menu does, and offers watching from the audience instead; a member's menu, from their
+	// which goes on under it, and "Leave", where it goes anywhere new, which asks first in a dialog
+	// that covers everything as the settings menu does, and offers watching from the audience instead,
+	// and takes the player home, Friends closing behind it; "Join with a code", whose room takes the
+	// player there in one step, Friends closing behind it too, asking first in a dialog that covers
+	// everything the same way where someone else is in the room they'd leave; a member's menu, from their
 	// row, with their card, its code coming with the room's panel; and the host's list of the room's
 	// audience, from its count, its code coming once the player hosts a room; which cover everything
 	// the same way, Friends included.
@@ -219,6 +228,7 @@
 	// Only their types: their code comes in a chunk of its own, never in the entry.
 	import type * as RoomParts from './roomParts';
 	import RoomQr from './RoomQr.svelte';
+	import type { RoomMove } from './roomMove';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
@@ -423,16 +433,16 @@
 		 * it, while its dialog shows it.
 		 */
 		blockedLink: BlockedLink;
-		/** Whether Friends is open: the ways into a room, or the room's panel in one. */
+		/** Whether Friends is open: the room's panel, or where home couldn't come, the ways in. */
 		friends: Menu;
 		/**
-		 * Play: it sits the player at the table, creating a room first out of one, as a tap on the
+		 * Play: it sits the player at their room's table, while it's on its way too, as a tap on the
 		 * table and the 2D plaza's button do through it.
 		 */
 		play: Play;
 		/** Whether the first-time tip over Play shows. */
 		playTip: PlayTip;
-		/** What the room's panel and the room's chip need besides the stay. */
+		/** What the room's panel and the bar's Invite need besides the stay. */
 		inRoom: {
 			/** Whether a member's menu is open. */
 			readonly members: Menu;
@@ -444,7 +454,7 @@
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
 			/** Copies a room's link alone, by its code, where the platform invites by that link. */
 			readonly copyLink: ((code: string) => Promise<boolean>) | undefined;
-			/** How the room's chip's Invite went, while its note shows. */
+			/** How the bar's Invite went, while its note shows. */
 			readonly invited: InviteNotes;
 			/** A room's link, by its code, which its QR code carries: the one an invite sends. */
 			readonly linkTo: (code: string) => string;
@@ -452,6 +462,8 @@
 			readonly profile: RoomProfile;
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
+			/** A code typed for another room, and the question before going there. */
+			readonly move: RoomMove;
 		};
 		/** What a game gave the player and who else went up a level, for its card. */
 		afterGame: AfterGame;
@@ -718,6 +730,12 @@
 	);
 	const roomParts = $derived(roomCode.module);
 	const fetchRoomParts = roomCode.fetch;
+	// The question before going to another room, from a code typed in the room's panel, whose code
+	// it comes in: only from a room.
+	const moveState = $derived(fromStore(inRoom.move));
+	const moveAsking = $derived(
+		moveState.current.kind === 'asking' && roomsNow.kind === 'room' && roomParts !== undefined,
+	);
 	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
 	// state, so that what follows it isn't run again on every change the room tells.
 	const inARoom = $derived(roomsNow.kind === 'room');
@@ -783,6 +801,7 @@
 			accountOpen ||
 			dailyOpen ||
 			leavingOpen ||
+			moveAsking ||
 			qrOpen ||
 			memberOpen ||
 			audienceOpen ||
@@ -886,11 +905,11 @@
 	// plaza's camera holds still under them.
 	const barShown = $derived(over && player !== undefined && !atTable && !asking);
 	const dailyState = $derived(fromStore(daily.status));
-	// The Daily Trivia for a player in no room, where it showed under the ways into a room, while the
-	// server has one for today: its chip in the room's chip's place, at the top, which covers nothing
-	// more of the plaza.
+	// The Daily Trivia where home couldn't come, while the server has one for today: its chip in the
+	// room's chip's place, at the top, which covers nothing more of the plaza. In a room, its card on
+	// the room's panel while the room waits for players.
 	const dailyShown = $derived(
-		barShown && roomsNow.kind === 'none' && dailyState.current.kind === 'today',
+		barShown && roomsNow.kind === 'failed' && dailyState.current.kind === 'today',
 	);
 	// How much of the plaza's top the chip, the gear and the notices cover, which the 2D plaza leaves
 	// clear, and the 3D plaza's camera keeps the player below. The camera's is nothing at a table,
@@ -901,20 +920,30 @@
 	// player above, and the 2D plaza leaves clear.
 	let footHeight = $state(0);
 	const coveredFoot = $derived(barShown ? footHeight : 0);
-	// A room Play, or "Create a room", asked for, on its way.
-	const playing = $derived(roomsNow.kind === 'finding' && roomsNow.way === 'create');
+	// The player's room on its way, which Play waits for.
+	const playing = $derived(roomsNow.kind === 'finding');
 	const tipState = $derived(fromStore(playTip));
 	// The room's chip: its code, and who's in it once the stay has the room, with the online dot while
 	// the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
 	// chip's markup is a phone's and a computer's alike, but a phone, which shows no faces, mounts
 	// none, so that a cheap phone never renders portraits or loads photos for faces it never shows.
 	const chipRoom = $derived(roomsNow.kind === 'room' ? roomsNow.room : undefined);
+	// Why the player was taken home to the room they're in, over its panel, where they were.
+	const homeNote = $derived(
+		roomsNow.kind === 'room' && roomsNow.back !== undefined ? i18n.t(roomsNow.back) : undefined,
+	);
+	// Leaving takes the player home, Friends closing behind it: home is another room, which its chip
+	// shows coming.
+	const leaveRoom = () => {
+		friends.setOpen(false);
+		rooms.leave();
+	};
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
-	// Its Invite, a computer's, where the platform invites and the player may, as the room's panel's:
-	// called straight from the press, which a browser needs to share or copy, its note showing how it
-	// went.
-	const inviteFromChip = $derived.by(() => {
+	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
+	// panel's: called straight from the press, which a browser needs to share or copy, its note
+	// showing how it went.
+	const inviteFromBar = $derived.by(() => {
 		const { invite, invited, lastRoom } = inRoom;
 		if (roomsNow.kind !== 'room' || !stayState || !invite) return undefined;
 		const room = stayRoom ?? lastRoom.of(roomsNow.connection);
@@ -922,6 +951,9 @@
 		const { code } = roomsNow.room;
 		return () => invited.follow(code, invite(code));
 	});
+	// Invite waits, out of reach, while the player's room isn't there, so that nothing in the bar moves
+	// as it comes.
+	const inviteWaits = $derived(inRoom.invite !== undefined && roomsNow.kind !== 'room');
 	const invitedState = $derived(fromStore(inRoom.invited));
 	// How it went, among the notices, while the player is in the room it invited to, and not at a
 	// table, where the notices hide.
@@ -1323,11 +1355,11 @@
 	{@attach attachPlaza}
 ></div>
 
-<!-- Over the plaza, the row of the room's chip and a computer's Invite, or the Daily Trivia's chip,
-     and the gear, which the page's heading names, unseen; or before the plaza shows, the first screen
-     over the splash, unseen but for the sign-in's way on where it stopped, at its top, as over the
-     plaza: nothing that can't be pressed yet, or that would go as the plaza comes. Screen readers
-     hear how it loads. -->
+<!-- Over the plaza, the row of the room's chip, or the Daily Trivia's chip, and the gear, which the
+     page's heading names, unseen; or before the plaza shows, the first screen over the splash,
+     unseen but for the sign-in's way on where it stopped, at its top, as over the plaza: nothing
+     that can't be pressed yet, or that would go as the plaza comes. Screen readers hear how it
+     loads. -->
 <main
 	class={{ over, away: atTable }}
 	{@attach inertWhile(atTable || covered)}
@@ -1337,17 +1369,25 @@
 	<h1>{i18n.t('app.name')}</h1>
 	{#if over}
 		<div class="chips">
-			{#if chipRoom}
-				<RoomChip
-					{i18n}
-					code={chipRoom.code}
-					{crowd}
-					{online}
-					open={friendsOpen}
-					onclick={() => friends.setOpen(true)}
-					onInvite={inviteFromChip}
-				/>
-			{/if}
+			<!-- While the player's room comes, as their own as the page opens, or as they go home, the
+			     chip's shape holds its place, and the chip fades in where it stood. -->
+			<Wait value={chipRoom} waiting={roomsNow.kind === 'finding'} label={i18n.t('room.loading')}>
+				{#snippet shape()}
+					<span class="chip-shape">
+						<Skeleton surface height="var(--ui-size-float)" radius="float" />
+					</span>
+				{/snippet}
+				{#snippet children(room)}
+					<RoomChip
+						{i18n}
+						code={room.code}
+						{crowd}
+						{online}
+						open={friendsOpen}
+						onclick={() => friends.setOpen(true)}
+					/>
+				{/snippet}
+			</Wait>
 			{#if dailyShown}
 				<DailyChip
 					{i18n}
@@ -1502,11 +1542,11 @@
 				canPlay={roomsNow.kind !== 'waiting'}
 				busy={playing}
 				tip={tipState.current}
-				{friendsOpen}
+				invite={inviteFromBar}
+				{inviteWaits}
 				{profileOpen}
 				moments={momentsButton}
 				pinata={swing}
-				onFriends={() => friends.setOpen(true)}
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}
 				onCloseTip={playTip.close}
@@ -1569,7 +1609,9 @@
 				games={listedGames(games)}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
-				creating={roomsNow.kind !== 'room' || roomsNow.way === 'create'}
+				creating={roomsNow.kind === 'room' || roomsNow.kind === 'finding'
+					? roomsNow.way === 'mine'
+					: rooms.home === 'mine'}
 				launch={launchLobby}
 				lobby={GameLobby}
 				lobbyFailed={lobbyCode.failed}
@@ -1654,9 +1696,10 @@
 	column={atTable && column}
 />
 
-<!-- Friends: the ways into a room, or the room's panel in one, which no longer sits over the plaza.
-     Under what it opens, which keeps it out of reach while it shows, as a member's menu, "Leave" or
-     the QR code, and kept behind the maintenance screen, so that what the player typed stays. -->
+<!-- Friends: the room's panel, from the room's chip, or where home couldn't come, why, with the ways
+     into a room, which no longer sits over the plaza. Under what it opens, which keeps it out of
+     reach while it shows, as a member's menu, "Leave" or the QR code, and kept behind the
+     maintenance screen, so that what the player typed stays. -->
 {#if friendsOpen}
 	<Friends
 		{i18n}
@@ -1664,8 +1707,9 @@
 		lastRoom={inRoom.lastRoom}
 		covered={layered}
 		busy={roomsNow.kind === 'room' && roomParts === undefined && roomCode.failed === undefined}
+		note={homeNote}
 		onLeave={() => leaving.setOpen(true)}
-		onLeaveNow={() => rooms.leave()}
+		onLeaveNow={leaveRoom}
 		onClose={() => friends.setOpen(false)}
 	>
 		<!-- A block, so that the panel in it is as wide as the sheet, which its own margins would
@@ -1684,6 +1728,7 @@
 					{community}
 					daily={daily.status}
 					roster={rosterState.current}
+					move={inRoom.move}
 					onDaily={() => daily.screen.setOpen(true)}
 					onMember={(id) => {
 						member = id;
@@ -1692,7 +1737,7 @@
 					onProfile={() => myProfile.setOpen(true)}
 					onAudience={() => inRoom.audience.setOpen(true)}
 					onQr={() => inRoom.qr.setOpen(true)}
-					onLeaveNow={() => rooms.leave()}
+					onLeaveNow={leaveRoom}
 					onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
 					{version}
 					relaunch={platform.relaunch}
@@ -1704,21 +1749,20 @@
 					relaunch={platform.relaunch}
 					onRetry={fetchRoomParts}
 				/>
-			{:else if roomsNow.kind === 'room'}
+			{:else if roomsNow.kind === 'failed' || (roomsNow.kind === 'finding' && !roomsNow.back)}
+				<!-- Where home couldn't come, and as the player tries again from here. -->
+				<JoinRoom
+					{i18n}
+					standing={roomsNow}
+					onRetry={() => void rooms.retry()}
+					onJoin={rooms.join}
+				/>
+			{:else if roomsNow.kind !== 'waiting'}
 				<Wait waiting label={i18n.t('room.loading')}>
 					{#snippet shape()}
 						<RoomShape />
 					{/snippet}
 				</Wait>
-			{:else if roomsNow.kind !== 'waiting'}
-				<JoinRoom
-					{i18n}
-					standing={roomsNow}
-					activity={rooms.activity}
-					onCreate={() => void rooms.create()}
-					onJoin={rooms.join}
-					onActivity={() => void rooms.joinActivity()}
-				/>
 			{/if}
 		</div>
 	</Friends>
@@ -1860,9 +1904,13 @@
 		onStay={() => leaving.setOpen(false)}
 		onLeave={() => {
 			leaving.setOpen(false);
-			rooms.leave();
+			leaveRoom();
 		}}
 	/>
+{/if}
+
+{#if moveAsking && !halted && roomParts}
+	<roomParts.MoveRoom {i18n} onGo={inRoom.move.go} onStay={() => inRoom.move.back()} />
 {/if}
 
 {#if qrOpen && !halted && roomsNow.kind === 'room'}
@@ -2448,6 +2496,18 @@
 
 	.chips > :global(*) {
 		pointer-events: auto;
+	}
+
+	/* The room's chip's shape, as tall as the chip and about as wide as a room's code and count in its
+	   words' type, and on a computer with the face the chip shows of a player alone. */
+	.chip-shape {
+		display: flex;
+		width: 10em;
+		font: var(--ui-text-label);
+	}
+
+	:global([data-layout='computer']) .chip-shape {
+		width: 13em;
 	}
 
 	/* The 2D plaza fills the screen under the chip, the gear and the bar, as the 3D one does, and

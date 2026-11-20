@@ -91,13 +91,19 @@ describe('a stay that ends without the player leaving', () => {
 		'room.fullNow',
 		'room.audienceFull',
 	] as const)(
-		'brings a player at a table back to their own plaza, where the panel says why: %s',
+		'brings a player at a table back to the plaza, as they’re taken home, which says why: %s',
 		(ended) => {
 			const { rooms, views } = seated();
-			rooms.set({ kind: 'none', ended });
+			rooms.set({ kind: 'finding', way: 'mine', back: ended });
 			expect(views.state.view).toEqual({ kind: 'plaza' });
 		},
 	);
+
+	it('brings a player at a table back to the plaza where the Activity’s room ended their stay', () => {
+		const { rooms, views } = seated();
+		rooms.set({ kind: 'failed', failure: 'room.removed' });
+		expect(views.state.view).toEqual({ kind: 'plaza' });
+	});
 
 	it.each<RoomExit>([
 		{ why: 'closed', reason: 'replaced', code: 4009 },
@@ -121,7 +127,16 @@ describe('a stay that ends without the player leaving', () => {
 		const views = createViews(() => false);
 		standUpWhenStayEnds(rooms, views);
 		views.sit('games');
-		rooms.set({ kind: 'none', failure: 'room.activityUnreachable' });
+		rooms.set({ kind: 'failed', failure: 'room.activityUnreachable' });
+		expect(views.state.view.kind).toBe('table');
+	});
+
+	it('leaves the player at the table as a link that found no room takes them home', () => {
+		const rooms = store<RoomsState>({ kind: 'finding', way: 'code', code: ROOM.code });
+		const views = createViews(() => false);
+		standUpWhenStayEnds(rooms, views);
+		views.sit('games');
+		rooms.set({ kind: 'finding', way: 'mine', back: 'room.gone' });
 		expect(views.state.view.kind).toBe('table');
 	});
 });

@@ -113,7 +113,7 @@ describe('followRoomGames', () => {
 
 	/** The player in no room yet, the Daily Trivia's screen open over the plaza, and the room's games followed. */
 	function setUp() {
-		const rooms = store<RoomsState>({ kind: 'none' });
+		const rooms = store<RoomsState>({ kind: 'finding', way: 'mine' });
 		const screen = createMenu();
 		const views = createViews(() => screen.open);
 		const ask = vi.fn(async () => ({ kind: 'off' as const }));
@@ -198,7 +198,7 @@ describe('followRoomGames', () => {
 		const { rooms, ask, enter } = setUp();
 		const stay = enter(roomWith({ others: [person('sol')], game: QUIZ }));
 		stay.set({ phase: 'out', exit: { why: 'left' } });
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		enter(roomWith());
 		expect(ask).not.toHaveBeenCalled();
 	});

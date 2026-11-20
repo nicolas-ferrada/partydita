@@ -191,7 +191,7 @@ async function setUp({ on = false }: { readonly on?: boolean } = {}) {
 			random: () => 0,
 			live: () => mode.on,
 		});
-	let state: RoomsState = { kind: 'none' };
+	let state: RoomsState = { kind: 'finding', way: 'mine' };
 	const runs = new Set<(state: RoomsState) => void>();
 	const rooms = {
 		subscribe(run: (state: RoomsState) => void) {
@@ -427,7 +427,7 @@ describe('tellRoomLive', () => {
 		await enter();
 		answers.push('rate_limited');
 		await switchTo(true);
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		await advance(maxMs * 4);
 		expect(lives()).toEqual([true]);
 	});

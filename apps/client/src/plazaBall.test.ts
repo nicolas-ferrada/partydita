@@ -99,7 +99,7 @@ function fakePlaza() {
 function setUp() {
 	const stay = fakeConnection();
 	const runs = new Set<(state: RoomsState) => void>();
-	let rooms: RoomsState = { kind: 'none' } as RoomsState;
+	let rooms: RoomsState = { kind: 'finding', way: 'mine' } as RoomsState;
 	const goTo = (next: RoomsState) => {
 		rooms = next;
 		for (const run of [...runs]) run(rooms);

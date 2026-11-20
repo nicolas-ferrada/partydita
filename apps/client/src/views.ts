@@ -54,7 +54,7 @@ export interface Views {
 	setPlazaHidden(hidden: boolean): void;
 	/**
 	 * Drives `plaza` from now on, and hands each table tapped on it to `onTableTap`, the way to a
-	 * table that gets the player a room first out of one. Returns the function that lets it go.
+	 * table that waits for the player's room while it's on its way. Returns the function that lets it go.
 	 */
 	connect(plaza: Plaza, onTableTap: (table: TableId) => void): () => void;
 }

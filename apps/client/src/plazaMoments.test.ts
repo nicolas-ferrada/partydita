@@ -118,7 +118,7 @@ function setUp() {
 	const stay = fakeConnection();
 	const locked: string[] = [];
 	const runs = new Set<(state: RoomsState) => void>();
-	let rooms: RoomsState = { kind: 'none' } as RoomsState;
+	let rooms: RoomsState = { kind: 'finding', way: 'mine' } as RoomsState;
 	const goTo = (next: RoomsState) => {
 		rooms = next;
 		for (const run of [...runs]) run(rooms);
@@ -156,7 +156,7 @@ describe('createPlazaMoments', () => {
 		expect(moments.state.open).toBe(false);
 		enter(true);
 		expect(moments.state.open).toBe(false);
-		goTo({ kind: 'none' } as RoomsState);
+		goTo({ kind: 'finding', way: 'mine' } as RoomsState);
 		expect(moments.state.open).toBe(false);
 		expect(stay.listening()).toBe(0);
 	});
@@ -273,7 +273,7 @@ describe('createPlazaMoments', () => {
 		expect(drawn.at(-1)).toBe(`${BETO}: -`);
 		enter();
 		stay.receive({ id: BETO, kind: 'phrase', phrase: 'hello' });
-		goTo({ kind: 'none' } as RoomsState);
+		goTo({ kind: 'finding', way: 'mine' } as RoomsState);
 		expect(moments.state.said.size).toBe(0);
 	});
 

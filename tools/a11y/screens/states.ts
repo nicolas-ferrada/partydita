@@ -39,7 +39,9 @@ import {
 	DAILY_QUESTION,
 	dailyFinished,
 	dailyPlayed,
-	PEOPLE,
+	FRIENDS_CODE,
+	FRIENDS_ID,
+	OWN_ROOM,
 	ROOM_ID,
 	sessionAnswers,
 	SHOP,
@@ -71,9 +73,10 @@ const press = (name: Named['name'], values?: Named['values']): Step => ({
 });
 
 // The steps into the screens over the plaza: Play, from the bar at its foot, which sits the player at
-// the table; Friends and Profile, beside it; and the gear.
+// the table; Profile, beside it; the room's chip at the top; and the gear.
 const SIT: Step = { press: 'button.play' };
-const OPEN_FRIENDS = press('bar.friends');
+/** The room's panel, from the room's chip, by its mark: its name goes on with how many are in it. */
+const OPEN_ROOM: Step = { press: 'button.chip.room' };
 const OPEN_SETTINGS = press('settings.title');
 /** A setting's row in the settings, by the end of its id: its name says what it's set to too. */
 const openSetting = (which: 'language' | 'sound' | 'graphics' | 'size' | 'streamer'): Step => ({
@@ -229,8 +232,29 @@ function heldGet(path: string): Answer {
 	return { ...answer, held: true };
 }
 
-/** The room Play creates, whose answer is still on its way. */
-const ROOM_CREATED_LATER: Answer = {
+// "Join with a code" in the room's panel: the friend's room's code typed, and "Join" pressed.
+const JOIN_FRIENDS: readonly Step[] = [
+	{ type: { into: named('room.joinWithCode', 'textbox'), text: FRIENDS_CODE.toLowerCase() } },
+	press('room.join'),
+];
+/** The friend's room found by its code, and its socket's ticket. */
+const FRIENDS_ROOM: readonly Answer[] = [
+	{
+		method: 'GET',
+		path: `/api/rooms/by-code/${FRIENDS_CODE}`,
+		status: 200,
+		body: { roomId: FRIENDS_ID, code: FRIENDS_CODE },
+	},
+	{
+		method: 'POST',
+		path: `/api/rooms/${FRIENDS_ID}/ticket`,
+		status: 200,
+		body: { ticket: 'a11y-friends-ticket' },
+	},
+];
+
+/** The player's own room, which the page asks for with no link, its answer still on its way. */
+const MINE_LATER: Answer = {
 	method: 'POST',
 	path: '/api/rooms',
 	status: 200,
@@ -238,7 +262,10 @@ const ROOM_CREATED_LATER: Answer = {
 	held: true,
 };
 
-/** The room Play asks for, refused: the player created too many rooms lately. */
+/**
+ * The player's own room refused, as the page asks for it, and again as Play or "Try again" does:
+ * the player created too many rooms lately.
+ */
 const ROOM_REFUSED: Answer = {
 	method: 'POST',
 	path: '/api/rooms',
@@ -247,6 +274,11 @@ const ROOM_REFUSED: Answer = {
 };
 
 // --- The Daily Trivia, from the plaza's chip -----------------------------------------------------
+
+// Where the player's own room couldn't come, Friends opens by itself to say why: its "Close" leaves
+// the plaza with the Daily Trivia's chip in the room's chip's place. Its round button, by its place:
+// the veil is named "Close" too, and a press in its middle lands on the sheet where it's that wide.
+const CLOSE_FRIENDS: Step = { press: '[role="dialog"] .head button.round' };
 
 const dailyStatus = (status: DailyStatus): Answer => ({
 	method: 'GET',
@@ -273,11 +305,13 @@ const DAILY_FINISHED: Answer = {
 	status: 200,
 	body: dailyFinished(),
 };
-// What opens it in the plaza for a player in no room: its chip at the top, on a phone and a computer
-// alike. Found by its place: a search by role skips what's hidden, as the chip under the screen it
-// opened.
+// What opens it in the plaza where the player's own room couldn't come: its chip at the top, on a
+// phone and a computer alike. Found by its place: a search by role skips what's hidden, as the chip
+// under the screen it opened.
 const PLAZA_DAILY = 'button.daily-chip';
 const OPEN_PLAZA_DAILY: Step = { press: PLAZA_DAILY };
+/** The chip's way to the Daily Trivia, with no room to be in. */
+const NO_HOME = { answers: [ROOM_REFUSED], steps: [CLOSE_FRIENDS, OPEN_PLAZA_DAILY] } as const;
 // The card on the room's panel, in Friends.
 const OPEN_DAILY = press('daily.cardStart');
 // The screen's own "Play", and its "Close", rather than the card's.
@@ -286,34 +320,32 @@ const CLOSE_DAILY: Step = { press: '[role="dialog"] .head button' };
 const ANSWER_DAILY: Step = { press: '[role="dialog"] button.tile[data-place="1"]' };
 
 const DAILY: readonly State[] = [
-	stateOf('daily/start', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
-		steps: [OPEN_PLAZA_DAILY],
-	}),
+	stateOf('daily/start', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), NO_HOME),
 	stateOf('daily/reading', named('daily.getReady', 'text'), {
-		answers: [DAILY_READING],
-		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY],
+		answers: [...NO_HOME.answers, DAILY_READING],
+		steps: [...NO_HOME.steps, PLAY_DAILY],
 	}),
 	stateOf('daily/question', '[role="dialog"] button.tile', {
-		answers: [DAILY_START],
-		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY],
+		answers: [...NO_HOME.answers, DAILY_START],
+		steps: [...NO_HOME.steps, PLAY_DAILY],
 	}),
 	// Right after the play, with what it gave. What opened it then opens its result.
 	stateOf('daily/finished', named('daily.review'), {
-		answers: [DAILY_LAST, DAILY_FINISHED],
-		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY, ANSWER_DAILY],
+		answers: [...NO_HOME.answers, DAILY_LAST, DAILY_FINISHED],
+		steps: [...NO_HOME.steps, PLAY_DAILY, ANSWER_DAILY],
 		opener: PLAZA_DAILY,
 	}),
 	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
-		answers: [DAILY_START],
-		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY, CLOSE_DAILY],
+		answers: [...NO_HOME.answers, DAILY_START],
+		steps: [...NO_HOME.steps, PLAY_DAILY, CLOSE_DAILY],
 	}),
 	stateOf('daily/unfinished', named('daily.resumeHint', 'text'), {
-		answers: [dailyStatus(dailyPlayed(2))],
-		steps: [OPEN_PLAZA_DAILY],
+		answers: [...NO_HOME.answers, dailyStatus(dailyPlayed(2))],
+		steps: NO_HOME.steps,
 	}),
 	stateOf('daily/result', named('daily.review'), {
-		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
-		steps: [OPEN_PLAZA_DAILY],
+		answers: [...NO_HOME.answers, dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
+		steps: NO_HOME.steps,
 	}),
 ];
 
@@ -333,9 +365,11 @@ const SHELL: readonly State[] = [
 		account: 'noTerms',
 		steps: [press('beforeYouPlay.notNow')],
 	}),
+	// Once the player's own room has them, so that what it brings to the bar, as Emotes, is there for
+	// every walk.
 	stateOf('notice/version', named('newVersion.title', 'text'), {
 		answers: [NEWER_BUILD],
-		steps: [A_MINUTE_LATER],
+		steps: [{ send: changeTo(OWN_ROOM) }, A_MINUTE_LATER],
 	}),
 	stateOf('notice/live', named('live.gotIt', 'button'), {
 		room: LOBBY_ROOM,
@@ -527,39 +561,54 @@ const SHELL: readonly State[] = [
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
 	// The plaza with its bar, the first time on the device, with the tip over Play, which a page laid
-	// out too short for it leaves out, and the Daily Trivia's chip at the top.
-	stateOf('plaza', "html:not([data-short~='500']) .tip, html[data-short~='500'] button.play"),
-	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
-	// Play out of a room: the table at once, the game choice's shape while the server creates the room,
-	// once a wait that long shows it.
+	// out too short for it leaves out, in the player's own room, which the page asks for with no link,
+	// its chip at the top.
+	// Once that room has them, its chip's dot on, so that what it brings to the bar is there for every
+	// walk.
+	stateOf(
+		'plaza',
+		"html:not([data-short~='500']):has(.chip.room .dot) .tip, html[data-short~='500']:has(.chip.room .dot) button.play",
+	),
+	// The player's own room on its way: the chip's shape in its place, once a wait that long shows it.
+	stateOf('plaza/room-coming', '.chips > .shape:not(.unseen) .chip-shape', {
+		answers: [MINE_LATER],
+	}),
+	// Play while the player's own room is on its way: the table at once, the game choice's shape while
+	// the server answers, once a wait that long shows it.
 	stateOf('plaza/play-coming', '.shape:not(.unseen) > .lobby-stage', {
-		answers: [ROOM_CREATED_LATER],
+		answers: [MINE_LATER],
 		steps: [SIT],
 	}),
-	// The 2D plaza's button out of a room, which takes Play's way: the same table, the room on its way.
+	// The 2D plaza's button, which takes Play's way: the same table, the room on its way.
 	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .lobby-stage', {
-		answers: [ROOM_CREATED_LATER],
+		answers: [MINE_LATER],
 		steps: [press('table.sit')],
 	}),
-	// Play's room refused: back in the plaza, Friends says why, and gives the focus back to Play as it
-	// closes; and the same from the 2D plaza's button.
+	// The player's own room refused, as too many rooms lately: Friends opens by itself to say why,
+	// with "Try again" and a room's code, and never a silent plaza with no room.
+	stateOf('plaza/home-refused', named('room.tooManyRooms', 'text'), { answers: [ROOM_REFUSED] }),
+	// Play there goes home again, refused again: back in the plaza, Friends says why, and gives the
+	// focus back to Play as it closes; and the same from the 2D plaza's button.
 	stateOf('plaza/play-refused', named('room.tooManyRooms', 'text'), {
 		answers: [ROOM_REFUSED],
-		steps: [SIT],
+		steps: [CLOSE_FRIENDS, SIT],
 	}),
 	stateOf('plaza/sit-refused', named('room.tooManyRooms', 'text'), {
 		answers: [ROOM_REFUSED],
-		steps: [press('table.sit')],
+		steps: [CLOSE_FRIENDS, press('table.sit')],
 	}),
-	// "Create a room" refused, as too many rooms lately: Friends says why under the ways in, where any
-	// way in that fails says it, and closes back to Friends in the bar, the tab it holds open, found
-	// by its place: a search by role skips what's out of reach under the sheet.
-	stateOf('plaza/create-refused', named('room.tooManyRooms', 'text'), {
+	// A link to a room that's gone: home instead, its panel saying why over it, in Friends, which
+	// opens by itself.
+	stateOf('plaza/link-gone', named('room.gone', 'text'), {
+		room: LOBBY_ROOM,
 		answers: [
-			{ method: 'POST', path: '/api/rooms', status: 429, body: { error: 'too_many_rooms' } },
+			{
+				method: 'GET',
+				path: `/api/rooms/by-code/${CODE}`,
+				status: 404,
+				body: { error: 'room_not_found' },
+			},
 		],
-		steps: [OPEN_FRIENDS, press('room.create')],
-		opener: 'button.tab[aria-expanded="true"]',
 	}),
 	...DAILY,
 ];
@@ -567,11 +616,12 @@ const SHELL: readonly State[] = [
 // --- The room ------------------------------------------------------------------------------------
 
 const ROOM: readonly State[] = [
-	// The plaza in a room, with the room's chip, and Friends, which holds the room's panel.
+	// The plaza in a room, with the room's chip and the bar's Invite; and the room's panel, from the
+	// chip.
 	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
-	stateOf('room/friends', '[role="dialog"] .members', {
+	stateOf('room/panel', '[role="dialog"] .members', {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// The gestures and quick phrases, from Emotes in the bar or the dock.
 	stateOf('room/moments', named('moments.title', 'dialog'), {
@@ -604,11 +654,11 @@ const ROOM: readonly State[] = [
 	}),
 	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), {
 		room: HOSTED_ROOM,
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	stateOf('room/audience', named('inAudience.title'), {
 		room: { ...LOBBY_ROOM, viewer: 'audience' },
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// The host's invitation on the audience's card, with "No, thanks" and "Play".
 	stateOf('room/audience/invited', named('inAudience.invited', 'text'), {
@@ -617,7 +667,7 @@ const ROOM: readonly State[] = [
 			viewer: 'audience',
 			audience: { invite: { id: ZOE, name: 'Zoe', at: 0 }, seats: 1, hostPicks: true },
 		},
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// Friends opens by itself at the door.
 	stateOf('room/door', named('door.join', 'button'), {
@@ -631,24 +681,24 @@ const ROOM: readonly State[] = [
 	// A member's card, from their row: who they are, their card, and "Report".
 	stateOf('room/member-menu', '[role="dialog"] h2.name', {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_ROOM, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// While their card comes, its shape in its place, under who they are.
 	stateOf('room/member-menu/loading', '[role="dialog"] .card .shape', {
 		room: LOBBY_ROOM,
 		answers: [heldGet(`/api/profile/${CARO}/card`)],
-		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_ROOM, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// Their card's achievements, from its row, in the card's place, under who they are.
 	stateOf('room/member-menu/achievements', named('achievements.group.pack'), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }, OPEN_ACHIEVEMENTS],
+		steps: [OPEN_ROOM, { press: '.members button.member:has-text("Caro")' }, OPEN_ACHIEVEMENTS],
 	}),
 	// Reporting them asks why, in a dialog over their card.
 	stateOf('room/member-menu/report', named('member.reportWhy', 'heading', { name: 'Caro' }), {
 		room: LOBBY_ROOM,
 		steps: [
-			OPEN_FRIENDS,
+			OPEN_ROOM,
 			{ press: '.members button.member:has-text("Caro")' },
 			press('member.report'),
 		],
@@ -656,7 +706,7 @@ const ROOM: readonly State[] = [
 	// What the host may do to someone in the room: make them host, remove or block them.
 	stateOf('room/member-menu/host', '[role="dialog"] h2.name', {
 		room: HOSTED_ROOM,
-		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_ROOM, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// Removing someone while a game runs with them seated, in a dialog over their card: their points
 	// still count. Escape closes the dialog, back on "Remove".
@@ -664,7 +714,7 @@ const ROOM: readonly State[] = [
 		room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
 		steps: [
 			press('table.back'),
-			OPEN_FRIENDS,
+			OPEN_ROOM,
 			{ press: '.members button.member:has-text("Caro")' },
 			press('member.remove'),
 		],
@@ -673,48 +723,74 @@ const ROOM: readonly State[] = [
 	// each with "Block" and "Invite".
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
 		room: CROWDED_ROOM,
-		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 3 })],
+		steps: [OPEN_ROOM, press('roomAudience.count', { count: 3 })],
 	}),
 	// Blocking someone from it asks first, in a dialog over the list. Escape goes back to the list.
 	stateOf('room/audience-list/block', named('member.blockAsk', 'heading', { name: 'Zoe' }), {
 		room: CROWDED_ROOM,
-		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 3 }), press('member.block')],
+		steps: [OPEN_ROOM, press('roomAudience.count', { count: 3 }), press('member.block')],
 	}),
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, press('room.leave')],
+		steps: [OPEN_ROOM, press('room.leave')],
+	}),
+	// "Join with a code" in the room's panel, with a code that finds no room: it says so under the
+	// field, which takes the focus back, and the player stays. Escape closes Friends back to the chip.
+	stateOf('room/code-not-found', named('room.notFound', 'text'), {
+		room: LOBBY_ROOM,
+		answers: [
+			{
+				method: 'GET',
+				path: `/api/rooms/by-code/${FRIENDS_CODE}`,
+				status: 404,
+				body: { error: 'room_not_found' },
+			},
+		],
+		steps: [OPEN_ROOM, ...JOIN_FRIENDS],
+		opener: 'button.chip.room',
+	}),
+	// The friend's room found, with others in this one: the question first, its focus on "Stay".
+	stateOf('room/move-ask', named('room.moveConfirm', 'alertdialog'), {
+		room: LOBBY_ROOM,
+		answers: FRIENDS_ROOM,
+		steps: [OPEN_ROOM, ...JOIN_FRIENDS],
+	}),
+	// Alone in their own room, the player goes at once: Friends closes, and the room's chip says the
+	// friend's room once it has them.
+	stateOf('room/moved', `button.chip.room:has(.dot):has-text("${FRIENDS_CODE}")`, {
+		answers: FRIENDS_ROOM,
+		steps: [OPEN_ROOM, ...JOIN_FRIENDS],
+		opener: 'button.chip.room',
 	}),
 	// The room's link as a QR code, from the panel's first line.
 	stateOf('room/qr', named('room.qrTitle', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, press('room.qr')],
+		steps: [OPEN_ROOM, press('room.qr')],
 	}),
 	// A controller's A on a link to a new tab, which the browser won't open from it: its address,
 	// to open in the browser.
 	stateOf('room/blocked-link', named('blockedLink.title', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, { pad: named('community.addToServer', 'link') }],
+		steps: [OPEN_ROOM, { pad: named('community.addToServer', 'link') }],
 	}),
 	// The community's cards: while the room waits for players, once today's Daily Trivia is
 	// finished, since an unplayed one shows in its place, and after the night's awards, with the
 	// link that adds Partydita to a server.
+	// Each alone in their own room, which waits for players.
 	stateOf('room/community-waiting', named('community.waitingTitle'), {
-		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
 		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// The Daily Trivia's card on the room's panel while the room waits, and its screen over the room.
 	stateOf('room/daily-waiting', named('daily.number', 'heading', { day: 42 }), {
-		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
-		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
-		steps: [OPEN_FRIENDS, OPEN_DAILY],
+		steps: [OPEN_ROOM, OPEN_DAILY],
 	}),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// The host at a table whose room holds no game: the strip, once the recommended game's pick has
 	// gone, which the faked room takes without holding it, and the table's shape with it.

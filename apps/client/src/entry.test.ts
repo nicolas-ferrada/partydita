@@ -76,7 +76,7 @@ describe('invitedRoom', () => {
 
 	it('names none without a link, or once that way in has gone', () => {
 		expect(invitedRoom({ kind: 'waiting' })).toBeUndefined();
-		expect(invitedRoom({ kind: 'none' })).toBeUndefined();
+		expect(invitedRoom({ kind: 'failed', failure: 'room.serversFull' })).toBeUndefined();
 		expect(invitedRoom({ kind: 'finding', way: 'code', code: 'KMRT' })).toBeUndefined();
 	});
 });

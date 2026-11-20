@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Daily Trivia's chip, at the top of the plaza for a player in no room, on a phone and a
+	// The Daily Trivia's chip, at the top of the plaza where home couldn't come, on a phone and a
 	// computer alike, in the room's chip's place, where a card covered too much of the plaza: its
 	// calendar and "Daily Trivia", and once today's play is finished, a check, which screen readers
 	// hear as "played today". It opens the Daily Trivia's screen as the card's button does, which shows

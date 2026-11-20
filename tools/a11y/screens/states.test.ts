@@ -4,7 +4,6 @@ import {
 	acceptConsent,
 	answerDaily,
 	buyItem,
-	createRoom,
 	findRoomByCode,
 	getDailyStatus,
 	getMe,
@@ -12,6 +11,7 @@ import {
 	getProfileCard,
 	getRoomTicket,
 	hasCard,
+	myRoom,
 	readServerMessage,
 	readSessionClaims,
 	refreshSession,
@@ -20,7 +20,18 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { STATES } from './states.ts';
-import { ANA, BETO, CARO, CODE, DAILY_QUESTION, DANI, ROOM_ID, ZOE } from './world.ts';
+import {
+	ANA,
+	BETO,
+	CARO,
+	CODE,
+	DAILY_QUESTION,
+	DANI,
+	FRIENDS_CODE,
+	FRIENDS_ID,
+	ROOM_ID,
+	ZOE,
+} from './world.ts';
 
 // Every call the faked server answers, as the app makes it.
 const CALLS: readonly ApiRequest<unknown, string>[] = [
@@ -33,9 +44,11 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	getDailyStatus('en'),
 	startDaily('en'),
 	...[answerDaily(DAILY_QUESTION, 1)].filter((call) => call !== null),
-	createRoom('en'),
+	myRoom('en'),
 	findRoomByCode(CODE),
 	getRoomTicket(ROOM_ID),
+	findRoomByCode(FRIENDS_CODE),
+	getRoomTicket(FRIENDS_ID),
 	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),
 ];
 

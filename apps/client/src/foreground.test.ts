@@ -14,7 +14,7 @@ function setUp(inRoom = true) {
 	const checkNow = vi.fn();
 	const connection = { checkNow } as unknown as RoomConnection;
 	const rooms: { state: RoomsState } = {
-		state: inRoom ? { kind: 'room', room: ROOM, way: 'code', connection } : { kind: 'none' },
+		state: inRoom ? { kind: 'room', room: ROOM, way: 'code', connection } : { kind: 'waiting' },
 	};
 	const stop = checkStayOnForeground(page, rooms);
 	return {
@@ -52,7 +52,7 @@ describe('checkStayOnForeground', () => {
 		show(true);
 		expect(checkNow).not.toHaveBeenCalled();
 		const connection = { checkNow } as unknown as RoomConnection;
-		rooms.state = { kind: 'room', room: ROOM, way: 'create', connection };
+		rooms.state = { kind: 'room', room: ROOM, way: 'mine', connection };
 		show(false);
 		show(true);
 		expect(checkNow).toHaveBeenCalledTimes(1);

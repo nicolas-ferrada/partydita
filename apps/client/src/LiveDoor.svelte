@@ -18,7 +18,7 @@
 		streamers: readonly string[];
 		/** "Join": the player says yes, and comes in. */
 		onJoin: () => void;
-		/** "Go back": the player leaves, back in their own plaza. */
+		/** "Go back": the player leaves, and goes home. */
 		onBack: () => void;
 	} = $props();
 

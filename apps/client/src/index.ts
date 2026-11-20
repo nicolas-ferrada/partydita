@@ -1,9 +1,11 @@
 // The client's entry: picks the platform, starts the translations, fetching the texts of the
 // player's language alone, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
-// the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
-// the room's panel needs and what follows the stay as it goes, Friends, which holds the ways in or
-// the room's panel and opens by itself where they say something, Play and its first-time tip, the
+// the terms a signed-in session lacks, the player's way into a room, where a page whose link finds
+// another room leaves the one they were last in, and the move to another room by a code
+// typed in the room's panel, the plaza following it, what
+// the room's panel needs and what follows the stay as it goes, Friends, which holds the room's
+// panel, or where home couldn't come the ways in, and opens by itself where they say something, Play and its first-time tip, the
 // game running there, the graphics
 // setting, the interface's size, the sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
@@ -21,8 +23,10 @@ import {
 	createRoomConnection,
 	createSession,
 	loadMessages,
+	preferenceStorage,
 } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
+import type { RoomRef } from '@partydita/protocol';
 import {
 	applyScale,
 	applyTheme,
@@ -69,6 +73,7 @@ import { followHostChanges } from './hostNote';
 import { createInterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
+import { leaveBehind } from './leaveBehind';
 import { followLevels } from './levels';
 import { followLiveEnd } from './liveEnd';
 import { createLiveNote } from './liveNote';
@@ -97,6 +102,8 @@ import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { roomInvites, roomLinker } from './roomLinks';
 import { isMember } from './roomMembers';
+import { roomMemory } from './roomMemory';
+import { createRoomMove } from './roomMove';
 import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
@@ -226,8 +233,8 @@ const leaving = createMenu();
 const qr = createMenu();
 // The address of a link to a new tab that a controller pressed, where the browser wouldn't open it.
 const blockedLink = createBlockedLink();
-// Friends, from the bar and the room's chip: the ways into a room, or the room's panel in one. And a
-// member's menu, from their row there.
+// Friends, from the room's chip, its panel, and where home couldn't come, the ways into a room. And
+// a member's menu, from their row there.
 const friends = createMenu();
 const members = createMenu();
 // The host's list of the room's audience, from the panel's count.
@@ -304,13 +311,32 @@ checkConsentAfterStart({
 	ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
 });
 
-// Once the player may play, the room the page was opened with, else the Activity's room, where the
-// app runs in one. Otherwise the player creates or joins one from the panel over the plaza. The
-// room whose audience the player is in is kept on the device, by its id alone, so that after a
-// reload its first socket goes back to the audience rather than take a free place by surprise.
+// Once the player may play, the room the page was opened with, else home: the Activity's room, where
+// the app runs in one, or else the player's own, which leaving a room goes back to too. The room
+// whose audience the player is in is kept on the device, by its id alone, so that after a reload its
+// first socket goes back to the audience rather than take a free place by surprise. The room the
+// player is in is kept in the tab and on the device, so that a page whose link finds another room
+// leaves the one they were last in, on a stay of its own, which says nothing of the player's
+// streamer mode: they're only leaving. It's called off as the player goes back into that room.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
+const lastRoomKept = roomMemory(
+	platform.storage,
+	preferenceStorage(() => window.sessionStorage),
+);
+const openRoom = (room: RoomRef, live: () => boolean) =>
+	createRoomConnection({
+		room,
+		session,
+		platform: platform.roomPlatform,
+		openSocket,
+		timers: window,
+		now: () => performance.now(),
+		random: () => Math.random(),
+		audience: audienceRoom.wasIn(room.roomId),
+		live,
+	});
 const rooms = createRooms({
 	session,
 	ready,
@@ -318,21 +344,17 @@ const rooms = createRooms({
 	// A room created now holds its content in the player's language.
 	locale: () => i18n.locale,
 	linked,
-	connect: (room) =>
-		createRoomConnection({
-			room,
-			session,
-			platform: platform.roomPlatform,
-			openSocket,
-			timers: window,
-			now: () => performance.now(),
-			random: () => Math.random(),
-			audience: audienceRoom.wasIn(room.roomId),
-			live: () => streamerMode.on,
-		}),
+	last: lastRoomKept.last(),
+	leaveBehind: (room) =>
+		leaveBehind(
+			openRoom(room, () => false),
+			window,
+		),
+	connect: (room) => openRoom(room, () => streamerMode.on),
 	onMaintenance: (step) => maintenance.report(step),
 });
 audienceRoom.follow(rooms);
+lastRoomKept.follow(rooms, session);
 // A pluck as someone else joins the room while no game runs there.
 playOnJoin({ rooms, sound });
 // The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
@@ -465,8 +487,8 @@ const preloadGames = createPreload({
 		true,
 });
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
-// to it, and only that one. Out of a room, there's nothing to confirm leaving, no QR code, no
-// member's menu, no audience's list and no stream of the room's to end.
+// to it, and only that one. Out of a room, as on the way home, there's nothing to confirm leaving, no
+// QR code, no member's menu, no audience's list and no stream of the room's to end.
 rooms.subscribe((state) => {
 	showRoomInAddress(window, addressedRoom(state));
 	if (state.kind !== 'room') {
@@ -480,14 +502,25 @@ rooms.subscribe((state) => {
 // Taken out of the room at a table, the player stands up, for the panel to say why.
 standUpWhenStayEnds(rooms, views);
 // Friends opens by itself where the room's panel or the ways in say what the player has to see: why
-// a way in failed or the last stay ended, a stay that stopped, and a live room's door. At a table,
-// where the game takes the screen, it closes.
+// home couldn't come, why the player was taken home, a stay that stopped, and a live room's door.
+// At a table, where the game takes the screen, it closes.
 openFriendsWhenNeeded(rooms, friends);
 views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
 });
-// Play sits the player at the table from anywhere in the plaza, creating a room meanwhile out of
-// one, and its tip shows until the player first sits on the device.
+// A code typed in the room's panel takes the player to its room in one step, Friends closing as the
+// room it shows is left, or asks first where someone else is in it. Why a code took them nowhere
+// goes as Friends closes.
+const move = createRoomMove({
+	rooms,
+	onMove: () => friends.setOpen(false),
+	onMaintenance: (step) => maintenance.report(step),
+});
+friends.subscribe((open) => {
+	if (!open) move.clear();
+});
+// Play sits the player at their room's table from anywhere in the plaza, at once while the room is
+// on its way, and its tip shows until the player first sits on the device.
 const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
 const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.
@@ -529,7 +562,7 @@ const profile = followProfile({ session, rooms });
 // What a game gave the player and who else went up a level, on a card for a few seconds, the
 // session renewed after a level up, which it carries, and the shop asked for again after coins.
 const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
-// How an invite from the room's chip went, for a few seconds among the notices.
+// How an invite from the bar's Invite went, for a few seconds among the notices.
 const invited = createInviteNotes(window);
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
@@ -579,6 +612,7 @@ function plazaCovered(): boolean {
 		account.open ||
 		daily.open ||
 		leaving.open ||
+		move.state.kind === 'asking' ||
 		qr.open ||
 		members.open ||
 		audience.open ||
@@ -621,6 +655,7 @@ const back = (): void => {
 		myProfile.back() ||
 		daily.back() ||
 		leaving.back() ||
+		move.back() ||
 		qr.back() ||
 		members.back() ||
 		audience.back() ||
@@ -752,7 +787,18 @@ void i18n.ready.then(() => {
 			friends,
 			play,
 			playTip,
-			inRoom: { members, audience, qr, invite, copyLink, invited, linkTo, profile, lastRoom },
+			inRoom: {
+				members,
+				audience,
+				qr,
+				invite,
+				copyLink,
+				invited,
+				linkTo,
+				profile,
+				lastRoom,
+				move,
+			},
 			afterGame,
 			games: GAMES,
 			launchLobby,

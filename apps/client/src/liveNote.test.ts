@@ -84,7 +84,7 @@ function fakeStay() {
 
 /** The player's way into rooms, which the test moves from one stay to the next. */
 function fakeRooms() {
-	let state: RoomsState = { kind: 'none' };
+	let state: RoomsState = { kind: 'finding', way: 'mine' };
 	const runs = new Set<(state: RoomsState) => void>();
 	return {
 		subscribe(run: (state: RoomsState) => void) {
@@ -97,7 +97,7 @@ function fakeRooms() {
 			for (const run of [...runs]) run(state);
 		},
 		leave() {
-			state = { kind: 'none' };
+			state = { kind: 'finding', way: 'mine' };
 			for (const run of [...runs]) run(state);
 		},
 	};

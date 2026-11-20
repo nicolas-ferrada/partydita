@@ -84,7 +84,7 @@ const inRoom = (connection: RoomConnection): RoomsState => ({
 
 describe('keepLastRoom', () => {
 	it('keeps the room as the stay last had it, once it’s over and while it opens again', () => {
-		const rooms = store<RoomsState>({ kind: 'none' });
+		const rooms = store<RoomsState>({ kind: 'finding', way: 'mine' });
 		const last = keepLastRoom(rooms);
 		const { stay, connection } = opening();
 		rooms.set(inRoom(connection));
@@ -100,12 +100,12 @@ describe('keepLastRoom', () => {
 	});
 
 	it('has nothing for a new stay, whatever the one before had', () => {
-		const rooms = store<RoomsState>({ kind: 'none' });
+		const rooms = store<RoomsState>({ kind: 'finding', way: 'mine' });
 		const last = keepLastRoom(rooms);
 		const first = opening();
 		rooms.set(inRoom(first.connection));
 		first.stay.set({ phase: 'in', room: snapshot(1) });
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		const second = opening();
 		rooms.set(inRoom(second.connection));
 		expect(last.of(second.connection)).toBeUndefined();

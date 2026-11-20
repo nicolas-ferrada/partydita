@@ -50,24 +50,24 @@ const LEFT: RoomConnectionState = { phase: 'out', exit: { why: 'left' } };
 
 describe('followStay', () => {
 	it('tells nothing in no room, then where each stay stands as it changes', () => {
-		const rooms = store<RoomsState>({ kind: 'none' });
+		const rooms = store<RoomsState>({ kind: 'finding', way: 'mine' });
 		const told: (RoomConnectionState | undefined)[] = [];
 		followStay(rooms, (state) => told.push(state));
 		const first = opening();
 		enter(rooms, first);
 		first.set(LEFT);
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		enter(rooms, opening());
 		expect(told).toEqual([undefined, CONNECTING, LEFT, undefined, CONNECTING]);
 		expect(first.followers()).toBe(0);
 	});
 
 	it('tells nothing more of a stay that ended as its connection told a change', () => {
-		const rooms = store<RoomsState>({ kind: 'none' });
+		const rooms = store<RoomsState>({ kind: 'finding', way: 'mine' });
 		const connection = opening();
 		// The rooms end the stay first, as they do when the host takes the player out.
 		connection.subscribe((state) => {
-			if (state.phase === 'out') rooms.set({ kind: 'none', ended: 'room.removed' });
+			if (state.phase === 'out') rooms.set({ kind: 'finding', way: 'mine', back: 'room.removed' });
 		});
 		enter(rooms, connection);
 		const told: (RoomConnectionState | undefined)[] = [];
@@ -77,14 +77,14 @@ describe('followStay', () => {
 	});
 
 	it('tells nothing once stopped', () => {
-		const rooms = store<RoomsState>({ kind: 'none' });
+		const rooms = store<RoomsState>({ kind: 'finding', way: 'mine' });
 		const connection = opening();
 		enter(rooms, connection);
 		const told: (RoomConnectionState | undefined)[] = [];
 		const stop = followStay(rooms, (state) => told.push(state));
 		stop();
 		connection.set(LEFT);
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(told).toEqual([CONNECTING]);
 		expect(connection.followers()).toBe(0);
 		expect(rooms.followers()).toBe(0);
