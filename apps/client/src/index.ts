@@ -2,8 +2,8 @@
 // player's language alone, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
-// the room's panel needs and what follows the stay as it goes, Friends, which holds the ways in or
-// the room's panel and opens by itself where they say something, Play and its first-time tip, the
+// the room's panel needs and what follows the stay as it goes, Friends, which holds the room's
+// panel, or where home couldn't come the ways in, and opens by itself where they say something, Play and its first-time tip, the
 // game running there, the graphics
 // setting, the interface's size, the sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
@@ -226,8 +226,8 @@ const leaving = createMenu();
 const qr = createMenu();
 // The address of a link to a new tab that a controller pressed, where the browser wouldn't open it.
 const blockedLink = createBlockedLink();
-// Friends, from the bar and the room's chip: the ways into a room, or the room's panel in one. And a
-// member's menu, from their row there.
+// Friends, from the bar and the room's chip: the room's panel, or where home couldn't come, the ways
+// into a room. And a member's menu, from their row there.
 const friends = createMenu();
 const members = createMenu();
 // The host's list of the room's audience, from the panel's count.
@@ -304,10 +304,10 @@ checkConsentAfterStart({
 	ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
 });
 
-// Once the player may play, the room the page was opened with, else the Activity's room, where the
-// app runs in one. Otherwise the player creates or joins one from the panel over the plaza. The
-// room whose audience the player is in is kept on the device, by its id alone, so that after a
-// reload its first socket goes back to the audience rather than take a free place by surprise.
+// Once the player may play, the room the page was opened with, else home: the Activity's room, where
+// the app runs in one, or else the player's own, which leaving a room goes back to too. The room
+// whose audience the player is in is kept on the device, by its id alone, so that after a reload its
+// first socket goes back to the audience rather than take a free place by surprise.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
@@ -465,8 +465,8 @@ const preloadGames = createPreload({
 		true,
 });
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
-// to it, and only that one. Out of a room, there's nothing to confirm leaving, no QR code, no
-// member's menu, no audience's list and no stream of the room's to end.
+// to it, and only that one. Out of a room, as on the way home, there's nothing to confirm leaving, no
+// QR code, no member's menu, no audience's list and no stream of the room's to end.
 rooms.subscribe((state) => {
 	showRoomInAddress(window, addressedRoom(state));
 	if (state.kind !== 'room') {
@@ -480,14 +480,14 @@ rooms.subscribe((state) => {
 // Taken out of the room at a table, the player stands up, for the panel to say why.
 standUpWhenStayEnds(rooms, views);
 // Friends opens by itself where the room's panel or the ways in say what the player has to see: why
-// a way in failed or the last stay ended, a stay that stopped, and a live room's door. At a table,
-// where the game takes the screen, it closes.
+// home couldn't come, why the player was taken home, a stay that stopped, and a live room's door.
+// At a table, where the game takes the screen, it closes.
 openFriendsWhenNeeded(rooms, friends);
 views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
 });
-// Play sits the player at the table from anywhere in the plaza, creating a room meanwhile out of
-// one, and its tip shows until the player first sits on the device.
+// Play sits the player at their room's table from anywhere in the plaza, at once while the room is
+// on its way, and its tip shows until the player first sits on the device.
 const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
 const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.

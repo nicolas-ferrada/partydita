@@ -126,7 +126,7 @@ const inRoom = (connection: RoomConnection): RoomsState => ({
 /** The levels followed, every one they told, and the session, the rooms and a stay to move them. */
 function setup(level = 3) {
 	const session = store<SessionState>(luna(level));
-	const rooms = store<RoomsState>({ kind: 'none' });
+	const rooms = store<RoomsState>({ kind: 'finding', way: 'mine' });
 	const levels = followLevels({ session, rooms });
 	const told: ReadonlyMap<string, number>[] = [];
 	levels.subscribe((now) => void told.push(now));
@@ -210,7 +210,7 @@ describe('followLevels', () => {
 			[LUNA, 4],
 			['p-beto', 9],
 		]);
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(entries(told.at(-1))).toEqual([[LUNA, 3]]);
 		const next = opening();
 		rooms.set(inRoom(next.connection));

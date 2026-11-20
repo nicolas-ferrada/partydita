@@ -648,10 +648,10 @@ export {
 export {
 	ACTIVITY_ROOM_ERROR_CODES,
 	CREATE_ROOM_ERROR_CODES,
-	createRoom,
 	findRoomByCode,
 	getActivityRoom,
 	getRoomTicket,
+	myRoom,
 	parseRoomRef,
 	parseRoomTicket,
 	ROOM_BY_CODE_ERROR_CODES,

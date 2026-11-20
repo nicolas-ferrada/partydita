@@ -1,10 +1,13 @@
 <script lang="ts">
-	// Friends: the sheet from the bar and the room's chip. In no room, it's titled "Play with friends",
-	// over the ways into one. In a room, its head is the room's: "Room" over its code, big and set
-	// apart letter by letter to read out loud, or, while anyone in it streams, the live chip in the
-	// label's place, which screen readers still hear; then "Leave", small, which asks first, or in the
-	// room's audience, which gives up no place there, leaves at once; then "Close". What it holds is
-	// its holder's: the ways into a room, or the room's panel.
+	// Friends: the sheet from the bar and the room's chip. Where home couldn't come, it's titled "Play
+	// with friends", over the ways into a room. In a room, its head is the room's: "Room" over its
+	// code, big and set apart letter by letter to read out loud, or, while anyone in it streams, the
+	// live chip in the label's place, which screen readers still hear; then "Leave", small, which asks
+	// first, or in the room's audience, which gives up no place there, leaves at once, where leaving
+	// goes anywhere new: only while someone else is in the room, and never from the Activity's room,
+	// which home would find again; then "Close". Over what it holds, why the player was taken home
+	// to this room, where they didn't choose to come. What it holds is its holder's: the ways into a
+	// room, or the room's panel.
 	import type { RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, LiveChip, Sheet, type I18n } from '@partydita/ui';
@@ -13,6 +16,7 @@
 	import type { LastRoom } from './lastRoom';
 	import { isLive } from './liveRoom';
 	import { isMember } from './roomMembers';
+	import { leaveGoesSomewhere, type Way } from './rooms';
 
 	let {
 		i18n,
@@ -20,6 +24,7 @@
 		lastRoom,
 		covered = false,
 		busy = false,
+		note,
 		onLeave,
 		onLeaveNow,
 		onClose,
@@ -27,14 +32,21 @@
 		children,
 	}: {
 		i18n: I18n;
-		/** The room the player is in, and the stay there, which says how it goes: none out of one. */
-		room: { readonly room: RoomRef; readonly connection: RoomConnection } | undefined;
+		/**
+		 * The room the player is in, the way they came, and the stay there, which says how it goes:
+		 * none out of one.
+		 */
+		room:
+			| { readonly room: RoomRef; readonly way: Way; readonly connection: RoomConnection }
+			| undefined;
 		/** The room as the stay last had it, for once it's over. */
 		lastRoom: LastRoom;
 		/** Whether what it opened covers it, which keeps it out of reach. */
 		covered?: boolean;
 		/** Whether what it holds is still on its way, as the room's panel the first time. */
 		busy?: boolean;
+		/** Why the player was taken home to this room, in the language on screen, if they were. */
+		note?: string | undefined;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
 		/** Leaves the room at once, from its audience, where the player has no place to give up. */
@@ -56,6 +68,8 @@
 	const live = $derived(isLive(snapshot));
 	// Put in the room's audience, as when it's full, the player isn't one of its members.
 	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
+	// Alone, home is this room, or one as empty: Leave would go nowhere new.
+	const leaves = $derived(room !== undefined && leaveGoesSomewhere(room, snapshot));
 </script>
 
 {#snippet roomHead()}
@@ -81,13 +95,16 @@
 <Sheet
 	title={room ? i18n.t('bar.room', { code: room.room.code }) : i18n.t('room.title')}
 	head={room ? roomHead : undefined}
-	end={room ? leave : undefined}
+	end={room && leaves ? leave : undefined}
 	close={i18n.t('friends.close')}
 	{covered}
 	{busy}
 	{onClose}
 	{onHeight}
 >
+	{#if note}
+		<p class="note" role="alert">{note}</p>
+	{/if}
 	{@render children()}
 </Sheet>
 
@@ -123,5 +140,11 @@
 	.code {
 		font: var(--ui-text-title);
 		letter-spacing: 0.15em;
+	}
+
+	/* Why the player was taken home, over the room's panel, with the panel's own gap under it. */
+	.note {
+		margin: 0 0 var(--ui-space-4);
+		font: var(--ui-text-body);
 	}
 </style>

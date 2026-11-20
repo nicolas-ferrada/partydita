@@ -5,6 +5,7 @@ import {
 	UNAVAILABLE,
 	type Fetch,
 	type Platform,
+	type RoomSnapshot,
 	type Session,
 	type SessionStore,
 	type Timers,
@@ -29,19 +30,29 @@ import type { SignInState } from './activitySignIn';
 import { audienceMemory } from './audienceMemory';
 import type { Step } from './maintenance';
 import { createReadyToPlay } from './readyToPlay';
-import { addressedRoom, createRooms, stayEnd, type Rooms, type StayOutcome } from './rooms';
+import {
+	addressedRoom,
+	createRooms,
+	leaveGoesSomewhere,
+	stayEnd,
+	type Rooms,
+	type RoomsState,
+	type StayOutcome,
+} from './rooms';
 import { createWebSignIn } from './webSignIn';
 
 const NOW = Date.UTC(2026, 10, 8, 12);
 const HOUR = 60 * 60;
 const LUNA = 'p-5b0f3c2e';
 const ROOM: RoomRef = { roomId: 'a3f9'.repeat(16), code: 'KMRT' };
+/** The player's own room, as the server gives it back. */
+const MINE: RoomRef = { roomId: 'b7d2'.repeat(16), code: 'HOME' };
 const INSTANCE = 'i-1234567890-gc-123-456';
 
 const ROOMS = '/api/rooms';
 const BY_CODE = `/api/rooms/by-code/${ROOM.code}`;
 const ACTIVITY = '/api/rooms/discord';
-const TICKET = `/api/rooms/${ROOM.roomId}/ticket`;
+const isTicket = (path: string) => /^\/api\/rooms\/[^/]+\/ticket$/.test(path);
 const GUEST = '/api/auth/guest';
 const HANDOFF = '/api/auth/handoff';
 const PENDING = '/api/auth/pending';
@@ -78,16 +89,17 @@ const failed = (status: number, error: string): Answer => ({ status, body: { err
 
 /**
  * A server that answers each path's calls with the answers queued for it, in order, and otherwise
- * with the room for every way in, a new ticket, or a new session. 'offline' stands for no
- * connection.
+ * with the player's own room, the room for every other way in, a new ticket, or a new session.
+ * 'offline' stands for no connection.
  */
 function fakeServer() {
 	const calls: { readonly path: string; readonly method: string; readonly body: unknown }[] = [];
 	const queues = new Map<string, (Answer | 'offline')[]>();
 	let tickets = 0;
 	const usual = (path: string): Answer => {
-		if (path === ROOMS || path === BY_CODE || path === ACTIVITY) return { status: 200, body: ROOM };
-		if (path === TICKET) return { status: 200, body: { ticket: `tkt-${++tickets}` } };
+		if (path === ROOMS) return { status: 200, body: MINE };
+		if (path === BY_CODE || path === ACTIVITY) return { status: 200, body: ROOM };
+		if (isTicket(path)) return { status: 200, body: { ticket: `tkt-${++tickets}` } };
 		if (path === GUEST || path === HANDOFF || path === PENDING) {
 			return { status: 200, body: { session: sessionToken(), user: USER } };
 		}
@@ -114,7 +126,7 @@ function fakeServer() {
 			queues.set(path, [...(queues.get(path) ?? []), ...answers]);
 		},
 		/** The paths called so far, but the tickets, which the connection asks for. */
-		waysIn: () => calls.map((call) => call.path).filter((path) => path !== TICKET),
+		waysIn: () => calls.map((call) => call.path).filter((path) => !isTicket(path)),
 	};
 }
 
@@ -376,149 +388,201 @@ async function welcomed(rooms: Rooms, sockets: ReturnType<typeof fakeSockets>) {
 	return { socket, connection: stay(rooms).connection };
 }
 
-describe('a room from the browser', () => {
-	it('is created in the player’s language, and the player is in it once its socket welcomes them', async () => {
+/** Every state the rooms take from now on, the one they're in first. */
+function record(rooms: Rooms): RoomsState[] {
+	const seen: RoomsState[] = [];
+	rooms.subscribe((state) => seen.push(state));
+	return seen;
+}
+
+/** How many tickets the connections asked for so far. */
+const ticketsOf = (server: ReturnType<typeof fakeServer>) =>
+	server.calls.filter((call) => isTicket(call.path)).length;
+
+describe('the player’s own room', () => {
+	it('is asked for once the player may play, in their language, and has them once its socket welcomes them', async () => {
 		const { rooms, server, sockets } = setUp();
-		expect(rooms.state).toEqual({ kind: 'none' });
-		const creating = rooms.create();
-		expect(rooms.state).toEqual({ kind: 'finding', way: 'create' });
-		await creating;
-		expect(server.calls[0]).toMatchObject({ path: ROOMS, method: 'POST', body: { locale: 'es' } });
-		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'create' });
+		expect(rooms.home).toBe('mine');
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine' });
+		await settle();
+		expect(server.calls[0]).toMatchObject({
+			path: ROOMS,
+			method: 'POST',
+			body: { locale: 'es', mine: true },
+		});
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
 		const { connection } = await welcomed(rooms, sockets);
-		expect(sockets.last().path).toBe(roomSocketPath(ROOM.roomId, 'tkt-1', 'web'));
+		expect(sockets.last().path).toBe(roomSocketPath(MINE.roomId, 'tkt-1', 'web'));
 		expect(connection.state).toMatchObject({ phase: 'in', room: { you: LUNA } });
 	});
 
-	it('is joined by its code, typed in lower case, with spaces around it', async () => {
-		const { rooms, server, sockets } = setUp();
-		const joining = rooms.join(' kmrt ');
-		expect(rooms.state).toEqual({ kind: 'finding', way: 'code', code: ROOM.code });
-		await joining;
-		expect(server.calls[0]).toMatchObject({ path: BY_CODE, method: 'GET' });
-		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
-		const { connection } = await welcomed(rooms, sockets);
-		expect(connection.state.phase).toBe('in');
-	});
-
-	it('says a typed code isn’t one, without spending a try on it', async () => {
-		const { rooms, server } = setUp();
-		for (const typed of ['', 'kmr', 'kmrt5', 'km rt']) {
-			await rooms.join(typed);
-			expect(rooms.state).toEqual({ kind: 'none', failure: 'room.badCode' });
-		}
+	it('waits for the player to be in, and is asked for once a guest enters', async () => {
+		const { rooms, server, session } = setUp({ saved: 'none' });
+		expect(rooms.state).toEqual({ kind: 'waiting' });
 		expect(server.calls).toEqual([]);
+		await session.replaceWith(signInAsGuest('Luna'));
+		await settle();
+		expect(server.waysIn()).toEqual([GUEST, ROOMS]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
 	});
 
-	it('takes one way in at a time, and none from a room', async () => {
-		const { rooms, server, sockets } = setUp();
-		const creating = rooms.create();
-		await Promise.all([rooms.create(), rooms.join('abcd'), creating]);
+	it('is asked for again in a second tab, which the server answers with the same room', async () => {
+		const server = fakeServer();
+		const first = setUp({ server });
+		const second = setUp({ server });
+		await settle();
+		expect(server.waysIn()).toEqual([ROOMS, ROOMS]);
+		expect(first.rooms.state).toMatchObject({ kind: 'room', room: MINE });
+		expect(second.rooms.state).toMatchObject({ kind: 'room', room: MINE });
+	});
+
+	it('is in the page’s address once the player is in it, so that a reload comes back to it by its code', async () => {
+		const { rooms, sockets } = setUp();
+		expect(addressedRoom(rooms.state)).toBeUndefined();
 		await welcomed(rooms, sockets);
-		await rooms.create();
-		await rooms.join('abcd');
-		expect(server.waysIn()).toEqual([ROOMS]);
+		expect(addressedRoom(rooms.state)).toBe(MINE.code);
 	});
 
-	it('offers no Activity’s room where the app runs in none', async () => {
-		const { rooms, server } = setUp();
-		expect(rooms.activity).toBe(false);
-		await rooms.joinActivity();
-		expect(rooms.state).toEqual({ kind: 'none' });
-		expect(server.calls).toEqual([]);
+	it('keeps the player in a room after the start: leaving one, and a stay that ends, both go home', async () => {
+		const { rooms, sockets } = setUp({ linked: ROOM.code });
+		const seen = record(rooms);
+		await welcomed(rooms, sockets);
+		rooms.leave();
+		const home = await welcomed(rooms, sockets);
+		home.socket.close(4010, 'removed');
+		await welcomed(rooms, sockets);
+		expect(seen.map(({ kind }) => kind)).toEqual([
+			'finding',
+			'room',
+			'finding',
+			'room',
+			'finding',
+			'room',
+		]);
+		expect(seen.at(-1)).toMatchObject({ room: MINE, way: 'mine', back: 'room.removed' });
 	});
 });
 
-describe('a way into a room that fails', () => {
-	const WAYS = {
-		create: (rooms: Rooms) => rooms.create(),
-		code: (rooms: Rooms) => rooms.join('kmrt'),
-	};
-
+describe('where home can’t come', () => {
 	it.each([
-		{ way: 'create', path: ROOMS, status: 429, code: 'too_many_rooms', text: 'room.tooManyRooms' },
-		{ way: 'create', path: ROOMS, status: 503, code: 'servers_full', text: 'room.serversFull' },
-		{ way: 'code', path: BY_CODE, status: 404, code: 'room_not_found', text: 'room.notFound' },
-		{
-			way: 'code',
-			path: BY_CODE,
-			status: 429,
-			code: 'too_many_attempts',
-			text: 'room.tooManyAttempts',
-		},
-		{ way: 'create', path: ROOMS, status: 500, code: 'internal', text: 'failure.unexpected' },
-		{ way: 'code', path: BY_CODE, status: 429, code: 'too_many_requests', text: 'failure.wait' },
-	] as const)('to $way, answered $code, says $text', async ({ way, path, status, code, text }) => {
+		{ status: 429, code: 'too_many_rooms', text: 'room.tooManyRooms' },
+		{ status: 503, code: 'servers_full', text: 'room.serversFull' },
+		{ status: 500, code: 'internal', text: 'failure.unexpected' },
+		{ status: 429, code: 'too_many_requests', text: 'failure.wait' },
+	] as const)('answered $code, says $text, in no room', async ({ status, code, text }) => {
 		const server = fakeServer();
-		server.answer(path, failed(status, code));
+		server.answer(ROOMS, failed(status, code));
 		const { rooms } = setUp({ server });
-		await WAYS[way](rooms);
-		expect(rooms.state).toEqual({ kind: 'none', failure: text });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: text });
+		expect(addressedRoom(rooms.state)).toBeUndefined();
 	});
 
 	it('with no connection, says so', async () => {
 		const server = fakeServer();
 		server.answer(ROOMS, 'offline');
 		const { rooms } = setUp({ server });
-		await rooms.create();
-		expect(rooms.state).toEqual({ kind: 'none', failure: 'failure.offline' });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'failure.offline' });
+	});
+
+	it('goes home again on "Try again", and never by itself', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'servers_full'), 'offline');
+		const { rooms, clock } = setUp({ server });
+		await settle();
+		clock.advance(24 * HOUR * 1000);
+		await settle();
+		expect(server.waysIn()).toEqual([ROOMS]);
+		const trying = rooms.retry();
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine' });
+		await trying;
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'failure.offline' });
+		await rooms.retry();
+		expect(server.waysIn()).toEqual([ROOMS, ROOMS, ROOMS]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
+	});
+
+	it('takes "Try again" and a typed code only there, one way in at a time', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'servers_full'));
+		const { rooms, sockets } = setUp({ server });
+		await settle();
+		const trying = rooms.retry();
+		await Promise.all([rooms.retry(), rooms.join('abcd'), trying]);
+		await welcomed(rooms, sockets);
+		await rooms.retry();
+		await rooms.join('abcd');
+		expect(server.waysIn()).toEqual([ROOMS, ROOMS]);
+	});
+
+	it('joins a room by the code typed there, in lower case, with spaces around it', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'servers_full'));
+		const { rooms, sockets } = setUp({ server });
+		await settle();
+		const joining = rooms.join(' kmrt ');
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'code', code: ROOM.code });
+		await joining;
+		expect(server.waysIn()).toEqual([ROOMS, BY_CODE]);
+		expect(server.calls.find((call) => call.path === BY_CODE)?.method).toBe('GET');
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
+		const { connection } = await welcomed(rooms, sockets);
+		expect(connection.state.phase).toBe('in');
+	});
+
+	it('says a typed code isn’t one, without spending a try on it', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'servers_full'));
+		const { rooms } = setUp({ server });
+		await settle();
+		for (const typed of ['', 'kmr', 'kmrt5', 'km rt']) {
+			await rooms.join(typed);
+			expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.badCode' });
+		}
+		expect(server.waysIn()).toEqual([ROOMS]);
 	});
 
 	it.each([
-		{ status: 400, code: 'bad_instance' },
-		{ status: 403, code: 'discord_login_required' },
-		{ status: 403, code: 'not_in_instance' },
-		{ status: 502, code: 'instance_check_failed' },
-		{ status: 503, code: 'instance_check_unavailable' },
-	])('to the Activity’s, answered $code, says it couldn’t be reached', async ({ status, code }) => {
-		const server = fakeServer();
-		server.answer(ACTIVITY, failed(status, code));
-		const { rooms } = setUp({ server, activity: INSTANCE });
-		await settle();
-		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.activityUnreachable' });
-	});
+		{ status: 404, code: 'room_not_found', text: 'room.notFound' },
+		{ status: 429, code: 'too_many_attempts', text: 'room.tooManyAttempts' },
+		{ status: 429, code: 'too_many_requests', text: 'failure.wait' },
+	] as const)(
+		'says a typed code answered $code there, and stays: $text',
+		async ({ status, code, text }) => {
+			const server = fakeServer();
+			server.answer(ROOMS, failed(503, 'servers_full'));
+			server.answer(BY_CODE, failed(status, code));
+			const { rooms } = setUp({ server });
+			await settle();
+			await rooms.join('kmrt');
+			expect(rooms.state).toEqual({ kind: 'failed', failure: text });
+			expect(server.waysIn()).toEqual([ROOMS, BY_CODE]);
+		},
+	);
 
-	it('to the Activity’s, asked for too often lately, says so in its own words, not creating’s', async () => {
+	it('meets the maintenance screen, still on its way under it, whose "Try again" goes home again', async () => {
 		const server = fakeServer();
-		server.answer(ACTIVITY, failed(429, 'too_many_rooms'));
-		const { rooms } = setUp({ server, activity: INSTANCE });
-		await settle();
-		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.activityTooOften' });
-	});
-
-	it('to the Activity’s, says so too when the platform never says which Activity this is', async () => {
-		const { rooms, server } = setUp({ activity: 'unreachable' });
-		await settle();
-		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.activityUnreachable' });
-		expect(server.calls).toEqual([]);
-	});
-
-	it('is never tried again by itself, only on the player’s press', async () => {
-		const server = fakeServer();
-		server.answer(ROOMS, failed(503, 'servers_full'), 'offline');
-		server.answer(ACTIVITY, failed(502, 'instance_check_failed'));
-		const { rooms, clock } = setUp({ server, activity: INSTANCE });
-		await settle();
-		await rooms.create();
-		await rooms.create();
-		clock.advance(24 * HOUR * 1000);
-		await settle();
-		expect(server.waysIn()).toEqual([ACTIVITY, ROOMS, ROOMS]);
-		await rooms.joinActivity();
-		expect(server.waysIn()).toEqual([ACTIVITY, ROOMS, ROOMS, ACTIVITY]);
-		expect(rooms.state.kind).toBe('room');
-	});
-
-	it('meets the maintenance screen, whose "Try again" goes the same way in again', async () => {
-		const server = fakeServer();
-		server.answer(BY_CODE, failed(503, 'maintenance'));
+		server.answer(ROOMS, failed(503, 'maintenance'));
 		const { rooms, steps } = setUp({ server });
-		await rooms.join('kmrt');
-		expect(rooms.state).toEqual({ kind: 'none' });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine' });
 		expect(steps).toHaveLength(1);
 		await steps[0]?.();
-		expect(server.waysIn()).toEqual([BY_CODE, BY_CODE]);
-		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
+		expect(server.waysIn()).toEqual([ROOMS, ROOMS]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
+	});
+
+	it('goes nowhere from the maintenance screen once the session ended', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'maintenance'));
+		const { rooms, steps, session } = setUp({ server });
+		await settle();
+		session.logOut();
+		await steps[0]?.();
+		await settle();
+		expect(server.waysIn()).toEqual([ROOMS]);
+		expect(rooms.state).toEqual({ kind: 'waiting' });
 	});
 });
 
@@ -572,33 +636,58 @@ describe('a room’s link', () => {
 		expect(server.calls).toEqual([]);
 	});
 
-	it('is joined only once: the player who leaves stays out', async () => {
+	it('is joined only once: the player who leaves goes home, and home again after signing in anew', async () => {
 		const { rooms, server, sockets, session } = setUp({ linked: ROOM.code });
-		await settle();
 		await welcomed(rooms, sockets);
 		rooms.leave();
+		await settle();
 		session.logOut();
 		expect(rooms.state).toEqual({ kind: 'waiting' });
 		await session.replaceWith(signInAsGuest('Luna'));
 		await settle();
-		expect(server.waysIn()).toEqual([BY_CODE, GUEST]);
-		expect(rooms.state).toEqual({ kind: 'none' });
+		expect(server.waysIn()).toEqual([BY_CODE, ROOMS, GUEST, ROOMS]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
 	});
 
-	it('to a room that no longer exists says so, in no room', async () => {
+	it('to a room that no longer exists takes the player home, saying it’s gone', async () => {
 		const server = fakeServer();
 		server.answer(BY_CODE, failed(404, 'room_not_found'));
 		const { rooms } = setUp({ server, linked: ROOM.code });
+		const seen = record(rooms);
 		await settle();
-		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.notFound' });
+		expect(server.waysIn()).toEqual([BY_CODE, ROOMS]);
+		expect(seen).toEqual([
+			{ kind: 'finding', way: 'code', code: ROOM.code },
+			{ kind: 'finding', way: 'mine', back: 'room.gone' },
+			expect.objectContaining({ kind: 'room', room: MINE, way: 'mine', back: 'room.gone' }),
+		]);
+	});
+
+	it('asked for too often takes the player home, saying to wait', async () => {
+		const server = fakeServer();
+		server.answer(BY_CODE, failed(429, 'too_many_attempts'));
+		const { rooms } = setUp({ server, linked: ROOM.code });
+		await settle();
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, back: 'room.tooManyAttempts' });
+	});
+
+	it('meets the maintenance screen, whose "Try again" looks for its room again', async () => {
+		const server = fakeServer();
+		server.answer(BY_CODE, failed(503, 'maintenance'));
+		const { rooms, steps } = setUp({ server, linked: ROOM.code });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'code', code: ROOM.code });
+		await steps[0]?.();
+		expect(server.waysIn()).toEqual([BY_CODE, BY_CODE]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
 	});
 });
 
 describe('the Activity’s room', () => {
-	it('is joined by itself once the platform’s sign-in has the player in', async () => {
+	it('is home, joined by itself once the platform’s sign-in has the player in', async () => {
 		const signIn = store<SignInState>({ kind: 'signingIn' });
 		const { rooms, server } = setUp({ activity: INSTANCE, signIn });
-		expect(rooms.activity).toBe(true);
+		expect(rooms.home).toBe('activity');
 		expect(rooms.state).toEqual({ kind: 'waiting' });
 		signIn.set({ kind: 'in' });
 		expect(rooms.state).toEqual({ kind: 'finding', way: 'activity' });
@@ -618,22 +707,75 @@ describe('the Activity’s room', () => {
 		expect(rooms.state).toMatchObject({ kind: 'room', way: 'code' });
 	});
 
-	it('is there to come back to after leaving it, and so are the other ways', async () => {
-		const { rooms, server, sockets } = setUp({ activity: INSTANCE });
-		await settle();
+	it('is where leaving another room goes, never the player’s own', async () => {
+		const { rooms, server, sockets } = setUp({ activity: INSTANCE, linked: ROOM.code });
 		await welcomed(rooms, sockets);
 		rooms.leave();
-		expect(rooms.state).toEqual({ kind: 'none' });
-		await rooms.joinActivity();
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'activity' });
+		await settle();
+		expect(server.waysIn()).toEqual([BY_CODE, ACTIVITY]);
+		expect(rooms.state).toMatchObject({ kind: 'room', way: 'activity' });
+	});
+
+	it.each([
+		{ status: 400, code: 'bad_instance' },
+		{ status: 403, code: 'discord_login_required' },
+		{ status: 403, code: 'not_in_instance' },
+		{ status: 502, code: 'instance_check_failed' },
+		{ status: 503, code: 'instance_check_unavailable' },
+	])('answered $code, says it couldn’t be reached', async ({ status, code }) => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, failed(status, code));
+		const { rooms } = setUp({ server, activity: INSTANCE });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.activityUnreachable' });
+	});
+
+	it('asked for too often lately, says so in its own words, not creating’s', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, failed(429, 'too_many_rooms'));
+		const { rooms } = setUp({ server, activity: INSTANCE });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.activityTooOften' });
+	});
+
+	it('says it couldn’t be reached too when the platform never says which Activity this is', async () => {
+		const { rooms, server } = setUp({ activity: 'unreachable' });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.activityUnreachable' });
+		expect(server.calls).toEqual([]);
+	});
+
+	it('is asked for again only on "Try again"', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, failed(502, 'instance_check_failed'));
+		const { rooms, clock } = setUp({ server, activity: INSTANCE });
+		await settle();
+		clock.advance(24 * HOUR * 1000);
+		await settle();
+		expect(server.waysIn()).toEqual([ACTIVITY]);
+		await rooms.retry();
+		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
+		expect(rooms.state).toMatchObject({ kind: 'room', way: 'activity' });
+	});
+
+	it('says why a stay there ended without the player leaving, with "Try again", rather than finding it again', async () => {
+		const { rooms, server, sockets } = setUp({ activity: INSTANCE });
+		const { socket } = await welcomed(rooms, sockets);
+		socket.receive({ t: 'err', code: 'kicked' });
+		socket.close(4010, 'kicked');
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.blocked' });
+		await settle();
+		expect(server.waysIn()).toEqual([ACTIVITY]);
+		await rooms.retry();
 		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
 		expect(rooms.state).toMatchObject({ kind: 'room', way: 'activity' });
 	});
 });
 
 describe('leaving a room', () => {
-	it('tells the room and closes its socket, and the player is back in no room', async () => {
-		const { rooms, sockets } = setUp();
-		await rooms.create();
+	it('tells the room and closes its socket, and the player goes home', async () => {
+		const { rooms, sockets, server } = setUp({ linked: ROOM.code });
 		const { socket, connection } = await welcomed(rooms, sockets);
 		rooms.leave();
 		expect(socket.frames.map((frame) => JSON.parse(frame))).toContainEqual({
@@ -642,23 +784,92 @@ describe('leaving a room', () => {
 		});
 		expect(socket.closedWith).toBe(1000);
 		expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
-		expect(rooms.state).toEqual({ kind: 'none' });
+		// Their own choice: home says nothing of it.
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine' });
+		await settle();
+		expect(server.waysIn()).toEqual([BY_CODE, ROOMS]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
+		expect(rooms.state).not.toHaveProperty('back');
+	});
+
+	it('does nothing out of a room', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'servers_full'));
+		const { rooms } = setUp({ server });
+		await settle();
+		rooms.leave();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.serversFull' });
+		expect(server.waysIn()).toEqual([ROOMS]);
 	});
 
 	it.each(['left', ''])(
-		'from another tab or device takes the player back to their own plaza, saying they left (reason %j)',
+		'from another tab or device takes the player home, saying they left (reason %j)',
 		async (reason) => {
-			const { rooms, sockets } = setUp();
-			await rooms.join(ROOM.code);
+			const { rooms, sockets } = setUp({ linked: ROOM.code });
 			const { socket, connection } = await welcomed(rooms, sockets);
 			// The room closes this socket normally as the player leaves from another of theirs.
 			socket.close(NORMAL_CLOSE, reason);
 			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
-			expect(rooms.state).toEqual({ kind: 'none', ended: 'room.left' });
-			// Out of the room, a reload doesn't go back in by itself.
+			expect(rooms.state).toEqual({ kind: 'finding', way: 'mine', back: 'room.left' });
+			// On the way home, a reload doesn't go back into that room by itself.
 			expect(addressedRoom(rooms.state)).toBeUndefined();
+			await settle();
+			expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, back: 'room.left' });
 		},
 	);
+});
+
+describe('leaveGoesSomewhere', () => {
+	const ANA = 'p-ana';
+	const BOT = 'b-1';
+
+	/** The room with Luna and `others`, those of them in `online` here now, and `audience` watching. */
+	function room(
+		others: readonly { readonly id: string; readonly bot?: boolean }[],
+		online: readonly string[],
+		audience = 0,
+	): RoomSnapshot {
+		const base = view();
+		return {
+			you: LUNA,
+			seq: 1,
+			view: {
+				...base,
+				players: [
+					...base.players,
+					...others.map(({ id, bot = false }) => ({
+						id,
+						name: id,
+						role: 'player' as const,
+						platform: bot ? 'bot' : 'web',
+						avatar: null,
+						character: null,
+						level: bot ? null : 1,
+					})),
+				],
+				audience: { ...base.audience, count: audience },
+			},
+			private: null,
+			online: [LUNA, ...online],
+		};
+	}
+
+	it('is so where someone else is in the room: a person here now, or anyone in its audience', () => {
+		expect(leaveGoesSomewhere({ way: 'code' }, room([{ id: ANA }], [ANA]))).toBe(true);
+		expect(leaveGoesSomewhere({ way: 'mine' }, room([{ id: ANA }], [ANA]))).toBe(true);
+		expect(leaveGoesSomewhere({ way: 'mine' }, room([], [], 2))).toBe(true);
+	});
+
+	it('isn’t alone, with bots, or with those away, where home is that room or one as empty', () => {
+		expect(leaveGoesSomewhere({ way: 'mine' }, room([], []))).toBe(false);
+		expect(leaveGoesSomewhere({ way: 'code' }, room([{ id: BOT, bot: true }], [BOT]))).toBe(false);
+		expect(leaveGoesSomewhere({ way: 'code' }, room([{ id: ANA }], []))).toBe(false);
+	});
+
+	it('isn’t in the Activity’s room, which home finds again, nor before the room says who’s in it', () => {
+		expect(leaveGoesSomewhere({ way: 'activity' }, room([{ id: ANA }], [ANA], 3))).toBe(false);
+		expect(leaveGoesSomewhere({ way: 'code' }, undefined)).toBe(false);
+	});
 });
 
 describe('the audience across a reload', () => {
@@ -724,8 +935,7 @@ describe('the audience across a reload', () => {
 		const storage = device();
 		const { rooms } = await inAudience({ storage, linked: ROOM.code });
 		rooms.leave();
-		const reloaded = setUp({ storage });
-		await reloaded.rooms.join(ROOM.code);
+		const reloaded = setUp({ storage, linked: ROOM.code });
 		await settle();
 		expect(reloaded.sockets.last().path).toBe(firstPath(ROOM, 'tkt-1', false));
 	});
@@ -742,9 +952,8 @@ describe('the audience across a reload', () => {
 });
 
 describe('a stay the host ends', () => {
-	it('by removing the player, brings them back to their own plaza, saying they may come back', async () => {
-		const { rooms, sockets } = setUp();
-		await rooms.join(ROOM.code);
+	it('by removing the player, takes them home, saying they may come back', async () => {
+		const { rooms, sockets } = setUp({ linked: ROOM.code });
 		const { socket, connection } = await welcomed(rooms, sockets);
 		socket.receive({ t: 'err', code: 'removed' });
 		socket.close(4010, 'removed');
@@ -752,44 +961,56 @@ describe('a stay the host ends', () => {
 			phase: 'out',
 			exit: { why: 'closed', reason: 'removed', code: 4010 },
 		});
-		expect(rooms.state).toEqual({ kind: 'none', ended: 'room.removed' });
-		// Out of the room, a reload doesn't go back in by itself.
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine', back: 'room.removed' });
+		// On the way home, a reload doesn't go back into that room by itself.
 		expect(addressedRoom(rooms.state)).toBeUndefined();
+		await settle();
+		expect(rooms.state).toMatchObject({
+			kind: 'room',
+			room: MINE,
+			way: 'mine',
+			back: 'room.removed',
+		});
 	});
 
-	it('by blocking the player, brings them back to their own plaza, saying they can’t come back', async () => {
-		const { rooms, sockets } = setUp();
-		await rooms.create();
+	it('by blocking the player, takes them home, saying they can’t come back', async () => {
+		const { rooms, sockets } = setUp({ linked: ROOM.code });
 		const { socket } = await welcomed(rooms, sockets);
 		socket.receive({ t: 'err', code: 'kicked' });
 		socket.close(4010, 'kicked');
-		expect(rooms.state).toEqual({ kind: 'none', ended: 'room.blocked' });
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine', back: 'room.blocked' });
 	});
 
 	it('by blocking the player, says the same when they try to come back with the code', async () => {
-		const { rooms, sockets } = setUp();
-		await rooms.join(ROOM.code);
+		const { rooms, sockets } = setUp({ linked: ROOM.code });
 		await settle();
 		const socket = sockets.last();
 		socket.open();
 		socket.close(4003, 'kicked');
-		expect(rooms.state).toEqual({ kind: 'none', ended: 'room.blocked' });
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine', back: 'room.blocked' });
 	});
 
-	it('says why only until the player picks another way in', async () => {
-		const { rooms, sockets } = setUp();
-		await rooms.create();
+	it('in the player’s own room, takes them home all the same, which the server makes a new room', async () => {
+		const { rooms, sockets, server } = setUp();
+		const { socket } = await welcomed(rooms, sockets);
+		socket.close(4010, 'kicked');
+		await settle();
+		expect(server.waysIn()).toEqual([ROOMS, ROOMS]);
+		expect(rooms.state).toMatchObject({ kind: 'room', way: 'mine', back: 'room.blocked' });
+	});
+
+	it('says why only while home has them: going home again says nothing of it', async () => {
+		const { rooms, sockets } = setUp({ linked: ROOM.code });
 		const { socket } = await welcomed(rooms, sockets);
 		socket.close(4010, 'removed');
-		const creating = rooms.create();
-		expect(rooms.state).toEqual({ kind: 'finding', way: 'create' });
-		await creating;
-		expect(rooms.state.kind).toBe('room');
+		await welcomed(rooms, sockets);
+		expect(rooms.state).toMatchObject({ kind: 'room', back: 'room.removed' });
+		rooms.leave();
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine' });
 	});
 
 	it('takes the player out, while another end leaves them in the room, whose panel says why', async () => {
 		const { rooms, sockets } = setUp();
-		await rooms.create();
 		const { socket, connection } = await welcomed(rooms, sockets);
 		socket.close(4009, 'replaced');
 		expect(connection.state).toMatchObject({ phase: 'out', exit: { reason: 'replaced' } });
@@ -832,10 +1053,9 @@ const STOPPING_ERRORS = (Object.keys(SOCKET_ERROR_CODES) as SocketErrorCode[]).f
 );
 
 describe('a stay that won’t open its room again by itself', () => {
-	/** A player in a room, whose socket the server then ends as `end` does. */
+	/** A player in their own room, whose socket the server then ends as `end` does. */
 	async function ended(end: (socket: ReturnType<ReturnType<typeof fakeSockets>['last']>) => void) {
 		const setup = setUp();
-		await setup.rooms.create();
 		const { socket, connection } = await welcomed(setup.rooms, setup.sockets);
 		end(socket);
 		if (connection.state.phase !== 'out') throw new Error('The stay isn’t over');
@@ -845,7 +1065,7 @@ describe('a stay that won’t open its room again by itself', () => {
 	/** Where the rooms stand after a stay that ended so. */
 	function expectRooms(rooms: Rooms, outcome: StayOutcome | undefined, steps: readonly Step[]) {
 		if (outcome?.kind === 'home') {
-			expect(rooms.state).toEqual({ kind: 'none', ended: outcome.ended });
+			expect(rooms.state).toEqual({ kind: 'finding', way: 'mine', back: outcome.ended });
 		} else {
 			expect(rooms.state.kind).toBe('room');
 		}
@@ -873,23 +1093,21 @@ describe('a stay that won’t open its room again by itself', () => {
 		['room_full', 'room.fullNow'],
 		['audience_full', 'room.audienceFull'],
 	] as const)(
-		'takes the player back to their own plaza when the room has no place for them: %s',
-		async (reason, ended) => {
-			const { rooms, sockets } = setUp();
-			await rooms.join(ROOM.code);
+		'takes the player home when the room has no place for them: %s',
+		async (reason, back) => {
+			const { rooms, sockets } = setUp({ linked: ROOM.code });
 			await settle();
 			const socket = sockets.last();
 			socket.open();
 			socket.receive({ t: 'err', code: reason });
 			socket.close(4003, reason);
-			expect(rooms.state).toEqual({ kind: 'none', ended });
+			expect(rooms.state).toEqual({ kind: 'finding', way: 'mine', back });
 			expect(addressedRoom(rooms.state)).toBeUndefined();
 		},
 	);
 
 	it('keeps a room whose first entry found the servers full, and its "Try again" gets in', async () => {
 		const { rooms, sockets, server } = setUp();
-		await rooms.create();
 		await settle();
 		const connection = rooms.state.kind === 'room' ? rooms.state.connection : undefined;
 		if (!connection) throw new Error('Not in the room');
@@ -901,11 +1119,11 @@ describe('a stay that won’t open its room again by itself', () => {
 			text: 'room.serversFull',
 			again: 'failure.retry',
 		});
-		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, connection });
-		const tickets = server.calls.filter((call) => call.path === TICKET).length;
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, connection });
+		const tickets = ticketsOf(server);
 		connection.retry();
 		await settle();
-		expect(server.calls.filter((call) => call.path === TICKET)).toHaveLength(tickets + 1);
+		expect(ticketsOf(server)).toBe(tickets + 1);
 		expect(server.waysIn()).toEqual([ROOMS]);
 		sockets.last().open();
 		sockets.last().receive(WELCOME);
@@ -913,8 +1131,7 @@ describe('a stay that won’t open its room again by itself', () => {
 	});
 
 	it('says the door’s time ran out, and its "Try again" meets the door again', async () => {
-		const { rooms, sockets } = setUp();
-		await rooms.join(ROOM.code);
+		const { rooms, sockets } = setUp({ linked: ROOM.code });
 		await settle();
 		const connection = rooms.state.kind === 'room' ? rooms.state.connection : undefined;
 		if (!connection) throw new Error('Not in the room');
@@ -934,36 +1151,34 @@ describe('a stay that won’t open its room again by itself', () => {
 		expect(connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
 	});
 
-	it('takes the player back to their own plaza once its code finds no room, saying it’s gone', async () => {
-		const { rooms, sockets, server, clock } = setUp();
-		await rooms.create();
+	it('takes the player home once its code finds no room, saying it’s gone', async () => {
+		const { rooms, sockets, server, clock } = setUp({ linked: ROOM.code });
 		const { socket } = await welcomed(rooms, sockets);
 		server.answer(BY_CODE, failed(404, 'room_not_found'));
 		socket.close(1006, '');
+		const stillThere = () => rooms.state.kind === 'room' && rooms.state.room.roomId === ROOM.roomId;
 		// Every try fails before its welcome, until one asks whether the code still finds the room.
-		for (let tries = 0; tries < 10 && rooms.state.kind === 'room'; tries += 1) {
+		for (let tries = 0; tries < 10 && stillThere(); tries += 1) {
 			clock.advance(RECONNECT_BACKOFF.maxMs);
 			await settle();
-			if (rooms.state.kind === 'room') sockets.last().close(1006, '');
+			if (stillThere()) sockets.last().close(1006, '');
 		}
-		expect(server.waysIn()).toContain(BY_CODE);
-		expect(rooms.state).toEqual({ kind: 'none', ended: 'room.gone' });
-		// Out of the room, a reload doesn't spend a try on its code.
-		expect(addressedRoom(rooms.state)).toBeUndefined();
+		expect(server.waysIn()).toEqual([BY_CODE, BY_CODE, ROOMS]);
+		expect(rooms.state).toMatchObject({ way: 'mine', back: 'room.gone' });
 	});
 
 	it('shows the maintenance screen, whose "Try again" opens the room again', async () => {
 		const { rooms, steps, server, sockets, connection } = await ended((socket) =>
 			socket.close(4013, 'maintenance'),
 		);
-		const tickets = server.calls.filter((call) => call.path === TICKET).length;
+		const tickets = ticketsOf(server);
 		let tried = false;
 		const trying = Promise.resolve(steps[0]?.()).then(() => {
 			tried = true;
 		});
 		expect(connection.state).toEqual({ phase: 'connecting' });
 		await settle();
-		expect(server.calls.filter((call) => call.path === TICKET)).toHaveLength(tickets + 1);
+		expect(ticketsOf(server)).toBe(tickets + 1);
 		// The screen waits on the try, which isn't over until the room answers.
 		expect(tried).toBe(false);
 		const socket = sockets.last();
@@ -1035,7 +1250,6 @@ describe('stayEnd', () => {
 describe('a session that ends', () => {
 	it('ends the stay, and the player waits to sign in again', async () => {
 		const { rooms, sockets, session } = setUp();
-		await rooms.create();
 		const { socket, connection } = await welcomed(rooms, sockets);
 		session.logOut();
 		expect(socket.closedWith).toBe(1000);
@@ -1045,12 +1259,20 @@ describe('a session that ends', () => {
 
 	it('drops the way in on its way', async () => {
 		const { rooms, session, sockets } = setUp();
-		const creating = rooms.create();
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'mine' });
 		session.logOut();
-		await creating;
 		await settle();
 		expect(rooms.state).toEqual({ kind: 'waiting' });
 		expect(sockets.opened).toEqual([]);
+	});
+
+	it('takes the player out of no room too, to wait to sign in again', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'servers_full'));
+		const { rooms, session } = setUp({ server });
+		await settle();
+		session.logOut();
+		expect(rooms.state).toEqual({ kind: 'waiting' });
 	});
 });
 
@@ -1060,16 +1282,16 @@ describe('addressedRoom', () => {
 		expect(addressedRoom(linked.rooms.state)).toBe(ROOM.code);
 		expect(addressedRoom({ kind: 'finding', way: 'code', code: ROOM.code })).toBe(ROOM.code);
 		const { rooms, sockets } = setUp();
-		await rooms.create();
 		await welcomed(rooms, sockets);
-		expect(addressedRoom(rooms.state)).toBe(ROOM.code);
+		expect(addressedRoom(rooms.state)).toBe(MINE.code);
 	});
 
-	it('is none in no room, or on the way into one with no code', () => {
-		expect(addressedRoom({ kind: 'none' })).toBeUndefined();
-		expect(addressedRoom({ kind: 'none', failure: 'room.notFound' })).toBeUndefined();
+	it('is none where home couldn’t come, or on the way into a room with no code', () => {
+		expect(addressedRoom({ kind: 'failed', failure: 'room.serversFull' })).toBeUndefined();
+		expect(addressedRoom({ kind: 'failed', failure: 'room.notFound' })).toBeUndefined();
 		expect(addressedRoom({ kind: 'waiting' })).toBeUndefined();
-		expect(addressedRoom({ kind: 'finding', way: 'create' })).toBeUndefined();
+		expect(addressedRoom({ kind: 'finding', way: 'mine' })).toBeUndefined();
+		expect(addressedRoom({ kind: 'finding', way: 'mine', back: 'room.gone' })).toBeUndefined();
 		expect(addressedRoom({ kind: 'finding', way: 'activity' })).toBeUndefined();
 	});
 });

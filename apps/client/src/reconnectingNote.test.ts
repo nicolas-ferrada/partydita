@@ -227,13 +227,13 @@ describe('createReconnectingNote', () => {
 		last().close(1006);
 		await advance(RECONNECTING_GRACE_MS);
 		expect(note.shown).toBe(true);
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(note.shown).toBe(false);
 
 		const second = await setUp();
 		second.last().close(1006);
 		await second.advance(RECONNECTING_GRACE_MS - 1);
-		second.rooms.set({ kind: 'none' });
+		second.rooms.set({ kind: 'finding', way: 'mine' });
 		await second.advance(RECONNECTING_GRACE_MS);
 		expect(second.told).toEqual([false]);
 	});

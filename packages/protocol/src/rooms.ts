@@ -1,5 +1,5 @@
-// Getting into a room over HTTP: creating one, finding one by its code, the Activity's room, and a
-// ticket to open its socket.
+// Getting into a room over HTTP: creating one, the player's own, finding one by its code, the
+// Activity's room, and a ticket to open its socket.
 import type { ContentLocale } from './locales';
 import { object, parser, string, type Parse } from './parse';
 import type { ApiRequest } from './request';
@@ -35,10 +35,17 @@ export function roomCode(text: string): string | undefined {
 }
 
 export interface NewRoom {
+	/** The language of the room's content, used only if a room is created now. */
 	readonly locale: ContentLocale;
+	/**
+	 * Asks for the player's own room, given back while it's still theirs; only otherwise is a new one
+	 * created, which becomes their own. Without it, a new room is always created.
+	 */
+	readonly mine?: true;
 }
 
 /**
+ * Only where a room is created now; giving the player's own room back answers neither.
  * - `too_many_rooms`: this player created too many rooms lately.
  * - `servers_full`: no room for new rooms right now. Try again later.
  */
@@ -47,11 +54,14 @@ export const CREATE_ROOM_ERROR_CODES = ['too_many_rooms', 'servers_full'] as con
 export type CreateRoomErrorCode = (typeof CREATE_ROOM_ERROR_CODES)[number];
 
 /**
- * Creates a room whose content comes in `locale`, normally the player's own language; the host can
- * change it later. The first to connect becomes the host.
+ * The player's own room: the last one they created, given back while it's still theirs, the same
+ * on a reload, in another tab or on another device. It stops being theirs once anyone else is in
+ * it, it expired, or its host blocked them there, and then a new one is created, its content in
+ * `locale`, normally the player's own language, which the host can change later; it becomes their
+ * own. The first to connect to a new room becomes its host.
  */
-export function createRoom(locale: ContentLocale): ApiRequest<RoomRef, CreateRoomErrorCode> {
-	const body: NewRoom = { locale };
+export function myRoom(locale: ContentLocale): ApiRequest<RoomRef, CreateRoomErrorCode> {
+	const body: NewRoom = { locale, mine: true };
 	return {
 		method: 'POST',
 		path: '/api/rooms',

@@ -250,7 +250,7 @@ function fakeConnection(serverNow: () => number) {
 
 /** The rooms' state, which the test sets. */
 function fakeRooms() {
-	let state: RoomsState = { kind: 'none' };
+	let state: RoomsState = { kind: 'finding', way: 'mine' };
 	const runs = new Set<(state: RoomsState) => void>();
 	return {
 		subscribe(run: (state: RoomsState) => void) {
@@ -603,7 +603,7 @@ describe('createPlazaRoom: the room changing or ending', () => {
 		const room = enter();
 		room.receive(welcome());
 		plaza.take();
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(plaza.take()).toEqual([
 			['remove', 'ana'],
 			['remove', 'cata'],
@@ -688,7 +688,7 @@ describe('createPlazaRoom: the player’s walks', () => {
 		const { plazaRoom, enter, rooms, clock } = setup();
 		plazaRoom.attach(fakePlaza().plaza);
 		enter().receive(welcome());
-		rooms.set({ kind: 'none' });
+		rooms.set({ kind: 'finding', way: 'mine' });
 		clock.advance(60_000);
 		const next = enter();
 		next.receive(welcome());

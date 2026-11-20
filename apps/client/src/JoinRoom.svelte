@@ -1,12 +1,11 @@
 <script lang="ts">
-	// The ways into a room, in Friends for a player in no room, under its title, "Play with friends":
-	// "Create a room", the screen's main action, and under "or", "Join" beside the field for a room's
-	// code, typed in any case, which Enter in its field presses too. Where the app runs in an
-	// activity, a button goes to the activity's room. The button of a way in on its way says so, and
-	// the others wait for it. A code that isn't one, or finds no room, says so under its field, and
-	// gives the focus back to it; why any other way in failed shows under them all, or why the last
-	// stay ended, when the player left it from another tab or device, the host took them out, or the
-	// room is gone or full. A screen reader reads each as it shows.
+	// The ways into a room, in Friends, where home couldn't come, under its title, "Play with
+	// friends": "Try again", which goes home again, the screen's main action, and under "or", "Join"
+	// beside the field for a room's code, typed in any case, which Enter in its field presses too. The
+	// button of a way in on its way says so, and the others wait for it. A code that isn't one, or
+	// finds no room, says so under its field, and gives the focus back to it; why home couldn't come
+	// shows under them all, or why the last stay ended, where home was that room. A screen reader
+	// reads each as it shows.
 	import { ROOM_CODE_LENGTH } from '@partydita/protocol';
 	import { Button, Field, type I18n } from '@partydita/ui';
 	import type { RoomsState } from './rooms';
@@ -14,27 +13,22 @@
 	let {
 		i18n,
 		standing,
-		activity,
-		onCreate,
+		onRetry,
 		onJoin,
-		onActivity,
 	}: {
 		i18n: I18n;
-		/** In no room, or on the way into one. */
-		standing: Extract<RoomsState, { kind: 'none' | 'finding' }>;
-		/** Whether the app runs in an activity, whose room the player can go to. */
-		activity: boolean;
-		onCreate: () => void;
+		/** Where home couldn't come, or on the way into a room from here. */
+		standing: Extract<RoomsState, { kind: 'failed' | 'finding' }>;
+		/** Goes home again. */
+		onRetry: () => void;
 		/** Joins the room with the code the player typed, and settles once that's done. */
 		onJoin: (typed: string) => Promise<void>;
-		onActivity: () => void;
 	} = $props();
 
 	let typed = $state('');
 	let field: HTMLInputElement | undefined;
 	const finding = $derived(standing.kind === 'finding' ? standing.way : undefined);
-	const failure = $derived(standing.kind === 'none' ? standing.failure : undefined);
-	const ended = $derived(standing.kind === 'none' ? standing.ended : undefined);
+	const failure = $derived(standing.kind === 'failed' ? standing.failure : undefined);
 	// The code's own failures, which the field is there to fix, and say so under it.
 	const codeFailure = $derived(
 		failure === 'room.badCode'
@@ -43,12 +37,10 @@
 				? i18n.t(failure)
 				: undefined,
 	);
-	// Why anything else ended or failed, under every way in.
-	const said = $derived.by(() => {
-		if (failure === 'room.badCode' || failure === 'room.notFound') return undefined;
-		if (failure) return i18n.t(failure);
-		return ended && i18n.t(ended);
-	});
+	// Why anything else failed, or ended, under every way in.
+	const said = $derived(
+		failure === undefined || codeFailure !== undefined ? undefined : i18n.t(failure),
+	);
 
 	const join = async (): Promise<void> => {
 		if (finding !== undefined) return;
@@ -59,6 +51,10 @@
 			field.focus();
 			field.select();
 		}
+	};
+
+	const retry = (): void => {
+		if (finding === undefined) onRetry();
 	};
 
 	const onKey = (event: KeyboardEvent) => {
@@ -75,8 +71,8 @@
 {/snippet}
 
 <div class="ways" aria-busy={finding !== undefined}>
-	<Button wide icon="plus" onclick={onCreate}>
-		{i18n.t(finding === 'create' ? 'room.creating' : 'room.create')}
+	<Button wide onclick={retry}>
+		{i18n.t(finding === undefined || finding === 'code' ? 'failure.retry' : 'room.loading')}
 	</Button>
 	<p class="or">{i18n.t('room.or')}</p>
 	<div class="code">
@@ -96,11 +92,6 @@
 			}}
 		/>
 	</div>
-	{#if activity}
-		<Button variant="secondary" wide onclick={onActivity}>
-			{i18n.t(finding === 'activity' ? 'room.activityJoining' : 'room.activity')}
-		</Button>
-	{/if}
 	<!-- There before what it says, so that a screen reader reads it as it shows. -->
 	<div class="failure" role="alert">
 		{#if said}

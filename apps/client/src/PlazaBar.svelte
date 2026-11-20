@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The plaza's own controls at its foot: Friends, which opens the ways into a room, or the room's
-	// own panel in one; Play, which sits the player at the table; and Profile, the player's avatar
+	// The plaza's own controls at its foot: Friends, which opens the room's own panel, or where home
+	// couldn't come, the ways into a room; Play, which sits the player at the table; and Profile, the player's avatar
 	// with their rank's ring, and their level and coins, small, which opens "Your profile". Friends
 	// and Play wait while the player may not play yet. The first time on the device, a tip over Play
 	// says to start there, which screen readers hear with it, and closes for good from its X. In a

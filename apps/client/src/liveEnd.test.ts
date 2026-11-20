@@ -176,7 +176,7 @@ function fakeStay() {
 }
 
 function fakeRooms() {
-	let state: RoomsState = { kind: 'none' };
+	let state: RoomsState = { kind: 'finding', way: 'mine' };
 	const runs = new Set<(state: RoomsState) => void>();
 	const tell = (next: RoomsState) => {
 		state = next;
@@ -190,7 +190,7 @@ function fakeRooms() {
 		},
 		enter: (connection: RoomConnection) =>
 			tell({ kind: 'room', room: ROOM, way: 'code', connection }),
-		leave: () => tell({ kind: 'none' }),
+		leave: () => tell({ kind: 'finding', way: 'mine' }),
 	};
 }
 

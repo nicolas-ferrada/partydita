@@ -323,18 +323,14 @@ export const en = {
 	'plaza.and': 'and',
 	'plaza.nobody': 'Nobody’s at the table yet.',
 
-	// The panel over the plaza for a player in no room: creating one, joining one by its code, or
-	// the room of the activity the app runs in, each with what its button says while it's on its
-	// way, and why it failed.
+	// The panel over the plaza where the player's own room, or the activity's, couldn't come: trying
+	// again, which says the room is on its way while it is, or joining one by its code, with what its
+	// button says while it's on its way, and why it failed.
 	'room.title': 'Play with friends',
-	'room.create': 'Create a room',
-	'room.creating': 'Creating the room…',
 	'room.or': 'or',
 	'room.code': 'Room code',
 	'room.join': 'Join',
 	'room.joining': 'Joining…',
-	'room.activity': 'Join this activity’s room',
-	'room.activityJoining': 'Joining this activity’s room…',
 	// Typed in the field, something that can't be a room's code: its number of letters.
 	'room.badCode': 'A room’s code has {length} letters.',
 	'room.notFound': 'There’s no room with that code. Check it and try again.',
@@ -350,11 +346,12 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
-	// The room's panel while it's on its way, the first time Friends shows it.
+	// The room on its way: its panel, the first time Friends shows it, its chip as the player goes
+	// home, and "Try again" while it does.
 	'room.loading': 'Loading the room…',
-	// Why the player is back in their own plaza: the room says they left it, as from another tab or
-	// device, the host took them out of it, the room is gone, or it, or its audience, has no place
-	// for them.
+	// Why the player is back in their own room, or in none where that was the activity's: the room
+	// says they left it, as from another tab or device, the host took them out of it, the room is
+	// gone, as a link's that found none, or it, or its audience, has no place for them.
 	'room.left': 'You left that room.',
 	'room.removed': 'The host removed you from the room. You can come back with its code.',
 	'room.blocked': 'The host blocked you from that room. You can’t come back while it lasts.',
@@ -610,8 +607,8 @@ export const en = {
 
 	// The plaza's controls: in a room, its chip at the top, with its code and how many are in it,
 	// which opens Friends; and the bar at the foot, with Friends, Play and Profile, and the first
-	// time on the device, the tip over Play. Friends' sheet holds the ways into a room, or the room's
-	// panel in one.
+	// time on the device, the tip over Play. Friends' sheet holds the room's panel, or where the
+	// player's own room couldn't come, the ways into one.
 	'bar.room': 'Room {code}',
 	'bar.friends': 'Friends',
 	'bar.play': 'Play',

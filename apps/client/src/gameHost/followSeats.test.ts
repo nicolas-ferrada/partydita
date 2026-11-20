@@ -74,7 +74,7 @@ function roomWith({
 }
 
 function setUp() {
-	let roomsState: RoomsState = { kind: 'none' };
+	let roomsState: RoomsState = { kind: 'finding', way: 'mine' };
 	const roomRuns = new Set<(state: RoomsState) => void>();
 	const rooms = {
 		subscribe(run: (state: RoomsState) => void) {

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ProtocolError } from './parse';
 import {
 	ACTIVITY_ROOM_ERROR_CODES,
-	createRoom,
+	CREATE_ROOM_ERROR_CODES,
 	findRoomByCode,
 	getActivityRoom,
 	getRoomTicket,
+	myRoom,
 	parseRoomRef,
 	parseRoomTicket,
 	ROOM_BY_CODE_ERROR_CODES,
@@ -13,6 +14,7 @@ import {
 	roomCode,
 	type ActivityRoomErrorCode,
 	type CreateRoomErrorCode,
+	type NewRoom,
 	type RoomByCodeErrorCode,
 } from './rooms';
 
@@ -70,7 +72,7 @@ describe('parseRoomTicket', () => {
 describe('the rooms’ calls', () => {
 	it('all send the session, and answer a room or a ticket', () => {
 		const calls = [
-			createRoom('en'),
+			myRoom('en'),
 			findRoomByCode('kmrt'),
 			getActivityRoom({ instanceId: 'i-1', locale: 'es' }),
 			getRoomTicket(room.roomId),
@@ -80,12 +82,22 @@ describe('the rooms’ calls', () => {
 		expect(getRoomTicket(room.roomId).parse).toBe(parseRoomTicket);
 	});
 
-	it('create a room in the content’s language', () => {
-		expect(createRoom('en')).toMatchObject({
+	it('ask for the player’s own room, created in the content’s language if it must be', () => {
+		expect(myRoom('en')).toMatchObject({
 			method: 'POST',
 			path: '/api/rooms',
-			body: { locale: 'en' },
+			body: { locale: 'en', mine: true },
 		});
+		expect(myRoom('es').body).toEqual({ locale: 'es', mine: true });
+		const plain: NewRoom = { locale: 'es' };
+		// @ts-expect-error: the contract takes `mine` as true, or not at all.
+		const notMine: NewRoom = { locale: 'es', mine: false };
+		expect([plain, notMine]).toHaveLength(2);
+	});
+
+	it('answer the own room’s codes only where it creates one', () => {
+		expect(myRoom('en').errors).toBe(CREATE_ROOM_ERROR_CODES);
+		expect(CREATE_ROOM_ERROR_CODES).toEqual(['too_many_rooms', 'servers_full']);
 	});
 
 	it('find a room by its code, in any case, kept within the path', () => {

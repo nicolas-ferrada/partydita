@@ -139,7 +139,7 @@ function stay(room: RoomSnapshot = ROOM) {
 
 function setup() {
 	const clock = fakeClock();
-	let roomsState: RoomsState = { kind: 'none' };
+	let roomsState: RoomsState = { kind: 'finding', way: 'mine' };
 	const roomsRuns = new Set<(state: RoomsState) => void>();
 	const rooms = {
 		subscribe(run: (state: RoomsState) => void) {
@@ -168,7 +168,7 @@ function setup() {
 		return room;
 	};
 	const leave = () => {
-		roomsState = { kind: 'none' };
+		roomsState = { kind: 'finding', way: 'mine' };
 		for (const run of [...roomsRuns]) run(roomsState);
 	};
 	return { clock, afterGame, told, enter, leave, renewals: () => renewals, earned };

@@ -172,7 +172,7 @@ function setUp() {
 	const clock = fakeClock();
 	const stay = fakeConnection(clock.serverNow);
 	const runs = new Set<(state: RoomsState) => void>();
-	let rooms: RoomsState = { kind: 'none' } as RoomsState;
+	let rooms: RoomsState = { kind: 'finding', way: 'mine' } as RoomsState;
 	const goTo = (next: RoomsState) => {
 		rooms = next;
 		for (const run of [...runs]) run(rooms);
@@ -215,7 +215,7 @@ describe('createPlazaPinata', () => {
 		expect(last()).toEqual([null, undefined]);
 		stay.welcome({ hits: 4, of: 10 });
 		expect(last()?.[0]).not.toBeNull();
-		goTo({ kind: 'none' } as RoomsState);
+		goTo({ kind: 'finding', way: 'mine' } as RoomsState);
 		expect(last()).toEqual([null, undefined]);
 		expect(stay.listening()).toBe(0);
 	});
