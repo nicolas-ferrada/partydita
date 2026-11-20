@@ -68,7 +68,7 @@ export function botSeats(
 }
 
 /** Where a seat is, or past a table's seats, where one stands by it. */
-function placeOf({ table, seat }: SeatRef): Place {
+export function placeOf({ table, seat }: SeatRef): Place {
 	return seatPlaces(table)[seat] ?? standPlace(table);
 }
 

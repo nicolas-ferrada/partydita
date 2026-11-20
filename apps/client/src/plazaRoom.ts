@@ -4,16 +4,17 @@
 // seat two members sit in is kept by the one earlier in the room's order, but at a game's table,
 // where every screen seats each member the same, the player keeps their own. Of two who stand too
 // close, the one later in the room's order steps aside, which the plaza is told. Bots, which send no
-// walks, are walked by every screen alike, seated or strolling, on the server's clock. The room is
-// followed with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn
-// later. A player the room put in its audience isn't in it: their plaza is their own.
+// walks, are walked by every screen alike, seated or strolling, on the server's clock, and so is a
+// member away at a running game's table, seated where the game gives them. The room is followed
+// with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn later. A
+// player the room put in its audience isn't in it: their plaza is their own.
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
 import { sameCharacter } from '@partydita/plaza/characters';
 import { readCharacterKey, type Walk as RoomWalk, type ServerMessage } from '@partydita/protocol';
-import { botSeats, nextBotWalk, type BotWalk } from './botWalks';
+import { botSeats, LONG_AGO, nextBotWalk, placeOf, type BotWalk } from './botWalks';
 import { flatSit, flatSitIn, flatStand, flatStandBy } from './flatSeat';
-import { gameSeat } from './gameHost/seating';
+import { gameSeat, gameTable } from './gameHost/seating';
 import type { GameRegistry } from './gameHost/registry';
 import { isMember, membersOf } from './roomMembers';
 import type { Rooms } from './rooms';
@@ -261,6 +262,32 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		);
 	};
 
+	/**
+	 * Seats each member away who sits at the running game's table, or is on their way to a seat
+	 * there, in the seat the game gives them, or past its seats by the table, as every screen seats a
+	 * bot: their client, gone, can't move them as the seats change, as when someone ahead of them
+	 * leaves, and the seat it left them in may be another's now.
+	 */
+	const seatAway = (): void => {
+		if (!room) return;
+		const table = gameTable(room.view, games);
+		if (table === undefined) return;
+		for (const { id, away } of membersOf(room)) {
+			const sat = away ? seatOf(seen.get(id)?.walk) : undefined;
+			const seat = sat?.table === table ? gameSeat(room.view, games, id) : undefined;
+			if (!sat || !seat || sameSeat(sat, seat)) continue;
+			const walk: Seen = { walk: { kind: 'sitting', at: placeOf(seat), seat }, began: LONG_AGO };
+			seen.set(id, walk);
+			const member = drawn.get(id);
+			if (!plaza || !member) continue;
+			// The plaza holds a member away still where they were: told of them anew, it draws them
+			// in their seat at once.
+			plaza.removeMember(id);
+			plaza.setMember(id, member);
+			plaza.moveMember(id, walk.walk, age(walk));
+		}
+	};
+
 	const see = (next: RoomSnapshot | undefined): void => {
 		if (next === room) return;
 		room = next;
@@ -271,6 +298,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		walkBots();
 		tell();
 		draw();
+		seatAway();
 		keepGameSeat();
 		keepSeats();
 	};
@@ -298,6 +326,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 			return;
 		}
 		walkBots();
+		seatAway();
 		tell();
 		keepSeats();
 	};
