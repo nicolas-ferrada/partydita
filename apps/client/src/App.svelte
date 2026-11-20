@@ -1362,7 +1362,7 @@
 			<Wait value={chipRoom} waiting={roomsNow.kind === 'finding'} label={i18n.t('room.loading')}>
 				{#snippet shape()}
 					<span class="chip-shape">
-						<Skeleton surface width="10em" height="var(--ui-size-float)" radius="float" />
+						<Skeleton surface height="var(--ui-size-float)" radius="float" />
 					</span>
 				{/snippet}
 				{#snippet children(room)}
@@ -2481,10 +2481,16 @@
 		pointer-events: auto;
 	}
 
-	/* The room's chip's shape, its words' type giving its width, as tall as the chip. */
+	/* The room's chip's shape, as tall as the chip and about as wide as a room's code and count in its
+	   words' type, and on a computer with the face the chip shows of a player alone. */
 	.chip-shape {
 		display: flex;
+		width: 10em;
 		font: var(--ui-text-label);
+	}
+
+	:global([data-layout='computer']) .chip-shape {
+		width: 13em;
 	}
 
 	/* The 2D plaza fills the screen under the chip, the gear and the bar, as the 3D one does, and
