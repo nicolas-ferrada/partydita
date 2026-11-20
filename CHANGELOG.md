@@ -2,7 +2,7 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
-## 0.58.0 (unreleased)
+## 0.58.0
 
 The first release of a new Partydita app, which replaces the previous one and carries on its version numbers. It plays with the same server, so your account, your rank and your Daily Trivia streak are the ones you had, and the previous app's session and settings on your device come along.
 
