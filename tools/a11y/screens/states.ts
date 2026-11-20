@@ -71,9 +71,12 @@ const press = (name: Named['name'], values?: Named['values']): Step => ({
 });
 
 // The steps into the screens over the plaza: Play, from the bar at its foot, which sits the player at
-// the table; Friends and Profile, beside it; and the gear.
+// the table; Friends, out of a room, and Profile, beside it; the room's chip at the top, in a room;
+// and the gear.
 const SIT: Step = { press: 'button.play' };
 const OPEN_FRIENDS = press('bar.friends');
+/** The room's panel, from the room's chip, by its mark: its name goes on with how many are in it. */
+const OPEN_ROOM: Step = { press: 'button.chip.room' };
 const OPEN_SETTINGS = press('settings.title');
 /** A setting's row in the settings, by the end of its id: its name says what it's set to too. */
 const openSetting = (which: 'language' | 'sound' | 'graphics' | 'size' | 'streamer'): Step => ({
@@ -567,11 +570,12 @@ const SHELL: readonly State[] = [
 // --- The room ------------------------------------------------------------------------------------
 
 const ROOM: readonly State[] = [
-	// The plaza in a room, with the room's chip, and Friends, which holds the room's panel.
+	// The plaza in a room, with the room's chip and the bar's Invite; and the room's panel, from the
+	// chip.
 	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
-	stateOf('room/friends', '[role="dialog"] .members', {
+	stateOf('room/panel', '[role="dialog"] .members', {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// The gestures and quick phrases, from Emotes in the bar or the dock.
 	stateOf('room/moments', named('moments.title', 'dialog'), {
@@ -604,11 +608,11 @@ const ROOM: readonly State[] = [
 	}),
 	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), {
 		room: HOSTED_ROOM,
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	stateOf('room/audience', named('inAudience.title'), {
 		room: { ...LOBBY_ROOM, viewer: 'audience' },
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// The host's invitation on the audience's card, with "No, thanks" and "Play".
 	stateOf('room/audience/invited', named('inAudience.invited', 'text'), {
@@ -617,7 +621,7 @@ const ROOM: readonly State[] = [
 			viewer: 'audience',
 			audience: { invite: { id: ZOE, name: 'Zoe', at: 0 }, seats: 1, hostPicks: true },
 		},
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// Friends opens by itself at the door.
 	stateOf('room/door', named('door.join', 'button'), {
@@ -631,24 +635,24 @@ const ROOM: readonly State[] = [
 	// A member's card, from their row: who they are, their card, and "Report".
 	stateOf('room/member-menu', '[role="dialog"] h2.name', {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_ROOM, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// While their card comes, its shape in its place, under who they are.
 	stateOf('room/member-menu/loading', '[role="dialog"] .card .shape', {
 		room: LOBBY_ROOM,
 		answers: [heldGet(`/api/profile/${CARO}/card`)],
-		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_ROOM, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// Their card's achievements, from its row, in the card's place, under who they are.
 	stateOf('room/member-menu/achievements', named('achievements.group.pack'), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }, OPEN_ACHIEVEMENTS],
+		steps: [OPEN_ROOM, { press: '.members button.member:has-text("Caro")' }, OPEN_ACHIEVEMENTS],
 	}),
 	// Reporting them asks why, in a dialog over their card.
 	stateOf('room/member-menu/report', named('member.reportWhy', 'heading', { name: 'Caro' }), {
 		room: LOBBY_ROOM,
 		steps: [
-			OPEN_FRIENDS,
+			OPEN_ROOM,
 			{ press: '.members button.member:has-text("Caro")' },
 			press('member.report'),
 		],
@@ -656,7 +660,7 @@ const ROOM: readonly State[] = [
 	// What the host may do to someone in the room: make them host, remove or block them.
 	stateOf('room/member-menu/host', '[role="dialog"] h2.name', {
 		room: HOSTED_ROOM,
-		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_ROOM, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// Removing someone while a game runs with them seated, in a dialog over their card: their points
 	// still count. Escape closes the dialog, back on "Remove".
@@ -664,7 +668,7 @@ const ROOM: readonly State[] = [
 		room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
 		steps: [
 			press('table.back'),
-			OPEN_FRIENDS,
+			OPEN_ROOM,
 			{ press: '.members button.member:has-text("Caro")' },
 			press('member.remove'),
 		],
@@ -673,27 +677,27 @@ const ROOM: readonly State[] = [
 	// each with "Block" and "Invite".
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
 		room: CROWDED_ROOM,
-		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 3 })],
+		steps: [OPEN_ROOM, press('roomAudience.count', { count: 3 })],
 	}),
 	// Blocking someone from it asks first, in a dialog over the list. Escape goes back to the list.
 	stateOf('room/audience-list/block', named('member.blockAsk', 'heading', { name: 'Zoe' }), {
 		room: CROWDED_ROOM,
-		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 3 }), press('member.block')],
+		steps: [OPEN_ROOM, press('roomAudience.count', { count: 3 }), press('member.block')],
 	}),
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, press('room.leave')],
+		steps: [OPEN_ROOM, press('room.leave')],
 	}),
 	// The room's link as a QR code, from the panel's first line.
 	stateOf('room/qr', named('room.qrTitle', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, press('room.qr')],
+		steps: [OPEN_ROOM, press('room.qr')],
 	}),
 	// A controller's A on a link to a new tab, which the browser won't open from it: its address,
 	// to open in the browser.
 	stateOf('room/blocked-link', named('blockedLink.title', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [OPEN_FRIENDS, { pad: named('community.addToServer', 'link') }],
+		steps: [OPEN_ROOM, { pad: named('community.addToServer', 'link') }],
 	}),
 	// The community's cards: while the room waits for players, once today's Daily Trivia is
 	// finished, since an unplayed one shows in its place, and after the night's awards, with the
@@ -701,20 +705,20 @@ const ROOM: readonly State[] = [
 	stateOf('room/community-waiting', named('community.waitingTitle'), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
 		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// The Daily Trivia's card on the room's panel while the room waits, and its screen over the room.
 	stateOf('room/daily-waiting', named('daily.number', 'heading', { day: 42 }), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
-		steps: [OPEN_FRIENDS, OPEN_DAILY],
+		steps: [OPEN_ROOM, OPEN_DAILY],
 	}),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
-		steps: [OPEN_FRIENDS],
+		steps: [OPEN_ROOM],
 	}),
 	// The host at a table whose room holds no game: the strip, once the recommended game's pick has
 	// gone, which the faked room takes without holding it, and the table's shape with it.

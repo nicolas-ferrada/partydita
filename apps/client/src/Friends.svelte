@@ -1,7 +1,8 @@
 <script lang="ts">
-	// Friends: the sheet from the bar and the room's chip. In no room, it's titled "Play with friends",
-	// over the ways into one. In a room, its head is the room's: "Room" over its code, big and set
-	// apart letter by letter to read out loud, or, while anyone in it streams, the live chip in the
+	// Friends: the sheet from the bar out of a room, and from the room's chip in one. In no room, it's
+	// titled "Play with friends", over the ways into one. In a room, its head is the room's: "Room"
+	// over its code, big and set apart letter by letter to read out loud, or, while anyone in it
+	// streams, the live chip in the
 	// label's place, which screen readers still hear; then "Leave", small, which asks first, or in the
 	// room's audience, which gives up no place there, leaves at once; then "Close". What it holds is
 	// its holder's: the ways into a room, or the room's panel.

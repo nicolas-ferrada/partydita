@@ -189,7 +189,7 @@
 	const crowd = $derived(snapshot?.view.audience);
 	const hosting = $derived(host?.you === true);
 	const crowdShown = $derived(crowd !== undefined && (hosting || crowd.count > 0));
-	// Whether the player may invite friends, as the room's chip's Invite goes by too.
+	// Whether the player may invite friends, as the bar's Invite goes by too.
 	const invites = $derived(offersInvite(stay.current.phase, snapshot));
 	// How the last invite, or copy of the room's link, went, until the next press of either: the
 	// platform's dialog and the share sheet say it themselves. An earlier press that settles

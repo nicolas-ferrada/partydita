@@ -1,5 +1,5 @@
 // Inviting friends to the room from the app's screens: whether the player may, which the room's
-// panel and the plaza's Invite both go by; what an invite's outcome says, where the platform doesn't
+// panel and the bar's Invite both go by; what an invite's outcome says, where the platform doesn't
 // say it itself, and what copying the room's link alone says; and the plaza's note of how its
 // Invite went, which shows for a few seconds under the chips, as the room's panel says it under its
 // own Invite.
