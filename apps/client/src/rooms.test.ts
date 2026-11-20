@@ -47,6 +47,10 @@ const LUNA = 'p-5b0f3c2e';
 const ROOM: RoomRef = { roomId: 'a3f9'.repeat(16), code: 'KMRT' };
 /** The player's own room, as the server gives it back. */
 const MINE: RoomRef = { roomId: 'b7d2'.repeat(16), code: 'HOME' };
+/** A new own room, as the server makes once the last one stopped being the player's. */
+const NEW_MINE: RoomRef = { roomId: 'e5f6'.repeat(16), code: 'ANEW' };
+/** The Activity's room, where a link brought the player to another. */
+const CALL: RoomRef = { roomId: 'c4b1'.repeat(16), code: 'CALL' };
 const INSTANCE = 'i-1234567890-gc-123-456';
 
 const ROOMS = '/api/rooms';
@@ -444,7 +448,10 @@ describe('the player’s own room', () => {
 	});
 
 	it('keeps the player in a room after the start: leaving one, and a stay that ends, both go home', async () => {
-		const { rooms, sockets } = setUp({ linked: ROOM.code });
+		const server = fakeServer();
+		// Taken out of their own room, it's theirs no more: the server makes another.
+		server.answer(ROOMS, { status: 200, body: MINE }, { status: 200, body: NEW_MINE });
+		const { rooms, sockets } = setUp({ server, linked: ROOM.code });
 		const seen = record(rooms);
 		await welcomed(rooms, sockets);
 		rooms.leave();
@@ -459,7 +466,7 @@ describe('the player’s own room', () => {
 			'finding',
 			'room',
 		]);
-		expect(seen.at(-1)).toMatchObject({ room: MINE, way: 'mine', back: 'room.removed' });
+		expect(seen.at(-1)).toMatchObject({ room: NEW_MINE, way: 'mine', back: 'room.removed' });
 	});
 });
 
@@ -708,7 +715,9 @@ describe('the Activity’s room', () => {
 	});
 
 	it('is where leaving another room goes, never the player’s own', async () => {
-		const { rooms, server, sockets } = setUp({ activity: INSTANCE, linked: ROOM.code });
+		const server = fakeServer();
+		server.answer(ACTIVITY, { status: 200, body: CALL });
+		const { rooms, sockets } = setUp({ server, activity: INSTANCE, linked: ROOM.code });
 		await welcomed(rooms, sockets);
 		rooms.leave();
 		expect(rooms.state).toEqual({ kind: 'finding', way: 'activity' });
@@ -759,21 +768,75 @@ describe('the Activity’s room', () => {
 		expect(rooms.state).toMatchObject({ kind: 'room', way: 'activity' });
 	});
 
-	it('says why a stay there ended without the player leaving, with "Try again", rather than finding it again', async () => {
+	it('says why a stay there ended without the player leaving, with "Try again", rather than going back in', async () => {
 		const { rooms, server, sockets } = setUp({ activity: INSTANCE });
 		const { socket } = await welcomed(rooms, sockets);
 		socket.receive({ t: 'err', code: 'kicked' });
 		socket.close(4010, 'kicked');
-		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.blocked' });
 		await settle();
-		expect(server.waysIn()).toEqual([ACTIVITY]);
-		await rooms.retry();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.blocked' });
 		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
+		expect(sockets.opened).toHaveLength(1);
+		await rooms.retry();
+		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY, ACTIVITY]);
 		expect(rooms.state).toMatchObject({ kind: 'room', way: 'activity' });
+	});
+
+	it('says the same after a reload there, which came back by the room’s code', async () => {
+		const { rooms, sockets } = setUp({ activity: INSTANCE, linked: ROOM.code });
+		const { socket } = await welcomed(rooms, sockets);
+		socket.close(4010, 'kicked');
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.blocked' });
+		expect(sockets.opened).toHaveLength(1);
+	});
+
+	it('leaves the player out of it as they decline its live door, with "Try again", rather than meeting the door again', async () => {
+		const { rooms, server, sockets } = setUp({ activity: INSTANCE });
+		await settle();
+		sockets.last().open();
+		sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+		expect(stay(rooms).connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
+		// "Go back", at the door.
+		rooms.leave();
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.left' });
+		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
+		expect(sockets.opened).toHaveLength(1);
+		// "Try again" meets the door again, on the player's press.
+		await rooms.retry();
+		await settle();
+		expect(sockets.opened).toHaveLength(2);
+		sockets.last().open();
+		sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+		expect(stay(rooms).connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
 	});
 });
 
 describe('leaving a room', () => {
+	it('at a friend’s live door, on the web, goes home, which is another room', async () => {
+		const { rooms, server, sockets } = setUp({ linked: ROOM.code });
+		await settle();
+		sockets.last().open();
+		sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+		rooms.leave();
+		await settle();
+		expect(server.waysIn()).toEqual([BY_CODE, ROOMS]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
+		expect(rooms.state).not.toHaveProperty('back');
+	});
+
+	it('never goes back into the room left, where home gives that room: says the player left', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, { status: 200, body: ROOM });
+		const { rooms, sockets } = setUp({ server, linked: ROOM.code });
+		await welcomed(rooms, sockets);
+		rooms.leave();
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'failed', failure: 'room.left' });
+		expect(sockets.opened).toHaveLength(1);
+	});
+
 	it('tells the room and closes its socket, and the player goes home', async () => {
 		const { rooms, sockets, server } = setUp({ linked: ROOM.code });
 		const { socket, connection } = await welcomed(rooms, sockets);
@@ -991,12 +1054,19 @@ describe('a stay the host ends', () => {
 	});
 
 	it('in the player’s own room, takes them home all the same, which the server makes a new room', async () => {
-		const { rooms, sockets, server } = setUp();
+		const server = fakeServer();
+		server.answer(ROOMS, { status: 200, body: MINE }, { status: 200, body: NEW_MINE });
+		const { rooms, sockets } = setUp({ server });
 		const { socket } = await welcomed(rooms, sockets);
 		socket.close(4010, 'kicked');
 		await settle();
 		expect(server.waysIn()).toEqual([ROOMS, ROOMS]);
-		expect(rooms.state).toMatchObject({ kind: 'room', way: 'mine', back: 'room.blocked' });
+		expect(rooms.state).toMatchObject({
+			kind: 'room',
+			room: NEW_MINE,
+			way: 'mine',
+			back: 'room.blocked',
+		});
 	});
 
 	it('says why only while home has them: going home again says nothing of it', async () => {
