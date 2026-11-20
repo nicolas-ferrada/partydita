@@ -172,7 +172,8 @@ async function auditOne(
 		await devtools.send('Animation.setPlaybackRate', { playbackRate: ANIMATION_SPEED });
 		// Where a step runs the page's clock on: until then, it runs as the real one.
 		if (state.steps.some((step) => 'later' in step)) await page.clock.install();
-		const path = state.room ? `/?room=${state.room.code}` : '/';
+		// The player's own room the page asks for itself, with no room in its address.
+		const path = state.room && !state.room.mine ? `/?room=${state.room.code}` : '/';
 		await page.goto(new URL(path, origin).href);
 		// Through the debugging protocol, which shoots the page as it's laid out, zoomed in too, where
 		// Playwright's own screenshot would lay it out at the look's size first.
