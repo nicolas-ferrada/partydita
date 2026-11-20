@@ -2996,7 +2996,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The room's panel keeps its own Invite line,** with "Copy link" on a computer and the QR code, as the place a player who opened the room finds them.
   - **Its words are the panel's,** "Invite" / "Invitar", so no new text.
 - **Why:** two buttons that open one sheet read as two ways to the same thing, and the way that invites took two presses. Out of a room, the bar's button has nothing to invite to, and Friends' ways in are what a player there needs until a room is always there.
-- **What it costs:** in the entry, the computer's Invite chip's markup and styles go, and the bar's button takes its two looks.
+- **What it costs:** nothing more: the computer's Invite chip's markup and styles go from the entry, and the bar's button takes its two looks, 239.32 to 239.27 KB brotli, in one run of `npm run check:size` on the sources before and after.
 - **Rejected alternatives:**
   - **Invite out of a room, creating a room first:** a press that makes a room as it invites is Play's way, and a player who wants to join a friend's room would make one by mistake.
   - **Invite left out of a room, the ways in from somewhere else:** a new control for a state that goes away.
