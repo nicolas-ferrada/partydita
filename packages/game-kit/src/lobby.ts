@@ -49,6 +49,8 @@ export interface LobbySnapshot {
 	readonly selected: LobbySelection | null;
 	/** The language of the games' words, which the host picks. */
 	readonly contentLocale: ContentLocale;
+	/** The room's language never changes, as a public room's: nobody picks it, the host neither. */
+	readonly localeFixed?: true;
 	/** Who's in the room, in its order, bots included. Who hosts it is one of them. */
 	readonly members: readonly LobbyMember[];
 	/** The room's bots, or null while the room tells none. */
