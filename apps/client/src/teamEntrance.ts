@@ -12,10 +12,11 @@ import type { Plaza } from '@partydita/plaza';
 import { readRoomEvent, type KnownRoomEvent, type RoomEvent } from '@partydita/protocol';
 import { followStay } from './followStay';
 import { createStore } from './gameHost/store';
+import { HOST_NOTE_MS } from './hostNote';
 import type { Rooms } from './rooms';
 
 /** How long the notice stays: as long as the host's. */
-export const TEAM_NOTE_MS = 4_000;
+export const TEAM_NOTE_MS = HOST_NOTE_MS;
 
 /**
  * The ids of the team's members whose first connection `events` tell, in their order: each
