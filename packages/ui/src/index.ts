@@ -61,6 +61,7 @@ export {
 } from './sheetRoom.svelte';
 export { swipeDown, type SwipeDownOptions } from './swipeDown';
 export { default as Switch } from './Switch.svelte';
+export { default as TeamChip } from './TeamChip.svelte';
 export { default as TipBubble } from './TipBubble.svelte';
 export { default as Wait } from './Wait.svelte';
 export { themeProperties, type ByLayout, type Layout } from './theme';
