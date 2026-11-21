@@ -1,11 +1,11 @@
 <script lang="ts">
 	// The Impostor's lobby, wherever it's launched from, before a game, laid out as the game's world:
 	// its four options that matter most as chips, its pace, the words' language, its category and
-	// where its words are from, which everyone else reads as the host picks them; and for the host,
-	// closed until opened, the rest: the gamer categories, the rounds, the discussion, the vote and
-	// the timers. The host's "Start" stays at the foot, and everyone else reads who starts it. Every
-	// choice is an action the room decides on: what shows is the room's lobby, and a refusal says
-	// why, with "Try again" for one that got no answer.
+	// where its words are from, which whoever may start the game picks (the lobby's `mayStart`), and
+	// everyone else reads; and for them, closed until opened, the rest: the gamer categories, the
+	// rounds, the discussion, the vote and the timers. Their "Start" stays at the foot, and everyone
+	// else reads who starts it. Every choice is an action the room decides on: what shows is the
+	// room's lobby, and a refusal says why, with "Try again" for one that got no answer.
 	import {
 		categoryIcon,
 		createLobbyRequests,
@@ -71,6 +71,7 @@
 	const locale = $derived(lobby.current.contentLocale);
 	const host = $derived(lobby.current.members.find((member) => member.host));
 	const hosting = $derived(host?.you ?? false);
+	const mayStart = $derived(lobby.current.mayStart);
 	const region = $derived(options && regionPlayed(options.region, locale));
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
 	const asked = fromStore(requests);
@@ -144,7 +145,7 @@
 				{kit}
 				minutes={PACE_MINUTES}
 				current={picked ? (pace ?? null) : undefined}
-				onpick={hosting ? setPace : undefined}
+				onpick={mayStart ? setPace : undefined}
 			/>
 			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
 			{#if options && region !== undefined}
@@ -155,7 +156,7 @@
 					choices={withHeld(CATEGORY_CHOICES, options.category)}
 					current={options.category}
 					name={(choice) => t(categoryName(choice))}
-					onpick={hosting ? (category) => change({ category }) : undefined}
+					onpick={mayStart ? (category) => change({ category }) : undefined}
 				>
 					{#snippet item(choice)}
 						<span class="category">
@@ -173,11 +174,11 @@
 					choices={withHeld(regionsOf(locale), region)}
 					current={region}
 					name={(choice) => t(regionName(choice, locale))}
-					onpick={hosting ? (choice) => change({ region: choice }) : undefined}
+					onpick={mayStart ? (choice) => change({ region: choice }) : undefined}
 				/>
 			{/if}
 		</OptionChips>
-		{#if hosting && options}
+		{#if mayStart && options}
 			<div class="more">
 				<Fold title={kit('kit.moreSettings')}>
 					<Switch
@@ -232,7 +233,7 @@
 		margin: 0;
 	}
 
-	/* The rest of the host's options, under the chips. */
+	/* The rest of the options, under the chips. */
 	.more {
 		margin-top: var(--ui-space-2);
 	}

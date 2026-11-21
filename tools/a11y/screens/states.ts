@@ -849,6 +849,12 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
+	// A public room's pick's lobby as someone seated in it who isn't its host reads it: the strip to
+	// change the game, its options and Start are theirs too, and nobody is named as who picked it.
+	stateOf('table/lobby-public', LOBBY, {
+		room: { ...LOBBY_ROOM, public: true, selected: { id: 'impostor', options: {} } },
+		steps: [SIT],
+	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
 		room: ROLE_REVEAL,

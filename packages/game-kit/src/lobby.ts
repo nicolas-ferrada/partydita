@@ -16,7 +16,10 @@ export interface LobbyMember {
 	readonly name: string;
 	/** Their avatar key, or null for the initial. */
 	readonly avatar: string | null;
-	/** They host the room: the game, its options and its start are theirs to pick. */
+	/**
+	 * They host the room: its bots and its language are theirs, and the game, its options and its
+	 * start too, which in a public room anyone seated in it picks as well (`mayStart`).
+	 */
 	readonly host: boolean;
 	/** Not connected now. A bot never is. */
 	readonly away: boolean;
@@ -51,6 +54,16 @@ export interface LobbySnapshot {
 	readonly contentLocale: ContentLocale;
 	/** The room's language never changes, as a public room's: nobody picks it, the host neither. */
 	readonly localeFixed?: true;
+	/**
+	 * The player may pick the game, change its options and start it, as the room lets them: its host
+	 * may, and in a public room, anyone seated in it. The room decides all the same.
+	 */
+	readonly mayStart: boolean;
+	/**
+	 * A public room, where anyone seated picks the game and starts it, not its host alone: who picked
+	 * it, and who starts it, go unnamed.
+	 */
+	readonly public?: true;
 	/** Who's in the room, in its order, bots included. Who hosts it is one of them. */
 	readonly members: readonly LobbyMember[];
 	/** The room's bots, or null while the room tells none. */
@@ -87,7 +100,7 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	 */
 	claimBack(onBack: () => void): () => void;
 	/**
-	 * Lets the host's Start take Enter and a controller's A while nothing has the focus, as Play takes
+	 * Lets Start take Enter and a controller's A while nothing has the focus, as Play takes
 	 * them in the plaza, until the function returned, which the lobby calls as Start can't be pressed
 	 * or goes. The app always gives it.
 	 */

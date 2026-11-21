@@ -22,7 +22,13 @@ const HELD: TwentyOneOptions = { hands: 10, decideSec: 20, doubleLast: true };
 
 /** The room's lobby, holding 21 with `HELD` unless told otherwise. */
 function lobby(selected: LobbySnapshot['selected'] = { id: TWENTY_ONE, options: HELD }) {
-	return { selected, contentLocale: 'es', members: [], bots: null } satisfies LobbySnapshot;
+	return {
+		selected,
+		contentLocale: 'es',
+		mayStart: false,
+		members: [],
+		bots: null,
+	} satisfies LobbySnapshot;
 }
 
 const holding = (options: Partial<TwentyOneOptions>) =>

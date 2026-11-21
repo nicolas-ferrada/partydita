@@ -25,7 +25,10 @@
 		members?: number | undefined;
 		/** The lobby's game is the one the table recommends, which it marks over the game's name. */
 		recommended?: boolean;
-		/** The lobby says who picked its game over its name, as it does for everyone but the host. */
+		/**
+		 * The lobby says who picked its game over its name, for everyone but the host where the host
+		 * alone picks.
+		 */
 		pickedBy?: boolean;
 	} = $props();
 
