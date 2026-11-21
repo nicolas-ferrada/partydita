@@ -267,6 +267,7 @@ export const es: Messages = {
 	'room.leave': 'Salir',
 	'room.leaveConfirm': '¿Salir de esta sala?',
 	'room.stay': 'Quedarme',
+	'room.public': 'Pública',
 	'room.joinWithCode': 'Entrar con un código',
 	'room.here': 'Ya estás en esa sala.',
 	'room.moveConfirm': '¿Ir a la otra sala?',

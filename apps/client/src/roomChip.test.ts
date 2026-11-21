@@ -1,7 +1,15 @@
-import type { RoomSnapshot } from '@partydita/core';
+// The room's chip: who's in the room as it shows them, and the chip drawn to HTML, whose name is its
+// code and how many are in it, and in a public room, after them, its mark, a globe and "Public" on a
+// chip of its own, which screen readers hear after a dot as part of the chip's name; none in a
+// private room. One file for both, `roomChip.ts`'s and `RoomChip.svelte`'s, whose test files a
+// file system that ignores case would take for one.
+import { LOCALES, translator, type Locale, type RoomSnapshot } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
+import { ICONS } from '@partydita/ui';
+import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { CHIP_FACES, chipCrowd } from './roomChip';
+import RoomChip from './RoomChip.svelte';
 
 const LUNA = 'p-5b0f3c2e';
 
@@ -83,5 +91,51 @@ describe('the room’s chip on a phone', () => {
 			count: everyone.length,
 			faces: [],
 		});
+	});
+});
+
+/** The chip as HTML, in a room of 4 with its code, public or not, and no comments. */
+function chipOf(locale: Locale, isPublic: boolean): string {
+	return render(RoomChip, {
+		props: {
+			i18n: { locale, t: translator(locale), setLocale() {} },
+			code: 'QX7P',
+			crowd: { count: 4, faces: [] },
+			online: true,
+			public: isPublic,
+			open: false,
+			onclick() {},
+		},
+	}).body.replace(/<!--.*?-->/gs, '');
+}
+
+/** What screen readers hear of some HTML: its text, its icons left out. */
+const heard = (html: string): string =>
+	html
+		.replace(/<svg[\s\S]*?<\/svg>/g, '')
+		.replace(/<[^>]+>/g, '')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** Whether some HTML draws the globe, by the first of its paths. */
+const drawsGlobe = (html: string): boolean => html.includes(`d="${ICONS.globe[0]}"`);
+
+describe('the room’s chip drawn', () => {
+	it.each(LOCALES)('marks a public room after its count, heard as part of it, in %s', (locale) => {
+		const t = translator(locale);
+		const html = chipOf(locale, true);
+		const mark = /<span class="chip inline[^"]*">([\s\S]*?)<\/span>\s*<\/button>/.exec(html)?.[1];
+		expect(drawsGlobe(mark ?? '')).toBe(true);
+		expect(mark).toContain(`>${t('room.public')}</span>`);
+		expect(html.indexOf(t('room.public'))).toBeGreaterThan(html.indexOf('class="count'));
+		expect(heard(html)).toBe(`${t('bar.room', { code: 'QX7P' })} · 4 · ${t('room.public')}`);
+	});
+
+	it.each(LOCALES)('has no mark in a private room, in %s', (locale) => {
+		const t = translator(locale);
+		const html = chipOf(locale, false);
+		expect(drawsGlobe(html)).toBe(false);
+		expect(html).not.toContain(t('room.public'));
+		expect(heard(html)).toBe(`${t('bar.room', { code: 'QX7P' })} · 4`);
 	});
 });

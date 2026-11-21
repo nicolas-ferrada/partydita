@@ -346,6 +346,9 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
+	// A public room, where strangers meet: the mark after a globe on the room's chip and its panel's
+	// head, which screen readers hear as part of each.
+	'room.public': 'Public',
 	// In a room, the field for another room's code, which says so where it's the room's own, and the
 	// question before going, where someone else is in the room the player would leave.
 	'room.joinWithCode': 'Join with a code',
