@@ -336,8 +336,8 @@ export function sessionAnswers(
 }
 
 /**
- * The API's answers on the way into the room: finding it by its code, giving it as the player's
- * own, and its socket's ticket.
+ * The API's answers on the way into the room: finding it by its code, giving it as a public room or
+ * as the player's own, which the page asks for alike, and its socket's ticket.
  */
 const ROOM_ANSWERS: readonly Answer[] = [
 	{
@@ -402,13 +402,18 @@ export interface Room {
 	/** Why the room refuses the player as they come in, if it does: nothing of it shows then. */
 	readonly refused?: SocketErrorCode;
 	/**
-	 * Whether it's the player's own room, which the page asks for with no room in its address,
-	 * rather than the room its link names.
+	 * Whether the page asks the server for it, with no room in its address, rather than open the room
+	 * its link names: a public room, or the player's own where that's refused, both answered with it.
 	 */
 	readonly mine?: boolean;
+	/** Whether it's a public room, where strangers meet, which says so in its view. */
+	readonly public?: boolean;
 }
 
-/** The player's own room, which a page with no link opens in: Beto alone in it, its host. */
+/**
+ * The room a page with no link opens in: Beto alone in it, its host, as a public room just opened
+ * gives it, or the player's own.
+ */
 export const OWN_ROOM: Room = {
 	host: BETO,
 	people: PEOPLE.filter(({ id }) => id === BETO),
@@ -438,6 +443,7 @@ function viewOf(room: Room, seq: number): RoomView {
 		step: 7,
 		hostId: room.host ?? ANA,
 		contentLocale: 'en',
+		...(room.public ? { public: true } : {}),
 		players,
 		selectedGame: room.selected ?? null,
 		game: room.game ?? null,

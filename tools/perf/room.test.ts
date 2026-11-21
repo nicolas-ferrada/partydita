@@ -10,6 +10,7 @@ import {
 	parseProfileCard,
 	parseRoomRef,
 	parseRoomTicket,
+	publicRoom,
 	readServerMessage,
 	readSessionClaims,
 } from '@partydita/protocol';
@@ -41,8 +42,9 @@ describe('the faked room', () => {
 		const ref = parseRoomRef(apiAnswer(`/api/rooms/by-code/${code}`, NOW));
 		expect(ref.code).toBe(code);
 		expect(parseRoomTicket(apiAnswer(`/api/rooms/${ref.roomId}/ticket`, NOW))).toBeDefined();
-		// The player's own room, as the app asks for it, is that room.
+		// The player's own room, and a public one, as the app asks for them, are that room.
 		expect(parseRoomRef(apiAnswer(myRoom('en').path, NOW))).toEqual(ref);
+		expect(parseRoomRef(apiAnswer(publicRoom('en').path, NOW))).toEqual(ref);
 		expect(parseAuthResult(apiAnswer('/api/auth/refresh', NOW))).toBeDefined();
 		expect(parseMe(apiAnswer('/api/me', NOW)).user.id).toBe(MEMBERS[0]);
 		expect(parseMyProfile(apiAnswer('/api/profile', NOW)).user.id).toBe(MEMBERS[0]);

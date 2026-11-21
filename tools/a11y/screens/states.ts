@@ -255,8 +255,8 @@ const FRIENDS_ROOM: readonly Answer[] = [
 	},
 ];
 
-/** The player's own room, which the page asks for with no link, its answer still on its way. */
-const MINE_LATER: Answer = {
+/** The public room the page asks for with no link, its answer still on its way. */
+const ROOM_LATER: Answer = {
 	method: 'POST',
 	path: '/api/rooms',
 	status: 200,
@@ -265,8 +265,8 @@ const MINE_LATER: Answer = {
 };
 
 /**
- * The player's own room refused, as the page asks for it, and again as Play or "Try again" does:
- * the player created too many rooms lately.
+ * The public room refused as the page asks for it, and then the player's own, which the page asks
+ * for next, and again as Play or "Try again" does: too many rooms lately.
  */
 const ROOM_REFUSED: Answer = {
 	method: 'POST',
@@ -578,31 +578,32 @@ const SHELL: readonly State[] = [
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
 	// The plaza with its bar, the first time on the device, with the tip over Play, which a page laid
-	// out too short for it leaves out, in the player's own room, which the page asks for with no link,
-	// its chip at the top.
+	// out too short for it leaves out, in the room the page asks for with no link, a public one, its
+	// chip at the top.
 	// Once that room has them, its chip's dot on, so that what it brings to the bar is there for every
 	// walk.
 	stateOf(
 		'plaza',
 		"html:not([data-short~='500']):has(.chip.room .dot) .tip, html[data-short~='500']:has(.chip.room .dot) button.play",
 	),
-	// The player's own room on its way: the chip's shape in its place, once a wait that long shows it.
+	// The public room on its way: the chip's shape in its place, once a wait that long shows it.
 	stateOf('plaza/room-coming', '.chips > .shape:not(.unseen) .chip-shape', {
-		answers: [MINE_LATER],
+		answers: [ROOM_LATER],
 	}),
-	// Play while the player's own room is on its way: the table at once, the game choice's shape while
-	// the server answers, once a wait that long shows it.
+	// Play while the public room is on its way: the table at once, the game choice's shape while the
+	// server answers, once a wait that long shows it, never as the room's host.
 	stateOf('plaza/play-coming', '.shape:not(.unseen) > .lobby-stage', {
-		answers: [MINE_LATER],
+		answers: [ROOM_LATER],
 		steps: [SIT],
 	}),
 	// The 2D plaza's button, which takes Play's way: the same table, the room on its way.
 	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .lobby-stage', {
-		answers: [MINE_LATER],
+		answers: [ROOM_LATER],
 		steps: [press('table.sit')],
 	}),
-	// The player's own room refused, as too many rooms lately: Friends opens by itself to say why,
-	// with "Try again" and a room's code, and never a silent plaza with no room.
+	// The public room refused, and then the player's own, as too many rooms lately: Friends opens by
+	// itself to say why the own room couldn't come, with "Try again" and a room's code, and never a
+	// silent plaza with no room.
 	stateOf('plaza/home-refused', named('room.tooManyRooms', 'text'), { answers: [ROOM_REFUSED] }),
 	// Play there goes home again, refused again: back in the plaza, Friends says why, and gives the
 	// focus back to Play as it closes; and the same from the 2D plaza's button.
@@ -755,6 +756,12 @@ const ROOM: readonly State[] = [
 	}),
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
+		steps: [OPEN_ROOM, press('room.leave')],
+	}),
+	// Alone in the public room the page asked for with no link, Leave shows too, as the way to the
+	// player's own room, and asks first.
+	stateOf('room/leave-public', named('room.leaveConfirm', 'alertdialog'), {
+		room: { ...OWN_ROOM, public: true },
 		steps: [OPEN_ROOM, press('room.leave')],
 	}),
 	// "Join with a code" in the room's panel, with a code that finds no room: it says so under the
