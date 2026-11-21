@@ -1,8 +1,9 @@
 // The Daily Trivia as the player's room goes, as the production client's lobby had it: its card in
-// the room's panel while the room waits for players, to a member, never to its audience; its
-// screen, opened over the room, closing as a game starts there, for the player to go to it, where a
-// question left on screen shows on the card as "Not finished" with "Continue"; and today's status
-// asked again as a game ends, for the card in the lobby the player is back in. Never on a timer.
+// the room's panel while the room waits for players, and in a public room whenever no game runs
+// there, to a member, never to its audience; its screen, opened over the room, closing as a game
+// starts there, for the player to go to it, where a question left on screen shows on the card as
+// "Not finished" with "Continue"; and today's status asked again as a game ends, for the card in
+// the lobby the player is back in. Never on a timer.
 import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 import { followStay } from '../followStay';
 import type { Menu } from '../menu';
@@ -13,10 +14,13 @@ import type { DailyStatusStore } from './dailyStatus';
 
 /**
  * Whether the Daily Trivia's card is due on the room's panel in `room`, in its lobby, where it
- * shows unless the one card the panel shows is the community's.
+ * shows unless the one card the panel shows is the community's. A public room's lobby always has
+ * it, with others in it too: a lively one never waits for players, and the card is the Daily
+ * Trivia's one way in there.
  */
 export function showsDailyIn(room: RoomSnapshot): boolean {
-	return isMember(room) && waitsForPlayers(room);
+	if (!isMember(room)) return false;
+	return room.view.public === true ? room.view.game === null : waitsForPlayers(room);
 }
 
 export interface RoomGamesOptions {
