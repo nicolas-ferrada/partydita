@@ -51,7 +51,7 @@ import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { followRoomGames } from './daily/dailyInRoom';
-import { openDailyFromLink } from './daily/dailyLink';
+import { dailyInAddress, openDailyFromLink } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
 import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
@@ -140,9 +140,10 @@ const platform = pickPlatform(
 	import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
 errorReports.setPlatform(platform.id);
-// The room the page was opened with, read before a provider's sign-in that came back with it takes
-// its parameters out of the address.
+// The room the page was opened with, and whether it was opened for the Daily Trivia, read before a
+// provider's sign-in that came back with it takes its parameters out of the address.
 const linked = roomInAddress(window.location.search);
+const dailyLinked = dailyInAddress(window.location.search);
 // For as long as the page lives. The room's reconnecting and a game's end call its check(), and a
 // chunk of the app's code that didn't come its checkNow().
 const version = createVersionWatch({
@@ -312,13 +313,16 @@ checkConsentAfterStart({
 	ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
 });
 
-// Once the player may play, the room the page was opened with, else home: the Activity's room, where
-// the app runs in one, or else the player's own, which leaving a room goes back to too. The room
-// whose audience the player is in is kept on the device, by its id alone, so that after a reload its
-// first socket goes back to the audience rather than take a free place by surprise. The room the
-// player is in is kept in the tab and on the device, so that a page whose link finds another room
-// leaves the one they were last in, on a stay of its own, which says nothing of the player's
-// streamer mode: they're only leaving. It's called off as the player goes back into that room.
+// Once the player may play, the room the page was opened with, else a public room in their
+// language, else home: the Activity's room, where the app runs in one, or else the player's own,
+// which leaving a room goes back to too. A page opened for the Daily Trivia starts at home, where a
+// game a stranger starts never closes its screen, and so does a streamer, who'd put strangers on
+// their stream. The room whose audience the player is in is kept on the device, by its id alone, so
+// that after a reload its first socket goes back to the audience rather than take a free place by
+// surprise. The room the player is in is kept in the tab and on the device, so that a page whose
+// link finds another room leaves the one they were last in, on a stay of its own, which says nothing
+// of the player's streamer mode: they're only leaving. It's called off as the player goes back into
+// that room.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
@@ -342,9 +346,11 @@ const rooms = createRooms({
 	session,
 	ready,
 	activityRoom: platform.activityRoom,
-	// A room created now holds its content in the player's language.
+	// A room created now holds its content in the player's language, and a public one is looked for in
+	// it.
 	locale: () => i18n.locale,
 	linked,
+	startPublic: () => !dailyLinked && !streamerMode.on,
 	last: lastRoomKept.last(),
 	leaveBehind: (room) =>
 		leaveBehind(

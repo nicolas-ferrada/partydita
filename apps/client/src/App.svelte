@@ -937,6 +937,14 @@
 	const coveredFoot = $derived(barShown ? footHeight : 0);
 	// The player's room on its way, which Play waits for.
 	const playing = $derived(roomsNow.kind === 'finding');
+	// Whether the room the table waits for is one the player creates and hosts: only their own. A
+	// public room may hold others already, and so may a link's; and before the player may play, the
+	// start may go either way. "Try again", where home couldn't come, goes home.
+	const creating = $derived(
+		roomsNow.kind === 'room' || roomsNow.kind === 'finding'
+			? roomsNow.way === 'mine'
+			: roomsNow.kind === 'failed' && rooms.home === 'mine',
+	);
 	const tipState = $derived(fromStore(playTip));
 	// The room's chip: its code, and who's in it once the stay has the room, with the online dot while
 	// the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
@@ -1645,9 +1653,7 @@
 				games={listedGames(games)}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
-				creating={roomsNow.kind === 'room' || roomsNow.kind === 'finding'
-					? roomsNow.way === 'mine'
-					: rooms.home === 'mine'}
+				{creating}
 				launch={launchLobby}
 				lobby={GameLobby}
 				lobbyFailed={lobbyCode.failed}
