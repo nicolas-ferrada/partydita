@@ -42,6 +42,12 @@ export interface RoomPlayer {
 	readonly level: number | null;
 	/** Their streamer mode is on. The room is live while anyone in it is. */
 	readonly live?: true;
+	/**
+	 * They're on Partydita's team, the people who make it, which a screen shows next to their name.
+	 * The server decides who is, as they come into the room, and keeps it while they're a member.
+	 * Never a guest or a bot.
+	 */
+	readonly team?: true;
 }
 
 /** The game picked in the lobby. */
@@ -148,6 +154,7 @@ const roomPlayer: Reader<RoomPlayer> = object((player) => ({
 	character: player.required('character', nullable(string)),
 	level: player.required('level', nullable(number)),
 	...player.optional('live', oneOf([true])),
+	...player.optional('team', oneOf([true])),
 }));
 
 const selectedGame: Reader<SelectedGame> = object((game) => ({

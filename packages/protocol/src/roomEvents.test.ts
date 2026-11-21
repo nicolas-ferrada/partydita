@@ -70,6 +70,22 @@ describe('readRoomEvent', () => {
 		expect(left !== null && 'reason' in left.data).toBe(false);
 	});
 
+	it('reads a member of Partydita’s team joining, and nobody else as one', () => {
+		const dev = { id: luna, name: 'Luna', role: 'player', team: true };
+		expect(readRoomEvent({ type: 'player_joined', data: dev })).toEqual({
+			type: 'player_joined',
+			data: dev,
+		});
+		const joined = readRoomEvent({
+			type: 'player_joined',
+			data: { id: luna, name: 'Luna', role: 'player' },
+		});
+		expect(joined !== null && 'team' in joined.data).toBe(false);
+		expect(() => readRoomEvent({ type: 'player_joined', data: { ...dev, team: false } })).toThrow(
+			ProtocolError,
+		);
+	});
+
 	it('reads a seat taken from the audience with no reason, as one taken by the player or an invitation', () => {
 		const seated = readRoomEvent({ type: 'audience_seated', data: member });
 		expect(seated).toEqual({ type: 'audience_seated', data: member });
