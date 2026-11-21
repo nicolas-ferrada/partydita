@@ -17,8 +17,6 @@ import {
 	BODY,
 	burst,
 	hangScale,
-	isOut,
-	pieceSize,
 	piecePool,
 	pointsLeft,
 	ROPE,
@@ -29,6 +27,14 @@ import {
 	withinReach,
 	type Piece,
 } from './motion';
+import {
+	flakeGeometry,
+	HIDDEN,
+	instanceColors,
+	instanced,
+	painted,
+	placePieces as placePool,
+} from './pieces';
 
 /**
  * The piñata as the plaza draws it: hanging, with `hits` of the `of` that break it, as the room
@@ -95,42 +101,11 @@ const PIECES: Readonly<Record<Tier, { candy: number; confetti: number; puff: num
 const MOST_CANDY = Math.max(...Object.values(PIECES).map(({ candy }) => candy));
 const MOST_CONFETTI = Math.max(...Object.values(PIECES).map(({ confetti }) => confetti));
 
-/** A geometry with every vertex in one color, or in the instance's color of `slot`. */
-function painted(
-	geometry: THREE.BufferGeometry,
-	color: string | null,
-	slot = -1,
-): THREE.BufferGeometry {
-	geometry.deleteAttribute('uv');
-	const n = geometry.getAttribute('position').count;
-	const c = new THREE.Color(color ?? '#ffffff');
-	const colors = new Float32Array(n * 3);
-	for (let i = 0; i < n; i++) colors.set([c.r, c.g, c.b], i * 3);
-	geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-	geometry.setAttribute('aSlot', new THREE.BufferAttribute(new Float32Array(n).fill(slot), 1));
-	return geometry;
-}
-
 function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
 	const geometry = mergeGeometries(parts);
 	if (!geometry) throw new Error('The plaza could not merge the piñata');
 	for (const part of parts) part.dispose();
 	return geometry;
-}
-
-/** Each instance's three colors (`iCol0`–`iCol2`), the instanced toon's slots. */
-function instanceColors(
-	geometry: THREE.BufferGeometry,
-	colors: readonly (readonly string[])[],
-): void {
-	for (let slot = 0; slot < 3; slot++) {
-		const values = new Float32Array(colors.length * 3);
-		colors.forEach((own, i) => {
-			const c = new THREE.Color(own[slot] ?? own[0] ?? '#ffffff');
-			values.set([c.r, c.g, c.b], i * 3);
-		});
-		geometry.setAttribute(`iCol${slot}`, new THREE.InstancedBufferAttribute(values, 3));
-	}
 }
 
 /** The post on the deck, its arm out over the paving, and a brace between them. */
@@ -200,22 +175,6 @@ function candyGeometry(): THREE.BufferGeometry {
 	return merged([sweet, ...twists]);
 }
 
-/** One instanced mesh of `count`, drawn with the plaza's instanced toon, as everything it moves. */
-function instanced(
-	geometry: THREE.BufferGeometry,
-	material: THREE.Material,
-	count: number,
-): THREE.InstancedMesh {
-	const mesh = new THREE.InstancedMesh(geometry, material, count);
-	mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-	// As the balloons, so that the same programs draw them.
-	mesh.castShadow = mesh.receiveShadow = true;
-	mesh.frustumCulled = false;
-	return dynamic(mesh);
-}
-
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
-
 /**
  * Builds the piñata into `parent`, drawn at `tier`, hidden until it's set. It moves on the plaza's
  * frames, and is freed with the plaza's scene.
@@ -264,8 +223,7 @@ export function buildPinata(kit: SceneKit, parent: THREE.Object3D, tier: Tier): 
 		candyMesh.geometry,
 		candies.map((_, i) => [BRIGHT[i % BRIGHT.length] ?? P.pink, '#FFF6E5']),
 	);
-	const flake = painted(new THREE.BoxGeometry(0.12, 0.008, 0.075), null, 0);
-	const flakeMesh = instanced(flake, material, MOST_CONFETTI);
+	const flakeMesh = instanced(flakeGeometry(), material, MOST_CONFETTI);
 	instanceColors(
 		flakeMesh.geometry,
 		flakes.map((_, i) => [BRIGHT[(i * 5) % BRIGHT.length] ?? P.pink]),
@@ -305,35 +263,9 @@ export function buildPinata(kit: SceneKit, parent: THREE.Object3D, tier: Tier): 
 		if (burst(pool, count, at, random, reducedMotion) > 0) piecesOut = true;
 	};
 
-	// Made once, as everything here, rather than on each frame a break plays.
-	const at = new THREE.Vector3();
-	const turn = new THREE.Quaternion();
-	const axis = new THREE.Vector3();
-	const size = new THREE.Vector3();
-	const matrix = new THREE.Matrix4();
-	const pools = [
-		[candyMesh, candies],
-		[flakeMesh, flakes],
-	] as const;
 	const placePieces = (): void => {
-		for (const [mesh, pool] of pools) {
-			let any = false;
-			pool.forEach((piece, i) => {
-				if (!isOut(piece)) {
-					mesh.setMatrixAt(i, HIDDEN);
-					return;
-				}
-				any = true;
-				turn.setFromAxisAngle(axis.set(piece.ax, piece.ay, piece.az), piece.turn);
-				const s = pieceSize(piece);
-				mesh.setMatrixAt(
-					i,
-					matrix.compose(at.set(piece.x, piece.y, piece.z), turn, size.set(s, s, s)),
-				);
-			});
-			mesh.instanceMatrix.needsUpdate = true;
-			mesh.visible = any;
-		}
+		placePool(candyMesh, candies);
+		placePool(flakeMesh, flakes);
 	};
 
 	const pose = (time: number): void => {
