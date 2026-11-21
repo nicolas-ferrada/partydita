@@ -4,9 +4,9 @@
 	// "Room" over its code, big and set apart letter by letter to read out loud, or, while anyone in
 	// it streams, the live chip in the label's place, which screen readers still hear; then "Leave",
 	// small, which asks first, or in the room's audience, which gives up no place there, leaves at
-	// once, where leaving goes anywhere new: back to the Activity's room from another, and otherwise
-	// only while someone else is in the room, never from the Activity's room, which home would find
-	// again; then "Close". Over what it holds, why the
+	// once, where leaving goes anywhere new: back to the Activity's room from another, to the player's
+	// own room from a public one, and otherwise only while someone else is in the room, never from the
+	// Activity's room, which home would find again; then "Close". Over what it holds, why the
 	// player was taken home to this room, where they didn't choose to come. What it holds is its
 	// holder's: the ways into a room, or the room's panel.
 	import type { RoomConnection } from '@partydita/core';
@@ -74,8 +74,8 @@
 	const live = $derived(isLive(snapshot));
 	// Put in the room's audience, as when it's full, the player isn't one of its members.
 	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
-	// Alone, home is this room, or one as empty, unless it's the Activity's the player came from:
-	// Leave would go nowhere new.
+	// Alone in a room of their own, home is this room, or one as empty, unless it's the Activity's the
+	// player came from: Leave would go nowhere new. From a public room, it goes to their own.
 	const leaves = $derived(room !== undefined && leaveGoesSomewhere(room, snapshot));
 </script>
 

@@ -50,7 +50,6 @@
 	const lobby = fromStore(room);
 	const options = $derived(hiddenWordOptionsOf(lobby.current));
 	const picked = $derived(lobby.current.selected?.id === HIDDEN_WORD);
-	const locale = $derived(lobby.current.contentLocale);
 	const host = $derived(lobby.current.members.find((member) => member.host));
 	const hosting = $derived(host?.you ?? false);
 	const pace = $derived(options && paceOf(options));
@@ -112,7 +111,7 @@
 				current={picked ? (pace ?? null) : undefined}
 				onpick={hosting ? pickPace : undefined}
 			/>
-			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
 			{#if options}
 				<OptionChip
 					icon={ICONS.lightbulb}

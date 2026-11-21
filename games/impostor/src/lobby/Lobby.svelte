@@ -146,7 +146,7 @@
 				current={picked ? (pace ?? null) : undefined}
 				onpick={hosting ? setPace : undefined}
 			/>
-			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
 			{#if options && region !== undefined}
 				<OptionChip
 					icon={ICONS.lightbulb}

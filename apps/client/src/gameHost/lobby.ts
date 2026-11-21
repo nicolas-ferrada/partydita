@@ -38,6 +38,8 @@ export function lobbySnapshot(room: RoomSnapshot, game: string): LobbySnapshot {
 	return {
 		selected: view.selectedGame,
 		contentLocale: view.contentLocale,
+		// A public room keeps the language it opened in, which the server refuses to change.
+		...(view.public === true ? { localeFixed: true } : {}),
 		members,
 		bots: view.bots
 			? { more: bots < view.bots.max, watch: view.bots.humansOnly.includes(game) }
