@@ -61,6 +61,8 @@ export const SOCKET_ERROR_CODES = {
 	/** Not a member of this room. On a stream screen, closes with 4003. */
 	not_member: { reconnect: false },
 	player_offline: { reconnect: true },
+	/** A public room's language never changes. */
+	public_room: { reconnect: true },
 	rate_limited: { reconnect: true },
 	/** Removed by the host: they may come back with the code. Closes with 4010. */
 	removed: { reconnect: false },

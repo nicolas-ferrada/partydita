@@ -46,6 +46,7 @@ describe('the socket’s error codes', () => {
 			not_live: false,
 			not_member: false,
 			player_offline: true,
+			public_room: true,
 			rate_limited: true,
 			removed: false,
 			room_full: false,
