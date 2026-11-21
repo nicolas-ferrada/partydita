@@ -2,16 +2,17 @@
 	// Friends: the sheet from the room's chip, which opens by itself where home couldn't come. There,
 	// it's titled "Play with friends", over the ways into a room. In a room, its head is the room's:
 	// "Room" over its code, big and set apart letter by letter to read out loud, or, while anyone in
-	// it streams, the live chip in the label's place, which screen readers still hear; then "Leave",
-	// small, which asks first, or in the room's audience, which gives up no place there, leaves at
-	// once, where leaving goes anywhere new: back to the Activity's room from another, to the player's
-	// own room from a public one, and otherwise only while someone else is in the room, never from the
-	// Activity's room, which home would find again; then "Close". Over what it holds, why the
-	// player was taken home to this room, where they didn't choose to come. What it holds is its
-	// holder's: the ways into a room, or the room's panel.
+	// it streams, the live chip in the label's place, which screen readers still hear, and in a public
+	// room its mark after either, a globe and "Public"; then "Leave", small, which asks first, or in
+	// the room's audience, which gives up no place there, leaves at once, where leaving goes anywhere
+	// new: back to the Activity's room from another, to the player's own room from a public one, and
+	// otherwise only while someone else is in the room, never from the Activity's room, which home
+	// would find again; then "Close". Over what it holds, why the player was taken home to this room,
+	// where they didn't choose to come. What it holds is its holder's: the ways into a room, or the
+	// room's panel.
 	import type { RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
-	import { Button, LiveChip, Sheet, type I18n } from '@partydita/ui';
+	import { Button, Chip, LiveChip, Sheet, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { LastRoom } from './lastRoom';
@@ -72,6 +73,7 @@
 			: room && lastRoom.of(room.connection),
 	);
 	const live = $derived(isLive(snapshot));
+	const isPublic = $derived(snapshot?.view.public === true);
 	// Put in the room's audience, as when it's full, the player isn't one of its members.
 	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
 	// Alone in a room of their own, home is this room, or one as empty, unless it's the Activity's the
@@ -86,6 +88,9 @@
 			<span class="mark">
 				<LiveChip text={i18n.t('live.chip')} label={i18n.t('live.roomLabel')} />
 			</span>
+		{/if}
+		{#if isPublic}
+			<span class="mark"><Chip text={i18n.t('room.public')} icon="globe" inline /></span>
 		{/if}
 		<span class="code">{room?.room.code}</span>
 	</h2>
@@ -116,12 +121,13 @@
 </Sheet>
 
 <style>
-	/* "Room" over the code, which the label leaves room for, or the live chip in its place. */
+	/* "Room" over the code, which the label leaves room for, or the live chip in its place, and a public
+	   room's mark after either, under it where the line has no room for both. */
 	.room {
 		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--ui-space-1);
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--ui-space-1) var(--ui-space-2);
 		margin: 0;
 	}
 
@@ -145,6 +151,7 @@
 	}
 
 	.code {
+		flex-basis: 100%;
 		font: var(--ui-text-title);
 		letter-spacing: 0.15em;
 	}
