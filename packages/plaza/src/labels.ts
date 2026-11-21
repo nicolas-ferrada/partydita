@@ -5,7 +5,9 @@
 // names of those at a table are placed so that none covers another (nameStack.ts), and each glides
 // to a new place rather than jump there. On a big screen, where the page draws its interface bigger
 // but the canvas keeps the screen's own pixels, they're set as much bigger, and placed as they would
-// be at the interface's own size.
+// be at the interface's own size. A member of Partydita's team has the team's mark on a chip before
+// their name, in the client's words, where a long name cut short never cuts it.
+import { COLOR } from '@partydita/ui/theme';
 import { Vector3, type Camera } from 'three';
 import { stackNames, type NameTag, type Placed } from './nameStack';
 
@@ -34,8 +36,9 @@ export function screenSpot(
 }
 
 /**
- * Shows one name: an avatar's id, its name, whether it's away, the spot over its head, and whether
- * it's placed with the others at a table so that none covers another, rather than where it hangs.
+ * Shows one name: an avatar's id, its name, whether it's away, the spot over its head, whether it's
+ * placed with the others at a table so that none covers another, rather than where it hangs, and the
+ * words of the mark on a chip before it, if it has one.
  */
 export type ShowName = (
 	key: number,
@@ -45,6 +48,7 @@ export type ShowName = (
 	y: number,
 	z: number,
 	stack: boolean,
+	mark?: string,
 ) => void;
 
 /**
@@ -110,6 +114,7 @@ const GLIDE = 120;
 interface Tag {
 	readonly element: HTMLElement;
 	name: string;
+	mark: string | undefined;
 	away: boolean;
 	/** Where it was last put, rounded to the pixel, or NaN while hidden. */
 	x: number;
@@ -205,6 +210,7 @@ export function createLabels(
 		tag = {
 			element,
 			name: '',
+			mark: undefined,
 			away: false,
 			x: Number.NaN,
 			y: Number.NaN,
@@ -220,6 +226,22 @@ export function createLabels(
 		};
 		tags.set(key, tag);
 		return tag;
+	};
+
+	/** The chip of a name's mark, in the team's colors, a little smaller than the name. */
+	const markOf = (words: string): HTMLElement => {
+		const chip = page.createElement('span');
+		chip.textContent = words;
+		Object.assign(chip.style, {
+			marginInlineEnd: '0.35em',
+			padding: '0 0.4em',
+			borderRadius: '0.6em',
+			background: COLOR.tip,
+			color: COLOR.ink,
+			fontSize: '0.8em',
+			fontWeight: '700',
+		});
+		return chip;
 	};
 
 	/** Puts `tag` with its foot's middle at (x, y), showing it if it was hidden. */
@@ -284,13 +306,15 @@ export function createLabels(
 				}
 			}
 			const atTable: (NameTag & { readonly tag: Tag })[] = [];
-			each((key, name, away, x, y, z, stack) => {
+			each((key, name, away, x, y, z, stack, mark) => {
 				const tag = tagFor(key);
 				tag.seen = updates;
-				if (tag.name !== name) {
+				if (tag.name !== name || tag.mark !== mark) {
 					tag.name = name;
+					tag.mark = mark;
 					// Text, never markup: a name is whatever the player typed.
 					tag.element.textContent = name;
+					if (mark !== undefined) tag.element.prepend(markOf(mark));
 					tag.width = Number.NaN;
 				}
 				if (tag.away !== away) {

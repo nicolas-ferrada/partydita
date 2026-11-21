@@ -65,6 +65,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setPinata() {},
 		watchNearPinata: () => () => {},
 		onPinataTap: () => () => {},
+		entrance: () => false,
 		dress() {},
 		rollBall() {},
 		onKick: () => () => {},

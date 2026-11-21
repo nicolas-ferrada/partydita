@@ -53,6 +53,7 @@ function fakePlaza() {
 		setPinata: () => {},
 		watchNearPinata: () => () => {},
 		onPinataTap: () => () => {},
+		entrance: () => false,
 		dress: () => {},
 		rollBall: () => {},
 		onKick: () => () => {},
