@@ -1,7 +1,7 @@
 // The plaza follows the room the player is in: the room's members are drawn in it, each in their
 // character, the mark of Partydita's team by the name of those the room says are on it, moved by
-// the walks the room passes on, and the player's own walks go out to the room
-// as the plaza tells them, or, while the 2D plaza shows in its place, as that one seats them. A
+// the walks the room passes on, and the player's own walks go out to the room as the plaza tells
+// them, or, while the 2D plaza shows in its place, as that one seats them. A
 // seat two members sit in is kept by the one earlier in the room's order, but at a game's table,
 // where every screen seats each member the same, the player keeps their own. Of two who stand too
 // close, the one later in the room's order steps aside, which the plaza is told. Bots, which send no

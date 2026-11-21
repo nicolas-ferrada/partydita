@@ -5,10 +5,10 @@
 	// where there is one; and, in a room, who's there and where each one is, so that nobody the 3D
 	// plaza would draw is missing here, with the game running and who only watches it, the mark of
 	// Partydita's team by the name of those on it, as over them in 3D, and the phrase each one says,
-	// by their name, for as long as it shows over them in 3D. All of it
-	// between the row at the top and the bar at the foot, which it leaves clear, the Daily Trivia's
-	// card with it: the table's drawing shrinks so that the logo, the table and the note fit between
-	// them, as far as it can, and what's under them scrolls.
+	// by their name, for as long as it shows over them in 3D. All of it between the row at the top
+	// and the bar at the foot, which it leaves clear, the Daily Trivia's card with it: the table's
+	// drawing shrinks so that the logo, the table and the note fit between them, as far as it can,
+	// and what's under them scrolls.
 
 	/**
 	 * Why the plaza is flat: the device can't draw the 3D one, the player turned it off, or it was

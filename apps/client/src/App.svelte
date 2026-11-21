@@ -89,9 +89,10 @@
 	// changes, a notice says who hosts it now for a few seconds, among the notices in the plaza, and
 	// over the game's screen or the table's panel at a table, which screen readers hear once,
 	// wherever it shows. As one of Partydita's team first comes into the room, a notice says so the
-	// same way, with their entrance in the 3D plaza where it draws it, and elsewhere confetti over the
-	// screen, a chunk of its own, fetched as it first falls. As the room goes live with the player in it, a notice there says who
-	// streams, until "Got it", and waits for the plaza at a table, where the game's screen marks the
+	// same way, with their entrance in the 3D plaza where it draws it, and elsewhere confetti over
+	// the screen, a chunk of its own, fetched as it first falls. As the room goes live with the player
+	// in it, a notice there says who streams, until "Got it", and waits for the plaza at a table,
+	// where the game's screen marks the
 	// room as live. Turning streamer mode off where it would end the room's stream with someone
 	// watching, and bring them in, asks first in a dialog over the switch, the settings or the
 	// camera's sheet waiting behind it; and as a stream ends, a notice tells those it brings in from
