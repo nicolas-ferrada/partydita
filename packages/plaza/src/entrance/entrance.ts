@@ -26,7 +26,7 @@ const FANFARE_GAIN = 0.8;
  * metres; its warm light, and how bright it is at its brightest, where it lands, so that whoever it
  * shines on still shows through it.
  */
-const BEAM = { sky: 9, radius: 0.85, color: '#FFE9A8', opacity: 0.7 } as const;
+const BEAM = { sky: 9, radius: 0.85, color: '#FFE9A8', opacity: 0.45 } as const;
 
 /** How high over their feet the confetti bursts, in metres: over their head and their name. */
 const BURST_OVER = 1.7;
