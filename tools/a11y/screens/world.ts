@@ -383,6 +383,8 @@ export interface Room {
 	readonly people?: readonly Person[];
 	/** Those of them whose streamer mode is on. */
 	readonly live?: readonly string[];
+	/** Those of them on Partydita's team. */
+	readonly team?: readonly string[];
 	/** The game running, if any, and the viewer's private view of it. */
 	readonly game?: GameState;
 	readonly own?: unknown;
@@ -417,6 +419,7 @@ export const OWN_ROOM: Room = {
 function viewOf(room: Room, seq: number): RoomView {
 	const people = room.people ?? PEOPLE;
 	const live = new Set(room.live ?? []);
+	const team = new Set(room.team ?? []);
 	const players = people.map((person): RoomPlayer => ({
 		id: person.id,
 		name: person.name,
@@ -426,6 +429,7 @@ function viewOf(room: Room, seq: number): RoomView {
 		character: null,
 		level: person.bot ? null : 7,
 		...(live.has(person.id) ? { live: true } : {}),
+		...(team.has(person.id) ? { team: true } : {}),
 	}));
 	return {
 		id: ROOM_ID,
