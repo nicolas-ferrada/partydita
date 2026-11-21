@@ -832,6 +832,15 @@ const ROOM: readonly State[] = [
 	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
 		steps: [OPEN_ROOM, OPEN_DAILY],
 	}),
+	// In a public room's lobby, with others in it, the card shows all the same, and opens the screen.
+	stateOf('room/daily-public', named('daily.number', 'heading', { day: 42 }), {
+		room: { ...LOBBY_ROOM, public: true },
+		steps: [OPEN_ROOM],
+	}),
+	stateOf('room/daily-public/screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
+		room: { ...LOBBY_ROOM, public: true },
+		steps: [OPEN_ROOM, OPEN_DAILY],
+	}),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 		steps: [OPEN_ROOM],

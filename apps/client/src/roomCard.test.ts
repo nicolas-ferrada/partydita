@@ -17,8 +17,15 @@ const person = (id: string): RoomPlayer => ({
 	level: 1,
 });
 
-/** Luna alone in her room's lobby, or with Sol, after `last`, the game that ended last. */
-function lobby({ alone = true, last }: { alone?: boolean; last?: string } = {}): RoomSnapshot {
+/**
+ * Luna alone in her room's lobby, or with Sol, after `last`, the game that ended last; a public
+ * room where `open`.
+ */
+function lobby({
+	alone = true,
+	last,
+	open = false,
+}: { alone?: boolean; last?: string; open?: boolean } = {}): RoomSnapshot {
 	const players = alone ? [person('luna')] : [person('luna'), person('sol')];
 	const view: RoomView = {
 		id: 'room-1',
@@ -27,6 +34,7 @@ function lobby({ alone = true, last }: { alone?: boolean; last?: string } = {}):
 		step: 0,
 		hostId: 'luna',
 		contentLocale: 'en',
+		...(open ? { public: true } : {}),
 		players,
 		selectedGame: null,
 		game: null,
@@ -85,6 +93,17 @@ describe('roomCard', () => {
 	it('is the night’s alone, in a room that doesn’t wait for players', () => {
 		expect(cardIn(lobby({ alone: false, last: 'awards' }), UNPLAYED)).toBe('night');
 		expect(cardIn(lobby({ alone: false }), UNPLAYED)).toBeUndefined();
+	});
+
+	it('is the Daily Trivia’s in a public room’s lobby with others in it, as in a room that waits', () => {
+		const open = lobby({ alone: false, open: true });
+		expect(cardIn(open, UNPLAYED)).toBe('daily');
+		expect(cardIn(open, LEFT_HALFWAY)).toBe('daily');
+		expect(cardIn(lobby({ alone: false, last: 'awards', open: true }), UNPLAYED)).toBe('daily');
+		expect(cardIn(lobby({ alone: false, last: 'awards', open: true }), DONE)).toBe('night');
+		expect(cardIn(open, DONE)).toBe('daily');
+		const game = { id: 'quiz', phase: 'question', deadline: null, view: {} };
+		expect(cardIn({ ...open, view: { ...open.view, game } }, UNPLAYED)).toBeUndefined();
 	});
 
 	it('is none to the room’s audience, nor while a game runs', () => {
