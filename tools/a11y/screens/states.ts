@@ -175,6 +175,9 @@ const LOBBY_ROOM: Room = {
 /** The same, hosted by Beto, with two in its audience. */
 const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
 
+/** The same lobby in a public room, where strangers meet. */
+const PUBLIC_ROOM: Room = { ...LOBBY_ROOM, public: true };
+
 /**
  * The same, with three in its audience and a seat to give: Zoe asked to play, and two have points
  * on its top.
@@ -645,6 +648,17 @@ const ROOM: readonly State[] = [
 	stateOf('room/team', named('team.label', 'text'), { room: { ...LOBBY_ROOM, team: [ANA] } }),
 	stateOf('room/team/panel', '[role="dialog"] .members .chip.team', {
 		room: { ...LOBBY_ROOM, team: [ANA] },
+		steps: [OPEN_ROOM],
+	}),
+	// A public room: its mark on the room's chip, after how many are in it, and on its panel's head,
+	// after "Room", or after the live chip while Ana streams.
+	stateOf('room/public', 'button.chip.room:has(.dot) .chip', { room: PUBLIC_ROOM }),
+	stateOf('room/public/panel', '[role="dialog"] h2.room .chip', {
+		room: PUBLIC_ROOM,
+		steps: [OPEN_ROOM],
+	}),
+	stateOf('room/public/live', '[role="dialog"] h2.room:has(.chip.live) .chip:not(.live)', {
+		room: { ...PUBLIC_ROOM, live: [ANA] },
 		steps: [OPEN_ROOM],
 	}),
 	// The gestures and quick phrases, from Emotes in the bar or the dock.
