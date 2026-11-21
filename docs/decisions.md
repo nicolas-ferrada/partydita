@@ -3091,6 +3091,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The language chip hidden in a public room:** the room's language is worth reading for whoever joins.
   - **Public rooms inside Discord:** the Activity's room is the call's, where the player's friends already are.
 
+## 2026-11-21 · A public room says so on its chip and its panel's head
+
+- **Decision:** the founder's call. In a public room, where strangers may come in at any moment, everyone in it can tell at a glance: its mark, a globe and "Public" / "Pública", shows on the room's chip at the top of the plaza, after how many are in it, and on the room's panel's head, after "Room" or after the live chip. A private room shows none (`architecture.md` § 3.6). These are the main agent's calls within it, which the founder may still change:
+  - **The globe,** the usual sign for something anyone can see, on a chip of its own in the raised tone, as a lobby's plain chips: the tip's pink is Partydita's team's, the danger's fill is live, and the primary's yellow reads as a button.
+  - **Screen readers hear it as part of the chip's name,** after a dot it doesn't show, "Room KMRT · 4 · Public", and in the panel's head between the label, or the live chip, and the code.
+  - **Where the panel's head has no room for both chips,** as on a 320 px phone with the live chip and "Leave", the mark goes under the live chip rather than shrink or cut anything. The room's chip holds it whole at 320 px, in Spanish too.
+- **Why:** a player who meets strangers should know they're not among friends, and a player who came by a friend's link should know the room is open to anyone.
+- **What it costs:** nothing measurable: the entry is 241.54 KB brotli on `dev` at 82414fad and 241.45 and 241.59 KB on the branch, and the plaza's chunk 227.53 KB and 227.62 and 227.57 KB, within the runs' own spread [M: one run of `npm run check:size` on `dev` and two on the branch].
+- **Rejected alternatives:**
+  - **"Public" in "Room"'s place on the chip,** as "Public KMRT · 4": narrower, but the chip would read otherwise in a public room than in any other.
+  - **The globe alone on a phone:** narrower too, but the founder asked for a word, and an icon alone says less.
+
 ## Open
 
 - **The final license,** when the repo opens.
