@@ -1,10 +1,11 @@
-// Where the games are launched from, at the plaza's table where every game is played: the host picks
-// one of them through the room, which holds the pick for everyone, and everyone there sees its
-// lobby, where the host changes it from a strip of the same games, the modes first. Where the room
-// holds none, as a new room, the host's app picks the game the table recommends, as the host's press
-// on it would. A game the room never picks, as the night's awards, starts at the host's press with
-// the room's own action, and the room may keep it locked until the night has played enough: its
-// registry line says both, and the choice reads them.
+// Where the games are launched from, at the plaza's table where every game is played: the host, or
+// in a public room anyone seated in it (`mayStart`), picks one of them through the room, which holds
+// the pick for everyone, and everyone there sees its lobby, where it's changed from a strip of the
+// same games, the modes first. Where the room holds none, as a new room, the host's app picks the
+// game the table recommends, as the host's press on it would. A game the room never picks, as the
+// night's awards, starts at the host's press alone with the room's own action, and the room may keep
+// it locked until the night has played enough: its registry line says both, and the choice reads
+// them.
 import {
 	selectGame,
 	type Action,
@@ -80,7 +81,7 @@ export function choiceShows(
 export interface ChoiceOnItsWay {
 	/** The host's app asked for the game it picks by itself already, for this stay. */
 	readonly asked: boolean;
-	/** An ask of the host's is on its way to the room. */
+	/** An ask of the player's is on its way to the room, which only one who may pick sends. */
 	readonly sending: boolean;
 	/** The pick's lobby is on its way, its game's module loading. */
 	readonly lobby: boolean;
@@ -88,10 +89,10 @@ export interface ChoiceOnItsWay {
 
 /**
  * Whether the choice is still on its way, which the table's shape stands for meanwhile: where the
- * room holds a pick, its lobby; otherwise, for the host, an ask on its way, or the recommended game
- * the host's app picks by itself until it has asked, even while the room opens again, since it asks
- * once the room is open. Everyone else reads at once that the host picks, and a pick the room
- * refused, or took without holding it, leaves the strip to the host.
+ * room holds a pick, its lobby; otherwise, the player's ask on its way, or for the host, the
+ * recommended game the host's app picks by itself until it has asked, even while the room opens
+ * again, since it asks once the room is open. Everyone else reads at once who picks, and a pick the
+ * room refused, or took without holding it, leaves the strip to whoever may pick.
  */
 export function choiceComing(
 	games: readonly ListedGame[],
@@ -100,7 +101,6 @@ export function choiceComing(
 	{ asked, sending, lobby }: ChoiceOnItsWay,
 ): boolean {
 	if (choiceShows(games, view.selectedGame).kind === 'lobby') return lobby;
-	if (!hosting) return false;
 	return sending || (!asked && pickByItself(games, view, { hosting, live: true }) !== undefined);
 }
 
@@ -124,11 +124,14 @@ export type TileSays =
 	| { readonly kind: 'night'; readonly left: number }
 	/** The same, open: to the host, the games the night played. */
 	| { readonly kind: 'played'; readonly count: number }
-	/** The same, open: to everyone else, who opens it, by name. */
+	/**
+	 * The same, open: to everyone else, who opens it, by name, since its start stays the host's, as
+	 * in a public room, where anyone seated picks the other games.
+	 */
 	| { readonly kind: 'opener'; readonly name: string };
 
 export interface TileReader {
-	/** The player hosts the room: theirs is the press. */
+	/** The player hosts the room: theirs is the press on a game the room never picks. */
 	readonly hosting: boolean;
 	/** The host's name, or undefined while the room has none. */
 	readonly host: string | undefined;
@@ -155,5 +158,5 @@ export function tileSays(
 
 /** Whether a tile that says `says` is locked: it can't be pressed, and says why. */
 export function locks(says: TileSays | null): boolean {
-	return says?.kind === 'soon' || says?.kind === 'night';
+	return says?.kind === 'soon' || says?.kind === 'night' || says?.kind === 'opener';
 }

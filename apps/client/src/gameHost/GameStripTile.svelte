@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A game in the host's strip over its lobby, where the host changes the game: a small rounded
+	// A game in the strip over its lobby, where whoever may pick the game changes it: a small rounded
 	// square of its card's color with its scene whole, drawn as a key, and its name under it, as a
 	// button that picks it. The room's pick wears the one look of what's picked, a ring out of its
 	// edge, and a locked game is greyed, with a padlock at its corner, and can't be pressed. The game
@@ -30,7 +30,7 @@
 		locked?: string | undefined;
 		/** It can't be pressed now, as while the room opens again. */
 		disabled?: boolean;
-		/** The host's press, which picks it. */
+		/** The press of whoever may pick the game, which picks it. */
 		onpick: () => void;
 	} = $props();
 

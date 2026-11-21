@@ -647,7 +647,7 @@ function plazaCovered(): boolean {
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does; with no control focused there, A and
-// Enter press the host's Start in the game's lobby, unless one of the layers above covers it, as
+// Enter press Start in the game's lobby, unless one of the layers above covers it, as
 // Play's do in the plaza. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
 // the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
