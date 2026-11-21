@@ -3039,6 +3039,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The room left kept in the tab alone:** a link opened from another app opens a new tab, which knows no room, and the player would stay away in the old one, the very case this is for.
   - **Friends kept open on the new room's panel:** the field the focus was in goes with the old room's panel while the new one comes, and the chip already says where the player is.
 
+## 2026-11-20 · Partydita's team: a DEV mark, and an entrance with a spotlight and confetti
+
+- **Decision:** the founder's call. One of Partydita's team, as the server marks them (the contract's `team`, in the room's view and in `player_joined`), shows a fixed mark by their name for as long as they're a member: "DEV" in every language, on a chip in the brand's tip pink with ink words, which screen readers hear as "Partydita team" / "Equipo de Partydita", over them in the 3D plaza, in the 2D plaza's list and on the room's panel. As one of them first comes into a room, their entrance plays on every screen there, theirs included: in the 3D plaza, a beam of light comes down from the sky on them, the piñata's confetti bursts over them and a short fanfare plays; on every screen, a notice, "A Partydita dev joined!" / "¡Entró un dev de Partydita!", for a few seconds, which screen readers hear once; and where the 3D plaza doesn't draw it, as off, hidden or without WebGL2, confetti in 2D over the screen. With less motion, no beam and no confetti. A reconnection, a seat taken from the audience and a member already in the room as the page connects play none (`architecture.md` § 3.29). These are the main agent's calls within it, which the founder may still change:
+  - **The tip's pink, not the primary's yellow,** for the chip: the yellow is Play and each screen's one main action, and a yellow pill reads as a button. The live chip keeps the danger's fill, and their words tell them apart.
+  - **In the 3D plaza, the chip comes before the name,** so that a long name cut short never cuts it; in the lists, after it, as the live chip.
+  - **The notice lasts as long as the host's, 4 s,** where the founder said about three: one length for the few-seconds notices, which outlasts the 2.6 s of confetti under it.
+  - **At a table, the 2D confetti falls:** the strip frames the table, not where they come in, so the 3D entrance wouldn't show.
+  - **The fanfare plays with the 3D entrance alone,** at the player's volume, and with less motion too, with nothing drawn: it was made for the app, as the stunts' sounds were, and it comes in the entrance's piece of the plaza, so the entry carries none of it.
+- **Why:** players notice and like it when the people who make the game play with them, and a mark that stays says who they are to whoever comes later.
+- **What it costs:** the entry grows 0.89 KB brotli, 240.46 to 241.35 KB: what follows the room for an entrance, the notice, the chip, its texts and the party popper's icon; and the plaza's chunk 0.24 KB, 227.38 to 227.62 KB, the mark over a name and what fetches the entrance. The entrance's own piece, 0.96 KB, and its fanfare, 14.46 KB, are fetched after the plaza's first frame, as the stunts are; what draws the confetti, 1.67 KB, is a chunk the piñata's and the entrance's share, the piñata's own shrinking from 3.48 to 2.21 KB; and the 2D confetti is a chunk of its own, 0.96 KB and 0.09 KB of style, fetched as it first falls [M: one run of `npm run check:size` on `dev` at 2e8b7068 and on the branch].
+- **Rejected alternatives:**
+  - **Landing from the sky:** their character dropping into the plaza would move what the room's walks place, on every screen, and fight their own first walk.
+  - **A red carpet** rolled out to the table: a prop laid across the walkable ground, which everyone would walk over or around, for a moment, and which the strip at a table wouldn't show either.
+  - **The notice alone:** it says it, but it's no moment.
+  - **No fixed mark, the entrance only:** whoever comes later, or reconnects, wouldn't know who's on the team.
+
 ## Open
 
 - **The final license,** when the repo opens.
