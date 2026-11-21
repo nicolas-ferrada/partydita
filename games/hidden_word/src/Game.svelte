@@ -4,8 +4,9 @@
 	// phase's title, the word's number, the player's points, the timer and the rules, and during the
 	// turns, who plays when, the phase the room is in, drawn from its public view alone, coming in as
 	// the phase or the word changes. The word's category, its only clue, stands big over its board in
-	// the phase. As the turn becomes the player's, a call says so over the board, as the turn's sound
-	// plays. The host ends the game from the header, asked first. While the room opens again, a
+	// the phase. As the turn becomes the player's, a call says so over who plays when, or over the
+	// header where that's left out, as the turn's sound plays. The host ends the game from the
+	// header, asked first. While the room opens again, a
 	// banner says so and nothing goes out. A game that started while the player
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
 	// foot, on a computer too, where the turn sits in the middle of what they leave, or beside the
@@ -53,6 +54,7 @@
 	import { layoutOf } from './layout';
 	import { momentWords, wordMomentBetween } from './moment';
 	import Keys from './parts/Keys.svelte';
+	import TurnCall from './parts/TurnCall.svelte';
 	import TurnOrder from './parts/TurnOrder.svelte';
 	import Podium from './phases/Podium.svelte';
 	import Turn from './phases/Turn.svelte';
@@ -195,6 +197,9 @@
 	let height = $state<number>();
 	const layout = $derived(layoutOf({ width, height }, game?.phase === 'turn'));
 
+	// Who plays when shows under the header, which a short place leaves out.
+	const ordered = $derived(order !== null && !layout.short);
+
 	// The screen's height, which the keys need on the player's turn, as the production client had it,
 	// and every turn needs on a place short without the band: asked as the place's measures say,
 	// which the band itself can't turn back.
@@ -278,45 +283,54 @@
 		short={layout.short}
 	>
 		{#snippet header()}
-			<Header
-				{kit}
-				title={game === null ? '' : game.phase === 'turn' ? whose : t(`phase.${game.phase}`)}
-				aside={game && game.view.round > 0 && !asRound
-					? t('wordOf', { round: game.view.round, total: game.view.totalRounds })
-					: ''}
-				deadline={screen.deadline}
-				clock={play.clock}
-			>
-				{#snippet score()}
-					{#if game && !asRound}
-						<ScoreChip
-							{kit}
-							{total}
-							{points}
-							expanded={layer === 'scores'}
-							onopen={() => (layer = 'scores')}
+			<!-- The call that the turn is the player's is laid over who plays when, or where that's
+			     left out, over the header: out of the phase, which scrolls, so that it never covers the
+			     word, its clue, its mistakes or its keys. One call in one place either way, so that it
+			     doesn't start over as a place's height leaves the turn order out or brings it back. -->
+			<div class="headed">
+				<Header
+					{kit}
+					title={game === null ? '' : game.phase === 'turn' ? whose : t(`phase.${game.phase}`)}
+					aside={game && game.view.round > 0 && !asRound
+						? t('wordOf', { round: game.view.round, total: game.view.totalRounds })
+						: ''}
+					deadline={screen.deadline}
+					clock={play.clock}
+				>
+					{#snippet score()}
+						{#if game && !asRound}
+							<ScoreChip
+								{kit}
+								{total}
+								{points}
+								expanded={layer === 'scores'}
+								onopen={() => (layer = 'scores')}
+							/>
+						{/if}
+					{/snippet}
+					{#snippet help()}
+						<IconButton
+							icon={ICONS.help}
+							label={kit('kit.rules')}
+							haspopup="dialog"
+							onclick={() => (layer = 'rules')}
 						/>
+						{#if screen.hosting}
+							<EndGameButton
+								{kit}
+								disabled={!screen.live || waiting('end')}
+								onclick={() => (layer = 'end')}
+							/>
+						{/if}
+					{/snippet}
+				</Header>
+				<div class={{ called: true, ordered }}>
+					{#if ordered && order}
+						<TurnOrder {order} {play} />
 					{/if}
-				{/snippet}
-				{#snippet help()}
-					<IconButton
-						icon={ICONS.help}
-						label={kit('kit.rules')}
-						haspopup="dialog"
-						onclick={() => (layer = 'rules')}
-					/>
-					{#if screen.hosting}
-						<EndGameButton
-							{kit}
-							disabled={!screen.live || waiting('end')}
-							onclick={() => (layer = 'end')}
-						/>
-					{/if}
-				{/snippet}
-			</Header>
-			{#if order && !layout.short}
-				<TurnOrder {order} {play} />
-			{/if}
+					<TurnCall turn={called?.turn ?? null} words={called ? t(`call.${called.call}`) : null} />
+				</div>
+			</div>
 		{/snippet}
 
 		{#snippet layers()}
@@ -353,7 +367,6 @@
 				{voteKey}
 				{risking}
 				short={layout.short}
-				{called}
 			/>
 		{:else if game.phase === 'word_result'}
 			<WordResult
@@ -386,6 +399,12 @@
 	/* The game's whole place under the strip, which its frame fills. */
 	.hidden-word {
 		height: 100%;
+	}
+
+	/* What the call is laid over: who plays when, or where that's left out, the whole header. */
+	.headed,
+	.called.ordered {
+		position: relative;
 	}
 
 	/* Whose turn it is, after their portrait: their name on one line, or the player's own chip. */

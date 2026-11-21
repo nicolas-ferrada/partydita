@@ -29,7 +29,7 @@ export const en = {
 	'turn.help':
 		'Ask for a letter (+{letter} per tile) or risk the word (+{guess} per tile still hidden)',
 	'turn.helpShort': 'Ask for a letter or risk the word',
-	// The call as the turn becomes the player's, in the middle of the board: the word's first move, any
+	// The call as the turn becomes the player's, over who plays when: the word's first move, any
 	// other, and to someone in the audience, on its seat's turn.
 	'call.start': 'You start!',
 	'call.turn': 'Your turn!',

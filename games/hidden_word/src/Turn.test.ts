@@ -2,9 +2,9 @@
 // balloon and its mistakes, the last move, the words already risked, what the player can do, and
 // the keys at the foot, which only the player whose turn it is can press, every other key off but
 // still reachable; the word's clue over its board, the keys ringed and "Your turn!" on the player's
-// turn, and the call over the board as the turn becomes theirs.
+// turn, and the call over who plays when as the turn becomes theirs, never over the board.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
-import { HIDDEN_WORD_POINTS, type HiddenWordPhaseViews } from '@partydita/protocol';
+import { HIDDEN_WORD_POINTS } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import {
@@ -13,18 +13,14 @@ import {
 	CARO,
 	contextOf,
 	DANI,
-	kit,
 	MOVES,
-	SEATS,
 	snapshotOf,
 	translatorOf,
 	VIEWS,
 	ZOE,
 } from './fixtures';
 import Game from './Game.svelte';
-import Turn from './phases/Turn.svelte';
-import type { Play } from './play';
-import type { Called } from './turnCall';
+import TurnCall from './parts/TurnCall.svelte';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -316,49 +312,54 @@ describe('the player’s turn, as it lasts', () => {
 });
 
 describe('the call that the turn is the player’s', () => {
-	/** Dani's turn drawn alone, on her screen, with `called`. */
-	function drawTurn(called: Called | null, texts: GameTranslate<typeof en> = t): string {
-		const play: Play = {
-			t: texts,
-			kit,
-			clock: { now: () => 0 },
-			you: DANI,
-			seatOf: (id) => SEATS.find((seat) => seat.id === id),
-			nameOf: (id) => SEATS.find((seat) => seat.id === id)?.name ?? id,
-			labelOf: (id) => id,
-			send() {},
-			claimBack: () => () => {},
-			sound: { play() {} },
-		};
-		const risking = { typed: null, left: null, open() {}, cancel() {}, type() {}, erase() {} };
-		const view = VIEWS.turn as unknown as HiddenWordPhaseViews['turn'];
-		return render(Turn, {
-			props: { view, play, watching: false, mine: true, risking, short: false, called },
-		}).body.replace(/<!--.*?-->/g, '');
-	}
+	/** The call drawn alone, on `turn`, saying `words`. */
+	const drawCall = (turn: number | null, words: string | null): string =>
+		render(TurnCall, { props: { turn, words } }).body.replace(/<!--.*?-->/g, '');
 
 	/** The call's place, a status for screen readers, whole. */
-	const placeOf = (html: string): string => divOf(html, /<div class="place[\s"]/);
+	const placeOf = (html: string): string => divOf(html, /<div class="place[^"]*" role="status">/);
 
-	it('says it over the board, as a status a screen reader hears, in each language', () => {
+	/** The frame's header, whole. */
+	const headerOf = (html: string): string =>
+		/<header class="head[\s\S]*?<\/header>/.exec(html)?.[0] ?? '';
+
+	/** The turn's phase, whole: the word's clue, its board and its mistakes, which scroll. */
+	const phaseOf = (html: string): string => divOf(html, /<div class="turn[\s"]/);
+
+	it('says it as a status a screen reader hears, in each language, taking no focus', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			for (const call of ['start', 'turn', 'vote'] as const) {
-				const place = placeOf(drawTurn({ turn: VIEWS.turn.turn, call }, texts));
-				expect(place, `${language} ${call}`).toMatch(/^<div class="place[^"]*" role="status">/);
-				expect(place, `${language} ${call}`).toContain(`>${texts(`call.${call}`)}</p>`);
+				const said = `${language} ${call}`;
+				const place = placeOf(drawCall(VIEWS.turn.turn, texts(`call.${call}`)));
+				expect(place, said).toMatch(/^<div class="place[^"]*" role="status">/);
+				expect(place, said).toContain(`>${texts(`call.${call}`)}</p>`);
+				expect(place, said).not.toMatch(/tabindex|<button|<a\b/);
 			}
 		}
-		const html = drawTurn({ turn: VIEWS.turn.turn, call: 'turn' });
-		expect(html.indexOf('class="place')).toBeGreaterThan(html.indexOf('class="cell'));
 	});
 
-	it('keeps its place empty with no call, or a call for another turn, and takes no focus', () => {
-		for (const called of [null, { turn: VIEWS.turn.turn - 1, call: 'turn' } as const]) {
-			const place = placeOf(drawTurn(called));
-			expect(place).toMatch(/^<div class="place[^"]*" role="status"><\/div>$/);
-		}
-		const call = placeOf(drawTurn({ turn: VIEWS.turn.turn, call: 'turn' }));
-		expect(call).not.toMatch(/tabindex|<button|<a\b/);
+	it('keeps its place empty with no call', () => {
+		expect(placeOf(drawCall(null, null))).toMatch(
+			/^<div class="place[^"]*" role="status"><\/div>$/,
+		);
+	});
+
+	it('lays its place over who plays when, in the header, out of the turn’s phase, which holds the word, its clue and its mistakes', () => {
+		const html = draw(snapshotOf('turn'));
+		const over = divOf(headerOf(html), /<div class="called[\s"]/);
+		expect(over).toMatch(/<div class="order[\s"]/);
+		expect(placeOf(over)).toMatch(/^<div class="place[^"]*" role="status">/);
+		expect(over.indexOf('role="status"')).toBeGreaterThan(over.indexOf('class="order'));
+		expect(phaseOf(html)).toContain('class="board');
+		expect(phaseOf(html)).not.toContain('role="status"');
+	});
+
+	it('keeps its place in the header where no turn order shows, as at a word of one', () => {
+		const html = draw(snapshotOf('turn', { view: { ...VIEWS.turn, order: [DANI] } }));
+		const over = divOf(headerOf(html), /<div class="called[\s"]/);
+		expect(over).not.toMatch(/<div class="order[\s"]/);
+		expect(placeOf(over)).toMatch(/^<div class="place[^"]*" role="status">/);
+		expect(phaseOf(html)).not.toContain('role="status"');
 	});
 
 	it('words each call in both languages, with no parameter', () => {

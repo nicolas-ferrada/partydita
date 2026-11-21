@@ -1,8 +1,9 @@
 <script lang="ts">
-	// The call that the turn has become the player's, over the middle of what it's laid on, the word's
-	// board: big, in the pink game-kit marks whose turn it is with, beating in, then gone after a
-	// moment. It's drawn over what's under it, never moving it, and takes no tap and no focus. A
-	// screen reader hears it once, as it comes. With less motion, it shows at once and goes at once.
+	// The call that the turn has become the player's, over the middle of what it's laid on, as the game
+	// lays it over who plays when, or over the header: big, in the pink game-kit marks whose turn it is
+	// with, beating in, then gone after a moment. It's drawn over what's under it, never moving it, and
+	// takes no tap and no focus. A screen reader hears it once, as it comes. With less motion, it shows
+	// at once and goes at once.
 	import { Pop } from '@partydita/game-kit';
 
 	let {
@@ -30,13 +31,17 @@
 </div>
 
 <style>
-	/* Over what it's laid on, in its middle, as wide as it needs and no wider than the place. */
+	/* Over what it's laid on, in its middle, as wide as it needs and no wider than it: taller than
+	   that, it goes past it as far over it as under it. */
 	.place {
 		position: absolute;
 		z-index: 1;
-		inset: 0;
-		display: grid;
-		place-items: center;
+		top: 50%;
+		right: 0;
+		left: 0;
+		display: flex;
+		justify-content: center;
+		transform: translateY(-50%);
 		pointer-events: none;
 	}
 
