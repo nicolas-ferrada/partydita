@@ -15,7 +15,13 @@ const HELD: HiddenWordOptions = { words: 5, turnSec: 0, autoMaxSec: 15 };
 
 /** The room's lobby, holding Hidden Word with `HELD` unless told otherwise. */
 function lobby(selected: LobbySnapshot['selected'] = { id: HIDDEN_WORD, options: HELD }) {
-	return { selected, contentLocale: 'es', members: [], bots: null } satisfies LobbySnapshot;
+	return {
+		selected,
+		contentLocale: 'es',
+		mayStart: false,
+		members: [],
+		bots: null,
+	} satisfies LobbySnapshot;
 }
 
 const IMPOSTOR = lobby({ id: 'impostor', options: {} });

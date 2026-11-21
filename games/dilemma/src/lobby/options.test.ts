@@ -22,7 +22,13 @@ const HELD: DilemmaOptions = { dilemmas: 10, pickSec: 15 };
 
 /** The room's lobby, holding Dilemma with `HELD` unless told otherwise. */
 function lobby(selected: LobbySnapshot['selected'] = { id: DILEMMA, options: HELD }) {
-	return { selected, contentLocale: 'es', members: [], bots: null } satisfies LobbySnapshot;
+	return {
+		selected,
+		contentLocale: 'es',
+		mayStart: false,
+		members: [],
+		bots: null,
+	} satisfies LobbySnapshot;
 }
 
 const IMPOSTOR = lobby({ id: 'impostor', options: {} });

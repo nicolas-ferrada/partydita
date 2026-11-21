@@ -8,7 +8,13 @@ const HELD: RateOptions = { rounds: 2, writeSec: 45, rateSec: 15, revealSec: 5, 
 
 /** The room's lobby, holding Rate with `HELD` unless told otherwise. */
 function lobby(selected: LobbySnapshot['selected'] = { id: RATE, options: HELD }) {
-	return { selected, contentLocale: 'es', members: [], bots: null } satisfies LobbySnapshot;
+	return {
+		selected,
+		contentLocale: 'es',
+		mayStart: false,
+		members: [],
+		bots: null,
+	} satisfies LobbySnapshot;
 }
 
 const IMPOSTOR = lobby({ id: 'impostor', options: {} });

@@ -207,13 +207,14 @@ describe('what a tile says in place of its line', () => {
 		expect(at(anytime, night(0, 5), false)).toBeNull();
 	});
 
-	it('locks the tile only while it’s coming soon or waits on the night', () => {
+	it('locks the tile while it’s coming soon or waits on the night, and for everyone but the host who opens it', () => {
 		const says: [TileSays | null, boolean][] = [
 			[null, false],
 			[{ kind: 'soon' }, true],
 			[{ kind: 'night', left: 2 }, true],
 			[{ kind: 'played', count: 5 }, false],
-			[{ kind: 'opener', name: 'Luna' }, false],
+			// As anyone seated in a public room reads it, who picks the other games.
+			[{ kind: 'opener', name: 'Luna' }, true],
 		];
 		for (const [said, locked] of says) expect(locks(said), said?.kind).toBe(locked);
 	});
@@ -296,6 +297,12 @@ describe('whether the choice is still on its way', () => {
 
 	it('is there at once for everyone but the host, who read that the host picks', () => {
 		expect(choiceComing(GAMES_WITH_PICK, EMPTY, false, NOTHING)).toBe(false);
+	});
+
+	it('waits for the pick of anyone else who may pick, as in a public room, while it’s on its way', () => {
+		expect(choiceComing(GAMES_WITH_PICK, EMPTY, false, { ...NOTHING, sending: true })).toBe(true);
+		// Only the host's app picks by itself.
+		expect(choiceComing(GAMES_WITH_PICK, EMPTY, false, { ...NOTHING, asked: true })).toBe(false);
 	});
 
 	it('is there at once where the host’s app picks nothing: no recommended game, or a pick this app can’t show', () => {

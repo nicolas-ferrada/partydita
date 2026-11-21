@@ -193,7 +193,8 @@ export function advanceRoom(): Action<AdvanceErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
+ *   it too, but a bot.
  * - `in_game`: only in the lobby.
  * - `unknown_game`: no such game, or one that can't be picked.
  * - `bad_options`: an option out of its range.
@@ -230,7 +231,8 @@ export function setRoomLocale(locale: ContentLocale): Action<SetLocaleErrorCode>
 }
 
 /**
- * - `not_host`: only the host may.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
+ *   it too, but a bot.
  * - `in_game`: a game is running already.
  * - `no_game_selected`: no game picked.
  * - `unknown_game`: the game picked isn't played anymore.
