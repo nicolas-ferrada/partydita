@@ -221,6 +221,17 @@ function fakeConnection(serverNow: () => number) {
 			const view = { ...room.view, seq: room.seq + 1, players };
 			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
 		},
+		/** A `state` with those of `ids` on Partydita's team, and nobody else. */
+		team(ids: readonly string[]) {
+			if (!room) throw new Error('Not in the room');
+			const players = room.view.players.map((p): RoomPlayer => {
+				const { id, name, role, platform, avatar, character, level } = p;
+				const plain = { id, name, role, platform, avatar, character, level };
+				return ids.includes(id) ? { ...plain, team: true } : plain;
+			});
+			const view = { ...room.view, seq: room.seq + 1, players };
+			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
+		},
 		/** A `state` with `game` running, or none. */
 		game(game: GameState | null) {
 			if (!room) throw new Error('Not in the room');
@@ -293,6 +304,8 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 	const givesUp = new Map<string, boolean | undefined>();
 	// Whether each member strolls on their own, off the tables' seats, as the plaza was last told it.
 	const strolls = new Map<string, boolean | undefined>();
+	// The mark by each member's name, as the plaza was last told it.
+	const marks = new Map<string, string | undefined>();
 	let walk = start;
 	// The room's order, as the plaza was last told it.
 	let order: readonly string[] = [];
@@ -308,6 +321,7 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 			characters.set(id, member.character);
 			givesUp.set(id, member.givesUpSeat);
 			strolls.set(id, member.strolls);
+			marks.set(id, member.mark);
 		},
 		moveMember: (id, moved, since) => {
 			calls.push(['move', id, moved, since]);
@@ -327,6 +341,7 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 		latest,
 		givesUp,
 		strolls,
+		marks,
 		/** The player's walk changes, as the plaza tells it. */
 		report(next: Walk) {
 			walk = next;
@@ -347,7 +362,13 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 function setup(serverStart = SERVER_TIME) {
 	const clock = fakeClock();
 	const rooms = fakeRooms();
-	const plazaRoom = createPlazaRoom({ rooms, timers: clock.timers, now: clock.now, games: GAMES });
+	const plazaRoom = createPlazaRoom({
+		rooms,
+		timers: clock.timers,
+		now: clock.now,
+		games: GAMES,
+		teamMark: () => 'DEV',
+	});
 	const rosters: Roster[] = [];
 	plazaRoom.subscribe((roster) => rosters.push(roster));
 	const serverNow = (): number => serverStart + clock.now() - 1_000;
@@ -404,6 +425,26 @@ describe('createPlazaRoom: the room’s members', () => {
 		// The same character again tells the plaza nothing.
 		room.characters({ ana: 'mint.none.dark' });
 		expect(plaza.take()).toEqual([]);
+	});
+
+	it('marks the name of each on Partydita’s team with the team’s words, as the room says it', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto', 'cata'] }));
+		plaza.take();
+		expect([...plaza.marks.values()]).toEqual([undefined, undefined]);
+		room.team(['cata', 'beto']);
+		// The player is never drawn as a member, the mark or not.
+		expect(plaza.take()).toEqual([['set', 'cata', 'Cata', false]]);
+		expect(Object.fromEntries(plaza.marks)).toEqual({ ana: undefined, cata: 'DEV' });
+		// The same again tells the plaza nothing; off the team, the mark goes.
+		room.team(['cata', 'beto']);
+		expect(plaza.take()).toEqual([]);
+		room.team([]);
+		expect(plaza.take()).toEqual([['set', 'cata', 'Cata', false]]);
+		expect(plaza.marks.get('cata')).toBeUndefined();
 	});
 
 	it('never draws the player as a member, nor moves them by a walk with their id', () => {
@@ -937,6 +978,7 @@ const ROSTER_ANA = {
 	host: true,
 	watching: false,
 	you: false,
+	team: false,
 };
 const ROSTER_BETO = {
 	id: 'beto',
@@ -945,6 +987,7 @@ const ROSTER_BETO = {
 	host: false,
 	watching: false,
 	you: true,
+	team: false,
 };
 const ROSTER_CATA = {
 	id: 'cata',
@@ -953,6 +996,7 @@ const ROSTER_CATA = {
 	host: false,
 	watching: false,
 	you: false,
+	team: false,
 };
 
 describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {

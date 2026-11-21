@@ -71,6 +71,7 @@ describe('rosterOf', () => {
 				away: false,
 				watching: false,
 				you: false,
+				team: false,
 				table: 'games',
 			},
 			{
@@ -81,6 +82,7 @@ describe('rosterOf', () => {
 				away: false,
 				watching: false,
 				you: true,
+				team: false,
 				table: 'games',
 			},
 			{
@@ -91,6 +93,7 @@ describe('rosterOf', () => {
 				away: true,
 				watching: false,
 				you: false,
+				team: false,
 				table: null,
 			},
 		]);
@@ -122,6 +125,16 @@ describe('rosterOf', () => {
 	});
 });
 
+describe('rosterOf, on the team', () => {
+	it('says who is on Partydita’s team as the room’s panel does', () => {
+		const dev = { ...player('dani', 'Dani'), team: true as const };
+		const room = { ...ROOM, view: { ...ROOM.view, players: [...ROOM.view.players, dev] } };
+		const roster = rosterOf(room, () => undefined);
+		expect(roster.map((entry) => entry.team)).toEqual([false, false, false, true]);
+		expect(roster.map((entry) => entry.team)).toEqual(membersOf(room).map((member) => member.team));
+	});
+});
+
 describe('sameRoster', () => {
 	const noWalks = (): undefined => undefined;
 	const roster = rosterOf(ROOM, noWalks);
@@ -131,7 +144,7 @@ describe('sameRoster', () => {
 		expect(sameRoster(roster, rosterOf(ROOM, noWalks))).toBe(true);
 	});
 
-	it('tells a member who sat down, went away, watches, was renamed, changed their avatar, hosts or left, and a new order', () => {
+	it('tells a member who sat down, went away, watches, was renamed, changed their avatar, hosts, is on the team or left, and a new order', () => {
 		const changes: Roster[] = [
 			[{ ...ana, table: 'games' }, beto, cata],
 			[ana, { ...beto, avatar: 'p:bee' }, cata],
@@ -139,6 +152,7 @@ describe('sameRoster', () => {
 			[ana, { ...beto, away: true }, cata],
 			[ana, beto, { ...cata, watching: true }],
 			[ana, beto, { ...cata, name: 'Caro' }],
+			[ana, beto, { ...cata, team: true }],
 			[ana, beto],
 			[cata, beto, ana],
 		];

@@ -12,6 +12,7 @@ const entry = (id: string, table: RosterEntry['table'], you = false): RosterEntr
 	away: false,
 	watching: false,
 	you,
+	team: false,
 	table,
 });
 

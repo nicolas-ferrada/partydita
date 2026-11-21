@@ -1,7 +1,8 @@
 // Who's in the room and at which table each sits, in the room's order: the members the 3D plaza
 // draws, as the 2D plaza lists them and seats them at its table, so that nobody is invisible to a
 // player without 3D. Their avatars, who hosts, who's away, who only watches the game running and
-// who's the player are the room's panel's, so that the two never tell them apart.
+// who's the player are the room's panel's, so that the two never tell them apart, and so is who is
+// on Partydita's team.
 import type { RoomSnapshot } from '@partydita/core';
 import type { TableId, Walk } from '@partydita/plaza';
 import { membersOf } from './roomMembers';
@@ -19,6 +20,8 @@ export interface RosterEntry {
 	readonly watching: boolean;
 	/** The player themselves. */
 	readonly you: boolean;
+	/** On Partydita's team, as the room's view says. */
+	readonly team: boolean;
 	/** The table they sit at, or are on their way to, if any. */
 	readonly table: TableId | null;
 }
@@ -32,7 +35,7 @@ export function rosterOf(
 	walkOf: (id: string) => Walk | undefined,
 ): Roster {
 	if (room === undefined) return [];
-	return membersOf(room).map(({ id, name, avatar, host, away, watching, you }) => ({
+	return membersOf(room).map(({ id, name, avatar, host, away, watching, you, team }) => ({
 		id,
 		name,
 		avatar,
@@ -40,6 +43,7 @@ export function rosterOf(
 		away,
 		watching,
 		you,
+		team,
 		table: seatOf(walkOf(id))?.table ?? null,
 	}));
 }
@@ -58,6 +62,7 @@ export function sameRoster(a: Roster, b: Roster): boolean {
 				entry.away === other.away &&
 				entry.watching === other.watching &&
 				entry.you === other.you &&
+				entry.team === other.team &&
 				entry.table === other.table
 			);
 		})

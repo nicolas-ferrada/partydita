@@ -37,11 +37,13 @@ import {
 	CODE,
 	changeTo,
 	DAILY_QUESTION,
+	DANI,
 	dailyFinished,
 	dailyPlayed,
 	FRIENDS_CODE,
 	FRIENDS_ID,
 	OWN_ROOM,
+	PEOPLE,
 	ROOM_ID,
 	sessionAnswers,
 	SHOP,
@@ -384,6 +386,21 @@ const SHELL: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [{ send: changeTo({ ...LOBBY_ROOM, host: BETO }) }],
 	}),
+	// Dani, of Partydita's team, comes into the room for the first time, for a few seconds, with
+	// confetti over the screen, since the 3D plaza, off here, doesn't draw their entrance.
+	stateOf('notice/team', named('team.joined', 'text'), {
+		room: { ...LOBBY_ROOM, people: PEOPLE.filter(({ id }) => id !== DANI) },
+		steps: [
+			{
+				send: {
+					...changeTo({ ...LOBBY_ROOM, team: [DANI] }),
+					events: [
+						{ type: 'player_joined', data: { id: DANI, name: 'Dani', role: 'player', team: true } },
+					],
+				},
+			},
+		],
+	}),
 	// Ana's stream ended, and the room seated Zoe from its audience, for a few seconds.
 	stateOf('notice/live-ended', named('liveOff.seated', 'text'), {
 		room: { ...LOBBY_ROOM, viewer: 'audience', ...STREAMING },
@@ -621,6 +638,12 @@ const ROOM: readonly State[] = [
 	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
 	stateOf('room/panel', '[role="dialog"] .members', {
 		room: LOBBY_ROOM,
+		steps: [OPEN_ROOM],
+	}),
+	// Ana on Partydita's team: the team's mark by her name in the 2D plaza, and in the room's panel.
+	stateOf('room/team', named('team.label', 'text'), { room: { ...LOBBY_ROOM, team: [ANA] } }),
+	stateOf('room/team/panel', '[role="dialog"] .members .chip.team', {
+		room: { ...LOBBY_ROOM, team: [ANA] },
 		steps: [OPEN_ROOM],
 	}),
 	// The gestures and quick phrases, from Emotes in the bar or the dock.

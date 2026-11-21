@@ -46,12 +46,18 @@ export type GameEndReason = (typeof GAME_END_REASONS)[number];
 
 /** Each of the room's own events, by type, with its data. */
 export interface RoomEventData {
-	/** A member's first connection, a seat taken from the audience, or a bot added. */
+	/**
+	 * A member's first connection, a seat taken from the audience, or a bot added. A seat taken from
+	 * the audience comes after an `audience_seated` with the same `id` in the same message. `team`:
+	 * they're on Partydita's team, as the view's `players` say, so that their entrance needn't wait for
+	 * the view.
+	 */
 	readonly player_joined: {
 		readonly id: string;
 		readonly name: string;
 		readonly role: PlayerRole;
 		readonly bot?: true;
+		readonly team?: true;
 	};
 	/**
 	 * A member left. `away`: they made room for a newcomer in a full room; `audience`: they moved to
@@ -119,6 +125,7 @@ const DATA: { readonly [Type in RoomEventType]: Reader<RoomEventData[Type]> } = 
 		name: data.required('name', string),
 		role: data.required('role', oneOf(PLAYER_ROLES)),
 		...data.optional('bot', oneOf([true])),
+		...data.optional('team', oneOf([true])),
 	})),
 	player_left: object((data) => ({
 		id: data.required('id', string),

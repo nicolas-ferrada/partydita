@@ -447,6 +447,12 @@ export const en = {
 	'live.noticeAnd': 'and',
 	'live.gotIt': 'Got it',
 
+	// Partydita's team: the mark beside a member's name, the same in every language, and what screen
+	// readers hear in its place; and the notice as one of them first comes into the room.
+	'team.chip': 'DEV',
+	'team.label': 'Partydita team',
+	'team.joined': 'A Partydita dev joined!',
+
 	// The door of a room where someone streams, to a newcomer: who streams, one or several, joined as
 	// a podium joins them; what may show on their stream; coming in or going back; and, once the time
 	// to answer ran out, why the player is out.

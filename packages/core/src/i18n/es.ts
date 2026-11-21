@@ -334,6 +334,10 @@ export const es: Messages = {
 	'live.noticeAnd': 'y',
 	'live.gotIt': 'Entendido',
 
+	'team.chip': 'DEV',
+	'team.label': 'Equipo de Partydita',
+	'team.joined': '¡Entró un dev de Partydita!',
+
 	'door.streamingOne': '{names} está transmitiendo',
 	'door.streamingMany': '{names} están transmitiendo',
 	'door.and': 'y',

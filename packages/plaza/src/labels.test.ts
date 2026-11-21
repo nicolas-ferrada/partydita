@@ -20,7 +20,16 @@ class FakeElement {
 	readonly children: FakeElement[] = [];
 	readonly attributes = new Map<string, string>();
 	parent: FakeElement | null = null;
-	textContent = '';
+	private text = '';
+	/** Its children's text, then its own, as the page reads it; set, it's the only child left. */
+	get textContent(): string {
+		return this.children.map((child) => child.textContent).join('') + this.text;
+	}
+	set textContent(value: string) {
+		for (const child of this.children) child.parent = null;
+		this.children.length = 0;
+		this.text = value;
+	}
 	dir = '';
 	/** How many times its transform was written. */
 	moves = 0;
@@ -59,6 +68,10 @@ class FakeElement {
 	append(child: FakeElement): void {
 		child.parent = this;
 		this.children.push(child);
+	}
+	prepend(child: FakeElement): void {
+		child.parent = this;
+		this.children.unshift(child);
 	}
 	remove(): void {
 		this.parent?.children.splice(this.parent.children.indexOf(this), 1);
@@ -158,6 +171,28 @@ describe('createLabels', () => {
 		expect(Number(ana?.style.opacity)).toBeLessThan(1);
 		update([[1, 'Ana B', false, 0, 1.4, 0, false]]);
 		expect(ana?.style.opacity).toBe('');
+	});
+
+	it('shows a mark on a chip before the name, as text, and takes it off once it’s gone', () => {
+		const { tags, update } = setUp();
+		update([[1, 'Ana', false, 0, 1.4, 0, false, 'DEV']]);
+		const [ana] = tags();
+		expect(ana?.children.map((chip) => chip.textContent)).toEqual(['DEV']);
+		expect(ana?.textContent).toBe('DEVAna');
+		update([[1, 'Ana', false, 0, 1.4, 0, false, '<i>DEV</i>']]);
+		expect(ana?.children.map((chip) => chip.textContent)).toEqual(['<i>DEV</i>']);
+		update([[1, 'Ana', false, 0, 1.4, 0, false]]);
+		expect(ana?.children).toEqual([]);
+		expect(ana?.textContent).toBe('Ana');
+	});
+
+	it('measures a name again as its mark comes, so that it’s placed whole at a table', () => {
+		const { tags, update } = setUp();
+		update([[1, 'Ana', false, 0, 1.4, 0, true]]);
+		const [ana] = tags();
+		const measured = ana?.measured ?? 0;
+		update([[1, 'Ana', false, 0, 1.4, 0, true, 'DEV']]);
+		expect(ana?.measured).toBeGreaterThan(measured);
 	});
 
 	it('hides a name behind the camera, and takes off one no longer given', () => {

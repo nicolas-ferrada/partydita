@@ -27,6 +27,7 @@ function member(id: string, extra: Partial<Member> = {}): Member {
 		bot: false,
 		level: null,
 		live: false,
+		team: false,
 		...extra,
 	};
 }
