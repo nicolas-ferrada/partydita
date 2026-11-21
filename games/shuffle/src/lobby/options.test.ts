@@ -28,7 +28,13 @@ const HELD: ShuffleOptions = { stages: 5, games: [], doubleLast: true };
 
 /** The room's lobby, holding the Zapping with `HELD` unless told otherwise. */
 function lobby(selected: LobbySnapshot['selected'] = { id: SHUFFLE, options: HELD }) {
-	return { selected, contentLocale: 'es', members: [], bots: null } satisfies LobbySnapshot;
+	return {
+		selected,
+		contentLocale: 'es',
+		mayStart: false,
+		members: [],
+		bots: null,
+	} satisfies LobbySnapshot;
 }
 
 const holding = (options: Partial<ShuffleOptions>) =>

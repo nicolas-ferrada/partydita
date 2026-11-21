@@ -1,8 +1,8 @@
 <script lang="ts">
 	// A lobby's foot, always in sight, on a card of its own over the game's world: what the lobby
-	// leads it with, as who's in the room, and the host's "Start", the screen's main action, with why
-	// the room didn't start under it, or for everyone else who starts it; and over them, what the
-	// lobby opens in it, as the list of who's in the room. A control of the lobby that the focus
+	// leads it with, as who's in the room, and "Start" for whoever may start the game, the screen's
+	// main action, with why the room didn't start under it, or for everyone else who they wait for;
+	// and over them, what the lobby opens in it, as the list of who's in the room. A control of the lobby that the focus
 	// moves to scrolls clear of it. Where the lobby lets it, Enter and a controller's A press "Start"
 	// too with nothing focused, as Play's do in the plaza, and on a computer it shows their hint
 	// while the keyboard or a controller is in use. On a phone, "Start" spans the card under what
@@ -14,8 +14,8 @@
 
 	let {
 		kit,
-		hosting,
-		host,
+		mayStart,
+		waiting,
 		onstart,
 		disabled = false,
 		reason,
@@ -24,10 +24,10 @@
 		above,
 	}: {
 		kit: KitTranslate;
-		/** The player hosts the room: theirs is the start. */
-		hosting: boolean;
-		/** Who hosts it, by name, or undefined while nobody does. */
-		host: string | undefined;
+		/** The player may start the game: the host, or in a public room, anyone seated in it. */
+		mayStart: boolean;
+		/** What everyone else reads in its place, who they wait for, or nothing. */
+		waiting: string | undefined;
 		onstart: () => void;
 		/** "Start" can't be pressed now, as while it's on its way. */
 		disabled?: boolean;
@@ -44,9 +44,9 @@
 		above?: Snippet | undefined;
 	} = $props();
 
-	// Only while the host's "Start" shows and can be pressed.
+	// Only while "Start" shows and can be pressed.
 	$effect(() => {
-		if (!hosting || disabled || claimStart === undefined) return;
+		if (!mayStart || disabled || claimStart === undefined) return;
 		return claimStart(() => onstart());
 	});
 </script>
@@ -59,7 +59,7 @@
 				<div class="lead">{@render lead()}</div>
 			{/if}
 			<div class="column">
-				{#if hosting}
+				{#if mayStart}
 					<GameButton {disabled} onclick={onstart}>
 						{kit('kit.start')}
 						{#if claimStart}
@@ -71,8 +71,8 @@
 						{/if}
 					</GameButton>
 					{@render reason?.()}
-				{:else if host !== undefined}
-					<p class="waiting">{kit('kit.waitHost', { name: host })}</p>
+				{:else if waiting !== undefined}
+					<p class="waiting">{waiting}</p>
 				{/if}
 			</div>
 		</div>
@@ -130,7 +130,8 @@
 		flex-direction: column;
 	}
 
-	/* Where "Start" goes for the host, ringed in its color, so that everyone knows what comes next. */
+	/* Where "Start" goes for those who may start, ringed in its color, so that everyone knows what
+	   comes next. */
 	.waiting {
 		box-sizing: border-box;
 		display: flex;

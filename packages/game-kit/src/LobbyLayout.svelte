@@ -1,16 +1,17 @@
 <script lang="ts">
 	// A game's lobby laid out as the game's world, around what the game puts in it: one piece on a
 	// phone and a computer, in the same markup, laid out by the page's layout in its styles alone.
-	// - Its head: "Recommended" for the game the table recommends to start with, with a star; for
-	//   everyone but the host, who picked the game; the game's name in large letters
+	// - Its head: "Recommended" for the game the table recommends to start with, with a star; where
+	//   the host alone picks, for everyone else, who picked the game; the game's name in large letters
 	//   and its card's line, as the app gives them; its picture, its card's scene whole; and its
 	//   description, in the game's own words, with "How to play", which opens its rules over it.
 	// - The game's options, as the game draws them, and why an ask didn't go through.
 	// - Its foot, always in sight (StartBar): who's in the room, by their faces and how many, which
 	//   opens the list of them over it, where the host takes a bot out; its (+), which invites friends
 	//   where the app can, or adds a bot for the host, or with both, opens the choice over it, and
-	//   says under the options how an invite went; and the host's "Start", or for everyone else who
-	//   starts it. Where bots wouldn't play the game, or
+	//   says under the options how an invite went; and "Start" for whoever may start the game, or for
+	//   everyone else who they wait for: the host, or in a public room, where anyone seated may start
+	//   it, a player. Where bots wouldn't play the game, or
 	//   would make it practice, it says so under how many are in the room.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them; on a
 	// computer, the picture takes the world's right, and the words and the options its left. Its rules
@@ -71,10 +72,10 @@
 		onAddBot: () => void;
 		/** Asks the room to take the bot with that id out. */
 		onRemoveBot: (id: string) => void;
-		/** The host's Start can't be pressed now, as before the room holds the game, or while it starts. */
+		/** Start can't be pressed now, as before the room holds the game, or while it starts. */
 		startDisabled: boolean;
 		onstart: () => void;
-		/** The host's options, or what the host picked for everyone else to read. */
+		/** The game's options, to set for whoever may start it, or to read for everyone else. */
 		settings: Snippet;
 		/** Why the room didn't start, under Start. */
 		reason?: Snippet | undefined;
@@ -88,6 +89,14 @@
 	const heading = $derived(context.heading);
 	const host = $derived(lobby.members.find((member) => member.host));
 	const hosting = $derived(host?.you ?? false);
+	// Who picked the game, and who starts it, for everyone who may not: the host, where the host
+	// alone may; in a public room, anyone seated may, so nobody is named.
+	const picker = $derived(lobby.mayStart || lobby.public ? undefined : host);
+	const waiting = $derived.by(() => {
+		if (lobby.mayStart) return undefined;
+		if (lobby.public) return kit('kit.waitPlayer');
+		return host && kit('kit.waitHost', { name: host.name });
+	});
 	const count = $derived(lobby.members.length);
 	const faces = $derived(lobby.members.slice(0, FACES));
 	const watch = $derived(lobby.bots?.watch === true && lobby.members.some((member) => member.bot));
@@ -165,8 +174,8 @@
 				{#if heading?.recommended}
 					<span class="recommended"><Icon icon={STAR} size={14} />{kit('lobby.recommended')}</span>
 				{/if}
-				{#if !hosting && host}
-					<p class="by">{kit('lobby.pickedBy', { name: host.name })}</p>
+				{#if picker}
+					<p class="by">{kit('lobby.pickedBy', { name: picker.name })}</p>
 				{/if}
 				{#if heading}
 					<h3 class="name">{heading.name}</h3>
@@ -196,8 +205,8 @@
 			{/if}
 			<StartBar
 				{kit}
-				{hosting}
-				host={host?.name}
+				mayStart={lobby.mayStart}
+				{waiting}
 				disabled={startDisabled}
 				{onstart}
 				{reason}

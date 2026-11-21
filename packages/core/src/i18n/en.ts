@@ -738,6 +738,8 @@ export const en = {
 	'kit.more': 'More',
 	'kit.start': 'Start',
 	'kit.waitHost': 'Waiting for {name} to start',
+	// For everyone in a public room's audience, where any player there may start the game.
+	'kit.waitPlayer': 'Waiting for a player to start',
 	// Every game's end: the host's, asked first, going back to the lobby, by the phase's deadline or
 	// at the host's press, and a game that ended for too few players.
 	'kit.endGame': 'End game',
