@@ -946,8 +946,8 @@
 			: roomsNow.kind === 'failed' && rooms.home === 'mine',
 	);
 	const tipState = $derived(fromStore(playTip));
-	// The room's chip: its code, and who's in it once the stay has the room, with the online dot while
-	// the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
+	// The room's chip: its code, and who's in it once the stay has the room, and whether it's public,
+	// with the online dot while the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
 	// chip's markup is a phone's and a computer's alike, but a phone, which shows no faces, mounts
 	// none, so that a cheap phone never renders portraits or loads photos for faces it never shows.
 	const chipRoom = $derived(roomsNow.kind === 'room' ? roomsNow.room : undefined);
@@ -963,6 +963,7 @@
 	};
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
+	const roomPublic = $derived(stayRoom?.view.public === true);
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
@@ -1409,6 +1410,7 @@
 						code={room.code}
 						{crowd}
 						{online}
+						public={roomPublic}
 						open={friendsOpen}
 						onclick={() => friends.setOpen(true)}
 					/>

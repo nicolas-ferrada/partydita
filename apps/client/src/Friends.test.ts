@@ -1,6 +1,7 @@
 // Friends drawn to HTML: where home couldn't come, titled "Play with friends"; in a room, headed by
 // the room's label over its code, or the live chip in the label's place while anyone streams, which
-// screen readers still hear, then "Leave", small, with its icon, where it goes anywhere new, and
+// screen readers still hear, and a public room's mark after either, heard before the code, then
+// "Leave", small, with its icon, where it goes anywhere new, and
 // "Close"; named for screen readers by the room's code; why the player was taken home, and what its
 // holder puts in it, under its head.
 import {
@@ -12,7 +13,7 @@ import {
 	type RoomSnapshot,
 } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
-import type { I18n } from '@partydita/ui';
+import { ICONS, type I18n } from '@partydita/ui';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -35,8 +36,8 @@ const player = (id: string, name: string, extra: Partial<RoomPlayer> = {}): Room
 	...extra,
 });
 
-/** Luna's room in its lobby, with Sol, here unless `away`; those in `live` streaming. */
-function room(live: readonly string[] = [], away = false): RoomSnapshot {
+/** Luna's room in its lobby, with Sol, here unless `away`; those in `live` streaming; public or not. */
+function room(live: readonly string[] = [], away = false, isPublic = false): RoomSnapshot {
 	const view: RoomView = {
 		id: 'room-8c1f2e',
 		code: 'QX7P',
@@ -44,6 +45,7 @@ function room(live: readonly string[] = [], away = false): RoomSnapshot {
 		step: 0,
 		hostId: LUNA,
 		contentLocale: 'en',
+		...(isPublic ? { public: true } : {}),
 		players: [
 			player(LUNA, 'Luna', live.includes(LUNA) ? { live: true } : {}),
 			player(SOL, 'Sol', live.includes(SOL) ? { live: true } : {}),
@@ -167,6 +169,34 @@ describe('Friends in a room', () => {
 			expect(headOf(inRoom(locale))).not.toMatch(/class="chip live/);
 		},
 	);
+
+	it.each(LOCALES)(
+		'marks a public room after the label, or the live chip, heard before the code, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const mark = /<span class="mark[^"]*"><span class="chip inline/;
+			const head = headOf(friendsIn(locale, { phase: 'in', room: room([], false, true) }));
+			const at = head.search(mark);
+			expect(at).toBeGreaterThan(head.indexOf(t('room.label')));
+			const drawn = head.slice(at, head.indexOf('QX7P'));
+			expect(drawn).toContain(`d="${ICONS.globe[0]}"`);
+			expect(drawn).toContain(`>${t('room.public')}</span>`);
+			expect(heard(head)).toContain(`${t('room.label')} ${t('room.public')} QX7P`);
+			const live = headOf(friendsIn(locale, { phase: 'in', room: room([SOL], false, true) }));
+			expect(live.search(mark)).toBeGreaterThan(live.search(/class="chip live/));
+			expect(heard(live)).toContain(
+				`${t('room.label')} ${t('live.roomLabel')} ${t('room.public')} QX7P`,
+			);
+		},
+	);
+
+	it('has no public mark in a private room, live or not', () => {
+		const t = translator('en');
+		for (const live of [[], [SOL]]) {
+			const head = headOf(friendsIn('en', { phase: 'in', room: room(live) }));
+			expect(head).not.toContain(t('room.public'));
+		}
+	});
 
 	it('keeps the room’s head while the room opens, and offers "Leave" once the room says who’s in it', () => {
 		const html = friendsIn('en', { phase: 'connecting' });
