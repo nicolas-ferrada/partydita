@@ -132,8 +132,9 @@ export interface RoomView {
 	 */
 	readonly contentLocale: ContentLocale;
 	/**
-	 * A public room, where strangers meet, which a screen shows. It never changes while the room
-	 * lives. Every other room leaves it out: a view without it is a private room's.
+	 * A public room, where strangers meet, which a screen shows. Any member seated in it, not only its
+	 * host, may pick the game and start it (`selectGame`, `startGame`). It never changes while the
+	 * room lives. Every other room leaves it out: a view without it is a private room's.
 	 */
 	readonly public?: true;
 	/**

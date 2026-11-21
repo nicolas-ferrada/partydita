@@ -1,10 +1,11 @@
 <script lang="ts">
 	// 21's lobby, wherever it's launched from, before a game, laid out as the game's world: its four
 	// options that matter most as chips, its pace, the game's language, the hands and the time to
-	// decide, which everyone else reads as the host picks them; and for the host, closed until opened,
-	// the rest: whether the last hand counts double. The host's "Start" stays at the foot, and
-	// everyone else reads who starts it. Every choice is an action the room decides on: what shows is
-	// the room's lobby, and a refusal says why, with "Try again" for one that got no answer.
+	// decide, which whoever may start the game picks (the lobby's `mayStart`), and everyone else
+	// reads; and for them, closed until opened, the rest: whether the last hand counts double. Their
+	// "Start" stays at the foot, and everyone else reads who starts it. Every choice is an action the
+	// room decides on: what shows is the room's lobby, and a refusal says why, with "Try again" for
+	// one that got no answer.
 	import {
 		createLobbyRequests,
 		Fold,
@@ -54,6 +55,7 @@
 	const picked = $derived(lobby.current.selected?.id === TWENTY_ONE);
 	const host = $derived(lobby.current.members.find((member) => member.host));
 	const hosting = $derived(host?.you ?? false);
+	const mayStart = $derived(lobby.current.mayStart);
 	const pace = $derived(options && paceOf(options));
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
 	const asked = fromStore(requests);
@@ -108,7 +110,7 @@
 				{kit}
 				minutes={PACE_MINUTES}
 				current={picked ? (pace ?? null) : undefined}
-				onpick={hosting ? pickPace : undefined}
+				onpick={mayStart ? pickPace : undefined}
 			/>
 			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
 			{#if options}
@@ -118,7 +120,7 @@
 					value={String(options.hands)}
 					choices={HAND_CHOICES}
 					current={options.hands}
-					onpick={hosting ? (hands) => change({ hands }) : undefined}
+					onpick={mayStart ? (hands) => change({ hands }) : undefined}
 				/>
 				<OptionChip
 					icon={ICONS.timer}
@@ -127,11 +129,11 @@
 					choices={DECIDE_CHOICES}
 					current={options.decideSec}
 					name={(seconds) => kit('kit.seconds', { seconds })}
-					onpick={hosting ? (decideSec) => change({ decideSec }) : undefined}
+					onpick={mayStart ? (decideSec) => change({ decideSec }) : undefined}
 				/>
 			{/if}
 		</OptionChips>
-		{#if hosting && options}
+		{#if mayStart && options}
 			<div class="more">
 				<Fold title={kit('kit.moreSettings')}>
 					<Advanced {t} {options} onchange={change} />
@@ -151,7 +153,7 @@
 		margin: 0;
 	}
 
-	/* The rest of the host's options, under the chips. */
+	/* The rest of the options, under the chips. */
 	.more {
 		margin-top: var(--ui-space-2);
 	}

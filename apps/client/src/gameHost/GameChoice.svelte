@@ -1,16 +1,18 @@
 <script lang="ts">
 	// The games where they're launched from, as the plaza's table where every game is played: the
-	// room's pick's lobby, and over it, for the host, a strip of every game's picture and name, the
-	// modes first, the pick larger and ringed, which scrolls sideways where they don't all fit, with
-	// arrows at its ends there, and whose press picks a game through the room, which holds the pick
-	// for everyone. Where the room holds none, as a new room, the host's app picks the game the table
-	// recommends at once, once, as a press on it would; a refusal says why, and the strip still
-	// picks. Everyone else reads, on a card with the host's face, that the host picks.
+	// room's pick's lobby, and over it, for whoever may pick the game (`mayStart`: the host, or in a
+	// public room, anyone seated in it), a strip of every game's picture and name, the modes first,
+	// the pick larger and ringed, which scrolls sideways where they don't all fit, with arrows at its
+	// ends there, and whose press picks a game through the room, which holds the pick for everyone.
+	// Where the room holds none, as a new room, the host's app picks the game the table recommends at
+	// once, once, as a press on it would; a refusal says why, and the strip still picks. Where the
+	// host alone picks, everyone else reads, on a card with the host's face, that the host picks.
 	// A locked game says so and can't be picked. A game the room never picks, as the night's awards,
-	// starts at the host's press, with no lobby, and one the room keeps locked until the night has
-	// played enough counts the games it waits for, then tells the host how many the night played.
-	// Where the table's shape stands for the choice, as the table opens, it shows no shape of its own,
-	// and tells the table whether it's still on its way: the host's pick, or the pick's lobby.
+	// starts at the host's press alone, with no lobby, and one the room keeps locked until the night
+	// has played enough counts the games it waits for, then tells the host how many the night played,
+	// and anyone else, for whom it's locked, that the host opens it. Where the table's shape stands
+	// for the choice, as the table opens, it shows no shape of its own, and tells the table whether
+	// it's still on its way: a pick, or the pick's lobby.
 	import type { Platform, RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
@@ -31,6 +33,7 @@
 	import GameStrip from './GameStrip.svelte';
 	import GameStripTile from './GameStripTile.svelte';
 	import type { LobbyLauncher } from './lobby';
+	import { mayStart, waitsForHost } from './mayStart';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
 	import StripArrows from './StripArrows.svelte';
@@ -59,17 +62,20 @@
 		launch: LobbyLauncher;
 		/** Whether the table's shape stands for the choice, which comes in with the table. */
 		covered?: boolean;
-		/** Whether the choice is still on its way, each time that may change: the host's pick or its lobby. */
+		/** Whether the choice is still on its way, each time that may change: a pick or its lobby. */
 		onComing?: ((coming: boolean) => void) | undefined;
 		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
 		relaunch: Platform['relaunch'];
 	} = $props();
 
 	const hosting = $derived(room.view.hostId === room.you);
+	const picking = $derived(mayStart(room));
+	// Where the host alone picks, everyone else reads that the host picks, by name.
+	const hostPicks = $derived(waitsForHost(room));
 	const host = $derived(room.view.players.find((player) => player.id === room.view.hostId));
 	const shows = $derived(choiceShows(games, room.view.selectedGame));
 	const order = $derived(tileOrder(games));
-	// The host's pick, which the room decides on, and why it didn't, until the next one.
+	// The player's pick, which the room decides on, and why it didn't, until the next one.
 	const requests = untrack(() => createLobbyRequests<'game'>((action) => connection.act(action)));
 	const asked = fromStore(requests);
 	const note = $derived(asked.current.note);
@@ -126,7 +132,7 @@
 
 <TableStage>
 	{#snippet head()}
-		{#if hosting}
+		{#if picking}
 			<!-- Every game's picture and name, the modes first, with arrows where it scrolls. -->
 			<GameStrip
 				items={order}
@@ -161,7 +167,7 @@
 						: undefined}
 				/>
 			{/if}
-		{:else if shows.kind === 'choice' && host !== undefined}
+		{:else if shows.kind === 'choice' && host !== undefined && hostPicks}
 			<div class="waiting">
 				<MemberFace
 					member={{ ...host, host: true, away: !room.online.includes(host.id) }}
@@ -181,14 +187,14 @@
 				{connection}
 				{launch}
 				members={room.view.players.length}
-				pickedBy={!hosting}
+				pickedBy={hostPicks}
 				{covered}
 				onComing={(lobby) => (lobbyComing = lobby)}
 				{relaunch}
 			/>
 		{/key}
-	{:else if hosting && !covered}
-		<!-- The lobby's shape while the host's next pick is on its way, as after one the room refused:
+	{:else if picking && !covered}
+		<!-- The lobby's shape while the player's next pick is on its way, as after one the room refused:
 		     the table's stood for the first. -->
 		<Wait {waiting} shown label={i18n.t('game.loading')}>
 			{#snippet shape()}

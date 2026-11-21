@@ -28,8 +28,8 @@ export interface Member {
 	readonly team: boolean;
 }
 
-// The platform the room's view names a bot by, where it names a player's.
-const BOT = 'bot';
+/** The platform the room's view names a bot by, where it names a player's. */
+export const BOT = 'bot';
 
 /**
  * The room's members, in the room's order, players and spectators alike. A bot is never away: only

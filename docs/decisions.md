@@ -3091,6 +3091,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The language chip hidden in a public room:** the room's language is worth reading for whoever joins.
   - **Public rooms inside Discord:** the Activity's room is the call's, where the player's friends already are.
 
+## 2026-11-20 · In a public room, anyone seated picks the game and starts it [D]
+
+- **Decision:** the founder's call. In a public room, every member seated in it, not only its host, picks the game, changes its options and starts it, as the contract lets them (`room.select_game` and `room.start`): the strip of games over the lobby, the lobby's options, its pace, "More settings" and Start are theirs too (`architecture.md` § 3.8). One pure function says who may (`mayStart`, in the client's `gameHost/mayStart.ts`): the host, and in a public room, a member who is a player, never a bot nor someone in the room's audience. The games read it from their lobby's snapshot (`LobbySnapshot.mayStart`), never working it out themselves.
+  - **Everything else stays the host's,** in a public room too, as the contract keeps it: the bots, the room's language, which a public room never changes anyway, removing and blocking, handing over the role, the audience's door and invitations, ending a game, and the night's awards, whose tile stays locked for anyone else, saying that the host opens it.
+  - **Nobody is named as who picked the game, or who starts it, in a public room,** since anyone seated may have: "Picked by Sol" and "Waiting for Sol to start" show only where the host alone picks, and the audience of a public room reads "Waiting for a player to start".
+  - **The recommended game, where the room holds none, is still picked by the host's app alone,** so that one ask goes out rather than one from every member; a public room opens with a game picked anyway, as the contract says.
+- **Why:** strangers arrive in a public room one by one, and a host who stays without playing would leave everyone waiting.
+- **What it costs:** the entry grows 0.19 KB brotli, 241.33 to 241.52 KB, the rule and the audience's new line in it, and the plaza's chunk is 0.13 KB lighter, 227.60 to 227.47 KB [M: one run of `npm run check:size` on `dev` at 82414fad and on the branch].
+- **Rejected alternatives:**
+  - **Naming the host as who picked the game in a public room:** someone else may have picked it, and the room's view doesn't say who.
+  - **Every seated member's app picking the recommended game where the room holds none:** the same ask from everyone, for a room that, being public, always holds one.
+
 ## 2026-11-21 · A public room says so on its chip and its panel's head
 
 - **Decision:** the founder's call. In a public room, where strangers may come in at any moment, everyone in it can tell at a glance: its mark, a globe and "Public" / "Pública", shows on the room's chip at the top of the plaza, after how many are in it, and on the room's panel's head, after "Room" or after the live chip. A private room shows none (`architecture.md` § 3.6). These are the main agent's calls within it, which the founder may still change:

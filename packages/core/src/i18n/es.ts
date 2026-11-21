@@ -559,6 +559,7 @@ export const es: Messages = {
 	'kit.more': 'Más',
 	'kit.start': 'Empezar',
 	'kit.waitHost': 'Esperando a que {name} empiece',
+	'kit.waitPlayer': 'Esperando a que un jugador empiece',
 	'kit.endGame': 'Terminar juego',
 	'kit.endAsk': '¿Terminar el juego para todos?',
 	'kit.cancel': 'Cancelar',

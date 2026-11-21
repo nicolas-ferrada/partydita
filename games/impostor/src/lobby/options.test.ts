@@ -19,7 +19,13 @@ const HELD: ImpostorOptions = {
 
 /** The room's lobby, holding the Impostor with `HELD` unless told otherwise. */
 function lobby(selected: LobbySnapshot['selected'] = { id: IMPOSTOR, options: HELD }) {
-	return { selected, contentLocale: 'es', members: [], bots: null } satisfies LobbySnapshot;
+	return {
+		selected,
+		contentLocale: 'es',
+		mayStart: false,
+		members: [],
+		bots: null,
+	} satisfies LobbySnapshot;
 }
 
 const QUIZ = lobby({ id: 'quiz', options: {} });

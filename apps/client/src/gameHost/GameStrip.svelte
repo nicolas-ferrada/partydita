@@ -1,10 +1,11 @@
 <script lang="ts" generics="Item">
-	// The host's strip of games over a lobby at the table, laid out for the strip and for its shape
-	// while the table's room comes, so that the two take the same places: a row of small squares on a
-	// tray, each with its name's room under it, the room's pick larger, which scrolls sideways where
-	// they don't all fit, as on a phone, the pick in the middle of what shows; on a computer, in as
-	// many rows as it takes. What goes at its ends, as the host's arrows where it scrolls, is given
-	// the strip once it's laid out, and comes with the strip's own chunk, never the shape's.
+	// The strip of games over a lobby at the table, for whoever may pick the game, laid out for the
+	// strip and for its shape while the table's room comes, so that the two take the same places: a
+	// row of small squares on a tray, each with its name's room under it, the room's pick larger,
+	// which scrolls sideways where they don't all fit, as on a phone, the pick in the middle of what
+	// shows; on a computer, in as many rows as it takes. What goes at its ends, as its arrows where it
+	// scrolls, is given the strip once it's laid out, and comes with the strip's own chunk, never the
+	// shape's.
 	import type { Snippet } from 'svelte';
 
 	let {

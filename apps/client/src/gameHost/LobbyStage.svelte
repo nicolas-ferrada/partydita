@@ -32,7 +32,7 @@
 		launch: LobbyLauncher;
 		/** How many are in the room, whom the lobby's shape lists as the lobby will. */
 		members: number;
-		/** The lobby says who picked its game, as it does for everyone but the host. */
+		/** The lobby says who picked its game, for everyone but the host where the host alone picks. */
 		pickedBy?: boolean;
 		/** Whether the place's shape stands for the lobby's, which comes in with the place. */
 		covered?: boolean;
