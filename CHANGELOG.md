@@ -2,6 +2,15 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.60.0
+
+- **Public rooms: never play alone.** Opening Partydita on its own, with no link or code, puts you in a public room with players who speak your language, a game already picked. A "Public" mark on the room's chip and panel says so, and Leave takes you to a room of your own. Inside Discord, you're in your call's room, as always.
+- **In a public room, anyone seated picks the game and starts it,** so nobody waits on a host who stepped away. A player who's been gone for 5 minutes leaves the room, and the others see you with your character or your initial instead of your photo.
+- **The Daily Trivia's card** shows in a public room's lobby whenever no game is running, with other players in it too.
+- **Partydita's team plays with you.** A "DEV" mark by the names of the people who make Partydita, and when one of them joins your room, a beam of light, confetti and a fanfare.
+- **Hidden Word's "Your turn!"** no longer covers the word's letters.
+- **A player whose connection drops during a game** stays in their own seat at the table, and nobody is drawn sitting on top of them.
+
 ## 0.59.0
 
 - **You're always in a room.** Opening Partydita puts you straight into a room of your own, ready to play or to invite friends, and it's the same room if you reload. Leaving a friend's room brings you back to yours.
