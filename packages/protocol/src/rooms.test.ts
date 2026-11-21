@@ -9,12 +9,16 @@ import {
 	myRoom,
 	parseRoomRef,
 	parseRoomTicket,
+	PUBLIC_ROOM_ERROR_CODES,
+	publicRoom,
 	ROOM_BY_CODE_ERROR_CODES,
 	ROOM_CODE_LENGTH,
 	roomCode,
 	type ActivityRoomErrorCode,
 	type CreateRoomErrorCode,
 	type NewRoom,
+	type PublicRoomAsk,
+	type PublicRoomErrorCode,
 	type RoomByCodeErrorCode,
 } from './rooms';
 
@@ -73,12 +77,13 @@ describe('the rooms’ calls', () => {
 	it('all send the session, and answer a room or a ticket', () => {
 		const calls = [
 			myRoom('en'),
+			publicRoom('en'),
 			findRoomByCode('kmrt'),
 			getActivityRoom({ instanceId: 'i-1', locale: 'es' }),
 			getRoomTicket(room.roomId),
 		];
 		for (const call of calls) expect(call.session).toBe('required');
-		expect(calls.slice(0, 3).map((call) => call.parse)).toEqual(Array(3).fill(parseRoomRef));
+		expect(calls.slice(0, 4).map((call) => call.parse)).toEqual(Array(4).fill(parseRoomRef));
 		expect(getRoomTicket(room.roomId).parse).toBe(parseRoomTicket);
 	});
 
@@ -98,6 +103,47 @@ describe('the rooms’ calls', () => {
 	it('answer the own room’s codes only where it creates one', () => {
 		expect(myRoom('en').errors).toBe(CREATE_ROOM_ERROR_CODES);
 		expect(CREATE_ROOM_ERROR_CODES).toEqual(['too_many_rooms', 'servers_full']);
+	});
+
+	it('ask for a public room in the player’s language, never asking for their own', () => {
+		expect(publicRoom('en')).toMatchObject({ method: 'POST', path: '/api/rooms' });
+		expect(publicRoom('en').body).toStrictEqual({ public: true, locale: 'en' });
+		expect(publicRoom('es').body).toStrictEqual({ public: true, locale: 'es' });
+		expect(publicRoom('es').body).not.toHaveProperty('mine');
+	});
+
+	it('ask for a public room other than the one to skip, which goes in the body', () => {
+		const call = publicRoom('es', room.roomId);
+		expect(call.body).toStrictEqual({ public: true, locale: 'es', skip: room.roomId });
+		expect(call.path).toBe('/api/rooms');
+		expect(publicRoom('en', undefined).body).not.toHaveProperty('skip');
+	});
+
+	it('type a public room’s ask as the contract takes it', () => {
+		const ask: PublicRoomAsk = { public: true, locale: 'en', skip: room.roomId };
+		// @ts-expect-error: the contract takes `public` as true, never false.
+		const notPublic: PublicRoomAsk = { public: false, locale: 'en' };
+		// @ts-expect-error: a public room's ask always says it is one.
+		const unsaid: PublicRoomAsk = { locale: 'en' };
+		// @ts-expect-error: only the content's languages.
+		const otherLanguage: PublicRoomAsk = { public: true, locale: 'pt' };
+		expect([ask, notPublic, unsaid, otherLanguage]).toHaveLength(4);
+	});
+
+	it('list a public room’s codes: a skip that isn’t a room’s id, asking too often, servers full', () => {
+		expect(publicRoom('en').errors).toBe(PUBLIC_ROOM_ERROR_CODES);
+		expect(PUBLIC_ROOM_ERROR_CODES).toEqual(['bad_room', 'too_many_rooms', 'servers_full']);
+		const badSkip: PublicRoomErrorCode = 'bad_room';
+		// @ts-expect-error: a public room is never looked up by a code.
+		const notPublic: PublicRoomErrorCode = 'room_not_found';
+		expect([badSkip, notPublic]).toHaveLength(2);
+	});
+
+	it('read a public room’s answer as any room’s, and refuse an off-shape one', () => {
+		expect(publicRoom('en').parse(room)).toEqual(room);
+		for (const body of [undefined, {}, { code: room.code }, { ...room, roomId: null }]) {
+			expect(() => publicRoom('en').parse(body)).toThrow(ProtocolError);
+		}
 	});
 
 	it('find a room by its code, in any case, kept within the path', () => {

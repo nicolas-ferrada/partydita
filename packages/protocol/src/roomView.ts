@@ -24,8 +24,9 @@ export interface RoomPlayer {
 	/** A player's id, or a bot's (`@bot:1`). */
 	readonly id: string;
 	/**
-	 * Their name in this room, which may differ from their profile's. While someone streams, one the
-	 * stream would show is replaced by a stand-in such as "Player 3".
+	 * Their name in this room, which may differ from their profile's. While someone streams, and
+	 * always in a public room, one the stream's filter blocks is replaced by a stand-in such as
+	 * "Player 3".
 	 */
 	readonly name: string;
 	readonly role: PlayerRole;
@@ -131,6 +132,11 @@ export interface RoomView {
 	 */
 	readonly contentLocale: ContentLocale;
 	/**
+	 * A public room, where strangers meet, which a screen shows. It never changes while the room
+	 * lives. Every other room leaves it out: a view without it is a private room's.
+	 */
+	readonly public?: true;
+	/**
 	 * Its members in the order they arrived, players and spectators, connected or not. Of two sitting
 	 * in the same seat, the earlier one keeps it.
 	 */
@@ -196,6 +202,7 @@ export const roomView: Reader<RoomView> = object((view) => ({
 	step: view.required('step', number),
 	hostId: view.required('hostId', nullable(string)),
 	contentLocale: view.required('contentLocale', oneOf(CONTENT_LOCALES)),
+	...view.optional('public', oneOf([true])),
 	players: view.required('players', arrayOf(roomPlayer)),
 	selectedGame: view.required('selectedGame', nullable(selectedGame)),
 	game: view.required('game', nullable(gameState)),
