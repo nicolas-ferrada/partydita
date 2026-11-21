@@ -5,8 +5,9 @@
 	// first few in the room stand between its code and how many, in the dot's place between them. On
 	// the surface tone, lifted, a finger's height, as what floats over the plaza. A phone draws the
 	// same chip and words, and leaves the faces out (`data-layout`), and is given no faces to draw
-	// (`chipCrowd`).
-	import { Avatar, type I18n } from '@partydita/ui';
+	// (`chipCrowd`). In a public room, after them, its mark: a globe and "Public" on a chip of its
+	// own, which screen readers hear after a dot, as part of the chip's name.
+	import { Avatar, Chip, type I18n } from '@partydita/ui';
 	import { SIZE } from '@partydita/ui/theme';
 	import type { ChipCrowd } from './roomChip';
 
@@ -15,6 +16,7 @@
 		code,
 		crowd,
 		online,
+		public: isPublic,
 		open,
 		onclick,
 	}: {
@@ -25,6 +27,8 @@
 		crowd: ChipCrowd | undefined;
 		/** Whether the room has the player now, rather than getting them in or back. */
 		online: boolean;
+		/** Whether it's a public room, where strangers meet, once the room has said. */
+		public: boolean;
 		/** Whether the room's panel is open. */
 		open: boolean;
 		onclick: () => void;
@@ -52,7 +56,11 @@
 						/></span
 					>{/each}</span
 			><span class="count">{crowd.count}</span>{/if}</span
-	>
+	>{#if isPublic}<span class="unseen">{between}</span><Chip
+			text={i18n.t('room.public')}
+			icon="globe"
+			inline
+		/>{/if}
 </button>
 
 <style>
@@ -99,6 +107,9 @@
 		gap: var(--ui-space-2);
 	}
 
+	/* Heard but unseen: the dot before a public room's mark, which its own chip sets apart, and on a
+	   computer the one between the code and the count. */
+	.unseen,
 	:global([data-layout='computer']) .between {
 		position: absolute;
 		width: 1px;

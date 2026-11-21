@@ -219,6 +219,23 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 		expect(bots).toBeDefined();
 		expect(lobbySnapshot({ ...roomWith(), view: during }, 'quiz').bots).toBeNull();
 	});
+
+	it('keeps a public room’s language, which nobody picks, and any other room’s open to the host', () => {
+		expect(lobbySnapshot(roomWith({ public: true }), 'quiz').localeFixed).toBe(true);
+		expect(lobbySnapshot(roomWith(), 'quiz')).not.toHaveProperty('localeFixed');
+	});
+
+	it('lets the host alone start, and in a public room, which it says, anyone seated too', () => {
+		const luna = lobbySnapshot(roomWith(), 'quiz');
+		expect(luna.mayStart).toBe(false);
+		expect(luna).not.toHaveProperty('public');
+		expect(lobbySnapshot({ ...roomWith(), you: SOL }, 'quiz').mayStart).toBe(true);
+		const open = lobbySnapshot(roomWith({ public: true }), 'quiz');
+		expect(open.mayStart).toBe(true);
+		expect(open.public).toBe(true);
+		const audience = { ...roomWith({ public: true }), you: 'p-sky', audience: { points: 0 } };
+		expect(lobbySnapshot(audience, 'quiz').mayStart).toBe(false);
+	});
 });
 
 describe('a game’s lobby where it’s launched from', () => {

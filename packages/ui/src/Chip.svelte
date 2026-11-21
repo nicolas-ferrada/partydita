@@ -1,8 +1,8 @@
 <script lang="ts">
 	// A short label on a pill, which nothing presses: a round's count, a level, how many watch. Its
 	// forms: plain, on the raised tone; live, filled in the danger tone with ink words, while someone
-	// streams; online, a dot before its words; and the audience's counter, the eye and how many are
-	// in the audience. Its words come from whoever draws it: the short ones it shows, and, where they
+	// streams; team, filled in the tip's pink with ink words, for one of Partydita's team; online, a
+	// dot before its words; and the audience's counter, the eye and how many are in the audience. Its words come from whoever draws it: the short ones it shows, and, where they
 	// say more, the full ones screen readers hear in their place. Within a line of words, as after a
 	// name, it's no taller than the line, so that a row never grows by it.
 	import Icon from './Icon.svelte';
@@ -13,6 +13,7 @@
 		label,
 		icon,
 		live = false,
+		team = false,
 		online = false,
 		inline = false,
 	}: {
@@ -24,6 +25,8 @@
 		icon?: IconName | undefined;
 		/** Someone streams: filled in the danger tone. */
 		live?: boolean;
+		/** One of Partydita's team: filled in the tip's pink. */
+		team?: boolean;
 		/** Someone is here: a dot before its words. */
 		online?: boolean;
 		/** Within a line of words, and no taller than it. */
@@ -31,7 +34,7 @@
 	} = $props();
 </script>
 
-<span class={{ chip: true, live, inline }}
+<span class={{ chip: true, live, team, inline }}
 	>{#if online}<span class="dot"></span>{/if}{#if icon}<Icon name={icon} small />{/if}<span
 		aria-hidden={label === undefined ? undefined : 'true'}>{text}</span
 	>{#if label !== undefined}<span class="label">{label}</span>{/if}</span
@@ -56,6 +59,11 @@
 
 	.live {
 		background: var(--ui-danger);
+		color: var(--ui-ink);
+	}
+
+	.team {
+		background: var(--ui-tip);
 		color: var(--ui-ink);
 	}
 

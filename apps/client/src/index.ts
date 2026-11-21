@@ -51,7 +51,7 @@ import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { followRoomGames } from './daily/dailyInRoom';
-import { openDailyFromLink } from './daily/dailyLink';
+import { dailyInAddress, openDailyFromLink } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
 import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
@@ -121,6 +121,7 @@ import { splashShow } from './splashShow';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
 import { TABLE } from './tables';
+import { followTeamEntrances } from './teamEntrance';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { checkVersionOnMissingGame } from './version/onMissingGame';
@@ -139,9 +140,10 @@ const platform = pickPlatform(
 	import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
 errorReports.setPlatform(platform.id);
-// The room the page was opened with, read before a provider's sign-in that came back with it takes
-// its parameters out of the address.
+// The room the page was opened with, and whether it was opened for the Daily Trivia, read before a
+// provider's sign-in that came back with it takes its parameters out of the address.
 const linked = roomInAddress(window.location.search);
+const dailyLinked = dailyInAddress(window.location.search);
 // For as long as the page lives. The room's reconnecting and a game's end call its check(), and a
 // chunk of the app's code that didn't come its checkNow().
 const version = createVersionWatch({
@@ -311,13 +313,16 @@ checkConsentAfterStart({
 	ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
 });
 
-// Once the player may play, the room the page was opened with, else home: the Activity's room, where
-// the app runs in one, or else the player's own, which leaving a room goes back to too. The room
-// whose audience the player is in is kept on the device, by its id alone, so that after a reload its
-// first socket goes back to the audience rather than take a free place by surprise. The room the
-// player is in is kept in the tab and on the device, so that a page whose link finds another room
-// leaves the one they were last in, on a stay of its own, which says nothing of the player's
-// streamer mode: they're only leaving. It's called off as the player goes back into that room.
+// Once the player may play, the room the page was opened with, else a public room in their
+// language, else home: the Activity's room, where the app runs in one, or else the player's own,
+// which leaving a room goes back to too. A page opened for the Daily Trivia starts at home, where a
+// game a stranger starts never closes its screen, and so does a streamer, who'd put strangers on
+// their stream. The room whose audience the player is in is kept on the device, by its id alone, so
+// that after a reload its first socket goes back to the audience rather than take a free place by
+// surprise. The room the player is in is kept in the tab and on the device, so that a page whose
+// link finds another room leaves the one they were last in, on a stay of its own, which says nothing
+// of the player's streamer mode: they're only leaving. It's called off as the player goes back into
+// that room.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
@@ -341,9 +346,11 @@ const rooms = createRooms({
 	session,
 	ready,
 	activityRoom: platform.activityRoom,
-	// A room created now holds its content in the player's language.
+	// A room created now holds its content in the player's language, and a public one is looked for in
+	// it.
 	locale: () => i18n.locale,
 	linked,
+	startPublic: () => !dailyLinked && !streamerMode.on,
 	last: lastRoomKept.last(),
 	leaveBehind: (room) =>
 		leaveBehind(
@@ -364,7 +371,11 @@ const plazaRoom = createPlazaRoom({
 	timers: window,
 	now: () => performance.now(),
 	games: GAMES,
+	teamMark: () => i18n.t('team.chip'),
 });
+// One of Partydita's team coming into the room the player is in: a notice for a few seconds, and
+// their entrance in the 3D plaza whenever one is drawn.
+const teamEntrance = followTeamEntrances({ rooms, timers: window });
 // The gestures and quick phrases of the room the player is in, and their sheet, from their button in
 // the bar, the dock or at a table, which closes once the player may make none, as out of the room.
 // The account's shop, whose coins the bar's Profile shows and whose gestures the sheet marks, comes
@@ -636,7 +647,7 @@ function plazaCovered(): boolean {
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does; with no control focused there, A and
-// Enter press the host's Start in the game's lobby, unless one of the layers above covers it, as
+// Enter press Start in the game's lobby, unless one of the layers above covers it, as
 // Play's do in the plaza. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
 // the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
@@ -781,6 +792,7 @@ void i18n.ready.then(() => {
 			reconnecting,
 			liveNote,
 			hostNote,
+			teamEntrance,
 			liveEnd,
 			leaving,
 			blockedLink,

@@ -1,13 +1,13 @@
 <script lang="ts">
 	// What shows where games are launched from before one starts, a table in the plaza today, and
 	// any other place that launches games later. From its first frame, one shape, the table's (as
-	// tableWait.ts lays it out), for everything on its way: the room, the host's pick and the pick's
-	// lobby alike, the host's strip over a lobby's where the player creates the room, as every way
-	// there out of a room does, or hosts it; and what comes, there but hidden under it meanwhile, fades
-	// in once, where the shape stood. While one of its games runs, it says the game would appear
+	// tableWait.ts lays it out), for everything on its way: the room, a pick and the pick's lobby
+	// alike, the strip of games over a lobby's where the player creates the room, as every way there
+	// out of a room does, or may pick its game; and what comes, there but hidden under it meanwhile,
+	// fades in once, where the shape stood. While one of its games runs, it says the game would appear
 	// there, and while another runs, nothing. Otherwise, a lone game's own lobby, which loads with the
 	// game, or for a lone game that's locked, that it is, and its lobby never loads; and among
-	// several, the host's pick and its lobby. Its code is a chunk of its own, which the place fetches,
+	// several, the room's pick and its lobby. Its code is a chunk of its own, which the place fetches,
 	// showing the table's shape meanwhile: where it did, the same shape carries on. The place knows
 	// nothing of the games, and the games nothing of the place.
 	import type { Platform, RoomConnection, RoomSnapshot, WaitLook } from '@partydita/core';
@@ -17,6 +17,7 @@
 	import GameChoice from './GameChoice.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
+	import { waitsForHost } from './mayStart';
 	import type { ListedGame } from './registry';
 	import TableShape from './TableShape.svelte';
 	import { tableShape, tableWaits } from './tableWait';
@@ -130,7 +131,7 @@
 						{connection}
 						{launch}
 						members={room.view.players.length}
-						pickedBy={room.view.hostId !== room.you}
+						pickedBy={waitsForHost(room)}
 						covered={held}
 						onComing={report}
 						{relaunch}

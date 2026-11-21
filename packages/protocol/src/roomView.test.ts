@@ -71,6 +71,24 @@ describe('roomView', () => {
 		expect(read({ ...running, code: null, hostId: null }).code).toBeNull();
 	});
 
+	it('reads who is on Partydita’s team, and leaves it missing for everyone else', () => {
+		const view = read({ ...lobby, players: [{ ...luna, team: true }, pixel] });
+		expect(view.players).toEqual([{ ...luna, team: true }, pixel]);
+		expect('team' in (view.players[1] ?? {})).toBe(false);
+		expect(() => read({ ...lobby, players: [{ ...luna, team: false }] })).toThrow(ProtocolError);
+		expect(() => read({ ...lobby, players: [{ ...luna, team: 'dev' }] })).toThrow(ProtocolError);
+	});
+
+	it('reads a public room as one, and a view that doesn’t say so as a private room’s', () => {
+		expect(read({ ...lobby, public: true })).toEqual({ ...lobby, public: true });
+		expect(read({ ...lobby, public: true }).public).toBe(true);
+		expect(read(lobby)).not.toHaveProperty('public');
+		expect(read(lobby).public).toBeUndefined();
+		for (const off of [false, 'yes', 1, null]) {
+			expect(() => read({ ...lobby, public: off }), String(off)).toThrow(ProtocolError);
+		}
+	});
+
 	it('reads the names of those who left, with the last result', () => {
 		const lastResult = { ...lobby.lastResult, names: { gone: 'Beto' } };
 		expect(read({ ...lobby, lastResult }).lastResult).toEqual(lastResult);

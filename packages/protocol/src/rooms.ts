@@ -1,5 +1,5 @@
-// Getting into a room over HTTP: creating one, the player's own, finding one by its code, the
-// Activity's room, and a ticket to open its socket.
+// Getting into a room over HTTP: creating one, the player's own, a public one, finding one by its
+// code, the Activity's room, and a ticket to open its socket.
 import type { ContentLocale } from './locales';
 import { object, parser, string, type Parse } from './parse';
 import type { ApiRequest } from './request';
@@ -58,7 +58,7 @@ export type CreateRoomErrorCode = (typeof CREATE_ROOM_ERROR_CODES)[number];
  * on a reload, in another tab or on another device. It stops being theirs once anyone else is in
  * it, it expired, or its host blocked them there, and then a new one is created, its content in
  * `locale`, normally the player's own language, which the host can change later; it becomes their
- * own. The first to connect to a new room becomes its host.
+ * own. The first to connect to a new room becomes its host. A public room is never their own.
  */
 export function myRoom(locale: ContentLocale): ApiRequest<RoomRef, CreateRoomErrorCode> {
 	const body: NewRoom = { locale, mine: true };
@@ -69,6 +69,50 @@ export function myRoom(locale: ContentLocale): ApiRequest<RoomRef, CreateRoomErr
 		body,
 		parse: parseRoomRef,
 		errors: CREATE_ROOM_ERROR_CODES,
+	};
+}
+
+export interface PublicRoomAsk {
+	readonly public: true;
+	/**
+	 * The language of the public rooms to look in, normally the player's own: a public room in the
+	 * other is never given.
+	 */
+	readonly locale: ContentLocale;
+	/** A room's id never to give: the public room the player just left, or one that blocked them. */
+	readonly skip?: string;
+}
+
+/**
+ * - `bad_room`: `skip` isn't a room's id.
+ * - `too_many_rooms`: this player asked for public rooms too often lately. Let them try again from
+ *   the screen, or go to their own room.
+ * - `servers_full`: a new public room had to open, and there's no room for new rooms right now.
+ *   Being given one already open never answers it.
+ */
+export const PUBLIC_ROOM_ERROR_CODES = ['bad_room', 'too_many_rooms', 'servers_full'] as const;
+
+export type PublicRoomErrorCode = (typeof PUBLIC_ROOM_ERROR_CODES)[number];
+
+/**
+ * A public room, where a player who comes alone meets strangers who speak their language: the one
+ * they're already a member of, or else one the server picks with a free place, opening a new one
+ * only when none fits. Never `skip`, and never the player's own room, which it leaves as it was. A
+ * public room stays public, in its language, for its whole life.
+ */
+export function publicRoom(
+	locale: ContentLocale,
+	skip?: string,
+): ApiRequest<RoomRef, PublicRoomErrorCode> {
+	const body: PublicRoomAsk =
+		skip === undefined ? { public: true, locale } : { public: true, locale, skip };
+	return {
+		method: 'POST',
+		path: '/api/rooms',
+		session: 'required',
+		body,
+		parse: parseRoomRef,
+		errors: PUBLIC_ROOM_ERROR_CODES,
 	};
 }
 

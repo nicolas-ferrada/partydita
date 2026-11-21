@@ -52,7 +52,10 @@ export const COLOR = {
 	ring: '#FFD166',
 	/** Links, and only links: never a fill. */
 	link: '#FFC49A',
-	/** Tips and first-time bubbles, the urgent timer, the Daily Trivia's accent: a fill. */
+	/**
+	 * Tips and first-time bubbles, the urgent timer, the Daily Trivia's accent, the mark of
+	 * Partydita's team: a fill.
+	 */
 	tip: '#FF9AC6',
 	/** Online, a right answer, points won. */
 	success: '#7EE8C4',

@@ -24,8 +24,9 @@ export interface RoomPlayer {
 	/** A player's id, or a bot's (`@bot:1`). */
 	readonly id: string;
 	/**
-	 * Their name in this room, which may differ from their profile's. While someone streams, one the
-	 * stream would show is replaced by a stand-in such as "Player 3".
+	 * Their name in this room, which may differ from their profile's. While someone streams, and
+	 * always in a public room, one the stream's filter blocks is replaced by a stand-in such as
+	 * "Player 3".
 	 */
 	readonly name: string;
 	readonly role: PlayerRole;
@@ -42,6 +43,12 @@ export interface RoomPlayer {
 	readonly level: number | null;
 	/** Their streamer mode is on. The room is live while anyone in it is. */
 	readonly live?: true;
+	/**
+	 * They're on Partydita's team, the people who make it, which a screen shows next to their name.
+	 * The server decides who is, as they come into the room, and keeps it while they're a member.
+	 * Never a guest or a bot.
+	 */
+	readonly team?: true;
 }
 
 /** The game picked in the lobby. */
@@ -125,6 +132,12 @@ export interface RoomView {
 	 */
 	readonly contentLocale: ContentLocale;
 	/**
+	 * A public room, where strangers meet, which a screen shows. Any member seated in it, not only its
+	 * host, may pick the game and start it (`selectGame`, `startGame`). It never changes while the
+	 * room lives. Every other room leaves it out: a view without it is a private room's.
+	 */
+	readonly public?: true;
+	/**
 	 * Its members in the order they arrived, players and spectators, connected or not. Of two sitting
 	 * in the same seat, the earlier one keeps it.
 	 */
@@ -148,6 +161,7 @@ const roomPlayer: Reader<RoomPlayer> = object((player) => ({
 	character: player.required('character', nullable(string)),
 	level: player.required('level', nullable(number)),
 	...player.optional('live', oneOf([true])),
+	...player.optional('team', oneOf([true])),
 }));
 
 const selectedGame: Reader<SelectedGame> = object((game) => ({
@@ -189,6 +203,7 @@ export const roomView: Reader<RoomView> = object((view) => ({
 	step: view.required('step', number),
 	hostId: view.required('hostId', nullable(string)),
 	contentLocale: view.required('contentLocale', oneOf(CONTENT_LOCALES)),
+	...view.optional('public', oneOf([true])),
 	players: view.required('players', arrayOf(roomPlayer)),
 	selectedGame: view.required('selectedGame', nullable(selectedGame)),
 	game: view.required('game', nullable(gameState)),

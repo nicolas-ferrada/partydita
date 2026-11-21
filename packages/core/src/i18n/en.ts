@@ -346,6 +346,9 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
+	// A public room, where strangers meet: the mark after a globe on the room's chip and its panel's
+	// head, which screen readers hear as part of each.
+	'room.public': 'Public',
 	// In a room, the field for another room's code, which says so where it's the room's own, and the
 	// question before going, where someone else is in the room the player would leave.
 	'room.joinWithCode': 'Join with a code',
@@ -446,6 +449,12 @@ export const en = {
 	'live.noticeMany': '{names} are streaming: what you write may show on their stream.',
 	'live.noticeAnd': 'and',
 	'live.gotIt': 'Got it',
+
+	// Partydita's team: the mark beside a member's name, the same in every language, and what screen
+	// readers hear in its place; and the notice as one of them first comes into the room.
+	'team.chip': 'DEV',
+	'team.label': 'Partydita team',
+	'team.joined': 'A Partydita dev joined!',
 
 	// The door of a room where someone streams, to a newcomer: who streams, one or several, joined as
 	// a podium joins them; what may show on their stream; coming in or going back; and, once the time
@@ -732,6 +741,8 @@ export const en = {
 	'kit.more': 'More',
 	'kit.start': 'Start',
 	'kit.waitHost': 'Waiting for {name} to start',
+	// For everyone in a public room's audience, where any player there may start the game.
+	'kit.waitPlayer': 'Waiting for a player to start',
 	// Every game's end: the host's, asked first, going back to the lobby, by the phase's deadline or
 	// at the host's press, and a game that ended for too few players.
 	'kit.endGame': 'End game',

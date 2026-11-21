@@ -1,9 +1,10 @@
 <script lang="ts">
 	// Hidden Word's lobby, wherever it's launched from, before a game, laid out as the game's world:
 	// its options as chips, its pace, the words' language, how many words and the time per turn, which
-	// everyone else reads as the host picks them. The host's "Start" stays at the foot, and everyone
-	// else reads who starts it. Every choice is an action the room decides on: what shows is the
-	// room's lobby, and a refusal says why, with "Try again" for one that got no answer.
+	// whoever may start the game picks (the lobby's `mayStart`), and everyone else reads. Their
+	// "Start" stays at the foot, and everyone else reads who starts it. Every choice is an action the
+	// room decides on: what shows is the room's lobby, and a refusal says why, with "Try again" for
+	// one that got no answer.
 	import {
 		createLobbyRequests,
 		ICONS,
@@ -50,9 +51,9 @@
 	const lobby = fromStore(room);
 	const options = $derived(hiddenWordOptionsOf(lobby.current));
 	const picked = $derived(lobby.current.selected?.id === HIDDEN_WORD);
-	const locale = $derived(lobby.current.contentLocale);
 	const host = $derived(lobby.current.members.find((member) => member.host));
 	const hosting = $derived(host?.you ?? false);
+	const mayStart = $derived(lobby.current.mayStart);
 	const pace = $derived(options && paceOf(options));
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
 	const asked = fromStore(requests);
@@ -110,9 +111,9 @@
 				{kit}
 				minutes={PACE_MINUTES}
 				current={picked ? (pace ?? null) : undefined}
-				onpick={hosting ? pickPace : undefined}
+				onpick={mayStart ? pickPace : undefined}
 			/>
-			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
 			{#if options}
 				<OptionChip
 					icon={ICONS.lightbulb}
@@ -120,7 +121,7 @@
 					value={String(options.words)}
 					choices={WORD_CHOICES}
 					current={options.words}
-					onpick={hosting ? (words) => change({ words }) : undefined}
+					onpick={mayStart ? (words) => change({ words }) : undefined}
 				/>
 				<OptionChip
 					icon={ICONS.timer}
@@ -129,7 +130,7 @@
 					choices={HIDDEN_WORD_TURN_SECONDS}
 					current={options.turnSec}
 					name={turnName}
-					onpick={hosting ? (turnSec) => change({ turnSec }) : undefined}
+					onpick={mayStart ? (turnSec) => change({ turnSec }) : undefined}
 				/>
 			{/if}
 		</OptionChips>

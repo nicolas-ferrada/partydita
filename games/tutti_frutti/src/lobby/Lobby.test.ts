@@ -52,6 +52,9 @@ function lobbyOf(
 	{
 		selected = { id: TUTTI_FRUTTI, options: HELD },
 		contentLocale = 'es',
+		// Sol hosts a room that isn't public: Sol alone may start.
+		mayStart = you === 'p-sol',
+		...room
 	}: Partial<LobbySnapshot> = {},
 ): LobbySnapshot {
 	const members = [
@@ -59,7 +62,14 @@ function lobbyOf(
 		member('p-luna', 'Luna'),
 		member('@bot:1', 'Robotina', { bot: true }),
 	].map((each) => ({ ...each, you: each.id === you }));
-	return { selected, contentLocale, members, bots: { more: true, watch: false } };
+	return {
+		...room,
+		selected,
+		contentLocale,
+		members,
+		bots: { more: true, watch: false },
+		mayStart,
+	};
 }
 
 /** The lobby's context, with the room fixed at `lobby`, sending nothing anywhere. */
@@ -197,6 +207,20 @@ describe('Tutti Frutti’s lobby', () => {
 		expect(optionChipsOf(markup)).toEqual([kit('kit.pace'), CHIPS[1]]);
 		expect(markup).not.toContain(kit('kit.moreSettings'));
 		expect(markup).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
+	});
+
+	it('lets anyone seated in a public room set the same chips but the language, and start it', () => {
+		const markup = draw(lobbyOf('p-luna', { mayStart: true, public: true, localeFixed: true }));
+		expect(optionChipsOf(markup)).toEqual(CHIPS);
+		expect(markup.match(/<button[^>]*class="chip[^"]*"[^>]*aria-expanded="false"/g)).toHaveLength(
+			3,
+		);
+		expect(markup).toContain(kit('kit.start'));
+		expect(markup).toContain(kit('kit.moreSettings'));
+		expect(markup).not.toContain(kit('kit.waitHost', { name: 'Sol' }));
+		expect(markup).not.toContain(kit('lobby.pickedBy', { name: 'Sol' }));
+		// The bots stay the host's.
+		expect(markup).not.toContain(kit('lobby.addBot'));
 	});
 
 	it('shows everyone else the same four chips, with nothing to press, and who starts it', () => {

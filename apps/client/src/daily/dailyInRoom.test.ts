@@ -1,5 +1,6 @@
 // The Daily Trivia in the player's room: its card shows to a member while the room waits for
-// players, never to its audience nor while a game runs; a game starting there closes its screen,
+// players, and in a public room's lobby with others in it too, never to its audience nor while a
+// game runs; a game starting there closes its screen,
 // and seats the player at the game's table; and one ending asks for today's status again, for a
 // member, once, never on a timer.
 import type { RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
@@ -26,15 +27,20 @@ const person = (id: string, extra: Partial<RoomPlayer> = {}): RoomPlayer => ({
 	...extra,
 });
 
-/** Luna's room, with `others` too and `game` running; Luna in its audience where `audience`. */
+/**
+ * Luna's room, with `others` too and `game` running; Luna in its audience where `audience`; a
+ * public room where `open`.
+ */
 function roomWith({
 	others = [],
 	game = null,
 	audience = false,
+	open = false,
 }: {
 	others?: readonly RoomPlayer[];
 	game?: GameState | null;
 	audience?: boolean;
+	open?: boolean;
 } = {}): RoomSnapshot {
 	const players = audience ? others : [person('luna'), ...others];
 	return {
@@ -47,6 +53,7 @@ function roomWith({
 			step: 0,
 			hostId: players[0]?.id ?? null,
 			contentLocale: 'en',
+			...(open ? { public: true } : {}),
 			players,
 			selectedGame: null,
 			game,
@@ -99,6 +106,19 @@ describe('showsDailyIn', () => {
 	it('shows none to the room’s audience, nor while a game runs', () => {
 		expect(showsDailyIn(roomWith({ audience: true }))).toBe(false);
 		expect(showsDailyIn(roomWith({ game: QUIZ }))).toBe(false);
+	});
+
+	it('shows the card in a public room’s lobby, with others in it too', () => {
+		expect(showsDailyIn(roomWith({ open: true }))).toBe(true);
+		const lively = [person('sol'), person('ana'), person('beto'), person('caro')];
+		expect(showsDailyIn(roomWith({ others: lively, open: true }))).toBe(true);
+	});
+
+	it('shows none in a public room while a game runs, nor to its audience', () => {
+		expect(showsDailyIn(roomWith({ others: [person('sol')], game: QUIZ, open: true }))).toBe(false);
+		expect(showsDailyIn(roomWith({ others: [person('sol')], audience: true, open: true }))).toBe(
+			false,
+		);
 	});
 });
 

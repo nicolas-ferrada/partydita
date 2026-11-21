@@ -1,19 +1,21 @@
 // The plaza follows the room the player is in: the room's members are drawn in it, each in their
-// character, moved by the walks the room passes on, and the player's own walks go out to the room
-// as the plaza tells them, or, while the 2D plaza shows in its place, as that one seats them. A
+// character, the mark of Partydita's team by the name of those the room says are on it, moved by
+// the walks the room passes on, and the player's own walks go out to the room as the plaza tells
+// them, or, while the 2D plaza shows in its place, as that one seats them. A
 // seat two members sit in is kept by the one earlier in the room's order, but at a game's table,
 // where every screen seats each member the same, the player keeps their own. Of two who stand too
 // close, the one later in the room's order steps aside, which the plaza is told. Bots, which send no
-// walks, are walked by every screen alike, seated or strolling, on the server's clock. The room is
-// followed with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn
-// later. A player the room put in its audience isn't in it: their plaza is their own.
+// walks, are walked by every screen alike, seated or strolling, on the server's clock, and so is a
+// member away at a running game's table, seated where the game gives them. The room is followed
+// with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn later. A
+// player the room put in its audience isn't in it: their plaza is their own.
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
 import { sameCharacter } from '@partydita/plaza/characters';
 import { readCharacterKey, type Walk as RoomWalk, type ServerMessage } from '@partydita/protocol';
-import { botSeats, nextBotWalk, type BotWalk } from './botWalks';
+import { botSeats, LONG_AGO, nextBotWalk, placeOf, type BotWalk } from './botWalks';
 import { flatSit, flatSitIn, flatStand, flatStandBy } from './flatSeat';
-import { gameSeat } from './gameHost/seating';
+import { gameSeat, gameTable } from './gameHost/seating';
 import type { GameRegistry } from './gameHost/registry';
 import { isMember, membersOf } from './roomMembers';
 import type { Rooms } from './rooms';
@@ -60,6 +62,11 @@ export interface PlazaRoomOptions {
 	readonly now: () => number;
 	/** The games this app has, at whose tables the members sit while one runs. */
 	readonly games: GameRegistry;
+	/**
+	 * The words of the mark beside the name of one of Partydita's team, in the language on screen as
+	 * the room's members are drawn.
+	 */
+	readonly teamMark: () => string;
 }
 
 /** A member's latest walk, and when it began, on `now`'s clock. */
@@ -79,7 +86,13 @@ function samePlace(walk: Walk | undefined, next: Walk): boolean {
 	);
 }
 
-export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions): PlazaRoom {
+export function createPlazaRoom({
+	rooms,
+	timers,
+	now,
+	games,
+	teamMark,
+}: PlazaRoomOptions): PlazaRoom {
 	let connection: RoomConnection | undefined;
 	let unfollow: (() => void) | undefined;
 	// The room as it is, or as it last was while it opens again. None outside it, nor in its
@@ -137,13 +150,14 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		const members = new Map<string, PlazaMember>();
 		const characters = new Map(room?.view.players.map((player) => [player.id, player.character]));
 		const isBot = new Set(room ? membersOf(room).flatMap(({ id, bot }) => (bot ? [id] : [])) : []);
-		for (const { id, name, away, you } of roster) {
+		for (const { id, name, away, you, team } of roster) {
 			// A key this app can't draw counts as none: the member wears their id's.
 			const character = readCharacterKey(characters.get(id) ?? null);
 			// A bot gives its seat up to a person, and every screen then moves it on; and it strolls
 			// on its own, off the tables' seats.
 			const bot = isBot.has(id);
-			if (!you) members.set(id, { name, away, character, givesUpSeat: bot, strolls: bot });
+			const mark = team ? { mark: teamMark() } : {};
+			if (!you) members.set(id, { name, ...mark, away, character, givesUpSeat: bot, strolls: bot });
 		}
 		for (const id of drawn.keys()) {
 			if (members.has(id)) continue;
@@ -154,6 +168,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 			const was = drawn.get(id);
 			if (
 				was?.name === member.name &&
+				was.mark === member.mark &&
 				was.away === member.away &&
 				was.givesUpSeat === member.givesUpSeat &&
 				was.strolls === member.strolls &&
@@ -261,6 +276,32 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		);
 	};
 
+	/**
+	 * Seats each member away who sits at the running game's table, or is on their way to a seat
+	 * there, in the seat the game gives them, or past its seats by the table, as every screen seats a
+	 * bot: their client, gone, can't move them as the seats change, as when someone ahead of them
+	 * leaves, and the seat it left them in may be another's now.
+	 */
+	const seatAway = (): void => {
+		if (!room) return;
+		const table = gameTable(room.view, games);
+		if (table === undefined) return;
+		for (const { id, away } of membersOf(room)) {
+			const sat = away ? seatOf(seen.get(id)?.walk) : undefined;
+			const seat = sat?.table === table ? gameSeat(room.view, games, id) : undefined;
+			if (!sat || !seat || sameSeat(sat, seat)) continue;
+			const walk: Seen = { walk: { kind: 'sitting', at: placeOf(seat), seat }, began: LONG_AGO };
+			seen.set(id, walk);
+			const member = drawn.get(id);
+			if (!plaza || !member) continue;
+			// The plaza holds a member away still where they were: told of them anew, it draws them
+			// in their seat at once.
+			plaza.removeMember(id);
+			plaza.setMember(id, member);
+			plaza.moveMember(id, walk.walk, age(walk));
+		}
+	};
+
 	const see = (next: RoomSnapshot | undefined): void => {
 		if (next === room) return;
 		room = next;
@@ -271,6 +312,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		walkBots();
 		tell();
 		draw();
+		seatAway();
 		keepGameSeat();
 		keepSeats();
 	};
@@ -298,6 +340,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 			return;
 		}
 		walkBots();
+		seatAway();
 		tell();
 		keepSeats();
 	};

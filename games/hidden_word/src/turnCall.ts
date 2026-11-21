@@ -1,4 +1,4 @@
-// The call that the turn has become the player's, in the middle of the board: "You start!" on the
+// The call that the turn has become the player's, over who plays when: "You start!" on the
 // word's first move, "Your turn!" when it comes back to them, and to someone in the audience, on its
 // seat's turn, that they vote a letter. Once a turn, as it comes, by the room's news, as the turn's
 // sound plays: a screen that comes mid-turn, as on joining a game that runs or coming back to it,

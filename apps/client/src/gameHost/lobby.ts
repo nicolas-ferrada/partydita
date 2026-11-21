@@ -1,7 +1,7 @@
 // A game's lobby, wherever the game is launched from: its module loads, a chunk of its own, and its
 // lobby is mounted in the element the place gives it, given the room's lobby as far as it needs it,
 // the room's actions, its texts and game-kit's, what the game keeps on the device, Back while a
-// layer of its own shows, Enter and a controller's A for the host's Start, the game's picture, its
+// layer of its own shows, Enter and a controller's A for its Start, the game's picture, its
 // name and its card's line, and the other games by name, until the place lets it go. The room's
 // lobby is the room's view and who's online, as the stay keeps them. A module that failed to load,
 // or a lobby to mount, says so, and loads or mounts again on "Try again"; a module a newer build
@@ -24,6 +24,7 @@ import type {
 // Its own module, so that the entry takes none of game-kit's components with it.
 import { FORGETFUL } from '@partydita/game-kit/memory';
 import { membersOf } from '../roomMembers';
+import { mayStart } from './mayStart';
 import type { GameMemories } from './memory';
 import { otherGames } from './otherGames';
 import type { GameRegistry, ListedGame } from './registry';
@@ -38,6 +39,10 @@ export function lobbySnapshot(room: RoomSnapshot, game: string): LobbySnapshot {
 	return {
 		selected: view.selectedGame,
 		contentLocale: view.contentLocale,
+		// A public room says so, and keeps the language it opened in, which the server refuses to
+		// change.
+		...(view.public === true ? { localeFixed: true, public: true } : {}),
+		mayStart: mayStart(room),
 		members,
 		bots: view.bots
 			? { more: bots < view.bots.max, watch: view.bots.humansOnly.includes(game) }
@@ -83,7 +88,7 @@ export interface LobbyBack {
 }
 
 /**
- * The host's Start in a game's lobby, for Enter and a controller's A while nothing has the focus, as
+ * Start in a game's lobby, for Enter and a controller's A while nothing has the focus, as
  * Play takes them in the plaza: the last claim's.
  */
 export interface LobbyStart {

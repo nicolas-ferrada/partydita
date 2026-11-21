@@ -1,24 +1,27 @@
 <script lang="ts">
 	// The language of the games' words as a lobby's chip, each language by its own name in itself.
-	// The host's press asks the room for it (`room.set_locale`); for everyone else, the chip is there
-	// to read.
+	// The host's press asks the room for it (`room.set_locale`); for everyone else, and for the host
+	// too where the room's language never changes, as a public room's, the chip is there to read.
 	import { localeName } from '@partydita/core';
 	import { CONTENT_LOCALES, type ContentLocale } from '@partydita/protocol';
 	import { ICONS } from './icons';
+	import type { LobbySnapshot } from './lobby';
 	import OptionChip from './OptionChip.svelte';
 	import type { KitTranslate } from './texts';
 
 	let {
 		kit,
-		current,
+		lobby,
 		onpick,
 	}: {
 		kit: KitTranslate;
-		/** The language the room holds. */
-		current: ContentLocale;
+		/** The room's lobby: the language it holds, and whether it may change. */
+		lobby: Pick<LobbySnapshot, 'contentLocale' | 'localeFixed'>;
 		/** The host's press on a language; without it, the chip is there to read. */
 		onpick?: ((locale: ContentLocale) => void) | undefined;
 	} = $props();
+
+	const current = $derived(lobby.contentLocale);
 </script>
 
 <OptionChip
@@ -29,5 +32,5 @@
 	{current}
 	name={localeName}
 	lang={(locale) => locale}
-	{onpick}
+	onpick={lobby.localeFixed ? undefined : onpick}
 />

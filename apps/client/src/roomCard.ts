@@ -1,7 +1,8 @@
 // The one card the room's panel shows a member, of the community's and the Daily Trivia's, so that
 // on a phone the panel leaves the plaza in view: the Daily Trivia's while today's play isn't
-// finished, since the player can play it alone while the room waits for players; the community's
-// otherwise; and a finished play's where none of the community's shows.
+// finished, since the player can play it alone while the room waits for players, or in a public
+// room's lobby; the community's otherwise; and a finished play's where none of the community's
+// shows.
 import type { RoomSnapshot } from '@partydita/core';
 import { cardToShow, dueCards, type CardsState, type CommunityCard } from './communityCards';
 import { showsDailyIn } from './daily/dailyInRoom';

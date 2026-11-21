@@ -1,11 +1,12 @@
 <script lang="ts">
 	// Tutti Frutti's lobby, wherever it's launched from, before a game, laid out as the game's world:
 	// its four options that matter most as chips, its pace, the game's language, the rounds and the
-	// letters, which everyone else reads as the host picks them; and for the host, closed until
-	// opened, the rest: the gamer categories, where the categories come from, the writing's time, who
-	// may call STOP!, the bonus and the timers. The host's "Start" stays at the foot, and everyone
-	// else reads who starts it. Every choice is an action the room decides on: what shows is the
-	// room's lobby, and a refusal says why, with "Try again" for one that got no answer.
+	// letters, which whoever may start the game picks (the lobby's `mayStart`), and everyone else
+	// reads; and for them, closed until opened, the rest: the gamer categories, where the categories
+	// come from, the writing's time, who may call STOP!, the bonus and the timers. Their "Start" stays
+	// at the foot, and everyone else reads who starts it. Every choice is an action the room decides
+	// on: what shows is the room's lobby, and a refusal says why, with "Try again" for one that got no
+	// answer.
 	import {
 		createLobbyRequests,
 		Fold,
@@ -45,9 +46,9 @@
 	const options = $derived(tuttiFruttiOptionsOf(lobby.current));
 	const picked = $derived(lobby.current.selected?.id === TUTTI_FRUTTI);
 	const pace = $derived(options && paceOf(options));
-	const locale = $derived(lobby.current.contentLocale);
 	const host = $derived(lobby.current.members.find((member) => member.host));
 	const hosting = $derived(host?.you ?? false);
+	const mayStart = $derived(lobby.current.mayStart);
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
 	const asked = fromStore(requests);
 	const note = $derived(asked.current.note);
@@ -97,9 +98,9 @@
 				{kit}
 				minutes={PACE_MINUTES}
 				current={picked ? (pace ?? null) : undefined}
-				onpick={hosting ? (next) => edit({ kind: 'pace', pace: next }) : undefined}
+				onpick={mayStart ? (next) => edit({ kind: 'pace', pace: next }) : undefined}
 			/>
-			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
 			{#if options}
 				<OptionChip
 					icon={ICONS.lightbulb}
@@ -107,7 +108,7 @@
 					value={String(options.rounds)}
 					choices={ROUND_CHOICES}
 					current={options.rounds}
-					onpick={hosting ? (rounds) => edit({ kind: 'set', options: { rounds } }) : undefined}
+					onpick={mayStart ? (rounds) => edit({ kind: 'set', options: { rounds } }) : undefined}
 				/>
 				<OptionChip
 					icon={ICONS.star}
@@ -116,13 +117,13 @@
 					choices={LETTER_CHOICES}
 					current={letters}
 					name={(choice) => t(LETTER_NAMES[choice])}
-					onpick={hosting
+					onpick={mayStart
 						? (choice) => edit({ kind: 'set', options: { letters: choice } })
 						: undefined}
 				/>
 			{/if}
 		</OptionChips>
-		{#if hosting && options}
+		{#if mayStart && options}
 			<div class="more">
 				<Fold title={kit('kit.moreSettings')}>
 					<Switch
@@ -148,7 +149,7 @@
 		margin: 0;
 	}
 
-	/* The rest of the host's options, under the chips. */
+	/* The rest of the options, under the chips. */
 	.more {
 		margin-top: var(--ui-space-2);
 	}

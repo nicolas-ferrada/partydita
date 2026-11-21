@@ -57,6 +57,8 @@ const INSTALL = installLink('1290000000000000001');
 const LEVEL = /class="chip svelte-[^"]*"/;
 /** The live chip, by its live form. */
 const LIVE = /class="chip live[\s"]/;
+/** The team's chip, by its team form. */
+const TEAM = /class="chip team[\s"]/;
 
 const player = (id: string, name: string, extra: Partial<RoomPlayer> = {}): RoomPlayer => ({
 	id,
@@ -254,6 +256,7 @@ describe('the room’s panel', () => {
 				away: false,
 				watching: false,
 				you: true,
+				team: false,
 				table: null,
 			},
 			{
@@ -264,6 +267,7 @@ describe('the room’s panel', () => {
 				away: false,
 				watching: false,
 				you: false,
+				team: false,
 				table: 'games',
 			},
 			{
@@ -274,6 +278,7 @@ describe('the room’s panel', () => {
 				away: false,
 				watching: false,
 				you: false,
+				team: false,
 				table: 'games',
 			},
 		];
@@ -312,6 +317,7 @@ describe('the room’s panel', () => {
 						away: true,
 						watching: true,
 						you: false,
+						team: false,
 						table: 'games',
 					},
 				],
@@ -343,6 +349,28 @@ describe('the room’s panel', () => {
 		expect(sol).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
 		expect(heard(sol)).toContain(t('live.memberLabel', { name: 'Sol' }));
 	});
+
+	it.each(LOCALES)(
+		'marks the row of one on Partydita’s team after their name, as the team in words, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const lobby = room();
+			const players = lobby.view.players.map((player) =>
+				player.id === SOL ? { ...player, team: true as const } : player,
+			);
+			const html = panelIn(locale, {
+				phase: 'in',
+				room: { ...lobby, view: { ...lobby.view, players } },
+			});
+			const [luna = '', sol = '', bot = ''] = rowsOf(html);
+			expect(sol).toMatch(TEAM);
+			expect(sol.indexOf('Sol')).toBeLessThan(sol.search(TEAM));
+			expect(sol).toContain(`aria-hidden="true">${t('team.chip')}</span>`);
+			expect(heard(sol)).toContain(t('team.label'));
+			expect(luna).not.toMatch(TEAM);
+			expect(bot).not.toMatch(TEAM);
+		},
+	);
 });
 
 describe('the room’s panel’s rows and ranks', () => {

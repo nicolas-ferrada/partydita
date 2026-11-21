@@ -3,12 +3,15 @@
 // table will lay them out, so that what comes fades in once, where its shape stood.
 import type { RoomView } from '@partydita/protocol';
 import { choiceComing, pickAmong, recommendedOf } from './choice';
+import { mayStart, waitsForHost, type StartRoom } from './mayStart';
 import type { ListedGame } from './registry';
 
-/** The room as the table reads it while it waits: who the player is, and the room's view. */
-export interface TableRoom {
-	readonly you: string;
-	readonly view: Pick<RoomView, 'hostId' | 'players' | 'selectedGame' | 'game'>;
+/**
+ * The room as the table reads it while it waits: who the player is, whether it put them in its
+ * audience, and the room's view.
+ */
+export interface TableRoom extends StartRoom {
+	readonly view: Pick<RoomView, 'hostId' | 'public' | 'players' | 'selectedGame' | 'game'>;
 }
 
 /**
@@ -37,26 +40,29 @@ export interface LobbyShape {
 	readonly members: number | undefined;
 	/** Its game is the one the table recommends, which the lobby marks over the game's name. */
 	readonly recommended: boolean;
-	/** The lobby says who picked its game over its name, as it does for everyone but the host. */
+	/**
+	 * The lobby says who picked its game over its name, as it does for everyone but the host where
+	 * the host alone picks.
+	 */
 	readonly pickedBy: boolean;
 }
 
 /** The table's shape, laid out as the table will be. */
 export interface TableShape {
 	/**
-	 * The host's strip of the games over the lobby, the square of the game the room will hold larger,
-	 * if any; or none.
+	 * The strip of the games over the lobby, for whoever may pick, the square of the game the room
+	 * will hold larger, if any; or none.
 	 */
 	readonly strip: { readonly picked: ListedGame | undefined } | null;
 	readonly lobby: LobbyShape;
 }
 
 /**
- * The table's shape: the lobby's, under the host's strip where several games are launched from the
- * table and the player hosts the room, or will, as the player who creates it. The lobby's game, the
- * strip's larger square, is the room's pick, or where the room holds none, the recommended game the
- * host's app picks by itself; a lone game's place has its own. A room the player creates has the
- * player alone in it until it says otherwise.
+ * The table's shape: the lobby's, under the strip where several games are launched from the table
+ * and the player may pick the game (`mayStart`), or will host the room, as the player who creates
+ * it. The lobby's game, the strip's larger square, is the room's pick, or where the room holds none,
+ * the recommended game the host's app picks by itself; a lone game's place has its own. A room the
+ * player creates has the player alone in it until it says otherwise.
  */
 export function tableShape(
 	games: readonly ListedGame[],
@@ -64,16 +70,17 @@ export function tableShape(
 	creating: boolean,
 ): TableShape {
 	const hosting = room === undefined ? creating : room.view.hostId === room.you;
+	const picking = room === undefined ? creating : mayStart(room);
 	const selected = room?.view.selectedGame ?? null;
 	const several = games.length > 1;
 	const picked = selected === null ? recommendedOf(games) : pickAmong(games, selected);
 	const game = several ? (selected !== null || hosting ? picked : undefined) : games[0];
 	return {
-		strip: several && hosting ? { picked } : null,
+		strip: several && picking ? { picked: game } : null,
 		lobby: {
 			members: room === undefined ? (creating ? 1 : undefined) : room.view.players.length,
 			recommended: game?.entry.recommended === true,
-			pickedBy: !hosting,
+			pickedBy: room === undefined ? !creating : waitsForHost(room),
 		},
 	};
 }

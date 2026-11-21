@@ -3,8 +3,8 @@
 // make and the phrases they say, the strip's cues on them and the stunts a game asks for, the
 // close-up on one of them and the table framed from the plaza, the camera in close on the player in
 // the plaza, the table dressed for the game the room plays, the piñata by the stage, the ball they
-// kick, the loop that draws it and the quality it draws at, the watch on its WebGL context, and
-// freeing all of it again.
+// kick, the entrance of one of Partydita's team, the loop that draws it and the quality it draws
+// at, the watch on its WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -30,6 +30,7 @@ import { buildDressing, dropDressing, fitDressing, showDressing } from './dressi
 import { createDresser, type Dresser } from './dressing/dresser';
 import { DRESSINGS, type DressingId } from './dressings';
 import { createDragRing } from './dragRing';
+import type { Entrances } from './entrance/entrance';
 import { createFrameMeter } from './frameMeter';
 import { createFrameMove, sameRect, type Framed, type MoveClock, type Rect } from './frameMove';
 import { stopWhenHidden } from './hidden';
@@ -409,6 +410,17 @@ export interface Plaza {
 	 */
 	onPinataTap(listener: () => void): () => void;
 	/**
+	 * Plays the entrance of one of Partydita's team on `id`, a member or the player, named as in
+	 * `setCues`, as they first come into the room: once they're drawn, a beam of light comes down
+	 * from the sky on them, stays on them a few seconds as they move and fades, with a burst of
+	 * confetti over them and a fanfare as it lands. A new one takes the beam over from one under way.
+	 * Its piece comes after the first frame, as the stunts' do. Says whether it draws it: not at a
+	 * table, whose strip frames the table rather than where they come in, nor while the plaza is
+	 * stopped, for someone it doesn't have, or before its piece has come. With less motion, it draws
+	 * nothing, and plays the fanfare.
+	 */
+	entrance(id: string): boolean;
+	/**
 	 * Dresses the table for a game, as the dressing `id` says: its props on the table and the
 	 * plaza's mood round it, which eases there. A dressing's code and props are a piece of their
 	 * own, fetched as it's first asked for, and the table keeps what it has on until it's ready. With
@@ -538,6 +550,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let ball: Ball | undefined;
 	// The stunts, once their piece has come.
 	let stunts: Stunts | undefined;
+	// The entrances of Partydita's team, once their piece has come.
+	let entrances: Entrances | undefined;
 	let season: PlazaSeason | null = null;
 	let dresser: Dresser<DressingId> | undefined;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
@@ -661,6 +675,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			tiers.apply(TIERS[tier]);
 			ball?.setTier(TIERS[tier]);
 			stunts?.setTier(tier);
+			entrances?.setTier(tier);
 			pinata?.setTier(tier);
 			season?.setTier(tier);
 			// For whoever looks at the page, such as the CSP check or a tester: the tier it draws at.
@@ -844,15 +859,15 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const labels = createLabels(view, reducedMotion, (show) => {
 			const inClose = visit.table !== null && closeUpOn !== null;
 			const focus = closeUpOn === null ? undefined : avatarOf(closeUpOn);
-			members.each(({ avatar, name, away }) => {
+			members.each(({ avatar, name, mark, away }) => {
 				const a = avatars.crowd.find(avatar);
 				if (!a || !avatars.drawn(avatar) || (inClose && avatar !== focus)) return;
 				const seat = !inClose && a.seat && a.sit.value > 0.5 ? a.seat : null;
 				const stack = !inClose && (seat !== null || visit.table !== null);
 				// Where they're drawn, a stunt included.
 				const drawn = avatars.poseOf(avatar) ?? { x: a.x, y: a.height.value, z: a.z };
-				if (seat) show(avatar, name, away, seat.x, seat.height + NAME_HEIGHT, seat.z, stack);
-				else show(avatar, name, away, drawn.x, drawn.y + NAME_HEIGHT, drawn.z, stack);
+				if (seat) show(avatar, name, away, seat.x, seat.height + NAME_HEIGHT, seat.z, stack, mark);
+				else show(avatar, name, away, drawn.x, drawn.y + NAME_HEIGHT, drawn.z, stack, mark);
 			});
 		});
 		removeLabels = labels.dispose;
@@ -1233,6 +1248,33 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			// The plaza goes on without them. Why, for whoever tests on a device: nothing about the player.
 			if (!disposed) console.warn('The plaza could not load its stunts:', error);
 		});
+		/**
+		 * Fetches the entrances of Partydita's team, a piece of their own, and puts what they draw in
+		 * the plaza: until then, an entrance asked for plays nothing.
+		 */
+		const loadEntrances = async (): Promise<void> => {
+			const { createEntrances } = await import('./entrance/entrance');
+			if (disposed) return;
+			const made = createEntrances({
+				kit,
+				where: (id) => {
+					const avatar = avatarOf(id);
+					return avatar !== undefined && avatars.drawn(avatar) ? whereIs(id) : null;
+				},
+				sound: options.sound,
+				tier: quality.rung.tier,
+			});
+			// Its beam's program compiled before it first shows, rather than on that frame: nothing
+			// else may have drawn with it yet, as the dressings' beams.
+			await renderer.compileAsync(made.object, camera, scene).catch(() => undefined);
+			if (disposed) return;
+			entrances = made;
+			root.add(made.object);
+		};
+		void loadEntrances().catch((error: unknown) => {
+			// The plaza goes on without them. Why, for whoever tests on a device: nothing about the player.
+			if (!disposed) console.warn('The plaza could not load its entrances:', error);
+		});
 		void loadLateTextures(world, () => !disposed).then(() => {
 			if (disposed) return;
 			// While uploading them may stall a frame or two anyway, the programs of the other tiers
@@ -1298,6 +1340,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				// Nor does one under way go on where it was, once the plaza shows again.
 				avatars.endGestures();
 				stunts?.endAll();
+				entrances?.end();
 			},
 			sitAt: (table, seat) => {
 				crossing = visit.table === null;
@@ -1479,6 +1522,12 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				return nearPinata.add(listener);
 			},
 			onPinataTap: (listener) => pinataTaps.add(listener),
+			entrance: (id) => {
+				// Of its moment, as a gesture is; and at a table, its strip frames the table.
+				if (entrances === undefined || !loop.running || visit.table !== null) return false;
+				if (avatarOf(id) === undefined) return false;
+				return entrances.play(id);
+			},
 			dispose: () => {
 				if (disposed) return;
 				loop.stop();

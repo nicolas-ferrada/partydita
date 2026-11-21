@@ -88,8 +88,11 @@
 	// reconnect, a quiet note under the chip and the gear says so, in the plaza. As the room's host
 	// changes, a notice says who hosts it now for a few seconds, among the notices in the plaza, and
 	// over the game's screen or the table's panel at a table, which screen readers hear once,
-	// wherever it shows. As the room goes live with the player in it, a notice there says who
-	// streams, until "Got it", and waits for the plaza at a table, where the game's screen marks the
+	// wherever it shows. As one of Partydita's team first comes into the room, a notice says so the
+	// same way, with their entrance in the 3D plaza where it draws it, and elsewhere confetti over
+	// the screen, a chunk of its own, fetched as it first falls. As the room goes live with the player
+	// in it, a notice there says who streams, until "Got it", and waits for the plaza at a table,
+	// where the game's screen marks the
 	// room as live. Turning streamer mode off where it would end the room's stream with someone
 	// watching, and bring them in, asks first in a dialog over the switch, the settings or the
 	// camera's sheet waiting behind it; and as a stream ends, a notice tells those it brings in from
@@ -256,6 +259,7 @@
 	import { dressingOf } from './tableDressing';
 	import { TABLE } from './tables';
 	import TablePanel from './TablePanel.svelte';
+	import type { TeamEntrances } from './teamEntrance';
 	import TermsNotice from './TermsNotice.svelte';
 	import { capWhileHot } from './thermal';
 	import { titleCardCover } from './titleCard';
@@ -305,6 +309,7 @@
 		reconnecting,
 		liveNote,
 		hostNote,
+		teamEntrance,
 		liveEnd,
 		leaving,
 		blockedLink,
@@ -424,6 +429,8 @@
 		liveNote: LiveNote;
 		/** Who hosts the room now, while the notice that its host changed shows. */
 		hostNote: Readable<NewHost | null>;
+		/** One of Partydita's team coming into the room, while its notice shows. */
+		teamEntrance: TeamEntrances;
 		/** What the room's stream ending brings the player to, while its notice shows. */
 		liveEnd: Readable<LiveEnd | null>;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
@@ -897,6 +904,14 @@
 			? ''
 			: i18n.t(liveEndState.current === 'seated' ? 'liveOff.seated' : 'liveOff.later'),
 	);
+	const teamState = $derived(fromStore(teamEntrance));
+	// What the notice that one of Partydita's team came in says while it shows, or nothing, where the
+	// host's shows.
+	const teamText = $derived(teamState.current === null ? '' : i18n.t('team.joined'));
+	// The entrance whose confetti falls over the screen, where the 3D plaza doesn't draw it.
+	const teamConfetti = $derived(
+		teamState.current === null || teamState.current.drawn ? undefined : teamState.current.count,
+	);
 	// The notices' height, which the 2D plaza leaves clear under the chip and the gear while they show.
 	let noticeHeight = $state(0);
 	// The bar at the foot, for a player who's in, in the plaza: not at a table, nor under the entry or
@@ -922,9 +937,17 @@
 	const coveredFoot = $derived(barShown ? footHeight : 0);
 	// The player's room on its way, which Play waits for.
 	const playing = $derived(roomsNow.kind === 'finding');
+	// Whether the room the table waits for is one the player creates and hosts: only their own. A
+	// public room may hold others already, and so may a link's; and before the player may play, the
+	// start may go either way. "Try again", where home couldn't come, goes home.
+	const creating = $derived(
+		roomsNow.kind === 'room' || roomsNow.kind === 'finding'
+			? roomsNow.way === 'mine'
+			: roomsNow.kind === 'failed' && rooms.home === 'mine',
+	);
 	const tipState = $derived(fromStore(playTip));
-	// The room's chip: its code, and who's in it once the stay has the room, with the online dot while
-	// the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
+	// The room's chip: its code, and who's in it once the stay has the room, and whether it's public,
+	// with the online dot while the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
 	// chip's markup is a phone's and a computer's alike, but a phone, which shows no faces, mounts
 	// none, so that a cheap phone never renders portraits or loads photos for faces it never shows.
 	const chipRoom = $derived(roomsNow.kind === 'room' ? roomsNow.room : undefined);
@@ -940,6 +963,7 @@
 	};
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
+	const roomPublic = $derived(stayRoom?.view.public === true);
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
@@ -1119,6 +1143,8 @@
 		// Hidden too: the room's kicks roll it on, and it shows where they have it once it shows again.
 		const stopBall = ball.attach(created);
 		const stopPinata = pinata.attach(created);
+		// Hidden too: it then draws none, and the confetti falls over the screen instead.
+		const stopEntrances = teamEntrance.attach(created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -1147,6 +1173,7 @@
 			stopMoments();
 			stopBall();
 			stopPinata();
+			stopEntrances();
 			disconnect?.();
 			showAgain = undefined;
 		};
@@ -1383,6 +1410,7 @@
 						code={room.code}
 						{crowd}
 						{online}
+						public={roomPublic}
 						open={friendsOpen}
 						onclick={() => friends.setOpen(true)}
 					/>
@@ -1436,6 +1464,19 @@
 	{/if}
 </main>
 
+<!-- Over everything but the notices and what covers the screen, and taking no press: falling once,
+     where the 3D plaza doesn't draw the entrance of one of Partydita's team, with less motion not at
+     all. -->
+{#if teamConfetti !== undefined}
+	<div class="team-confetti" aria-hidden="true">
+		{#key teamConfetti}
+			{#await import('@partydita/game-kit/Confetti') then { default: Confetti }}
+				<Confetti />
+			{/await}
+		{/key}
+	</div>
+{/if}
+
 <!-- There before the notice, so that a screen reader reads it as it shows, and the focus stays put.
      Over the plaza, that the platform is getting ready, and how the player's sign-in goes, as the
      first screen says them, come first. -->
@@ -1479,6 +1520,9 @@
 	{#if liveEndText && !atTable}
 		<Notice aria-hidden="true" icon="camera" title={liveEndText} />
 	{/if}
+	{#if teamText && !atTable}
+		<Notice aria-hidden="true" icon="party" title={teamText} />
+	{/if}
 	{#if invitedNote}
 		<Notice icon="share" title={invitedNote} />
 	{/if}
@@ -1492,6 +1536,8 @@
 <p class="spoken" role="status">{newHost}</p>
 <!-- The same for the notice that the room's stream ended. -->
 <p class="spoken" role="status">{liveEndText}</p>
+<!-- And for the notice that one of Partydita's team came in. -->
+<p class="spoken" role="status">{teamText}</p>
 
 {#if flat}
 	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
@@ -1609,9 +1655,7 @@
 				games={listedGames(games)}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
-				creating={roomsNow.kind === 'room' || roomsNow.kind === 'finding'
-					? roomsNow.way === 'mine'
-					: rooms.home === 'mine'}
+				{creating}
 				launch={launchLobby}
 				lobby={GameLobby}
 				lobbyFailed={lobbyCode.failed}
@@ -1629,7 +1673,7 @@
 		{/if}
 		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
 		     every press through to it. -->
-		{#if (newHost || liveEndText) && atTable}
+		{#if (newHost || liveEndText || teamText) && atTable}
 			<div class="over-table">
 				<div class="foot">
 					{#if newHost}
@@ -1637,6 +1681,9 @@
 					{/if}
 					{#if liveEndText}
 						<Notice aria-hidden="true" icon="camera" title={liveEndText} />
+					{/if}
+					{#if teamText}
+						<Notice aria-hidden="true" icon="party" title={teamText} />
 					{/if}
 				</div>
 			</div>
@@ -2555,6 +2602,14 @@
 		pointer-events: auto;
 	}
 
+	/* The whole screen, under the notices, which it falls behind. */
+	.team-confetti {
+		position: fixed;
+		z-index: 3;
+		inset: 0;
+		pointer-events: none;
+	}
+
 	/* Heard, never seen, and out of the page's flow. */
 	.spoken {
 		position: fixed;
@@ -2802,7 +2857,7 @@
 		pointer-events: none;
 	}
 
-	/* The host's notice over the stream's, where both show. */
+	/* The host's notice over the stream's, over the team's, where they show. */
 	.over-table .foot {
 		position: absolute;
 		right: 12px;

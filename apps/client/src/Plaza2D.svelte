@@ -3,11 +3,12 @@
 	// drawn with who sits at it round it, named, and "Sit at the game table", which sits the player
 	// at it as a tap on the 3D table does; a note on why it's flat, with the way back to 3D as a link
 	// where there is one; and, in a room, who's there and where each one is, so that nobody the 3D
-	// plaza would draw is missing here, with the game running and who only watches it, and the
-	// phrase each one says, by their name, for as long as it shows over them in 3D. All of it
-	// between the row at the top and the bar at the foot, which it leaves clear, the Daily Trivia's
-	// card with it: the table's drawing shrinks so that the logo, the table and the note fit between
-	// them, as far as it can, and what's under them scrolls.
+	// plaza would draw is missing here, with the game running and who only watches it, the mark of
+	// Partydita's team by the name of those on it, as over them in 3D, and the phrase each one says,
+	// by their name, for as long as it shows over them in 3D. All of it between the row at the top
+	// and the bar at the foot, which it leaves clear, the Daily Trivia's card with it: the table's
+	// drawing shrinks so that the logo, the table and the note fit between them, as far as it can,
+	// and what's under them scrolls.
 
 	/**
 	 * Why the plaza is flat: the device can't draw the 3D one, the player turned it off, or it was
@@ -20,7 +21,7 @@
 	import type { MessageKey } from '@partydita/core';
 	import { namesList } from '@partydita/game-kit/names';
 	import type { TableId } from '@partydita/plaza';
-	import { Button, Icon, MemberFace, zoomOf, type I18n } from '@partydita/ui';
+	import { Button, Icon, MemberFace, TeamChip, zoomOf, type I18n } from '@partydita/ui';
 	import type { Attachment } from 'svelte/attachments';
 	import Logo from './logo/Logo.svelte';
 	import { PHRASE_WORDS, type Said } from './plazaMoments';
@@ -169,7 +170,12 @@
 					<li>
 						<MemberFace {member} size={FACE} label={member.name} />
 						<span class="who">
-							<span class="member">{nameOf(member)}</span>
+							<span class="name-line">
+								<span class="member">{nameOf(member)}</span>
+								{#if member.team}
+									<TeamChip text={i18n.t('team.chip')} label={i18n.t('team.label')} />
+								{/if}
+							</span>
 							<span class="where">
 								<span>{i18n.t(member.table ? 'plaza.atTable' : 'plaza.about')}</span>
 								{#if member.watching}
@@ -368,6 +374,14 @@
 		display: flex;
 		flex: 1;
 		flex-direction: column;
+		min-width: 0;
+	}
+
+	/* The name, cut short where it must, and the team's mark after it, never cut. */
+	.name-line {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 

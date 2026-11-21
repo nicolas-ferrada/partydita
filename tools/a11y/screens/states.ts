@@ -37,11 +37,13 @@ import {
 	CODE,
 	changeTo,
 	DAILY_QUESTION,
+	DANI,
 	dailyFinished,
 	dailyPlayed,
 	FRIENDS_CODE,
 	FRIENDS_ID,
 	OWN_ROOM,
+	PEOPLE,
 	ROOM_ID,
 	sessionAnswers,
 	SHOP,
@@ -173,6 +175,9 @@ const LOBBY_ROOM: Room = {
 /** The same, hosted by Beto, with two in its audience. */
 const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
 
+/** The same lobby in a public room, where strangers meet. */
+const PUBLIC_ROOM: Room = { ...LOBBY_ROOM, public: true };
+
 /**
  * The same, with three in its audience and a seat to give: Zoe asked to play, and two have points
  * on its top.
@@ -253,8 +258,8 @@ const FRIENDS_ROOM: readonly Answer[] = [
 	},
 ];
 
-/** The player's own room, which the page asks for with no link, its answer still on its way. */
-const MINE_LATER: Answer = {
+/** The public room the page asks for with no link, its answer still on its way. */
+const ROOM_LATER: Answer = {
 	method: 'POST',
 	path: '/api/rooms',
 	status: 200,
@@ -263,8 +268,8 @@ const MINE_LATER: Answer = {
 };
 
 /**
- * The player's own room refused, as the page asks for it, and again as Play or "Try again" does:
- * the player created too many rooms lately.
+ * The public room refused as the page asks for it, and then the player's own, which the page asks
+ * for next, and again as Play or "Try again" does: too many rooms lately.
  */
 const ROOM_REFUSED: Answer = {
 	method: 'POST',
@@ -383,6 +388,21 @@ const SHELL: readonly State[] = [
 	stateOf('notice/host', named('room.hostNowYou', 'text'), {
 		room: LOBBY_ROOM,
 		steps: [{ send: changeTo({ ...LOBBY_ROOM, host: BETO }) }],
+	}),
+	// Dani, of Partydita's team, comes into the room for the first time, for a few seconds, with
+	// confetti over the screen, since the 3D plaza, off here, doesn't draw their entrance.
+	stateOf('notice/team', named('team.joined', 'text'), {
+		room: { ...LOBBY_ROOM, people: PEOPLE.filter(({ id }) => id !== DANI) },
+		steps: [
+			{
+				send: {
+					...changeTo({ ...LOBBY_ROOM, team: [DANI] }),
+					events: [
+						{ type: 'player_joined', data: { id: DANI, name: 'Dani', role: 'player', team: true } },
+					],
+				},
+			},
+		],
 	}),
 	// Ana's stream ended, and the room seated Zoe from its audience, for a few seconds.
 	stateOf('notice/live-ended', named('liveOff.seated', 'text'), {
@@ -561,31 +581,32 @@ const SHELL: readonly State[] = [
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
 	// The plaza with its bar, the first time on the device, with the tip over Play, which a page laid
-	// out too short for it leaves out, in the player's own room, which the page asks for with no link,
-	// its chip at the top.
+	// out too short for it leaves out, in the room the page asks for with no link, a public one, its
+	// chip at the top.
 	// Once that room has them, its chip's dot on, so that what it brings to the bar is there for every
 	// walk.
 	stateOf(
 		'plaza',
 		"html:not([data-short~='500']):has(.chip.room .dot) .tip, html[data-short~='500']:has(.chip.room .dot) button.play",
 	),
-	// The player's own room on its way: the chip's shape in its place, once a wait that long shows it.
+	// The public room on its way: the chip's shape in its place, once a wait that long shows it.
 	stateOf('plaza/room-coming', '.chips > .shape:not(.unseen) .chip-shape', {
-		answers: [MINE_LATER],
+		answers: [ROOM_LATER],
 	}),
-	// Play while the player's own room is on its way: the table at once, the game choice's shape while
-	// the server answers, once a wait that long shows it.
+	// Play while the public room is on its way: the table at once, the game choice's shape while the
+	// server answers, once a wait that long shows it, never as the room's host.
 	stateOf('plaza/play-coming', '.shape:not(.unseen) > .lobby-stage', {
-		answers: [MINE_LATER],
+		answers: [ROOM_LATER],
 		steps: [SIT],
 	}),
 	// The 2D plaza's button, which takes Play's way: the same table, the room on its way.
 	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .lobby-stage', {
-		answers: [MINE_LATER],
+		answers: [ROOM_LATER],
 		steps: [press('table.sit')],
 	}),
-	// The player's own room refused, as too many rooms lately: Friends opens by itself to say why,
-	// with "Try again" and a room's code, and never a silent plaza with no room.
+	// The public room refused, and then the player's own, as too many rooms lately: Friends opens by
+	// itself to say why the own room couldn't come, with "Try again" and a room's code, and never a
+	// silent plaza with no room.
 	stateOf('plaza/home-refused', named('room.tooManyRooms', 'text'), { answers: [ROOM_REFUSED] }),
 	// Play there goes home again, refused again: back in the plaza, Friends says why, and gives the
 	// focus back to Play as it closes; and the same from the 2D plaza's button.
@@ -621,6 +642,23 @@ const ROOM: readonly State[] = [
 	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
 	stateOf('room/panel', '[role="dialog"] .members', {
 		room: LOBBY_ROOM,
+		steps: [OPEN_ROOM],
+	}),
+	// Ana on Partydita's team: the team's mark by her name in the 2D plaza, and in the room's panel.
+	stateOf('room/team', named('team.label', 'text'), { room: { ...LOBBY_ROOM, team: [ANA] } }),
+	stateOf('room/team/panel', '[role="dialog"] .members .chip.team', {
+		room: { ...LOBBY_ROOM, team: [ANA] },
+		steps: [OPEN_ROOM],
+	}),
+	// A public room: its mark on the room's chip, after how many are in it, and on its panel's head,
+	// after "Room", or after the live chip while Ana streams.
+	stateOf('room/public', 'button.chip.room:has(.dot) .chip', { room: PUBLIC_ROOM }),
+	stateOf('room/public/panel', '[role="dialog"] h2.room .chip', {
+		room: PUBLIC_ROOM,
+		steps: [OPEN_ROOM],
+	}),
+	stateOf('room/public/live', '[role="dialog"] h2.room:has(.chip.live) .chip:not(.live)', {
+		room: { ...PUBLIC_ROOM, live: [ANA] },
 		steps: [OPEN_ROOM],
 	}),
 	// The gestures and quick phrases, from Emotes in the bar or the dock.
@@ -734,6 +772,12 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [OPEN_ROOM, press('room.leave')],
 	}),
+	// Alone in the public room the page asked for with no link, Leave shows too, as the way to the
+	// player's own room, and asks first.
+	stateOf('room/leave-public', named('room.leaveConfirm', 'alertdialog'), {
+		room: { ...OWN_ROOM, public: true },
+		steps: [OPEN_ROOM, press('room.leave')],
+	}),
 	// "Join with a code" in the room's panel, with a code that finds no room: it says so under the
 	// field, which takes the focus back, and the player stays. Escape closes Friends back to the chip.
 	stateOf('room/code-not-found', named('room.notFound', 'text'), {
@@ -788,6 +832,15 @@ const ROOM: readonly State[] = [
 	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
 		steps: [OPEN_ROOM, OPEN_DAILY],
 	}),
+	// In a public room's lobby, with others in it, the card shows all the same, and opens the screen.
+	stateOf('room/daily-public', named('daily.number', 'heading', { day: 42 }), {
+		room: { ...LOBBY_ROOM, public: true },
+		steps: [OPEN_ROOM],
+	}),
+	stateOf('room/daily-public/screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
+		room: { ...LOBBY_ROOM, public: true },
+		steps: [OPEN_ROOM, OPEN_DAILY],
+	}),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 		steps: [OPEN_ROOM],
@@ -817,6 +870,12 @@ const ROOM: readonly State[] = [
 	// The pick's lobby as everyone but the host reads it, under its name.
 	stateOf('table/lobby-waiting', LOBBY, {
 		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
+		steps: [SIT],
+	}),
+	// A public room's pick's lobby as someone seated in it who isn't its host reads it: the strip to
+	// change the game, its options and Start are theirs too, and nobody is named as who picked it.
+	stateOf('table/lobby-public', LOBBY, {
+		room: { ...LOBBY_ROOM, public: true, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
 	// The room's new host, for a few seconds, over the game's screen.

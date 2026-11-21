@@ -267,6 +267,7 @@ export const es: Messages = {
 	'room.leave': 'Salir',
 	'room.leaveConfirm': '¿Salir de esta sala?',
 	'room.stay': 'Quedarme',
+	'room.public': 'Pública',
 	'room.joinWithCode': 'Entrar con un código',
 	'room.here': 'Ya estás en esa sala.',
 	'room.moveConfirm': '¿Ir a la otra sala?',
@@ -333,6 +334,10 @@ export const es: Messages = {
 	'live.noticeMany': '{names} están transmitiendo: lo que escribas puede salir en su stream.',
 	'live.noticeAnd': 'y',
 	'live.gotIt': 'Entendido',
+
+	'team.chip': 'DEV',
+	'team.label': 'Equipo de Partydita',
+	'team.joined': '¡Entró un dev de Partydita!',
 
 	'door.streamingOne': '{names} está transmitiendo',
 	'door.streamingMany': '{names} están transmitiendo',
@@ -554,6 +559,7 @@ export const es: Messages = {
 	'kit.more': 'Más',
 	'kit.start': 'Empezar',
 	'kit.waitHost': 'Esperando a que {name} empiece',
+	'kit.waitPlayer': 'Esperando a que un jugador empiece',
 	'kit.endGame': 'Terminar juego',
 	'kit.endAsk': '¿Terminar el juego para todos?',
 	'kit.cancel': 'Cancelar',

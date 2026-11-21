@@ -149,6 +149,20 @@ describe('the table’s shape', () => {
 		expect(tableShape(GAMES, mix, false).lobby).toEqual(lobby(2, true, true));
 	});
 
+	it('is the strip over the lobby for anyone seated in a public room, under nobody’s name', () => {
+		const mix = room({ id: 'shuffle', options: {} }, SOL);
+		const open: TableRoom = { ...mix, view: { ...mix.view, public: true } };
+		expect(tableShape(GAMES, open, false)).toEqual({
+			strip: { picked: MIX },
+			lobby: lobby(2, true),
+		});
+		// Its audience picks nothing, and reads nobody's name either.
+		expect(tableShape(GAMES, { ...open, you: 'p-sky', audience: { points: 0 } }, false)).toEqual({
+			strip: null,
+			lobby: lobby(2, true),
+		});
+	});
+
 	it('has no strip at a lone game’s place, whose lobby has none, its own game’s', () => {
 		expect(tableShape(LONE, undefined, true)).toEqual({ strip: null, lobby: lobby(1) });
 		expect(tableShape(LONE, room(), false)).toEqual({ strip: null, lobby: lobby(2) });

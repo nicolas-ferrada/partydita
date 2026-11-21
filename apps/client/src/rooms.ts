@@ -1,10 +1,13 @@
 // The player's way into a room, and their stay there: once they may play, they're always in one.
-// The room the page was opened with is joined by itself, once per page, or else the player goes
-// home: the room of the Activity the app runs in, or else their own room, which the server gives
-// back while it's still theirs, on a reload or in another tab too. A page whose link finds another
-// room than the one the player was last in leaves that one as it joins the link's. Leaving a
-// room takes them home, and so do a link whose room isn't found and a stay that ends without them
-// leaving here, as when the host takes them out, or the room is gone or full, which home then says.
+// The room the page was opened with is joined by itself, once per page, or else the player starts
+// where they arrive alone: a public room, which the server picks in their language, where the page
+// starts one, or else home: the room of the Activity the app runs in, or else their own room, which
+// the server gives back while it's still theirs, on a reload or in another tab too. A public room
+// the server doesn't give takes them home, saying nothing: they never asked for it. A page whose
+// link finds another room than the one the player was last in leaves that one as it joins the
+// link's. Leaving a room takes them home, and so do a link whose room isn't found and a stay that
+// ends without them leaving here, as when the host takes them out, or the room is gone or full,
+// which home then says.
 // A code typed in a room is looked for while the player stays, and moving to its room leaves this
 // one first. Where home can't
 // come, the player is told why, from the server's code, with "Try again" and the field for a room's
@@ -30,6 +33,7 @@ import {
 	getActivityRoom,
 	isErrorCode,
 	myRoom,
+	publicRoom,
 	roomCode,
 	type ActivityRoomErrorCode,
 	type ApiRequest,
@@ -42,8 +46,8 @@ import type { Step } from './maintenance';
 import type { ReadyToPlay } from './readyToPlay';
 import { membersOf } from './roomMembers';
 
-/** How the player gets into a room: their own, by its code, or the Activity's. */
-export type Way = 'mine' | 'code' | 'activity';
+/** How the player gets into a room: their own, a public one, by its code, or the Activity's. */
+export type Way = 'mine' | 'public' | 'code' | 'activity';
 
 /** The way home: the Activity's room where the app runs in one, else the player's own. */
 export type Home = Extract<Way, 'mine' | 'activity'>;
@@ -235,6 +239,11 @@ export interface RoomsOptions {
 	readonly locale: () => ContentLocale;
 	/** The code of the room the page was opened with, if any. */
 	readonly linked: string | undefined;
+	/**
+	 * Whether the player, with no room to go to, starts in a public room rather than at home, asked
+	 * as the start runs. Never where home is the Activity's room, which keeps its call's room.
+	 */
+	readonly startPublic: () => boolean;
 	/** The room the player was last in, in this tab or else on this device, as the page started. */
 	readonly last?: KeptRoom | undefined;
 	/**
@@ -311,6 +320,7 @@ export function createRooms({
 	activityRoom,
 	locale,
 	linked,
+	startPublic,
 	last,
 	leaveBehind,
 	connect,
@@ -391,15 +401,22 @@ export function createRooms({
 		};
 	};
 
-	/** Sends a way in, and tells what it came to, its own codes as `refusals` say them. */
+	/**
+	 * Sends a way in, and tells what it came to, its own codes as `refusals` say them, where it has
+	 * words for them.
+	 */
 	const send = async <Code extends string>(
 		request: ApiRequest<RoomRef, Code>,
-		refusals: Refusals<Code>,
+		refusals?: Refusals<Code>,
 	): Promise<Found> => {
 		try {
 			return { room: await session.send(request) };
 		} catch (error) {
-			if (error instanceof ApiError && isErrorCode(request.errors, error.code)) {
+			if (
+				refusals !== undefined &&
+				error instanceof ApiError &&
+				isErrorCode(request.errors, error.code)
+			) {
 				return { failure: refusals[error.code] };
 			}
 			const failure = describeFailure(error);
@@ -502,6 +519,19 @@ export function createRooms({
 			from,
 		});
 
+	/**
+	 * A public room, in the player's language. Whatever keeps it from coming, but the server's
+	 * maintenance, takes the player to their own room without a word: they never asked for a public
+	 * room by name, and their own is where they'd play alone anyway.
+	 */
+	const findPublic = (): Promise<void> =>
+		attempt({
+			way: 'public',
+			find: () => send(publicRoom(locale())),
+			again: findPublic,
+			failed: () => void findMine(),
+		});
+
 	const findActivity = (back?: Back, from?: string): Promise<void> =>
 		attempt({
 			way: 'activity',
@@ -528,6 +558,12 @@ export function createRooms({
 	 */
 	const goHome = (back?: Back, from?: string): Promise<void> =>
 		home === 'activity' ? findActivity(back, from) : findMine(back, from);
+
+	/**
+	 * Where the player starts with no room to go to: a public room where the page starts one, else
+	 * home.
+	 */
+	const start = (): Promise<void> => (home === 'mine' && startPublic() ? findPublic() : goHome());
 
 	/**
 	 * The room with `code`: a link's, whose failure takes the player home, saying why, or one they
@@ -565,10 +601,11 @@ export function createRooms({
 		leaving = { roomId: last.room.roomId, callOff: leaveBehind(last.room) };
 	};
 
-	// Once the player may play, what the page was opened for, the room it names, else home. Once
-	// only: after that, home. A link leaves the room the player was last in only once its own room is
-	// found: one that finds none takes them home, which may be that very room, and a reload, whose
-	// link is the room it was in, leaves nothing.
+	// Once the player may play, what the page was opened for, the room it names, else the start. Once
+	// only: after that, as after a sign-out and a sign-in on the same page, the start. A link leaves
+	// the room the player was last in only once its own room is found: one that finds none takes them
+	// home, which may be that very room, and a reload, whose link is the room it was in, leaves
+	// nothing.
 	let plan: (() => Promise<void>) | undefined =
 		linked === undefined
 			? undefined
@@ -626,7 +663,7 @@ export function createRooms({
 			return;
 		}
 		if (state.kind !== 'waiting') return;
-		const next = plan ?? goHome;
+		const next = plan ?? start;
 		plan = undefined;
 		void next();
 	});
@@ -664,13 +701,16 @@ export function othersHere(room: RoomSnapshot): boolean {
 /**
  * Whether Leave takes the player anywhere new from the room `stay` is in, as `room` has it, once
  * the room has said: where home is another room this page found, as the Activity's the player came
- * from, and otherwise only where someone else is in it (`othersHere`). Alone, home is the room the
- * player is in, or one as empty; and the Activity's room is the one home finds again.
+ * from; in a public room, which is never the player's own, so that Leave is how they go private;
+ * and otherwise only where someone else is in it (`othersHere`). Alone in a room of their own, home
+ * is the room the player is in, or one as empty; and the Activity's room is the one home finds
+ * again. It reads the room, not the way in, so that it holds after a reload, which comes back by
+ * the room's code.
  */
 export function leaveGoesSomewhere(
 	stay: { readonly way: Way; readonly homeElsewhere?: true },
 	room: RoomSnapshot | undefined,
 ): boolean {
 	if (stay.way === 'activity' || room === undefined) return false;
-	return stay.homeElsewhere === true || othersHere(room);
+	return stay.homeElsewhere === true || room.view.public === true || othersHere(room);
 }
