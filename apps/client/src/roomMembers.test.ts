@@ -62,7 +62,7 @@ describe('the room’s members', () => {
 			player(MAR, 'Mar'),
 		];
 		const members = membersOf(snapshot(view(players, SOL), [SOL, LUNA]));
-		const plain = { watching: false, bot: false, level: 1, live: false };
+		const plain = { watching: false, bot: false, level: 1, live: false, team: false };
 		expect(members).toEqual([
 			{ id: SOL, name: 'Sol', avatar: 'p:bee', host: true, away: false, you: false, ...plain },
 			{ id: LUNA, name: 'Luna', avatar: null, host: false, away: false, you: true, ...plain },
@@ -136,6 +136,16 @@ describe('the room’s members', () => {
 		expect(after.map((member) => member.live)).toEqual([false, false]);
 	});
 
+	it('mark who is on Partydita’s team, as the room’s view says, and nobody else', () => {
+		const players = [
+			player(LUNA, 'Luna'),
+			player(SOL, 'Sol', { team: true }),
+			player(BOT, 'Robotina', { platform: 'bot' }),
+		];
+		const members = membersOf(snapshot(view(players, LUNA), [LUNA]));
+		expect(members.map((member) => member.team)).toEqual([false, true, false]);
+	});
+
 	it('have no host in an empty room’s view', () => {
 		const members = membersOf(snapshot(view([player(LUNA, 'Luna')], null), [LUNA]));
 		expect(members.some((member) => member.host)).toBe(false);
@@ -183,6 +193,7 @@ describe('a member’s tags', () => {
 			bot: false,
 			level: 1,
 			live: false,
+			team: false,
 		};
 		expect(tagsOf(base)).toEqual([]);
 		expect(tagsOf({ ...base, you: true, host: true })).toEqual(['member.you', 'member.host']);
@@ -208,6 +219,7 @@ describe('where a member is', () => {
 		bot: false,
 		level: 1,
 		live: false,
+		team: false,
 	};
 
 	it('is at the table or about the plaza, as the plaza has them', () => {

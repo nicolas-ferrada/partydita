@@ -121,6 +121,7 @@ import { splashShow } from './splashShow';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
 import { TABLE } from './tables';
+import { followTeamEntrances } from './teamEntrance';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { checkVersionOnMissingGame } from './version/onMissingGame';
@@ -364,7 +365,11 @@ const plazaRoom = createPlazaRoom({
 	timers: window,
 	now: () => performance.now(),
 	games: GAMES,
+	teamMark: () => i18n.t('team.chip'),
 });
+// One of Partydita's team coming into the room the player is in: a notice for a few seconds, and
+// their entrance in the 3D plaza whenever one is drawn.
+const teamEntrance = followTeamEntrances({ rooms, timers: window });
 // The gestures and quick phrases of the room the player is in, and their sheet, from their button in
 // the bar, the dock or at a table, which closes once the player may make none, as out of the room.
 // The account's shop, whose coins the bar's Profile shows and whose gestures the sheet marks, comes
@@ -781,6 +786,7 @@ void i18n.ready.then(() => {
 			reconnecting,
 			liveNote,
 			hostNote,
+			teamEntrance,
 			liveEnd,
 			leaving,
 			blockedLink,

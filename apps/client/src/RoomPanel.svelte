@@ -6,7 +6,8 @@
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
 	// as its podium named them. "In the room": each member in the room's order, on a row with their
-	// avatar and their rank's ring, their name, the host's crown, whether they stream, and under it,
+	// avatar and their rank's ring, their name, the host's crown, whether they stream, the mark of
+	// Partydita's team where the room says they're on it, and under it,
 	// in words, whether they're the player, host the room or are a bot, and how they are: away, only
 	// watching the game running, or at the game table or about the plaza, as the plaza has them;
 	// their level at the row's end. As the room's view and who's online say, on every change.
@@ -47,6 +48,7 @@
 		Icon,
 		IconButton,
 		LiveChip,
+		TeamChip,
 		Wait,
 		type I18n,
 	} from '@partydita/ui';
@@ -446,8 +448,9 @@
 	{/if}
 </div>
 
-<!-- A member's avatar, with their rank's ring, their name, the host's crown and whether they stream,
-     what they are and how they are in words under it, and their level at the end. -->
+<!-- A member's avatar, with their rank's ring, their name, the host's crown, whether they stream and
+     whether they're on Partydita's team, what they are and how they are in words under it, and their
+     level at the end. -->
 {#snippet who(member: Member)}
 	{@const says = statusOf(member, seated.get(member.id))}
 	<span class={{ face: true, away: member.away }}>
@@ -464,6 +467,9 @@
 					text={i18n.t('live.chip')}
 					label={i18n.t('live.memberLabel', { name: member.name })}
 				/>
+			{/if}
+			{#if member.team}
+				<TeamChip text={i18n.t('team.chip')} label={i18n.t('team.label')} />
 			{/if}
 		</span>
 		{#if says.length > 0}
