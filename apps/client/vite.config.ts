@@ -1,5 +1,6 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
+import { ASSET_LINKS_FILE, assetLinks } from '../../tools/android/assetLinks.ts';
 import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
 import { readVersion } from '../../tools/version/version.ts';
@@ -34,6 +35,20 @@ function writeVersionFile(build: number): Plugin {
 				response.setHeader('Cache-Control', 'no-store');
 				response.end(contents);
 			});
+		},
+	};
+}
+
+/**
+ * Writes the Digital Asset Links file of the build's mode, which vouches for the Android app that
+ * opens the build's site, at the build's root. A mode with no app, as the dev server's, has none.
+ */
+function writeAssetLinks(mode: string): Plugin {
+	const contents = assetLinks(mode);
+	return {
+		name: 'partydita:asset-links',
+		generateBundle() {
+			if (contents) this.emitFile({ type: 'asset', fileName: ASSET_LINKS_FILE, source: contents });
 		},
 	};
 }
@@ -77,6 +92,7 @@ export default defineConfig(({ command, mode }) => ({
 	plugins: [
 		svelte({ configFile: '../../svelte.config.js' }),
 		writeVersionFile(buildNumber),
+		writeAssetLinks(mode),
 		pageHead(),
 	],
 	// Read once, when Vite starts. The dev server keeps them until it restarts.
