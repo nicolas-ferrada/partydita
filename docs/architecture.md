@@ -9,8 +9,9 @@
   - WebGL2 is on ~99% of phones;
   - WebGPU can't be a requirement, because ~27% of Android devices lack it.
 - **UI in HTML and CSS, written in Svelte 5** (`decisions.md`). That way the app gets the system keyboard, accents and the browser's accessibility, which matter in typing games. Svelte only draws: the client's state model, timers and intents are plain TypeScript.
-- **Packaging** [P]:
-  - Capacitor for Android and iOS;
+- **Packaging:**
+  - **Android: a Trusted Web Activity** (`apps/android`; `decisions.md`, 2026-12-04, "Android opens the site as a Trusted Web Activity"): a small app with no code of the client's, which opens its build's site full screen in the phone's browser, Chrome or another that can, as the site itself, signed in and saved as the site is there. The store's app, `com.partydita.app`, opens https://partydita.com, and the dev app, `com.partydita.app.dev`, "Partydita Dev", installed beside it, opens the test build's. Until the page paints its own splash, the app shows the same logo on the theme's sky, with the status bar in the sky's top and the navigation bar in the phone bar's surface. The launcher icon is the brand's, the favicon's mark on its ground. Where the site doesn't vouch for the app, or no browser on the phone can open it so, the browser opens the site with its own bar. An update of the site reaches the app with the next load, and only a change to the app itself needs a new build on Play (`npm run build:android`, `AGENTS.md` § Commands);
+  - Capacitor for iOS [P];
   - Electron for Steam (Windows and, later, Linux and Steam Deck).
 - **The server** is authoritative and lives elsewhere. The app knows only its API, over HTTPS and a WebSocket with JSON messages, as defined in `packages/protocol` (`AGENTS.md`, rule 2).
   - **In local development,** the dev server forwards the page's `/api/…` calls, the room socket included, and the terms and the privacy policy that the consent links to, to the API's origin (`apps/client/.env.development`), so the page reaches the API on its own origin from `localhost` or a phone on the same network. That origin is the dev server's setting only and never in the build. The web sign-in by redirect works only on the API's own origin, so not locally.
@@ -149,7 +150,7 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **Hardware acceleration help:** how to turn it on wherever the player is (Discord, a browser, the app), shown when the device draws without its graphics card.
 - **Purchases,** later.
 
-**Implementations:** `web` and `discord` from day one, then `capacitor` and `electron`.
+**Implementations:** `web` and `discord` from day one, then `capacitor` and `electron`. The Android app opens the site itself, so it runs on `web`.
 
 ### 3.2 `GameModule` (in `game-kit`)
 
