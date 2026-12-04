@@ -65,6 +65,11 @@ function seasonAt(start: number) {
 	};
 }
 
+/** Lets the promises already settled run what they chain. */
+async function flush(): Promise<void> {
+	for (let i = 0; i < 5; i++) await Promise.resolve();
+}
+
 const kinds = (pieces: readonly SeasonPiece[] | undefined): string[] =>
 	pieces?.map(({ piece }) => piece.kind) ?? [];
 
@@ -159,6 +164,51 @@ describe('createSeason', () => {
 		await late.loaded();
 		expect(late.dress.disposed).toBe(true);
 		expect(late.shown).toHaveLength(0);
+	});
+
+	it('is ready once the pieces it shows as it starts are built, and not before', async () => {
+		let built = (): void => {};
+		const { dress } = fakeDress();
+		const building: Dress = {
+			...dress,
+			settled: () =>
+				new Promise<void>((done) => {
+					built = done;
+				}),
+		};
+		const season = createSeason({
+			now: () => DEC_20,
+			setGround: () => {},
+			load: () => Promise.resolve(building),
+			settle: () => {},
+		});
+		let ready = false;
+		season.start();
+		void season.ready().then(() => {
+			ready = true;
+		});
+		await flush();
+		expect(ready).toBe(false);
+		built();
+		await flush();
+		expect(ready).toBe(true);
+	});
+
+	it('is ready at once before it starts, on a day without a season, and once its pieces fail', async () => {
+		await expect(seasonAt(DEC_20).season.ready()).resolves.toBeUndefined();
+		const november = seasonAt(NOV_15);
+		november.season.start();
+		await expect(november.season.ready()).resolves.toBeUndefined();
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const failing = createSeason({
+			now: () => DEC_20,
+			setGround: () => {},
+			load: () => Promise.reject(new Error('offline')),
+			settle: () => {},
+		});
+		failing.start();
+		await expect(failing.ready()).resolves.toBeUndefined();
+		warn.mockRestore();
 	});
 
 	it('clears the ground and stops trying when the pieces fail to load', async () => {

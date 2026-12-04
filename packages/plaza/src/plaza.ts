@@ -432,8 +432,8 @@ export interface Plaza {
 	 * Rolls the plaza's ball as `kick` sends it, from where it was kicked, as it rolls `since` seconds
 	 * after the kick (none when left out), in place of how it rolled before: slowing, and bouncing off
 	 * the plaza's edges and whatever stands on it, the same way on every device from the same kick.
-	 * With null, it rests at its spot. The ball is a piece of its own, fetched after the first frame,
-	 * and one told before it comes rolls from when it was told.
+	 * With null, it rests at its spot. The ball is a piece of its own, fetched as the plaza is built,
+	 * which may come after the first frame, and one told before it comes rolls from when it was told.
 	 */
 	rollBall(kick: BallKick | null, since?: number): void;
 	/**
@@ -468,6 +468,13 @@ const FRAME_PROPERTY = '--plaza-frame';
  * the frame it tells the plaza, or the next.
  */
 const PACE_WAIT = 10;
+
+/**
+ * How long the first frame waits, at most, in milliseconds, for what the plaza view shows from the
+ * start, once the rest is ready to draw: what isn't in by then comes in as it arrives, so that a slow
+ * device isn't held.
+ */
+const FIRST_WAIT_MS = 1000;
 
 /**
  * The views' move's clock: an animation of `element`'s own, which moves nothing, on the move's
@@ -617,9 +624,15 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			reducedMotion,
 		};
 		const world = await buildWorld(kit, scene, root, slices.pause);
+		// What the plaza view shows from the start comes as the rest is built, and the first frame
+		// waits for it (below): the facades' and the logo's textures, and the ball's code. A ball that
+		// fails to come is said once, where it's put in the plaza, rather than as unhandled meanwhile.
+		const textures = loadLateTextures(world, () => !disposed);
+		const ballCode = import('./ball/ball');
+		void ballCode.catch(() => undefined);
 		await slices.pause();
-		// The season's pieces, which load once the plaza has drawn, and the ground they take up, which
-		// the avatars keep off from the start.
+		// The season's pieces, which start as the rest is built, once the tier is set, and the ground
+		// they take up, which the avatars keep off from the start.
 		const now = options.now;
 		season = now
 			? createSeason({
@@ -682,6 +695,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			canvas.dataset.tier = tier;
 		};
 		applyTier();
+		// Its pieces are built in slices, as the plaza is, and drawn with the plaza's own programs.
+		season?.start();
 		const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
 		const clock = createClock();
 		const meter = createFrameMeter();
@@ -1129,9 +1144,46 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			else if (verdict === 'tooSlow') tooSlow.emit();
 		};
 
+		/** Puts the ball, a piece of its own, in the plaza, rolling as it was last told. */
+		const loadBall = async (): Promise<void> => {
+			const { createBall } = await ballCode;
+			if (disposed) return;
+			const made = createBall({
+				kit,
+				window: options.window,
+				crowd: avatars.crowd,
+				player: LOCAL_PLAYER,
+				ground: () => season?.ground() ?? [],
+				walks: walksNow,
+				walkTo: (x, z) => {
+					const goal = avatars.crowd.walkTo(LOCAL_PLAYER, x, z);
+					marker.show(goal.x, goal.z);
+				},
+				onKick: kicks.emit,
+				now: () => performance.now(),
+			});
+			ball = made;
+			made.setTier(TIERS[quality.rung.tier]);
+			made.roll(rolled.kick, rolled.startedAt);
+			// Its program compiled before it shows, rather than on the frame it first shows in.
+			await renderer.compileAsync(made.object, camera, scene).catch(() => undefined);
+			if (!disposed) root.add(made.object);
+		};
+		const ballIn = loadBall().catch((error: unknown) => {
+			// The plaza goes on without it. Why, for whoever tests on a device: nothing about the player.
+			if (!disposed) console.warn('The plaza could not load its ball:', error);
+		});
+
 		resize();
 		aim();
 		await slices.pause();
+		// The first frame waits for what the plaza view shows from the start, so that nothing pops in
+		// once the plaza shows, but no longer than FIRST_WAIT_MS: what comes later comes in then, as
+		// it arrives. Each is said once it's in or has failed, and none of them rejects.
+		await Promise.race([
+			Promise.all([textures, ballIn, season?.ready()]),
+			new Promise<void>((resolve) => options.window.setTimeout(resolve, FIRST_WAIT_MS)),
+		]);
 		// Compiled before the first frame, so the lights are set up before the first shadow pass:
 		// otherwise three.js compiles the shadow programs twice. Every avatar part is shown for it,
 		// so that a member who comes wearing one nobody wore yet stalls no frame.
@@ -1175,35 +1227,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const onVisibility = (): void => quality.settle();
 		page.addEventListener('visibilitychange', onVisibility);
 		loop.start();
-		/** Fetches the ball, a piece of its own, and puts it in the plaza, rolling as it was last told. */
-		const loadBall = async (): Promise<void> => {
-			const { createBall } = await import('./ball/ball');
-			if (disposed) return;
-			const made = createBall({
-				kit,
-				window: options.window,
-				crowd: avatars.crowd,
-				player: LOCAL_PLAYER,
-				ground: () => season?.ground() ?? [],
-				walks: walksNow,
-				walkTo: (x, z) => {
-					const goal = avatars.crowd.walkTo(LOCAL_PLAYER, x, z);
-					marker.show(goal.x, goal.z);
-				},
-				onKick: kicks.emit,
-				now: () => performance.now(),
-			});
-			ball = made;
-			made.setTier(TIERS[quality.rung.tier]);
-			made.roll(rolled.kick, rolled.startedAt);
-			// Its program compiled before it shows, rather than on the frame it first shows in.
-			await renderer.compileAsync(made.object, camera, scene).catch(() => undefined);
-			if (!disposed) root.add(made.object);
-		};
-		void loadBall().catch((error: unknown) => {
-			// The plaza goes on without it. Why, for whoever tests on a device: nothing about the player.
-			if (!disposed) console.warn('The plaza could not load its ball:', error);
-		});
 		/** The test build's show's cast: the player, then the room's members, then the walkers. */
 		const showCast = (): number[] => {
 			const cast = [LOCAL_PLAYER];
@@ -1275,17 +1298,16 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			// The plaza goes on without them. Why, for whoever tests on a device: nothing about the player.
 			if (!disposed) console.warn('The plaza could not load its entrances:', error);
 		});
-		void loadLateTextures(world, () => !disposed).then(() => {
+		// Once the textures are in, by the first frame or after it, and while uploading them may stall
+		// a frame or two anyway, the programs of the other tiers are compiled, in the background where
+		// the browser can.
+		void textures.then(() => {
 			if (disposed) return;
-			// While uploading them may stall a frame or two anyway, the programs of the other tiers
-			// are compiled, in the background where the browser can.
 			if (warmsOtherTiers(software))
 				tiers.warm(() =>
 					avatars.whileAllShown(() => void renderer.compileAsync(scene, camera).catch(() => {})),
 				);
 			quality.settle();
-			// Then the season's pieces, if it has any: the plaza and its own textures come first.
-			season?.start();
 		});
 
 		/** For whoever looks at the page, as for the tier: the piñata drawn, its count or down. */

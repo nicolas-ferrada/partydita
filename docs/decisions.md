@@ -3133,6 +3133,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The top bare until the room's view comes,** then its look: the table still changes on every entry, from bare to dressed.
   - **A short animation as the table changes,** the plain look's props going and the next look's coming with a bounce: the change still comes a moment after the player is in, on every entry.
 
+## 2026-12-04 · The plaza's first frame waits a while for what it shows [D]
+
+- **Decision:** what the plaza view shows from the start is fetched as the plaza is built, and its first frame waits for it, 1 s at most past the moment it could draw (`FIRST_WAIT_MS`, `plaza.ts`; `architecture.md` § 4, 2): the facades' and the logo's textures, the ball, and on a day with a season, its pieces, built in slices before the first frame. What isn't in by then comes in as it arrives, as all of it did before. The stunts and the entrances, which nothing shows until a player calls them, still come after the first frame. This replaces the late textures, the ball and the season's pieces coming once the plaza had drawn (§ 3.4 and § 4 of `architecture.md` as they stood).
+- **Why:** the plaza showed with blank houses, a sign without its logo and no ball, and in December without the tree, the gifts or the lights, which came in a moment later: it read as a plaza still loading. In headless Chromium against the test build, on a computer, everything came 0.25 s after the first frame, during the plaza's fade-in; on a phone 4 times slower on a slow mobile network, the first frame at 4.1 s, the facades at about 5.3 s and the season's pieces at about 5.6 s. On this branch's production build, served locally on the same phone, the ball, the season's chunk and the facades are in by 4.2 s and the first frame shows them all, where `dev`'s showed blank houses and no gifts or lights, the facades coming at 4.9 s and the season's chunk at 5.2 s.
+- **What it costs:** the first frame comes later on a slow phone: the 3D plaza at 4.34 s rather than 4.02 s on a phone 4 times slower, and 4.48 s rather than 4.43 s on one 6 times slower, within the 5 s budget; the computer's, 0.40 s rather than 0.41 s. Building the season's pieces before the first frame rather than after it takes less of the page's time in long tasks as the plaza loads: 399 ms over 50 ms rather than 627 ms [M: one run of `npm run check:perf -- --date 2026-12-20` on `dev` at e514cdbe and on the branch]. The plaza's chunk grows 0.12 KB brotli, to 229.86 KB [M: `npm run check:size`].
+- **Rejected alternatives:**
+  - **Waiting for all of it, with no limit:** a slow or stalled network would hold the plaza, behind the splash, for as long as its slowest piece took, where a plaza without its dressing still lets the player in.
+  - **Fading the pieces in as they come:** they'd still come after the plaza shows, a moment later on every entry.
+
 ## Open
 
 - **The final license,** when the repo opens.
