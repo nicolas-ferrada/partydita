@@ -1,4 +1,4 @@
-// The test build's walkers: how many local walkers its setting asks the plaza for.
+// The plaza's walkers: how many local walkers its build setting asks the plaza for.
 
 /** More than a plaza ever holds: past it, a typo would only slow the test down. */
 export const MAX_WALKERS = 60;

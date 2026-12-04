@@ -1,4 +1,4 @@
-// The plaza's avatars: the local player's, the room's members' and the test build's walkers, from
+// The plaza's avatars: the local player's, the room's members' and the walkers, from
 // their designs to the meshes on screen, moved on with every frame.
 import type * as THREE from 'three';
 import { blendAt, stepBlend, type Blend } from '../blend';

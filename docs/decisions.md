@@ -3142,6 +3142,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Waiting for all of it, with no limit:** a slow or stalled network would hold the plaza, behind the splash, for as long as its slowest piece took, where a plaza without its dressing still lets the player in.
   - **Fading the pieces in as they come:** they'd still come after the plaza shows, a moment later on every entry.
 
+## 2026-12-04 · A few walkers in production's plaza [D]
+
+- **Decision:** production's plaza has 3 local walkers strolling about, the test build's walkers (`VITE_PLAZA_WALKERS`, `apps/client/.env.production`; `architecture.md` § 3.4). The test build keeps its 6. The setting loses its `TEST_`, since production reads it too.
+- **Why:** before anyone else comes, production's plaza held the player alone, and felt empty. The walkers were already built, tested and measured, and keep off the seats and out of the close-up's way; the test build had them "so the plaza has some life to one testing alone", which is what production lacked.
+- **What it costs:** 3 avatars more to draw, well inside the 30-avatar budget with a full room of 12 (§ 6). They're local to each plaza, so two players see them in different places, and they're no players: they have no name, no card and no seat.
+- **Rejected alternatives:**
+  - **As many as the test build's 6:** a plaza that busy before anyone comes would read as full, and they'd crowd the room's members once a room fills it.
+  - **Walkers the server places, the same for everyone:** the server would hold fake players in every room for a plaza's looks.
+
 ## Open
 
 - **The final license,** when the repo opens.
