@@ -1,17 +1,13 @@
 // The table every game is played at: a horseshoe counter, a cream stone top on a wooden edge over a
-// peach body on a deep orange base, a clay pot on each arm, a pouf of its own color at each seat,
-// and, apart, the bit of each game that stands on its top while no dressing is on.
+// peach body on a deep orange base, a clay pot on each arm, and a pouf of its own color at each
+// seat. What stands on its top while no dressing is on is built apart (props/plainTop.ts).
 import * as THREE from 'three';
 import { shade } from '../kit/color';
 import { P } from '../kit/palette';
 import { add, box, cyl, sph } from '../kit/shapes';
-import { ON_TABLE, onArm, onTable, POUF, TABLE, type OnTable } from '../layout';
+import { ON_TABLE, onArm, POUF, TABLE } from '../layout';
 import type { SceneKit } from '../sceneKit';
 import { tableOf } from '../tables';
-import { buildEnvelope, buildMask } from './impostor';
-import { buildTile, GLYPHS } from './tutti';
-import { buildBuzzer } from './trivia';
-import { buildChips, cardDealer } from './twentyOne';
 
 const DEG = Math.PI / 180;
 
@@ -108,14 +104,6 @@ export function slab(points: Points, low: number, high: number): THREE.ExtrudeGe
 	return g;
 }
 
-/** Puts `object` on the table's top at `on`, turned `turn` from the way its curve runs there. */
-function onTop(parent: THREE.Object3D, object: THREE.Object3D, on: OnTable, turn = 0): void {
-	const { x, z } = onTable(on);
-	object.position.set(x, TABLE.top + object.position.y, z);
-	object.rotation.y += turn - on.round * DEG;
-	parent.add(object);
-}
-
 /** The counter: its base, its body, its stone top and the wooden edge round it. */
 function buildCounter({ materials }: SceneKit, parent: THREE.Object3D): void {
 	const under = TABLE.top - THICK;
@@ -177,50 +165,10 @@ function buildPoufs({ materials }: SceneKit, parent: THREE.Object3D): void {
 	});
 }
 
-/** What stands on its top: a bit of each game. */
-function buildGames(kit: SceneKit, parent: THREE.Object3D): void {
-	const { materials } = kit;
-	// The Impostor's mask, tilted up a little toward the plaza's front, and its envelopes.
-	const mask = buildMask(kit);
-	mask.position.y = 0.025;
-	mask.rotation.set(-Math.PI / 2 + 0.45, 0, 0.12);
-	onTop(parent, mask, ON_TABLE.mask);
-	for (const envelope of ON_TABLE.envelopes)
-		onTop(parent, buildEnvelope(kit), envelope, envelope.turn);
-
-	// The word games' tiles: an A and an Ñ.
-	ON_TABLE.tiles.forEach((tile, i) =>
-		onTop(parent, buildTile(materials, i === 0 ? GLYPHS.A : GLYPHS.N), tile, tile.turn),
-	);
-
-	onTop(parent, buildBuzzer(kit), ON_TABLE.buzzer);
-
-	// 21's hand, face up, the deck face down beside it, and the chips.
-	const cards = new THREE.Group();
-	const deal = cardDealer(materials, cards);
-	const faces = ['hearts', 'spades', 'diamonds'] as const;
-	ON_TABLE.cards.forEach((card, i) => {
-		const { x, z } = onTable(card);
-		deal(faces[i] ?? 'back', x, TABLE.top + 0.006 + i * 0.002, z, card.turn - card.round * DEG);
-	});
-	const deck = onTable(ON_TABLE.deck);
-	for (let i = 0; i < 3; i++)
-		deal(
-			'back',
-			deck.x,
-			TABLE.top + 0.006 + i * 0.01,
-			deck.z,
-			ON_TABLE.deck.turn - ON_TABLE.deck.round * DEG,
-		);
-	parent.add(cards);
-	ON_TABLE.chips.forEach((stack, k) => onTop(parent, buildChips(materials, stack.count, k), stack));
-}
-
-/** Builds the table in `parent`, and the bit of each game on its top in `plain`. */
-export function buildTable(kit: SceneKit, parent: THREE.Object3D, plain: THREE.Object3D): void {
+/** Builds the table in `parent`. */
+export function buildTable(kit: SceneKit, parent: THREE.Object3D): void {
 	buildCounter(kit, parent);
 	for (const { side, along, plant } of ON_TABLE.pots)
 		buildTablePot(kit, parent, side, along, plant);
 	buildPoufs(kit, parent);
-	buildGames(kit, plain);
 }

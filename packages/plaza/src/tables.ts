@@ -157,17 +157,23 @@ function top(): Blocker[] {
 const onTop = (on: OnTable, hx: number, hz: number, high: number, turn = 0): Blocker =>
 	blocker(onTable(on), hx, hz, TABLE.top + high, turn - on.round * DEG);
 
-/** What stands on its top, as its props draw it (props/table.ts). */
+/** What stands on its top, as its props draw it (props/table.ts, props/plainTop.ts). */
 function standing(): Blocker[] {
+	const { envelope, paper, tile, chips } = ON_TABLE;
 	return [
-		onTop(ON_TABLE.mask, 0.33, 0.16, 0.12),
-		...ON_TABLE.envelopes.map((e) => onTop(e, 0.22, 0.2, 0.04, e.turn)),
-		...ON_TABLE.tiles.map((t) => onTop(t, 0.23, 0.23, 0.1, t.turn)),
-		// Its dome: the base round it, 4 cm wider, stands 6 cm high, within a tap's margin of it.
-		onTop(ON_TABLE.buzzer, 0.18, 0.18, 0.23),
-		...ON_TABLE.cards.map((c) => onTop(c, 0.17, 0.17, 0.03, c.turn)),
-		onTop(ON_TABLE.deck, 0.17, 0.17, 0.04, ON_TABLE.deck.turn),
-		...ON_TABLE.chips.map((c) => onTop(c, CHIP.radius, CHIP.radius, 0.02 + c.count * CHIP.step)),
+		// Tilted up toward the plaza, the wheel reaches further from its foot toward the seats than
+		// toward the hollow, so its box stands a little toward them. It goes up to its face, its rim's
+		// top about a tap's margin over it, and leaves out the pointer: a box as tall as that, the
+		// table's tallest, would take a tap on the ground just behind the table from a phone.
+		onTop({ ...ON_TABLE.wheel, out: ON_TABLE.wheel.out + 0.014 }, 0.27, 0.23, 0.3),
+		onTop(envelope, 0.18, 0.13, 0.03, envelope.turn),
+		onTop(paper, 0.19, 0.14, 0.04, paper.turn),
+		onTop(tile, 0.13, 0.14, 0.07, tile.turn),
+		onTop(ON_TABLE.buzzer, 0.14, 0.14, 0.15),
+		onTop(ON_TABLE.ten, 0.09, 0.11, 0.25),
+		onTop(ON_TABLE.paddles, 0.19, 0.17, 0.03),
+		onTop(ON_TABLE.cards, 0.19, 0.17, 0.03),
+		onTop(chips, CHIP.radius, CHIP.radius, 0.02 + chips.count * CHIP.step),
 		...ON_TABLE.pots.map(({ side, along, plant }) =>
 			blocker(onArm(side, along), TABLE_POT.radius, TABLE_POT.radius, TABLE.top + TABLE_POT[plant]),
 		),

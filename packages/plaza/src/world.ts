@@ -1,5 +1,5 @@
 // The plaza's world: the sky, the light, the ground, the houses, the table, the stage and every
-// prop, built once and then merged into a few draw calls, the table's bit of each game in draws of
+// prop, built once and then merged into a few draw calls, what stands on the table's top in draws of
 // its own, which a dressing of the table clears.
 import * as THREE from 'three';
 import type { Mood } from './dressing/dressing';
@@ -10,6 +10,7 @@ import { buildBench } from './props/bench';
 import { buildFountain } from './props/fountain';
 import { buildLampPost } from './props/lampPost';
 import { buildMast } from './props/mast';
+import { buildPlainTop } from './props/plainTop';
 import { buildPot } from './props/pot';
 import { buildStage } from './props/stage';
 import type { SignLogo } from './props/stageSign';
@@ -32,7 +33,7 @@ export interface World {
 	/** The houses' facades, from the facade atlas. */
 	readonly facades: THREE.Texture;
 	readonly logo: SignLogo;
-	/** What stands on the table with no dressing on: a bit of each game. */
+	/** What stands on the table with no dressing on: a little of each game round the prize wheel. */
 	readonly plain: THREE.Object3D;
 	/** Puts a dressing's mood on the plaza's light and sky. */
 	readonly setMood: (mood: Mood) => void;
@@ -89,8 +90,10 @@ export async function buildWorld(
 	await pause();
 	const logo = buildStage(kit, root);
 	await pause();
+	buildTable(kit, root);
+	await pause();
 	const plain = new THREE.Group();
-	buildTable(kit, root, plain);
+	buildPlainTop(kit, plain);
 	await pause();
 	buildFountain(kit, root);
 	await buildProps(kit, root, pause);

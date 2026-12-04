@@ -1,6 +1,6 @@
-// What stands on the table's top, the table's own bit of each game and every dressing's props, the
-// cloths laid over it and the lamp's pool of light on it: each stands at the top's one height, so
-// that none floats over the top or sinks into it wherever the top stands.
+// What stands on the table's top, the table's own little of each game and every dressing's props,
+// the cloths laid over it and the lamp's pool of light on it: each stands at the top's one height,
+// so that none floats over the top or sinks into it wherever the top stands.
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { placesOf } from './dressing/dressing';
@@ -12,7 +12,7 @@ import { TABLE } from './layout';
 import { createOutline } from './outline';
 import { buildCloth, buildGingham, wholeCloth } from './props/cloth';
 import { LAMP } from './props/lamp';
-import { buildTable } from './props/table';
+import { buildPlainTop } from './props/plainTop';
 import { createRetess } from './retess';
 import type { SceneKit } from './sceneKit';
 import { tableOf } from './tables';
@@ -63,17 +63,19 @@ describe("what stands on the table's top", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('stands the table’s own bit of each game on it', () => {
+	it('lays the table’s own cloth flat on it, and its little of each game on the cloth', () => {
 		const plain = new THREE.Group();
-		buildTable(kit(), new THREE.Group(), plain);
-		// Each placed on the top, but the hand and the deck, each card of which is dealt there.
-		const feet = plain.children.flatMap((prop) =>
-			prop.position.y === 0 ? prop.children.map((card) => card.position.y) : [prop.position.y],
-		);
-		expect(feet.length).toBeGreaterThan(plain.children.length);
-		for (const foot of feet) {
-			expect(over(foot)).toBeGreaterThanOrEqual(0);
-			expect(over(foot)).toBeLessThanOrEqual(FOOT);
+		buildPlainTop(kit(), plain);
+		// The cloth first, built where it lies, and then each prop, placed on it.
+		const [cloth, ...props] = plain.children;
+		if (!cloth) throw new Error('No cloth');
+		const { min, max } = new THREE.Box3().setFromObject(cloth, true);
+		expect(over(min.y)).toBeCloseTo(0, 6);
+		expect(over(max.y)).toBeLessThanOrEqual(CLOTH);
+		expect(props.length).toBeGreaterThan(0);
+		for (const { position } of props) {
+			expect(over(position.y)).toBeGreaterThanOrEqual(over(max.y) - 1e-6);
+			expect(over(position.y)).toBeLessThanOrEqual(FOOT);
 		}
 	});
 
