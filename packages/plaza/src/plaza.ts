@@ -84,7 +84,10 @@ export interface PlazaOptions {
 	 * for, so that it keeps to a page that follows it.
 	 */
 	readonly reducedMotion?: boolean;
-	/** How many local walkers stroll the plaza besides the player, to check its budget by hand. */
+	/**
+	 * How many local walkers stroll the plaza besides the player, so that it doesn't feel empty before
+	 * anyone else comes, and to check its budget by hand.
+	 */
 	readonly walkers?: number;
 	/**
 	 * The names of members the plaza adds and walks itself, as if a room passed their walks on, to

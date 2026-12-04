@@ -108,7 +108,7 @@ export interface Member {
 	readonly x: number;
 	readonly z: number;
 	readonly facing: number;
-	/** Whether it strolls about on its own, as the test build's walkers do. */
+	/** Whether it strolls about on its own, as the walkers do. */
 	readonly wanders: boolean;
 	/** How fast it walks, in metres per second, and how fast its legs cycle at that pace. */
 	readonly gait: { readonly speed: number; readonly cadence: number };

@@ -95,7 +95,7 @@ async function main(): Promise<boolean> {
 	});
 	console.log('Building the client, for production and as the test build...');
 	const production = readBuild(root);
-	const test = readBuild(root, 'test', { VITE_PLAZA_TEST_WALKERS: String(WALKERS) });
+	const test = readBuild(root, 'test', { VITE_PLAZA_WALKERS: String(WALKERS) });
 	const servers: StaticServer[] = [];
 	let browser: Browser | undefined;
 	try {
