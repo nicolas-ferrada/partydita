@@ -424,8 +424,8 @@ export interface Plaza {
 	 * Dresses the table for a game, as the dressing `id` says: its props on the table and the
 	 * plaza's mood round it, which eases there. A dressing's code and props are a piece of their
 	 * own, fetched as it's first asked for, and the table keeps what it has on until it's ready. With
-	 * null, back to the plain table, a bit of each game on it. On the lowest tier, only a dressing's
-	 * few props show.
+	 * null, back to the plain table, as it first draws: a little of each game round the prize wheel.
+	 * On the lowest tier, only a dressing's few props show.
 	 */
 	dress(id: DressingId | null): void;
 	/**

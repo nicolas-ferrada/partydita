@@ -63,35 +63,24 @@ export const onArm = (side: -1 | 1, along: number): Spot => ({
 });
 
 /**
- * What stands on the table, a bit of each game, along its curve on the half of its top nearer its
- * open side, so that none of it stands before a face: the Impostor's mask and envelopes, Tutti
- * Frutti's and Hidden Word's letter tiles, laid flat, Trivia's buzzer, and 21's hand, deck and
- * stacks of chips, with how many each holds. Each turns as far as `turn` says, in radians, from the
- * way the curve runs. And at the arms' ends, a clay pot each, a cactus on the left and flowers on
- * the right.
+ * What stands on the table with no dressing on, a little of each game round the Zapping's prize
+ * wheel, along its curve on the half of its top nearer its open side, so that none of it stands
+ * before a face: the wheel in the middle, low and tilted up toward the plaza; the Impostor's
+ * envelope, Tutti Frutti's paper and pencil and a word game's A at its left; Trivia's buzzer beside
+ * the wheel; and at its right Rate Them's 10, Tough Call's two paddles, 21's two cards and a stack of
+ * chips, with how many it holds. Each turns as far as `turn` says, in radians, from the way the
+ * curve runs. And at the arms' ends, a clay pot each, a cactus on the left and flowers on the right.
  */
 export const ON_TABLE = {
-	mask: { round: -58, out: -0.12 },
-	envelopes: [
-		{ round: -67.4, out: -0.13, turn: 0.14 },
-		{ round: -49.4, out: -0.03, turn: -0.25 },
-	],
-	tiles: [
-		{ round: -33.9, out: -0.13, turn: 0.06 },
-		{ round: -24.2, out: -0.07, turn: -0.02 },
-	],
-	buzzer: { round: 0, out: -0.12 },
-	cards: [
-		{ round: 23.2, out: -0.08, turn: 0.27 },
-		{ round: 28, out: -0.15, turn: 0.05 },
-		{ round: 32.8, out: -0.09, turn: -0.22 },
-	],
-	deck: { round: 39.2, out: -0.13, turn: 0.3 },
-	chips: [
-		{ round: 51.1, out: -0.11, count: 4 },
-		{ round: 56.4, out: -0.05, count: 2 },
-		{ round: 60.6, out: -0.18, count: 5 },
-	],
+	wheel: { round: 0, out: -0.26 },
+	envelope: { round: -62, out: -0.1, turn: 0.2 },
+	paper: { round: -46, out: -0.08, turn: -0.1 },
+	tile: { round: -30, out: -0.12, turn: 0.1 },
+	buzzer: { round: -16, out: -0.14 },
+	ten: { round: 17, out: -0.14 },
+	paddles: { round: 32, out: -0.1 },
+	cards: { round: 48, out: -0.1 },
+	chips: { round: 62, out: -0.12, count: 4 },
 	pots: [
 		{ side: -1, along: TABLE.arm - 0.18, plant: 'cactus' },
 		{ side: 1, along: TABLE.arm - 0.18, plant: 'flowers' },
