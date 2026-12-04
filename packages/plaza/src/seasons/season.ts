@@ -28,8 +28,13 @@ export interface SeasonOptions {
 export interface PlazaSeason {
 	/** The ground the pieces showing now stand on. */
 	ground(): readonly Obstacle[];
-	/** Dresses the plaza from now on: once the plaza has drawn its first frame. */
+	/** Dresses the plaza from now on: as the plaza is built, before its first frame. */
 	start(): void;
+	/**
+	 * Settles once the pieces it showed as it started are built: at once without any, or once their
+	 * chunk fails to load, before it starts too. It never rejects.
+	 */
+	ready(): Promise<void>;
 	/** Moves what moves in the pieces, and every LOOK_EVERY seconds, looks at the clock again. */
 	step(dt: number, time: number): void;
 	/** Dresses it at `tier`, which may keep fewer pieces. */
@@ -59,23 +64,24 @@ export function createSeason({
 	let dress: Dress | null = null;
 	let tier: Tier | null = null;
 	let since = 0;
+	let ready: Promise<void> = Promise.resolve();
 
-	const settled = (made: Dress): void => {
-		void made.settled().then(() => {
+	/** Settles the quality's judging once `made` has built what it shows, and says when that is. */
+	const settled = (made: Dress): Promise<void> =>
+		made.settled().then(() => {
 			if (!disposed) settle();
 		});
-	};
 
-	const dressUp = (): void => {
-		if (!started || disposed || failed) return;
+	/** Shows the pieces asked for now, and settles once they're built, or with nothing to build. */
+	const dressUp = (): Promise<void> => {
+		if (!started || disposed || failed) return Promise.resolve();
 		if (dress) {
 			dress.show(pieces);
-			settled(dress);
-			return;
+			return settled(dress);
 		}
-		if (loading || pieces.length === 0) return;
+		if (loading || pieces.length === 0) return Promise.resolve();
 		loading = true;
-		load().then(
+		return load().then(
 			(made) => {
 				if (disposed) {
 					made.dispose();
@@ -84,7 +90,7 @@ export function createSeason({
 				dress = made;
 				if (tier) made.setTier(tier);
 				made.show(pieces);
-				settled(made);
+				return settled(made);
 			},
 			(error: unknown) => {
 				failed = true;
@@ -101,8 +107,9 @@ export function createSeason({
 		start() {
 			if (started) return;
 			started = true;
-			dressUp();
+			ready = dressUp();
 		},
+		ready: () => ready,
 		step(dt, time) {
 			if (disposed) return;
 			dress?.step(dt, time);
@@ -116,7 +123,7 @@ export function createSeason({
 				ground = groundOf(pieces);
 				setGround(ground);
 			}
-			dressUp();
+			void dressUp();
 		},
 		setTier(next) {
 			tier = next;

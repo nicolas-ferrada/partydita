@@ -1,5 +1,6 @@
-// The textures the plaza fetches after its first frame: the facade atlas and the stage's logo. Each
-// is a file of the plaza's own, fingerprinted and served with the app.
+// The textures the plaza fetches apart from its code, as it's built: the facade atlas and the stage's
+// logo, which its first frame waits for a while. Each is a file of the plaza's own, fingerprinted and
+// served with the app.
 import * as THREE from 'three';
 import type { World } from './world';
 
