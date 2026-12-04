@@ -254,7 +254,7 @@ describe('checkoutRefusals', () => {
 		const asked: string[] = [];
 		const reasons = checkoutRefusals(TEST_BUILD, {
 			git,
-			env: { VITE_PLAZA_TEST_WALKERS: '0' },
+			env: { VITE_PLAZA_WALKERS: '0' },
 			exists: (path) => {
 				asked.push(path);
 				return true;
@@ -263,7 +263,7 @@ describe('checkoutRefusals', () => {
 		expect(asked).toEqual([localSettings('test')]);
 		expect(reasons).toEqual([
 			"apps/client/.env.test.local would replace the test build's settings.",
-			"VITE_PLAZA_TEST_WALKERS in the environment would replace the test build's settings.",
+			"VITE_PLAZA_WALKERS in the environment would replace the test build's settings.",
 		]);
 	});
 });

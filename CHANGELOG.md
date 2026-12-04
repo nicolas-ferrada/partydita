@@ -2,6 +2,12 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.61.0
+
+- **The plaza is livelier:** a few characters stroll about it, so it never feels empty before anyone else arrives.
+- **The plaza shows whole from its first moment:** the houses, the stage's sign, the ball and the season's tree, gifts and lights are there as it appears, rather than popping in a moment later.
+- **The table no longer changes a moment after you come in.** It wears the prize wheel and a little of each game from the start, and changes only when your room picks another game.
+
 ## 0.60.0
 
 - **Public rooms: never play alone.** Opening Partydita on its own, with no link or code, puts you in a public room with players who speak your language, a game already picked. A "Public" mark on the room's chip and panel says so, and Leave takes you to a room of your own. Inside Discord, you're in your call's room, as always.

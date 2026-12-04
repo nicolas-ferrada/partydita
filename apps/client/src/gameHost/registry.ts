@@ -196,7 +196,8 @@ export const GAMES: GameRegistry = {
 		mode: true,
 		playsRounds: true,
 		recommended: true,
-		dressing: 'mix',
+		// No dressing: the plain table wears its look, so that a room that holds it, as most do, shows
+		// the table as it drew before the room said so.
 	},
 	impostor: {
 		name: impostorName,

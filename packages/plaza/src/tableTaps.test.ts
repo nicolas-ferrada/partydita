@@ -128,7 +128,7 @@ describe('pickTable', () => {
 	);
 
 	it('picks the table on what stands on it', () => {
-		for (const on of [ON_TABLE.mask, ON_TABLE.buzzer, ...ON_TABLE.chips]) {
+		for (const on of [ON_TABLE.wheel, ON_TABLE.buzzer, ON_TABLE.ten, ON_TABLE.chips]) {
 			const { x, z } = onTable(on);
 			expect(pickTable(rayAt(x, TABLE.top + 0.15, z), boxes)).toBe(TABLE_ID);
 		}

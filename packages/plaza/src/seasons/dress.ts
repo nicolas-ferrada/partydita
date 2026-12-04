@@ -1,6 +1,7 @@
-// A season's dressing in one plaza, a chunk of its own that the plaza loads after its first frame:
-// each piece built when it's first shown, as the plaza's props are and merged as they are, hidden on
-// a tier that doesn't keep it, and let go once its season or its hour is over.
+// A season's dressing in one plaza, a chunk of its own that the plaza loads as it's built, only on a
+// day with a season, and whose first pieces its first frame waits for a while: each piece built when
+// it's first shown, as the plaza's props are and merged as they are, hidden on a tier that doesn't
+// keep it, and let go once its season or its hour is over.
 import * as THREE from 'three';
 import { disposeApart } from '../dispose';
 import { isHull } from '../kit/marks';

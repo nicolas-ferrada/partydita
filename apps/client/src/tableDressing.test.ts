@@ -26,7 +26,16 @@ describe('dressingOf', () => {
 	it('dresses it for the game running, over the one picked, as one the room opens itself', () => {
 		expect(dressingOf(room('quiz', 'quiz'), GAMES)).toBe('quizShow');
 		expect(dressingOf(room(null, 'awards'), GAMES)).toBe('stage');
-		expect(dressingOf(room('impostor', 'shuffle'), GAMES)).toBe('mix');
+		expect(dressingOf(room('quiz', 'impostor'), GAMES)).toBe('dusk');
+	});
+
+	it('leaves the table as it drew outside a room for the recommended game, picked or running', () => {
+		const recommended = listedGames(GAMES).find(({ entry }) => entry.recommended)?.id ?? null;
+		expect(recommended).not.toBeNull();
+		const first = dressingOf(undefined, GAMES);
+		expect(dressingOf(room(recommended), GAMES)).toBe(first);
+		expect(dressingOf(room(null, recommended), GAMES)).toBe(first);
+		expect(dressingOf(room('impostor', recommended), GAMES)).toBe(first);
 	});
 
 	it("stands it plain for a game this app doesn't have, or one that wears no dressing", () => {
@@ -42,8 +51,10 @@ describe('dressingOf', () => {
 		expect(dressingOf(room('impostor'), bare)).toBeNull();
 	});
 
-	it('gives every game this app has a dressing of its own', () => {
-		const worn = listedGames(GAMES).map(({ entry }) => entry.dressing);
+	it('gives every game this app has a dressing of its own, but the recommended one', () => {
+		const worn = listedGames(GAMES)
+			.filter(({ entry }) => entry.recommended !== true)
+			.map(({ entry }) => entry.dressing);
 		expect(worn.every((dressing) => dressing !== undefined)).toBe(true);
 		expect(new Set(worn).size).toBe(worn.length);
 	});

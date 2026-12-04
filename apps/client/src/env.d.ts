@@ -16,8 +16,11 @@ interface ImportMetaEnv {
 	 * build sets it. A build without it carries none of the readout.
 	 */
 	readonly VITE_PLAZA_READOUT?: string;
-	/** How many local walkers stroll the plaza, for checking its budget by hand. */
-	readonly VITE_PLAZA_TEST_WALKERS?: string;
+	/**
+	 * How many local walkers stroll the plaza, so that it doesn't feel empty before anyone else comes,
+	 * and for checking its budget by hand.
+	 */
+	readonly VITE_PLAZA_WALKERS?: string;
 	/**
 	 * How many members the plaza walks itself as if a room passed their walks on, for checking the
 	 * room's members by hand.
