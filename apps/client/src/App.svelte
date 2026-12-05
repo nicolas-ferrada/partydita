@@ -215,6 +215,7 @@
 	import type { PagePortraits } from './portraits';
 	import type { AfterGame } from './profile/afterGame';
 	import AfterGameLayer from './profile/AfterGameLayer.svelte';
+	import { afterGamePlace } from './profile/afterGamePlace';
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
@@ -1745,14 +1746,14 @@
 <MomentLayer {i18n} {moment} onSkip={() => host.skipMoment()} />
 
 <!-- After the bar, so that it goes over it, and before the menus and dialogs, which go over it. A
-     guest keeps what they play by signing in where the platform can sign them in here. Over the
-     plaza's column at a computer's table, clear of the table's panel. -->
+     guest keeps what they play by signing in where the platform can sign them in here. At a
+     computer's table, at the screen's left foot, clear of the table's strip and controls. -->
 <AfterGameLayer
 	{i18n}
 	{afterGame}
 	guest={player?.kind === 'guest' && signInWith !== undefined}
 	{covered}
-	column={atTable && column}
+	place={afterGamePlace(layout, atTable, beside)}
 />
 
 <!-- Friends: the room's panel, from the room's chip, or where home couldn't come, why, with the ways
