@@ -189,6 +189,8 @@
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import type { CommunityCards } from './communityCards';
 	import type { CommunityLinks } from './communityLinks';
+	import type { ActivityInstance } from './daily/activityInstance';
+	import type { DailyChannel } from './daily/dailyChannel';
 	import DailyChip from './daily/DailyChip.svelte';
 	import DailyFrame from './daily/DailyFrame.svelte';
 	import type { DailyShareWays } from './daily/dailySharing';
@@ -213,6 +215,7 @@
 	import type { PagePortraits } from './portraits';
 	import type { AfterGame } from './profile/afterGame';
 	import AfterGameLayer from './profile/AfterGameLayer.svelte';
+	import { afterGamePlace } from './profile/afterGamePlace';
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
@@ -277,6 +280,7 @@
 		readout,
 		views,
 		pageLayout,
+		film = false,
 		graphics,
 		interfaceSize,
 		menu,
@@ -345,6 +349,12 @@
 		 * panel, or a phone, whose plaza goes in a strip along the top.
 		 */
 		pageLayout: PageLayout;
+		/**
+		 * Whether the page films the plaza, for videos made from the test build: the plaza alone, on
+		 * the whole screen at a table too, framing those seated for it, with nothing covering its top
+		 * or its foot. Not when left out.
+		 */
+		film?: boolean;
 		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
 		graphics: GraphicsSetting;
 		/** How big the player makes the interface, over the size it draws at by itself. */
@@ -373,13 +383,16 @@
 		/** Whether the entry says the player just deleted their account, and the deletion's word. */
 		deletedNotice: DeletedNotice;
 		/**
-		 * Today's Daily Trivia, which its card shows, whether its screen is open, and what sharing its
-		 * result needs.
+		 * Today's Daily Trivia, which its card shows, whether its screen is open, what sharing its
+		 * result needs, the Activity's instance a start sends, and the offer to bring it to the
+		 * Activity's channel.
 		 */
 		daily: {
 			readonly status: DailyStatusStore;
 			readonly screen: Menu;
 			readonly share: DailyShareWays;
+			readonly instance: ActivityInstance;
+			readonly channel: DailyChannel;
 		};
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
@@ -1055,7 +1068,7 @@
 	// While the game needs the screen's height, or the player types in it, its strip along the top
 	// shrinks to a slim band; a computer's column has the screen's height already, and nothing changes.
 	const heightState = $derived(fromStore(host.height));
-	const shape = $derived(stripShape(layout, gameStrip && (heightState.current || typing)));
+	const shape = $derived(stripShape(layout, gameStrip && (heightState.current || typing), film));
 	const band = $derived(shape.kind === 'band');
 	// Whether the 3D plaza shows beside the table, as a strip or a column: the table's panel then goes
 	// over it, and lets the rest of the screen show it.
@@ -1075,13 +1088,13 @@
 	});
 	// What the table's panel covers of the strip's foot, which the plaza's camera keeps those seated
 	// over, in the plaza's own pixels.
-	const stripCover = $derived(inPlaza(stripFoot(layout)));
+	const stripCover = $derived(film ? 0 : inPlaza(stripFoot(layout)));
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setStripFoot(stripCover);
 	});
 	// And what the buttons over it cover of its top, in the row of the room's chip and the gear's place,
 	// which the camera keeps the names over those seated under.
-	const stripRow = $derived(inPlaza(stripTop(layout, barHeight)));
+	const stripRow = $derived(film ? 0 : inPlaza(stripTop(layout, barHeight)));
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setStripTop(stripRow);
 	});
@@ -1733,14 +1746,14 @@
 <MomentLayer {i18n} {moment} onSkip={() => host.skipMoment()} />
 
 <!-- After the bar, so that it goes over it, and before the menus and dialogs, which go over it. A
-     guest keeps what they play by signing in where the platform can sign them in here. Over the
-     plaza's column at a computer's table, clear of the table's panel. -->
+     guest keeps what they play by signing in where the platform can sign them in here. At a
+     computer's table, at the screen's left foot, clear of the table's strip and controls. -->
 <AfterGameLayer
 	{i18n}
 	{afterGame}
 	guest={player?.kind === 'guest' && signInWith !== undefined}
 	{covered}
-	column={atTable && column}
+	place={afterGamePlace(layout, atTable, beside)}
 />
 
 <!-- Friends: the room's panel, from the room's chip, or where home couldn't come, why, with the ways
@@ -2102,6 +2115,8 @@
 			shop={moments.shop}
 			status={daily.status}
 			share={daily.share}
+			instance={daily.instance}
+			channel={daily.channel}
 			claimBack={daily.screen.claimBack}
 			{version}
 			relaunch={platform.relaunch}
@@ -2385,6 +2400,18 @@
 
 	.plaza.strip {
 		height: var(--strip);
+	}
+
+	/* The test build's film of the plaza: the plaza alone, on the whole screen at a table too, and
+	   everything else on the page where it would be, unseen. */
+	:global(html[data-film]) .plaza.strip {
+		right: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	:global(html[data-film] body > :not(.plaza)) {
+		opacity: 0;
 	}
 
 	/* While the game needs the screen's height, the strip along the top shrinks to a slim band,

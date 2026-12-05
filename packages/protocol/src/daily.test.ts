@@ -2,16 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
 	answerDaily,
 	DAILY_ANSWER_ERROR_CODES,
+	DAILY_INSTALL_ERROR_CODES,
 	DAILY_QUESTIONS,
 	DAILY_START_ERROR_CODES,
 	DAILY_STATUS_ERROR_CODES,
 	dailyPagePath,
 	getDailyStatus,
+	installDaily,
 	isDailyResult,
 	parseDailyStatus,
 	parseDailyStep,
 	startDaily,
 	type DailyAnswerErrorCode,
+	type DailyInstallErrorCode,
 	type DailyStartErrorCode,
 	type DailyStatusErrorCode,
 } from './daily';
@@ -223,6 +226,44 @@ describe('the calls', () => {
 		expect(call.parse(result)).toEqual(result);
 	});
 
+	it('sends the Activity’s instance with the start, only where the app runs in one', () => {
+		expect(startDaily('es', '1209876543').body).toEqual({
+			lang: 'es',
+			discordInstanceId: '1209876543',
+		});
+		expect(startDaily('en', undefined).body).toEqual({ lang: 'en' });
+		expect(startDaily('en').body).not.toHaveProperty('discordInstanceId');
+	});
+
+	it('asks for the link that brings the Daily Trivia to an Activity’s channel, in a language', () => {
+		const call = installDaily('1209876543', 'en');
+		expect(call).toMatchObject({
+			method: 'POST',
+			path: '/api/daily/install',
+			session: 'required',
+			body: { discordInstanceId: '1209876543', lang: 'en' },
+		});
+		const link = { url: 'https://discord.com/oauth2/authorize?client_id=1&guild_id=2' };
+		expect(call.parse(link)).toEqual(link);
+		expect(call.parse({ ...link, expires: 1 })).toEqual(link);
+		expect(installDaily('1209876543', 'es').body).toEqual({
+			discordInstanceId: '1209876543',
+			lang: 'es',
+		});
+	});
+
+	it('refuses an install link that isn’t an https URL, which the app opens', () => {
+		const call = installDaily('1209876543', 'es');
+		const offShape = [
+			null,
+			{},
+			{ url: 7 },
+			{ url: 'javascript:alert(1)' },
+			{ url: 'http://discord.com/oauth2/authorize' },
+		];
+		for (const body of offShape) expect(() => call.parse(body)).toThrow(ProtocolError);
+	});
+
 	it('answers with the place on screen, which is the server’s order for this player', () => {
 		const call = answerDaily(asked, 2);
 		expect(call).toMatchObject({
@@ -249,6 +290,7 @@ describe('the calls', () => {
 		const status: readonly DailyStatusErrorCode[] = getDailyStatus('es').errors;
 		const start: readonly DailyStartErrorCode[] = startDaily('es').errors;
 		const answer: readonly DailyAnswerErrorCode[] = answerDaily(asked, 1)?.errors ?? [];
+		const install: readonly DailyInstallErrorCode[] = installDaily('1', 'es').errors;
 		expect(status).toEqual(DAILY_STATUS_ERROR_CODES);
 		expect([...DAILY_STATUS_ERROR_CODES]).toEqual(['no_daily']);
 		expect(start).toEqual(DAILY_START_ERROR_CODES);
@@ -265,6 +307,18 @@ describe('the calls', () => {
 				'session_revoked',
 				'stale_state',
 				'too_early',
+			].sort(),
+		);
+		expect(install).toEqual(DAILY_INSTALL_ERROR_CODES);
+		expect([...DAILY_INSTALL_ERROR_CODES].sort()).toEqual(
+			[
+				'bad_instance',
+				'instance_check_failed',
+				'instance_check_unavailable',
+				'no_daily',
+				'not_in_instance',
+				'not_in_server',
+				'too_many_rooms',
 			].sort(),
 		);
 	});

@@ -1,7 +1,7 @@
 // Signing in with Discord or Google in a browser: a full-page redirect to the provider and back,
 // then picking up the session. The flow's cookies need the page on the server's own origin, which
 // a same-origin fetch sends by default. The session never travels in a URL.
-import { object, parser, ProtocolError, string, type Parse, type Reader } from './parse';
+import { httpsUrl, object, parser, type Parse } from './parse';
 import type { WebSignInProvider } from './providers';
 import type { ApiRequest } from './request';
 import { parseAuthResult, type AuthResult } from './session';
@@ -19,13 +19,6 @@ export interface OAuthStart {
 export interface OAuthRedirect {
 	readonly url: string;
 }
-
-// The page navigates to it, so nothing but https gets through, such as a javascript: URL.
-const httpsUrl: Reader<string> = (value, at) => {
-	const url = string(value, at);
-	if (!url.startsWith('https://')) throw new ProtocolError(at, 'an https URL');
-	return url;
-};
 
 export const parseOAuthRedirect: Parse<OAuthRedirect> = parser(
 	object((redirect) => ({ url: redirect.required('url', httpsUrl) })),

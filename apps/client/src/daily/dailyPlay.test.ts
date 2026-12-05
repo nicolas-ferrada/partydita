@@ -83,6 +83,8 @@ function setUp({
 	asked = (): Promise<DailyAsked> => Promise.resolve({ kind: 'today', status: TODAY }),
 	answers = [] as (Answer | 'pending')[],
 	lang = 'en' as 'en' | 'es',
+	// Outside an Activity.
+	instance = (): Promise<string | undefined> => Promise.resolve(undefined),
 } = {}) {
 	const clock = fakeClock();
 	const queue = [...answers];
@@ -97,6 +99,7 @@ function setUp({
 		session: { send: server.send, renew },
 		shop: { earned },
 		lang: () => lang,
+		instance,
 		timers: clock.timers,
 		now: clock.now,
 		onMaintenance,
@@ -195,9 +198,53 @@ describe('a question', () => {
 		play.play();
 		expect(play.state).toEqual({ kind: 'start', status: TODAY, starting: true });
 		expect(waitsOnServer(play.state)).toBe(true);
+		await settled();
 		expect(server.sent).toEqual([
 			{ method: 'POST', path: '/api/daily/start', body: { lang: 'es' } },
 		]);
+	});
+
+	it('sends the Activity’s instance with the start inside one', async () => {
+		const { play, server } = setUp({
+			answers: ['pending'],
+			instance: () => Promise.resolve('1209876543'),
+		});
+		play.play();
+		await settled();
+		expect(server.sent).toEqual([
+			{
+				method: 'POST',
+				path: '/api/daily/start',
+				body: { lang: 'en', discordInstanceId: '1209876543' },
+			},
+		]);
+	});
+
+	it('sends a resume’s start with the instance too, as every start inside an Activity', async () => {
+		const { play, server } = setUp({
+			card: { kind: 'today', status: HALFWAY },
+			answers: ['pending'],
+			instance: () => Promise.resolve('1209876543'),
+		});
+		play.play();
+		await settled();
+		expect(server.sent.map(({ body }) => body)).toEqual([
+			{ lang: 'en', discordInstanceId: '1209876543' },
+		]);
+	});
+
+	it('sends no start where the screen closed while the instance was on its way', async () => {
+		let give: (id: string) => void = () => {};
+		const { play, server, status } = setUp({
+			answers: [ok(question(0))],
+			instance: () => new Promise<string>((done) => (give = done)),
+		});
+		play.play();
+		play.stop();
+		give('1209876543');
+		await settled();
+		expect(server.sent).toEqual([]);
+		expect(status.ask).not.toHaveBeenCalled();
 	});
 
 	it('is read alone until the server’s reading time has passed since it came, then opens', async () => {

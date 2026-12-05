@@ -167,7 +167,7 @@ export function createScope(options: ScopeOptions): Scope {
 			return live;
 		},
 		get back() {
-			return claims.at(-1)?.onBack;
+			return claims[claims.length - 1]?.onBack;
 		},
 		get covers() {
 			return claims.some(({ claim }) => claim === 'layer');

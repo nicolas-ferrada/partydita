@@ -62,7 +62,8 @@ function giveBack(layer: Layer, before: unknown): void {
 	for (let part = before.parentElement; part !== null; part = part.parentElement) {
 		const shown = reachableControls(part).filter((control) => !layer.contains(control));
 		const nearest =
-			shown.find((control) => before.compareDocumentPosition(control) & FOLLOWING) ?? shown.at(-1);
+			shown.find((control) => before.compareDocumentPosition(control) & FOLLOWING) ??
+			shown[shown.length - 1];
 		if (nearest) {
 			nearest.focus();
 			return;

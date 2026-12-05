@@ -1,8 +1,9 @@
 // A finished Daily Trivia's whole result drawn to HTML, as the server sent it, on a fake clock: its
-// head, the buttons that share it, when the next day's comes, the player's stats with today's bar
-// marked, and each question with its answer, the player's own wrong one, "No answer" where the time
-// ran out, and right or wrong alone where the pick isn't known; from the play's result and from
-// today's status, in English and from the Spanish texts.
+// head, the buttons that share it, when the next day's comes, the offer to bring the Daily Trivia
+// to the Activity's channel where it's offered, the player's stats with today's bar marked, and
+// each question with its answer, the player's own wrong one, "No answer" where the time ran out,
+// and right or wrong alone where the pick isn't known; from the play's result and from today's
+// status, in English and from the Spanish texts.
 import {
 	UNAVAILABLE,
 	translator,
@@ -12,7 +13,8 @@ import {
 } from '@partydita/core';
 import type { DailyResult } from '@partydita/protocol';
 import { render } from 'svelte/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { ChannelOffer, DailyChannel } from './dailyChannel';
 import { finishedOfResult, finishedOfStatus, type DailyFinished } from './dailyFinished';
 import DailyResultView from './DailyResultView.svelte';
 import type { DailyShareWays } from './dailySharing';
@@ -36,15 +38,31 @@ const IN_DISCORD: DailyShareWays = {
 	clipboard: { available: true, copy: () => Promise.resolve(true) },
 };
 
+/** The offer to bring it to the Activity's channel, as it stands. */
+const channelOf = (offer: ChannelOffer): DailyChannel => ({
+	subscribe: (run) => {
+		run(offer);
+		return () => {};
+	},
+	state: offer,
+	ask: vi.fn(),
+	open: vi.fn(),
+	close: vi.fn(),
+});
+
+const NOT_OFFERED = channelOf({ kind: 'none' });
+const OFFERED = channelOf({ kind: 'offered', opening: false, failure: null });
+
 function draw(
 	finished: DailyFinished,
 	locale: Locale = 'en',
 	now = NOW,
 	share: DailyShareWays = IN_DISCORD,
+	channel: DailyChannel = NOT_OFFERED,
 ): string {
 	return (
 		render(DailyResultView, {
-			props: { i18n: i18nIn(locale), finished, now: () => now, share },
+			props: { i18n: i18nIn(locale), finished, now: () => now, share, channel },
 		})
 			.body.replace(/<!--.*?-->/g, '')
 			// Not a no-break space, which a number's format may hold.
@@ -230,5 +248,47 @@ describe('DailyResultView', () => {
 			lines: `Category 2 Question text 2? ${es('daily.answer', { answer: 'A2' })} ${es('daily.yours', { answer: 'D2' })}`,
 		});
 		expect(reviewed(html)[2]?.lines).toContain(es('daily.noAnswer'));
+	});
+});
+
+describe('the offer to bring it to the Activity’s channel', () => {
+	/** The offer's line under its button, which screen readers hear. */
+	const offerLine = (html: string) =>
+		/<section class="offer[^"]*".*?<p class="said[^"]*" role="status">(.*?)<\/p>/.exec(html)?.[1];
+
+	it('shows under the share’s buttons and when the next comes, before the stats, where it’s offered', () => {
+		const html = draw(finishedOfResult(RESULT), 'en', NOW, IN_DISCORD, OFFERED);
+		const words = text(html);
+		expect(words).toContain('Want the Daily Trivia to arrive here every day?');
+		expect(buttons(html)).toEqual(['Share on Discord', 'Copy', '', 'Add it to this channel']);
+		expect(html).toContain('aria-label="Don’t show this again"');
+		expect(words.indexOf('#15 comes in')).toBeLessThan(words.indexOf('Want the Daily Trivia'));
+		expect(words.indexOf('Add it to this channel')).toBeLessThan(words.indexOf('Your stats'));
+		expect(offerLine(html)?.trim()).toBe('');
+	});
+
+	it('shows on the result as the screen opens on it again too', () => {
+		const html = draw(finishedOfStatus(statusAfter(RESULT)), 'en', NOW, IN_DISCORD, OFFERED);
+		expect(text(html)).toContain('Want the Daily Trivia to arrive here every day?');
+	});
+
+	it('draws nothing of it where it isn’t offered: outside an Activity, in a DM or a group, or closed', () => {
+		const html = draw(finishedOfResult(RESULT));
+		expect(html).not.toContain('class="offer');
+		expect(text(html)).not.toContain('Want the Daily Trivia');
+		expect(buttons(html)).toEqual(['Share on Discord', 'Copy']);
+	});
+
+	it('says why its last press failed', () => {
+		const failed = channelOf({ kind: 'offered', opening: false, failure: 'failure.offline' });
+		const html = draw(finishedOfResult(RESULT), 'en', NOW, IN_DISCORD, failed);
+		expect(offerLine(html)?.trim()).toBe(translator('en')('failure.offline'));
+	});
+
+	it('says it in Spanish', () => {
+		const html = draw(finishedOfResult(RESULT), 'es', NOW, IN_DISCORD, OFFERED);
+		expect(text(html)).toContain(es('daily.channelAsk'));
+		expect(buttons(html)).toContain(es('daily.channelAdd'));
+		expect(html).toContain(`aria-label="${es('daily.channelClose')}"`);
 	});
 });

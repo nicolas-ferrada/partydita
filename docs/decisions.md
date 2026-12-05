@@ -3163,6 +3163,39 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Capacitor,** the client packaged in a web view of the app's own: above.
   - **Keeping the earlier Android app:** another client than the site's, with the look and the flows that 0.58.0 replaced.
 
+## 2026-12-05 · The Daily Trivia offers itself to a server's channel [D]
+
+- **Decision:** the founder's call. Inside a Discord Activity, every start of the Daily Trivia sends the Activity's instance, for the server to count the plays in each Discord server, never who played; and in a server's channel, a finished Daily Trivia's result offers to have it arrive there every day, with a button that opens Discord's page that adds the app to that server. It doesn't show where the server says the Activity runs in a DM or a group, nor outside Discord, never covers the result or the share's buttons, and its close is remembered on the device (`architecture.md` § 3.23). These are the main agent's calls within it, which the founder may still change:
+  - **Asked before it shows, once per page:** the server says whether to offer it as a result first shows, and it shows only where the server answers with the link. The API's contract says not to offer it in a DM or a group, and only the server can tell. A check that fails says nothing, since the player asked for nothing, and nothing asks again that page.
+  - **A fresh link on each press,** rather than the one the check brought: a link works only for a short while, and a result can stay on screen far longer.
+  - **On the result as the screen opens on it again too,** not only right after the play: it's the same finished result.
+  - **Its place and look:** a card under the share's buttons and when the next one comes, over the stats, with the Daily Trivia's calendar in a disc beside the question, and its button the secondary: sharing stays the result's main action.
+  - **Its words:** "Want the Daily Trivia to arrive here every day?" / "¿Quieres que la Trivia del día llegue aquí todos los días?", "Add it to this channel" / "Agregarla a este canal" on its button, and a round close heard as "Don't show this again" / "No mostrar de nuevo". No line on who can complete it: Discord's page says so.
+  - **Its button keeps it offered:** the app learns nothing back from Discord's page, so a player who came back without adding it can try again. Only the close hides it for good, on that device, in every server.
+  - **A press that fails** says why under the button, as the share's line does; maintenance shows its screen, whose "Try again" presses again; and where the server says the Activity can't have it at all, not in a server's channel, no Discord sign-in, or nothing here to check it with, the offer goes for the page.
+- **Why:** a channel that added the app gets the Daily Trivia every day with a button that opens the Activity there, which brings its players back each day; the players who'd want it are the ones who just played it there.
+- **What it costs:** one call to the server per page where a result shows inside an Activity, and one more per press. The entry grows by 0.44 KB brotli, 241.65 to 242.09 KB, with the offer's store, its call and its texts, and the screen's chunk by 0.37 KB, 6.31 to 6.68 KB, and 0.14 KB of style [M: one run of `npm run check:size` on `dev` at 68fe8d05 and one on the branch].
+- **Rejected alternatives:**
+  - **Showing it in every Activity, and hiding it as a press meets `not_in_server`:** it would be offered in DMs and groups until pressed, where the contract says not to offer it.
+  - **Telling a server's channel from Discord's SDK,** which reads it from the Activity's address: a capability more on the platform for what the server already says, and the server's word is the one that counts.
+  - **Its button hiding it for good, as the community card's use does:** a player who closed Discord's page without adding it, or who can't add apps to that server, would never be offered it again, in any server.
+
+## 2026-12-05 · The card after a game stands in a computer's margin where the table takes the whole screen
+
+- **Decision:** at a computer's table with no plaza beside it (hidden, from the room's audience, or without the 3D plaza), where the table takes the whole screen, the card after a game stands at the foot of the margin its game's column leaves at the left, as wide as that margin and never narrower than 240 px, rather than at the top of the screen, centered, where it covered the strip of games and a game's end's head. On a computer it's then always at the screen's bottom left, over the plaza's column or the margin, and moves between them as the plaza hides or shows (`architecture.md` § 3.20). A phone keeps it at the top. It's the main agent's call, made fixing the card covering the strip where the table takes the whole screen, and it extends 2026-11-18's "The card after a game stands at the foot of a computer's column".
+- **Why:**
+  - **A full-screen table centers its game's column,** at most 800 px wide, and leaves the rest of the screen's width at its sides free from top to foot: a lobby's strip, its options and its Start, and a game's end's head, podium, ranking and actions, all stay within the column.
+  - **The same corner as the column's,** so that on a computer the card has one place whether the plaza shows or not, and reads from the layout's own state: whether the plaza is beside the table, and the column's sizes the table's panel lays it out with.
+- **What it costs:**
+  - From a page 1280 px wide, the margin holds a card 216 px wide or more, whose words take more lines than at the top.
+  - Narrower, as a Discord window on a laptop at 1000×600, the margin is 100 px and nothing on the table is free: the card, 216 px wide, reaches over the left of the column's foot, a lobby's players and, with a level up, the option over them. At the top it covered the strip's games from the third on and the eye instead.
+  - On a phone, a table over the whole screen has no margin: the card stays at the top, over its strip of games, as before. Turned sideways, at 640×360, nothing on the screen as tall as the card is free, with the plaza beside the table or not: only a shorter card would fit.
+- **Rejected alternatives:**
+  - **At the screen's foot, centered:** a lobby's Start and a game's end's actions are there.
+  - **The column's width, as if the plaza showed:** at 1280×720 it reaches 108 px over the column's foot, a lobby's players.
+  - **The right margin, or the left one's top:** as free at the sizes that have room, but the card would stand somewhere else than over the plaza's column, and cross the screen as the plaza hides or shows.
+  - **A shorter card on a short screen,** its lines side by side or fewer: what the card says changes, the founder's call.
+
 ## Open
 
 - **The final license,** when the repo opens.

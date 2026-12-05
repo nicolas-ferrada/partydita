@@ -46,16 +46,26 @@ const MAX_EL = 40;
 /** The furthest the camera turns around them from square on to their row, either way, in degrees. */
 const MAX_TURN = 90;
 
+/** A point of their face, as how far across from their middle, how high and how far forward. */
+export type FacePoint = readonly [number, number, number];
+
 /**
- * Their face's points, which nobody seated before them may cover: the middle of each eye, and the
- * corners and the foot of their mouth, as how far across from their middle, how high over their
- * feet and how far forward, in metres, about where the avatar's parts draw them.
+ * The corners of their mouth, as how far across from their middle, how high over their feet and how
+ * far forward, in metres, about where the avatar's parts draw it.
  */
-export const FACE: readonly (readonly [number, number, number])[] = [
-	[-0.15, 0.56, 0.35],
-	[0.15, 0.56, 0.35],
+export const MOUTH_CORNERS: readonly [FacePoint, FacePoint] = [
 	[-0.085, 0.4, 0.39],
 	[0.085, 0.4, 0.39],
+];
+
+/**
+ * Their face's points, which nobody seated before them may cover: the middle of each eye, and the
+ * corners and the foot of their mouth, as MOUTH_CORNERS says them.
+ */
+export const FACE: readonly FacePoint[] = [
+	[-0.15, 0.56, 0.35],
+	[0.15, 0.56, 0.35],
+	...MOUTH_CORNERS,
 	[0, 0.34, 0.39],
 ];
 

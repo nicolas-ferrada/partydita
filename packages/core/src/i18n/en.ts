@@ -997,6 +997,12 @@ export const en = {
 	'daily.copy': 'Copy',
 	'daily.copied': 'Copied: paste it anywhere',
 	'daily.copyFailed': 'Couldn’t copy it',
+	// Inside an Activity in a server's channel, under a finished play's result: the offer to have the
+	// Daily Trivia arrive in that channel every day; its button, which opens Discord's page that adds
+	// the app to the server; and its close, which hides it for good on the device.
+	'daily.channelAsk': 'Want the Daily Trivia to arrive here every day?',
+	'daily.channelAdd': 'Add it to this channel',
+	'daily.channelClose': 'Don’t show this again',
 	// The server says today's play is finished, though what the screen last heard of it doesn't.
 	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
 	// Leaving mid-question asks first.

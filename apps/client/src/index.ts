@@ -50,6 +50,8 @@ import { carryPreviousOver } from './carryOver';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
+import { activityInstance } from './daily/activityInstance';
+import { createDailyChannel } from './daily/dailyChannel';
 import { followRoomGames } from './daily/dailyInRoom';
 import { dailyInAddress, openDailyFromLink } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
@@ -90,6 +92,7 @@ import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
 import { createPlazaBall } from './plazaBall';
 import { plazaClock } from './plazaDate';
+import { plazaFilmIn } from './plazaFilm';
 import { plazaStuntsIn } from './plazaStunts';
 import { createPlazaMoments } from './plazaMoments';
 import { createPlazaPinata } from './plazaPinata';
@@ -556,6 +559,19 @@ const dailyShare: DailyShareWays = {
 	textShare: platform.textShare,
 	clipboard: platform.clipboard,
 };
+// Inside an Activity, every start of the Daily Trivia sends its instance, for the server to count
+// the play in the server whose channel it runs in; and a finished play's result there offers to
+// have the Daily Trivia arrive in that channel every day, asked of the server once per page, and
+// closed for good on the device.
+const dailyInstance = activityInstance(platform.activityRoom);
+const dailyChannel = createDailyChannel({
+	instance: dailyInstance,
+	links: platform.externalLinks,
+	storage: platform.storage,
+	session,
+	lang: () => i18n.locale,
+	onMaintenance: (step) => maintenance.report(step),
+});
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
 // A room whose host changes tells everyone in it who hosts it now, for a few seconds.
@@ -721,6 +737,12 @@ provideLevels(followLevels({ session, rooms }));
 const device =
 	platform.device ?? (window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop');
 
+// The test build's film of the plaza, where its address asks for it: the page shows the plaza alone,
+// as the root says for the styles. Known as the client builds, so a build that doesn't let the
+// address ask for it carries none of it.
+const film = import.meta.env.VITE_PLAZA_TEST_FILM === '1' && plazaFilmIn(window.location.search);
+if (film) document.documentElement.dataset.film = '';
+
 // The splash stays under the first screen as its look, which the first screen shows and hides, and
 // is the look until the first screen's texts come: it never shows a text of another language, or
 // a key. Screen readers hear the first screen's heading from then on, rather than the splash's
@@ -755,11 +777,14 @@ void i18n.ready.then(() => {
 				...(import.meta.env.VITE_PLAZA_TEST_STUNTS === '1'
 					? { testStunts: plazaStuntsIn(window.location.search) }
 					: {}),
+				// Where each one's mouth shows, for the film alone.
+				...(film ? { testMouths: true } : {}),
 			}),
 			// Known as the client builds, so a build without the readout leaves all of it out.
 			readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
 			views,
 			pageLayout,
+			film,
 			graphics,
 			interfaceSize,
 			menu,
@@ -772,7 +797,13 @@ void i18n.ready.then(() => {
 			myProfile,
 			account,
 			deletedNotice,
-			daily: { status: dailyStatus, screen: daily, share: dailyShare },
+			daily: {
+				status: dailyStatus,
+				screen: daily,
+				share: dailyShare,
+				instance: dailyInstance,
+				channel: dailyChannel,
+			},
 			maintenance,
 			platformFailure,
 			onLeaveFailed: leaveFailed,
