@@ -3151,6 +3151,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **As many as the test build's 6:** a plaza that busy before anyone comes would read as full, and they'd crowd the room's members once a room fills it.
   - **Walkers the server places, the same for everyone:** the server would hold fake players in every room for a plaza's looks.
 
+## 2026-12-04 · Android opens the site as a Trusted Web Activity [D]
+
+- **Decision:** Partydita's app on Google Play, `com.partydita.app`, is a Trusted Web Activity (`apps/android`; `architecture.md` § 1): a small app with no code of the client's, which opens https://partydita.com full screen in the phone's browser. A dev app, `com.partydita.app.dev`, opens the test build's site beside it. It replaces the production client's Android app in the same listing, and Capacitor for Android, which `architecture.md` § 1 proposed; Capacitor stays the proposal for iOS.
+- **Why:** the app is the site, so every deploy reaches it with the next load, with no release on Play, and nothing of the client is built twice. The sites already vouch for both apps (`tools/android/assetLinks.ts`), and the sign-ins work as on the site, Discord's and Google's by redirect on the site's own origin. Capacitor would need a platform of its own, a native sign-in with Google, Discord's way back into the app, and a release on Play for every change: a threshold of its own.
+- **What it costs:**
+  - It needs a browser that opens a Trusted Web Activity, as Chrome, on nearly every Android phone; elsewhere, the browser opens the site with its bar.
+  - A player of the earlier app who played as a guest comes in as a new guest: that app kept its session in itself, not in the browser. One signed in with Discord or Google signs in again.
+  - Production's site has to name the key Google Play signs the app with before players install it, or it opens with the browser's bar.
+- **Rejected alternatives:**
+  - **Capacitor,** the client packaged in a web view of the app's own: above.
+  - **Keeping the earlier Android app:** another client than the site's, with the look and the flows that 0.58.0 replaced.
+
 ## Open
 
 - **The final license,** when the repo opens.

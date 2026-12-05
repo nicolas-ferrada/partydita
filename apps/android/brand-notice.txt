@@ -1,0 +1,14 @@
+The images in app/src/main/res are Partydita's brand: its name, its logo and its art, which are
+reserved (LICENSE, at the repository's root). They are not under the code's license, whichever
+license the code takes.
+
+- mipmap-*/ic_launcher.png: the launcher icon before Android 8, 48 dp at each density: the page's
+  favicon (apps/client/public/favicon.svg), its mark on its ground, drawn at that size.
+- mipmap-*/ic_launcher_foreground.png: the adaptive launcher icon's mark, 108 dp at each density:
+  the same favicon's mark without its ground, drawn in the middle 66 dp, the circle a launcher never
+  cuts into. Its ground is the favicon's color (values/colors.xml, icon_ground).
+- drawable-xxhdpi/splash.png: the logo the app's splash shows until the page paints its own, the
+  brand's 724x192 file (apps/client/src/share/logo-share.png), at about the size the page's splash
+  shows it on a phone.
+
+They are the brand's own files, never redrawn, recolored or stretched.
