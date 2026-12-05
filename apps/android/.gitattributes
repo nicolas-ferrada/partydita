@@ -1,0 +1,3 @@
+# Windows runs the batch wrapper, which needs its own line endings; the shell wrapper, the opposite.
+gradlew.bat text eol=crlf
+gradlew text eol=lf

@@ -1,0 +1,4 @@
+# Gradle's local state, and the SDK's place on this machine.
+.gradle/
+.kotlin/
+local.properties

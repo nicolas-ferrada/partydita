@@ -1,6 +1,6 @@
 {
 	"name": "partydita",
-	"version": "0.61.0",
+	"version": "0.62.0",
 	"private": true,
 	"type": "module",
 	"engines": {
@@ -23,6 +23,7 @@
 		"check:csp": "node tools/check-csp.ts",
 		"check:a11y": "node tools/check-a11y.ts",
 		"check:perf": "node tools/check-perf.ts",
+		"build:android": "node tools/build-android.ts",
 		"deploy:test": "node tools/deploy-test.ts",
 		"deploy:prod": "node tools/deploy-prod.ts",
 		"lint": "eslint .",

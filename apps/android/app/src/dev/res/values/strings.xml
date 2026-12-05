@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dev app, beside the store's: the test build's site, which names it back. -->
+<resources>
+    <string name="app_name" translatable="false">Partydita Dev</string>
+    <string name="asset_statements" translatable="false">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {\"namespace\": \"web\", \"site\": \"https://dev.partydita.com\"}
+        }]
+    </string>
+</resources>
