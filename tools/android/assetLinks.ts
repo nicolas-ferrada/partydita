@@ -25,11 +25,13 @@ export const ANDROID_APPS: Readonly<Record<string, AndroidApp>> = {
 			'11:04:37:29:61:60:8A:A2:65:2E:5B:47:AF:D9:6F:E8:86:B5:BA:22:C3:9C:0B:BF:BB:E3:BD:03:C9:FB:E4:74',
 		],
 	},
-	// Production's site, the store app: signed with its upload key for Google Play, which signs it
-	// again with its own key before players install it.
+	// Production's site, the store app: first Google Play's app signing key, which signs what players
+	// install from the store, as Play Console shows it; then the upload key, which signs what goes to
+	// Play, and a store build installed by hand.
 	production: {
 		packageName: 'com.partydita.app',
 		fingerprints: [
+			'2F:1A:AE:C7:0A:67:B1:8D:9B:33:49:EB:AD:D1:22:18:DE:85:AE:D7:85:C6:0A:54:74:60:1B:5E:33:F4:2C:67',
 			'9D:E3:6C:EB:FD:F3:43:C3:DF:45:CE:E5:CD:21:D8:FC:E3:03:00:AE:61:DC:E7:8E:54:D2:85:D3:7B:99:F3:87',
 		],
 	},
