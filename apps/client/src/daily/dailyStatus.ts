@@ -1,14 +1,16 @@
 // Today's Daily Trivia as the player stands in it, which its card and its screen show: asked once
-// the player may play, and again as the screen asks, never on a timer; forgotten as the player
-// can no longer play, so that a late answer for a session that went shows nothing. A finished play
-// tells it at once, with no call, and the server saying there's none hides it. A failure leaves it
-// as it was. Nothing of it is logged or reported.
+// the player may play, and again as the screen asks, never on a timer, naming the Discord server's
+// channel the Activity runs in, where it runs in one; forgotten as the player can no longer play,
+// so that a late answer for a session that went shows nothing. A finished play tells it at once,
+// with no call, and the server saying there's none hides it. A failure leaves it as it was. Nothing
+// of it is logged or reported.
 import { describeFailure, type Session } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import {
 	DAILY_QUESTIONS,
 	DAILY_STATUS_ERROR_CODES,
 	getDailyStatus,
+	type ActivityChannel,
 	type ContentLocale,
 	type DailyPlayed,
 	type DailyResult,
@@ -48,13 +50,23 @@ export interface DailyStatusOptions {
 	readonly ready: Pick<ReadyToPlay, 'subscribe'>;
 	/** The language on screen, which its categories come in. */
 	readonly lang: () => ContentLocale;
+	/**
+	 * The Discord server's channel the Activity runs in, where it runs in one, for the server to say
+	 * whether it's that server's Daily Trivia channel.
+	 */
+	readonly channel: ActivityChannel | undefined;
 }
 
 const UNKNOWN: DailyCard = { kind: 'unknown' };
 const OFF: DailyCard = { kind: 'off' };
 
 /** For as long as the page lives. */
-export function createDailyStatus({ session, ready, lang }: DailyStatusOptions): DailyStatusStore {
+export function createDailyStatus({
+	session,
+	ready,
+	lang,
+	channel,
+}: DailyStatusOptions): DailyStatusStore {
 	const card = createStore<DailyCard>(UNKNOWN);
 	let may = false;
 	// Each ask's number: only the latest one's answer shows, and none once the player can't play.
@@ -64,7 +76,7 @@ export function createDailyStatus({ session, ready, lang }: DailyStatusOptions):
 		const mine = (asked += 1);
 		const current = (): boolean => mine === asked && may;
 		try {
-			const status = await session.send(getDailyStatus(lang()));
+			const status = await session.send(getDailyStatus(lang(), channel));
 			if (current()) card.set({ kind: 'today', status });
 			return { kind: 'today', status };
 		} catch (error) {

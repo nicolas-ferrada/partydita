@@ -1,11 +1,16 @@
-// The Daily Trivia the page was opened for, from the day's public page's "Play": read from the
-// address, opened once the player may play, a new guest only after "Accept and play", never where a
-// room's link came too, and dropped from the address as it's used, so that a reload doesn't open it
-// again.
+// The Daily Trivia the page was opened for, from the day's public page's "Play", read from the
+// address, or in the Discord server's channel its Daily Trivia arrives in, as the first status says
+// where today's play isn't finished: opened once the player may play, a new guest only after
+// "Accept and play", once per page, never where a room's link came too; and `?daily=1` dropped from
+// the address as it's used, so that a reload doesn't open it again.
+import type { ActivityChannel, DailyStatus } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { createStore } from '../gameHost/store';
 import { createMenu } from '../menu';
 import type { AddressPage } from '../roomAddress';
-import { dailyInAddress, dropDailyFromAddress, openDailyFromLink } from './dailyLink';
+import { dailyInAddress, dropDailyFromAddress, openDailyFromLink, opensHere } from './dailyLink';
+import { createDailyStatus, statusAfter, type DailyCard } from './dailyStatus';
+import { fail, fakeServer, HALFWAY, ok, RESULT, TODAY, type Answer } from './fixtures';
 
 /** A page at `address`, which records each address the history is told to show. */
 function fakePage(address: string, refuse = false) {
@@ -56,6 +61,33 @@ function readiness(initial: boolean) {
 	};
 }
 
+/** Today's status where nothing asked for it: the web's day's page alone decides. */
+const unknown = () => createStore<DailyCard>({ kind: 'unknown' });
+
+const CHANNEL: ActivityChannel = {
+	guildId: '1100000000000000001',
+	channelId: '1200000000000000002',
+};
+
+/** Today's status from the server's Daily Trivia channel. */
+const here = (status: DailyStatus): DailyStatus => ({ ...status, here: true });
+
+const settled = () => new Promise((done) => setTimeout(done, 0));
+
+/**
+ * The Activity's page in a server's channel, opened with no link, its status asked of a server that
+ * answers each ask as `answer` says, and the player not yet allowed to play.
+ */
+function inChannel(answer: () => Answer | 'pending', { room = false } = {}) {
+	const { page, shown } = fakePage('/?frame_id=frame&instance_id=instance&platform=desktop');
+	const ready = readiness(false);
+	const server = fakeServer(answer);
+	const status = createDailyStatus({ session: server, ready, lang: () => 'en', channel: CHANNEL });
+	const screen = createMenu();
+	openDailyFromLink({ room, ready, status, screen, page });
+	return { ready, server, status, screen, shown };
+}
+
 describe('dailyInAddress', () => {
 	it('reads the day’s page’s "Play", with or without its "?"', () => {
 		expect(dailyInAddress('?daily=1')).toBe(true);
@@ -98,7 +130,7 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/?daily=1');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, screen, page });
+		openDailyFromLink({ room: false, ready, status: unknown(), screen, page });
 		// A new guest, before "Accept and play".
 		expect(screen.open).toBe(false);
 		expect(shown).toEqual([]);
@@ -110,7 +142,7 @@ describe('openDailyFromLink', () => {
 	it('opens it at once for a player who may already play', () => {
 		const { page } = fakePage('/?daily=1');
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready: readiness(true), screen, page });
+		openDailyFromLink({ room: false, ready: readiness(true), status: unknown(), screen, page });
 		expect(screen.open).toBe(true);
 	});
 
@@ -118,7 +150,7 @@ describe('openDailyFromLink', () => {
 		const { page } = fakePage('/?daily=1');
 		const ready = readiness(true);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, screen, page });
+		openDailyFromLink({ room: false, ready, status: unknown(), screen, page });
 		screen.setOpen(false);
 		ready.set(false);
 		ready.set(true);
@@ -129,7 +161,7 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/?room=KMRT&daily=1');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: true, ready, screen, page });
+		openDailyFromLink({ room: true, ready, status: unknown(), screen, page });
 		expect(shown).toEqual(['/?room=KMRT']);
 		ready.set(true);
 		expect(screen.open).toBe(false);
@@ -139,9 +171,137 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, screen, page });
+		openDailyFromLink({ room: false, ready, status: unknown(), screen, page });
 		ready.set(true);
 		expect(screen.open).toBe(false);
 		expect(shown).toEqual([]);
+	});
+});
+
+describe('opensHere', () => {
+	it('opens it where the status comes from the server’s Daily Trivia channel, today’s play not finished', () => {
+		expect(opensHere({ kind: 'today', status: here(TODAY) })).toBe(true);
+		expect(opensHere({ kind: 'today', status: here(HALFWAY) })).toBe(true);
+	});
+
+	it('opens nothing once today’s play is finished, there or anywhere else', () => {
+		expect(opensHere({ kind: 'today', status: here(statusAfter(RESULT)) })).toBe(false);
+		expect(opensHere({ kind: 'today', status: TODAY })).toBe(false);
+		expect(opensHere({ kind: 'today', status: HALFWAY })).toBe(false);
+		expect(opensHere({ kind: 'off' })).toBe(false);
+		expect(opensHere({ kind: 'unknown' })).toBe(false);
+	});
+});
+
+describe('openDailyFromLink in the server’s Daily Trivia channel', () => {
+	it('opens the Daily Trivia as the first status says so, only once the player may play', async () => {
+		const { ready, server, screen, shown } = inChannel(() => ok(here(TODAY)));
+		await settled();
+		// Signing in, or on "Before you play": nothing asked, nothing open.
+		expect(server.sent).toEqual([]);
+		expect(screen.open).toBe(false);
+		ready.set(true);
+		await settled();
+		expect(server.sent.map(({ path }) => path)).toEqual([
+			'/api/daily?lang=en&guild=1100000000000000001&channel=1200000000000000002',
+		]);
+		expect(screen.open).toBe(true);
+		// Nothing of the address was the Daily Trivia's.
+		expect(shown).toEqual([]);
+	});
+
+	it('opens it for a play left halfway', async () => {
+		const { ready, screen } = inChannel(() => ok(here(HALFWAY)));
+		ready.set(true);
+		await settled();
+		expect(screen.open).toBe(true);
+	});
+
+	it('leaves the player in the plaza once today’s play is finished', async () => {
+		const { ready, screen } = inChannel(() => ok(here(statusAfter(RESULT))));
+		ready.set(true);
+		await settled();
+		expect(screen.open).toBe(false);
+	});
+
+	it('leaves the player in the plaza in any other channel, and where the server has none today', async () => {
+		for (const answer of [ok(TODAY), fail(404, 'no_daily')]) {
+			const { ready, screen } = inChannel(() => answer);
+			ready.set(true);
+			await settled();
+			expect(screen.open).toBe(false);
+		}
+	});
+
+	it('opens it only once: a later status doesn’t open it again once the player left it', async () => {
+		let answer = ok(here(TODAY));
+		const { ready, status, screen } = inChannel(() => answer);
+		ready.set(true);
+		await settled();
+		expect(screen.open).toBe(true);
+		// The player leaves it halfway, and the screen's close asks for today's status again.
+		screen.setOpen(false);
+		answer = ok(here(HALFWAY));
+		await status.ask();
+		expect(status.state).toEqual({ kind: 'today', status: here(HALFWAY) });
+		expect(screen.open).toBe(false);
+		// Signed out and in again, or the terms asked again.
+		ready.set(false);
+		ready.set(true);
+		await settled();
+		expect(screen.open).toBe(false);
+	});
+
+	it('lets only the first status decide: a later one from the channel opens nothing', async () => {
+		let answer = ok(TODAY);
+		const { ready, status, screen } = inChannel(() => answer);
+		ready.set(true);
+		await settled();
+		expect(screen.open).toBe(false);
+		answer = ok(here(TODAY));
+		await status.ask();
+		expect(screen.open).toBe(false);
+	});
+
+	it('leaves it to the next sign-in where the player went before the first status came', async () => {
+		let answer: Answer | 'pending' = 'pending';
+		const { ready, server, screen } = inChannel(() => answer);
+		ready.set(true);
+		ready.set(false);
+		server.pending[0]?.settle(ok(here(TODAY)));
+		await settled();
+		expect(screen.open).toBe(false);
+		answer = ok(here(TODAY));
+		ready.set(true);
+		await settled();
+		expect(screen.open).toBe(true);
+	});
+
+	it('never opens it where a room’s link came too, which wins', async () => {
+		const { ready, screen } = inChannel(() => ok(here(TODAY)), { room: true });
+		ready.set(true);
+		await settled();
+		expect(screen.open).toBe(false);
+	});
+
+	it('opens it once where the day’s page’s "Play" asked for it too', async () => {
+		const { page, shown } = fakePage('/?daily=1');
+		const ready = readiness(false);
+		const status = createDailyStatus({
+			session: fakeServer(() => ok(here(TODAY))),
+			ready,
+			lang: () => 'en',
+			channel: CHANNEL,
+		});
+		const screen = createMenu();
+		let opens = 0;
+		screen.subscribe((open) => {
+			if (open) opens += 1;
+		});
+		openDailyFromLink({ room: false, ready, status, screen, page });
+		ready.set(true);
+		await settled();
+		expect(opens).toBe(1);
+		expect(shown).toEqual(['/']);
 	});
 });
