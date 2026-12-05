@@ -5,7 +5,7 @@
 // doesn't name that key, so that no bundle goes to Play that would open with the browser's bar.
 import { execFileSync, spawnSync, type SpawnSyncOptions } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ANDROID_APPS } from './android/assetLinks.ts';
 import { versionCode } from './android/version.ts';
@@ -102,10 +102,14 @@ function main(): boolean {
 	const code = versionCode(version);
 	console.log(`Building the ${values.dev ? 'dev' : 'store'} app, ${version} (${code})...`);
 	const gradlew = join(PROJECT, WINDOWS ? 'gradlew.bat' : 'gradlew');
+	// Gradle reads a relative path from its own module's folder: it gets the file checked above.
+	const keystore = process.env['PARTYDITA_UPLOAD_KEYSTORE'];
+	const env: NodeJS.ProcessEnv = { ...process.env, ANDROID_HOME: sdk };
+	if (keystore) env['PARTYDITA_UPLOAD_KEYSTORE'] = resolve(keystore);
 	const gradle = run(
 		// No daemon: a build now and then, whose JVM would otherwise stay on, holding its memory.
 		`"${gradlew}" --no-daemon ${build.task} -Ppartydita.versionName=${version} -Ppartydita.versionCode=${code}`,
-		{ cwd: PROJECT, stdio: 'inherit', env: { ...process.env, ANDROID_HOME: sdk } },
+		{ cwd: PROJECT, stdio: 'inherit', env },
 	);
 	if (gradle.status !== 0) {
 		console.error('Gradle failed.');
