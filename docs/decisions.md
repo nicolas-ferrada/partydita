@@ -3163,6 +3163,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Capacitor,** the client packaged in a web view of the app's own: above.
   - **Keeping the earlier Android app:** another client than the site's, with the look and the flows that 0.58.0 replaced.
 
+## 2026-12-05 · The Daily Trivia offers itself to a server's channel [D]
+
+- **Decision:** the founder's call. Inside a Discord Activity, every start of the Daily Trivia sends the Activity's instance, for the server to count the plays in each Discord server, never who played; and in a server's channel, a finished Daily Trivia's result offers to have it arrive there every day, with a button that opens Discord's page that adds the app to that server. It doesn't show where the server says the Activity runs in a DM or a group, nor outside Discord, never covers the result or the share's buttons, and its close is remembered on the device (`architecture.md` § 3.23). These are the main agent's calls within it, which the founder may still change:
+  - **Asked before it shows, once per page:** the server says whether to offer it as a result first shows, and it shows only where the server answers with the link. The API's contract says not to offer it in a DM or a group, and only the server can tell. A check that fails says nothing, since the player asked for nothing, and nothing asks again that page.
+  - **A fresh link on each press,** rather than the one the check brought: a link works only for a short while, and a result can stay on screen far longer.
+  - **On the result as the screen opens on it again too,** not only right after the play: it's the same finished result.
+  - **Its place and look:** a card under the share's buttons and when the next one comes, over the stats, with the Daily Trivia's calendar in a disc beside the question, and its button the secondary: sharing stays the result's main action.
+  - **Its words:** "Want the Daily Trivia to arrive here every day?" / "¿Quieres que la Trivia del día llegue aquí todos los días?", "Add it to this channel" / "Agregarla a este canal" on its button, and a round close heard as "Don't show this again" / "No mostrar de nuevo". No line on who can complete it: Discord's page says so.
+  - **Its button keeps it offered:** the app learns nothing back from Discord's page, so a player who came back without adding it can try again. Only the close hides it for good, on that device, in every server.
+  - **A press that fails** says why under the button, as the share's line does; maintenance shows its screen, whose "Try again" presses again; and where the server says the Activity can't have it at all, not in a server's channel, no Discord sign-in, or nothing here to check it with, the offer goes for the page.
+- **Why:** a channel that added the app gets the Daily Trivia every day with a button that opens the Activity there, which brings its players back each day; the players who'd want it are the ones who just played it there.
+- **What it costs:** one call to the server per page where a result shows inside an Activity, and one more per press. The entry grows by 0.44 KB brotli, 241.65 to 242.09 KB, with the offer's store, its call and its texts, and the screen's chunk by 0.37 KB, 6.31 to 6.68 KB, and 0.14 KB of style [M: one run of `npm run check:size` on `dev` at 68fe8d05 and one on the branch].
+- **Rejected alternatives:**
+  - **Showing it in every Activity, and hiding it as a press meets `not_in_server`:** it would be offered in DMs and groups until pressed, where the contract says not to offer it.
+  - **Telling a server's channel from Discord's SDK,** which reads it from the Activity's address: a capability more on the platform for what the server already says, and the server's word is the one that counts.
+  - **Its button hiding it for good, as the community card's use does:** a player who closed Discord's page without adding it, or who can't add apps to that server, would never be offered it again, in any server.
+
 ## Open
 
 - **The final license,** when the repo opens.
