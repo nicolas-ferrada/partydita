@@ -26,6 +26,16 @@ export const string: Reader<string> = (value, at) => {
 	return value;
 };
 
+/**
+ * A URL the app sends the player to, as a provider's authorization, so nothing but https gets
+ * through, such as a javascript: URL.
+ */
+export const httpsUrl: Reader<string> = (value, at) => {
+	const url = string(value, at);
+	if (!url.startsWith('https://')) throw new ProtocolError(at, 'an https URL');
+	return url;
+};
+
 export const number: Reader<number> = (value, at) => {
 	if (typeof value !== 'number' || !Number.isFinite(value)) throw new ProtocolError(at, 'a number');
 	return value;

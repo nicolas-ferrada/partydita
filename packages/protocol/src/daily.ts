@@ -1,10 +1,12 @@
 // The Daily Trivia, played over HTTP rather than in a room: today's status, a play's start and each
-// answer, with what they answer and their codes; how many questions a day has; and the day's public
-// page, which a shared result links to. The server decides everything: the day, the questions and
-// their order for each player, when the options open, every point and the streak.
+// answer, with what they answer and their codes; how many questions a day has; the day's public
+// page, which a shared result links to; and, inside a Discord Activity, the link that brings it to
+// the server's channel the Activity runs in. The server decides everything: the day, the questions
+// and their order for each player, when the options open, every point and the streak.
 import type { ContentLocale } from './locales';
 import {
 	arrayOf,
+	httpsUrl,
 	nullable,
 	number,
 	object,
@@ -275,13 +277,21 @@ export function getDailyStatus(lang: ContentLocale): ApiRequest<DailyStatus, Dai
 	};
 }
 
-/** Starts today's play in `lang`, or resumes it: the first question, or the next one. */
-export function startDaily(lang: ContentLocale): ApiRequest<DailyStep, DailyStartErrorCode> {
+/**
+ * Starts today's play in `lang`, or resumes it: the first question, or the next one. Inside a
+ * Discord Activity, `instanceId` is the SDK's id of its instance, sent on every start there, for the
+ * server to count the play in the server whose channel it runs in, never who played. It never
+ * changes the answer, and elsewhere it's left out.
+ */
+export function startDaily(
+	lang: ContentLocale,
+	instanceId?: string,
+): ApiRequest<DailyStep, DailyStartErrorCode> {
 	return {
 		method: 'POST',
 		path: '/api/daily/start',
 		session: 'required',
-		body: { lang },
+		body: instanceId === undefined ? { lang } : { lang, discordInstanceId: instanceId },
 		parse: parseDailyStep,
 		errors: DAILY_START_ERROR_CODES,
 	};
@@ -309,6 +319,61 @@ export function answerDaily(
 		body: { state: asked.state, choice: place },
 		parse: parseDailyStep,
 		errors: DAILY_ANSWER_ERROR_CODES,
+	};
+}
+
+/**
+ * The link that adds the app to the server whose channel a Discord Activity runs in, for the Daily
+ * Trivia to arrive in that channel every day: Discord's authorization page, for that server alone,
+ * which only someone who manages it can complete. It works for a short while only, so it's asked
+ * for as it's opened. The app learns nothing back.
+ */
+export interface DailyInstall {
+	readonly url: string;
+}
+
+export const parseDailyInstall: Parse<DailyInstall> = parser(
+	object((install) => ({ url: install.required('url', httpsUrl) })),
+);
+
+/**
+ * - `bad_instance`: the instance id has the wrong shape.
+ * - `not_in_instance`: Discord says the player isn't in that instance, or the session didn't come
+ *   from a Discord sign-in.
+ * - `no_daily`: no Daily Trivia here.
+ * - `not_in_server`: the Activity runs in a DM or a group, not in a server's channel: don't offer
+ *   it there.
+ * - `too_many_rooms`: asked too often lately, as for an instance's room.
+ * - `instance_check_failed`: Discord couldn't be asked. Retry.
+ * - `instance_check_unavailable`: this environment can't check instances.
+ */
+export const DAILY_INSTALL_ERROR_CODES = [
+	'bad_instance',
+	'not_in_instance',
+	'no_daily',
+	'not_in_server',
+	'too_many_rooms',
+	'instance_check_failed',
+	'instance_check_unavailable',
+] as const;
+
+export type DailyInstallErrorCode = (typeof DAILY_INSTALL_ERROR_CODES)[number];
+
+/**
+ * The link that brings the Daily Trivia to the channel of the Discord Activity whose instance is
+ * `instanceId`, its daily message there in `lang`.
+ */
+export function installDaily(
+	instanceId: string,
+	lang: ContentLocale,
+): ApiRequest<DailyInstall, DailyInstallErrorCode> {
+	return {
+		method: 'POST',
+		path: '/api/daily/install',
+		session: 'required',
+		body: { discordInstanceId: instanceId, lang },
+		parse: parseDailyInstall,
+		errors: DAILY_INSTALL_ERROR_CODES,
 	};
 }
 
