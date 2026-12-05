@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.62.0
+
+- **Partydita on Android.** The app on Google Play is now the same Partydita as the site, full screen, and it gets every update as soon as it's out. If you played as a guest in the earlier app, you start as a new guest; with Discord or Google, sign in again and your progress is there.
+
 ## 0.61.0
 
 - **The plaza is livelier:** a few characters stroll about it, so it never feels empty before anyone else arrives.
