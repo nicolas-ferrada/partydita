@@ -2,6 +2,11 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.62.2
+
+- **Partydita opens again on iPhones and iPads still on iOS 15.0 to 15.3,** where it stopped as it started.
+- **The card after a game no longer covers the table's strip** on a computer when the table takes the whole screen: it shows at the bottom left, beside the game.
+
 ## 0.62.1
 
 - **The Android app no longer closes as it opens.**
