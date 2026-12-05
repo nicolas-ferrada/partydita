@@ -53,7 +53,7 @@ import { checkConsentAfterStart } from './consentCheck';
 import { activityInstance } from './daily/activityInstance';
 import { createDailyChannel } from './daily/dailyChannel';
 import { followRoomGames } from './daily/dailyInRoom';
-import { dailyInAddress, openDailyFromLink } from './daily/dailyLink';
+import { openDailyFromLink, openedForDaily } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
 import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
@@ -143,10 +143,11 @@ const platform = pickPlatform(
 	import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
 errorReports.setPlatform(platform.id);
-// The room the page was opened with, and whether it was opened for the Daily Trivia, read before a
-// provider's sign-in that came back with it takes its parameters out of the address.
+// The room the page was opened with, and whether it was opened for the Daily Trivia, by its address
+// or the platform's launch, read before a provider's sign-in that came back with it takes its
+// parameters out of the address.
 const linked = roomInAddress(window.location.search);
-const dailyLinked = dailyInAddress(window.location.search);
+const dailyLinked = openedForDaily(window.location.search, platform.launchIntent);
 // For as long as the page lives. The room's reconnecting and a game's end call its check(), and a
 // chunk of the app's code that didn't come its checkNow().
 const version = createVersionWatch({
@@ -549,9 +550,16 @@ const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale 
 // A game starting in the player's room closes its screen, for the player to go to the game, and one
 // ending asks for today's status again, for the card in the room's panel.
 followRoomGames({ rooms, status: dailyStatus, screen: daily });
-// A page opened from the "Play" of the day's public page opens the Daily Trivia once the player may
-// play, unless a room's link came with it, which wins.
-openDailyFromLink({ room: linked !== undefined, ready, screen: daily, page: window });
+// A page opened from the "Play" of the day's public page, or launched from the Daily Trivia's message
+// in a Discord server's channel, opens the Daily Trivia once the player may play, unless a room's
+// link came with it, which wins.
+openDailyFromLink({
+	room: linked !== undefined,
+	launch: platform.launchIntent,
+	ready,
+	screen: daily,
+	page: window,
+});
 // A finished play's result is shared the platform's way, and copied, linking the day's page at the
 // site's public origin, as a room's invite link does, or at the page's own where the build has none.
 const dailyShare: DailyShareWays = {

@@ -1,11 +1,17 @@
-// The Daily Trivia the page was opened for, from the day's public page's "Play": read from the
-// address, opened once the player may play, a new guest only after "Accept and play", never where a
-// room's link came too, and dropped from the address as it's used, so that a reload doesn't open it
-// again.
+// The Daily Trivia the page was opened for, from the day's public page's "Play", read from the
+// address, or from the Daily Trivia's message in a Discord server's channel, as the platform's launch
+// says: opened once the player may play, a new guest only after "Accept and play", once, never where
+// a room's link came too, and dropped from the address as it's used, so that a reload doesn't open
+// it again.
 import { describe, expect, it } from 'vitest';
 import { createMenu } from '../menu';
 import type { AddressPage } from '../roomAddress';
-import { dailyInAddress, dropDailyFromAddress, openDailyFromLink } from './dailyLink';
+import {
+	dailyInAddress,
+	dropDailyFromAddress,
+	openDailyFromLink,
+	openedForDaily,
+} from './dailyLink';
 
 /** A page at `address`, which records each address the history is told to show. */
 function fakePage(address: string, refuse = false) {
@@ -71,6 +77,19 @@ describe('dailyInAddress', () => {
 	});
 });
 
+describe('openedForDaily', () => {
+	it('reads the platform’s launch for the Daily Trivia, whatever the address says', () => {
+		expect(openedForDaily('', 'daily')).toBe(true);
+		expect(openedForDaily('?room=KMRT', 'daily')).toBe(true);
+	});
+
+	it('reads the address’s "?daily=1" where the platform launched it for nothing', () => {
+		expect(openedForDaily('?daily=1', undefined)).toBe(true);
+		expect(openedForDaily('', undefined)).toBe(false);
+		expect(openedForDaily('?daily=0', undefined)).toBe(false);
+	});
+});
+
 describe('dropDailyFromAddress', () => {
 	it('takes it out in place, keeping the rest of the address', () => {
 		const { page, shown } = fakePage('/?lang=es&daily=1#top');
@@ -98,7 +117,7 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/?daily=1');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, screen, page });
+		openDailyFromLink({ room: false, launch: undefined, ready, screen, page });
 		// A new guest, before "Accept and play".
 		expect(screen.open).toBe(false);
 		expect(shown).toEqual([]);
@@ -110,7 +129,7 @@ describe('openDailyFromLink', () => {
 	it('opens it at once for a player who may already play', () => {
 		const { page } = fakePage('/?daily=1');
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready: readiness(true), screen, page });
+		openDailyFromLink({ room: false, launch: undefined, ready: readiness(true), screen, page });
 		expect(screen.open).toBe(true);
 	});
 
@@ -118,7 +137,7 @@ describe('openDailyFromLink', () => {
 		const { page } = fakePage('/?daily=1');
 		const ready = readiness(true);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, screen, page });
+		openDailyFromLink({ room: false, launch: undefined, ready, screen, page });
 		screen.setOpen(false);
 		ready.set(false);
 		ready.set(true);
@@ -129,8 +148,57 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/?room=KMRT&daily=1');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: true, ready, screen, page });
+		openDailyFromLink({ room: true, launch: undefined, ready, screen, page });
 		expect(shown).toEqual(['/?room=KMRT']);
+		ready.set(true);
+		expect(screen.open).toBe(false);
+	});
+
+	it('opens it once the player may play where the platform launched the app for it', () => {
+		// Discord's frame, where the platform took its launch out of the address as it read it.
+		const { page, shown } = fakePage('/?frame_id=frame&instance_id=instance');
+		const ready = readiness(false);
+		const screen = createMenu();
+		openDailyFromLink({ room: false, launch: 'daily', ready, screen, page });
+		// Signing in, or on "Before you play".
+		expect(screen.open).toBe(false);
+		ready.set(true);
+		expect(screen.open).toBe(true);
+		// Nothing of the address was the Daily Trivia's.
+		expect(shown).toEqual([]);
+	});
+
+	it('opens it only once for the platform’s launch, as the player closes it and plays on', () => {
+		const { page } = fakePage('/');
+		const ready = readiness(true);
+		const screen = createMenu();
+		openDailyFromLink({ room: false, launch: 'daily', ready, screen, page });
+		expect(screen.open).toBe(true);
+		screen.setOpen(false);
+		// Signed out and in again, or the terms asked again.
+		ready.set(false);
+		ready.set(true);
+		expect(screen.open).toBe(false);
+	});
+
+	it('opens it once where both the address and the platform’s launch ask for it', () => {
+		const { page, shown } = fakePage('/?daily=1');
+		const ready = readiness(true);
+		const screen = createMenu();
+		let opens = 0;
+		screen.subscribe((open) => {
+			if (open) opens += 1;
+		});
+		openDailyFromLink({ room: false, launch: 'daily', ready, screen, page });
+		expect(opens).toBe(1);
+		expect(shown).toEqual(['/']);
+	});
+
+	it('never opens it for the platform’s launch where a room’s link came too, which wins', () => {
+		const { page } = fakePage('/?room=KMRT');
+		const ready = readiness(false);
+		const screen = createMenu();
+		openDailyFromLink({ room: true, launch: 'daily', ready, screen, page });
 		ready.set(true);
 		expect(screen.open).toBe(false);
 	});
@@ -139,7 +207,7 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, screen, page });
+		openDailyFromLink({ room: false, launch: undefined, ready, screen, page });
 		ready.set(true);
 		expect(screen.open).toBe(false);
 		expect(shown).toEqual([]);
