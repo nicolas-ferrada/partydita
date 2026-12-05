@@ -9,6 +9,7 @@ import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
 import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars/avatars';
+import { bodyFrame } from './avatars/bodyFrame';
 import { designFor } from './avatars/character';
 import { PLAYER } from './avatars/design';
 import { NAME_HEIGHT } from './avatars/body';
@@ -43,6 +44,7 @@ import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
 import { buildMarker } from './marker';
 import { createMembers, type PlazaMember } from './members';
+import { mouthSpot, type MouthSpot } from './mouths';
 import { groundHeight } from './nav/walkable';
 import { createOutline } from './outline';
 import { CAP_FPS, createPacer } from './pace';
@@ -127,6 +129,13 @@ export interface PlazaOptions {
 	 * performance check measures them. None when left out.
 	 */
 	readonly testStunts?: readonly StuntMove[];
+	/**
+	 * Whether it says on its canvas, as `data-mouths`, where the mouth of each one in the room it
+	 * draws showed on the last frame, the player's included (mouths.ts), in the canvas's CSS pixels:
+	 * so that a video made from the test build's film of the plaza can draw a mouth that talks over
+	 * theirs. Not when left out.
+	 */
+	readonly testMouths?: boolean;
 }
 
 /** Who the player is, for how the plaza draws them. */
@@ -1098,6 +1107,26 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				reframe = false;
 			}
 		};
+		// The test build's film: where each one's mouth showed on the frame drawn, the player's and the
+		// room's members', in the canvas's pixels, as the picture lies within it.
+		const body = new THREE.Matrix4();
+		const mouths = (): MouthSpot[] => {
+			const spots: MouthSpot[] = [];
+			const { canvas: around, frame } = framed;
+			const add = (id: string, avatar: number): void => {
+				const pose = avatars.drawn(avatar) ? avatars.poseOf(avatar) : undefined;
+				const spot = pose && mouthSpot(id, bodyFrame(pose, body), camera, width, height);
+				if (!spot) return;
+				spots.push({
+					...spot,
+					x: spot.x + frame.left - around.left,
+					y: spot.y + frame.top - around.top,
+				});
+			};
+			if (playerId !== null) add(playerId, LOCAL_PLAYER);
+			members.each(({ id, avatar }) => add(id, avatar));
+			return spots;
+		};
 		const draw = (now: number): void => {
 			const { dt, time } = clock.tick(now);
 			walking.update();
@@ -1130,6 +1159,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			const area = nameArea();
 			labels.update(camera, width, height, dt, area);
 			bubbles.update(camera, width, height, area, bubbleAnchor);
+			if (options.testMouths) canvas.dataset.mouths = JSON.stringify(mouths());
 			meter.record(now);
 		};
 		/**

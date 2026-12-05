@@ -34,4 +34,10 @@ describe('stripShape', () => {
 			expect(stripShape(layout, false)).toEqual({ kind: 'wide' });
 		},
 	);
+
+	it('makes the strip a column on the film of the plaza, which takes the whole screen', () => {
+		expect(stripShape('phone', false, true)).toEqual({ kind: 'column' });
+		expect(stripShape('phone', true, true)).toEqual({ kind: 'column' });
+		expect(stripShape('computer', false, true)).toEqual({ kind: 'column' });
+	});
 });

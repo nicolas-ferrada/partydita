@@ -92,6 +92,7 @@ import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
 import { createPlazaBall } from './plazaBall';
 import { plazaClock } from './plazaDate';
+import { plazaFilmIn } from './plazaFilm';
 import { plazaStuntsIn } from './plazaStunts';
 import { createPlazaMoments } from './plazaMoments';
 import { createPlazaPinata } from './plazaPinata';
@@ -736,6 +737,12 @@ provideLevels(followLevels({ session, rooms }));
 const device =
 	platform.device ?? (window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop');
 
+// The test build's film of the plaza, where its address asks for it: the page shows the plaza alone,
+// as the root says for the styles. Known as the client builds, so a build that doesn't let the
+// address ask for it carries none of it.
+const film = import.meta.env.VITE_PLAZA_TEST_FILM === '1' && plazaFilmIn(window.location.search);
+if (film) document.documentElement.dataset.film = '';
+
 // The splash stays under the first screen as its look, which the first screen shows and hides, and
 // is the look until the first screen's texts come: it never shows a text of another language, or
 // a key. Screen readers hear the first screen's heading from then on, rather than the splash's
@@ -770,11 +777,14 @@ void i18n.ready.then(() => {
 				...(import.meta.env.VITE_PLAZA_TEST_STUNTS === '1'
 					? { testStunts: plazaStuntsIn(window.location.search) }
 					: {}),
+				// Where each one's mouth shows, for the film alone.
+				...(film ? { testMouths: true } : {}),
 			}),
 			// Known as the client builds, so a build without the readout leaves all of it out.
 			readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
 			views,
 			pageLayout,
+			film,
 			graphics,
 			interfaceSize,
 			menu,
