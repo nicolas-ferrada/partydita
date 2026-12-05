@@ -335,7 +335,7 @@ export function createGameHost({
 	};
 
 	const tell = (): void => {
-		const last = [...leaving].at(-1);
+		const last = [...leaving].pop();
 		state.set(
 			current
 				? { kind: current.status, table: current.table }
