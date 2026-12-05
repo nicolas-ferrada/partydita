@@ -26,6 +26,14 @@ function gradleFlavor(flavor: string): {
 }
 
 describe('the Android app', () => {
+	it('declares the site settings activity, which the browser helper switches on every launch', () => {
+		const manifest = read('apps/android/app/src/main/AndroidManifest.xml');
+		const activity = 'com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity';
+		// Android throws, closing the app as it opens, when a launch switches an undeclared activity.
+		expect(manifest).toContain(`<activity android:name="${activity}">`);
+		expect(manifest).toContain(`android:manageSpaceActivity="${activity}"`);
+	});
+
 	describe.each(FLAVORS)('its $flavor flavor', ({ flavor, mode }) => {
 		const site = /^VITE_SITE_ORIGIN=(.+)$/m.exec(read(`apps/client/.env.${mode}`))?.[1];
 		const { applicationId, host } = gradleFlavor(flavor);
