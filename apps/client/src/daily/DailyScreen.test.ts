@@ -6,6 +6,7 @@ import { translator } from '@partydita/core';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DailyChannel } from './dailyChannel';
 import type { DailyShareWays } from './dailySharing';
 import type { DailyCard, DailyStatusStore } from './dailyStatus';
 import DailyScreen from './DailyScreen.svelte';
@@ -32,6 +33,18 @@ const SHARE: DailyShareWays = {
 	clipboard: { available: false },
 };
 
+// Outside an Activity: no instance, and no offer.
+const CHANNEL: DailyChannel = {
+	subscribe: (run) => {
+		run({ kind: 'none' });
+		return () => {};
+	},
+	state: { kind: 'none' },
+	ask: () => {},
+	open: () => {},
+	close: () => {},
+};
+
 function draw(card: DailyCard, covered?: boolean): string {
 	return render(DailyScreen, {
 		props: {
@@ -40,6 +53,8 @@ function draw(card: DailyCard, covered?: boolean): string {
 			shop: { earned: () => {} },
 			status: statusOf(card),
 			share: SHARE,
+			instance: () => Promise.resolve(undefined),
+			channel: CHANNEL,
 			onMaintenance: () => {},
 			onTerms: () => {},
 			onWaiting: () => {},

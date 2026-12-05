@@ -29,6 +29,8 @@
 	import { fromStore } from 'svelte/store';
 	import type { GestureShop } from '../gestureShop';
 	import type { Step } from '../maintenance';
+	import type { ActivityInstance } from './activityInstance';
+	import type { DailyChannel } from './dailyChannel';
 	import { finishedOfResult, finishedOfStatus } from './dailyFinished';
 	import DailyGrid from './DailyGrid.svelte';
 	import { PLAY_ICON } from './dailyIcons';
@@ -47,6 +49,8 @@
 		shop,
 		status,
 		share,
+		instance,
+		channel,
 		onMaintenance,
 		onTerms,
 		onWaiting,
@@ -64,6 +68,10 @@
 		status: DailyStatusStore;
 		/** Where the day's page is, which a shared result links to, and the platform's ways to share it. */
 		share: DailyShareWays;
+		/** The Activity's instance the app runs in, which a start sends: none elsewhere. */
+		instance: ActivityInstance;
+		/** The offer, under a result, to have the Daily Trivia arrive in the Activity's channel. */
+		channel: DailyChannel;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** The server asked for the current terms, which "Before you play" asks the player for. */
@@ -104,6 +112,7 @@
 		},
 		shop: { earned: (progress) => shop.earned(progress) },
 		lang: () => i18n.locale,
+		instance: () => instance(),
 		timers: window,
 		now: clock.now,
 		onMaintenance: (step) => onMaintenance(step),
@@ -216,6 +225,7 @@
 						finished={finishedOfResult(shown.current.result)}
 						now={deviceTime}
 						{share}
+						{channel}
 					/>
 				{:else if shown.current.kind === 'played'}
 					<DailyResultView
@@ -223,6 +233,7 @@
 						finished={finishedOfStatus(shown.current.status)}
 						now={deviceTime}
 						{share}
+						{channel}
 					/>
 				{:else if shown.current.kind === 'over'}
 					<p class="note" role="status">{i18n.t('daily.alreadyPlayed')}</p>

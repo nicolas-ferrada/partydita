@@ -26,6 +26,8 @@
 	import type { GestureShop } from '../gestureShop';
 	import type { Step } from '../maintenance';
 	import { createChunk } from '../version/chunk.svelte';
+	import type { ActivityInstance } from './activityInstance';
+	import type { DailyChannel } from './dailyChannel';
 	import type { DailyShareWays } from './dailySharing';
 	import type { DailyStatusStore } from './dailyStatus';
 	import DailyShape from './DailyShape.svelte';
@@ -40,6 +42,8 @@
 		shop,
 		status,
 		share,
+		instance,
+		channel,
 		claimBack,
 		version,
 		relaunch,
@@ -56,6 +60,10 @@
 		status: DailyStatusStore;
 		/** Where the day's page is, which a shared result links to, and the platform's ways to share it. */
 		share: DailyShareWays;
+		/** The Activity's instance the app runs in, which a start sends: none elsewhere. */
+		instance: ActivityInstance;
+		/** The offer, under a result, to have the Daily Trivia arrive in the Activity's channel. */
+		channel: DailyChannel;
 		/** Takes Back (Escape, B) from the screen, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
 		/** Asked where the screen's code didn't come, whether a newer build took it away. */
@@ -165,6 +173,8 @@
 						{shop}
 						{status}
 						{share}
+						{instance}
+						{channel}
 						{onMaintenance}
 						{onTerms}
 						onWaiting={(now) => (waiting = now)}

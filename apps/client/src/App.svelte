@@ -189,6 +189,8 @@
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import type { CommunityCards } from './communityCards';
 	import type { CommunityLinks } from './communityLinks';
+	import type { ActivityInstance } from './daily/activityInstance';
+	import type { DailyChannel } from './daily/dailyChannel';
 	import DailyChip from './daily/DailyChip.svelte';
 	import DailyFrame from './daily/DailyFrame.svelte';
 	import type { DailyShareWays } from './daily/dailySharing';
@@ -373,13 +375,16 @@
 		/** Whether the entry says the player just deleted their account, and the deletion's word. */
 		deletedNotice: DeletedNotice;
 		/**
-		 * Today's Daily Trivia, which its card shows, whether its screen is open, and what sharing its
-		 * result needs.
+		 * Today's Daily Trivia, which its card shows, whether its screen is open, what sharing its
+		 * result needs, the Activity's instance a start sends, and the offer to bring it to the
+		 * Activity's channel.
 		 */
 		daily: {
 			readonly status: DailyStatusStore;
 			readonly screen: Menu;
 			readonly share: DailyShareWays;
+			readonly instance: ActivityInstance;
+			readonly channel: DailyChannel;
 		};
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
@@ -2102,6 +2107,8 @@
 			shop={moments.shop}
 			status={daily.status}
 			share={daily.share}
+			instance={daily.instance}
+			channel={daily.channel}
 			claimBack={daily.screen.claimBack}
 			{version}
 			relaunch={platform.relaunch}

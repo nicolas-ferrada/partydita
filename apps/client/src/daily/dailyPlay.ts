@@ -1,16 +1,17 @@
 // One opening of the Daily Trivia's screen, as a store of what it shows: where today's play stands,
 // at once from the card's status and then from the server's as it opens: its start, a play left
-// halfway with "Continue", or a finished one's result; each question, read alone until the server's
-// reading time has passed since it came, then its options and its time to answer, both counted on
-// the device; the pick, sent once, as its place on screen; no pick as the time runs out, sent as
-// none; and the result, which the card then shows, which renews the session once where it raised
-// the player's level, and which the account's shop is told of, for the coins it gave. The server
-// decides everything: when the options open, what counts, every point. A play finished or moved on
-// elsewhere shows what the server says of it now, and a finished one never offers another start. A
-// failure shows as any failed call does, and a day with none says so. Nothing the player picks, and
-// nothing the server sends to continue a play, is logged or reported. Once the screen closes,
-// nothing it asked for shows, and its clocks stop; a play it leaves halfway has the card ask where
-// it stands.
+// halfway with "Continue", or a finished one's result; the start, with the Activity's instance where
+// the app runs in one, and none where the screen closed before it went; each question, read alone
+// until the server's reading time has passed since it came, then its options and its time to
+// answer, both counted on the device; the pick, sent once, as its place on screen; no pick as the
+// time runs out, sent as none; and the result, which the card then shows, which renews the session
+// once where it raised the player's level, and which the account's shop is told of, for the coins
+// it gave. The server decides everything: when the options open, what counts, every point. A play
+// finished or moved on elsewhere shows what the server says of it now, and a finished one never
+// offers another start. A failure shows as any failed call does, and a day with none says so.
+// Nothing the player picks, and nothing the server sends to continue a play, is logged or reported.
+// Once the screen closes, nothing it asked for shows, and its clocks stop; a play it leaves halfway
+// has the card ask where it stands.
 import { describeFailure, type Failure, type Session, type Timers } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import {
@@ -28,6 +29,7 @@ import { createStore } from '../gameHost/store';
 import type { GestureShop } from '../gestureShop';
 import type { Step } from '../maintenance';
 import { raisedLevel } from '../profile/afterGameNews';
+import type { ActivityInstance } from './activityInstance';
 import {
 	isFinished,
 	type DailyCard,
@@ -81,6 +83,11 @@ export interface DailyPlayOptions {
 	readonly shop: Pick<GestureShop, 'earned'>;
 	/** The language on screen, which a play's questions come in. */
 	readonly lang: () => ContentLocale;
+	/**
+	 * The Activity's instance the app runs in, which every start sends there, for the server to count
+	 * the play in its server's channel: none elsewhere.
+	 */
+	readonly instance: ActivityInstance;
 	readonly timers: Timers;
 	/** A clock in milliseconds that never goes back, which the timer on screen reads too. */
 	readonly now: () => number;
@@ -145,6 +152,7 @@ export function createDailyPlay({
 	session,
 	shop,
 	lang,
+	instance,
 	timers,
 	now,
 	onMaintenance,
@@ -295,6 +303,23 @@ export function createDailyPlay({
 		else next(step);
 	};
 
+	/**
+	 * Starts or resumes today's play in the language on screen as "Play" was pressed, with the
+	 * Activity's instance where the app runs in one. Where the screen closed before the instance
+	 * came, nothing goes: the play isn't taken, and the card has nothing new to ask about.
+	 */
+	const start = async (): Promise<void> => {
+		const asked = lang();
+		sending = true;
+		const instanceId = await instance();
+		if (stopped) {
+			sending = false;
+			playing = undefined;
+			return;
+		}
+		await go(startDaily(asked, instanceId));
+	};
+
 	return {
 		subscribe: (run) => shown.subscribe(run),
 		get state() {
@@ -308,7 +333,7 @@ export function createDailyPlay({
 			if (current.kind !== 'start' || current.starting) return;
 			playing = current.status.day;
 			show({ ...current, starting: true });
-			void go(startDaily(lang()));
+			void start();
 		},
 		pick(place) {
 			const current = shown.state;

@@ -50,6 +50,8 @@ import { carryPreviousOver } from './carryOver';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
+import { activityInstance } from './daily/activityInstance';
+import { createDailyChannel } from './daily/dailyChannel';
 import { followRoomGames } from './daily/dailyInRoom';
 import { dailyInAddress, openDailyFromLink } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
@@ -556,6 +558,19 @@ const dailyShare: DailyShareWays = {
 	textShare: platform.textShare,
 	clipboard: platform.clipboard,
 };
+// Inside an Activity, every start of the Daily Trivia sends its instance, for the server to count
+// the play in the server whose channel it runs in; and a finished play's result there offers to
+// have the Daily Trivia arrive in that channel every day, asked of the server once per page, and
+// closed for good on the device.
+const dailyInstance = activityInstance(platform.activityRoom);
+const dailyChannel = createDailyChannel({
+	instance: dailyInstance,
+	links: platform.externalLinks,
+	storage: platform.storage,
+	session,
+	lang: () => i18n.locale,
+	onMaintenance: (step) => maintenance.report(step),
+});
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
 // A room whose host changes tells everyone in it who hosts it now, for a few seconds.
@@ -772,7 +787,13 @@ void i18n.ready.then(() => {
 			myProfile,
 			account,
 			deletedNotice,
-			daily: { status: dailyStatus, screen: daily, share: dailyShare },
+			daily: {
+				status: dailyStatus,
+				screen: daily,
+				share: dailyShare,
+				instance: dailyInstance,
+				channel: dailyChannel,
+			},
 			maintenance,
 			platformFailure,
 			onLeaveFailed: leaveFailed,
