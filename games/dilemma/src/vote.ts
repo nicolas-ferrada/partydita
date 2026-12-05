@@ -37,7 +37,7 @@ export type VoteAnswer = 'taken' | 'refused' | 'unanswered';
  * took; null for none, or one on another dilemma.
  */
 export function votedOn(votes: VotesState, index: number): DilemmaSide | null {
-	const shown = votes.pending.at(-1) ?? votes.taken;
+	const shown = votes.pending[votes.pending.length - 1] ?? votes.taken;
 	return shown?.index === index ? shown.choice : null;
 }
 
