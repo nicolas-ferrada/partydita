@@ -3180,6 +3180,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Telling a server's channel from Discord's SDK,** which reads it from the Activity's address: a capability more on the platform for what the server already says, and the server's word is the one that counts.
   - **Its button hiding it for good, as the community card's use does:** a player who closed Discord's page without adding it, or who can't add apps to that server, would never be offered it again, in any server.
 
+## 2026-12-05 · The card after a game stands in a computer's margin where the table takes the whole screen
+
+- **Decision:** at a computer's table with no plaza beside it (hidden, from the room's audience, or without the 3D plaza), where the table takes the whole screen, the card after a game stands at the foot of the margin its game's column leaves at the left, as wide as that margin and never narrower than 240 px, rather than at the top of the screen, centered, where it covered the strip of games and a game's end's head. On a computer it's then always at the screen's bottom left, over the plaza's column or the margin, and moves between them as the plaza hides or shows (`architecture.md` § 3.20). A phone keeps it at the top. It's the main agent's call, made fixing the card covering the strip where the table takes the whole screen, and it extends 2026-11-18's "The card after a game stands at the foot of a computer's column".
+- **Why:**
+  - **A full-screen table centers its game's column,** at most 800 px wide, and leaves the rest of the screen's width at its sides free from top to foot: a lobby's strip, its options and its Start, and a game's end's head, podium, ranking and actions, all stay within the column.
+  - **The same corner as the column's,** so that on a computer the card has one place whether the plaza shows or not, and reads from the layout's own state: whether the plaza is beside the table, and the column's sizes the table's panel lays it out with.
+- **What it costs:**
+  - From a page 1280 px wide, the margin holds a card 216 px wide or more, whose words take more lines than at the top.
+  - Narrower, as a Discord window on a laptop at 1000×600, the margin is 100 px and nothing on the table is free: the card, 216 px wide, reaches over the left of the column's foot, a lobby's players and, with a level up, the option over them. At the top it covered the strip's games from the third on and the eye instead.
+  - On a phone, a table over the whole screen has no margin: the card stays at the top, over its strip of games, as before. Turned sideways, at 640×360, nothing on the screen as tall as the card is free, with the plaza beside the table or not: only a shorter card would fit.
+- **Rejected alternatives:**
+  - **At the screen's foot, centered:** a lobby's Start and a game's end's actions are there.
+  - **The column's width, as if the plaza showed:** at 1280×720 it reaches 108 px over the column's foot, a lobby's players.
+  - **The right margin, or the left one's top:** as free at the sizes that have room, but the card would stand somewhere else than over the plaza's column, and cross the screen as the plaza hides or shows.
+  - **A shorter card on a short screen,** its lines side by side or fewer: what the card says changes, the founder's call.
+
 ## Open
 
 - **The final license,** when the repo opens.
