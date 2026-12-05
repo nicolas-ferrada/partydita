@@ -117,7 +117,7 @@ export function lobbyBack(): LobbyBack {
 			};
 		},
 		back() {
-			const claim = claims.at(-1);
+			const claim = claims[claims.length - 1];
 			claim?.onBack();
 			return claim !== undefined;
 		},

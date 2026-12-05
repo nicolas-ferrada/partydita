@@ -65,7 +65,7 @@ const smooth01 = (x: number): number => {
 const MOST = tableOf('games').seats.length;
 
 /** How high the top of a character's head is over its feet, in metres. */
-const HEAD_TOP = (BODY_PROFILE.at(-1)?.[1] ?? 0.712) * SCALE;
+const HEAD_TOP = (BODY_PROFILE[BODY_PROFILE.length - 1]?.[1] ?? 0.712) * SCALE;
 
 /** The stars round a dizzy head: how many, how far out, over it, and how fast they go round. */
 const STARS = { count: 3, out: 0.3, over: 0.14, turns: 1.4, size: 0.1 } as const;

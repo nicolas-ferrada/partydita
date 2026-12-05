@@ -104,7 +104,7 @@ export function wrapLines(
 	const fits = (line: string): boolean => measure(line, weight, size) <= width;
 	const lines: string[] = [];
 	for (const word of text.split(/\s+/).filter((each) => each !== '')) {
-		const last = lines.at(-1);
+		const last = lines[lines.length - 1];
 		if (last !== undefined && fits(`${last} ${word}`)) lines[lines.length - 1] = `${last} ${word}`;
 		else lines.push(word);
 	}
