@@ -12,7 +12,7 @@ import {
 	type TextShareOutcome,
 	type Timers,
 } from '@partydita/core';
-import type { RoomPlatform } from '@partydita/protocol';
+import type { ActivityChannel, RoomPlatform } from '@partydita/protocol';
 import { createDiscordClipboard } from './copy';
 import type { DiscordFetch } from './moment';
 import { createThermalReports } from './thermal';
@@ -97,7 +97,10 @@ interface Account {
 export interface DiscordOptions {
 	/** The Discord app's client id, or undefined when the build has none: the SDK then can't start. */
 	readonly clientId: string | undefined;
-	/** The page's query, where Discord says which kind of device it runs on. */
+	/**
+	 * The page's query, where Discord says which kind of device it runs on, and which server's
+	 * channel the Activity runs in.
+	 */
 	readonly query: URLSearchParams;
 	/** Loads the SDK. Only tests pass one. */
 	readonly loadSdk?: LoadSdk;
@@ -193,6 +196,7 @@ export function createDiscordPlatform({
 		// and not others. The app goes by the browser's languages instead.
 		locale: undefined,
 		device,
+		activityChannel: channelIn(query),
 		// Discord's app on a computer or on a phone, where Discord names which, and else just Discord.
 		roomPlatform: device === undefined ? 'discord' : ROOM_PLATFORMS[device],
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.discord',
@@ -447,6 +451,21 @@ async function followThermal(sdk: Sdk, report: (value: unknown) => void): Promis
 	} catch {
 		// Nothing to do: an unknown state lowers nothing, and the reason holds nothing to act on.
 	}
+}
+
+/**
+ * The server's channel Discord opened the Activity in, as the query names it, where its SDK reads
+ * `guildId` and `channelId` from: none in a DM or a group DM, which have no server, nor where an id
+ * is missing or isn't one of Discord's, which are written in digits.
+ */
+function channelIn(query: URLSearchParams): ActivityChannel | undefined {
+	const guildId = query.get('guild_id');
+	const channelId = query.get('channel_id');
+	return isDiscordId(guildId) && isDiscordId(channelId) ? { guildId, channelId } : undefined;
+}
+
+function isDiscordId(id: string | null): id is string {
+	return id !== null && /^\d+$/.test(id);
 }
 
 /** The kind of device Discord reports in the query it opens the Activity with. */
