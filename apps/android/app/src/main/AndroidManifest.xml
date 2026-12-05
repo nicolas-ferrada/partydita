@@ -8,6 +8,7 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
 
@@ -56,6 +57,15 @@
                     android:host="${host}"
                     android:scheme="https" />
             </intent-filter>
+        </activity>
+
+        <!-- The site's settings in the browser, from the app's "Site settings" shortcut and from
+             "Manage space" in the system's settings. The browser helper switches it on or off on
+             every launch, and Android throws, closing the app, if it isn't declared here. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data
+                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="https://${host}/" />
         </activity>
 
         <!-- Hands the splash's image to the browser, which draws it. -->
