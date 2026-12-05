@@ -1,5 +1,5 @@
-// The Android app: a Trusted Web Activity that opens the site full screen in the phone's browser
-// (docs/architecture.md § 1). `npm run build:android` builds it, with the version it's given.
+// The Android app: a Trusted Web Activity that opens the site full screen in the phone's browser.
+// `npm run build:android` builds it, with the version it's given.
 pluginManagement {
     repositories {
         google()
