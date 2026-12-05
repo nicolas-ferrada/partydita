@@ -157,6 +157,7 @@ export {
 	parseDailyStatus,
 	parseDailyStep,
 	startDaily,
+	type ActivityChannel,
 	type DailyAnswered,
 	type DailyAnswerErrorCode,
 	type DailyInstall,

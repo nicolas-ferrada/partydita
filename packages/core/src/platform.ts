@@ -1,5 +1,5 @@
 // The Platform interface: what each platform offers the app, each capability present or unavailable.
-import type { RoomPlatform } from '@partydita/protocol';
+import type { ActivityChannel, RoomPlatform } from '@partydita/protocol';
 import type { Capability, Unavailable } from './capability';
 import type { MessageKey } from './i18n/messages';
 import type { Translate } from './i18n/translate';
@@ -192,6 +192,12 @@ export interface Platform {
 	readonly locale: string | undefined;
 	/** The kind of device, when the platform reports it. */
 	readonly device: Device | undefined;
+	/**
+	 * The server's channel the Activity runs in, as Discord names it when it opens the Activity
+	 * there. Undefined in a DM or a group DM, which belong to no server, and where the app runs in no
+	 * Activity.
+	 */
+	readonly activityChannel: ActivityChannel | undefined;
 	/** Where the player plays, as a room shows it to the others. */
 	readonly roomPlatform: RoomPlatform;
 	/** How to turn hardware acceleration on wherever the player is. */

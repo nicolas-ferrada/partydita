@@ -16,6 +16,8 @@ export function createWebPlatform(): Platform {
 		locale: undefined,
 		// A browser doesn't say whether it runs on a phone.
 		device: undefined,
+		// A browser runs in no Activity, and so in no server's channel.
+		activityChannel: undefined,
 		roomPlatform: 'web',
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.web',
 		// A player with no session signs in on the entry: as a guest, or with Discord or Google,

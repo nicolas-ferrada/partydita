@@ -1,8 +1,9 @@
 // Today's Daily Trivia for its card: asked once the player may play and again as the screen opens,
-// never on a timer and never before the terms are accepted; hidden where the server has none; kept
-// as it was through a failure; forgotten as the player can no longer play; and shown at once as a
-// play finishes.
+// never on a timer and never before the terms are accepted, naming the server's channel an Activity
+// runs in; hidden where the server has none; kept as it was through a failure; forgotten as the
+// player can no longer play; and shown at once as a play finishes.
 import { NetworkError } from '@partydita/core';
+import type { ActivityChannel } from '@partydita/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDailyStatus, isFinished, rightAt, statusAfter, type DailyCard } from './dailyStatus';
 import { fail, fakeServer, ok, RESULT, TODAY, type Answer } from './fixtures';
@@ -28,10 +29,11 @@ function setUp({
 	ready = false,
 	answer = (): Answer | 'pending' => ok(TODAY),
 	lang = 'en' as 'en' | 'es',
+	channel = undefined as ActivityChannel | undefined,
 } = {}) {
 	const server = fakeServer(answer);
 	const may = readiness(ready);
-	const store = createDailyStatus({ session: server, ready: may, lang: () => lang });
+	const store = createDailyStatus({ session: server, ready: may, lang: () => lang, channel });
 	const shown: DailyCard[] = [];
 	store.subscribe((card) => shown.push(card));
 	return { server, may, store, shown };
@@ -59,6 +61,17 @@ describe('createDailyStatus', () => {
 		const { server } = setUp({ ready: true, lang: 'es' });
 		await settled();
 		expect(server.sent.map(({ path }) => path)).toEqual(['/api/daily?lang=es']);
+	});
+
+	it('names the Discord server’s channel the Activity runs in, on every ask, where it runs in one', async () => {
+		const channel = { guildId: '1100000000000000001', channelId: '1200000000000000002' };
+		const { server, store } = setUp({ ready: true, channel });
+		await settled();
+		await store.ask();
+		expect(server.sent.map(({ path }) => path)).toEqual([
+			'/api/daily?lang=en&guild=1100000000000000001&channel=1200000000000000002',
+			'/api/daily?lang=en&guild=1100000000000000001&channel=1200000000000000002',
+		]);
 	});
 
 	it('never asks again by itself, however long the page stays', async () => {
@@ -109,7 +122,12 @@ describe('createDailyStatus', () => {
 		const server = {
 			send: () => Promise.reject(new NetworkError()),
 		};
-		const store = createDailyStatus({ session: server, ready: readiness(true), lang: () => 'en' });
+		const store = createDailyStatus({
+			session: server,
+			ready: readiness(true),
+			lang: () => 'en',
+			channel: undefined,
+		});
 		await expect(store.ask()).resolves.toEqual({
 			kind: 'note',
 			text: 'failure.offline',

@@ -273,6 +273,26 @@ describe('createDiscordPlatform', () => {
 		expect(deviceFor(undefined)).toBeUndefined();
 	});
 
+	it('reports the server’s channel Discord names in the query, only where both ids are there', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const channelFor = (ids: { readonly guild_id?: string; readonly channel_id?: string }) => {
+			const query = new URLSearchParams({ ...Object.fromEntries(QUERY), ...ids });
+			return createDiscordPlatform({ timers: STILL, clientId: '123', query, loadSdk })
+				.activityChannel;
+		};
+		expect(
+			channelFor({ guild_id: '1100000000000000001', channel_id: '1200000000000000002' }),
+		).toEqual({ guildId: '1100000000000000001', channelId: '1200000000000000002' });
+		// A DM or a group DM: a channel, and no server.
+		expect(channelFor({ channel_id: '1200000000000000002' })).toBeUndefined();
+		expect(channelFor({ guild_id: '1100000000000000001' })).toBeUndefined();
+		expect(channelFor({})).toBeUndefined();
+		for (const odd of ['', 'undefined', 'null', '12 3', '-1']) {
+			expect(channelFor({ guild_id: odd, channel_id: '1200000000000000002' })).toBeUndefined();
+			expect(channelFor({ guild_id: '1100000000000000001', channel_id: odd })).toBeUndefined();
+		}
+	});
+
 	it('tells a room the player plays on Discord, on the kind of device Discord names', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
 		const roomPlatformFor = (platform: string | undefined) => {

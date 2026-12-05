@@ -69,6 +69,20 @@ export interface DailyStatus {
 	/** Today's streak where today is played, else yesterday's, else 0. */
 	readonly streak: number;
 	readonly stats: DailyStats;
+	/**
+	 * Present, and true, only where the status was asked with a Discord server's channel that is
+	 * that server's Daily Trivia channel.
+	 */
+	readonly here?: true;
+}
+
+/**
+ * A Discord server's channel that an Activity runs in, by the ids Discord's SDK names it with: the
+ * server's (`guildId`) and the channel's (`channelId`).
+ */
+export interface ActivityChannel {
+	readonly guildId: string;
+	readonly channelId: string;
 }
 
 /** A question to answer, in this player's own order of its options. */
@@ -164,6 +178,7 @@ export const parseDailyStatus: Parse<DailyStatus> = parser(
 		played: status.required('played', nullable(played)),
 		streak: status.required('streak', number),
 		stats: status.required('stats', stats),
+		...status.optional('here', oneOf([true])),
 	})),
 );
 
@@ -266,11 +281,24 @@ export const DAILY_ANSWER_ERROR_CODES = [
 
 export type DailyAnswerErrorCode = (typeof DAILY_ANSWER_ERROR_CODES)[number];
 
-/** Today's status, its category names in `lang`. */
-export function getDailyStatus(lang: ContentLocale): ApiRequest<DailyStatus, DailyStatusErrorCode> {
+/**
+ * Today's status, its category names in `lang`. Inside a Discord Activity that runs in a server's
+ * channel, `channel` names it, for the server to say whether it's that server's Daily Trivia channel
+ * (`here`). It never changes the rest of the answer, and elsewhere, a DM or a group DM included,
+ * it's left out.
+ */
+export function getDailyStatus(
+	lang: ContentLocale,
+	channel?: ActivityChannel,
+): ApiRequest<DailyStatus, DailyStatusErrorCode> {
+	const query = new URLSearchParams({ lang });
+	if (channel !== undefined) {
+		query.set('guild', channel.guildId);
+		query.set('channel', channel.channelId);
+	}
 	return {
 		method: 'GET',
-		path: `/api/daily?lang=${lang}`,
+		path: `/api/daily?${query.toString()}`,
 		session: 'required',
 		parse: parseDailyStatus,
 		errors: DAILY_STATUS_ERROR_CODES,

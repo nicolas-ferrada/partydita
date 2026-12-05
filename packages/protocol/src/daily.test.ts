@@ -123,6 +123,11 @@ describe('parseDailyStatus', () => {
 		expect(parseDailyStatus(started)).toEqual(started);
 	});
 
+	it('reads whether it was asked from the server’s Daily Trivia channel, which is missing elsewhere', () => {
+		expect(parseDailyStatus({ ...fresh, here: true })).toEqual({ ...fresh, here: true });
+		expect(parseDailyStatus(fresh)).not.toHaveProperty('here');
+	});
+
 	it('ignores fields it doesn’t know, at any depth', () => {
 		const extended = {
 			...finished,
@@ -150,6 +155,8 @@ describe('parseDailyStatus', () => {
 			{ ...finished, played: { ...finished.played, mask: '27' } },
 			{ ...finished, played: { ...finished.played, step: undefined } },
 			{ ...finished, played: { ...finished.played, questions: [{ ...first, answer: 3 }] } },
+			{ ...fresh, here: false },
+			{ ...fresh, here: 'yes' },
 		];
 		for (const body of offShape) expect(() => parseDailyStatus(body)).toThrow(ProtocolError);
 	});
@@ -212,6 +219,14 @@ describe('the calls', () => {
 		expect(call.body).toBeUndefined();
 		expect(call.parse(fresh)).toEqual(fresh);
 		expect(getDailyStatus('en').path).toBe('/api/daily?lang=en');
+	});
+
+	it('names the Discord server’s channel it’s asked from, only where it’s given one', () => {
+		const channel = { guildId: '1100000000000000001', channelId: '1200000000000000002' };
+		expect(getDailyStatus('es', channel).path).toBe(
+			'/api/daily?lang=es&guild=1100000000000000001&channel=1200000000000000002',
+		);
+		expect(getDailyStatus('en', undefined).path).toBe('/api/daily?lang=en');
 	});
 
 	it('starts or resumes today’s play in a language', () => {

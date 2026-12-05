@@ -23,6 +23,10 @@ describe('the web platform', () => {
 		expect(createWebPlatform().activityRoom).toEqual({ available: false });
 	});
 
+	it('runs in no Activity, so in no server’s channel', () => {
+		expect(createWebPlatform().activityChannel).toBeUndefined();
+	});
+
 	// Tests run without a window: it's read only once an invite is asked for.
 	it('invites through the browser, by the room’s link, which it copies alone too', () => {
 		expect(createWebPlatform().invite).toMatchObject({
