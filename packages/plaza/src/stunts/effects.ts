@@ -15,7 +15,8 @@
 // rolling off; with less motion, the helmet alone, still.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BODY_PROFILE, SCALE, TIP_PIVOT } from '../avatars/body';
+import { BODY_PROFILE, SCALE } from '../avatars/body';
+import { bodyFrame } from '../avatars/bodyFrame';
 import type { Pose } from '../avatars/pose';
 import { backFaces } from '../kit/backFaces';
 import { instancedToon } from '../kit/instancedToon';
@@ -60,10 +61,6 @@ const smooth01 = (x: number): number => {
 	const u = clamp01(x);
 	return u * u * (3 - 2 * u);
 };
-const UP = new THREE.Vector3(0, 1, 0);
-/** How high a body's middle is in its own units, which it tips over about (`TIP_PIVOT`). */
-const PIVOT = TIP_PIVOT / SCALE;
-
 /** How many characters' worth of each the effects hold at once: a whole table's. */
 const MOST = tableOf('games').seats.length;
 
@@ -949,45 +946,12 @@ export function buildStuntEffects(
 	// Made once, as everything here: a body's frame, and a piece's in it.
 	const placed = new THREE.Matrix4();
 	const piece = new THREE.Matrix4();
-	const tipping = new THREE.Matrix4();
 	const framed = new THREE.Matrix4();
 	const moved = new THREE.Matrix4();
 	const spin = new THREE.Matrix4();
-	const bodyAt = new THREE.Vector3();
-	const bodyTurn = new THREE.Quaternion();
 	const bodySize = new THREE.Vector3();
-	const bodyTilt = new THREE.Euler();
 	const faceAt = new THREE.Vector3();
 	const way = new THREE.Vector3();
-
-	/**
-	 * Writes where `pose` draws its body into `out`, in the body's own units, as the avatars' meshes
-	 * place it (`avatars/meshes.ts`): turned and sized, tipped over and squashed about its middle,
-	 * then leaning and rolling, so that what's on its face stays there whatever the stunt does.
-	 */
-	const bodyOf = (pose: Readonly<Pose>, out: THREE.Matrix4): THREE.Matrix4 => {
-		out.compose(
-			bodyAt.set(pose.x, pose.y, pose.z),
-			bodyTurn.setFromAxisAngle(UP, pose.facing),
-			bodySize.setScalar(SCALE * pose.scale),
-		);
-		if (pose.tip !== 0 || pose.squash !== 0) {
-			const wide = 1 + pose.squash / 2;
-			tipping
-				.makeTranslation(0, PIVOT, 0)
-				.multiply(piece.makeRotationX(pose.tip))
-				.multiply(piece.makeTranslation(0, -PIVOT, 0))
-				.multiply(piece.makeScale(wide, 1 - pose.squash, wide));
-			out.multiply(tipping);
-		}
-		bodyTilt.set(pose.lean, 0, pose.sway);
-		piece.compose(
-			bodyAt.set(0, pose.hop, 0),
-			bodyTurn.setFromEuler(bodyTilt),
-			bodySize.set(1, 1, 1),
-		);
-		return out.multiply(piece);
-	};
 
 	/** Draws the next of `p` where `matrix` puts it, moved `dx`, `dy` and `dz` metres on the plaza. */
 	const putAt = (p: Pool, matrix: THREE.Matrix4, dx = 0, dy = 0, dz = 0): void => {
@@ -1024,7 +988,7 @@ export function buildStuntEffects(
 	 */
 	const pie = (t: number, pose: Readonly<Pose>, weight: number): void => {
 		const { hit, drop, shake, settle } = PIE_AT;
-		bodyOf(pose, placed);
+		bodyFrame(pose, placed);
 		if (reducedMotion || (t >= hit && t < settle)) {
 			// Shrinking into the face as it's shaken off, about the face's middle, inside the head.
 			const k =
@@ -1178,7 +1142,7 @@ export function buildStuntEffects(
 	 * a few drops of juice splashing off each hit. With less motion, only the splats, all along.
 	 */
 	const tomatoesAt = (t: number, pose: Readonly<Pose>, weight: number, eye: Spot3): void => {
-		bodyOf(pose, placed);
+		bodyFrame(pose, placed);
 		for (let i = 0; i < SPLATS.length; i++) {
 			const hit = TOMATO_HITS[i] ?? 0;
 			const up = SPLATS[i]?.[1] ?? 0;
@@ -1260,7 +1224,7 @@ export function buildStuntEffects(
 		if (k < MELON.gone) return;
 		if (reducedMotion || t >= split) {
 			const { round, tall, at, cocked, lift } = MELON.helmet;
-			bodyOf(pose, placed);
+			bodyFrame(pose, placed);
 			const on = reducedMotion ? 1 : smooth01((t - split) / 0.1);
 			piece.makeRotationZ(mix(-Math.PI / 2, cocked, on));
 			piece.scale(size.set(round * k, tall * k, round * k));

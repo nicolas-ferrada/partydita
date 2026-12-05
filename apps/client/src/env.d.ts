@@ -36,6 +36,11 @@ interface ImportMetaEnv {
 	 * by hand and measuring them: the test build sets it.
 	 */
 	readonly VITE_PLAZA_TEST_STUNTS?: string;
+	/**
+	 * 1 lets the page's address ask for the plaza's film, alone on the whole screen and saying where
+	 * each one's mouth shows, for videos made from the test build: the test build sets it.
+	 */
+	readonly VITE_PLAZA_TEST_FILM?: string;
 	/** The error tracker project's public key. Without it, no error is reported. */
 	readonly VITE_ERROR_REPORTS_KEY?: string;
 	/** The error tracker project's number. Without it, no error is reported. */

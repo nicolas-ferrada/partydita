@@ -279,6 +279,7 @@
 		readout,
 		views,
 		pageLayout,
+		film = false,
 		graphics,
 		interfaceSize,
 		menu,
@@ -347,6 +348,12 @@
 		 * panel, or a phone, whose plaza goes in a strip along the top.
 		 */
 		pageLayout: PageLayout;
+		/**
+		 * Whether the page films the plaza, for videos made from the test build: the plaza alone, on
+		 * the whole screen at a table too, framing those seated for it, with nothing covering its top
+		 * or its foot. Not when left out.
+		 */
+		film?: boolean;
 		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
 		graphics: GraphicsSetting;
 		/** How big the player makes the interface, over the size it draws at by itself. */
@@ -1060,7 +1067,7 @@
 	// While the game needs the screen's height, or the player types in it, its strip along the top
 	// shrinks to a slim band; a computer's column has the screen's height already, and nothing changes.
 	const heightState = $derived(fromStore(host.height));
-	const shape = $derived(stripShape(layout, gameStrip && (heightState.current || typing)));
+	const shape = $derived(stripShape(layout, gameStrip && (heightState.current || typing), film));
 	const band = $derived(shape.kind === 'band');
 	// Whether the 3D plaza shows beside the table, as a strip or a column: the table's panel then goes
 	// over it, and lets the rest of the screen show it.
@@ -1080,13 +1087,13 @@
 	});
 	// What the table's panel covers of the strip's foot, which the plaza's camera keeps those seated
 	// over, in the plaza's own pixels.
-	const stripCover = $derived(inPlaza(stripFoot(layout)));
+	const stripCover = $derived(film ? 0 : inPlaza(stripFoot(layout)));
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setStripFoot(stripCover);
 	});
 	// And what the buttons over it cover of its top, in the row of the room's chip and the gear's place,
 	// which the camera keeps the names over those seated under.
-	const stripRow = $derived(inPlaza(stripTop(layout, barHeight)));
+	const stripRow = $derived(film ? 0 : inPlaza(stripTop(layout, barHeight)));
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setStripTop(stripRow);
 	});
@@ -2392,6 +2399,18 @@
 
 	.plaza.strip {
 		height: var(--strip);
+	}
+
+	/* The test build's film of the plaza: the plaza alone, on the whole screen at a table too, and
+	   everything else on the page where it would be, unseen. */
+	:global(html[data-film]) .plaza.strip {
+		right: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	:global(html[data-film] body > :not(.plaza)) {
+		opacity: 0;
 	}
 
 	/* While the game needs the screen's height, the strip along the top shrinks to a slim band,
