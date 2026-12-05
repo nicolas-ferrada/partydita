@@ -14,6 +14,7 @@ import {
 } from '@partydita/core';
 import type { RoomPlatform } from '@partydita/protocol';
 import { createDiscordClipboard } from './copy';
+import { dropLaunchFromAddress, launchIntentIn, type LaunchPage } from './launch';
 import type { DiscordFetch } from './moment';
 import { createThermalReports } from './thermal';
 
@@ -97,8 +98,16 @@ interface Account {
 export interface DiscordOptions {
 	/** The Discord app's client id, or undefined when the build has none: the SDK then can't start. */
 	readonly clientId: string | undefined;
-	/** The page's query, where Discord says which kind of device it runs on. */
+	/**
+	 * The page's query, where Discord says which kind of device it runs on, and what it launched the
+	 * Activity for.
+	 */
 	readonly query: URLSearchParams;
+	/**
+	 * The page whose address the launch's custom id is taken out of, once read. Only tests leave it
+	 * out.
+	 */
+	readonly page?: LaunchPage;
 	/** Loads the SDK. Only tests pass one. */
 	readonly loadSdk?: LoadSdk;
 	/** Sends a request to Discord's API, as the page's `fetch` does. Only tests pass one. */
@@ -149,6 +158,7 @@ const ROOM_PLATFORMS = {
 export function createDiscordPlatform({
 	clientId,
 	query,
+	page,
 	loadSdk = importSdk,
 	fetch = pageFetch,
 	timers,
@@ -168,6 +178,10 @@ export function createDiscordPlatform({
 		created.then(({ sdk, closeCode }) => sdk.close(closeCode, message)).catch(() => {});
 	};
 	const device = deviceIn(query);
+	// This page's alone: a page reloaded in the Activity keeps its address, and may get the player in
+	// with the session kept on the device, so it would be launched for it again.
+	const launchIntent = launchIntentIn(query);
+	if (launchIntent !== undefined && page !== undefined) dropLaunchFromAddress(page);
 	// Discord's share of an image to its chat (`openShareMomentDialog`) runs in its app on a computer
 	// and in a browser, never in its apps on a phone, where the image shows for a screenshot instead.
 	const sharesImages = device === 'desktop';
@@ -193,6 +207,7 @@ export function createDiscordPlatform({
 		// and not others. The app goes by the browser's languages instead.
 		locale: undefined,
 		device,
+		launchIntent,
 		// Discord's app on a computer or on a phone, where Discord names which, and else just Discord.
 		roomPlatform: device === undefined ? 'discord' : ROOM_PLATFORMS[device],
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.discord',

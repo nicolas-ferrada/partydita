@@ -273,6 +273,39 @@ describe('createDiscordPlatform', () => {
 		expect(deviceFor(undefined)).toBeUndefined();
 	});
 
+	it('reports what Discord launched the Activity for, and takes it out of the page’s address', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const launchFor = (customId: string | undefined) => {
+			const query = new URLSearchParams({ frame_id: 'frame', instance_id: 'instance' });
+			if (customId !== undefined) query.set('custom_id', customId);
+			const shown: string[] = [];
+			const page = {
+				location: { pathname: '/', search: `?${query.toString()}`, hash: '' },
+				history: {
+					state: null,
+					replaceState: (_state: unknown, _unused: string, next?: string | URL | null) =>
+						void shown.push(String(next)),
+				},
+			};
+			const { launchIntent } = createDiscordPlatform({
+				timers: STILL,
+				clientId: '123',
+				query,
+				page,
+				loadSdk,
+			});
+			return { launchIntent, shown };
+		};
+		expect(launchFor('daily')).toEqual({
+			launchIntent: 'daily',
+			shown: ['/?frame_id=frame&instance_id=instance'],
+		});
+		// Anything else says nothing, and the address stays as Discord opened it.
+		for (const other of ['undefined', 'play', undefined]) {
+			expect(launchFor(other)).toEqual({ launchIntent: undefined, shown: [] });
+		}
+	});
+
 	it('tells a room the player plays on Discord, on the kind of device Discord names', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
 		const roomPlatformFor = (platform: string | undefined) => {

@@ -55,6 +55,7 @@ export type {
 	ImageToShare,
 	Invite,
 	InviteOutcome,
+	LaunchIntent,
 	Lifecycle,
 	LifecycleFailure,
 	Platform,

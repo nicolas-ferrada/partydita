@@ -9,6 +9,9 @@ import type { Thermal } from './thermal';
 /** The kind of device, as a platform that knows it reports it. */
 export type Device = 'desktop' | 'mobile';
 
+/** What the app was launched for, where the platform's launch says: `daily`, the Daily Trivia. */
+export type LaunchIntent = 'daily';
+
 /**
  * Preferences saved on the device, and the few small things the app keeps with them: what each game
  * keeps, and the id of the room whose audience the player is in.
@@ -192,6 +195,12 @@ export interface Platform {
 	readonly locale: string | undefined;
 	/** The kind of device, when the platform reports it. */
 	readonly device: Device | undefined;
+	/**
+	 * What the platform launched the app for, as Discord does from the Daily Trivia's message in a
+	 * server's channel: this page's alone, so that a reload isn't launched for it again. Undefined
+	 * where the launch says nothing, and where the platform can't say.
+	 */
+	readonly launchIntent: LaunchIntent | undefined;
 	/** Where the player plays, as a room shows it to the others. */
 	readonly roomPlatform: RoomPlatform;
 	/** How to turn hardware acceleration on wherever the player is. */

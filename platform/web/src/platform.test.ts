@@ -19,6 +19,10 @@ describe('the web platform', () => {
 		expect(createWebPlatform().roomPlatform).toBe('web');
 	});
 
+	it('is launched for nothing: a page’s address says what it’s opened for', () => {
+		expect(createWebPlatform().launchIntent).toBeUndefined();
+	});
+
 	it('runs in no Activity, so it has no Activity’s room', () => {
 		expect(createWebPlatform().activityRoom).toEqual({ available: false });
 	});

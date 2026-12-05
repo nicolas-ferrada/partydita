@@ -8,6 +8,6 @@ export function pickPlatform(
 	discordClientId: string | undefined,
 ): Platform {
 	return isDiscordActivity(query)
-		? createDiscordPlatform({ clientId: discordClientId, query, timers: window })
+		? createDiscordPlatform({ clientId: discordClientId, query, page: window, timers: window })
 		: createWebPlatform();
 }
