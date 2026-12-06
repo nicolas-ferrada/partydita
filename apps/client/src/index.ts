@@ -544,14 +544,26 @@ checkStayOnForeground(document, rooms);
 // A room that takes more than a moment to reconnect says so under the bar.
 const reconnecting = createReconnectingNote({ rooms, timers: window });
 // Today's Daily Trivia, for its card and its screen: asked once the player may play, and as its
-// screen opens, never on a timer.
-const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale });
+// screen opens, never on a timer, naming the server's channel the Activity runs in, if it does.
+const dailyStatus = createDailyStatus({
+	session,
+	ready,
+	lang: () => i18n.locale,
+	channel: platform.activityChannel,
+});
 // A game starting in the player's room closes its screen, for the player to go to the game, and one
 // ending asks for today's status again, for the card in the room's panel.
 followRoomGames({ rooms, status: dailyStatus, screen: daily });
-// A page opened from the "Play" of the day's public page opens the Daily Trivia once the player may
-// play, unless a room's link came with it, which wins.
-openDailyFromLink({ room: linked !== undefined, ready, screen: daily, page: window });
+// A page opened from the "Play" of the day's public page, or in the Discord server's channel its
+// Daily Trivia arrives in, as the first status says, with today's play not finished, opens the Daily
+// Trivia once the player may play, unless a room's link came with it, which wins.
+openDailyFromLink({
+	room: linked !== undefined,
+	ready,
+	status: dailyStatus,
+	screen: daily,
+	page: window,
+});
 // A finished play's result is shared the platform's way, and copied, linking the day's page at the
 // site's public origin, as a room's invite link does, or at the page's own where the build has none.
 const dailyShare: DailyShareWays = {

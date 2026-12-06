@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.63.0
+
+- **The Daily Trivia opens by itself in your server's Daily Trivia channel.** Start Partydita there, from the day's post or the channel's call, and today's Daily Trivia is on screen as soon as you're in, unless you've already finished it.
+
 ## 0.62.2
 
 - **Partydita opens again on iPhones and iPads still on iOS 15.0 to 15.3,** where it stopped as it started.
