@@ -1,13 +1,23 @@
 // The Daily Trivia the page was opened for, from the day's public page's "Play", read from the
 // address, or in the Discord server's channel its Daily Trivia arrives in, as the first status says
 // where today's play isn't finished: opened once the player may play, a new guest only after
-// "Accept and play", once per page, never where a room's link came too; and `?daily=1` dropped from
+// "Accept and play", once per page, never where a room's link came too nor over a game running in
+// the player's room, whichever of the room and the status comes first; and `?daily=1` dropped from
 // the address as it's used, so that a reload doesn't open it again.
-import type { ActivityChannel, DailyStatus } from '@partydita/protocol';
+import type { RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
+import type {
+	ActivityChannel,
+	DailyStatus,
+	GameState,
+	RoomPlayer,
+	RoomRef,
+} from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { createStore } from '../gameHost/store';
+import { createStore, type Store } from '../gameHost/store';
 import { createMenu } from '../menu';
 import type { AddressPage } from '../roomAddress';
+import type { RoomsState } from '../rooms';
+import { followRoomGames } from './dailyInRoom';
 import { dailyInAddress, dropDailyFromAddress, openDailyFromLink, opensHere } from './dailyLink';
 import { createDailyStatus, statusAfter, type DailyCard } from './dailyStatus';
 import { fail, fakeServer, HALFWAY, ok, RESULT, TODAY, type Answer } from './fixtures';
@@ -74,9 +84,82 @@ const here = (status: DailyStatus): DailyStatus => ({ ...status, here: true });
 
 const settled = () => new Promise((done) => setTimeout(done, 0));
 
+const ROOM: RoomRef = { roomId: 'd7'.repeat(32), code: 'KMRT' };
+const QUIZ: GameState = { id: 'quiz', phase: 'question', deadline: null, view: {} };
+
+const person = (id: string): RoomPlayer => ({
+	id,
+	name: id,
+	role: 'player',
+	platform: 'web',
+	avatar: null,
+	character: null,
+	level: 1,
+});
+
+/**
+ * Luna's room with Sol, `game` running in it; Luna in its audience where `audience`; a public room
+ * where `open`.
+ */
+function roomWith({
+	game = null,
+	audience = false,
+	open = false,
+}: { game?: GameState | null; audience?: boolean; open?: boolean } = {}): RoomSnapshot {
+	const players = audience ? [person('sol')] : [person('luna'), person('sol')];
+	return {
+		you: 'luna',
+		seq: 1,
+		view: {
+			id: ROOM.roomId,
+			code: ROOM.code,
+			seq: 1,
+			step: 0,
+			hostId: players[0]?.id ?? null,
+			contentLocale: 'en',
+			...(open ? { public: true } : {}),
+			players,
+			selectedGame: null,
+			game,
+			lastResult: null,
+			session: { played: 0, since: null, awardsFrom: 5 },
+			audience: {
+				top: [],
+				last: null,
+				invite: null,
+				first: false,
+				count: audience ? 1 : 0,
+				hands: [],
+				seats: 0,
+				hostPicks: false,
+			},
+			bots: { max: 3, seats: 0, humansOnly: [] },
+		},
+		private: null,
+		online: [...players.map(({ id }) => id), ...(audience ? ['luna'] : [])],
+		...(audience ? { audience: { points: 0 } } : {}),
+	};
+}
+
+/** The player's rooms, in none yet, as before they may play. */
+const noRoom = () => createStore<RoomsState>({ kind: 'waiting' });
+
+/** The player gets into `room`: a stay the test moves from one state to the next. */
+function enter(rooms: Store<RoomsState>, room: RoomSnapshot): Store<RoomConnectionState> {
+	const stay = createStore<RoomConnectionState>({ phase: 'in', room });
+	rooms.set({
+		kind: 'room',
+		room: ROOM,
+		way: 'code',
+		connection: stay as unknown as RoomConnection,
+	});
+	return stay;
+}
+
 /**
  * The Activity's page in a server's channel, opened with no link, its status asked of a server that
- * answers each ask as `answer` says, and the player not yet allowed to play.
+ * answers each ask as `answer` says, the player not yet allowed to play nor in a room, and the room's
+ * games followed too, as the app wires them.
  */
 function inChannel(answer: () => Answer | 'pending', { room = false } = {}) {
 	const { page, shown } = fakePage('/?frame_id=frame&instance_id=instance&platform=desktop');
@@ -84,8 +167,10 @@ function inChannel(answer: () => Answer | 'pending', { room = false } = {}) {
 	const server = fakeServer(answer);
 	const status = createDailyStatus({ session: server, ready, lang: () => 'en', channel: CHANNEL });
 	const screen = createMenu();
-	openDailyFromLink({ room, ready, status, screen, page });
-	return { ready, server, status, screen, shown };
+	const rooms = noRoom();
+	followRoomGames({ rooms, status, screen });
+	openDailyFromLink({ room, rooms, ready, status, screen, page });
+	return { ready, server, status, screen, shown, rooms };
 }
 
 describe('dailyInAddress', () => {
@@ -130,7 +215,7 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/?daily=1');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, status: unknown(), screen, page });
+		openDailyFromLink({ room: false, rooms: noRoom(), ready, status: unknown(), screen, page });
 		// A new guest, before "Accept and play".
 		expect(screen.open).toBe(false);
 		expect(shown).toEqual([]);
@@ -142,7 +227,14 @@ describe('openDailyFromLink', () => {
 	it('opens it at once for a player who may already play', () => {
 		const { page } = fakePage('/?daily=1');
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready: readiness(true), status: unknown(), screen, page });
+		openDailyFromLink({
+			room: false,
+			rooms: noRoom(),
+			ready: readiness(true),
+			status: unknown(),
+			screen,
+			page,
+		});
 		expect(screen.open).toBe(true);
 	});
 
@@ -150,7 +242,7 @@ describe('openDailyFromLink', () => {
 		const { page } = fakePage('/?daily=1');
 		const ready = readiness(true);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, status: unknown(), screen, page });
+		openDailyFromLink({ room: false, rooms: noRoom(), ready, status: unknown(), screen, page });
 		screen.setOpen(false);
 		ready.set(false);
 		ready.set(true);
@@ -161,7 +253,7 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/?room=KMRT&daily=1');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: true, ready, status: unknown(), screen, page });
+		openDailyFromLink({ room: true, rooms: noRoom(), ready, status: unknown(), screen, page });
 		expect(shown).toEqual(['/?room=KMRT']);
 		ready.set(true);
 		expect(screen.open).toBe(false);
@@ -171,10 +263,37 @@ describe('openDailyFromLink', () => {
 		const { page, shown } = fakePage('/');
 		const ready = readiness(false);
 		const screen = createMenu();
-		openDailyFromLink({ room: false, ready, status: unknown(), screen, page });
+		openDailyFromLink({ room: false, rooms: noRoom(), ready, status: unknown(), screen, page });
 		ready.set(true);
 		expect(screen.open).toBe(false);
 		expect(shown).toEqual([]);
+	});
+
+	it('opens nothing over a game running in the player’s room, nor as it ends, and drops it', () => {
+		const { page, shown } = fakePage('/?daily=1');
+		const ready = readiness(false);
+		const rooms = noRoom();
+		const screen = createMenu();
+		openDailyFromLink({ room: false, rooms, ready, status: unknown(), screen, page });
+		const stay = enter(rooms, roomWith({ game: QUIZ }));
+		ready.set(true);
+		expect(screen.open).toBe(false);
+		expect(shown).toEqual(['/']);
+		stay.set({ phase: 'in', room: roomWith() });
+		ready.set(false);
+		ready.set(true);
+		expect(screen.open).toBe(false);
+	});
+
+	it('opens it in the player’s room where no game runs', () => {
+		const { page } = fakePage('/?daily=1');
+		const ready = readiness(false);
+		const rooms = noRoom();
+		const screen = createMenu();
+		openDailyFromLink({ room: false, rooms, ready, status: unknown(), screen, page });
+		enter(rooms, roomWith());
+		ready.set(true);
+		expect(screen.open).toBe(true);
 	});
 });
 
@@ -298,10 +417,79 @@ describe('openDailyFromLink in the server’s Daily Trivia channel', () => {
 		screen.subscribe((open) => {
 			if (open) opens += 1;
 		});
-		openDailyFromLink({ room: false, ready, status, screen, page });
+		openDailyFromLink({ room: false, rooms: noRoom(), ready, status, screen, page });
 		ready.set(true);
 		await settled();
 		expect(opens).toBe(1);
 		expect(shown).toEqual(['/']);
+	});
+});
+
+describe('openDailyFromLink in the server’s Daily Trivia channel, with the player’s room', () => {
+	it('opens nothing over a game running in the room as the first status comes', async () => {
+		const { ready, rooms, screen } = inChannel(() => ok(here(TODAY)));
+		ready.set(true);
+		// The room's snapshot comes back before today's status.
+		enter(rooms, roomWith({ game: QUIZ }));
+		await settled();
+		expect(screen.open).toBe(false);
+	});
+
+	it('closes it as the room comes after the first status with a game running there', async () => {
+		const { ready, rooms, screen } = inChannel(() => ok(here(TODAY)));
+		ready.set(true);
+		await settled();
+		expect(screen.open).toBe(true);
+		enter(rooms, roomWith({ game: QUIZ }));
+		expect(screen.open).toBe(false);
+	});
+
+	it('opens nothing over a game in the room’s audience, in a public room, or while the room reconnects', async () => {
+		const stays: RoomConnectionState[] = [
+			{ phase: 'in', room: roomWith({ game: QUIZ, audience: true }) },
+			{ phase: 'in', room: roomWith({ game: QUIZ, open: true }) },
+			{ phase: 'reconnecting', room: roomWith({ game: QUIZ }) },
+		];
+		for (const state of stays) {
+			const { ready, rooms, screen } = inChannel(() => ok(here(TODAY)));
+			ready.set(true);
+			enter(rooms, roomWith()).set(state);
+			await settled();
+			expect(screen.open).toBe(false);
+		}
+	});
+
+	it('opens it as before where no game runs: in the room, its audience, a public room or no room', async () => {
+		for (const room of [roomWith(), roomWith({ audience: true }), roomWith({ open: true }), null]) {
+			const { ready, rooms, screen } = inChannel(() => ok(here(TODAY)));
+			ready.set(true);
+			// On the web before any room, home is on its way.
+			if (room === null) rooms.set({ kind: 'finding', way: 'mine' });
+			else enter(rooms, room);
+			await settled();
+			expect(screen.open).toBe(true);
+		}
+	});
+
+	it('opens nothing as the game ends right after the first status came: the first one decided', async () => {
+		const { ready, rooms, server, status, screen } = inChannel(() => ok(here(TODAY)));
+		ready.set(true);
+		const stay = enter(rooms, roomWith({ game: QUIZ }));
+		await settled();
+		stay.set({ phase: 'in', room: roomWith() });
+		await settled();
+		// The game's end asked for today's status again, for the card in the lobby.
+		expect(server.sent).toHaveLength(2);
+		expect(status.state).toEqual({ kind: 'today', status: here(TODAY) });
+		expect(screen.open).toBe(false);
+	});
+
+	it('opens it where the stay with a game ended before the first status came', async () => {
+		const { ready, rooms, screen } = inChannel(() => ok(here(TODAY)));
+		ready.set(true);
+		const stay = enter(rooms, roomWith({ game: QUIZ }));
+		stay.set({ phase: 'out', exit: { why: 'left' } });
+		await settled();
+		expect(screen.open).toBe(true);
 	});
 });

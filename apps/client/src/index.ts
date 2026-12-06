@@ -556,9 +556,11 @@ const dailyStatus = createDailyStatus({
 followRoomGames({ rooms, status: dailyStatus, screen: daily });
 // A page opened from the "Play" of the day's public page, or in the Discord server's channel its
 // Daily Trivia arrives in, as the first status says, with today's play not finished, opens the Daily
-// Trivia once the player may play, unless a room's link came with it, which wins.
+// Trivia once the player may play, unless a room's link came with it, which wins, or a game runs in
+// the player's room then, whose table the player goes to.
 openDailyFromLink({
 	room: linked !== undefined,
+	rooms,
 	ready,
 	status: dailyStatus,
 	screen: daily,
