@@ -1,8 +1,9 @@
-// The text a finished Daily Trivia's result is shared with, in English and from the Spanish texts:
-// the day, the grid as green and red squares, the hits and points in the language's number format,
-// the streak where there's one, and the day's page at the site's public origin in the language on
-// screen; and never an answer.
-import { translator, type Locale } from '@partydita/core';
+// The text a finished Daily Trivia's result is shared with, in English, from the Spanish texts and
+// in Portuguese: the day, the grid as green and red squares, the hits and points in the language's
+// number format, the streak where there's one, and the day's page at the site's public origin in
+// the Daily Trivia's language, which is Spanish for Portuguese in a build that doesn't offer it; and
+// never an answer.
+import { offeredLocales, translator, type Locale } from '@partydita/core';
 import { dailyPagePath } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { finishedOfResult, finishedOfStatus } from './dailyFinished';
@@ -10,7 +11,14 @@ import { dailyShareText } from './dailyShareText';
 import { statusAfter } from './dailyStatus';
 import { RESULT } from './fixtures';
 
-const i18nIn = (locale: Locale) => ({ t: translator(locale), locale });
+// The languages each build's setting offers: the test build's names Portuguese, production's none.
+const TEST_BUILD = offeredLocales('pt');
+const PRODUCTION = offeredLocales('');
+const i18nIn = (locale: Locale, offered = TEST_BUILD) => ({
+	t: translator(locale),
+	locale,
+	offered,
+});
 const es = translator('es');
 const SITE = 'https://partydita.com';
 
@@ -38,6 +46,30 @@ describe('dailyShareText', () => {
 		);
 		// Spanish writes no separator under 10,000.
 		expect(dailyShareText(i18nIn('es'), finishedOfResult(RESULT), SITE)).toContain('3870');
+	});
+
+	it('says it in Portuguese as the Quiz do Dia, its page at the Portuguese path', () => {
+		expect(dailyShareText(i18nIn('pt'), finishedOfResult(RESULT), SITE)).toBe(
+			[
+				'Partydita · Quiz do Dia #14',
+				'🟩🟩🟥🟩🟩 4/5 · 3.870 pts',
+				'🔥 Sequência: 4 dias',
+				'https://partydita.com/hoje/14',
+			].join('\n'),
+		);
+	});
+
+	it('links the Spanish page for Portuguese in a build that doesn’t offer it, as production', () => {
+		const finished = finishedOfResult(RESULT);
+		expect(dailyShareText(i18nIn('pt', PRODUCTION), finished, SITE).split('\n').at(-1)).toBe(
+			'https://partydita.com/hoy/14',
+		);
+		expect(dailyShareText(i18nIn('es', PRODUCTION), finished, SITE).split('\n').at(-1)).toBe(
+			'https://partydita.com/hoy/14',
+		);
+		expect(dailyShareText(i18nIn('en', PRODUCTION), finished, SITE).split('\n').at(-1)).toBe(
+			'https://partydita.com/today/14',
+		);
 	});
 
 	it('is the same from today’s status as the screen opens on the result again', () => {

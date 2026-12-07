@@ -23,7 +23,7 @@
 	import { placeFocus } from '@partydita/game-kit/placeFocus';
 	import Theme from '@partydita/game-kit/Theme';
 	import type { Session } from '@partydita/core';
-	import { DAILY_QUESTIONS } from '@partydita/protocol';
+	import { DAILY_QUESTIONS, dailyLocale } from '@partydita/protocol';
 	import { Chip, FailureNote, Icon, Wait, type I18n } from '@partydita/ui';
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
@@ -111,7 +111,7 @@
 			renew: () => session.renew(),
 		},
 		shop: { earned: (progress) => shop.earned(progress) },
-		lang: () => i18n.locale,
+		lang: () => dailyLocale(i18n.locale, i18n.offered),
 		instance: () => instance(),
 		timers: window,
 		now: clock.now,

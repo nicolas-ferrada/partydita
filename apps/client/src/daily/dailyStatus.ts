@@ -11,7 +11,7 @@ import {
 	DAILY_STATUS_ERROR_CODES,
 	getDailyStatus,
 	type ActivityChannel,
-	type ContentLocale,
+	type DailyLocale,
 	type DailyPlayed,
 	type DailyResult,
 	type DailyStatus,
@@ -48,8 +48,11 @@ export interface DailyStatusOptions {
 	readonly session: Pick<Session, 'send'>;
 	/** Whether the player may play: signed in, with the current terms. */
 	readonly ready: Pick<ReadyToPlay, 'subscribe'>;
-	/** The language on screen, which its categories come in. */
-	readonly lang: () => ContentLocale;
+	/**
+	 * The Daily Trivia's language for the one on screen (`dailyLocale`), which its categories come
+	 * in.
+	 */
+	readonly lang: () => DailyLocale;
 	/**
 	 * The Discord server's channel the Activity runs in, where it runs in one, for the server to say
 	 * whether it's that server's Daily Trivia channel.
