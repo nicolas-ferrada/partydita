@@ -3,5 +3,6 @@
 import type { WheelLine } from '@partydita/game-kit';
 import { line as en } from './en';
 import { line as es } from './es';
+import { line as pt } from './pt';
 
-export const wheelLine: WheelLine = { en, es };
+export const wheelLine: WheelLine = { en, es, pt };

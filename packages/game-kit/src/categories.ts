@@ -6,11 +6,12 @@ import { IMPOSTOR_CATEGORIES, type ImpostorCategoryId } from '@partydita/protoco
 import { CATEGORY_ICONS, OTHER_CATEGORY } from './categoryIcons';
 import { en } from './categoryNames/en';
 import { es } from './categoryNames/es';
+import { pt } from './categoryNames/pt';
 import type { IconShape } from './icons';
 import type { GameLocales } from './texts';
 
 /** The categories' names, in every language the app ships, for a game to take into its texts. */
-export const CATEGORY_NAMES: GameLocales<typeof en> = { en, es };
+export const CATEGORY_NAMES: GameLocales<typeof en> = { en, es, pt };
 
 /** A category's name, by its key in a game's texts: none takes a parameter. */
 export type CategoryKey = keyof typeof en;

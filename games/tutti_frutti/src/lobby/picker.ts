@@ -13,6 +13,7 @@ import {
 } from '@partydita/protocol';
 import { en } from '../deck/en';
 import { es } from '../deck/es';
+import { pt } from '../deck/pt';
 import type { en as texts } from '../texts/en';
 
 /** What the picker reads of the options: the deck's categories picked and the host's own. */
@@ -40,7 +41,7 @@ export function cleanName(name: string): string {
 }
 
 /** The deck's names in every language it's named in, by the key of its id. */
-const NAMES: readonly Readonly<Record<string, string>>[] = [en, es];
+const NAMES: readonly Readonly<Record<string, string>>[] = [en, es, pt];
 
 /**
  * Why the host's own category can't be added:

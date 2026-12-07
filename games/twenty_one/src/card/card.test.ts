@@ -6,7 +6,11 @@ import { card } from './index';
 
 describe('21’s card', () => {
 	it('says its line in each language', () => {
-		expect(card.line).toEqual({ en: 'Get close, don’t go over', es });
+		expect(card.line).toEqual({
+			en: 'Get close, don’t go over',
+			es,
+			pt: 'Get close, don’t go over',
+		});
 		expect(card.line.es.trim()).not.toBe('');
 	});
 

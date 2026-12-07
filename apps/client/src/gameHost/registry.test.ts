@@ -206,13 +206,19 @@ describe('GAMES', () => {
 describe('the registry', () => {
 	const module: Promise<GameModule> = new Promise(() => {});
 	const quiz: GameEntry = {
-		name: { en: 'Trivia night', es: '[es] Trivia night' },
+		name: { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' },
 		card: fakeCard(),
 		load: () => module,
 		available: true,
 	};
-	const rate: GameEntry = { ...quiz, name: { en: 'Rate it', es: '[es] Rate it' } };
-	const impostor: GameEntry = { ...quiz, name: { en: 'Impostor', es: '[es] Impostor' } };
+	const rate: GameEntry = {
+		...quiz,
+		name: { en: 'Rate it', es: '[es] Rate it', pt: '[pt] Rate it' },
+	};
+	const impostor: GameEntry = {
+		...quiz,
+		name: { en: 'Impostor', es: '[es] Impostor', pt: '[pt] Impostor' },
+	};
 	// Written out of the lobby's order, which the table's choice follows all the same.
 	const registry: GameRegistry = { quiz, impostor, rate };
 
@@ -255,20 +261,20 @@ describe('the registry', () => {
 describe('the game that plays rounds of the others', () => {
 	const game: GameModule = {
 		id: 'quiz',
-		texts: { en: {}, es: {} },
+		texts: { en: {}, es: {}, pt: {} },
 		mountLobby: () => ({ unmount() {} }),
 		mount: () => ({ unmount: () => Promise.resolve() }),
 	};
 	const match: RoundsModule = { ...game, id: 'shuffle' };
 	const quiz: GameEntry = {
-		name: { en: 'Trivia night', es: '[es] Trivia night' },
+		name: { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' },
 		card: fakeCard(),
 		load: () => Promise.resolve(game),
 		available: true,
 	};
 	const shuffle: GameEntry = {
 		...quiz,
-		name: { en: 'A match', es: '[es] A match' },
+		name: { en: 'A match', es: '[es] A match', pt: '[pt] A match' },
 		playsRounds: true,
 		load: () => Promise.resolve(match),
 	};

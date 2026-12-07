@@ -1,7 +1,7 @@
-// The app's own Roboto, as its stylesheet declares it: every letter of English and Spanish, and of
-// the names Latin Extended adds, draws in one of its faces at every weight, Regular up to 500 and
-// Bold from 600, as heavy as the production client draws them; each face is a woff2 file beside the
-// stylesheet, and text never waits for one.
+// The app's own Roboto, as its stylesheet declares it: every letter of English, Spanish and
+// Portuguese, and of the names Latin Extended adds, draws in one of its faces at every weight,
+// Regular up to 500 and Bold from 600, as heavy as the production client draws them; each face is a
+// woff2 file beside the stylesheet, and text never waits for one.
 /// <reference types="node" />
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -34,8 +34,9 @@ const faces: readonly Face[] = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].ma
 	return { descriptors, weights: [low, high], ranges, sources };
 });
 
-// Latin-1, which holds every letter and sign of English and Spanish, and Latin Extended-A, as in
-// a player's name; with the typographic dashes, quotes, bullet, ellipsis and euro the texts use.
+// Latin-1, which holds every letter and sign of English, Spanish and Portuguese, and Latin
+// Extended-A, as in a player's name; with the typographic dashes, quotes, bullet, ellipsis and euro
+// the texts use.
 const SIGNS = [0x2013, 0x2014, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2026, 0x20ac];
 const CHARACTERS = [
 	...Array.from({ length: 0x7f - 0x20 }, (_, i) => 0x20 + i),
@@ -74,7 +75,7 @@ describe("the app's Roboto", () => {
 		for (const { descriptors } of faces) expect(descriptors.get('font-display')).toBe('swap');
 	});
 
-	it('draws every letter of English and Spanish, and of Latin Extended, at every weight', () => {
+	it('draws every letter of English, Spanish and Portuguese, and of Latin Extended, at every weight', () => {
 		for (const weight of [400, 500, 600, 700, 800, 900]) {
 			const missing = CHARACTERS.filter((character) => facesFor(weight, character).length === 0);
 			expect(missing.map(hex), `${weight}`).toEqual([]);

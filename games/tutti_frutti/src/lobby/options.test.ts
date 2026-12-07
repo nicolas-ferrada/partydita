@@ -14,6 +14,7 @@ const HELD: TuttiFruttiOptions = { ...TUTTI_FRUTTI_PRESETS.normal, gamer: true }
 const lobbyOf = (selected: LobbySnapshot['selected']): LobbySnapshot => ({
 	selected,
 	contentLocale: 'es',
+	contentLocales: ['es', 'en'],
 	mayStart: false,
 	members: [],
 	bots: null,

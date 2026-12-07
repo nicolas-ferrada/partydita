@@ -4,6 +4,7 @@
 import { fillText, type Locale, type TextArgs } from '@partydita/core';
 import { en } from './texts/en';
 import { es } from './texts/es';
+import { pt } from './texts/pt';
 
 type English = typeof en;
 
@@ -15,6 +16,7 @@ export type Say = <Key extends ReadoutKey>(key: Key, ...args: TextArgs<English[K
 export const READOUT_TEXTS: Readonly<Record<Locale, Readonly<Record<ReadoutKey, string>>>> = {
 	en,
 	es,
+	pt,
 };
 
 /** The readout's translation function in `locale`, which writes a number the language's way. */

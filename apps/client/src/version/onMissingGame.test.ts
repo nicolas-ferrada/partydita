@@ -10,7 +10,7 @@ const LUNA = 'p-5b0f3c2e';
 const ROOM: RoomRef = { roomId: 'a3f9'.repeat(16), code: 'KMRT' };
 
 const QUIZ: GameEntry = {
-	name: { en: 'Trivia night', es: '[es] Trivia night' },
+	name: { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' },
 	card: fakeCard(),
 	load: () => new Promise(() => {}),
 	available: true,

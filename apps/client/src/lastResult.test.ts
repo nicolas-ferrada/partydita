@@ -11,8 +11,12 @@ import type { GameRegistry } from './gameHost/registry';
 import { lastResultOf, sayOutcome } from './lastResult';
 
 /** The games the room played last, by the names they ship. */
-const QUIZ = { en: 'Trivia night', es: '[es] Trivia night' };
-const AWARDS = { en: 'The night’s prizes', es: '[es] The night’s prizes' };
+const QUIZ = { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' };
+const AWARDS = {
+	en: 'The night’s prizes',
+	es: '[es] The night’s prizes',
+	pt: '[pt] The night’s prizes',
+};
 
 const GAMES: GameRegistry = {
 	quiz: { name: QUIZ, card: fakeCard(), load: () => new Promise(() => {}), available: true },

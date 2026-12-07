@@ -2,7 +2,7 @@
 // scene and its name on screen, with a star on the recommended one, and to a screen reader its
 // name, that it's recommended, the room's pick and why a locked game is locked, in English and
 // Spanish.
-import { translator, type Locale } from '@partydita/core';
+import { LOCALES, translator, type Locale } from '@partydita/core';
 import { GAME_IDS } from '@partydita/protocol';
 import { PALETTE } from '@partydita/game-kit/palette';
 import { STAR } from '@partydita/game-kit/starIcon';
@@ -15,7 +15,12 @@ import { fakeCard } from './fakeCard';
 import GameStripTile from './GameStripTile.svelte';
 import type { ListedGame } from './registry';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const SCENE =
 	'<rect x="10" y="10" width="30" height="30" fill="#fff"/><text x="60" y="60">B</text>';
@@ -24,7 +29,7 @@ const SCENE =
 const GAME: ListedGame = {
 	id: 'tutti_frutti',
 	entry: {
-		name: { en: 'Fruit salad', es: '[es] Fruit salad' },
+		name: { en: 'Fruit salad', es: '[es] Fruit salad', pt: '[pt] Fruit salad' },
 		card: { ...fakeCard('Pick a fruit, fast'), color: 'orange', scene: SCENE },
 		load: () => new Promise(() => {}),
 		available: true,

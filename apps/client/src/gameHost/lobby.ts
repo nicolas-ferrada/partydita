@@ -23,6 +23,7 @@ import type {
 } from '@partydita/game-kit';
 // Its own module, so that the entry takes none of game-kit's components with it.
 import { FORGETFUL } from '@partydita/game-kit/memory';
+import type { ContentLocale } from '@partydita/protocol';
 import { membersOf } from '../roomMembers';
 import { mayStart } from './mayStart';
 import type { GameMemories } from './memory';
@@ -31,14 +32,22 @@ import type { GameRegistry, ListedGame } from './registry';
 import { createStore, type Store } from './store';
 import { gameTranslator } from './texts';
 
-/** The room's lobby, as the lobby of the game the room names by `game` draws it. */
-export function lobbySnapshot(room: RoomSnapshot, game: string): LobbySnapshot {
+/**
+ * The room's lobby, as the lobby of the game the room names by `game` draws it, its words in one of
+ * `contentLocales` for the host to pick, the languages the build offers.
+ */
+export function lobbySnapshot(
+	room: RoomSnapshot,
+	game: string,
+	contentLocales: readonly ContentLocale[],
+): LobbySnapshot {
 	const { view } = room;
 	const members = membersOf(room);
 	const bots = members.filter((member) => member.bot).length;
 	return {
 		selected: view.selectedGame,
 		contentLocale: view.contentLocale,
+		contentLocales,
 		// A public room says so, and keeps the language it opened in, which the server refuses to
 		// change.
 		...(view.public === true ? { localeFixed: true, public: true } : {}),
@@ -129,6 +138,8 @@ export interface LobbyLauncherOptions {
 	readonly registry: GameRegistry;
 	/** The language on screen, which a game's texts follow. */
 	readonly locale: () => Locale;
+	/** The languages of the games' words a host may pick, as the build offers them. */
+	readonly contentLocales: readonly ContentLocale[];
 	/** Game-kit's own pieces' texts, the app's, in the language on screen as it switches. */
 	readonly kit: KitTranslate;
 	/** Reports why a lobby failed to mount, a mistake in its game, for the error reports to send. */
@@ -159,6 +170,7 @@ const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>
 export function lobbyLauncher({
 	registry,
 	locale,
+	contentLocales,
 	kit,
 	report,
 	version,
@@ -218,7 +230,7 @@ export function lobbyLauncher({
 			// While the room opens again, its lobby is as it last was.
 			if (room === undefined || room === seen) return;
 			seen = room;
-			const next = lobbySnapshot(room, game.id);
+			const next = lobbySnapshot(room, game.id, contentLocales);
 			if (lobby) lobby.set(next);
 			else lobby = createStore(next);
 			mount();

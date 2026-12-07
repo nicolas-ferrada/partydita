@@ -25,6 +25,7 @@ function lobby(selected: LobbySnapshot['selected'] = { id: TWENTY_ONE, options: 
 	return {
 		selected,
 		contentLocale: 'es',
+		contentLocales: ['es', 'en'],
 		mayStart: false,
 		members: [],
 		bots: null,

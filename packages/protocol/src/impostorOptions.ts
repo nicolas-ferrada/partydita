@@ -93,16 +93,17 @@ export const IMPOSTOR_CATEGORIES = {
 export type ImpostorCategoryId =
 	(typeof IMPOSTOR_CATEGORIES)[keyof typeof IMPOSTOR_CATEGORIES][number];
 
-/** No regional word forms: the widest Latin American Spanish, or US English. */
+/** No regional word forms: the widest Latin American Spanish, US English, or Brazilian Portuguese. */
 export const NEUTRAL_REGION = '';
 
 /**
  * The regional word forms, by the content language they belong to. One that doesn't belong to the
- * room's content language plays as the neutral one.
+ * room's content language plays as the neutral one. Portuguese has the neutral one alone.
  */
 export const IMPOSTOR_REGIONS = {
 	es: ['AR', 'CL', 'CO', 'MX', 'PE', 'ES'],
 	en: ['UK'],
+	pt: [],
 } as const satisfies { readonly [Locale in ContentLocale]: readonly string[] };
 
 /** The word card stays hidden until tapped, unless `off`. The server only passes it on. */

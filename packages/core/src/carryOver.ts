@@ -3,7 +3,7 @@
 // ran on the same origins, so its data is in the same storage, under keys of its own.
 import { readSessionClaims } from '@partydita/protocol';
 import { clamp } from './clamp';
-import { matchLocale } from './i18n/locale';
+import { LOCALES, matchLocale } from './i18n/locale';
 import { LOCALE_KEY } from './i18n/preference';
 import { PREVIOUS_SESSION_KEY, SESSION_KEY, type ErasableStore } from './identity';
 import { PREFIX } from './storage';
@@ -67,7 +67,11 @@ export function carryOver(
 			store.getItem(PREVIOUS_STREAMER) === null ? undefined : targets.streamerMode.on,
 		);
 		const locale = decoded(store.getItem(PREVIOUS_LOCALE));
-		copy(PREFIX + LOCALE_KEY, typeof locale === 'string' ? matchLocale(locale) : undefined);
+		// Any locale the app carries: what the build offers is read as the pick is (savedLocale).
+		copy(
+			PREFIX + LOCALE_KEY,
+			typeof locale === 'string' ? matchLocale(locale, LOCALES) : undefined,
+		);
 		const volume = decoded(store.getItem(PREVIOUS_VOLUME));
 		copy(
 			PREFIX + targets.volume.key,

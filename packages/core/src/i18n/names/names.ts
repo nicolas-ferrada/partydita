@@ -4,6 +4,7 @@
 import type { Locale } from '../locale';
 import { en } from './en';
 import { es } from './es';
+import { pt } from './pt';
 
 /** A language's name in its own language. */
 export interface LocaleNames {
@@ -13,7 +14,7 @@ export interface LocaleNames {
 	readonly short: string;
 }
 
-const NAMES: Readonly<Record<Locale, LocaleNames>> = { en, es };
+const NAMES: Readonly<Record<Locale, LocaleNames>> = { en, es, pt };
 
 /** A locale's name in its own language, as a language switch shows it. */
 export function localeName(locale: Locale): string {

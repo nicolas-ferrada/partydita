@@ -32,7 +32,12 @@ import { gameNameOf, GAMES } from '../gameHost/registry';
 import { DISCORD_SYMBOL } from '../marks/marks';
 import ProfileView from './ProfileView.svelte';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const unexpected = (): never => {
 	throw new Error('drawing the profile sends nothing');

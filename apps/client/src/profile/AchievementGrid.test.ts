@@ -14,7 +14,12 @@ import AchievementGrid from './AchievementGrid.svelte';
 import { achievementIcon } from './achievementIcons';
 import { cardAchievements, type ShownAchievement } from './achievements';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 /** A card that names two documented achievements and one this app doesn't know. */
 const CARD = cardAchievements(['detective', 'steady', 'newer_one']);

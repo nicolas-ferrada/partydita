@@ -88,7 +88,7 @@ describe('the entry drawn', () => {
 
 	/** The entry as HTML, in `locale`, invited to the room `invited` names, if any. */
 	function entryIn(locale: Locale, invited: string | undefined): string {
-		const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+		const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 		return render(Entry, {
 			props: {
 				i18n,

@@ -75,7 +75,7 @@ const player = (id: string): RoomPlayer => ({
 /** The games the app has: the Impostor, at its table. Nothing here loads it. */
 const GAMES: GameRegistry = {
 	impostor: {
-		name: { en: 'A game', es: '[es] A game' },
+		name: { en: 'A game', es: '[es] A game', pt: '[pt] A game' },
 		card: fakeCard(),
 		load: () => new Promise(() => {}),
 		available: true,

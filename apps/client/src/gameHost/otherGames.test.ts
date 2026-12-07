@@ -15,22 +15,22 @@ const load = (): Promise<GameModule> => {
 };
 
 const quiz: GameEntry = {
-	name: { en: 'Trivia night', es: '[es] Trivia night' },
+	name: { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' },
 	card: fakeCard(),
-	wheel: { en: 'Answer fast', es: '[es] Answer fast' },
+	wheel: { en: 'Answer fast', es: '[es] Answer fast', pt: '[pt] Answer fast' },
 	load,
 	available: true,
 };
 const rate: GameEntry = {
-	name: { en: 'Rate it', es: '[es] Rate it' },
+	name: { en: 'Rate it', es: '[es] Rate it', pt: '[pt] Rate it' },
 	card: fakeCard(),
-	wheel: { en: 'Read the table', es: '[es] Read the table' },
+	wheel: { en: 'Read the table', es: '[es] Read the table', pt: '[pt] Read the table' },
 	load,
 	available: true,
 };
 // A game a match can't play a round of: it has no line on the wheel.
 const awards: GameEntry = {
-	name: { en: 'The big night', es: '[es] The big night' },
+	name: { en: 'The big night', es: '[es] The big night', pt: '[pt] The big night' },
 	card: fakeCard(),
 	load,
 	available: true,

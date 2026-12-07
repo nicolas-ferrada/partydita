@@ -27,6 +27,7 @@ function lobby(selected: LobbySnapshot['selected'] = { id: QUIZ, options: HELD }
 	return {
 		selected,
 		contentLocale: 'es',
+		contentLocales: ['es', 'en'],
 		mayStart: false,
 		members: [],
 		bots: null,

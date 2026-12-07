@@ -65,7 +65,15 @@ function lobbyOf(
 		member('p-luna', 'Luna'),
 		member('@bot:1', 'Robotina', { bot: true }),
 	].map((each) => ({ ...each, you: each.id === you }));
-	return { ...room, selected, contentLocale: 'es', members, bots, mayStart };
+	return {
+		contentLocales: ['es', 'en'],
+		...room,
+		selected,
+		contentLocale: 'es',
+		members,
+		bots,
+		mayStart,
+	};
 }
 
 /** The lobby's context, with the room fixed at `lobby`, sending nothing anywhere. */

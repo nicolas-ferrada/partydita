@@ -25,6 +25,7 @@ function lobby(selected: LobbySnapshot['selected'] = { id: DILEMMA, options: HEL
 	return {
 		selected,
 		contentLocale: 'es',
+		contentLocales: ['es', 'en'],
 		mayStart: false,
 		members: [],
 		bots: null,

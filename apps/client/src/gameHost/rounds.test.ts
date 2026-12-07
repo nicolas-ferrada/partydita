@@ -129,7 +129,7 @@ function fakeGame(id: 'quiz' | 'rate') {
 	let failing = false;
 	const module: PlainModule = {
 		id,
-		texts: { en: {}, es: {} },
+		texts: { en: {}, es: {}, pt: {} },
 		mountLobby: () => ({ unmount() {} }),
 		mount(target, context) {
 			if (failing) throw new Error('broken');
@@ -171,7 +171,11 @@ function setUp({
 	}[] = [];
 	const loader = (id: string) => () =>
 		new Promise<PlainModule>((resolve, reject) => loads.push({ id, resolve, reject }));
-	const entry = { name: { en: 'A game', es: '[es] A game' }, card: fakeCard(), available: true };
+	const entry = {
+		name: { en: 'A game', es: '[es] A game', pt: '[pt] A game' },
+		card: fakeCard(),
+		available: true,
+	};
 	const match: RoundsModule = { ...quiz.module, id: 'shuffle' };
 	const registry: GameRegistry = {
 		quiz: { ...entry, load: loader('quiz') },

@@ -1,7 +1,7 @@
 // "Your profile" drawn to HTML as it mounts, under its frame's shape or after: while the frame's one
 // shape stands for it, nothing of its own, neither shapes of its parts nor its words, nor what came,
 // which shows once the frame's shape goes, fading in once.
-import { translator, type Session } from '@partydita/core';
+import { LOCALES, translator, type Session } from '@partydita/core';
 import type { PublicUser } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -32,7 +32,7 @@ const LUNA: PublicUser = {
 function draw(covered?: boolean): string {
 	return render(ProfileScreen, {
 		props: {
-			i18n: { locale: 'en', t, setLocale() {} },
+			i18n: { locale: 'en', offered: LOCALES, t, setLocale() {} },
 			session: SESSION,
 			player: LUNA,
 			games: GAMES,

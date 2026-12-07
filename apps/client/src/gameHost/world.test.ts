@@ -50,7 +50,7 @@ function blend(over: string, alpha: number, under: string): string {
 
 const module: Promise<GameModule> = new Promise(() => {});
 const entry = (available = true, extra: Partial<GameEntry> = {}): GameEntry => ({
-	name: { en: 'A game', es: 'Un juego' },
+	name: { en: 'A game', es: 'Un juego', pt: '[pt] A game' },
 	card: fakeCard(),
 	load: () => module,
 	available,

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import LeaveRoom from './LeaveRoom.svelte';
 
 function dialogIn(locale: Locale): string {
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(LeaveRoom, {
 		props: {
 			i18n,

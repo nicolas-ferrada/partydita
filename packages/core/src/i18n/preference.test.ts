@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNAVAILABLE } from '../capability';
 import type { Platform } from '../platform';
+import type { Locale } from './locale';
 import { saveLocale, savedLocale } from './preference';
 
 function memoryStorage(): Platform['storage'] {
@@ -15,26 +16,34 @@ function memoryStorage(): Platform['storage'] {
 	};
 }
 
+const OFFERED: readonly Locale[] = ['es', 'en', 'pt'];
+
 describe('the saved locale', () => {
 	it('is what the player picked last', () => {
 		const storage = memoryStorage();
 		saveLocale(storage, 'es');
-		saveLocale(storage, 'en');
-		expect(savedLocale(storage)).toBe('en');
+		saveLocale(storage, 'pt');
+		expect(savedLocale(storage, OFFERED)).toBe('pt');
 	});
 
 	it('is nothing before the player picks', () => {
-		expect(savedLocale(memoryStorage())).toBeUndefined();
+		expect(savedLocale(memoryStorage(), OFFERED)).toBeUndefined();
 	});
 
 	it('is ignored when the app no longer has it', () => {
 		const storage = memoryStorage();
-		if (storage.available) storage.set('locale', 'pt');
-		expect(savedLocale(storage)).toBeUndefined();
+		if (storage.available) storage.set('locale', 'fr');
+		expect(savedLocale(storage, OFFERED)).toBeUndefined();
+	});
+
+	it('is ignored when the build doesn’t offer it', () => {
+		const storage = memoryStorage();
+		saveLocale(storage, 'pt');
+		expect(savedLocale(storage, ['es', 'en'])).toBeUndefined();
 	});
 
 	it('is nothing, and saving it does nothing, without storage', () => {
 		expect(() => saveLocale(UNAVAILABLE, 'es')).not.toThrow();
-		expect(savedLocale(UNAVAILABLE)).toBeUndefined();
+		expect(savedLocale(UNAVAILABLE, OFFERED)).toBeUndefined();
 	});
 });

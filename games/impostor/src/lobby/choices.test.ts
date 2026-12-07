@@ -119,17 +119,20 @@ describe('the Impostor’s regional words', () => {
 	it('are the room’s content language’s, the neutral ones first', () => {
 		expect(regionsOf('es')).toEqual([NEUTRAL_REGION, 'AR', 'CL', 'CO', 'MX', 'PE', 'ES']);
 		expect(regionsOf('en')).toEqual([NEUTRAL_REGION, 'UK']);
+		expect(regionsOf('pt')).toEqual([NEUTRAL_REGION]);
 	});
 
 	it('play as the neutral ones in another content language', () => {
 		expect(regionPlayed('UK', 'es')).toBe(NEUTRAL_REGION);
 		expect(regionPlayed('AR', 'es')).toBe('AR');
+		expect(regionPlayed('AR', 'pt')).toBe(NEUTRAL_REGION);
 		expect(regionPlayed('XX', 'es')).toBe('XX');
 	});
 
 	it('name the neutral ones by the room’s content language, and others by their country', () => {
 		expect(en[regionName(NEUTRAL_REGION, 'es')]).toBe('Neutral');
 		expect(en[regionName(NEUTRAL_REGION, 'en')]).toBe('US');
+		expect(en[regionName(NEUTRAL_REGION, 'pt')]).toBe('Brazil');
 		expect(es[regionName('UK', 'en')]).toBe('Reino Unido');
 		expect(regionName('XX', 'es')).toBe('region.other');
 	});

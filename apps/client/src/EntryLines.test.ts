@@ -9,7 +9,12 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Entry from './Entry.svelte';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const textOf = (html: string): string =>
 	html

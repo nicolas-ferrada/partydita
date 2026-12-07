@@ -11,7 +11,13 @@ import {
 	type RoomSnapshot,
 } from '@partydita/core';
 import type { GameModule, LobbyContext, LobbySnapshot } from '@partydita/game-kit';
-import { selectGame, type Action, type RoomPlayer, type RoomView } from '@partydita/protocol';
+import {
+	selectGame,
+	type Action,
+	type ContentLocale,
+	type RoomPlayer,
+	type RoomView,
+} from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { fakeCard } from './fakeCard';
 import { lobbyBack, lobbyLauncher, lobbySnapshot, lobbyStart } from './lobby';
@@ -64,6 +70,10 @@ function roomWith(extra: Partial<RoomView> = {}): RoomSnapshot {
 // The fake game's own texts. The other language's are marked, not translated.
 const en = { title: 'Trivia night', waiting: 'Waiting for {name}' } as const;
 const es = { title: '[es] Trivia night', waiting: '[es] Waiting for {name}' };
+const pt = { title: '[pt] Trivia night', waiting: '[pt] Waiting for {name}' };
+
+// The languages of the games' words the build offers, as the test build does.
+const CONTENT: readonly ContentLocale[] = ['es', 'en', 'pt'];
 
 interface FakeLobby {
 	readonly target: HTMLElement;
@@ -78,7 +88,7 @@ function fakeQuiz({ failing = false } = {}) {
 	const lobbies: FakeLobby[] = [];
 	const module: GameModule<typeof en> = {
 		id: 'quiz',
-		texts: { en, es },
+		texts: { en, es, pt },
 		mountLobby(target, context) {
 			if (failing) throw new Error('broken');
 			const lobby: FakeLobby = { target, context, seen: [], unmounted: false };
@@ -102,9 +112,9 @@ function fakeQuiz({ failing = false } = {}) {
 function registryWith(load: () => Promise<GameModule>, available = true): GameRegistry {
 	return {
 		quiz: {
-			name: { en: 'Trivia night', es: es.title },
+			name: { en: 'Trivia night', es: es.title, pt: pt.title },
 			card: fakeCard(),
-			wheel: { en: 'Answer fast', es: '[es] Answer fast' },
+			wheel: { en: 'Answer fast', es: '[es] Answer fast', pt: '[pt] Answer fast' },
 			load,
 			available,
 		},
@@ -171,6 +181,7 @@ function setUp({
 	const launch = lobbyLauncher({
 		registry,
 		locale: () => locale,
+		contentLocales: CONTENT,
 		// The app's translation in the language on screen, which game-kit's texts follow.
 		kit: (key, ...args) => translator(locale)(key, ...args),
 		report: (error) => reported.push(error),
@@ -197,9 +208,10 @@ const target = (): HTMLElement => ({}) as HTMLElement;
 
 describe('the room’s lobby, as a game’s lobby draws it', () => {
 	it('says who’s in the room, who hosts, the game picked, its options and the words’ language', () => {
-		const lobby = lobbySnapshot(roomWith(), 'quiz');
+		const lobby = lobbySnapshot(roomWith(), 'quiz', CONTENT);
 		expect(lobby.selected).toEqual({ id: 'quiz', options: { rounds: 3 } });
 		expect(lobby.contentLocale).toBe('en');
+		expect(lobby.contentLocales).toEqual(CONTENT);
 		expect(lobby.members.map(({ name, host, you, bot }) => [name, host, you, bot])).toEqual([
 			['Sol', true, false, false],
 			['Luna', false, true, false],
@@ -208,33 +220,33 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 	});
 
 	it('says whether one more bot fits, and whether bots play this game or watch it', () => {
-		expect(lobbySnapshot(roomWith(), 'quiz').bots).toEqual({ more: true, watch: true });
-		expect(lobbySnapshot(roomWith(), 'rate').bots).toEqual({ more: true, watch: false });
+		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT).bots).toEqual({ more: true, watch: true });
+		expect(lobbySnapshot(roomWith(), 'rate', CONTENT).bots).toEqual({ more: true, watch: false });
 		const full = roomWith({ bots: { max: 1, seats: 0, humansOnly: [] } });
-		expect(lobbySnapshot(full, 'quiz').bots).toEqual({ more: false, watch: false });
+		expect(lobbySnapshot(full, 'quiz', CONTENT).bots).toEqual({ more: false, watch: false });
 	});
 
 	it('has no bots to change while the room tells none, as during a game', () => {
 		const { bots, ...during } = roomWith().view;
 		expect(bots).toBeDefined();
-		expect(lobbySnapshot({ ...roomWith(), view: during }, 'quiz').bots).toBeNull();
+		expect(lobbySnapshot({ ...roomWith(), view: during }, 'quiz', CONTENT).bots).toBeNull();
 	});
 
 	it('keeps a public room’s language, which nobody picks, and any other room’s open to the host', () => {
-		expect(lobbySnapshot(roomWith({ public: true }), 'quiz').localeFixed).toBe(true);
-		expect(lobbySnapshot(roomWith(), 'quiz')).not.toHaveProperty('localeFixed');
+		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT).localeFixed).toBe(true);
+		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT)).not.toHaveProperty('localeFixed');
 	});
 
 	it('lets the host alone start, and in a public room, which it says, anyone seated too', () => {
-		const luna = lobbySnapshot(roomWith(), 'quiz');
+		const luna = lobbySnapshot(roomWith(), 'quiz', CONTENT);
 		expect(luna.mayStart).toBe(false);
 		expect(luna).not.toHaveProperty('public');
-		expect(lobbySnapshot({ ...roomWith(), you: SOL }, 'quiz').mayStart).toBe(true);
-		const open = lobbySnapshot(roomWith({ public: true }), 'quiz');
+		expect(lobbySnapshot({ ...roomWith(), you: SOL }, 'quiz', CONTENT).mayStart).toBe(true);
+		const open = lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT);
 		expect(open.mayStart).toBe(true);
 		expect(open.public).toBe(true);
 		const audience = { ...roomWith({ public: true }), you: 'p-sky', audience: { points: 0 } };
-		expect(lobbySnapshot(audience, 'quiz').mayStart).toBe(false);
+		expect(lobbySnapshot(audience, 'quiz', CONTENT).mayStart).toBe(false);
 	});
 });
 
@@ -250,7 +262,7 @@ describe('a game’s lobby where it’s launched from', () => {
 		expect(quiz.lobbies).toHaveLength(1);
 		const [lobby] = quiz.lobbies;
 		expect(lobby?.target).toBe(where);
-		expect(lobby?.seen).toEqual([lobbySnapshot(roomWith(), 'quiz')]);
+		expect(lobby?.seen).toEqual([lobbySnapshot(roomWith(), 'quiz', CONTENT)]);
 	});
 
 	it('gives it its own texts and game-kit’s, in the language on screen as it switches', async () => {

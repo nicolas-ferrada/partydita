@@ -180,6 +180,7 @@ const REGION_NAMES: Readonly<Record<string, RegionKey>> = {
 const NEUTRAL_NAMES = {
 	es: 'region.neutralEs',
 	en: 'region.neutralEn',
+	pt: 'region.neutralPt',
 } as const satisfies Record<ContentLocale, TextKey>;
 
 /** The regional words the room's content language has, the neutral ones first. */

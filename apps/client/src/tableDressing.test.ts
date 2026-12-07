@@ -42,7 +42,7 @@ describe('dressingOf', () => {
 		expect(dressingOf(room('chess'), GAMES)).toBeNull();
 		const bare: GameRegistry = {
 			impostor: {
-				name: { en: 'A game', es: '[es] A game' },
+				name: { en: 'A game', es: '[es] A game', pt: '[pt] A game' },
 				card: fakeCard(),
 				load: () => Promise.reject(new Error('not loaded')),
 				available: true,

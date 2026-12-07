@@ -99,7 +99,7 @@ function listOf(snapshot: RoomSnapshot, locale: Locale = 'en'): string {
 		state,
 		clock: { now: () => null },
 	} as unknown as RoomConnection;
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(AudienceList, {
 		props: { i18n, connection, claimBack: () => () => {}, onClose() {} },
 	}).body.replace(/<!--.*?-->/gs, '');
