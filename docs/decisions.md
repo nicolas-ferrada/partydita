@@ -3236,6 +3236,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Quanto você dá?" for Rate Them:** it reads with a double meaning in Brazil.
   - **Keeping the English names:** only Impostor and 21 read the same in Portuguese.
 
+## 2026-12-07 · The Daily Trivia in Brazilian Portuguese where the build offers it [D]
+
+- **Decision:** the founder's call. A player whose language is Portuguese, in a build that offers it, plays the Quiz do Dia in Portuguese: today's status, a start and the channel's install ask the server for `pt`, and a shared result links the day's Portuguese page, `/hoje/14`. A build that doesn't offer Portuguese asks what it asked before, Spanish or English (protocol's `dailyLocale`, given the build's offered languages; `architecture.md` § 4).
+  - **It replaces** the bullet of "Brazilian Portuguese, carried and offered per build" (above, the same day) where a Portuguese player got the Spanish Daily Trivia.
+- **Why:** the server plays the Daily Trivia in Portuguese where it offers it, its questions, categories and answers and its public page, so a Portuguese screen no longer shows Spanish questions.
+- **What it costs:** the entry grows by 0.01 KB brotli, 242.79 to 242.80 KB [M: one run of `npm run check:size` on `dev` at 8df00c70 and one on the branch].
+- **Rejected alternatives:**
+  - **Reading the player's language alone,** which the offered languages already narrow: the same requests today, but `dailyLocale` naming the build's languages keeps a build without Portuguese from ever asking for it, whatever language reaches it.
+
 ## Open
 
 - **The final license,** when the repo opens.

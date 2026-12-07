@@ -19,7 +19,7 @@ import {
 	isDailyResult,
 	startDaily,
 	type ApiRequest,
-	type ContentLocale,
+	type DailyLocale,
 	type DailyQuestion,
 	type DailyResult,
 	type DailyStatus,
@@ -81,8 +81,11 @@ export interface DailyPlayOptions {
 	readonly session: Pick<Session, 'send' | 'renew'>;
 	/** The account's shop, told what a finished play gave the player, for the coins it gave. */
 	readonly shop: Pick<GestureShop, 'earned'>;
-	/** The language on screen, which a play's questions come in. */
-	readonly lang: () => ContentLocale;
+	/**
+	 * The Daily Trivia's language for the one on screen (`dailyLocale`), which a play's questions
+	 * come in.
+	 */
+	readonly lang: () => DailyLocale;
 	/**
 	 * The Activity's instance the app runs in, which every start sends there, for the server to count
 	 * the play in its server's channel: none elsewhere.

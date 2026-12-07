@@ -6,7 +6,7 @@
 // here or elsewhere; failures, and what the server refuses; leaving a play halfway; and nothing the
 // player picks or the server sends to continue a play in any log.
 import type { Timers } from '@partydita/core';
-import type { DailyStatus, DailyStep } from '@partydita/protocol';
+import type { DailyLocale, DailyStatus, DailyStep } from '@partydita/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	costsAQuestion,
@@ -82,7 +82,7 @@ function setUp({
 	card = { kind: 'today', status: TODAY } as DailyCard,
 	asked = (): Promise<DailyAsked> => Promise.resolve({ kind: 'today', status: TODAY }),
 	answers = [] as (Answer | 'pending')[],
-	lang = 'en' as 'en' | 'es',
+	lang = 'en' as DailyLocale,
 	// Outside an Activity.
 	instance = (): Promise<string | undefined> => Promise.resolve(undefined),
 } = {}) {
@@ -201,6 +201,15 @@ describe('a question', () => {
 		await settled();
 		expect(server.sent).toEqual([
 			{ method: 'POST', path: '/api/daily/start', body: { lang: 'es' } },
+		]);
+	});
+
+	it('starts it in Portuguese where that’s the Daily Trivia’s language', async () => {
+		const { play, server } = setUp({ lang: 'pt', answers: ['pending'] });
+		play.play();
+		await settled();
+		expect(server.sent).toEqual([
+			{ method: 'POST', path: '/api/daily/start', body: { lang: 'pt' } },
 		]);
 	});
 

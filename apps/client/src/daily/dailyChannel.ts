@@ -10,7 +10,7 @@
 // stays offered.
 import { describeFailure, type MessageKey, type Platform, type Session } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
-import { DAILY_INSTALL_ERROR_CODES, installDaily, type ContentLocale } from '@partydita/protocol';
+import { DAILY_INSTALL_ERROR_CODES, installDaily, type DailyLocale } from '@partydita/protocol';
 import { createStore } from '../gameHost/store';
 import type { Step } from '../maintenance';
 import type { ActivityInstance } from './activityInstance';
@@ -38,8 +38,11 @@ export interface DailyChannelOptions {
 	/** Where the device remembers that the player closed it. */
 	readonly storage: Platform['storage'];
 	readonly session: Pick<Session, 'send'>;
-	/** The language on screen, which the channel's daily message will use. */
-	readonly lang: () => ContentLocale;
+	/**
+	 * The Daily Trivia's language for the one on screen (`dailyLocale`), which the channel's daily
+	 * message will use.
+	 */
+	readonly lang: () => DailyLocale;
 	/** A press met the server's maintenance: its screen's "Try again" presses again. */
 	readonly onMaintenance: (step: Step) => void;
 }

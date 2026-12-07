@@ -6,6 +6,7 @@
 // status, in English and from the Spanish texts.
 import {
 	UNAVAILABLE,
+	offeredLocales,
 	translator,
 	type Capability,
 	type Locale,
@@ -21,7 +22,12 @@ import type { DailyShareWays } from './dailySharing';
 import { statusAfter } from './dailyStatus';
 import { RESULT } from './fixtures';
 
-const i18nIn = (locale: Locale) => ({ t: translator(locale), locale });
+// In the test build's languages, Portuguese among them.
+const i18nIn = (locale: Locale) => ({
+	t: translator(locale),
+	locale,
+	offered: offeredLocales('pt'),
+});
 const es = translator('es');
 // 5 h 12 min before the day's end.
 const NOW = RESULT.endsAt - (5 * 60 + 12) * 60_000;
