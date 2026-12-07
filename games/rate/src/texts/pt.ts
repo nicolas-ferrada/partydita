@@ -1,6 +1,80 @@
-// Rate's Portuguese texts, Brazilian: exactly the English keys. Until they are translated, each is
-// the English one.
+// Rate's Portuguese texts, Brazilian: exactly the English keys, each written here, none spread from
+// English's, so that this language's chunk loads without English's. The game's "but" is "mas",
+// quoted where it stands as a noun.
 import type { GameTranslation } from '@partydita/game-kit';
-import { en } from './en';
+import type { en } from './en';
 
-export const pt: GameTranslation<typeof en> = { ...en };
+export const pt: GameTranslation<typeof en> = {
+	'phase.writing': 'Escreva seu “mas”',
+	'phase.rating': 'Que nota você dá?',
+	'phase.reveal': 'O número',
+	'phase.round_result': 'Resultado da rodada',
+	'phase.game_over': 'Fim do jogo',
+	round: 'Rodada {round}/{total}',
+	points: '{count} pts',
+	startLine: 'Um número secreto, um “mas”: que a mesa adivinhe!',
+	description:
+		'Alguém é nota 10, mas… Você recebe um número secreto: escreva o “mas” que baixa a nota até ele e adivinhe o dos outros.',
+	rule1: 'Aparece um personagem que “é nota 10, mas…”, e você recebe um número secreto.',
+	rule2: 'Escreva o “mas” que baixa a nota até o seu número.',
+	rule3: 'Adivinhe os números: você pontua se acertar e se acertarem o seu; vence quem fizer mais.',
+	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua.',
+	watching: 'Só assistindo: você joga na próxima rodada.',
+	'audience.writing': 'Esperando: o público não escreve, só vota.',
+
+	'writing.number': 'Seu número',
+	'writing.inCard': 'Seu número está na sua carta secreta',
+	'writing.help':
+		'Escreva o “mas” que baixa o 10 até seu número. Se a mesa acertar, você pontua também.',
+	'writing.hint': 'o defeito que deixa no seu número…',
+	'writing.send': 'Enviar',
+	'writing.change': 'Mudar',
+	'writing.yours': 'Seu “mas”: “{text}”',
+	'writing.ideas': 'Sem ideias? Toque numa:',
+	'writing.anotherIdea': 'Outra ideia (restam {count})',
+	'writing.anotherIdeaOne': 'Outra ideia (resta 1)',
+	'writing.noMoreIdeas': 'Sem mais ideias',
+	'writing.progress': '{ready} de {total} já escreveram',
+	'tip.write': 'Escreva um “mas” que deixe a nota em {number}.',
+	'tip.writeInCard': 'Escreva um “mas” que deixe a nota no seu número.',
+	'tip.example': 'Pra um 9: “…mas bate palma quando o avião pousa”',
+	'tip.lowest': 'imperdoável',
+	'tip.middle': 'vou pensar',
+	'tip.highest': 'nem ligo',
+
+	butOf: '“Mas” {n} de {total}',
+	'rating.help': 'Qual era o número? Exato: +{exact} · ±1: +{oneAway} · ±2: +{twoAway}',
+	'rating.own': 'É seu “mas” (seu número: {number}): vamos ver se te leem…',
+	'rating.ownInCard': 'É seu “mas” (seu número está na sua carta secreta): vamos ver se te leem…',
+	'rating.count': '{guessed} de {guessers} já chutaram',
+	'table.wrote': 'já escreveu',
+	'table.guessed': 'já chutou',
+	'reveal.wasA': 'Era um',
+	'reveal.average': 'Média da mesa: {average}',
+	'reveal.nobody': 'Ninguém acertou',
+	'reveal.writtenBy': 'Escrito por {name}',
+	you: 'você',
+
+	'refused.badBut': 'Escreva de {min} a {max} caracteres, sem links.',
+	'refused.noNumbers': 'Sem números: que adivinhem pelo “mas”.',
+	'refused.blockedWord': 'Essa palavra não é permitida. Tente outra.',
+	'refused.noIdeasLeft': 'Não restam ideias nesta rodada.',
+	'refused.ownBut': 'É seu “mas”: você não pode adivinhar.',
+
+	'result.clear': 'A dica mais clara',
+	'result.missed': 'O mais incompreendido',
+	'result.quote': '“{text}” · {name}',
+	'result.clearDetail': 'era um {target} · +{points} pro autor',
+	'result.missedDetail': 'era um {target} · média da mesa: {average}',
+	'result.ready': 'Pronto · {ready}/{total}',
+	'over.wins': '{names} venceu!',
+	'over.win': '{names} venceram!',
+	'over.nobody': 'Ninguém fez pontos desta vez',
+	and: 'e',
+
+	'lobby.pickGame': 'Escolha um jogo',
+	'option.rounds': 'Rodadas',
+	'option.writeSec': 'Tempo pra escrever',
+	'option.rateSec': 'Tempo pra adivinhar',
+	'option.seconds': '{seconds} s',
+};

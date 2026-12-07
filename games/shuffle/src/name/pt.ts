@@ -1,3 +1,2 @@
-// The Zapping's name in Portuguese, Brazilian, as a sentence says it. Until it's translated, the
-// English one.
-export { en as pt } from './en';
+// The Zapping's name in Portuguese, Brazilian, as a sentence says it: the same as in Spanish.
+export const pt = 'Zapping';

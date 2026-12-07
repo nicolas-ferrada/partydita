@@ -1,6 +1,70 @@
-// Trivia's Portuguese texts, Brazilian: exactly the English keys. Until they are translated, each
-// is the English one.
+// Trivia's Portuguese texts, Brazilian: exactly the English keys, each written here, none spread
+// from English's, so that this language's chunk loads without English's.
 import type { GameTranslation } from '@partydita/game-kit';
-import { en } from './en';
+import type { en } from './en';
 
-export const pt: GameTranslation<typeof en> = { ...en };
+export const pt: GameTranslation<typeof en> = {
+	questionOf: 'Pergunta {number}/{total}',
+	'phase.game_over': 'Fim da partida',
+	points: '{count} pts',
+	and: 'e',
+	startLine: 'Contra o relógio: responda rápido!',
+	description: 'Perguntas de conhecimentos gerais: todos respondem juntos e a rapidez conta.',
+	rule1: 'Todos respondem a mesma pergunta ao mesmo tempo.',
+	rule2: 'Escolha uma opção: vale o primeiro toque.',
+	rule3: 'Quanto mais rápido você acerta, mais pontos: vence quem fizer mais.',
+	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua.',
+
+	'question.ready': 'Prepare-se…',
+	'question.double': 'Vale o dobro!',
+	'question.sent': 'Resposta enviada',
+	'question.answered': 'Responderam {ready}/{total}',
+	'table.answered': 'respondeu',
+	'question.change': 'Dá pra mudar até o tempo acabar',
+	watching: 'Só assistindo: você joga na próxima pergunta',
+
+	'reveal.right': 'Acertou! +{points}',
+	'reveal.rightVote': 'Acertou!',
+	'reveal.wrong': 'Errou',
+	'reveal.none': 'Sem resposta',
+	'reveal.next': 'Próxima pergunta',
+	'reveal.last': 'Resultados',
+
+	'report.title': 'Reportar pergunta',
+	'report.wrong': 'A resposta está errada',
+	'report.unclear': 'Está confusa ou tem mais de uma resposta',
+	'report.other': 'Outro problema',
+	'report.thanks': 'Valeu: vamos revisar',
+
+	'over.wonOne': '{names} venceu!',
+	'over.wonMany': '{names} venceram!',
+	'over.tiebreak': 'Desempate: mais respostas certas',
+	'over.shared': 'Vitória compartilhada',
+	'over.right': '{right}/{total} certas',
+	'over.questions': 'Perguntas da partida',
+
+	'refused.tooEarly': 'Espere as opções abrirem.',
+	'refused.watching': 'Você está assistindo esta pergunta.',
+
+	'lobby.pickGame': 'Escolha um jogo',
+	'option.questions': 'Perguntas',
+	'option.categories': 'Categorias',
+	'option.allCategories': 'Todas',
+	'option.someCategories': '{count} de {total}',
+	'option.answerSec': 'Tempo pra responder',
+	'option.scoring': 'Pontuação',
+	'option.speed': 'Acertos e rapidez',
+	'option.rightOnly': 'Só acertos',
+	'option.doubleLast': 'A última pergunta vale o dobro',
+	'category.geography': 'Geografia',
+	'category.history': 'História',
+	'category.science': 'Ciência e natureza',
+	'category.sports': 'Esportes',
+	'category.screen': 'Filmes e séries',
+	'category.culture': 'Música, arte e comida',
+	'category.games': 'Videogames',
+	'category.internet': 'Internet e tecnologia',
+	'category.anime_comics': 'Anime e quadrinhos',
+	'category.latam': 'América Latina',
+	'category.curiosities': 'Curiosidades',
+};

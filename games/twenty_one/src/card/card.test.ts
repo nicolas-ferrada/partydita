@@ -9,7 +9,7 @@ describe('21’s card', () => {
 		expect(card.line).toEqual({
 			en: 'Get close, don’t go over',
 			es,
-			pt: 'Get close, don’t go over',
+			pt: 'Chegue perto sem passar',
 		});
 		expect(card.line.es.trim()).not.toBe('');
 	});

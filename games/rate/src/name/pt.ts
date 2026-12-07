@@ -1,3 +1,2 @@
-// Rate's name in Portuguese, Brazilian, as a sentence says it. Until it's translated, the English
-// one.
-export { en as pt } from './en';
+// Rate's name in Portuguese, Brazilian, as a sentence says it.
+export const pt = 'Que nota você dá?';
