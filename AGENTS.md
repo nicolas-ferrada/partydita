@@ -41,7 +41,7 @@ If a doc and the code disagree, stop and flag it before changing either.
 - **The one exception is the player-facing UI.** It ships in English and Spanish (neutral Latin American), always and from day one.
   - Every text a player sees comes from a translation key; there is never a loose string in the code.
   - Each language's text lives only in its own locale files.
-  - **Brazilian Portuguese is carried too, and offered only where a build turns it on** (`VITE_EXTRA_LOCALES`: the test build and the dev server; production until the founder turns it on). The types and the tests require every key in it as in English and Spanish, so every new text brings its Portuguese. Until the interface is translated, a Portuguese text may be the English one, as a filler: a test counts them (`tools/i18n`), and fails if production offers Portuguese while any is left.
+  - **Brazilian Portuguese is carried too, and offered only where a build turns it on** (`VITE_EXTRA_LOCALES`: the test build and the dev server; production until the founder turns it on). The types and the tests require every key in it as in English and Spanish, so every new text brings its Portuguese. A Portuguese text that is the English one is a filler, unless it's named as the same on purpose (`tools/i18n/sameOnPurpose.ts`), as "Host" is: a test counts them (`tools/i18n`), and fails if production offers Portuguese while any is left.
 - **Agents reply to people in the person's language.** That is conversation, not committed text.
 
 ## Hard rules

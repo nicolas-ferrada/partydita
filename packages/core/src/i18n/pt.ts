@@ -1,6 +1,7 @@
 // The Portuguese texts (Brazilian), with the same keys and parameters as the English ones. Each is
 // written here, none spread from English's, so that this language's chunk loads without English's.
-// A text that says what English does where Spanish doesn't is counted by tools/i18n.
+// A text that says what English does where Spanish doesn't is counted by tools/i18n, unless it
+// names it as the same as English on purpose.
 
 // With its extension: the accessibility check, which Node runs as written, loads this file for the
 // names it presses, and Node resolves no import that doesn't name its file.
