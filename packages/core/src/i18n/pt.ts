@@ -559,6 +559,7 @@ export const pt: Messages = {
 	'kit.custom': 'Personalizado',
 	'kit.paceIs': '{pace} · {length}',
 	'kit.gameLanguage': 'Idioma do jogo',
+	'kit.gameLanguageFixed': 'Salas públicas não mudam de idioma.',
 	'kit.moreSettings': 'Mais opções',
 	'kit.less': 'Menos',
 	'kit.more': 'Mais',

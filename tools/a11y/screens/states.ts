@@ -878,6 +878,13 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, public: true, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
+	// The same lobby as its host reads it, the language's chip pressed: its lock, and why, in the
+	// place where its choices would open. Pressed with a controller's A: Playwright's own press waits
+	// for a chip that says it's locked (`aria-disabled`) to be enabled, which it never is.
+	stateOf('table/lobby-public-host', '.lobby .choices.why:not([hidden])', {
+		room: { ...PUBLIC_ROOM, host: BETO, selected: { id: 'impostor', options: {} } },
+		steps: [SIT, { pad: '.lobby .chips > .option > button[aria-disabled="true"]' }],
+	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
 		room: ROLE_REVEAL,
