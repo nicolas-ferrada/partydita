@@ -1,3 +1,2 @@
-// 21's name in Portuguese, Brazilian, as a sentence says it. Until it's translated, the English
-// one.
-export { en as pt } from './en';
+// 21's name in Portuguese, Brazilian, as a sentence says it: the same in every language.
+export const pt = '21';

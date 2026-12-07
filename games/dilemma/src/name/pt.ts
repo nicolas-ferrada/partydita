@@ -1,3 +1,2 @@
-// Dilemma's name in Portuguese, Brazilian, as a sentence says it. Until it's translated, the
-// English one.
-export { en as pt } from './en';
+// Dilemma's name in Portuguese, Brazilian, as a sentence says it.
+export const pt = 'Você prefere?';

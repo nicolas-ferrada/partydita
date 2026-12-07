@@ -6,7 +6,7 @@ import { card } from './index';
 
 describe('the Zapping’s card', () => {
 	it('says its line in each language', () => {
-		expect(card.line).toEqual({ en: 'A bit of every game', es, pt: 'A bit of every game' });
+		expect(card.line).toEqual({ en: 'A bit of every game', es, pt: 'Um pouco de cada jogo' });
 		expect(card.line.es.trim()).not.toBe('');
 	});
 
