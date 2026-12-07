@@ -58,12 +58,20 @@
 
 	let chip = $state<HTMLElement>();
 	let area = $state<HTMLElement>();
+	let note = $state<HTMLElement>();
 
 	/** Opens or closes the choices, the focus on the one the room holds as they open, and back on the chip. */
 	const show = async (to: boolean): Promise<void> => {
 		if (row) row.open = to ? id : row.open === id ? null : row.open;
 		else alone = to;
 		await tick();
+		// A locked chip's note takes no focus, so nothing scrolls it into sight as the focus does the
+		// choices: it's scrolled there itself, clear of a foot that sticks over what scrolls, as a
+		// lobby's Start bar, which pads that foot (`keepFocusClear`). The focus stays on the chip.
+		if (to && locked !== undefined) {
+			note?.scrollIntoView({ block: 'nearest' });
+			return;
+		}
 		const target = to
 			? (area?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
 				area?.querySelector<HTMLElement>('button, [tabindex="0"]'))
@@ -111,7 +119,7 @@
 	{#if locked !== undefined}
 		<!-- There closed too, unseen, as the chip's description: a screen reader says why as it reaches
 		     the chip, before any press. -->
-		<p id="{id}-choices" class="choices why" hidden={!open}>{locked}</p>
+		<p id="{id}-choices" class="choices why" hidden={!open} bind:this={note}>{locked}</p>
 	{:else if open}
 		<div id="{id}-choices" class="choices" role="group" aria-label={label} bind:this={area}>
 			{#if panel}
