@@ -4,6 +4,7 @@
 // which asks for a fresh link and opens it outside the app, and says why a press failed; and its
 // close, which the device remembers.
 import { UNAVAILABLE, type Platform } from '@partydita/core';
+import type { DailyLocale } from '@partydita/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { CHANNEL_CLOSED_KEY, createDailyChannel, type ChannelOffer } from './dailyChannel';
 import { fail, fakeServer, OFFLINE, type Answer, type Sent } from './fixtures';
@@ -37,13 +38,13 @@ function setUp({
 	instance = (): Promise<string | undefined> => Promise.resolve(INSTANCE),
 	storage = fakeStorage() as Platform['storage'],
 	links,
-	lang = 'en' as 'en' | 'es',
+	lang = 'en' as DailyLocale,
 }: {
 	answers?: (Answer | 'pending')[];
 	instance?: () => Promise<string | undefined>;
 	storage?: Platform['storage'];
 	links?: Platform['externalLinks'];
-	lang?: 'en' | 'es';
+	lang?: DailyLocale;
 } = {}) {
 	const queue = [...answers];
 	const server = fakeServer(() => queue.shift() ?? 'pending');
@@ -88,6 +89,13 @@ describe('whether to offer it', () => {
 		channel.ask();
 		await settled();
 		expect(installs(server.sent)).toEqual([{ discordInstanceId: INSTANCE, lang: 'es' }]);
+	});
+
+	it('asks in Portuguese where that’s the Daily Trivia’s language', async () => {
+		const { channel, server } = setUp({ answers: [link()], lang: 'pt' });
+		channel.ask();
+		await settled();
+		expect(installs(server.sent)).toEqual([{ discordInstanceId: INSTANCE, lang: 'pt' }]);
 	});
 
 	it('offers nothing outside an Activity, asking the server nothing', async () => {

@@ -2,7 +2,7 @@
 // lists beside axe-core's. Every one fails the check, as a serious one of axe-core's does: each
 // keeps a player from a control, or moves what they asked to keep still.
 import type { Finding } from './verdict.ts';
-import type { Control, LayerReading, Stop, ZoomReading } from './walker.ts';
+import type { Control, FootReading, LayerReading, Stop, ZoomReading } from './walker.ts';
 
 /** A stop of the Tab walk, with its accessible name and how it looks once the focus left it. */
 export interface TabStop extends Stop {
@@ -52,6 +52,8 @@ export const WALK_RULES = {
 	'less-motion': 'With less motion asked for, nothing may move once the state settles',
 	'zoom-reflow': 'At 200% zoom, the page must not be wider than the screen',
 	'zoom-whole': 'At 200% zoom, every control must scroll whole into sight',
+	'foot-press': 'A foot stuck over what scrolls must let a press on its clear edges through',
+	'foot-end': 'At the end of what scrolls, a foot stuck over it must cover none of it',
 } as const;
 
 export type WalkRule = keyof typeof WALK_RULES;
@@ -181,4 +183,12 @@ export function zoomFindings(zoom: ZoomReading): Finding[] {
 			zoom.notWhole.map(({ what, why }) => `${what}: ${why}`),
 		),
 	];
+}
+
+/**
+ * What a foot stuck over what scrolls finds, as a lobby's Start bar: clear edges that take a press
+ * meant for what shows through them, and what it covers once what it sticks over is at its end.
+ */
+export function footFindings(foot: FootReading): Finding[] {
+	return [...finding('foot-press', foot.pressed), ...finding('foot-end', foot.covered)];
 }

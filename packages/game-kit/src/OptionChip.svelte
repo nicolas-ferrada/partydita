@@ -4,8 +4,10 @@
 	// across its row of chips under it (OptionChips.svelte), the focus on the one the room holds; a
 	// press on one asks for it, closes them and gives the focus back to the chip, and the room
 	// decides. Or the chip opens what the game draws in its place, as a few games to turn on and off,
-	// which stays open until the chip is pressed again. For everyone else, the same chip with nothing
-	// to press. The choices open in place rather than over the screen, so that they need no Back.
+	// which stays open until the chip is pressed again. Where the host can't change it either, as a
+	// public room's language, the chip shows a lock, and a press opens why in a few words, in the
+	// choices' place, closed as they close. For everyone else, the same chip with nothing to press.
+	// The choices open in place rather than over the screen, so that they need no Back.
 	import { getContext, tick, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS, type IconShape } from './icons';
@@ -22,6 +24,7 @@
 		item,
 		onpick,
 		panel,
+		locked,
 	}: {
 		icon: IconShape;
 		/** The option's name. */
@@ -42,6 +45,8 @@
 		onpick?: ((choice: Value) => void) | undefined;
 		/** What the chip opens in place of a list of choices, as a few things to turn on and off. */
 		panel?: Snippet | undefined;
+		/** Why the host can't change it either, where they can't: the chip shows a lock, and opens it. */
+		locked?: string | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -49,16 +54,24 @@
 	const row = getContext<OpenChip | undefined>(OPEN_CHIP);
 	let alone = $state(false);
 	const open = $derived(row ? row.open === id : alone);
-	const pressable = $derived(onpick !== undefined || panel !== undefined);
+	const pressable = $derived(onpick !== undefined || panel !== undefined || locked !== undefined);
 
 	let chip = $state<HTMLElement>();
 	let area = $state<HTMLElement>();
+	let note = $state<HTMLElement>();
 
 	/** Opens or closes the choices, the focus on the one the room holds as they open, and back on the chip. */
 	const show = async (to: boolean): Promise<void> => {
 		if (row) row.open = to ? id : row.open === id ? null : row.open;
 		else alone = to;
 		await tick();
+		// A locked chip's note takes no focus, so nothing scrolls it into sight as the focus does the
+		// choices: it's scrolled there itself, clear of a foot that sticks over what scrolls, as a
+		// lobby's Start bar, which pads that foot (`keepFocusClear`). The focus stays on the chip.
+		if (to && locked !== undefined) {
+			note?.scrollIntoView({ block: 'nearest' });
+			return;
+		}
 		const target = to
 			? (area?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
 				area?.querySelector<HTMLElement>('button, [tabindex="0"]'))
@@ -90,15 +103,24 @@
 			class={{ chip: true, open }}
 			aria-expanded={open}
 			aria-controls="{id}-choices"
+			aria-disabled={locked === undefined ? undefined : 'true'}
+			aria-describedby={locked === undefined ? undefined : `${id}-choices`}
 			onclick={() => show(!open)}
 			bind:this={chip}
 		>
 			{@render face()}
+			{#if locked !== undefined}
+				<span class="lock"><Icon icon={ICONS.lock} size={18} /></span>
+			{/if}
 		</button>
 	{:else}
 		<div class="chip still">{@render face()}</div>
 	{/if}
-	{#if open}
+	{#if locked !== undefined}
+		<!-- There closed too, unseen, as the chip's description: a screen reader says why as it reaches
+		     the chip, before any press. -->
+		<p id="{id}-choices" class="choices why" hidden={!open} bind:this={note}>{locked}</p>
+	{:else if open}
 		<div id="{id}-choices" class="choices" role="group" aria-label={label} bind:this={area}>
 			{#if panel}
 				{@render panel()}
@@ -172,6 +194,17 @@
 		color: var(--ui-ink);
 	}
 
+	/* At the chip's end, where a list's chevron would be, in the name's muted color. */
+	.lock {
+		display: inline-flex;
+		flex: none;
+		color: var(--ui-muted);
+	}
+
+	.open .lock {
+		color: var(--ui-ink);
+	}
+
 	.words {
 		display: flex;
 		flex: 1;
@@ -212,6 +245,16 @@
 		border-radius: var(--ui-radius-card);
 		background: var(--ui-sheet);
 		box-shadow: var(--ui-lift-2);
+	}
+
+	.why {
+		margin: 0;
+		color: var(--ui-text);
+		font: var(--ui-text-body);
+	}
+
+	.why[hidden] {
+		display: none;
 	}
 
 	.choice {

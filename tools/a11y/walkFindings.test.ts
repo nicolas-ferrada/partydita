@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fails } from './verdict.ts';
 import {
 	askedFirst,
+	footFindings,
 	layerFindings,
 	motionFindings,
 	padFindings,
@@ -214,5 +215,24 @@ describe('200% zoom', () => {
 		});
 		expect(rules(findings)).toEqual(['zoom-whole']);
 		expect(findings[0]?.targets).toEqual(['button "Play": under div.bar']);
+	});
+});
+
+describe('a foot stuck over what scrolls', () => {
+	it('finds nothing where its clear edges let a press through and it covers nothing at the end', () => {
+		expect(footFindings({ pressed: [], covered: [] })).toEqual([]);
+	});
+
+	it('lists the clear edges that take a press, and what it covers at the end, each a rule', () => {
+		const findings = footFindings({
+			pressed: ['div.bar at its top edge'],
+			covered: ['button.fold "More settings" under div.bar'],
+		});
+		expect(rules(findings)).toEqual(['foot-press', 'foot-end']);
+		expect(findings.map(({ targets }) => targets)).toEqual([
+			['div.bar at its top edge'],
+			['button.fold "More settings" under div.bar'],
+		]);
+		expect(fails(findings[0]!)).toBe(true);
 	});
 });

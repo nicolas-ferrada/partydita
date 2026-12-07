@@ -3,7 +3,7 @@
 // runs in; hidden where the server has none; kept as it was through a failure; forgotten as the
 // player can no longer play; and shown at once as a play finishes.
 import { NetworkError } from '@partydita/core';
-import type { ActivityChannel } from '@partydita/protocol';
+import type { ActivityChannel, DailyLocale } from '@partydita/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDailyStatus, isFinished, rightAt, statusAfter, type DailyCard } from './dailyStatus';
 import { fail, fakeServer, ok, RESULT, TODAY, type Answer } from './fixtures';
@@ -28,7 +28,7 @@ function readiness(initial: boolean) {
 function setUp({
 	ready = false,
 	answer = (): Answer | 'pending' => ok(TODAY),
-	lang = 'en' as 'en' | 'es',
+	lang = 'en' as DailyLocale,
 	channel = undefined as ActivityChannel | undefined,
 } = {}) {
 	const server = fakeServer(answer);
@@ -61,6 +61,12 @@ describe('createDailyStatus', () => {
 		const { server } = setUp({ ready: true, lang: 'es' });
 		await settled();
 		expect(server.sent.map(({ path }) => path)).toEqual(['/api/daily?lang=es']);
+	});
+
+	it('asks in Portuguese where that’s the Daily Trivia’s language', async () => {
+		const { server } = setUp({ ready: true, lang: 'pt' });
+		await settled();
+		expect(server.sent.map(({ path }) => path)).toEqual(['/api/daily?lang=pt']);
 	});
 
 	it('names the Discord server’s channel the Activity runs in, on every ask, where it runs in one', async () => {

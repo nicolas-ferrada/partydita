@@ -27,7 +27,7 @@ import {
 	preferenceStorage,
 } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
-import type { RoomRef } from '@partydita/protocol';
+import { dailyLocale, type DailyLocale, type RoomRef } from '@partydita/protocol';
 import {
 	applyScale,
 	applyTheme,
@@ -548,12 +548,14 @@ const lastRoom = keepLastRoom(rooms);
 checkStayOnForeground(document, rooms);
 // A room that takes more than a moment to reconnect says so under the bar.
 const reconnecting = createReconnectingNote({ rooms, timers: window });
+// The Daily Trivia's language: the one on screen, among those the build offers.
+const dailyLang = (): DailyLocale => dailyLocale(i18n.locale, i18n.offered);
 // Today's Daily Trivia, for its card and its screen: asked once the player may play, and as its
 // screen opens, never on a timer, naming the server's channel the Activity runs in, if it does.
 const dailyStatus = createDailyStatus({
 	session,
 	ready,
-	lang: () => i18n.locale,
+	lang: dailyLang,
 	channel: platform.activityChannel,
 });
 // A game starting in the player's room closes its screen, for the player to go to the game, and one
@@ -588,7 +590,7 @@ const dailyChannel = createDailyChannel({
 	links: platform.externalLinks,
 	storage: platform.storage,
 	session,
-	lang: () => i18n.locale,
+	lang: dailyLang,
 	onMaintenance: (step) => maintenance.report(step),
 });
 // A room that goes live with the player in it tells them who streams, once, under the bar.

@@ -878,6 +878,13 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, public: true, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
+	// The same lobby as its host reads it, the language's chip pressed: its lock, and why, in the
+	// place where its choices would open. Pressed with a controller's A: Playwright's own press waits
+	// for a chip that says it's locked (`aria-disabled`) to be enabled, which it never is.
+	stateOf('table/lobby-public-host', '.lobby .choices.why:not([hidden])', {
+		room: { ...PUBLIC_ROOM, host: BETO, selected: { id: 'impostor', options: {} } },
+		steps: [SIT, { pad: '.lobby .chips > .option > button[aria-disabled="true"]' }],
+	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
 		room: ROLE_REVEAL,
@@ -922,7 +929,9 @@ const advancedLobby = (id: string, options: object): State =>
 
 /**
  * A game's lobby with the options the room holds, as its host sees it, its third chip open, the
- * first of the game's own options: its choices across the row of chips under it.
+ * first of the game's own options: its choices across the row of chips under it, read to the
+ * lobby's end, as the advanced ones are: a choice passing under the Start bar shows a sliver over
+ * its card, which axe-core would count as a target too small.
  */
 const chipLobby = (id: string, options: object): State =>
 	stateOf(`${id}/lobby/chip`, '.lobby .choices', {
@@ -931,7 +940,11 @@ const chipLobby = (id: string, options: object): State =>
 			selected: { id, options },
 			bots: { max: 4, seats: 0, humansOnly: [] },
 		},
-		steps: [SIT, { press: '.lobby .chips > .option:nth-child(3) > button' }],
+		steps: [
+			SIT,
+			{ press: '.lobby .chips > .option:nth-child(3) > button' },
+			{ scrollEnd: '.lobby .choices' },
+		],
 	});
 
 /** How a game's phase plays: its view, the viewer's private view, and the server's clock. */

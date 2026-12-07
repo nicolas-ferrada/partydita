@@ -1,6 +1,7 @@
 // The Portuguese texts still in English: how many, file by file, for the tickets that translate them;
-// and that production offers Portuguese only once none is. Every Portuguese locale file in the
-// workspace is read with the English and Spanish ones beside it.
+// that production offers Portuguese only once none is; and that the texts named as the same as English
+// on purpose are. Every Portuguese locale file in the workspace is read with the English and Spanish
+// ones beside it.
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -8,7 +9,8 @@ import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { offeredLocales } from '../../packages/core/src/i18n/locale.ts';
 import { readWorkspace } from '../layers/workspace.ts';
-import { fillers, offerProblems, textCount, type LocaleExport } from './fillers.ts';
+import { fillers, notSame, offerProblems, textCount, type LocaleExport } from './fillers.ts';
+import { SAME_ON_PURPOSE } from './sameOnPurpose.ts';
 
 describe('fillers', () => {
 	it('are the Portuguese texts that say what English does where Spanish doesn’t', () => {
@@ -18,10 +20,26 @@ describe('fillers', () => {
 		expect(fillers(en, es, pt)).toEqual(['hello']);
 	});
 
+	it('leave out the texts named as the same as English on purpose', () => {
+		const en = { host: 'Host', ready: 'Ready', bye: 'Bye' };
+		const es = { host: 'Anfitrión', ready: 'Listo', bye: 'Chao' };
+		const pt = { host: 'Host', ready: 'Ready', bye: 'Tchau' };
+		expect(fillers(en, es, pt, ['host'])).toEqual(['ready']);
+	});
+
 	it('read a single text, as a game’s name, as one with an empty key', () => {
 		expect(fillers('Trivia night', 'Noche de trivia', 'Trivia night')).toEqual(['']);
 		expect(fillers('Trivia', 'Trivia', 'Trivia')).toEqual([]);
 		expect(textCount('Trivia')).toBe(1);
+	});
+});
+
+describe('notSame', () => {
+	it('names each text named as the same on purpose that isn’t, or that English lacks', () => {
+		const en = { host: 'Host', bronze: 'Bronze', ready: 'Ready' };
+		const pt = { host: 'Host', bronze: 'Bronze', ready: 'Pronto' };
+		expect(notSame(en, pt, ['host', 'bronze'])).toEqual([]);
+		expect(notSame(en, pt, ['host', 'ready', 'gone'])).toEqual(['ready', 'gone']);
 	});
 });
 
@@ -54,7 +72,10 @@ async function exportOf(path: string): Promise<LocaleExport> {
 	return values[0] as LocaleExport;
 }
 
-/** Every Portuguese locale file, with how many texts it has and which are still in English. */
+/**
+ * Every Portuguese locale file, with how many texts it has, which are still in English, and which of
+ * those named as the same as English on purpose aren't.
+ */
 async function readPortuguese() {
 	const paths = readWorkspace(ROOT)
 		.files.map(({ path }) => path)
@@ -63,7 +84,14 @@ async function readPortuguese() {
 		paths.map(async (path) => {
 			const beside = (language: string) => exportOf(`${dirname(path)}/${language}.ts`);
 			const [en, es, pt] = await Promise.all([beside('en'), beside('es'), beside('pt')]);
-			return { path, texts: textCount(pt), fillers: fillers(en, es, pt) };
+			const same = SAME_ON_PURPOSE[path] ?? [];
+			return {
+				path,
+				texts: textCount(pt),
+				fillers: fillers(en, es, pt, same),
+				same: same.length,
+				notSame: notSame(en, pt, same),
+			};
 		}),
 	);
 }
@@ -93,13 +121,28 @@ describe('the Portuguese texts', () => {
 			const left = files.filter(({ fillers }) => fillers.length > 0);
 			const count = left.reduce((sum, { fillers }) => sum + fillers.length, 0);
 			const total = files.reduce((sum, { texts }) => sum + texts, 0);
+			const same = files.reduce((sum, { same }) => sum + same, 0);
 			console.info(
 				[
 					`Portuguese texts still in English: ${count} of ${total}, in ${left.length} of ${files.length} files.`,
 					...left.map(({ path, fillers }) => `  ${path}: ${fillers.length}`),
+					`The same as English on purpose: ${same} (tools/i18n/sameOnPurpose.ts).`,
 				].join('\n'),
 			);
 			expect(count).toBeLessThanOrEqual(total);
+		},
+		READ_MS,
+	);
+
+	it(
+		'say what English does wherever they’re named as the same on purpose, each in a file there is',
+		async () => {
+			const files = await portuguese();
+			const paths = files.map(({ path }) => path);
+			expect(Object.keys(SAME_ON_PURPOSE).filter((path) => !paths.includes(path))).toEqual([]);
+			expect(files.flatMap(({ path, notSame }) => notSame.map((key) => `${path} ${key}`))).toEqual(
+				[],
+			);
 		},
 		READ_MS,
 	);

@@ -1,11 +1,13 @@
 // Walks a state once it has settled and axe-core has audited it, as its look asks: by the keyboard's
 // Tab and a simulated controller's d-pad, with the top layer closed by Escape and B and opened again
-// by A; for what moves with less motion asked for; and zoomed to 200%. Each walk's findings come
-// from what the walker reads in the page (walker.ts).
+// by A; for what moves with less motion asked for; and zoomed to 200%. In every look, it reads a
+// foot stuck over what scrolls, as a lobby's Start bar, against what passes under it. Each walk's
+// findings come from what the walker reads in the page (walker.ts).
 import type { BrowserContextOptions, CDPSession, ElementHandle, Page } from 'playwright-core';
 import type { Finding } from './verdict.ts';
 import {
 	askedFirst,
+	footFindings,
 	layerFindings,
 	motionFindings,
 	padFindings,
@@ -106,6 +108,8 @@ async function walkAll(
 		findings.push(...tabFindings(tab));
 		findings.push(...padFindings(tab, await walkPad(page, tab)));
 	}
+	// In every look, at its own size, before the zoom lays the page out at another.
+	findings.push(...footFindings(await ask(page, 'foot')));
 	if (walks.zoom) {
 		findings.push(...zoomFindings(await zoomIn(page, devtools, device, walks.zoom)));
 		await shoot('at 200%');

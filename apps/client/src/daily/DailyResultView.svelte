@@ -27,7 +27,7 @@
 		share,
 		channel,
 	}: {
-		i18n: Pick<I18n, 't' | 'locale'>;
+		i18n: Pick<I18n, 't' | 'locale' | 'offered'>;
 		finished: DailyFinished;
 		/** The time on the device, in milliseconds since the epoch. */
 		now: () => number;

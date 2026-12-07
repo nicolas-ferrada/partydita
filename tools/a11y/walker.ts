@@ -40,6 +40,17 @@ export interface ZoomReading {
 	readonly notWhole: readonly { readonly what: string; readonly why: string }[];
 }
 
+/** What sticks over the foot of what scrolls, as a lobby's Start bar, against what passes under it. */
+export interface FootReading {
+	/**
+	 * The feet whose clear edges, where they draw nothing of their own around what they hold, take a
+	 * press meant for what shows through them, each with the edge, as `div.bar at its top edge`.
+	 */
+	readonly pressed: readonly string[];
+	/** What a foot covers once what it sticks over has scrolled to its end, as `what under foot`. */
+	readonly covered: readonly string[];
+}
+
 /** The layers over the screen, and where the focus is. */
 export interface LayerReading {
 	/** How many dialogs show. */
@@ -84,6 +95,11 @@ export interface Walker {
 	moving(): string[];
 	/** Reads the page as it shows zoomed in. */
 	zoom(): ZoomReading;
+	/**
+	 * Reads each foot stuck over what scrolls: its clear edges as they are, then what it covers with
+	 * what it sticks over scrolled to its end, which goes back where it was after.
+	 */
+	foot(): Promise<FootReading>;
 }
 
 // The page's globals, as far as the walker uses them.
@@ -96,6 +112,9 @@ interface Box {
 
 interface Style {
 	readonly position: string;
+	readonly bottom: string;
+	readonly backgroundColor: string;
+	readonly backgroundImage: string;
 	readonly transform: string;
 	readonly overflowX: string;
 	readonly overflowY: string;
@@ -116,6 +135,7 @@ interface El {
 	readonly classList: Iterable<string>;
 	readonly textContent: string | null;
 	readonly parentElement: El | null;
+	readonly children: Iterable<El>;
 	readonly nextElementSibling: El | null;
 	readonly labels?: Iterable<El> | null;
 	readonly isConnected: boolean;
@@ -124,9 +144,12 @@ interface El {
 	readonly clientWidth: number;
 	readonly clientHeight: number;
 	readonly scrollWidth: number;
+	readonly scrollHeight: number;
+	scrollTop: number;
 	getAttribute(name: string): string | null;
 	matches(selector: string): boolean;
 	closest(selector: string): El | null;
+	querySelectorAll(selector: string): Iterable<El>;
 	contains(other: El | null): boolean;
 	getBoundingClientRect(): Box;
 	checkVisibility(options: object): boolean;
@@ -171,6 +194,7 @@ interface WalkGlobals {
 		readonly activeElement: El | null;
 		readonly body: El;
 		readonly documentElement: El;
+		readonly scrollingElement: El | null;
 		querySelectorAll(selector: string): Iterable<El>;
 		elementFromPoint(x: number, y: number): El | null;
 		getAnimations(): Animation[];
@@ -417,9 +441,95 @@ export function installWalker(): void {
 		return placed === null ? null : describe(placed);
 	}
 
+	/** Whether a color the page computed is none at all. */
+	const isClear = (color: string) => /^rgba\(.*,\s*0\)$/.test(color) || color === 'transparent';
+
+	/** What sticks over the foot of what scrolls, as a lobby's Start bar, and shows. */
+	function feet(): El[] {
+		return [...document.querySelectorAll('body *')].filter((element) => {
+			const look = style(element);
+			if (look.position !== 'sticky' || look.bottom === 'auto') return false;
+			const box = element.getBoundingClientRect();
+			return (
+				box.bottom - box.top > EPSILON && element.checkVisibility({ visibilityProperty: true })
+			);
+		});
+	}
+
+	/**
+	 * What a foot sticks in as what scrolls: its nearest part that clips what overflows it, scrolled
+	 * or not, as a sticky element's is, or the page's.
+	 */
+	function scrollerOf(foot: El): El {
+		for (let at = foot.parentElement; at; at = at.parentElement) {
+			const overflow = style(at).overflowY;
+			if (overflow !== 'visible' && overflow !== 'clip') return at;
+		}
+		return document.scrollingElement ?? document.documentElement;
+	}
+
+	/**
+	 * Where a foot draws nothing of its own around what it holds, as it shows: the middle of the band
+	 * between its box and what it holds, above and below. None where it paints a background.
+	 */
+	function clearEdges(foot: El): { edge: string; x: number; y: number }[] {
+		const look = style(foot);
+		if (look.backgroundImage !== 'none' || !isClear(look.backgroundColor)) return [];
+		const held = [...foot.children]
+			.map((child) => child.getBoundingClientRect())
+			.filter((inner) => inner.bottom > inner.top);
+		if (held.length === 0) return [];
+		const box = shown(foot);
+		const x = (box.left + box.right) / 2;
+		const bands = [
+			{ edge: 'top', from: box.top, to: Math.min(...held.map((inner) => inner.top)) },
+			{ edge: 'bottom', from: Math.max(...held.map((inner) => inner.bottom)), to: box.bottom },
+		];
+		return bands
+			.filter(({ from, to }) => to - from > EPSILON)
+			.map(({ edge, from, to }) => ({ edge, x, y: (from + to) / 2 }));
+	}
+
+	/**
+	 * What of `scroller`'s content shows under `foot`, the outermost of it: out of the foot and not
+	 * around it, nor in what sticks or is fixed apart from what scrolls.
+	 */
+	function under(foot: El, scroller: El): string[] {
+		const box = foot.getBoundingClientRect();
+		const all = [...scroller.querySelectorAll('*')];
+		const apart = all.filter((element) => /^(fixed|sticky)$/.test(style(element).position));
+		const crosses = (element: El): boolean => {
+			if (foot.contains(element) || element.contains(foot)) return false;
+			if (apart.some((part) => part.contains(element))) return false;
+			if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) {
+				return false;
+			}
+			const seen = shown(element);
+			return (
+				seen.right - seen.left > EPSILON &&
+				seen.bottom - seen.top > EPSILON &&
+				seen.bottom > box.top + EPSILON &&
+				seen.top < box.bottom - EPSILON &&
+				seen.right > box.left + EPSILON &&
+				seen.left < box.right - EPSILON
+			);
+		};
+		const known = new Map<El, boolean>();
+		const crossing = (element: El): boolean => {
+			const was = known.get(element);
+			if (was !== undefined) return was;
+			const now = crosses(element);
+			known.set(element, now);
+			return now;
+		};
+		return all
+			.filter((element) => crossing(element))
+			.filter((element) => !(element.parentElement && crossing(element.parentElement)))
+			.map((element) => `${describe(element)} under ${describe(foot)}`);
+	}
+
 	function outlineOf(look: Style): string {
-		const transparent =
-			/^rgba\(.*,\s*0\)$/.test(look.outlineColor) || look.outlineColor === 'transparent';
+		const transparent = isClear(look.outlineColor);
 		if (look.outlineStyle === 'none' || parseFloat(look.outlineWidth) === 0 || transparent) {
 			return 'none';
 		}
@@ -678,6 +788,25 @@ export function installWalker(): void {
 				if (by !== null) notWhole.push({ what: describe(control), why: `under ${by}` });
 			}
 			return { wider: Math.max(0, Math.round(wider)), sticking, notWhole };
+		},
+		async foot() {
+			const pressed: string[] = [];
+			const covered: string[] = [];
+			for (const foot of feet()) {
+				for (const { edge, x, y } of clearEdges(foot)) {
+					if (document.elementFromPoint(x, y) === foot) {
+						pressed.push(`${describe(foot)} at its ${edge} edge`);
+					}
+				}
+				const scroller = scrollerOf(foot);
+				const was = scroller.scrollTop;
+				scroller.scrollTop = scroller.scrollHeight;
+				await calm(2);
+				covered.push(...under(foot, scroller));
+				scroller.scrollTop = was;
+				await calm(1);
+			}
+			return { pressed, covered };
 		},
 	};
 }

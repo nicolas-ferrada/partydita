@@ -3213,6 +3213,54 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Offering Portuguese in every build at once:** production would show English to Portuguese players until every text is translated.
   - **A short name "PT":** it isn't the start of "Português", so a voice saying "PT" wouldn't press it.
 
+## 2026-12-07 · The games' names in Brazilian Portuguese [D]
+
+- **Decision:** the founder's proposal, which he may still change. Each game's Portuguese name is its `name/pt.ts`, and the texts that name a game say it the same way:
+
+  | Game | In Portuguese |
+  |---|---|
+  | Tutti Frutti | Stop, its shout and its button "Stop!" |
+  | Impostor | Impostor, a clue a "dica" |
+  | Hidden Word | Palavra secreta |
+  | Trivia | Quiz |
+  | Daily Trivia | Quiz do Dia |
+  | Tough Call | Você prefere? |
+  | Rate Them | Que nota você dá? |
+  | 21 | 21 |
+  | Shuffle | Zapping |
+  | Tonight's Awards | Prêmios da noite |
+
+- **Why:** each is the name Brazilian players already give the game, or the question it asks, as Spanish's are.
+- **Rejected alternatives:**
+  - **"Forca" for Hidden Word:** the game draws a balloon that pops, not a gallows.
+  - **"Quanto você dá?" for Rate Them:** it reads with a double meaning in Brazil.
+  - **Keeping the English names:** only Impostor and 21 read the same in Portuguese.
+
+## 2026-12-07 · The Daily Trivia in Brazilian Portuguese where the build offers it [D]
+
+- **Decision:** the founder's call. A player whose language is Portuguese, in a build that offers it, plays the Quiz do Dia in Portuguese: today's status, a start and the channel's install ask the server for `pt`, and a shared result links the day's Portuguese page, `/hoje/14`. A build that doesn't offer Portuguese asks what it asked before, Spanish or English (protocol's `dailyLocale`, given the build's offered languages; `architecture.md` § 4).
+  - **It replaces** the bullet of "Brazilian Portuguese, carried and offered per build" (above, the same day) where a Portuguese player got the Spanish Daily Trivia.
+- **Why:** the server plays the Daily Trivia in Portuguese where it offers it, its questions, categories and answers and its public page, so a Portuguese screen no longer shows Spanish questions.
+- **What it costs:** the entry grows by 0.01 KB brotli, 242.79 to 242.80 KB [M: one run of `npm run check:size` on `dev` at 8df00c70 and one on the branch].
+- **Rejected alternatives:**
+  - **Reading the player's language alone,** which the offered languages already narrow: the same requests today, but `dailyLocale` naming the build's languages keeps a build without Portuguese from ever asking for it, whatever language reaches it.
+
+## 2026-12-07 · A public room's language chip shows its lock, and says why [D]
+
+- **Decision:** the founder's call. In a public room, the host's language chip in the lobby shows a lock, and a press opens one short line in the place where the languages would open: "Public rooms keep their language." ("Las salas públicas no cambian de idioma.", "Salas públicas não mudam de idioma."). It closes as the choices close: the chip pressed again, or another chip opened. The press asks the room for nothing. These are the main agent's calls within it, which the founder may still change:
+  - **The host's alone,** as the languages were the host's alone in any room: everyone else's chip stays there to read, with no lock, in any room.
+  - **The lock at the chip's end,** where a list's chevron would be, in the name's muted color: Material Icons' round `lock`, as the kit's other icons are.
+  - **The chip stays a button that says it's locked:** `aria-disabled`, so that a screen reader says it's unavailable and still lets it be pressed, and the line as its description, there unseen until the press shows it, so that the reason is said as the chip is reached.
+  - **It lives in game-kit** (`OptionChip`'s `locked`, which `LocaleChip` gives), so every game's lobby has it without a change of its own.
+- **What it amends:** 2026-11-20's "A public room keeps its language" ("A player who arrives alone enters a public room"), where the chip was there to read, for the host too: the founder, hosting a public room, pressed it, nothing happened, and nothing said why.
+- **How a player changes the language:** they leave to a room of their own, from the room's name at the top, then "Leave", and pick it there. The line doesn't say so: the founder wants it very short.
+- **Why:** a control that does nothing when pressed reads as broken. A lock says it can't change before the press, and the line says why after it.
+- **What it costs:** the entry grows by 0.03 to 0.04 KB brotli, 242.76 to 242.79 and 242.80 KB, with the line in the Spanish texts it counts; the chunk the games share grows 0.12 KB, the chip's lock, its line and their style, and the icons' chunk 0.07 KB, the lock [M: one run of `npm run check:size` on `dev` at 8162c595, two on the branch].
+- **Rejected alternatives:**
+  - **Saying in the line how to change it:** longer than the founder asked for.
+  - **The chip hidden in a public room:** 2026-11-20 already turned it down, since the room's language is worth reading for whoever joins.
+  - **The lock and the line for everyone in a public room:** the languages were never anyone else's to pick, in any room, so their chip has nothing to explain.
+
 ## Open
 
 - **The final license,** when the repo opens.

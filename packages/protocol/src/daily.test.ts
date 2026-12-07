@@ -269,15 +269,16 @@ describe('the calls', () => {
 		});
 	});
 
-	it('asks in Spanish for a language the Daily Trivia doesn’t come in, as the server plays it', () => {
-		expect(getDailyStatus('pt').path).toBe('/api/daily?lang=es');
+	it('asks in Portuguese for the Portuguese Daily Trivia', () => {
+		expect(getDailyStatus('pt').path).toBe('/api/daily?lang=pt');
 		expect(startDaily('pt', '1209876543').body).toEqual({
-			lang: 'es',
+			lang: 'pt',
 			discordInstanceId: '1209876543',
 		});
+		expect(startDaily('pt').body).toEqual({ lang: 'pt' });
 		expect(installDaily('1209876543', 'pt').body).toEqual({
 			discordInstanceId: '1209876543',
-			lang: 'es',
+			lang: 'pt',
 		});
 	});
 
@@ -354,14 +355,36 @@ describe('the calls', () => {
 });
 
 describe('dailyLocale', () => {
-	it('is Spanish or English, the languages the Daily Trivia comes in', () => {
-		expect(DAILY_LOCALES).toEqual(['es', 'en']);
-		expect(dailyLocale('es')).toBe('es');
-		expect(dailyLocale('en')).toBe('en');
+	// What `offeredLocales` gives for a build's setting: production's names no other language, and
+	// the test build's names Portuguese.
+	const withoutPortuguese = ['es', 'en'] as const;
+	const withPortuguese = ['es', 'en', 'pt'] as const;
+
+	it('is Spanish, English or Portuguese, the languages the Daily Trivia comes in', () => {
+		expect(DAILY_LOCALES).toEqual(['es', 'en', 'pt']);
 	});
 
-	it('is Spanish for Portuguese, as the server plays any other language', () => {
-		expect(dailyLocale('pt')).toBe('es');
+	it('is Spanish for Spanish and English for English, in every build', () => {
+		for (const offered of [withoutPortuguese, withPortuguese]) {
+			expect(dailyLocale('es', offered)).toBe('es');
+			expect(dailyLocale('en', offered)).toBe('en');
+		}
+	});
+
+	it('is Portuguese for Portuguese where the build offers it', () => {
+		expect(dailyLocale('pt', withPortuguese)).toBe('pt');
+	});
+
+	it('is Spanish for Portuguese where the build doesn’t offer it, as production asks today', () => {
+		const lang = dailyLocale('pt', withoutPortuguese);
+		expect(lang).toBe('es');
+		expect(getDailyStatus(lang).path).toBe('/api/daily?lang=es');
+		expect(startDaily(lang).body).toEqual({ lang: 'es' });
+		expect(installDaily('1209876543', lang).body).toEqual({
+			discordInstanceId: '1209876543',
+			lang: 'es',
+		});
+		expect(dailyPagePath(lang, 14)).toBe('/hoy/14');
 	});
 });
 
@@ -370,9 +393,6 @@ describe('dailyPagePath', () => {
 		expect(dailyPagePath('en', 14)).toBe('/today/14');
 		expect(dailyPagePath('es', 14)).toBe('/hoy/14');
 		expect(dailyPagePath('es', 1)).toBe('/hoy/1');
-	});
-
-	it('is the Spanish page for Portuguese, the language the Daily Trivia plays it in', () => {
-		expect(dailyPagePath('pt', 14)).toBe('/hoy/14');
+		expect(dailyPagePath('pt', 14)).toBe('/hoje/14');
 	});
 });

@@ -4,6 +4,7 @@
 // foot; everyone else reads the same chips and waits for the host; everyone sees who's in the room.
 import {
 	FORGETFUL,
+	ICONS,
 	type LobbyContext,
 	type LobbyMember,
 	type LobbySnapshot,
@@ -199,8 +200,23 @@ describe('Trivia’s lobby', () => {
 		expect(html).toContain(kit('kit.moreSettings'));
 		expect(html).not.toContain(kit('kit.waitHost', { name: 'Sol' }));
 		expect(html).not.toContain(kit('lobby.pickedBy', { name: 'Sol' }));
+		// The language's chip is there to read, with no lock and nothing that says why.
+		expect(html).not.toContain(ICONS.lock.d);
+		expect(html).not.toContain(kit('kit.gameLanguageFixed'));
 		// The bots stay the host's.
 		expect(html).not.toContain(kit('lobby.addBot'));
+	});
+
+	it('locks the language for a public room’s host, saying why as it’s pressed, and only there', () => {
+		const html = draw(lobbyOf('p-sol', { public: true, localeFixed: true }));
+		expect(chipsOf(html)).toEqual(CHIPS);
+		expect(html.match(/<button[^>]*class="chip[^"]*"[^>]*aria-disabled="true"/g)).toHaveLength(1);
+		expect(html).toContain(ICONS.lock.d);
+		expect(html).toContain(`hidden="">${kit('kit.gameLanguageFixed')}</p>`);
+		// In a room of their own, the host picks it as ever.
+		const own = draw(lobbyOf('p-sol'));
+		expect(own).not.toContain(ICONS.lock.d);
+		expect(own).not.toContain(kit('kit.gameLanguageFixed'));
 	});
 
 	it('shows everyone else the same four chips, with nothing to press, and who starts it', () => {
