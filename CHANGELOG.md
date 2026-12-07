@@ -2,6 +2,11 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.64.1
+
+- **In a public room, the game's language shows a lock,** and tapping it tells you why: public rooms keep their language. To pick another, leave for your own room.
+- **On a phone, tapping a game option that peeks out just above the Start bar now works,** instead of doing nothing.
+
 ## 0.64.0
 
 - **Tutti Frutti: new categories every round.** In "Players’ own", the wheel draws a different player's category before each round, and the rest of the round brings categories not played yet in the match. At the end, you see every player's category that came up.
