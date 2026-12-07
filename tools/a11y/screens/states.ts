@@ -929,7 +929,9 @@ const advancedLobby = (id: string, options: object): State =>
 
 /**
  * A game's lobby with the options the room holds, as its host sees it, its third chip open, the
- * first of the game's own options: its choices across the row of chips under it.
+ * first of the game's own options: its choices across the row of chips under it, read to the
+ * lobby's end, as the advanced ones are: a choice passing under the Start bar shows a sliver over
+ * its card, which axe-core would count as a target too small.
  */
 const chipLobby = (id: string, options: object): State =>
 	stateOf(`${id}/lobby/chip`, '.lobby .choices', {
@@ -938,7 +940,11 @@ const chipLobby = (id: string, options: object): State =>
 			selected: { id, options },
 			bots: { max: 4, seats: 0, humansOnly: [] },
 		},
-		steps: [SIT, { press: '.lobby .chips > .option:nth-child(3) > button' }],
+		steps: [
+			SIT,
+			{ press: '.lobby .chips > .option:nth-child(3) > button' },
+			{ scrollEnd: '.lobby .choices' },
+		],
 	});
 
 /** How a game's phase plays: its view, the viewer's private view, and the server's clock. */
