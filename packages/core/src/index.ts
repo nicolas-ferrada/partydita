@@ -17,7 +17,9 @@ export { UNAVAILABLE, type Capability, type Unavailable } from './capability';
 export {
 	DEFAULT_LOCALE,
 	LOCALES,
+	localeTag,
 	matchLocale,
+	offeredLocales,
 	pickLocale,
 	type Locale,
 	type LocaleSources,

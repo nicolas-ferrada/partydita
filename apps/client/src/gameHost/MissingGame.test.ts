@@ -1,6 +1,6 @@
 // The card that says this version doesn't have a game the room names, drawn to HTML with the web's
 // and Discord's ways to a version that has it, in English and Spanish, and with none.
-import { translator, type Locale, type Platform } from '@partydita/core';
+import { LOCALES, translator, type Locale, type Platform } from '@partydita/core';
 import { createDiscordPlatform } from '@partydita/discord';
 import type { I18n } from '@partydita/ui';
 import { createWebPlatform } from '@partydita/web';
@@ -8,7 +8,12 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import MissingGame from './MissingGame.svelte';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 // Never moves: the card never waits on Discord.
 const STILL = { setTimeout: () => 0, clearTimeout() {} };

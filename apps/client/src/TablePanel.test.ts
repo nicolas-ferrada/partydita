@@ -7,6 +7,7 @@
 // is locked in the strip until then by the room's numbers, and then the host's to open. What the
 // room needs the player to know first shows under its name.
 import {
+	LOCALES,
 	translator,
 	type ChunkFailure,
 	type Locale,
@@ -34,7 +35,12 @@ import {
 import TablePanel from './TablePanel.svelte';
 
 const t = translator('en');
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const LUNA = 'p-luna';
 const SOL = 'p-sol';
@@ -96,7 +102,7 @@ const inRoom = (extra: Partial<RoomView> = {}, you = LUNA) =>
 function fake(en: string, line: string, available = true) {
 	let loads = 0;
 	const entry: GameEntry = {
-		name: { en, es: `[es] ${en}` },
+		name: { en, es: `[es] ${en}`, pt: `[pt] ${en}` },
 		card: fakeCard(line),
 		load: () => {
 			loads += 1;

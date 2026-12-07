@@ -18,6 +18,7 @@ function lobby(selected: LobbySnapshot['selected'] = { id: HIDDEN_WORD, options:
 	return {
 		selected,
 		contentLocale: 'es',
+		contentLocales: ['es', 'en'],
 		mayStart: false,
 		members: [],
 		bots: null,

@@ -2,8 +2,8 @@
 	// The language of the games' words as a lobby's chip, each language by its own name in itself.
 	// The host's press asks the room for it (`room.set_locale`); for everyone else, and for the host
 	// too where the room's language never changes, as a public room's, the chip is there to read.
-	import { localeName } from '@partydita/core';
-	import { CONTENT_LOCALES, type ContentLocale } from '@partydita/protocol';
+	import { localeName, localeTag } from '@partydita/core';
+	import type { ContentLocale } from '@partydita/protocol';
 	import { ICONS } from './icons';
 	import type { LobbySnapshot } from './lobby';
 	import OptionChip from './OptionChip.svelte';
@@ -15,8 +15,8 @@
 		onpick,
 	}: {
 		kit: KitTranslate;
-		/** The room's lobby: the language it holds, and whether it may change. */
-		lobby: Pick<LobbySnapshot, 'contentLocale' | 'localeFixed'>;
+		/** The room's lobby: the language it holds, the ones it may change to, and whether it may. */
+		lobby: Pick<LobbySnapshot, 'contentLocale' | 'contentLocales' | 'localeFixed'>;
 		/** The host's press on a language; without it, the chip is there to read. */
 		onpick?: ((locale: ContentLocale) => void) | undefined;
 	} = $props();
@@ -28,9 +28,9 @@
 	icon={ICONS.translate}
 	label={kit('kit.gameLanguage')}
 	value={localeName(current)}
-	choices={CONTENT_LOCALES}
+	choices={lobby.contentLocales}
 	{current}
 	name={localeName}
-	lang={(locale) => locale}
+	lang={localeTag}
 	onpick={lobby.localeFixed ? undefined : onpick}
 />

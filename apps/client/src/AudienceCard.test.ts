@@ -76,7 +76,7 @@ function inAudience(
 
 /** The card as HTML, with no comments. */
 function cardIn(locale: Locale, room: RoomSnapshot): string {
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(AudienceCard, {
 		props: {
 			i18n,

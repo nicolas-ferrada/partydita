@@ -11,6 +11,7 @@ function lobby(selected: LobbySnapshot['selected'] = { id: RATE, options: HELD }
 	return {
 		selected,
 		contentLocale: 'es',
+		contentLocales: ['es', 'en'],
 		mayStart: false,
 		members: [],
 		bots: null,

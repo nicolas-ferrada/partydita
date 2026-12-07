@@ -12,7 +12,12 @@ import { favoriteLine, gameLine, gamesLine, gameTitle } from './numbers';
 import { levelLine } from './level';
 import PlayerCard from './PlayerCard.svelte';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 /** A founder's card, under a name and an avatar of their profile's own, not the room's. */
 const CARD: ProfileCard = {

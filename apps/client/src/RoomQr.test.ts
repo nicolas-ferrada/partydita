@@ -10,7 +10,7 @@ import RoomQr from './RoomQr.svelte';
 const LINK = 'https://partydita.com/?room=KMRT&lang=en';
 
 function dialogIn(locale: Locale): string {
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(RoomQr, {
 		props: {
 			i18n,

@@ -14,7 +14,12 @@ import BeforeYouPlay from './BeforeYouPlay.svelte';
 import Consent from './Consent.svelte';
 import Entry from './Entry.svelte';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const draw = <Props extends Record<string, unknown>>(
 	component: Component<Props>,

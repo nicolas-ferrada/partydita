@@ -118,7 +118,7 @@ async function setUp() {
 function cardOver(connection: RoomConnection, locale: Locale): string {
 	const { state } = connection;
 	if (!('room' in state) || state.room.audience === undefined) return '';
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(AudienceCard, { props: { i18n, connection, room: state.room } }).body;
 }
 

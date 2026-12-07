@@ -133,7 +133,7 @@ function menuOf(
 ): string {
 	const state = { phase: 'in', room: room(host) } as const;
 	const connection = { ...holding(state), state } as unknown as RoomConnection;
-	const i18n: I18n = { locale, t: t(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: t(locale), setLocale() {} };
 	return render(MemberMenu, {
 		props: {
 			i18n,

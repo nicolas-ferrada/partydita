@@ -3,9 +3,11 @@ import {
 	answerDaily,
 	DAILY_ANSWER_ERROR_CODES,
 	DAILY_INSTALL_ERROR_CODES,
+	DAILY_LOCALES,
 	DAILY_QUESTIONS,
 	DAILY_START_ERROR_CODES,
 	DAILY_STATUS_ERROR_CODES,
+	dailyLocale,
 	dailyPagePath,
 	getDailyStatus,
 	installDaily,
@@ -267,6 +269,18 @@ describe('the calls', () => {
 		});
 	});
 
+	it('asks in Spanish for a language the Daily Trivia doesn’t come in, as the server plays it', () => {
+		expect(getDailyStatus('pt').path).toBe('/api/daily?lang=es');
+		expect(startDaily('pt', '1209876543').body).toEqual({
+			lang: 'es',
+			discordInstanceId: '1209876543',
+		});
+		expect(installDaily('1209876543', 'pt').body).toEqual({
+			discordInstanceId: '1209876543',
+			lang: 'es',
+		});
+	});
+
 	it('refuses an install link that isn’t an https URL, which the app opens', () => {
 		const call = installDaily('1209876543', 'es');
 		const offShape = [
@@ -339,10 +353,26 @@ describe('the calls', () => {
 	});
 });
 
+describe('dailyLocale', () => {
+	it('is Spanish or English, the languages the Daily Trivia comes in', () => {
+		expect(DAILY_LOCALES).toEqual(['es', 'en']);
+		expect(dailyLocale('es')).toBe('es');
+		expect(dailyLocale('en')).toBe('en');
+	});
+
+	it('is Spanish for Portuguese, as the server plays any other language', () => {
+		expect(dailyLocale('pt')).toBe('es');
+	});
+});
+
 describe('dailyPagePath', () => {
 	it('is the day’s public page in each language', () => {
 		expect(dailyPagePath('en', 14)).toBe('/today/14');
 		expect(dailyPagePath('es', 14)).toBe('/hoy/14');
 		expect(dailyPagePath('es', 1)).toBe('/hoy/1');
+	});
+
+	it('is the Spanish page for Portuguese, the language the Daily Trivia plays it in', () => {
+		expect(dailyPagePath('pt', 14)).toBe('/hoy/14');
 	});
 });

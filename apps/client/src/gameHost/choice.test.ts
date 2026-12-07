@@ -39,7 +39,7 @@ import {
 
 const module: Promise<GameModule> = new Promise(() => {});
 const entry = (en: string, available = true): GameEntry => ({
-	name: { en, es: `[es] ${en}` },
+	name: { en, es: `[es] ${en}`, pt: `[pt] ${en}` },
 	card: fakeCard(),
 	load: () => module,
 	available,

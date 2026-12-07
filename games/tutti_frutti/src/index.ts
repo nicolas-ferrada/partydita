@@ -8,10 +8,11 @@ import Lobby from './lobby/Lobby.svelte';
 import { TUTTI_FRUTTI } from './lobby/options';
 import { en } from './texts/en';
 import { es } from './texts/es';
+import { pt } from './texts/pt';
 
 const tuttiFrutti: GameModule<typeof en> = {
 	id: TUTTI_FRUTTI,
-	texts: { en, es },
+	texts: { en, es, pt },
 	mountLobby(target, context) {
 		const lobby = mount(Lobby, { target, props: { context } });
 		return { unmount: () => void unmount(lobby) };

@@ -16,7 +16,7 @@ function sheetIn(
 	on: boolean,
 	secrets: SecretGames = createSecretGames(UNAVAILABLE),
 ) {
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	const mode = createStreamerMode(UNAVAILABLE);
 	mode.set(on);
 	return render(StreamerSheet, {

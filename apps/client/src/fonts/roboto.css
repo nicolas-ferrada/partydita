@@ -3,9 +3,9 @@
    version, with heavier weights, and a computer may have none, and draw a much heavier font instead.
 
    Roboto 3.015, Google Fonts' Latin and Latin Extended subsets, as Fontsource packages them, under
-   the SIL Open Font License (OFL.txt beside it). Latin holds every letter and sign of English and
-   Spanish. A browser fetches a subset only for a character in its range, so Latin Extended comes
-   only for a name that needs it.
+   the SIL Open Font License (OFL.txt beside it). Latin holds every letter and sign of English,
+   Spanish and Portuguese. A browser fetches a subset only for a character in its range, so Latin
+   Extended comes only for a name that needs it.
 
    Two faces for every weight: the production client ships Roboto's regular face alone, draws 500
    as it is and thickens it for 600 and up, which draws about as heavy as Roboto Bold. Up to 500 is

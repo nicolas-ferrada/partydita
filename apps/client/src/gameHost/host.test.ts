@@ -46,7 +46,7 @@ const ROOM: RoomRef = { roomId: 'b7'.repeat(32), code: 'KMRT' };
 const ELSEWHERE = 'impostor' as TableId;
 
 /** The game's name, which the host doesn't show. */
-const NAME: GameName = { en: 'A game', es: '[es] A game' };
+const NAME: GameName = { en: 'A game', es: '[es] A game', pt: '[pt] A game' };
 
 const IMPOSTOR: GameState = {
 	id: 'impostor',
@@ -251,6 +251,7 @@ function fakeGame(id: GameId = 'impostor', hello = 'Hello') {
 		texts: {
 			en: { greeting: `${hello}, {name}`, points: '{points} points' },
 			es: { greeting: `[es] ${hello}, {name}`, points: '[es] {points} points' },
+			pt: { greeting: `[pt] ${hello}, {name}`, points: '[pt] {points} points' },
 		},
 		mountLobby: () => ({ unmount() {} }),
 		mount(target, context) {
@@ -712,9 +713,9 @@ describe('createGameHost: while the game runs', () => {
 				available: true,
 			},
 			quiz: {
-				name: { en: 'Trivia night', es: '[es] Trivia night' },
+				name: { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' },
 				card: fakeCard(),
-				wheel: { en: 'Answer fast', es: '[es] Answer fast' },
+				wheel: { en: 'Answer fast', es: '[es] Answer fast', pt: '[pt] Answer fast' },
 				// Never loaded to name it.
 				load: () => Promise.reject(new Error('loaded')),
 				available: true,
@@ -1509,7 +1510,11 @@ function fakeMatch() {
 	let unmounted = 0;
 	const module: RoundsModule = {
 		id: 'shuffle',
-		texts: { en: { round: 'Round {n}' }, es: { round: '[es] Round {n}' } },
+		texts: {
+			en: { round: 'Round {n}' },
+			es: { round: '[es] Round {n}' },
+			pt: { round: '[pt] Round {n}' },
+		},
 		mountLobby: () => ({ unmount() {} }),
 		mount(target, context) {
 			mounts.push({ target: target as unknown as FakeElement, context });

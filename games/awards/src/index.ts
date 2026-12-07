@@ -6,10 +6,11 @@ import { mount, unmount } from 'svelte';
 import Game from './Game.svelte';
 import { en } from './texts/en';
 import { es } from './texts/es';
+import { pt } from './texts/pt';
 
 const awards: GameModule<typeof en> = {
 	id: 'awards',
-	texts: { en, es },
+	texts: { en, es, pt },
 	// The room never picks them, so no lobby of theirs shows: the table's choice draws their tile
 	// from their card and the room's night, and the host's press there starts them.
 	mountLobby: () => ({ unmount() {} }),

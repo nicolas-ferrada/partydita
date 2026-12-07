@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Tutti Frutti's options past its lobby's chips, as the production client's lobby holds them:
-	// where the categories come from, and how many, other ones every round when they're random, or
-	// the ones picked; the writing's time, who may call STOP!, whether a careless STOP! costs the
+	// where the categories come from, and how many, other ones every round when they're the players'
+	// or random, or the ones picked; the writing's time, who may call STOP!, whether a careless STOP! costs the
 	// round, the bonus for an answer nobody else gave, and the timers. Each shows what the room holds,
 	// and a press asks the room for a change.
 	import {
@@ -62,7 +62,7 @@
 		onpick={(categoryCount) => set({ categoryCount })}
 	/>
 {/if}
-{#if options.categoryMode === 'random'}
+{#if options.categoryMode === 'players' || options.categoryMode === 'random'}
 	<Switch
 		title={t('option.changeEachRound')}
 		on={options.changeEachRound}

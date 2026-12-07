@@ -41,6 +41,12 @@ interface ImportMetaEnv {
 	 * each one's mouth shows, for videos made from the test build: the test build sets it.
 	 */
 	readonly VITE_PLAZA_TEST_FILM?: string;
+	/**
+	 * The languages offered besides Spanish and English, which the app carries complete, by their codes
+	 * split by commas, as `pt`: the test build and the dev server set it, and production leaves it
+	 * empty until the founder turns one on.
+	 */
+	readonly VITE_EXTRA_LOCALES?: string;
 	/** The error tracker project's public key. Without it, no error is reported. */
 	readonly VITE_ERROR_REPORTS_KEY?: string;
 	/** The error tracker project's number. Without it, no error is reported. */

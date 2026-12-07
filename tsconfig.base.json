@@ -8,6 +8,9 @@
 		"verbatimModuleSyntax": true,
 		"isolatedModules": true,
 		"noEmit": true,
+		// Node runs the tools as written, stripping the types, and they load some of the packages' files,
+		// as the locale files: an import there names the .ts file it imports.
+		"allowImportingTsExtensions": true,
 		"skipLibCheck": true,
 
 		"strict": true,

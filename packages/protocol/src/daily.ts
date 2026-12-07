@@ -22,6 +22,19 @@ import type { ApiRequest } from './request';
 /** How many questions a day has, the same for everyone. */
 export const DAILY_QUESTIONS = 5;
 
+/** The languages the Daily Trivia and its public page come in. */
+export const DAILY_LOCALES = ['es', 'en'] as const;
+
+export type DailyLocale = (typeof DAILY_LOCALES)[number];
+
+/**
+ * The Daily Trivia's language for a player's: English for English, and Spanish for any other, as
+ * the server plays one it doesn't come in, Portuguese included.
+ */
+export function dailyLocale(locale: ContentLocale): DailyLocale {
+	return locale === 'en' ? 'en' : 'es';
+}
+
 /** A player's numbers over every day they played. */
 export interface DailyStats {
 	readonly played: number;
@@ -282,16 +295,16 @@ export const DAILY_ANSWER_ERROR_CODES = [
 export type DailyAnswerErrorCode = (typeof DAILY_ANSWER_ERROR_CODES)[number];
 
 /**
- * Today's status, its category names in `lang`. Inside a Discord Activity that runs in a server's
- * channel, `channel` names it, for the server to say whether it's that server's Daily Trivia channel
- * (`here`). It never changes the rest of the answer, and elsewhere, a DM or a group DM included,
- * it's left out.
+ * Today's status, its category names in `lang`'s Daily Trivia language (`dailyLocale`), as every
+ * request here asks for it. Inside a Discord Activity that runs in a server's channel, `channel`
+ * names it, for the server to say whether it's that server's Daily Trivia channel (`here`). It
+ * never changes the rest of the answer, and elsewhere, a DM or a group DM included, it's left out.
  */
 export function getDailyStatus(
 	lang: ContentLocale,
 	channel?: ActivityChannel,
 ): ApiRequest<DailyStatus, DailyStatusErrorCode> {
-	const query = new URLSearchParams({ lang });
+	const query = new URLSearchParams({ lang: dailyLocale(lang) });
 	if (channel !== undefined) {
 		query.set('guild', channel.guildId);
 		query.set('channel', channel.channelId);
@@ -319,7 +332,10 @@ export function startDaily(
 		method: 'POST',
 		path: '/api/daily/start',
 		session: 'required',
-		body: instanceId === undefined ? { lang } : { lang, discordInstanceId: instanceId },
+		body:
+			instanceId === undefined
+				? { lang: dailyLocale(lang) }
+				: { lang: dailyLocale(lang), discordInstanceId: instanceId },
 		parse: parseDailyStep,
 		errors: DAILY_START_ERROR_CODES,
 	};
@@ -399,7 +415,7 @@ export function installDaily(
 		method: 'POST',
 		path: '/api/daily/install',
 		session: 'required',
-		body: { discordInstanceId: instanceId, lang },
+		body: { discordInstanceId: instanceId, lang: dailyLocale(lang) },
 		parse: parseDailyInstall,
 		errors: DAILY_INSTALL_ERROR_CODES,
 	};
@@ -407,11 +423,11 @@ export function installDaily(
 
 /** The day's public page's path in each language, which a shared result links to. */
 export const DAILY_PAGE_PATHS = { es: '/hoy', en: '/today' } as const satisfies Record<
-	ContentLocale,
+	DailyLocale,
 	string
 >;
 
-/** Day `day`'s public page's path in `lang`: `/today/14`, `/hoy/14`. */
+/** Day `day`'s public page's path in `lang`'s Daily Trivia language: `/today/14`, `/hoy/14`. */
 export function dailyPagePath(lang: ContentLocale, day: number): string {
-	return `${DAILY_PAGE_PATHS[lang]}/${day}`;
+	return `${DAILY_PAGE_PATHS[dailyLocale(lang)]}/${day}`;
 }

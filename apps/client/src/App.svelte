@@ -116,7 +116,13 @@
 	// everything as "Your profile" does, its code coming as it first opens.
 	// A controller's A on a link to a new tab that the browser won't open from it shows the link's
 	// address in a dialog over the screen it was on, under the maintenance screen.
-	import type { InviteOutcome, Platform, Session, VersionCheck } from '@partydita/core';
+	import {
+		localeTag,
+		type InviteOutcome,
+		type Platform,
+		type Session,
+		type VersionCheck,
+	} from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
@@ -1333,7 +1339,7 @@
 	});
 
 	$effect(() => {
-		document.documentElement.lang = i18n.locale;
+		document.documentElement.lang = localeTag(i18n.locale);
 	});
 
 	// A part of the screen that goes away gives up the focus. It's inert as it goes, but browsers

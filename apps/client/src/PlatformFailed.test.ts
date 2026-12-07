@@ -1,13 +1,18 @@
 // The error where the platform couldn't get ready, drawn to HTML with Discord's way out, in English
 // and Spanish, under the brand's logo.
-import { translator, type Locale } from '@partydita/core';
+import { LOCALES, translator, type Locale } from '@partydita/core';
 import { createDiscordPlatform } from '@partydita/discord';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import PlatformFailed from './PlatformFailed.svelte';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 // Never moves: drawing the error never waits on Discord.
 const STILL = { setTimeout: () => 0, clearTimeout() {} };

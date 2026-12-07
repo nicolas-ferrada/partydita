@@ -3,5 +3,6 @@
 import type { GameName } from '@partydita/game-kit';
 import { en } from './en';
 import { es } from './es';
+import { pt } from './pt';
 
-export const name: GameName = { en, es };
+export const name: GameName = { en, es, pt };

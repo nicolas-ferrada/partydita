@@ -1,7 +1,13 @@
 // A game's lobby where its module didn't come, drawn to HTML in English and Spanish: why, with "Try
 // again", or, where a newer build took the module away, that a new version is ready, with the
 // platform's relaunch and no "Try again"; and neither while the place's own shape stands for it.
-import { translator, type Locale, type Platform, type RoomConnection } from '@partydita/core';
+import {
+	LOCALES,
+	translator,
+	type Locale,
+	type Platform,
+	type RoomConnection,
+} from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +26,7 @@ const RELOAD: Platform['relaunch'] = {
 const GAME: ListedGame = {
 	id: 'quiz',
 	entry: {
-		name: { en: 'Trivia night', es: 'Noche de trivia' },
+		name: { en: 'Trivia night', es: 'Noche de trivia', pt: '[pt] Trivia night' },
 		card: fakeCard('Quick questions'),
 		load: () => new Promise(() => {}),
 		available: true,
@@ -38,7 +44,7 @@ function drawn(locale: Locale, shown: LobbyShown, covered = false): string {
 		attach: () => () => {},
 		retry() {},
 	});
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(LobbyStage, {
 		props: {
 			i18n,

@@ -103,6 +103,12 @@ describe('roomView', () => {
 		expect(read(lobby).lastResult).not.toHaveProperty('winners');
 	});
 
+	it('reads a room’s content in any of the contract’s languages, Portuguese included', () => {
+		for (const contentLocale of ['es', 'en', 'pt'] as const) {
+			expect(read({ ...lobby, contentLocale }).contentLocale).toBe(contentLocale);
+		}
+	});
+
 	it('reads the night so far, from the room’s start or the last awards on', () => {
 		expect(read(lobby).session).toEqual({ played: 2, since: 1793549000000, awardsFrom: 5 });
 		const fresh = { played: 0, since: null, awardsFrom: 5 };
@@ -143,7 +149,7 @@ describe('roomView', () => {
 			{ ...lobby, seq: '12' },
 			{ ...lobby, code: undefined },
 			{ ...lobby, contentLocale: undefined },
-			{ ...lobby, contentLocale: 'pt' },
+			{ ...lobby, contentLocale: 'fr' },
 			{ ...lobby, players: [{ ...luna, role: 'host' }] },
 			{ ...lobby, players: [{ ...luna, level: undefined }] },
 			{ ...lobby, players: [{ ...luna, character: undefined }] },

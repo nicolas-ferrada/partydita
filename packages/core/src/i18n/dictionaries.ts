@@ -5,9 +5,10 @@ import { en } from './en';
 import { es } from './es';
 import type { Locale } from './locale';
 import type { Messages } from './messages';
+import { pt } from './pt';
 import { translatorOf, type Translate } from './translate';
 
-export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, es };
+export const MESSAGES: Readonly<Record<Locale, Messages>> = { en, es, pt };
 
 /** The translation function of a locale, its texts at hand. */
 export function translator(locale: Locale): Translate {

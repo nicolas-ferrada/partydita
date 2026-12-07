@@ -17,9 +17,10 @@ import type { GameState } from './roomView';
 import { TUTTI_FRUTTI_BASTA_MODES, type TuttiFruttiBastaMode } from './tuttiFruttiOptions';
 
 /**
- * The phases, in the order a game goes through them. `category_write` and `category_draw` only
- * once, before round 1, and only in `players` mode, the draw only with 2 categories or more;
- * `closing` only after a ¡Basta!; `review` only with something to vote on.
+ * The phases, in the order a game goes through them. `category_write` only once, before round 1,
+ * and only in `players` mode; `category_draw` then too, and with `changeEachRound` before each later
+ * round as well, only while 2 or more players' categories no round played are left; `closing` only
+ * after a ¡Basta!; `review` only with something to vote on.
  */
 export const TUTTI_FRUTTI_PHASES = [
 	'category_write',
@@ -156,7 +157,7 @@ export interface TuttiFruttiViewOptions {
  * `players` or `ready`. A part a phase always has is checked there (`TuttiFruttiPhaseViews`).
  */
 export interface TuttiFruttiView {
-	/** From 1, and 0 before round 1. */
+	/** From 1, and 0 before round 1. A draw between rounds still holds the last round's. */
 	readonly round: number;
 	readonly totalRounds: number;
 	/** The seated players, in the order they arrived. */
@@ -165,11 +166,18 @@ export interface TuttiFruttiView {
 	readonly scores: Readonly<Record<string, number>>;
 	/** Everyone's unique answers so far, the first tiebreak. */
 	readonly unique: Readonly<Record<string, number>>;
-	/** The round's letter, uppercase, or empty before round 1. */
+	/**
+	 * The round's letter, uppercase, or empty before round 1. A draw between rounds still holds the
+	 * last round's.
+	 */
 	readonly letter: string;
-	/** The categories played, in their order on the sheet. None before round 1. */
+	/**
+	 * The categories played, in their order on the sheet. None before round 1, and a draw between
+	 * rounds still holds the last round's. In `game_over`, the last round's from the deck or the
+	 * host's, then every player's category the game played, in the order played.
+	 */
 	readonly categories: readonly TuttiFruttiCategory[];
-	/** The players' categories in the draw, in `category_draw`. */
+	/** The players' categories in the draw, in `category_draw`: those no round played yet. */
 	readonly candidates: readonly TuttiFruttiCandidate[] | null;
 	/** The candidate's id the draw lands on, in `category_draw`. */
 	readonly drawn: string | null;

@@ -125,6 +125,7 @@ export const es: GameTranslation<typeof en> = {
 	...CATEGORY_NAMES.es,
 	'region.neutralEs': 'Neutro',
 	'region.neutralEn': 'EE. UU.',
+	'region.neutralPt': 'Brasil',
 	'region.ar': 'Argentina',
 	'region.cl': 'Chile',
 	'region.co': 'Colombia',

@@ -24,6 +24,8 @@ import {
 
 export interface I18n {
 	readonly locale: Locale;
+	/** The locales the player may pick, as the build offers them, in the app's order. */
+	readonly offered: readonly Locale[];
 	t<Key extends MessageKey>(key: Key, ...args: TranslateArgs<Key>): string;
 	/**
 	 * Switches every text to a locale once its texts are there, and remembers it on the device.
@@ -51,6 +53,8 @@ export interface I18nOptions {
 	readonly platform: Pick<Platform, 'storage' | 'locale'>;
 	/** The browser's languages, in its order of preference. */
 	readonly languages: readonly string[];
+	/** The locales the build offers (`offeredLocales`): the only ones the player gets or picks. */
+	readonly offered: readonly Locale[];
 	/** Fetches a locale's texts. */
 	readonly load: (locale: Locale) => Promise<Messages>;
 	/** Asked where a switch's texts didn't come, whether a newer build took them away. */
@@ -60,21 +64,25 @@ export interface I18nOptions {
 
 /**
  * The translations, in the player's saved pick, then the platform's locale, then the browser's
- * languages, then English, whose texts it fetches at once. Until they come, a text is empty: the
- * first screen waits for `ready`.
+ * languages, then English, the first of them the build offers, whose texts it fetches at once.
+ * Until they come, a text is empty: the first screen waits for `ready`.
  */
 export function createI18n({
 	platform,
 	languages,
+	offered,
 	load,
 	version,
 	timers,
 }: I18nOptions): StartedI18n {
-	const first = pickLocale({
-		saved: savedLocale(platform.storage),
-		platform: platform.locale,
-		browser: languages,
-	});
+	const first = pickLocale(
+		{
+			saved: savedLocale(platform.storage, offered),
+			platform: platform.locale,
+			browser: languages,
+		},
+		offered,
+	);
 	let state = $state.raw<LocaleState>({ current: first });
 	// Every locale's texts that came, replaced whole as one more does.
 	let loaded = $state.raw<Partial<Record<Locale, Messages>>>({});
@@ -108,6 +116,7 @@ export function createI18n({
 		get locale() {
 			return state.current;
 		},
+		offered,
 		get coming() {
 			return state.coming;
 		},

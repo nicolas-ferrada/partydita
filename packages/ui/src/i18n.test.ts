@@ -3,7 +3,7 @@
 // and its number format is made meanwhile; and a switch keeps the language on screen until the new
 // one's texts come, says so if they can't, and why, once the version watch answers, and is tried
 // again by picking again.
-import { loadMessages, translator, type Locale, type Messages } from '@partydita/core';
+import { LOCALES, loadMessages, translator, type Locale, type Messages } from '@partydita/core';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from './i18n.svelte';
 
@@ -27,7 +27,11 @@ function storage(saved?: string) {
  * The translations over texts the test lets come or fail, one request at a time, its timers, and a
  * version watch whose checks the test answers.
  */
-function started({ saved, languages = ['en-US'] }: { saved?: string; languages?: string[] } = {}) {
+function started({
+	saved,
+	languages = ['en-US'],
+	offered = LOCALES,
+}: { saved?: string; languages?: string[]; offered?: readonly Locale[] } = {}) {
 	const asked: Asked[] = [];
 	const checks: ((newer: boolean) => void)[] = [];
 	const version = {
@@ -48,6 +52,7 @@ function started({ saved, languages = ['en-US'] }: { saved?: string; languages?:
 	const i18n = createI18n({
 		platform: { storage: device, locale: undefined },
 		languages,
+		offered,
 		load,
 		version,
 		timers,
@@ -81,6 +86,22 @@ describe('the translations as the page starts', () => {
 	it('takes the saved pick first', () => {
 		const { asked } = started({ saved: 'es', languages: ['en-US'] });
 		expect(asked.map(({ locale }) => locale)).toEqual(['es']);
+	});
+
+	it('takes a language the build offers besides Spanish and English, and lists what it offers', () => {
+		const { i18n, asked } = started({ languages: ['pt-BR', 'en'], offered: ['es', 'en', 'pt'] });
+		expect(asked.map(({ locale }) => locale)).toEqual(['pt']);
+		expect(i18n.offered).toEqual(['es', 'en', 'pt']);
+	});
+
+	it('skips a language the build doesn’t offer, saved or the browser’s, as one the app doesn’t have', () => {
+		const { i18n, asked } = started({
+			saved: 'pt',
+			languages: ['pt-BR', 'en-US'],
+			offered: ['es', 'en'],
+		});
+		expect(asked.map(({ locale }) => locale)).toEqual(['en']);
+		expect(i18n.offered).toEqual(['es', 'en']);
 	});
 
 	it('makes its language’s number format in a task of its own while the texts come, and writes numbers with it', async () => {

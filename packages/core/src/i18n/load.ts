@@ -6,6 +6,7 @@ import type { Messages } from './messages';
 const LOADERS: Readonly<Record<Locale, () => Promise<Messages>>> = {
 	en: async () => (await import('./en')).en,
 	es: async () => (await import('./es')).es,
+	pt: async () => (await import('./pt')).pt,
 };
 
 /** Fetches a locale's texts: rejected where they can't come, as with no connection. */

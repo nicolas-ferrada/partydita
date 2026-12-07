@@ -22,6 +22,7 @@ function lobby(selected: LobbySnapshot['selected'] = { id: IMPOSTOR, options: HE
 	return {
 		selected,
 		contentLocale: 'es',
+		contentLocales: ['es', 'en'],
 		mayStart: false,
 		members: [],
 		bots: null,

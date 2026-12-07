@@ -9,7 +9,7 @@ import BlockedLinkDialog from './BlockedLinkDialog.svelte';
 const ADDRESS = 'https://example.com/terms?lang=en';
 
 function dialogIn(locale: Locale, copies: boolean): string {
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(BlockedLinkDialog, {
 		props: {
 			i18n,

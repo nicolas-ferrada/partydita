@@ -5,7 +5,7 @@ import { name } from './index';
 
 describe('Dilemma’s name', () => {
 	it('is the production client’s own, in each language', () => {
-		expect(name).toEqual({ en: 'Tough Call', es: '¿Qué prefieres?' });
+		expect(name).toEqual({ en: 'Tough Call', es: '¿Qué prefieres?', pt: 'Tough Call' });
 	});
 
 	it('asks the production client’s own question over the options, in each language', () => {

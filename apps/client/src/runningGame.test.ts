@@ -9,7 +9,7 @@ const LUNA = 'p-5b0f3c2e';
 const SOL = 'p-c71d2a90';
 
 /** A game this app has, by the name it ships: the other language's is marked, not translated. */
-const QUIZ = { en: 'Trivia night', es: '[es] Trivia night' };
+const QUIZ = { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' };
 
 const GAMES: GameRegistry = {
 	quiz: { name: QUIZ, card: fakeCard(), load: () => new Promise(() => {}), available: true },

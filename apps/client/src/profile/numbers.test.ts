@@ -15,7 +15,7 @@ const es = i18nIn('es');
 /** A fake game, by the name the registry gives it. */
 const GAMES: GameRegistry = {
 	quiz: {
-		name: { en: 'Quick questions', es: '[es] Quick questions' },
+		name: { en: 'Quick questions', es: '[es] Quick questions', pt: '[pt] Quick questions' },
 		card: fakeCard(),
 		load: () => new Promise(() => {}),
 		available: true,

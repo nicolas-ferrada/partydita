@@ -63,6 +63,7 @@ function lobbyOf(
 		member('@bot:1', 'Robotina', { bot: true }),
 	].map((each) => ({ ...each, you: each.id === you }));
 	return {
+		contentLocales: ['es', 'en'],
 		...room,
 		selected,
 		contentLocale,
@@ -275,7 +276,9 @@ describe('the options under "More settings"', () => {
 		expect(markup).toMatch(/aria-pressed="true"[^>]*>\s*Players’ own/);
 		expect(markup).toMatch(/aria-pressed="true"[^>]*>\s*60 s/);
 		expect(markup).toMatch(/aria-pressed="true"[^>]*>\s*All filled/);
-		expect(markup).not.toContain(t('option.changeEachRound'));
+		expect(markup).toMatch(
+			new RegExp(`${t('option.changeEachRound')}</span>[^]*?role="switch"\\s+aria-checked="true"`),
+		);
 		expect(markup).not.toContain(t('option.customHint'));
 	});
 
@@ -286,9 +289,16 @@ describe('the options under "More settings"', () => {
 		expect(markup).not.toContain(t('option.lettersEasy'));
 	});
 
-	it('offers other ones every round only for random categories, and no count for picked ones', () => {
+	it('offers other ones every round only for the players’ and random categories, and no count for picked ones', () => {
+		expect(advanced({ categoryMode: 'players' })).toContain(t('option.changeEachRound'));
 		expect(advanced({ categoryMode: 'random' })).toContain(t('option.changeEachRound'));
+		expect(advanced({ categoryMode: 'classic' })).not.toContain(t('option.changeEachRound'));
+		const off = advanced({ changeEachRound: false });
+		expect(off).toMatch(
+			new RegExp(`${t('option.changeEachRound')}</span>[^]*?role="switch"\\s+aria-checked="false"`),
+		);
 		const picking = advanced({ categoryMode: 'chosen', chosen: TUTTI_FRUTTI_CLASSIC });
+		expect(picking).not.toContain(t('option.changeEachRound'));
 		expect(picking).not.toContain(escaped(t('option.count')));
 		expect(picking).toContain(t('option.customHint'));
 	});

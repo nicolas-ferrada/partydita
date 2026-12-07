@@ -1,9 +1,8 @@
 {
 	"extends": "../tsconfig.base.json",
 	"compilerOptions": {
-		// Node runs these scripts as written, stripping the types: imports name the .ts file, and
-		// only syntax that strips away cleanly is allowed.
-		"allowImportingTsExtensions": true,
+		// Node runs these scripts as written, stripping the types: imports name the .ts file, as the
+		// base allows, and only syntax that strips away cleanly is allowed.
 		"erasableSyntaxOnly": true,
 		"lib": ["ES2022"],
 		"types": ["node"]

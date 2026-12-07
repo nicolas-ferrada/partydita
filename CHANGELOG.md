@@ -2,6 +2,11 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.64.0
+
+- **Tutti Frutti: new categories every round.** In "Players’ own", the wheel draws a different player's category before each round, and the rest of the round brings categories not played yet in the match. At the end, you see every player's category that came up.
+- **"New ones every round" now comes on,** and shows in "Players’ own" as well as "Random". Turn it off in the game's settings to play the whole match with the same categories.
+
 ## 0.63.1
 
 - **The Daily Trivia no longer covers a game already going on in your room** when you come back to Partydita in your server's Daily Trivia channel: the game's table is what you see.
