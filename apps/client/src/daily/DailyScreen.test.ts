@@ -2,7 +2,7 @@
 // frame's one shape stands for it, nothing of its own, neither a second shape nor its words, nor
 // what came, which shows once the frame's shape goes, fading in once; once it showed, a wait of its
 // own, as after "Try again", has its own shape and words.
-import { translator } from '@partydita/core';
+import { LOCALES, translator } from '@partydita/core';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,7 +48,7 @@ const CHANNEL: DailyChannel = {
 function draw(card: DailyCard, covered?: boolean): string {
 	return render(DailyScreen, {
 		props: {
-			i18n: { locale: 'en', t, setLocale() {} },
+			i18n: { locale: 'en', offered: LOCALES, t, setLocale() {} },
 			session: { send: <T>() => new Promise<T>(() => {}), renew: () => Promise.resolve(true) },
 			shop: { earned: () => {} },
 			status: statusOf(card),

@@ -20,7 +20,12 @@ import GuestNotice from './profile/GuestNotice.svelte';
 import ProviderButton from './ProviderButton.svelte';
 import { PROVIDER_BUTTON_TEXTS, PROVIDER_NAMES, type ProviderAction } from './providers';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const draw = <Props extends Record<string, unknown>>(
 	component: Component<Props>,

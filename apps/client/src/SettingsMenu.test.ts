@@ -44,7 +44,12 @@ function deviceStorage() {
 	return preferenceStorage(() => store);
 }
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const clean = (html: string) => html.replace(/<!--.*?-->/g, '');
 

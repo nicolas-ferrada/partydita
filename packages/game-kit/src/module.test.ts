@@ -13,11 +13,16 @@ const es: GameTranslation<typeof en> = {
 	ready: '[es] Ready',
 };
 
+const pt: GameTranslation<typeof en> = {
+	turn: '[pt] Your turn, {name}',
+	ready: '[pt] Ready',
+};
+
 const said: string[] = [];
 
 const game: GameModule<typeof en> = {
 	id: 'quiz',
-	texts: { en, es },
+	texts: { en, es, pt },
 	mountLobby(_target, { t, kit }) {
 		said.push(t('ready'), kit('lobby.players', { count: 3 }));
 		// @ts-expect-error: not one of the game's keys.

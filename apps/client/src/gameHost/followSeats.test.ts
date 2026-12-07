@@ -11,7 +11,7 @@ import type { GameRegistry } from './registry';
 const ROOM: RoomRef = { roomId: 'c4'.repeat(32), code: 'KMRT' };
 const GAMES: GameRegistry = {
 	impostor: {
-		name: { en: 'A game', es: '[es] A game' },
+		name: { en: 'A game', es: '[es] A game', pt: '[pt] A game' },
 		card: fakeCard(),
 		load: () => new Promise(() => {}),
 		available: true,

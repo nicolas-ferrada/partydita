@@ -4,7 +4,7 @@
 // have, with the platform's way to the new version where it has one, in English and Spanish; and
 // nothing once its game came. How long its shape stays is the wait's (`Wait`, on core's
 // `createWait`).
-import { translator, type Locale, type Platform } from '@partydita/core';
+import { LOCALES, translator, type Locale, type Platform } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +12,12 @@ import RoundNote from './RoundNote.svelte';
 import type { RoundNote as Note } from './rounds';
 import { createStore } from './store';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const RELOAD: Platform['relaunch'] = {
 	available: true,

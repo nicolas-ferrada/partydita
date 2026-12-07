@@ -1,8 +1,8 @@
 <script lang="ts">
-	// The language switch: a choice among the app's languages, each named in its own so that a player
-	// finds theirs whatever the current one is. A pick switches the app at once. Small, as on the
-	// entry, each shows its short name, and screen readers hear it in full.
-	import { LOCALES, localeName, localeShortName } from '@partydita/core';
+	// The language switch: a choice among the languages the build offers, each named in its own so
+	// that a player finds theirs whatever the current one is. A pick switches the app at once. Small,
+	// as on the entry, each shows its short name, and screen readers hear it in full.
+	import { localeName, localeShortName, localeTag } from '@partydita/core';
 	import type { I18n } from './i18n.svelte';
 	import Segmented from './Segmented.svelte';
 
@@ -17,11 +17,11 @@
 </script>
 
 <Segmented
-	choices={LOCALES}
+	choices={i18n.offered}
 	current={i18n.locale}
 	name={small ? localeShortName : localeName}
 	spoken={small ? localeName : undefined}
-	lang={(locale) => locale}
+	lang={localeTag}
 	label={i18n.t('language.label')}
 	onchange={(locale) => i18n.setLocale(locale)}
 />

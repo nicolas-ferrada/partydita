@@ -63,6 +63,7 @@ function lobbyOf(
 		member('@bot:1', 'Robotina', { bot: true }),
 	].map((each) => ({ ...each, you: each.id === you }));
 	return {
+		contentLocales: ['es', 'en'],
 		...room,
 		selected,
 		contentLocale,

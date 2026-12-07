@@ -39,7 +39,7 @@ function screenIn(
 		kind = 'playing' as 'playing' | 'failed' | 'outdated',
 	} = {},
 ): string {
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(GameScreen, {
 		props: {
 			i18n,

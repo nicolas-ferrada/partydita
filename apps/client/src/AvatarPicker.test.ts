@@ -1,6 +1,6 @@
 // The avatar picker drawn to HTML: its choices are choices rather than the player, so none wears the
 // ring of the player's rank, whatever their level.
-import { translator } from '@partydita/core';
+import { LOCALES, translator } from '@partydita/core';
 import type { Me } from '@partydita/protocol';
 import { provideLevels, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -16,7 +16,7 @@ const ME: Me = {
 	accounts: [{ provider: 'discord' }],
 };
 
-const i18n: I18n = { locale: 'en', t: translator('en'), setLocale() {} };
+const i18n: I18n = { locale: 'en', offered: LOCALES, t: translator('en'), setLocale() {} };
 
 afterEach(() => provideLevels(undefined));
 

@@ -55,7 +55,15 @@ function lobbyOf(
 		member('p-luna', 'Luna'),
 		member('@bot:1', 'Robotina', { bot: true }),
 	].map((each) => ({ ...each, you: each.id === you }));
-	return { ...room, selected, contentLocale, members, bots, mayStart };
+	return {
+		contentLocales: ['es', 'en'],
+		...room,
+		selected,
+		contentLocale,
+		members,
+		bots,
+		mayStart,
+	};
 }
 
 /**

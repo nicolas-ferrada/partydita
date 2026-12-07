@@ -126,7 +126,7 @@ describe('the rooms’ calls', () => {
 		// @ts-expect-error: a public room's ask always says it is one.
 		const unsaid: PublicRoomAsk = { locale: 'en' };
 		// @ts-expect-error: only the content's languages.
-		const otherLanguage: PublicRoomAsk = { public: true, locale: 'pt' };
+		const otherLanguage: PublicRoomAsk = { public: true, locale: 'fr' };
 		expect([ask, notPublic, unsaid, otherLanguage]).toHaveLength(4);
 	});
 

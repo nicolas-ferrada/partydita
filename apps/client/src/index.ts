@@ -23,6 +23,7 @@ import {
 	createRoomConnection,
 	createSession,
 	loadMessages,
+	offeredLocales,
 	preferenceStorage,
 } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
@@ -157,10 +158,13 @@ const version = createVersionWatch({
 	now: () => performance.now(),
 });
 // The texts of the player's language are asked for now, so that they come while the rest starts,
-// and the first screen waits for them. Some web views list no languages and only name one.
+// and the first screen waits for them. Some web views list no languages and only name one. The
+// build's setting names the languages it offers besides Spanish and English: known as the client
+// builds, so a player is never offered one the server of its environment doesn't play.
 const i18n = createI18n({
 	platform,
 	languages: [...navigator.languages, navigator.language],
+	offered: offeredLocales(import.meta.env.VITE_EXTRA_LOCALES),
 	load: loadMessages,
 	version,
 	timers: window,
@@ -472,6 +476,7 @@ const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
 	registry: GAMES,
 	locale: () => i18n.locale,
+	contentLocales: i18n.offered,
 	kit: i18n.t,
 	report: reportGame,
 	memory,

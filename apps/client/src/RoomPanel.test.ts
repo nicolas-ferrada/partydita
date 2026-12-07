@@ -147,7 +147,7 @@ function panelIn(
 ): string {
 	const clock = { now: () => NOW };
 	const connection = { ...holding(state), state, clock } as unknown as RoomConnection;
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(RoomPanel, {
 		props: {
 			i18n,

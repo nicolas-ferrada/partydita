@@ -157,6 +157,7 @@ export const en = {
 	// region by its country.
 	'region.neutralEs': 'Neutral',
 	'region.neutralEn': 'US',
+	'region.neutralPt': 'Brazil',
 	'region.ar': 'Argentina',
 	'region.cl': 'Chile',
 	'region.co': 'Colombia',

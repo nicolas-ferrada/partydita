@@ -34,6 +34,7 @@ const lobbyOf = (
 ): LobbySnapshot => ({
 	selected: { id: 'fake', options: {} },
 	contentLocale: 'en' as const,
+	contentLocales: ['es', 'en'],
 	mayStart: you === 'p-sol',
 	members: [
 		member('p-sol', 'Sol', { host: true, level: 7 }),

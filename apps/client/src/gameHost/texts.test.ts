@@ -7,6 +7,7 @@ import { gameTranslator, textProblems } from './texts';
 const TEXTS: GameLocales<GameTexts> = {
 	en: { turn: 'Your turn, {name}', score: '{points} points', ready: 'Ready' },
 	es: { turn: '[es] Your turn, {name}', score: '[es] {points} points', ready: '[es] Ready' },
+	pt: { turn: '[pt] Your turn, {name}', score: '[pt] {points} points', ready: '[pt] Ready' },
 };
 
 describe('gameTranslator', () => {

@@ -7,7 +7,12 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import AccountScreen from './AccountScreen.svelte';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 const unexpected = (): never => {
 	throw new Error('drawing the screen does nothing');

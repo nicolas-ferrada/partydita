@@ -98,7 +98,7 @@ describe('the room’s chip on a phone', () => {
 function chipOf(locale: Locale, isPublic: boolean): string {
 	return render(RoomChip, {
 		props: {
-			i18n: { locale, t: translator(locale), setLocale() {} },
+			i18n: { locale, offered: LOCALES, t: translator(locale), setLocale() {} },
 			code: 'QX7P',
 			crowd: { count: 4, faces: [] },
 			online: true,

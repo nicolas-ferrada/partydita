@@ -18,7 +18,7 @@ function waysIn(
 		failure: 'room.serversFull',
 	},
 ): string {
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	return render(JoinRoom, {
 		props: {
 			i18n,

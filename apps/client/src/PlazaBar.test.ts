@@ -32,7 +32,7 @@ function draw(drawn: Drawn = {}): string {
 	const coins = 'coins' in drawn ? drawn.coins : 245;
 	return render(PlazaBar, {
 		props: {
-			i18n: { locale, t: translator(locale), setLocale() {} },
+			i18n: { locale, offered: LOCALES, t: translator(locale), setLocale() {} },
 			layout,
 			player: { ...LUNA, level },
 			coins,

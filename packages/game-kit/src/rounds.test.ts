@@ -97,7 +97,7 @@ function playerOf(asked: string[], covered = storeOf(false)): RoundPlayer {
  */
 const match: RoundsModule<typeof en> = {
 	id: 'shuffle',
-	texts: { en, es: { round: '[es] Round {n}' } },
+	texts: { en, es: { round: '[es] Round {n}' }, pt: { round: '[pt] Round {n}' } },
 	mountLobby: () => ({ unmount() {} }),
 	mount(target, { room, rounds, games }) {
 		rounds.preload('quiz');

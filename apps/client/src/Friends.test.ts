@@ -77,7 +77,7 @@ function friendsIn(
 	state?: RoomConnectionState,
 	{ way = 'code', note }: { readonly way?: Way; readonly note?: string } = {},
 ): string {
-	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 	const connection = state && {
 		subscribe(run: (value: RoomConnectionState) => void) {
 			run(state);

@@ -1,8 +1,4 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"compilerOptions": {
-		// The Vite config imports the CSP from the tools, which name their .ts files as Node runs them.
-		"allowImportingTsExtensions": true
-	},
 	"include": ["src", "vite.config.ts"]
 }

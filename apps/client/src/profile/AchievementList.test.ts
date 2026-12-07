@@ -14,7 +14,12 @@ import AchievementList from './AchievementList.svelte';
 import { achievementIcon } from './achievementIcons';
 import type { ShownAchievement } from './achievements';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 const GAMES_LISTED = listedGames(GAMES);
 
 /** Every achievement, as the profile gives them: the first three done, the rest on their way. */

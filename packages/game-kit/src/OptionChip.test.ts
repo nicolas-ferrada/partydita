@@ -77,16 +77,24 @@ describe('PaceChip', () => {
 
 describe('LocaleChip', () => {
 	it('names the language the room holds in itself', () => {
-		const html = draw(LocaleChip, { kit, lobby: { contentLocale: 'es' }, onpick() {} });
+		const lobby = { contentLocale: 'es', contentLocales: ['es', 'en'] };
+		const html = draw(LocaleChip, { kit, lobby, onpick() {} });
 		expect(words(html)).toBe('Game language Español');
 		expect(html).toMatch(/<span class="value[^"]*" lang="es">Español<\/span>/);
 		expect(html).toContain('<button');
 	});
 
 	it('gives the host nothing to press where the room’s language never changes', () => {
-		const lobby = { contentLocale: 'en', localeFixed: true };
+		const lobby = { contentLocale: 'en', contentLocales: ['es', 'en'], localeFixed: true };
 		const html = draw(LocaleChip, { kit, lobby, onpick() {} });
 		expect(html).not.toContain('<button');
 		expect(words(html)).toBe('Game language English');
+	});
+
+	it('names Portuguese in itself, as Brazil’s, where the room holds it', () => {
+		const lobby = { contentLocale: 'pt', contentLocales: ['es', 'en', 'pt'] };
+		const html = draw(LocaleChip, { kit, lobby, onpick() {} });
+		expect(words(html)).toBe('Game language Português');
+		expect(html).toMatch(/<span class="value[^"]*" lang="pt-BR">Português<\/span>/);
 	});
 });

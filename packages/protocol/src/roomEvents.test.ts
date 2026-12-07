@@ -24,7 +24,7 @@ const EVENTS: { readonly [Type in RoomEventType]: { good: object; offShape: unkn
 		good: { id: 'quiz', options: { questions: 10 } },
 		offShape: { id: 'quiz' },
 	},
-	locale_changed: { good: { locale: 'en' }, offShape: { locale: 'pt' } },
+	locale_changed: { good: { locale: 'pt' }, offShape: { locale: 'fr' } },
 	game_started: {
 		good: { gameId: 'impostor', players: [luna, '@bot:1'] },
 		offShape: { gameId: 'impostor', players: luna },

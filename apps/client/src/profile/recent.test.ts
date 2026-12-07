@@ -7,7 +7,12 @@ import type { I18n } from '@partydita/ui';
 import { describe, expect, it } from 'vitest';
 import { endedWhen, placeLine } from './recent';
 
-const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+const i18nIn = (locale: Locale): I18n => ({
+	locale,
+	offered: LOCALES,
+	t: translator(locale),
+	setLocale() {},
+});
 
 /** A moment on the device's own clock, in milliseconds since the epoch. */
 const at = (month: number, day: number, hour: number, minute: number): number =>

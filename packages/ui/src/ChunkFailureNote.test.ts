@@ -2,7 +2,7 @@
 // with a newer build out, that a new version is ready, with the platform's relaunch in its words, or
 // alone where the platform has none; otherwise, the place's words for a failed fetch, with "Try
 // again". And the language switch's failure, which says the same through it.
-import { translator, UNAVAILABLE, type Locale, type Platform } from '@partydita/core';
+import { LOCALES, translator, UNAVAILABLE, type Locale, type Platform } from '@partydita/core';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import ChunkFailureNote from './ChunkFailureNote.svelte';
@@ -11,6 +11,7 @@ import LanguageFailure from './LanguageFailure.svelte';
 
 const i18nIn = (locale: Locale, failed: Partial<Pick<I18n, 'failed' | 'outdated'>> = {}): I18n => ({
 	locale,
+	offered: LOCALES,
 	t: translator(locale),
 	setLocale() {},
 	...failed,

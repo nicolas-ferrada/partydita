@@ -13,7 +13,7 @@
 	// choices if they can't, with "Try again", or that a new version is ready, with the platform's
 	// relaunch, where a newer build took them away. A tap outside closes the whole sheet, and the focus
 	// goes back to what had it.
-	import { LOCALES, localeName, type Platform } from '@partydita/core';
+	import { localeName, localeTag, type Platform } from '@partydita/core';
 	import { ChoiceRows, LanguageFailure, Row, Rows, Sheet, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import { fromStore } from 'svelte/store';
@@ -129,10 +129,10 @@
 	{#if step === 'language'}
 		<div class="step" {@attach stepShows}>
 			<ChoiceRows
-				choices={LOCALES}
+				choices={i18n.offered}
 				current={i18n.locale}
 				name={localeName}
-				lang={(locale) => locale}
+				lang={localeTag}
 				label={i18n.t('language.label')}
 				onchange={(locale) => i18n.setLocale(locale)}
 			/>

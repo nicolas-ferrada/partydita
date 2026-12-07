@@ -10,7 +10,7 @@ import { tableShape, tableWaits, type TableRoom } from './tableWait';
 
 const module: Promise<GameModule> = new Promise(() => {});
 const entry = (en: string, extra: Partial<GameEntry> = {}): GameEntry => ({
-	name: { en, es: `[es] ${en}` },
+	name: { en, es: `[es] ${en}`, pt: `[pt] ${en}` },
 	card: fakeCard(),
 	load: () => module,
 	available: true,
