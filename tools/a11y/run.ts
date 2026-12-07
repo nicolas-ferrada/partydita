@@ -15,6 +15,8 @@ import {
 } from 'playwright-core';
 import { en } from '../../packages/core/src/i18n/en.ts';
 import { es } from '../../packages/core/src/i18n/es.ts';
+import type { Locale } from '../../packages/core/src/i18n/locale.ts';
+import { pt } from '../../packages/core/src/i18n/pt.ts';
 import { audit } from './audit.ts';
 import { fakeServer, type FakedServer } from './fake.ts';
 import type { Named, State, Step } from './state.ts';
@@ -27,12 +29,19 @@ export interface Look extends Walks {
 	/** As the report names it, such as "390x844 es". */
 	readonly name: string;
 	readonly device: BrowserContextOptions;
-	readonly language: 'en' | 'es';
+	readonly language: Locale;
 	/** What the device keeps for every state, under each state's own: a setting the player picked. */
 	readonly storage?: Readonly<Record<string, string>>;
 }
 
-const TEXTS = { en, es } as const;
+const TEXTS = { en, es, pt } as const;
+
+// The browser's language for each look's, which the page picks its own by.
+const BROWSER_LOCALES: Readonly<Record<Locale, string>> = {
+	en: 'en-US',
+	es: 'es-419',
+	pt: 'pt-BR',
+};
 
 // Generous, for a cold start on a slow CI machine: a game's code comes in a chunk of its own.
 const SHOWS_TIMEOUT_MS = 15_000;
@@ -130,7 +139,7 @@ async function auditOne(
 ): Promise<Audit> {
 	const context = await browser.newContext({
 		...look.device,
-		locale: look.language === 'es' ? 'es-419' : 'en-US',
+		locale: BROWSER_LOCALES[look.language],
 		serviceWorkers: 'block',
 		...(look.lessMotion ? { reducedMotion: 'reduce' as const } : {}),
 	});
