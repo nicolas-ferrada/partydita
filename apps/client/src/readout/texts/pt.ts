@@ -1,9 +1,7 @@
-// The test build's readout's Portuguese texts, Brazilian: exactly the English keys. A text not
-// written here is the English one.
-import { en } from './en';
+// The test build's readout's Portuguese texts, Brazilian: exactly the English keys.
+import type { en } from './en';
 
 export const pt: Readonly<Record<keyof typeof en, string>> = {
-	...en,
 	fps: '{fps} fps',
 	frames: '{frames} quadros desenhados',
 	refresh: 'tela de {hz} Hz',

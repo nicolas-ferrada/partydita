@@ -1,10 +1,8 @@
-// The word categories' names in Portuguese, Brazilian: exactly the English keys. A name not written
-// here is the English one.
+// The word categories' names in Portuguese, Brazilian: exactly the English keys.
 import type { GameTranslation } from '../texts';
-import { en } from './en';
+import type { en } from './en';
 
 export const pt: GameTranslation<typeof en> = {
-	...en,
 	'category.animals': 'Animais',
 	'category.fruits_vegetables': 'Frutas e verduras',
 	'category.food': 'Comidas',

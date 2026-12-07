@@ -1,15 +1,12 @@
-// The Portuguese texts (Brazilian), with the same keys and parameters as the English ones. Until the
-// interface is translated, a text not written here is the English one: a test counts those, and
-// fails if production offers Portuguese while any is left (tools/i18n).
+// The Portuguese texts (Brazilian), with the same keys and parameters as the English ones. Each is
+// written here, none spread from English's, so that this language's chunk loads without English's.
+// A text that says what English does where Spanish doesn't is counted by tools/i18n.
 
-// With their extensions: the accessibility check, which Node runs as written, loads this file for
-// the names it presses, and Node resolves no import that doesn't name its file.
-import { en } from './en.ts';
+// With its extension: the accessibility check, which Node runs as written, loads this file for the
+// names it presses, and Node resolves no import that doesn't name its file.
 import type { Messages } from './messages.ts';
 
 export const pt: Messages = {
-	...en,
-
 	'app.name': 'Partydita',
 
 	'page.description': 'Jogos rápidos para jogar com amigos no Discord ou no navegador.',
