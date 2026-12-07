@@ -736,6 +736,8 @@ export const en = {
 	'kit.custom': 'Custom',
 	'kit.paceIs': '{pace} · {length}',
 	'kit.gameLanguage': 'Game language',
+	// What a press on a public room's language chip says to its host, under the chip's lock.
+	'kit.gameLanguageFixed': 'Public rooms keep their language.',
 	'kit.moreSettings': 'More settings',
 	'kit.less': 'Fewer',
 	'kit.more': 'More',

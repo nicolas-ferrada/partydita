@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The language of the games' words as a lobby's chip, each language by its own name in itself.
-	// The host's press asks the room for it (`room.set_locale`); for everyone else, and for the host
-	// too where the room's language never changes, as a public room's, the chip is there to read.
+	// The host's press asks the room for it (`room.set_locale`). Where the room's language never
+	// changes, as a public room's, the host's chip shows a lock, and a press says so, asking nothing;
+	// for everyone else, the chip is there to read.
 	import { localeName, localeTag } from '@partydita/core';
 	import type { ContentLocale } from '@partydita/protocol';
 	import { ICONS } from './icons';
@@ -33,4 +34,5 @@
 	name={localeName}
 	lang={localeTag}
 	onpick={lobby.localeFixed ? undefined : onpick}
+	locked={lobby.localeFixed && onpick ? kit('kit.gameLanguageFixed') : undefined}
 />

@@ -3245,6 +3245,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **Reading the player's language alone,** which the offered languages already narrow: the same requests today, but `dailyLocale` naming the build's languages keeps a build without Portuguese from ever asking for it, whatever language reaches it.
 
+## 2026-12-07 · A public room's language chip shows its lock, and says why [D]
+
+- **Decision:** the founder's call. In a public room, the host's language chip in the lobby shows a lock, and a press opens one short line in the place where the languages would open: "Public rooms keep their language." ("Las salas públicas no cambian de idioma.", "Salas públicas não mudam de idioma."). It closes as the choices close: the chip pressed again, or another chip opened. The press asks the room for nothing. These are the main agent's calls within it, which the founder may still change:
+  - **The host's alone,** as the languages were the host's alone in any room: everyone else's chip stays there to read, with no lock, in any room.
+  - **The lock at the chip's end,** where a list's chevron would be, in the name's muted color: Material Icons' round `lock`, as the kit's other icons are.
+  - **The chip stays a button that says it's locked:** `aria-disabled`, so that a screen reader says it's unavailable and still lets it be pressed, and the line as its description, there unseen until the press shows it, so that the reason is said as the chip is reached.
+  - **It lives in game-kit** (`OptionChip`'s `locked`, which `LocaleChip` gives), so every game's lobby has it without a change of its own.
+- **What it amends:** 2026-11-20's "A public room keeps its language" ("A player who arrives alone enters a public room"), where the chip was there to read, for the host too: the founder, hosting a public room, pressed it, nothing happened, and nothing said why.
+- **How a player changes the language:** they leave to a room of their own, from the room's name at the top, then "Leave", and pick it there. The line doesn't say so: the founder wants it very short.
+- **Why:** a control that does nothing when pressed reads as broken. A lock says it can't change before the press, and the line says why after it.
+- **What it costs:** the entry grows by 0.03 to 0.04 KB brotli, 242.76 to 242.79 and 242.80 KB, with the line in the Spanish texts it counts; the chunk the games share grows 0.12 KB, the chip's lock, its line and their style, and the icons' chunk 0.07 KB, the lock [M: one run of `npm run check:size` on `dev` at 8162c595, two on the branch].
+- **Rejected alternatives:**
+  - **Saying in the line how to change it:** longer than the founder asked for.
+  - **The chip hidden in a public room:** 2026-11-20 already turned it down, since the room's language is worth reading for whoever joins.
+  - **The lock and the line for everyone in a public room:** the languages were never anyone else's to pick, in any room, so their chip has nothing to explain.
+
 ## Open
 
 - **The final license,** when the repo opens.

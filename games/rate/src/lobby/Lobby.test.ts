@@ -5,6 +5,7 @@
 // exactly the production client's values.
 import {
 	FORGETFUL,
+	ICONS,
 	localeName,
 	type LobbyContext,
 	type LobbyMember,
@@ -202,8 +203,23 @@ describe('Rate’s lobby', () => {
 		expect(markup).toContain(kit('kit.moreSettings'));
 		expect(markup).not.toContain(kit('kit.waitHost', { name: 'Sol' }));
 		expect(markup).not.toContain(kit('lobby.pickedBy', { name: 'Sol' }));
+		// The language's chip is there to read, with no lock and nothing that says why.
+		expect(markup).not.toContain(ICONS.lock.d);
+		expect(markup).not.toContain(kit('kit.gameLanguageFixed'));
 		// The bots stay the host's.
 		expect(markup).not.toContain(kit('lobby.addBot'));
+	});
+
+	it('locks the language for a public room’s host, saying why as it’s pressed, and only there', () => {
+		const markup = draw(lobbyOf('p-sol', { public: true, localeFixed: true }));
+		expect(chipsOf(markup)).toEqual(CHIPS);
+		expect(markup.match(/<button[^>]*class="chip[^"]*"[^>]*aria-disabled="true"/g)).toHaveLength(1);
+		expect(markup).toContain(ICONS.lock.d);
+		expect(markup).toContain(`hidden="">${kit('kit.gameLanguageFixed')}</p>`);
+		// In a room of their own, the host picks it as ever.
+		const own = draw(lobbyOf('p-sol'));
+		expect(own).not.toContain(ICONS.lock.d);
+		expect(own).not.toContain(kit('kit.gameLanguageFixed'));
 	});
 
 	it('shows everyone else the same four chips, with nothing to press, and who starts it', () => {
