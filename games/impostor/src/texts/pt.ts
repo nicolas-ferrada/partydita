@@ -22,7 +22,7 @@ export const pt: GameTranslation<typeof en> = {
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua.',
 
 	and: 'e',
-	watching: 'Você está assistindo esta rodada. Joga a partir da próxima.',
+	watching: 'Só assistindo esta rodada. Você joga na próxima.',
 	noClue: 'sem dica',
 
 	'card.tapToSee': 'Toque pra ver sua palavra',

@@ -21,7 +21,7 @@ export const pt: GameTranslation<typeof en> = {
 	'question.answered': 'Responderam {ready}/{total}',
 	'table.answered': 'respondeu',
 	'question.change': 'Dá pra mudar até o tempo acabar',
-	watching: 'Você assiste esta pergunta: joga a partir da próxima',
+	watching: 'Só assistindo: você joga na próxima pergunta',
 
 	'reveal.right': 'Acertou! +{points}',
 	'reveal.rightVote': 'Acertou!',

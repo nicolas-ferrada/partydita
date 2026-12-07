@@ -15,7 +15,7 @@ export const pt: GameTranslation<typeof en> = {
 	rule2: 'Escolha uma em segredo; todos escolhem juntos.',
 	rule3: 'Você ganha um ponto por cada um que escolheu igual, e vence quem fizer mais.',
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua.',
-	watching: 'Você assiste este dilema: joga a partir do próximo',
+	watching: 'Só assistindo: você joga no próximo dilema',
 
 	question: 'Você prefere?',
 	or: 'ou',

@@ -14,7 +14,7 @@ export const pt: GameTranslation<typeof en> = {
 	rule2: 'Peça outra carta ou pare. O Ás vale 1 ou 11, e as figuras, 10.',
 	rule3: 'Ganhar ou empatar uma mão vale um ponto, e vence quem fizer mais.',
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua.',
-	watching: 'Você assiste esta mão: joga a partir da próxima',
+	watching: 'Só assistindo: você joga na próxima mão',
 
 	'table.title': 'Sua mesa',
 	'table.goal': 'Vence a mão quem chegar mais perto de 21',

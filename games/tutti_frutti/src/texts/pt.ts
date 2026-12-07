@@ -21,7 +21,7 @@ export const pt: GameTranslation<typeof en> = {
 	rule2: 'Quando tiver todas, grite Stop! e a rodada fecha.',
 	rule3: 'Vence quem fizer mais, e o que ninguém mais escreveu vale o dobro.',
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua.',
-	watching: 'Você está assistindo: joga a partir da próxima rodada',
+	watching: 'Só assistindo: você joga na próxima rodada',
 
 	'writing.letterIs': 'A letra é',
 	'writing.allWith': 'Tudo com {letter}',

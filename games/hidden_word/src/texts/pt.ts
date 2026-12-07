@@ -19,7 +19,7 @@ export const pt: GameTranslation<typeof en> = {
 	rule2: 'Na sua vez, peça uma letra ou chute a palavra; cada erro enche o balão.',
 	rule3: 'Revelar letras e acertar a palavra vale pontos, e vence quem fizer mais.',
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua.',
-	watching: 'Você está assistindo: joga a partir da próxima palavra.',
+	watching: 'Só assistindo: você joga na próxima palavra.',
 
 	'turn.help':
 		'Peça uma letra (+{letter} por casa) ou chute a palavra (+{guess} por casa que falta)',

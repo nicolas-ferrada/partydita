@@ -19,7 +19,7 @@ export const pt: GameTranslation<typeof en> = {
 	rule2: 'Escreva o “mas” que baixa a nota até o seu número.',
 	rule3: 'Adivinhe os números: você pontua se acertar e se acertarem o seu; vence quem fizer mais.',
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua.',
-	watching: 'Você está assistindo: joga a partir da próxima rodada.',
+	watching: 'Só assistindo: você joga na próxima rodada.',
 	'audience.writing': 'Esperando: o público não escreve, só vota.',
 
 	'writing.number': 'Seu número',
