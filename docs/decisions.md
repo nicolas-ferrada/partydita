@@ -3213,6 +3213,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Offering Portuguese in every build at once:** production would show English to Portuguese players until every text is translated.
   - **A short name "PT":** it isn't the start of "Português", so a voice saying "PT" wouldn't press it.
 
+## 2026-12-07 · The games' names in Brazilian Portuguese [D]
+
+- **Decision:** the founder's proposal, which he may still change. Each game's Portuguese name is its `name/pt.ts`, and the texts that name a game say it the same way:
+
+  | Game | In Portuguese |
+  |---|---|
+  | Tutti Frutti | Stop, its shout and its button "Stop!" |
+  | Impostor | Impostor, a clue a "dica" |
+  | Hidden Word | Palavra secreta |
+  | Trivia | Quiz |
+  | Daily Trivia | Quiz do Dia |
+  | Tough Call | Você prefere? |
+  | Rate Them | Que nota você dá? |
+  | 21 | 21 |
+  | Shuffle | Zapping |
+  | Tonight's Awards | Prêmios da noite |
+
+- **Why:** each is the name Brazilian players already give the game, or the question it asks, as Spanish's are.
+- **Rejected alternatives:**
+  - **"Forca" for Hidden Word:** the game draws a balloon that pops, not a gallows.
+  - **"Quanto você dá?" for Rate Them:** it reads with a double meaning in Brazil.
+  - **Keeping the English names:** only Impostor and 21 read the same in Portuguese.
+
 ## Open
 
 - **The final license,** when the repo opens.
