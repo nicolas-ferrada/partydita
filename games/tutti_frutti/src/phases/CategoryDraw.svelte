@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The players' categories in a draw before round 1, as the production client's: a highlight runs
+	// The players' categories in a draw before a round, as the production client's: a highlight runs
 	// through them, slower and slower, and lands on the one the server drew, which then says it's
 	// played, on a card that comes into sight. Never who wrote which: nobody learns that until the
 	// end. Where it can't spin, it holds still on the drawn one from the start (`wheel.ts`), as on a

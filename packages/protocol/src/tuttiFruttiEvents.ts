@@ -29,8 +29,9 @@ export interface TuttiFruttiEventData {
 	/** The draw among the players' categories starts, with this many. */
 	readonly category_draw_started: { readonly candidates: number };
 	/**
-	 * Right before round 1, in `players` mode: how many categories the players wrote, how many of
-	 * those are played, and how many came from the deck. Never their names.
+	 * Right before round 1, in `players` mode, and with `changeEachRound` before every round: how
+	 * many categories the players wrote, how many of those the round plays, and how many came from
+	 * the deck. Never their names.
 	 */
 	readonly categories_set: {
 		readonly written: number;
