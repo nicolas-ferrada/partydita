@@ -3196,6 +3196,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The right margin, or the left one's top:** as free at the sizes that have room, but the card would stand somewhere else than over the plaza's column, and cross the screen as the plaza hides or shows.
   - **A shorter card on a short screen,** its lines side by side or fewer: what the card says changes, the founder's call.
 
+## 2026-12-07 · Brazilian Portuguese, carried and offered per build [D]
+
+- **Decision:** the founder's call. The app carries a third language, Brazilian Portuguese (`pt`), in every build, and offers it only where the build names it (`VITE_EXTRA_LOCALES`, `apps/client/.env.*`; `architecture.md` § 4): the test build and the dev server do, production doesn't, until the founder turns it on. Spanish and English are offered everywhere. These are the main agent's calls within it, which the founder may still change:
+  - **Every text has a Portuguese one, English until it's translated.** The types require the language everywhere, so the tickets that translate it only change texts. `tools/i18n` counts the texts still in English, and fails while production offers Portuguese with any of them left.
+  - **What a build doesn't offer is never picked:** the browser's languages, the saved choice and the switches all read the offered ones alone, and a room's content language chip lists only those. A player who picked Portuguese in the test build gets the usual pick in production.
+  - **Named "Português", "POR" in a small switch,** whose short name starts its full one, so that a voice saying what shows presses it; the page says `pt-BR`.
+  - **The Daily Trivia stays in Spanish and English:** a Portuguese player gets the Spanish one, as the server answers any other language. The Impostor has no regions in Portuguese, only its neutral one, shown as "Brasil".
+- **Why:** the server plays Portuguese rooms already, with Spanish content where it has none of its own, and offers the language only where it's turned on. The app carrying it in every build lets the test build be played in it while the texts are translated, ticket by ticket, without a branch that drifts.
+- **What it costs:**
+  - The entry grows by about 0.1 to 0.2 KB brotli, 242.41 to between 242.52 and 242.60 KB, with the third language's names and loaders [M: one run of `npm run check:size` on `dev` at 6ec1a0c4, two on the branch]. Portuguese's texts are a chunk of their own outside the entry, as each language's are.
+  - Google Sans's subset holds the letters of Google's own Portuguese texts for its button, "Continuar com o Google" and "Fazer login com o Google": F, m and z more, 3.77 to 4.00 KB. Roboto's Latin subset already held every letter of Portuguese.
+  - Until they're translated, a test build in Portuguese shows English, with Spanish content in its rooms.
+- **Rejected alternatives:**
+  - **Reading the offered languages from the server as the app starts:** the language is picked before any call to the server, for the entry's first frame, and a call that fails would change the pick.
+  - **Offering Portuguese in every build at once:** production would show English to Portuguese players until every text is translated.
+  - **A short name "PT":** it isn't the start of "Português", so a voice saying "PT" wouldn't press it.
+
 ## Open
 
 - **The final license,** when the repo opens.
