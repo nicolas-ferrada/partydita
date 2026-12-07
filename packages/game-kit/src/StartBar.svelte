@@ -3,7 +3,8 @@
 	// leads it with, as who's in the room, and "Start" for whoever may start the game, the screen's
 	// main action, with why the room didn't start under it, or for everyone else who they wait for;
 	// and over them, what the lobby opens in it, as the list of who's in the room. A control of the lobby that the focus
-	// moves to scrolls clear of it. Where the lobby lets it, Enter and a controller's A press "Start"
+	// moves to scrolls clear of it, and a tap on what shows of one around its card goes to that
+	// control. Where the lobby lets it, Enter and a controller's A press "Start"
 	// too with nothing focused, as Play's do in the plaza, and on a computer it shows their hint
 	// while the keyboard or a controller is in use. On a phone, "Start" spans the card under what
 	// leads it; on a computer, it sits at the card's end, as wide as a column beside the main one.
@@ -82,7 +83,9 @@
 <style>
 	/* Stuck to the foot of what scrolls, over the lobby's end as it passes under it, a little off the
 	   screen's foot, within its safe area. Where the place gives the lobby more height than it takes,
-	   as the table does, it takes what's left over it, at the lobby's foot. */
+	   as the table does, it takes what's left over it, at the lobby's foot. Its clear edges around
+	   its card take no press: a tap on what shows of the lobby there, passing under it, goes to
+	   that. Scrolled to its end, the lobby leaves the bar its own place, so it covers nothing. */
 	.bar {
 		position: sticky;
 		z-index: 1;
@@ -91,9 +94,11 @@
 		width: 100%;
 		margin-top: auto;
 		padding: var(--ui-space-3) 0 calc(var(--ui-space-3) + env(safe-area-inset-bottom));
+		pointer-events: none;
 	}
 
-	/* Its card, deep enough that a bright control passing under it hardly shows through. */
+	/* Its card, deep enough that a bright control passing under it hardly shows through, and which
+	   takes the presses on it. */
 	.card {
 		display: flex;
 		flex-direction: column;
@@ -102,6 +107,7 @@
 		border-radius: var(--ui-radius-card);
 		background: var(--ui-foot);
 		box-shadow: var(--ui-lift-2);
+		pointer-events: auto;
 	}
 
 	/* What leads it over "Start" on a phone; beside it on a computer. */
