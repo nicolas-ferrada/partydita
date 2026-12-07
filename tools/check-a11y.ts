@@ -7,7 +7,9 @@
 // a simulated controller at 1280x720 and 1920x1080 in English, and with the interface's size at
 // 200%, a phone's layout turned sideways, closing the layer the state opened; with less motion
 // asked for at 390x844 in Spanish; and zoomed to 200% from 1280x720, and from 390x844 in Spanish
-// and Portuguese, at 640x360 and 320x568, and with the interface's size at 200%, as it is. It fails
+// and Portuguese, at 640x360 and 320x568, and with the interface's size at 200%, as it is; and in
+// every look, a foot stuck over what scrolls, as a lobby's Start bar: its clear edges must take no
+// press, and with what it sticks over scrolled to its end, it must cover none of it. It fails
 // on a serious or critical finding, and on anything a walk finds, and lists the rest, with what
 // axe-core couldn't decide, for review. It fails too on a state that didn't play as its data says.
 // --state <name> plays only that state and the ones under it, such as `impostor` for every one of
