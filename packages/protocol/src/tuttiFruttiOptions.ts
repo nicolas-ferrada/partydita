@@ -280,7 +280,10 @@ export interface TuttiFruttiOptions {
 	readonly chosen: readonly string[];
 	/** The host's own categories' names: what `chosen` mode plays besides. */
 	readonly custom: readonly string[];
-	/** In `random` mode, other categories each round. */
+	/**
+	 * Other categories each round, in `players` and `random` modes: in `players` mode, each round
+	 * draws a player's category no round played yet. `classic` and `chosen` modes keep theirs.
+	 */
 	readonly changeEachRound: boolean;
 	readonly letters: TuttiFruttiLetterSet;
 	/** The letters of a `custom` set, in either case. */
@@ -303,7 +306,7 @@ const PACE = {
 	categoryMode: 'players',
 	chosen: [],
 	custom: [],
-	changeEachRound: false,
+	changeEachRound: true,
 	letters: 'classic',
 	customLetters: '',
 	bastaMode: 'full',

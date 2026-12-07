@@ -41,7 +41,7 @@ describe('paceOf', () => {
 			{ categoryCount: 7 },
 			{ chosen: ['animal'] },
 			{ custom: ['Pizza toppings'] },
-			{ changeEachRound: true },
+			{ changeEachRound: false },
 			{ letters: 'easy' },
 			{ customLetters: 'ABCDE' },
 			{ writeSec: 120 },

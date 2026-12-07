@@ -139,6 +139,24 @@ describe('the game’s end', () => {
 		expect(none).not.toContain(t('over.categoriesBy'));
 	});
 
+	it('tells who wrote every player’s category the game played, one a round, in the order played', () => {
+		const html = draw(
+			at({
+				categories: [
+					{ id: 'animal', name: 'Animal' },
+					{ id: 'player_3', name: 'Things in a fridge', by: DANI },
+					{ id: 'player_1', name: 'A Simpsons character', by: CARO },
+					{ id: 'player_2', name: 'Board games', by: ANA },
+				],
+			}),
+		);
+		expect(rowsOf(html, 'written')).toEqual([
+			t('over.writtenBy', { category: 'Things in a fridge', name: 'Dani' }),
+			t('over.writtenBy', { category: 'A Simpsons character', name: 'Caro' }),
+			t('over.writtenBy', { category: 'Board games', name: 'Ana' }),
+		]);
+	});
+
 	it('says when the room goes back to the lobby, and offers the host to go now', () => {
 		const html = draw(at());
 		expect(html).toContain(kit('kit.lobbyIn', { seconds: 17 }));

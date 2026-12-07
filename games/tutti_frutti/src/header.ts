@@ -1,6 +1,7 @@
 // What Tutti Frutti's header says over each phase, as the production client's: the phase's title,
-// the round once the first one starts, unless the game plays as a round of a match, the round's
-// letter from the writing on, and the timer. The writing counts down to when its time runs out,
+// the round once the first one starts, and in a draw between rounds the one it draws for, unless
+// the game plays as a round of a match, the round's letter from the writing on, never in a draw,
+// and the timer. The writing counts down to when its time runs out,
 // which the view says, rather than to the phase's deadline, which comes a moment later; as someone
 // calls STOP!, no timer shows.
 import { TICK_UNDER_SECONDS } from '@partydita/game-kit';
@@ -35,10 +36,13 @@ export function headerOf(
 	asRound = false,
 ): HeaderOf {
 	const { phase, view } = game;
+	// A draw between rounds still holds the round before's number and letter: it draws for the next.
+	const drawing = phase === 'category_draw';
+	const round = drawing && view.round > 0 ? view.round + 1 : view.round;
 	const shown = {
 		title: `phase.${phase}`,
-		round: view.round > 0 && !asRound ? { round: view.round, total: view.totalRounds } : null,
-		letter: phase === 'game_over' || view.letter === '' ? null : view.letter,
+		round: round > 0 && !asRound ? { round, total: view.totalRounds } : null,
+		letter: drawing || phase === 'game_over' || view.letter === '' ? null : view.letter,
 	} as const;
 	if (phase === 'writing') {
 		return { ...shown, deadline: view.writeEndsAt, urgentUnder: WRITING_URGENT_SECONDS };

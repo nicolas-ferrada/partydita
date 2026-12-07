@@ -63,6 +63,16 @@ describe('headerOf', () => {
 		}
 		expect(headerOf(gameOf('game_over'), DEADLINE).letter).toBeNull();
 	});
+
+	it('shows, in a draw between rounds, the round it draws for and no letter, as the view still holds the last round’s', () => {
+		const between = gameOf('category_draw', { round: 1, letter: 'K', categories: [] });
+		expect(headerOf(between, DEADLINE)).toMatchObject({
+			round: { round: 2, total: 3 },
+			letter: null,
+			deadline: DEADLINE,
+		});
+		expect(headerOf(between, DEADLINE, true).round).toBeNull();
+	});
 });
 
 describe('enterOf', () => {
