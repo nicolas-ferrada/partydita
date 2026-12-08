@@ -3215,7 +3215,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-12-07 · The games' names in Brazilian Portuguese [D]
 
-- **Decision:** the founder's proposal, which he may still change. Each game's Portuguese name is its `name/pt.ts`, and the texts that name a game say it the same way:
+- **Decision:** confirmed by the founder on 2026-12-07. Each game's Portuguese name is its `name/pt.ts`, and the texts that name a game say it the same way:
 
   | Game | In Portuguese |
   |---|---|
