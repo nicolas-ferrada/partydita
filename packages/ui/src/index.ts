@@ -28,6 +28,7 @@ export { default as Field } from './Field.svelte';
 export {
 	createGamepadNavigation,
 	PAD_PRESS,
+	PAD_RELEASE,
 	type GamepadNavigation,
 	type GamepadNavigationOptions,
 	type PadButton,

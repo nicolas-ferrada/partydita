@@ -1,4 +1,4 @@
-import { PAD_PRESS } from '@partydita/ui';
+import { PAD_PRESS, PAD_RELEASE } from '@partydita/ui';
 import { describe, expect, it } from 'vitest';
 import {
 	eventTime,
@@ -246,13 +246,13 @@ describe('listenOneButton', () => {
 		expect(kinds()).toEqual(['press', 'release hold', 'press', 'release tap']);
 	});
 
-	it('taps with a controller’s A and swipes with its d-pad’s sides, which it takes from the page, and leaves its other buttons', () => {
+	it('presses with a controller’s A and swipes with its d-pad’s sides, which it takes from the page, and leaves its other buttons', () => {
 		const { stage, kinds } = setUp();
 		const presses = ['a', 'left', 'right', 'down', 'up', 'b'].map(
 			(detail) => new CustomEvent(PAD_PRESS, { detail, cancelable: true }),
 		);
 		for (const press of presses) stage.dispatchEvent(press);
-		expect(kinds()).toEqual(['press', 'release tap', 'swipe left', 'swipe right']);
+		expect(kinds()).toEqual(['press', 'swipe left', 'swipe right']);
 		expect(presses.map((press) => press.defaultPrevented)).toEqual([
 			true,
 			true,
@@ -261,6 +261,29 @@ describe('listenOneButton', () => {
 			false,
 			false,
 		]);
+	});
+
+	it('holds with a controller’s A for as long as it stays down, and taps with a quick one', () => {
+		const { stage, kinds, at } = setUp();
+		const pad = (type: string) =>
+			stage.dispatchEvent(new CustomEvent(type, { detail: 'a', cancelable: true }));
+		pad(PAD_PRESS);
+		at(1000 + HOLD_MS + 200);
+		pad(PAD_PRESS);
+		pad(PAD_RELEASE);
+		at(2000);
+		pad(PAD_PRESS);
+		at(2050);
+		pad(PAD_RELEASE);
+		expect(kinds()).toEqual(['press', 'release hold', 'press', 'release tap']);
+	});
+
+	it('takes no controller’s release for a press of another kind', () => {
+		const { stage, pointer, kinds } = setUp();
+		pointer('pointerdown', 1000);
+		stage.dispatchEvent(new CustomEvent(PAD_RELEASE, { detail: 'a' }));
+		pointer('pointerup', 1500);
+		expect(kinds()).toEqual(['press', 'release hold']);
 	});
 
 	it('opens no menu on a long press', () => {

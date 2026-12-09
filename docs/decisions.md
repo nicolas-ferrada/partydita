@@ -3271,7 +3271,6 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Why:** the prototype is for the founder to play in the test build before its rules settle; production's players see nothing of it.
 - **What it costs:**
   - Production's entry carries its name and its card, about 0.45 KB brotli, 242.91–242.95 KB to 243.24–243.39 KB [M: `npm run check:size`], since the size check wants every game in the workspace a chunk of its own. Leaving them out of a build that doesn't offer them would need the check to know which games a build offers.
-  - A controller's A is a tap, so it can't hold Infla's pump.
 - **Rejected alternatives:**
   - **Listed in every build, as the other games:** production's table would offer a game its server refuses (`unknown_game`).
   - **The heart-lost events passed to games:** a change to every game's context for one prototype.
