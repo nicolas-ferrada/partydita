@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./ActionStage": "./src/ActionStage.svelte",
 		"./AnswerTile": "./src/AnswerTile.svelte",
 		"./answerKeys": "./src/answerKeys.ts",
 		"./card": "./src/card.ts",
