@@ -19,12 +19,15 @@ import { choiceShows, pickGame, tileOrder } from './choice';
 import { fakeCard } from './fakeCard';
 import { otherGames } from './otherGames';
 import {
+	ALL_GAMES,
+	EXTRA_GAMES,
 	gameEntry,
 	gameNameOf,
 	GAMES,
 	listedGames,
 	loadGame,
 	namesMissingGame,
+	offeredGames,
 	roundEntry,
 	secretCardGames,
 	type GameEntry,
@@ -95,7 +98,7 @@ describe('GAMES', () => {
 
 	it('marks the games with secrets for the secret card, and lists them in the lobby’s order', () => {
 		expect(secretCardGames(GAMES).map(({ id }) => id)).toEqual(['impostor', 'rate', 'twenty_one']);
-		for (const { id, entry } of listedGames(GAMES)) {
+		for (const { id, entry } of listedGames(ALL_GAMES)) {
 			expect(entry.secretCard, id).toBe(
 				['impostor', 'rate', 'twenty_one'].includes(id) ? true : undefined,
 			);
@@ -103,7 +106,7 @@ describe('GAMES', () => {
 	});
 
 	it('marks the night’s awards as naming no winners, and only them', () => {
-		for (const { id, entry } of listedGames(GAMES)) {
+		for (const { id, entry } of listedGames(ALL_GAMES)) {
 			expect(entry.namesWinners, id).toBe(id === 'awards' ? false : undefined);
 		}
 	});
@@ -111,7 +114,7 @@ describe('GAMES', () => {
 	// Each game's module loads in a case of its own, given more than vitest's 5 s: loading one
 	// compiles its components, and the first also game-kit's, which a machine busy with the other
 	// workspaces' tests takes longer for. One case for them all would grow with every game it lists.
-	for (const [id, entry] of Object.entries(GAMES)) {
+	for (const [id, entry] of Object.entries(ALL_GAMES)) {
 		it(
 			`lists ${id} with a module that’s its own, with its texts in every language`,
 			async () => {
@@ -124,7 +127,7 @@ describe('GAMES', () => {
 	}
 
 	it('names each game in every language', () => {
-		for (const [id, entry] of Object.entries(GAMES)) {
+		for (const [id, entry] of Object.entries(ALL_GAMES)) {
 			for (const locale of LOCALES) {
 				expect(entry.name[locale].trim(), `${id} ${locale}`).not.toBe('');
 			}
@@ -148,7 +151,7 @@ describe('GAMES', () => {
 	});
 
 	it('says each line on the wheel in every language, and in no other', () => {
-		for (const [id, { wheel }] of Object.entries(GAMES)) {
+		for (const [id, { wheel }] of Object.entries(ALL_GAMES)) {
 			if (wheel === undefined) continue;
 			expect(Object.keys(wheel).sort(), id).toEqual([...LOCALES].sort());
 			for (const locale of LOCALES) {
@@ -159,7 +162,7 @@ describe('GAMES', () => {
 
 	it('gives each game a card of its own: a line in every language, a color and a scene', () => {
 		const scenes = new Set<string>();
-		for (const [id, { card }] of Object.entries(GAMES)) {
+		for (const [id, { card }] of Object.entries(ALL_GAMES)) {
 			for (const locale of LOCALES) {
 				expect(card.line[locale].trim(), `${id} ${locale}`).not.toBe('');
 			}
@@ -167,17 +170,17 @@ describe('GAMES', () => {
 			expect(card.scene.trim(), id).not.toBe('');
 			scenes.add(card.scene);
 		}
-		expect(scenes.size).toBe(Object.keys(GAMES).length);
+		expect(scenes.size).toBe(Object.keys(ALL_GAMES).length);
 	});
 
 	it('draws each game’s scene with shapes alone, as the page takes it under Discord’s policy', () => {
-		for (const [id, { card }] of Object.entries(GAMES)) {
+		for (const [id, { card }] of Object.entries(ALL_GAMES)) {
 			expect(sceneProblems(card.scene), id).toEqual([]);
 		}
 	});
 
 	it('marks the Zapping alone as a mode, which plays a bit of the others, and the game that plays their rounds', () => {
-		for (const [id, entry] of Object.entries(GAMES)) {
+		for (const [id, entry] of Object.entries(ALL_GAMES)) {
 			expect(entry.mode === true, id).toBe(id === 'shuffle');
 			expect(entry.playsRounds === true, id).toBe(id === 'shuffle');
 		}
@@ -185,7 +188,7 @@ describe('GAMES', () => {
 	});
 
 	it('marks the Zapping alone as the game the table recommends to start with', () => {
-		for (const [id, entry] of Object.entries(GAMES)) {
+		for (const [id, entry] of Object.entries(ALL_GAMES)) {
 			expect(entry.recommended, id).toBe(id === 'shuffle' ? true : undefined);
 		}
 	});
@@ -200,6 +203,37 @@ describe('GAMES', () => {
 		const shows = choiceShows(listedGames(GAMES), selected);
 		expect(shows.kind).toBe('lobby');
 		expect(shows.kind === 'lobby' && shows.game.id).toBe('shuffle');
+	});
+});
+
+describe('the extra games', () => {
+	it('are only ¡Cambio!, a prototype the dev environment’s server alone plays', () => {
+		expect(Object.keys(EXTRA_GAMES)).toEqual(['cambio']);
+		for (const id of Object.keys(EXTRA_GAMES))
+			expect(GAMES[id as keyof typeof GAMES], id).toBeUndefined();
+	});
+
+	it('are listed by no build whose setting names none, as production’s', () => {
+		for (const offer of [undefined, '', ' ', 'a_newer_game', 'constructor']) {
+			expect(offeredGames(offer), String(offer)).toEqual(GAMES);
+		}
+	});
+
+	it('are listed where the build names them, after the others, in the lobby’s order', () => {
+		const offered = offeredGames('cambio');
+		expect(listedGames(offered).map(({ id }) => id)).toEqual([
+			...listedGames(GAMES).map(({ id }) => id),
+			'cambio',
+		]);
+		expect(offeredGames(' cambio ,pt')).toEqual(offered);
+	});
+
+	it('list ¡Cambio! with no pick of its own and no line on the wheel, to be picked and started', () => {
+		const cambio = gameEntry(ALL_GAMES, 'cambio');
+		expect(cambio?.available).toBe(true);
+		expect(cambio?.pick).toBeUndefined();
+		expect(cambio?.wheel).toBeUndefined();
+		expect(cambio?.opens).toBeUndefined();
 	});
 });
 
