@@ -117,6 +117,22 @@ describe('roomView', () => {
 		expect(read({ ...lobby, session: ready }).session).toEqual(ready);
 	});
 
+	it('reads the night’s points, who leads them and its final, those who left named', () => {
+		const night = {
+			played: 5,
+			since: 1793549000000,
+			awardsFrom: 5,
+			points: { [luna.id]: 38, 'c71d2a90-…': 31, '9e4a7b10-…': 24, '@publico': 7 },
+			leaders: [luna.id],
+			finalIn: 0,
+			final: true,
+			names: { '9e4a7b10-…': 'Caro' },
+		};
+		expect(read({ ...lobby, session: night }).session).toEqual(night);
+		const first = { ...lobby.session, points: {}, leaders: [], finalIn: 5, final: false };
+		expect(read({ ...lobby, session: first }).session).toEqual(first);
+	});
+
 	it('reads the audience whole, as everyone in the room sees it', () => {
 		const busy = {
 			top: [{ id: luna.id, name: 'Luna', points: 40 }],
@@ -174,6 +190,12 @@ describe('roomView', () => {
 			{ ...lobby, session: { ...lobby.session, since: undefined } },
 			{ ...lobby, session: { ...lobby.session, since: '1793549000000' } },
 			{ ...lobby, session: { ...lobby.session, awardsFrom: null } },
+			{ ...lobby, session: { ...lobby.session, points: { [luna.id]: '38' } } },
+			{ ...lobby, session: { ...lobby.session, points: [38] } },
+			{ ...lobby, session: { ...lobby.session, leaders: luna.id } },
+			{ ...lobby, session: { ...lobby.session, finalIn: '3' } },
+			{ ...lobby, session: { ...lobby.session, final: 'yes' } },
+			{ ...lobby, session: { ...lobby.session, names: { [luna.id]: 3 } } },
 		];
 		for (const value of offShape) expect(() => read(value)).toThrow(ProtocolError);
 	});
