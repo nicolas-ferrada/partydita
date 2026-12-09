@@ -8,6 +8,7 @@ export const SAME_ON_PURPOSE: Readonly<Record<string, readonly string[]>> = {
 		'member.host',
 		'achievements.basta.name',
 		'daily.percent',
+		'night.final',
 	],
 	'games/awards/src/texts/pt.ts': ['quote'],
 	'games/hidden_word/src/texts/pt.ts': ['triedWord'],

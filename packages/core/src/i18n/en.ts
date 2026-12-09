@@ -417,6 +417,21 @@ export const en = {
 	'room.lastYou': '{name} (you)',
 	'room.lastEnded': 'The host ended it, so no points were kept.',
 	'room.lastNone': 'Nobody scored.',
+	// The night's standing, between games, in the table's lobby and the room's panel: its name, who
+	// leads the night's points and by how much, or who are tied at the top and on how many, and how
+	// many games are left before the night's final, or that it's next; and the final itself, whose
+	// points count double, as a mark, with its words for screen readers.
+	'night.title': 'Tonight’s points',
+	'night.leads': '{name} leads by {points} points',
+	'night.leadsOne': '{name} leads by 1 point',
+	'night.leadYou': 'You lead by {points} points',
+	'night.leadYouOne': 'You lead by 1 point',
+	'night.tied': '{names} are tied at {points}',
+	'night.finalIn': '{count} games to the final',
+	'night.finalInOne': '1 game to the final',
+	'night.finalNext': 'The final is next',
+	'night.final': 'Final · ×2',
+	'night.finalLabel': 'The night’s final: points count double',
 
 	// The ways to the community's Discord server, as the production client words them: its link,
 	// which the room's panel names Discord's mark by too; on "Your profile", from the silver rank

@@ -50,11 +50,7 @@ export function lastResultOf(
 	const game = entry?.name ?? null;
 	if (entry?.namesWinners === false) return { game, outcome: null };
 	const { players } = room.view;
-	const whoIs = (id: string): Who => {
-		const name = players.find((player) => player.id === id)?.name ?? ownName(last.names, id);
-		if (name !== undefined) return { name, you: id === room.you };
-		return { text: id === AUDIENCE_SEAT ? 'scoreboard.audience' : 'scoreboard.gone' };
-	};
+	const whoIs = (id: string): Who => whoOf(room, last.names, id);
 	const { winners } = last;
 	if (winners !== undefined) {
 		if (winners.length > 0) return { game, outcome: { kind: 'won', who: winners.map(whoIs) } };
@@ -74,9 +70,29 @@ export function lastResultOf(
 	return { game, outcome: { kind: 'top', who, points: first.total } };
 }
 
+/**
+ * Who `id` is in `room`: a member by the room's name for them, one who left by the name `names`
+ * kept, the audience's seat as such, and anyone else as one who left.
+ */
+export function whoOf(
+	room: RoomSnapshot,
+	names: Readonly<Record<string, string>> | undefined,
+	id: string,
+): Who {
+	const name = room.view.players.find((player) => player.id === id)?.name ?? ownName(names, id);
+	if (name !== undefined) return { name, you: id === room.you };
+	return { text: id === AUDIENCE_SEAT ? 'scoreboard.audience' : 'scoreboard.gone' };
+}
+
 /** A name the room kept for one who left, by their id: only its own keys. */
 function ownName(names: Readonly<Record<string, string>> | undefined, id: string) {
 	return names && Object.prototype.hasOwnProperty.call(names, id) ? names[id] : undefined;
+}
+
+/** Who someone is, in the language on screen, with "(you)" for the player. */
+export function sayWho(i18n: Pick<I18n, 't'>, who: Who): string {
+	if ('text' in who) return i18n.t(who.text);
+	return who.you ? i18n.t('room.lastYou', { name: who.name }) : who.name;
 }
 
 /**
@@ -85,12 +101,7 @@ function ownName(names: Readonly<Record<string, string>> | undefined, id: string
  */
 export function sayOutcome(i18n: Pick<I18n, 't'>, outcome: Outcome | null): string {
 	if (outcome === null) return '';
-	const say = (who: Who) =>
-		'text' in who
-			? i18n.t(who.text)
-			: who.you
-				? i18n.t('room.lastYou', { name: who.name })
-				: who.name;
+	const say = (who: Who) => sayWho(i18n, who);
 	switch (outcome.kind) {
 		case 'won': {
 			const names = namesList(outcome.who.map(say), i18n.t('room.lastAnd'));
