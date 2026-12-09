@@ -15,8 +15,9 @@
 	import ActionStage from '@partydita/game-kit/ActionStage';
 	import { localSoundsOf } from '@partydita/game-kit/sound';
 	import { startStepLoop } from '@partydita/game-kit/stepLoop';
-	import type { CambioPrivateView, CambioView } from '@partydita/protocol';
+	import type { CambioPrivateView, CambioView, Character } from '@partydita/protocol';
 	import { untrack } from 'svelte';
+	import { castOf } from '../cast';
 	import { stripOf } from '../hearts';
 	import { CONTROLS, VERBS } from '../microgames';
 	import { followNews } from '../news';
@@ -98,11 +99,12 @@
 	const strip = $derived(stripOf(view, own, you));
 	const lines = $derived(view.mode === 'last' && view.players.length > 6 ? 2 : 1);
 
-	// Whose face is the protagonist's head: the player's, or one who still plays.
-	const protagonist = $derived(
-		plays === 'play' ? you : (view.in.find((id) => id !== you) ?? view.in[0] ?? you),
-	);
-	const seat = $derived(seatOf(protagonist));
+	// Who the microgames draw, as each one's seat says what they wear.
+	const cast = $derived(castOf(view, you, plays, (id) => seatOf(id) !== undefined));
+	const wearOf = (id: string | null): Character | null =>
+		id === null ? null : (seatOf(id)?.character ?? null);
+	const star = $derived(wearOf(cast.star));
+	const turners = $derived([wearOf(cast.turners[0]), wearOf(cast.turners[1])] as const);
 
 	const moment = $derived(shown?.moment.kind ?? 'before');
 	const seconds = $derived(
@@ -179,7 +181,9 @@
 						shown={{ ...shown, scene: shown.scene }}
 						verb={verbOf(shown.scene)}
 						{side}
-						{seat}
+						{star}
+						out={cast.out}
+						{turners}
 					/>
 				{/key}
 			{/if}
