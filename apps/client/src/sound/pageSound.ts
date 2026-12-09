@@ -4,7 +4,9 @@
 // pluck, asks for it, from wherever it names it, and decoded once the context is there. Each plays at the player's volume, times its
 // own gain where the game gives one. A sound plays now or never: one that can't start at once, as
 // its file is still on its way or the context still starting, is dropped after a moment, so that
-// nothing that waited ever plays late or in a burst. A sound that fails is silence.
+// nothing that waited ever plays late or in a burst. A sound for what happens on the device itself,
+// as a tap, starts in the same task it's asked for in, or never: its file decoded already and the
+// context running. A sound that fails is silence.
 import type { GameSound } from '@partydita/game-kit';
 
 /** How long after it's asked for a sound may still start, in milliseconds. */
@@ -63,6 +65,8 @@ export function createPageSound<Buffer>({
 	let starting: Promise<void> = Promise.resolve();
 	const files = new Map<string, Promise<ArrayBuffer>>();
 	const buffers = new Map<string, Promise<Buffer>>();
+	// The sounds decoded, which a sound asked for at once can start with.
+	const ready = new Map<string, Buffer>();
 
 	const shows = (): boolean => document.visibilityState === 'visible';
 
@@ -81,9 +85,13 @@ export function createPageSound<Buffer>({
 		if (!buffer) {
 			buffer = fetched(url).then((data) => context.decode(data));
 			buffers.set(url, buffer);
-			// Decoding hands the bytes over, so they're kept no longer either way.
+			// Decoding hands the bytes over, so they're kept no longer either way, and a sound decoded
+			// can start at once from then on.
 			buffer.then(
-				() => files.delete(url),
+				(sound) => {
+					files.delete(url);
+					ready.set(url, sound);
+				},
 				() => {
 					files.delete(url);
 					buffers.delete(url);
@@ -152,6 +160,15 @@ export function createPageSound<Buffer>({
 				},
 				() => {},
 			);
+		},
+		playNow(url, gain = 1) {
+			const context = audio;
+			const level = volume() * gain;
+			if (!context || context.state !== 'running' || !shows() || level <= 0) return;
+			const buffer = ready.get(url);
+			// One never loaded plays nothing now, but is ready the next time.
+			if (buffer === undefined) void decoded(context, url).catch(() => {});
+			else context.start(buffer, level);
 		},
 	};
 }

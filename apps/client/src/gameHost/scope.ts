@@ -158,6 +158,9 @@ export function createScope(options: ScopeOptions): Scope {
 			play: (url, gain) => {
 				if (live) sound.play(url, gain);
 			},
+			playNow: (url, gain) => {
+				if (live) sound.playNow?.(url, gain);
+			},
 		},
 	};
 

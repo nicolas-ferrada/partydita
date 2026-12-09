@@ -245,7 +245,8 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	claimHeight(): () => void;
 	/**
 	 * Plays the game's sound effects, which it names through game-kit (`soundsOf`), as the room's
-	 * news comes: never ahead of it.
+	 * news comes: never ahead of it. What happens on the device itself, as the player's tap in an
+	 * action game, plays at once instead, or not at all (`localSoundsOf`).
 	 */
 	readonly sound: GameSound;
 	/** What the game keeps on this device, apart from every other game, such as the tips seen. */

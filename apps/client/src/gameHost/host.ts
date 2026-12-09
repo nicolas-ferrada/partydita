@@ -236,7 +236,7 @@ interface Mounted {
 const NONE: HostState = { kind: 'none' };
 const MISSING: HostState = { kind: 'missing' };
 const NO_STRIP: StripState = { shown: false, atTable: [] };
-const SILENCE: GameSound = { load() {}, play() {} };
+const SILENCE: GameSound = { load() {}, play() {}, playNow() {} };
 const NO_NOTES: RoundNotes = (_place, note, _retry, show) =>
 	note.subscribe((now) => {
 		if (now === 'came') show();

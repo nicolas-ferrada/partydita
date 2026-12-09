@@ -26,6 +26,7 @@
 		"./Pop": "./src/Pop.svelte",
 		"./serverMoment": "./src/serverMoment.ts",
 		"./share": "./src/share.ts",
+		"./sound": "./src/sound.ts",
 		"./standings": "./src/standings.ts",
 		"./starIcon": "./src/starIcon.ts",
 		"./Theme": "./src/Theme.svelte",

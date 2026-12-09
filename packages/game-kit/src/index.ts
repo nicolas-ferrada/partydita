@@ -170,6 +170,7 @@ export { SIZES } from './sizes';
 export { readAt } from './serverMoment';
 export { READ_EVERY_MS, serverNow, type ServerNow } from './serverNow.svelte';
 export {
+	localSoundsOf,
 	SOUND_FILES,
 	SOUND_GAINS,
 	soundsOf,
