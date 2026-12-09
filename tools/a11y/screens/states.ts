@@ -21,6 +21,7 @@ import {
 	type GameState,
 } from '@partydita/protocol';
 import * as awards from '../../../games/awards/src/fixtures.ts';
+import * as cambio from '../../../games/cambio/src/fixtures.ts';
 import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
 import * as hiddenWord from '../../../games/hidden_word/src/fixtures.ts';
 import * as impostor from '../../../games/impostor/src/fixtures.ts';
@@ -1478,6 +1479,7 @@ const LOBBIES = [
 	'quiz',
 	'twenty_one',
 	'shuffle',
+	'cambio',
 ].map(lobby);
 
 /** Every option a room's lobby holds for the Impostor, each in the range the API documents. */
@@ -1499,6 +1501,37 @@ const IMPOSTOR_GUESSING = {
 	...impostor.VIEWS.impostor_guess,
 	guess: { ...(impostor.VIEWS.impostor_guess as { guess: object }).guess, impostorId: BETO },
 };
+
+// ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
+// as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
+// the hearts, and at a full table of twelve, whose strip of hearts takes two lines.
+const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
+	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
+	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
+]);
+const TWELVE = impostor.TWELVE_SEATS.map(({ id }) => id);
+const eachOfTwelve = <T>(value: (k: number) => T): Record<string, T> =>
+	Object.fromEntries(TWELVE.map((id, k) => [id, value(k)]));
+const CAMBIO_MORE = [
+	...Object.entries(cambio.DUO_VIEWS).map(([name, view]) =>
+		phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, variant: 'duo' }),
+	),
+	phase('cambio', 'playing', {
+		view: {
+			...cambio.VIEWS.playing,
+			players: TWELVE,
+			in: TWELVE,
+			hearts: eachOfTwelve((k) => 4 - (k % 4)),
+			results: eachOfTwelve(() => [null, null, null, null]),
+			out: {},
+			passed: eachOfTwelve(() => 4),
+			last: null,
+		},
+		people: impostor.TWELVE_SEATS,
+		clock: cambio.NOW,
+		variant: 'twelve',
+	}),
+];
 
 const GAMES: readonly State[] = [
 	...LOBBIES,
@@ -1752,6 +1785,8 @@ const GAMES: readonly State[] = [
 	advancedLobby('shuffle', { stages: 5, games: [], doubleLast: true }),
 	...AWARDS,
 	...AWARDS_MORE,
+	...CAMBIO,
+	...CAMBIO_MORE,
 ];
 
 export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];

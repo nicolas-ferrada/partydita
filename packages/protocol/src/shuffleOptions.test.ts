@@ -38,8 +38,9 @@ describe('The Zapping’s options', () => {
 		]);
 	});
 
-	it('list the wheel’s games in the lobby’s order, the Zapping and the awards left out', () => {
-		const others = GAME_IDS.filter((id) => id !== 'shuffle' && id !== 'awards');
+	it('list the wheel’s games in the lobby’s order, the Zapping, the awards and ¡Cambio! left out', () => {
+		// ¡Cambio! has no Zapping round yet, as the contract says.
+		const others = GAME_IDS.filter((id) => !['shuffle', 'awards', 'cambio'].includes(id));
 		expect(SHUFFLE_WHEEL).toEqual(others);
 	});
 

@@ -3261,6 +3261,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The chip hidden in a public room:** 2026-11-20 already turned it down, since the room's language is worth reading for whoever joins.
   - **The lock and the line for everyone in a public room:** the languages were never anyone else's to pick, in any room, so their chip has nothing to explain.
 
+## 2026-12-09 · ¡Cambio!'s prototype, offered per build and drawn on its one button
+
+- **Decision:** ¡Cambio!'s client, its first three microgames (`architecture.md` § 3.30), these are the main agent's calls within the ticket, which the founder may still change:
+  - **Offered per build,** as Portuguese is (2026-12-07): listed where the build's setting names it (`VITE_EXTRA_GAMES`), the test build's and the dev server's, and never in production's, whose server doesn't play it.
+  - **The rules are the server's own,** copied byte for byte and proved the same by its test vectors, never written again here, so that a device and the server never disagree on a verdict.
+  - **A heart lost is read from the views,** a count that fell, and the player's own from their private verdict at once, since a game is given no events of the room's.
+  - **The stage's words are drawn as generated content,** not text: the whole stage is one button, and an audit reads a button's visible text as what it must be named by, whatever screen readers hear of it. They're said beside it.
+- **Why:** the prototype is for the founder to play in the test build before its rules settle; production's players see nothing of it.
+- **What it costs:**
+  - Production's entry carries its name and its card, about 0.45 KB brotli, 242.91–242.95 KB to 243.24–243.39 KB [M: `npm run check:size`], since the size check wants every game in the workspace a chunk of its own. Leaving them out of a build that doesn't offer them would need the check to know which games a build offers.
+- **Rejected alternatives:**
+  - **Listed in every build, as the other games:** production's table would offer a game its server refuses (`unknown_game`).
+  - **The heart-lost events passed to games:** a change to every game's context for one prototype.
+  - **The stage's words outside the button,** over it: a change to game-kit's stage, its layout and every action game's.
+
 ## Open
 
 - **The final license,** when the repo opens.

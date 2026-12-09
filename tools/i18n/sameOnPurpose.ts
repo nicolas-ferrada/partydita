@@ -11,6 +11,7 @@ export const SAME_ON_PURPOSE: Readonly<Record<string, readonly string[]>> = {
 		'night.final',
 	],
 	'games/awards/src/texts/pt.ts': ['quote'],
+	'games/cambio/src/texts/pt.ts': ['speed'],
 	'games/hidden_word/src/texts/pt.ts': ['triedWord'],
 	'games/impostor/src/texts/pt.ts': ['region.pe'],
 	'games/rate/src/texts/pt.ts': ['result.quote'],

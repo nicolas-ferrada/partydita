@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createGamepadNavigation, PAD_PRESS, type GamepadNavigationOptions } from './navigation';
+import {
+	createGamepadNavigation,
+	PAD_PRESS,
+	PAD_RELEASE,
+	type GamepadNavigationOptions,
+} from './navigation';
 import type { Rect } from './spatial';
 
 // Where the links the tests press lead.
@@ -86,7 +91,13 @@ function fakePage() {
 			/** The presses offered to it, and which it takes, as a control listening for them. */
 			offered: [] as string[],
 			takes: ((): boolean => false) as (button: string) => boolean,
+			/** The releases it was told of, of presses it took. */
+			released: [] as string[],
 			dispatchEvent(event: Event): boolean {
+				if (event.type === PAD_RELEASE) {
+					button.released.push((event as CustomEvent<string>).detail);
+					return true;
+				}
 				if (event.type !== PAD_PRESS) return true;
 				const { detail } = event as CustomEvent<string>;
 				button.offered.push(detail);
@@ -302,6 +313,51 @@ describe('createGamepadNavigation', () => {
 		expect(moving.click).not.toHaveBeenCalled();
 		expect(onBack).not.toHaveBeenCalled();
 		expect(onAction).not.toHaveBeenCalled();
+	});
+
+	it('tells the control that took A when A comes up, once, so that it can hold for as long', () => {
+		const page = fakePage();
+		start(page);
+		const holding = page.addButton({ left: 300, top: 280, right: 390, bottom: 320 });
+		holding.takes = (button) => button === 'a';
+		holding.focus();
+		const pad = connect(page);
+		pad.buttons[A]!.pressed = true;
+		page.runFrame(0);
+		page.runFrame(500);
+		expect(holding.offered).toEqual(['a']);
+		expect(holding.released).toEqual([]);
+		pad.buttons[A]!.pressed = false;
+		page.runFrame(516);
+		page.runFrame(532);
+		expect(holding.released).toEqual(['a']);
+	});
+
+	it('tells it as the polling stops while A is still down, since its release would never come', () => {
+		const page = fakePage();
+		start(page);
+		const holding = page.addButton({ left: 300, top: 280, right: 390, bottom: 320 });
+		holding.takes = (button) => button === 'a';
+		holding.focus();
+		const pad = connect(page);
+		pad.buttons[A]!.pressed = true;
+		page.runFrame(0);
+		page.document.visibilityState = 'hidden';
+		page.dispatch('visibilitychange');
+		expect(holding.released).toEqual(['a']);
+	});
+
+	it('tells no release of a press the control left, nor of another button it took', () => {
+		const page = fakePage();
+		start(page);
+		const control = page.addButton({ left: 300, top: 280, right: 390, bottom: 320 });
+		control.takes = (button) => button === 'b';
+		control.focus();
+		const pad = connect(page);
+		tap(page, pad, A, 0);
+		tap(page, pad, B, 100);
+		expect(control.click).toHaveBeenCalledOnce();
+		expect(control.released).toEqual([]);
 	});
 
 	it('offers the shoulder buttons to the focused control, and does nothing of its own with them', () => {

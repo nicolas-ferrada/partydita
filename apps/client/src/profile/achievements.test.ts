@@ -4,7 +4,7 @@
 // unknown ones it names; the count; and how far along one shows.
 import { ACHIEVEMENTS, GAME_IDS, type Achievement, type GameId } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { GAMES, listedGames } from '../gameHost/registry';
+import { ALL_GAMES, listedGames } from '../gameHost/registry';
 import {
 	ACHIEVEMENT_GROUPS,
 	achievementCount,
@@ -16,7 +16,7 @@ import {
 } from './achievements';
 
 /** The registry's games, in its order. */
-const REGISTRY = listedGames(GAMES).map(({ id }) => id);
+const REGISTRY = listedGames(ALL_GAMES).map(({ id }) => id);
 
 /** Every achievement, as the player's own profile gives them: in the API's order, some done. */
 const PROFILE: readonly Achievement[] = ACHIEVEMENTS.map(({ id, goal }, index) => ({

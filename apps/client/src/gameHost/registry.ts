@@ -9,6 +9,8 @@
 // table, so that a game joins it with its one line.
 import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
+import { card as cambioCard } from '@partydita/cambio/card';
+import { name as cambioName } from '@partydita/cambio/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
 import { name as dilemmaName } from '@partydita/dilemma/name';
 import { wheelLine as dilemmaWheel } from '@partydita/dilemma/wheelLine';
@@ -276,6 +278,37 @@ export const GAMES: GameRegistry = {
 		dressing: 'stage',
 	},
 };
+
+/**
+ * The games this app has that a build lists only where it offers them, by their ids in its setting
+ * (`VITE_EXTRA_GAMES`, split by commas), as one only the dev environment's server plays yet:
+ * production lists none of them.
+ */
+export const EXTRA_GAMES: GameRegistry = {
+	// A prototype: its rules may still change. No pick of its own, since it has no options, and no
+	// line on the Zapping's wheel, since a match plays no round of it yet.
+	cambio: {
+		name: cambioName,
+		card: cambioCard,
+		load: async () => (await import('@partydita/cambio')).default,
+		available: true,
+	},
+};
+
+/** Every game this app has, the extra ones included. */
+export const ALL_GAMES: GameRegistry = { ...GAMES, ...EXTRA_GAMES };
+
+/**
+ * The games a build lists: every game but the extra ones, and those of them `offer` names by id,
+ * split by commas. An id it doesn't know names nothing.
+ */
+export function offeredGames(offer: string | undefined, extra = EXTRA_GAMES): GameRegistry {
+	const named = new Set((offer ?? '').split(',').map((id) => id.trim()));
+	return {
+		...GAMES,
+		...Object.fromEntries(Object.entries(extra).filter(([id]) => named.has(id))),
+	};
+}
 
 /** A game this app has, by the id the room names it by. */
 export interface ListedGame {

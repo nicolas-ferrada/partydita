@@ -1,6 +1,8 @@
 import {
 	GAME_IDS,
 	readAwardsGame,
+	readCambioGame,
+	readCambioPrivate,
 	readDilemmaGame,
 	readDilemmaPrivate,
 	readHiddenWordGame,
@@ -41,6 +43,7 @@ const READERS: Readonly<
 	quiz: { game: readQuizGame, own: readQuizPrivate },
 	twenty_one: { game: readTwentyOneGame, own: readTwentyOnePrivate },
 	awards: { game: readAwardsGame },
+	cambio: { game: readCambioGame, own: readCambioPrivate },
 };
 
 describe('the games the check runs', () => {

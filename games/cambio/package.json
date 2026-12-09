@@ -1,0 +1,16 @@
+{
+	"name": "@partydita/cambio",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./card": "./src/card/index.ts",
+		"./name": "./src/name/index.ts"
+	},
+	"scripts": {
+		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
+	},
+	"dependencies": {
+		"svelte": "^5.57.3"
+	}
+}
