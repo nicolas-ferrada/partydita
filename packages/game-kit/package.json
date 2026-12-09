@@ -19,6 +19,7 @@
 		"./memory": "./src/memory.ts",
 		"./motion": "./src/motion.ts",
 		"./names": "./src/names.ts",
+		"./oneButton": "./src/oneButton.ts",
 		"./palette": "./src/palette.ts",
 		"./Panel": "./src/Panel.svelte",
 		"./placeFocus": "./src/placeFocus.ts",
