@@ -37,6 +37,12 @@ const draw = (room: GameSnapshot, now: number | null = NOW, words = t): string =
 const titleOf = (html: string): string =>
 	(/<h2 class="title[^"]*">([\s\S]*?)<\/h2>/.exec(html)?.[1] ?? '').trim();
 
+/** The strip of hearts as a screen reader reads it, beside the stage. */
+const heartsOf = (html: string): string[] => {
+	const list = /<ul class="hearts[^"]*">([\s\S]*?)<\/ul>/.exec(html)?.[1] ?? '';
+	return [...list.matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map(([, line]) => line ?? '');
+};
+
 /** Every aria-label, in order. */
 const labelsOf = (html: string): string[] =>
 	[...html.matchAll(/aria-label="([^"]*)"/g)].map(([, label]) => label ?? '');
@@ -101,9 +107,7 @@ describe('Game', () => {
 	});
 
 	it('lists each player’s hearts, the player first, and who’s out', () => {
-		const labels = labelsOf(draw(snapshotOf('playing')));
-		const hearts = labels.filter((label) => label.includes('hearts') || label.endsWith('out'));
-		expect(hearts).toEqual([
+		expect(heartsOf(draw(snapshotOf('playing')))).toEqual([
 			t('hearts.of', { name: 'Beto', hearts: 3, max: 4 }),
 			t('hearts.of', { name: 'Ana', hearts: 4, max: 4 }),
 			t('hearts.of', { name: 'Caro', hearts: 2, max: 4 }),
@@ -113,13 +117,15 @@ describe('Game', () => {
 
 	it('takes the player’s own heart as soon as their private view says they failed', () => {
 		const own = { block: 2, results: [{ ok: false, precision: 0 }, null, null, null] };
-		const labels = labelsOf(draw(snapshotOf('playing', { own })));
-		expect(labels).toContain(t('hearts.of', { name: 'Beto', hearts: 2, max: 4 }));
+		expect(heartsOf(draw(snapshotOf('playing', { own })))).toContain(
+			t('hearts.of', { name: 'Beto', hearts: 2, max: 4 }),
+		);
 	});
 
 	it('gives the pair their shared hearts', () => {
-		const labels = labelsOf(draw(snapshotOf('playing', { view: DUO_VIEWS.playing })));
-		expect(labels).toContain(t('hearts.pair', { hearts: 3, max: 4 }));
+		expect(heartsOf(draw(snapshotOf('playing', { view: DUO_VIEWS.playing })))).toEqual([
+			t('hearts.pair', { hearts: 3, max: 4 }),
+		]);
 	});
 
 	it('lets one who’s out, or has no seat, watch, saying so', () => {

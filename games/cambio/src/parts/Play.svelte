@@ -121,8 +121,20 @@
 
 	const verbOf = (scene: NonNullable<Shown['scene']>): string => t(VERBS[scene.id]);
 
-	// What a screen reader hears: each order, and how each play ended, once.
+	const newsLine = $derived(t(`news.${news ?? 'ready'}`));
+	const record = $derived(
+		view.mode === 'duo' && view.block <= 1 && view.record > 0
+			? t('record', { record: view.record })
+			: null,
+	);
+
+	// What a screen reader hears as it changes, since whatever the stage writes is part of its one
+	// button: what's coming before the block, each order, how each play ended, and the wait after.
 	const said = $derived.by(() => {
+		if (now === null) return t('syncing');
+		if (moment === 'before')
+			return [newsLine, record, fell].filter((line) => line !== null).join('. ');
+		if (moment === 'after') return t('waiting');
 		if (shown === null || shown.scene === null) return '';
 		const { kind } = shown.moment;
 		if (kind === 'order') {
@@ -140,14 +152,15 @@
 			: null,
 	);
 
-	const heartLabel = (id: string): string => {
-		if (strip.mode === 'duo') {
-			return t('hearts.pair', { hearts: strip.hearts, max: strip.max });
-		}
-		const row = strip.rows.find((each) => each.id === id);
-		if (row === undefined || row.out) return t('hearts.out', { name: nameOf(id) });
-		return t('hearts.of', { name: nameOf(id), hearts: row.hearts, max: strip.max });
-	};
+	// The strip of hearts as a screen reader reads it, beside the stage: each one's, or the pair's.
+	const heartLines = $derived.by((): string[] => {
+		if (strip.mode === 'duo') return [t('hearts.pair', { hearts: strip.hearts, max: strip.max })];
+		return strip.rows.map(({ id, hearts, out }) =>
+			out
+				? t('hearts.out', { name: nameOf(id) })
+				: t('hearts.of', { name: nameOf(id), hearts, max: strip.max }),
+		);
+	});
 </script>
 
 <div class="play" {@attach loop}>
@@ -170,31 +183,42 @@
 					/>
 				{/key}
 			{/if}
+			<!-- Read beside the stage: whatever is written here is part of its one button. -->
 			{#if now === null}
-				<div class="status"><p class="line">{t('syncing')}</p></div>
+				<div class="status" aria-hidden="true"><p class="line">{t('syncing')}</p></div>
 			{:else if moment === 'before'}
-				<div class="status">
-					<p class="news">{t(`news.${news ?? 'ready'}`)}</p>
+				<div class="status" aria-hidden="true">
+					<p class="news">{newsLine}</p>
 					<p class="count">{seconds}</p>
-					{#if view.mode === 'duo' && view.block <= 1 && view.record > 0}
-						<p class="line">{t('record', { record: view.record })}</p>
+					{#if record !== null}
+						<p class="line">{record}</p>
 					{/if}
 					{#if fell !== null}
 						<p class="line">{fell}</p>
 					{/if}
 				</div>
 			{:else if moment === 'after'}
-				<div class="status"><p class="line">{t('waiting')}</p></div>
+				<div class="status" aria-hidden="true"><p class="line">{t('waiting')}</p></div>
 			{/if}
 			{#if watchLine !== null && moment !== 'before'}
-				<p class="banner">{watchLine}</p>
+				<p class="banner" aria-hidden="true">{watchLine}</p>
 			{/if}
 		{/snippet}
 		{#snippet side(at)}
-			<Hearts {strip} {at} {seatOf} label={heartLabel} />
+			<Hearts {strip} {at} {seatOf} />
 		{/snippet}
 	</ActionStage>
-	<p class="said" aria-live="polite">{said}</p>
+	<div class="said">
+		{#if watchLine !== null}
+			<p>{watchLine}</p>
+		{/if}
+		<ul class="hearts">
+			{#each heartLines as line, k (k)}
+				<li>{line}</li>
+			{/each}
+		</ul>
+		<p aria-live="polite">{said}</p>
+	</div>
 </div>
 
 <style>
@@ -256,6 +280,13 @@
 	}
 
 	/* Heard, not seen: the stage draws it. */
+	.said,
+	.said .hearts {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
 	.said {
 		position: absolute;
 		width: 1px;

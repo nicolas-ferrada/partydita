@@ -2,7 +2,8 @@
 	// The strip of hearts in the stage's slot: each player's face over their hearts, the player first,
 	// faded and crossed out once out; or with 2, the pair's faces beside their shared hearts. A heart
 	// just lost shows broken for a moment, and only once: nothing blinks. It lines up along the
-	// square, in a row under it or a column beside it.
+	// square, in a row under it or a column beside it. It's drawn for the eye alone: the stage, whose
+	// one button holds it, says it in words beside itself.
 	import { Face, type GameSeat } from '@partydita/game-kit';
 	import { untrack } from 'svelte';
 	import { heartsBy, heartsLost, type HeartStrip } from '../hearts';
@@ -12,14 +13,11 @@
 		strip,
 		at,
 		seatOf,
-		label,
 	}: {
 		strip: HeartStrip;
 		/** Where the slot is: under the square, or beside it. */
 		at: 'below' | 'beside';
 		seatOf: (id: string) => GameSeat | undefined;
-		/** What one's place in it says to a screen reader, by id: the pair's under 'pair'. */
-		label: (id: string) => string;
 	} = $props();
 
 	/** How long a heart just lost shows broken, in milliseconds. */
@@ -49,7 +47,7 @@
 </script>
 
 {#snippet hearts(id: string, count: number, size: number)}
-	<span class="hearts" aria-hidden="true">
+	<span class="hearts">
 		{#each { length: strip.max }, k (k)}
 			{@const lost = k >= count && k < count + (broken[id] ?? 0)}
 			<svg
@@ -64,9 +62,10 @@
 	</span>
 {/snippet}
 
-<ul class={['strip', at, strip.mode]}>
+<!-- Seen here, and read beside the stage, whose one button holds it. -->
+<ul class={['strip', at, strip.mode]} aria-hidden="true">
 	{#if strip.mode === 'duo'}
-		<li class="pair" aria-label={label('pair')}>
+		<li class="pair">
 			<span class="faces">
 				{#each strip.players as id (id)}
 					<Face seat={seatOf(id)} {id} size={24} />
@@ -76,11 +75,11 @@
 		</li>
 	{:else}
 		{#each strip.rows as row (row.id)}
-			<li class={['chip', row.out && 'out', row.you && 'you']} aria-label={label(row.id)}>
+			<li class={['chip', row.out && 'out', row.you && 'you']}>
 				<span class="face">
 					<Face seat={seatOf(row.id)} id={row.id} size={24} />
 					{#if row.out}
-						<svg class="cross" viewBox="0 0 24 24" aria-hidden="true">
+						<svg class="cross" viewBox="0 0 24 24">
 							<path d="M5,5 L19,19 M19,5 L5,19" />
 						</svg>
 					{/if}
