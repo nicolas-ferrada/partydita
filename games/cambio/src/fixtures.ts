@@ -11,7 +11,7 @@ import {
 	type GameTranslate,
 	type KitTranslate,
 } from '@partydita/game-kit';
-import type { CambioPhase } from '@partydita/protocol';
+import type { CambioPhase, Character } from '@partydita/protocol';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -153,19 +153,21 @@ export const DUO_VIEWS = {
 	},
 } as const satisfies { readonly [Phase in CambioPhase]: object };
 
-const seat = (id: string, name: string, bot = false): GameSeat => ({
+const seat = (id: string, name: string, character: Character): GameSeat => ({
 	id,
 	name,
 	avatar: null,
-	bot,
+	character,
+	bot: false,
 	away: false,
 });
 
+/** Each one in a character of their own: Beto pink, in a sky-blue beanie. */
 export const SEATS: readonly GameSeat[] = [
-	seat(ANA, 'Ana'),
-	seat(BETO, 'Beto'),
-	seat(CARO, 'Caro'),
-	seat(DANI, 'Dani'),
+	seat(ANA, 'Ana', { body: 'mint', accessory: 'crown', accent: 'gold' }),
+	seat(BETO, 'Beto', { body: 'pink', accessory: 'beanie', accent: 'sky' }),
+	seat(CARO, 'Caro', { body: 'lilac', accessory: 'beanie', accent: 'yellow' }),
+	seat(DANI, 'Dani', { body: 'sky', accessory: 'cap', accent: 'orange', face: 'glasses' }),
 ];
 
 /** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */

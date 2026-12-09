@@ -5,7 +5,7 @@
 // game looks nothing up, and never sees the connection, the platform, the app's menus, the layout,
 // the gamepad, the plaza or the audio itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
-import type { Action, AudienceLeader, AudienceVote } from '@partydita/protocol';
+import type { Action, AudienceLeader, AudienceVote, Character } from '@partydita/protocol';
 import type { GameMemory } from './memory';
 import type { OtherGames } from './otherGames';
 import type { ShareResult } from './share';
@@ -20,6 +20,11 @@ export interface GameSeat {
 	readonly name: string;
 	/** Their avatar key, or null for the initial. */
 	readonly avatar: string | null;
+	/**
+	 * What they wear in the plaza, for a game that draws them whole (`CharacterFigure`): the
+	 * character they chose, or until they choose, the one their id gives them, as the plaza draws it.
+	 */
+	readonly character: Character;
 	readonly bot: boolean;
 	/** Not connected now: their seat stays. */
 	readonly away: boolean;

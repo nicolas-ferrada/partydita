@@ -294,7 +294,14 @@ describe('RankedList', () => {
 });
 
 describe('points as a game words them', () => {
-	const seat: GameSeat = { id: 'a', name: 'Ana', avatar: 'p:rocket', bot: false, away: false };
+	const seat: GameSeat = {
+		id: 'a',
+		name: 'Ana',
+		avatar: 'p:rocket',
+		character: { body: 'pink', accessory: 'none', accent: 'pink' },
+		bot: false,
+		away: false,
+	};
 
 	it('writes the score chip’s total the game’s way, and game-kit’s by default', () => {
 		expect(draw(ScoreChip, { kit, total: 12, onopen() {}, points: pts })).toContain('12 pts');

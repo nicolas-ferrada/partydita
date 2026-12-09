@@ -15,10 +15,16 @@ export type TableMark = 'done' | 'turn' | null;
 /** At a chip's end: their points, or their level, as a game's lobby shows it. */
 export type TableValue = { readonly points: number } | { readonly level: number };
 
+/**
+ * Who a chip is: their seat as far as their face and name go, which a lobby's member has too, with
+ * no character, which only a game draws.
+ */
+export type ChipSeat = Omit<GameSeat, 'character'>;
+
 /** One seated player's chip. */
 export interface TableChip {
 	/** Their seat: their face and name, faint while they're away. */
-	readonly seat: GameSeat;
+	readonly seat: ChipSeat;
 	/** The player themselves: their chip is outlined. */
 	readonly you: boolean;
 	readonly mark: TableMark;
@@ -44,7 +50,7 @@ export interface Table {
 }
 
 /** A chip with nothing at its end and no mark, as a lobby starts from. */
-export function chipOf(seat: GameSeat, you: boolean): TableChip {
+export function chipOf(seat: ChipSeat, you: boolean): TableChip {
 	return { seat, you, mark: null, doneAt: null, value: null, gain: 0, note: null, host: false };
 }
 

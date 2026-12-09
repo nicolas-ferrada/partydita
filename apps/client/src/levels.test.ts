@@ -225,6 +225,7 @@ describe('a game’s avatars', () => {
 		id,
 		name: id.slice(2),
 		avatar: null,
+		character: { body: 'pink', accessory: 'none', accent: 'pink' },
 		bot: id.startsWith('@bot:'),
 		away: false,
 	});

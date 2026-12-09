@@ -1,12 +1,14 @@
 <script lang="ts">
-	// One microgame on the square: its drawing from the simulation's state, and over it, through its
-	// order, its verb and its control's icon, a finger for a tap and a finger in a ring for a hold;
-	// through its play, the time left as a bar along the square's foot; and once it ended, a check or
-	// a cross in the corner, by its shape and not only its color. It comes in as a TV changing
-	// channel, a single sweep of lines that fades, and not at all with less motion asked for.
-	import type { GameSeat } from '@partydita/game-kit';
+	// One microgame on the square: its drawing from the simulation's state, its star reacting to how
+	// it goes, and over it, through its order, its verb and its control's icon, a finger for a tap
+	// and a finger in a ring for a hold; through its play, the time left as a bar along the square's
+	// foot; and once it ended, a check or a cross in the corner, by its shape and not only its color.
+	// It comes in as a TV changing channel, a single sweep of lines that fades, and not at all with
+	// less motion asked for.
+	import type { Character } from '@partydita/protocol';
 	import { FINGER } from '../icons';
 	import { CONTROLS } from '../microgames';
+	import { poseOf, reactionOf } from '../reaction';
 	import type { Shown } from '../runner';
 	import Cuerda from './Cuerda.svelte';
 	import Estaciona from './Estaciona.svelte';
@@ -16,27 +18,36 @@
 		shown,
 		verb,
 		side,
-		seat,
+		star,
+		out,
+		turners,
 	}: {
 		shown: Shown & { readonly scene: NonNullable<Shown['scene']> };
 		/** The microgame's one word. */
 		verb: string;
 		/** The square's side, in CSS pixels. */
 		side: number;
-		/** The protagonist's seat, whose face is their head. */
-		seat: GameSeat | undefined;
+		/** What the star wears, or null where no one's drawn. */
+		star: Character | null;
+		/** The star is the player, out of the game. */
+		out: boolean;
+		/** What La cuerda's turners wear, or null for a post. */
+		turners: readonly [Character | null, Character | null];
 	} = $props();
 
 	const scene = $derived(shown.scene);
 	const control = $derived(CONTROLS[scene.id]);
+	// Holding the button strains only where it blows up a balloon.
+	const held = $derived(scene.id === 'infla' && scene.state.held);
+	const pose = $derived(poseOf(reactionOf({ out, passed: shown.passed, held }), scene.id));
 </script>
 
 {#if scene.id === 'infla'}
-	<Infla before={scene.before} current={scene.state} alpha={shown.alpha} {side} {seat} />
+	<Infla before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
 {:else if scene.id === 'estaciona'}
-	<Estaciona before={scene.before} current={scene.state} alpha={shown.alpha} {side} {seat} />
+	<Estaciona before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
 {:else}
-	<Cuerda before={scene.before} current={scene.state} alpha={shown.alpha} {side} {seat} />
+	<Cuerda before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} {turners} />
 {/if}
 
 {#if shown.moment.kind === 'order'}

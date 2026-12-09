@@ -14,6 +14,7 @@ const seat = (id: string, name: string): GameSeat => ({
 	id,
 	name,
 	avatar: null,
+	character: { body: 'pink', accessory: 'none', accent: 'pink' },
 	bot: false,
 	away: false,
 });

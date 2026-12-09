@@ -146,6 +146,7 @@ describe('a question’s reveal', () => {
 			id,
 			name: id,
 			avatar: null,
+			character: { body: 'pink', accessory: 'none', accent: 'pink' },
 			bot: true,
 			away: false,
 		}));

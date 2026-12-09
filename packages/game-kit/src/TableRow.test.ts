@@ -17,6 +17,7 @@ const seat = (id: string, name: string, extra: Partial<GameSeat> = {}): GameSeat
 	id,
 	name,
 	avatar: null,
+	character: { body: 'pink', accessory: 'none', accent: 'pink' },
 	bot: false,
 	away: false,
 	...extra,

@@ -10,7 +10,14 @@ import { sheetOf } from './points';
 import ScoreSheet from './ScoreSheet.svelte';
 
 // A preset's avatar, an icon with no letter in it, so that a row's text is only the sheet's.
-const BETO: GameSeat = { id: 'p-beto', name: 'Beto', avatar: 'p:rocket', bot: false, away: false };
+const BETO: GameSeat = {
+	id: 'p-beto',
+	name: 'Beto',
+	avatar: 'p:rocket',
+	character: { body: 'pink', accessory: 'none', accent: 'pink' },
+	bot: false,
+	away: false,
+};
 
 const said = (html: string): string =>
 	html
