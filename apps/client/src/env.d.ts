@@ -42,6 +42,11 @@ interface ImportMetaEnv {
 	 */
 	readonly VITE_PLAZA_TEST_FILM?: string;
 	/**
+	 * 1 lets the page's address ask for the demo of an action game's foundations, alone on the whole
+	 * screen, for checking them by hand and in a headless browser: the test build sets it.
+	 */
+	readonly VITE_ACTION_DEMO?: string;
+	/**
 	 * The languages offered besides Spanish and English, which the app carries complete, by their codes
 	 * split by commas, as `pt`: the test build and the dev server set it, and production leaves it
 	 * empty until the founder turns one on.

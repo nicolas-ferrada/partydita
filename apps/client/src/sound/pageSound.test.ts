@@ -339,3 +339,67 @@ describe('the page sound', () => {
 		expect(audio?.started).toEqual([{ url: 'tick.mp3', gain: 0.35 }]);
 	});
 });
+
+describe('the page sound, at once', () => {
+	it("starts a decoded sound in the same task it's asked for in, with no room or wait", async () => {
+		const { page, sound, audio } = setUp();
+		sound.load(['tap.mp3']);
+		page.press();
+		await settle();
+		// A press, as the stage's, plays it before anything else runs.
+		page.window.addEventListener('pointerdown', () => sound.playNow?.('tap.mp3'));
+		page.press();
+		expect(audio?.started).toEqual([{ url: 'tap.mp3', gain: 0.35 }]);
+	});
+
+	it('plays at its gain times the volume, and nothing with the volume off', async () => {
+		const { page, sound, audio, setVolume } = setUp();
+		sound.load(['pop.mp3']);
+		page.press();
+		await settle();
+		sound.playNow?.('pop.mp3', 0.45);
+		setVolume(0);
+		sound.playNow?.('pop.mp3', 0.45);
+		expect(audio?.started.map(({ url }) => url)).toEqual(['pop.mp3']);
+		expect(audio?.started[0]?.gain).toBeCloseTo(0.35 * 0.45);
+	});
+
+	it('plays nothing, then or later, before its file is decoded, and is ready the next time', async () => {
+		const { page, sound, audio, fetches } = setUp();
+		page.press();
+		await settle();
+		sound.playNow?.('tap.mp3');
+		await settle();
+		expect(audio?.started).toEqual([]);
+		expect(fetches).toEqual(['tap.mp3']);
+		sound.playNow?.('tap.mp3');
+		expect(audio?.started).toEqual([{ url: 'tap.mp3', gain: 0.35 }]);
+	});
+
+	it('plays nothing, then or later, before the first press, nor while the page is hidden', async () => {
+		const { page, sound, audio } = setUp();
+		sound.load(['tap.mp3']);
+		sound.playNow?.('tap.mp3');
+		page.press();
+		await settle();
+		page.hide();
+		sound.playNow?.('tap.mp3');
+		page.show();
+		await settle();
+		expect(audio?.started).toEqual([]);
+	});
+
+	it('plays nothing while the context is still starting, and never once it has', async () => {
+		const { page, sound, audio } = setUp();
+		if (!audio) throw new Error('no audio');
+		sound.load(['tap.mp3']);
+		audio.allowed = false;
+		page.press();
+		await settle();
+		sound.playNow?.('tap.mp3');
+		audio.allowed = true;
+		page.press();
+		await settle();
+		expect(audio.started).toEqual([]);
+	});
+});

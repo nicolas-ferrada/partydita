@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SOUND_FILES, SOUND_GAINS, soundsOf, ticker, type GameSound } from './sound';
+import { localSoundsOf, SOUND_FILES, SOUND_GAINS, soundsOf, ticker, type GameSound } from './sound';
 
 function fakeSound() {
 	const loaded: string[] = [];
@@ -55,6 +55,36 @@ describe('the sound effects', () => {
 		expect(gains).toEqual([SOUND_GAINS.pop, undefined]);
 		expect(SOUND_GAINS.pop).toBeGreaterThan(0);
 		expect(SOUND_GAINS.pop).toBeLessThan(1);
+	});
+});
+
+describe('localSoundsOf', () => {
+	it('loads its effects ahead, and plays each at once by its name, with its gain, never as the room’s news', () => {
+		const loaded: string[] = [];
+		const now: [string, number | undefined][] = [];
+		const later: string[] = [];
+		const sounds = localSoundsOf(
+			{
+				load: (urls) => void loaded.push(...urls),
+				play: (url) => void later.push(url),
+				playNow: (url, gain) => void now.push([url, gain]),
+			},
+			['tap', 'pop'],
+		);
+		expect(loaded).toEqual([SOUND_FILES.tap, SOUND_FILES.pop]);
+		sounds.play('tap');
+		sounds.play('pop');
+		expect(now).toEqual([
+			[SOUND_FILES.tap, undefined],
+			[SOUND_FILES.pop, SOUND_GAINS.pop],
+		]);
+		expect(later).toEqual([]);
+	});
+
+	it('plays nothing where the sound can’t play at once', () => {
+		const { sound, played } = fakeSound();
+		localSoundsOf(sound, ['tap']).play('tap');
+		expect(played).toEqual([]);
 	});
 });
 

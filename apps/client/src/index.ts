@@ -43,6 +43,7 @@ import {
 import { MOTION } from '@partydita/ui/theme';
 import { mount, unmount } from 'svelte';
 import { wayToAccount } from './accountReturn';
+import { actionDemoIn } from './actionDemo/address';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
@@ -764,6 +765,11 @@ const device =
 const film = import.meta.env.VITE_PLAZA_TEST_FILM === '1' && plazaFilmIn(window.location.search);
 if (film) document.documentElement.dataset.film = '';
 
+// The test build's demo of an action game's foundations, where its address asks for it: the page
+// shows it alone, rather than the app. Known as the client builds, so a build that doesn't let the
+// address ask for it carries none of it.
+const actionDemo = import.meta.env.VITE_ACTION_DEMO === '1' && actionDemoIn(window.location.search);
+
 // The splash stays under the first screen as its look, which the first screen shows and hides, and
 // is the look until the first screen's texts come: it never shows a text of another language, or
 // a key. Screen readers hear the first screen's heading from then on, rather than the splash's
@@ -771,6 +777,16 @@ if (film) document.documentElement.dataset.film = '';
 const splash = document.getElementById('splash');
 void i18n.ready.then(() => {
 	splash?.setAttribute('aria-hidden', 'true');
+	if (actionDemo) {
+		if (splash) splash.hidden = true;
+		void import('./actionDemo/ActionDemo.svelte').then(({ default: ActionDemo }) =>
+			mount(ActionDemo, {
+				target: document.body,
+				props: { i18n, sound, volume, relaunch: platform.relaunch },
+			}),
+		);
+		return;
+	}
 	mount(App, {
 		target: document.body,
 		props: {
