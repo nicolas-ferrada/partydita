@@ -1,5 +1,5 @@
 // What the postcard of the night shows, before it's laid out: its title in the game's words, the date
-// the night began in the language on screen, the night's best three, everyone else who played, every
+// the night began in the language on screen, who won the night, the night's best three, everyone else who played, every
 // award with who took it, and the app's line. Nothing else: never the room's code, an id, nor anything
 // a player wrote but their name. A layout draws it (postcard.ts).
 import {
@@ -15,6 +15,8 @@ export interface NightCard {
 	readonly title: string;
 	/** The day it began, in the language on screen. */
 	readonly date: string;
+	/** Who won it, in the game's words, or none where nobody did. */
+	readonly champion?: string;
 	/** Its best three, best first. */
 	readonly podium: readonly SharedPlace[];
 	/** Everyone else who played, in the night's table's order. */
@@ -45,6 +47,7 @@ export function nightCardOf(
 	return {
 		title: night.title,
 		date: dayOf(night.since, words.locale),
+		...(night.champion === undefined ? {} : { champion: night.champion }),
 		podium: top,
 		others: night.group.filter(({ id }) => !onPodium.has(id)),
 		awards: night.awards,
@@ -63,6 +66,7 @@ export function nightTextsOf(card: NightCard): string {
 	return [
 		card.title,
 		card.date,
+		card.champion ?? '',
 		card.line,
 		card.app,
 		...card.podium.flatMap(({ name, points, place }) => [name, points, String(place)]),

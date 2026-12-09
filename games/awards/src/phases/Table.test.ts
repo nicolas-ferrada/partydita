@@ -166,6 +166,37 @@ describe('the night’s table', () => {
 		}
 	});
 
+	it('heads it with who won the night, as the view names them, over its title, in each language', () => {
+		const headline = (html: string) => textOf(html, 'headline');
+		const detail = (html: string) => textOf(html, 'detail');
+		for (const language of ['en', 'es'] as const) {
+			const say = LANGUAGES[language];
+			const won = draw({ language, view: { ...TABLE, final: true, champion: [ANA] } });
+			expect(headline(won), language).toBe(say('champion', { names: 'Ana' }));
+			expect(detail(won), language).toBe(say('tableTitle'));
+			// The champion is the view's, even where another stands first, as one who left.
+			const gone = draw({ language, view: { ...TABLE, champion: [GUS] } });
+			expect(headline(gone), language).toBe(say('champion', { names: 'Gus' }));
+			const tied = draw({ language, view: { ...TABLE, champion: [ANA, AUDIENCE_SEAT] } });
+			expect(headline(tied), language).toBe(
+				say('champions', { names: `Ana ${say('and')} ${kit('scoreboard.audience')}` }),
+			);
+		}
+		expect(headline(draw({ view: { ...TABLE, champion: [ANA] } }))).toBe('Ana won the night!');
+		expect(headline(draw({ view: { ...TABLE, champion: [BETO] } }))).toBe('You won the night!');
+		expect(headline(draw({ view: { ...TABLE, champion: [ANA, BETO] }, language: 'es' }))).toBe(
+			'¡Ana y Beto ganaron la noche!',
+		);
+	});
+
+	it('heads it with its title alone where the view names no champion', () => {
+		for (const view of [TABLE, { ...TABLE, champion: [] }]) {
+			const html = draw({ view });
+			expect(textOf(html, 'headline')).toBe(t('tableTitle'));
+			expect(html).not.toContain('<p class="detail');
+		}
+	});
+
 	it('keeps the view’s order, numbered by position, with its games, wins and points', () => {
 		for (const language of ['en', 'es'] as const) {
 			const say = LANGUAGES[language];

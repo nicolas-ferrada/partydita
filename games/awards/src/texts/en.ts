@@ -10,6 +10,11 @@ export const en = {
 	introTitle: 'Tonight’s Awards!',
 	awardOf: 'Award {n} of {total}',
 	tableTitle: 'Tonight’s table',
+	// The night's champion, who scored the most night points, heading the night's table and on its
+	// postcard: one, several sharing it, joined by "and", or the player alone, on their own screen.
+	champion: '{names} won the night!',
+	champions: '{names} won the night!',
+	championYou: 'You won the night!',
 	// Under the title card's title: how many games the night played, Zapping rounds counting one
 	// each, and for how long, as one of the two lengths under it.
 	introSummaryOne: '1 game in {time}',

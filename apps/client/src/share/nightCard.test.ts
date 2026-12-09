@@ -1,5 +1,5 @@
-// What the postcard of the night shows: its title, the day it began in the language on screen, its
-// best three, everyone else who played in the night's table's order, every award, and the app's
+// What the postcard of the night shows: its title, the day it began in the language on screen, who
+// won it, its best three, everyone else who played in the night's table's order, every award, and the app's
 // words; whose faces it draws; and every word it draws, for the font.
 import { ICONS } from '@partydita/game-kit/icons';
 import type { SharedNight, SharedPlace } from '@partydita/game-kit/share';
@@ -62,6 +62,13 @@ describe('nightCardOf', () => {
 			line: WORDS.line,
 			app: WORDS.app,
 		});
+	});
+
+	it('holds who won the night where the night names them, and nothing of it otherwise', () => {
+		const won = nightCardOf({ ...NIGHT, champion: 'Ana won the night!' }, PODIUM, WORDS);
+		expect(won.champion).toBe('Ana won the night!');
+		expect(nightTextsOf(won)).toContain('Ana won the night!');
+		expect(nightCardOf(NIGHT, PODIUM, WORDS)).not.toHaveProperty('champion');
 	});
 
 	it('holds everyone else who played, in the night’s table’s order, and nobody twice', () => {

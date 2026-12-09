@@ -124,6 +124,19 @@ describe('nightShared’s night, for the postcard', () => {
 		}
 	});
 
+	it('holds who won the night, by name as others read it, and nothing of it where none did', () => {
+		expect(nightShared({ ...TABLE, champion: [BETO] }, whoIn('en')).night?.champion).toBe(
+			'Beto won the night!',
+		);
+		expect(nightShared({ ...TABLE, champion: [ANA, CARO] }, whoIn('es')).night?.champion).toBe(
+			'¡Ana y Caro ganaron la noche!',
+		);
+		expect(nightShared({ ...TABLE, champion: [] }, whoIn('en')).night).not.toHaveProperty(
+			'champion',
+		);
+		expect(nightShared(TABLE, whoIn('en')).night).not.toHaveProperty('champion');
+	});
+
 	it('holds everyone at the night’s table, in its order, by name and avatar', () => {
 		expect(nightShared(TABLE, whoIn('en')).night?.group).toEqual([
 			{ id: ANA, name: 'Ana', avatar: null },
