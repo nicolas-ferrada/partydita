@@ -6,18 +6,38 @@
 	 * character stands on its bottom edge, in its middle.
 	 */
 	export const FIGURE_FRAME = { width: 120, height: 136, perUnit: 120 } as const;
+
+	/**
+	 * Its face: smiling, as the plaza's; straining, its eyes shut and its cheeks puffed; delighted, its
+	 * eyes curved shut and its mouth open; or knocked out, its eyes crossed.
+	 */
+	export type Expression = 'happy' | 'effort' | 'joy' | 'ko';
+
+	/** What it wears on its head: on it, off it, or that alone, as knocked off. */
+	export type HatShown = 'on' | 'off' | 'only';
 </script>
 
 <script lang="ts">
 	// A character drawn flat, from the front, where the 3D one can't be, for an SVG of the drawing's
 	// frame to hold, a game's scene or the app's own frame: the same body, pattern and pieces on its
 	// head, face and neck, and their colors, as the plaza draws, in its ink, from the plaza's own
-	// colors for each name. It's only a picture: whoever shows it names it.
+	// colors for each name. A game may give it a face of its own, and draw what it wears on its head
+	// apart. It's only a picture: whoever shows it names it.
 	import type { Character } from '@partydita/protocol';
 	import { ACCENT_COLORS, BODY_COLORS, PIECE_COLORS } from '@partydita/ui/characterColors';
 	import { INK } from '@partydita/ui/plazaPalette';
 
-	let { character }: { character: Character } = $props();
+	let {
+		character,
+		expression = 'happy',
+		hat = 'on',
+	}: {
+		character: Character;
+		/** Its face, smiling when left out. */
+		expression?: Expression;
+		/** What it draws of what it wears on its head, on it when left out. */
+		hat?: HatShown;
+	} = $props();
 
 	// The body's own clip, apart from any other drawing's on the page, for a pattern on it.
 	const uid = $props.id();
@@ -81,12 +101,45 @@
 		{ x: 60, y: 113 },
 		{ x: 60, y: 104 },
 	] as const;
+	// The eyes of every face but the smile's, a stroke of the ink for each of `EYES`: shut as two
+	// arrowheads, curved shut, or crossed.
+	const EYE_STROKES: Readonly<Record<Exclude<Expression, 'happy'>, readonly [string, string]>> = {
+		effort: ['M38 70L53 77L38 84', 'M82 70L67 77L82 84'],
+		joy: ['M37 80Q46.2 68 55.4 80', 'M64.6 80Q73.8 68 83 80'],
+		ko: ['M39 70L53 84M53 70L39 84', 'M67 70L81 84M81 70L67 84'],
+	};
+	// The cheeks of each face, puffed with effort: a knock-out has none.
+	const CHEEKS: Readonly<Record<Expression, { rx: number; ry: number; opacity: number } | null>> = {
+		happy: { rx: 6.5, ry: 3.8, opacity: 0.55 },
+		effort: { rx: 9, ry: 6, opacity: 0.8 },
+		joy: { rx: 6.5, ry: 3.8, opacity: 0.55 },
+		ko: null,
+	};
+	const cheeks = $derived(CHEEKS[expression]);
 	// A heart round each eye, from its point at the bottom.
 	const heart = (x: number): string =>
 		`M${x} 87C${x - 13.2} 78 ${x - 12.2} 64 ${x - 5.2} 64C${x - 1.7} 64 ${x} 67 ${x} 69C${x} 67 ${x + 1.8} 64 ${x + 5.2} 64C${x + 12.2} 64 ${x + 13.2} 78 ${x} 87Z`;
 </script>
 
+{#snippet strokes(paths: readonly string[])}
+	{#each paths as d (d)}
+		<path {d} fill="none" stroke-width="3.5" stroke-linecap="round" />
+	{/each}
+{/snippet}
+
 <g stroke={INK} stroke-linejoin="round">
+	{#if hat !== 'only'}
+		{@render figure()}
+	{/if}
+	{#if hat !== 'off'}
+		{@render headPiece()}
+	{/if}
+	{#if hat !== 'only'}
+		{@render facePiece()}
+	{/if}
+</g>
+
+{#snippet figure()}
 	<!-- The feet, in a shade of the body, and the arms, behind it. -->
 	{#each [44.4, 75.6] as x (x)}
 		<ellipse cx={x} cy="126" rx="12" ry="7" fill={body} stroke-width="2.5" />
@@ -137,22 +190,44 @@
 		/>
 		<rect x="23" y="97" width="74" height="14" rx="7" fill={accent} stroke-width="2.5" />
 	{/if}
-	<!-- The face: the eyes' whites and pupils, with a glint, the cheeks and a smile. -->
-	{#each EYES as x (x)}
-		<ellipse cx={x} cy="76.4" rx="11" ry="13" fill={WHITE} stroke-width="2.5" />
-		<circle cx={x} cy="77.6" r="7" fill={INK} stroke="none" />
-		<circle cx={x - 2.4} cy="73" r="2.4" fill={WHITE} stroke="none" />
-		<ellipse
-			cx={x < 60 ? 34.2 : 85.8}
-			cy="92"
-			rx="6.5"
-			ry="3.8"
-			fill={PINK}
-			fill-opacity="0.55"
-			stroke="none"
+	<!-- The face: smiling, the eyes' whites and pupils, with a glint, the cheeks and a smile; or the
+	     game's, its eyes, cheeks and mouth. -->
+	{#if expression === 'happy'}
+		{#each EYES as x (x)}
+			<ellipse cx={x} cy="76.4" rx="11" ry="13" fill={WHITE} stroke-width="2.5" />
+			<circle cx={x} cy="77.6" r="7" fill={INK} stroke="none" />
+			<circle cx={x - 2.4} cy="73" r="2.4" fill={WHITE} stroke="none" />
+		{/each}
+	{:else}
+		{@render strokes(EYE_STROKES[expression])}
+	{/if}
+	{#if cheeks !== null}
+		{#each EYES as x (x)}
+			<ellipse
+				cx={x < 60 ? 34.2 : 85.8}
+				cy="92"
+				rx={cheeks.rx}
+				ry={cheeks.ry}
+				fill={PINK}
+				fill-opacity={cheeks.opacity}
+				stroke="none"
+			/>
+		{/each}
+	{/if}
+	{#if expression === 'happy'}
+		<path d="M53.8 89Q60 96 66.2 89" fill="none" stroke-width="2.6" stroke-linecap="round" />
+	{:else if expression === 'effort'}
+		<path d="M54 93H66" fill="none" stroke-width="3" stroke-linecap="round" />
+	{:else if expression === 'joy'}
+		<path d="M50 88Q60 104 70 88Z" fill={INK} stroke-width="2" />
+	{:else}
+		<path
+			d="M49 94Q54.5 89 60 94Q65.5 99 71 94"
+			fill="none"
+			stroke-width="2.6"
+			stroke-linecap="round"
 		/>
-	{/each}
-	<path d="M53.8 89Q60 96 66.2 89" fill="none" stroke-width="2.6" stroke-linecap="round" />
+	{/if}
 
 	{#if character.neck === 'bandana'}
 		<path d="M38 100Q60 107 82 100L60 122Z" fill={accent} stroke-width="2.5" />
@@ -184,7 +259,9 @@
 			stroke="none"
 		/>
 	{/if}
+{/snippet}
 
+{#snippet headPiece()}
 	{#if character.accessory === 'beanie'}
 		<path d="M27.4 62A32.6 34.3 0 0 1 92.6 62Z" fill={accent} stroke-width="2.5" />
 		<rect x="26.5" y="55" width="67" height="12" rx="6" fill={accent} stroke-width="2.5" />
@@ -428,6 +505,9 @@
 		<rect x="26" y="52" width="68" height="11" rx="5.5" fill={WHITE} stroke-width="2.5" />
 		<circle cx="97" cy="47" r="6" fill={WHITE} stroke-width="2.2" />
 	{/if}
+{/snippet}
+
+{#snippet facePiece()}
 	{#if character.face === 'glasses'}
 		{#each EYES as x (x)}
 			<circle cx={x} cy="76.4" r="13.5" fill="none" stroke-width="6" />
@@ -452,19 +532,26 @@
 			stroke-width="2"
 		/>
 	{:else if character.face === 'mask'}
-		<!-- Over the eyes, which show through its holes smaller, and the accent's dots at its temples. -->
+		<!-- Over the eyes, which show through its holes smaller, and the accent's dots at its temples:
+		     the face's own eyes, where it isn't smiling, as they would show through. -->
 		<path
 			d="M23 72C26 62 38 61 47 63C54 64.5 58 67 60 70C62 67 66 64.5 73 63C82 61 94 62 97 72C98 82 90 88 80 87C72 86.5 66 82 60 78C54 82 48 86.5 40 87C30 88 22 82 23 72Z"
 			fill={PIECE_COLORS.mask}
 			stroke-width="2.5"
 		/>
-		{#each EYES as x (x)}
+		{#each EYES as x, i (x)}
 			<ellipse cx={x} cy="75.5" rx="8.5" ry="8.8" fill={WHITE} stroke-width="2" />
-			<circle cx={x} cy="76.5" r="5.6" fill={INK} stroke="none" />
-			<circle cx={x - 1.9} cy="73.4" r="1.9" fill={WHITE} stroke="none" />
+			{#if expression === 'happy'}
+				<circle cx={x} cy="76.5" r="5.6" fill={INK} stroke="none" />
+				<circle cx={x - 1.9} cy="73.4" r="1.9" fill={WHITE} stroke="none" />
+			{:else}
+				<g transform="translate({x} 75.5) scale(0.7) translate({-x} -77)">
+					{@render strokes([EYE_STROKES[expression][i] ?? ''])}
+				</g>
+			{/if}
 		{/each}
 		{#each [29, 91] as x (x)}
 			<circle cx={x} cy="70" r="1.8" fill={accent} stroke="none" />
 		{/each}
 	{/if}
-</g>
+{/snippet}
