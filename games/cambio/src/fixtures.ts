@@ -1,0 +1,261 @@
+// Fake snapshots of every phase, as the server sends their views, for the game's tests and the
+// app's checks: never imported by the game itself. Ana hosts, Beto plays on this screen, Caro and
+// Dani play, and Zoe watches. With 4, it's a game of the last one standing; the same game with 2,
+// Ana and Beto sharing their hearts and chasing their record. The server's clock reads `NOW` as the
+// page opens.
+import {
+	FORGETFUL,
+	type GameContext,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+	type KitTranslate,
+} from '@partydita/game-kit';
+import type { CambioPhase } from '@partydita/protocol';
+import type { en } from './texts/en';
+
+export const ANA = 'p-ana';
+export const BETO = 'p-beto';
+export const CARO = 'p-caro';
+export const DANI = 'p-dani';
+export const ZOE = 'p-zoe';
+
+/** The server's clock as the screen opens. */
+export const NOW = 1_765_300_000_000;
+
+const FOUR = [ANA, BETO, CARO, DANI];
+const each = <T>(ids: readonly string[], value: T): Record<string, T> =>
+	Object.fromEntries(ids.map((id) => [id, value]));
+
+/** The first block, 3 s before it starts. */
+const ready = {
+	sim: 1,
+	mode: 'last',
+	players: FOUR,
+	maxHearts: 4,
+	block: 1,
+	otra: 0,
+	seed: 2860486313,
+	list: ['infla', 'estaciona', 'cuerda', 'infla'],
+	first: 1,
+	speed: 10,
+	level: 1,
+	sudden: false,
+	startsAt: NOW + 3000,
+	in: FOUR,
+	hearts: each(FOUR, 4),
+	shared: null,
+	results: each(FOUR, [null, null, null, null]),
+	out: {},
+	passed: each(FOUR, 0),
+	together: 0,
+	record: 0,
+	newRecord: false,
+	last: null,
+	scores: {},
+	winners: [],
+	endReason: null,
+};
+
+/**
+ * The second block, a second into its first microgame's play: Ana passed it already, and Dani,
+ * out in the first block, watches.
+ */
+const playing = {
+	...ready,
+	block: 2,
+	first: 5,
+	speed: 11,
+	startsAt: NOW - 1700,
+	list: ['cuerda', 'infla', 'estaciona', 'infla'],
+	in: [ANA, BETO, CARO],
+	hearts: { [ANA]: 4, [BETO]: 3, [CARO]: 2, [DANI]: 0 },
+	results: {
+		[ANA]: [1, null, null, null],
+		[BETO]: [null, null, null, null],
+		[CARO]: [null, null, null, null],
+	},
+	out: { [DANI]: 3 },
+	passed: { [ANA]: 4, [BETO]: 3, [CARO]: 2, [DANI]: 1 },
+	last: { block: 1, lost: { [BETO]: 1, [CARO]: 2, [DANI]: 4 }, out: [DANI] },
+};
+
+/** Each phase's public view in a game of 4, as the server sends it. */
+export const VIEWS = {
+	ready,
+	playing,
+	game_over: {
+		...playing,
+		block: 5,
+		hearts: { [ANA]: 1, [BETO]: 0, [CARO]: 0, [DANI]: 0 },
+		in: [ANA],
+		out: { [BETO]: 19, [CARO]: 14, [DANI]: 3 },
+		scores: { [ANA]: 21, [BETO]: 19, [CARO]: 14, [DANI]: 3 },
+		winners: [ANA],
+		endReason: 'completed',
+	},
+} as const satisfies { readonly [Phase in CambioPhase]: object };
+
+/** The second block about to start, after the first one: Dani fell, and it goes faster. */
+export const NEXT_BLOCK = {
+	...playing,
+	startsAt: NOW + 3000,
+	results: each([ANA, BETO, CARO], [null, null, null, null]),
+};
+
+const PAIR = [ANA, BETO];
+
+/** Each phase's public view in a game of 2: Ana and Beto share 4 hearts, their record 9. */
+export const DUO_VIEWS = {
+	ready: {
+		...ready,
+		mode: 'duo',
+		players: PAIR,
+		in: PAIR,
+		hearts: {},
+		shared: 4,
+		results: each(PAIR, [null, null, null, null]),
+		passed: each(PAIR, 0),
+		record: 9,
+	},
+	playing: {
+		...playing,
+		mode: 'duo',
+		players: PAIR,
+		in: PAIR,
+		hearts: {},
+		shared: 3,
+		results: { [ANA]: [1, null, null, null], [BETO]: [null, null, null, null] },
+		out: {},
+		passed: each(PAIR, 3),
+		together: 3,
+		record: 9,
+		last: { block: 1, lost: { [BETO]: 1 }, out: [] },
+	},
+	game_over: {
+		...playing,
+		mode: 'duo',
+		players: PAIR,
+		in: PAIR,
+		block: 4,
+		hearts: {},
+		shared: 0,
+		results: each(PAIR, [0, null, null, null]),
+		out: {},
+		passed: { [ANA]: 13, [BETO]: 12 },
+		together: 12,
+		record: 9,
+		newRecord: true,
+		last: null,
+		scores: { [ANA]: 13, [BETO]: 13 },
+		winners: PAIR,
+		endReason: 'completed',
+	},
+} as const satisfies { readonly [Phase in CambioPhase]: object };
+
+const seat = (id: string, name: string, bot = false): GameSeat => ({
+	id,
+	name,
+	avatar: null,
+	bot,
+	away: false,
+});
+
+export const SEATS: readonly GameSeat[] = [
+	seat(ANA, 'Ana'),
+	seat(BETO, 'Beto'),
+	seat(CARO, 'Caro'),
+	seat(DANI, 'Dani'),
+];
+
+/** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
+export function snapshotOf(
+	phase: string,
+	{
+		view = VIEWS[phase as CambioPhase] ?? {},
+		own = null,
+		you = BETO,
+		host = ANA,
+		watching = false,
+		live = true,
+		step = 7,
+		deadline = null,
+		seats = SEATS,
+	}: {
+		view?: unknown;
+		/** The player's private view. */
+		own?: unknown;
+		you?: string;
+		host?: string | null;
+		watching?: boolean;
+		live?: boolean;
+		step?: number;
+		deadline?: number | null;
+		seats?: readonly GameSeat[];
+	} = {},
+): GameSnapshot {
+	return {
+		phase,
+		deadline,
+		step,
+		view,
+		private: own,
+		seats,
+		you,
+		host,
+		watching,
+		started: false,
+		live,
+	};
+}
+
+/** The game's texts as the tests read them: each with its parameters filled in. */
+export function translatorOf(
+	texts: Readonly<Record<keyof typeof en, string>>,
+): GameTranslate<typeof en> {
+	return ((key: keyof typeof en, params?: Readonly<Record<string, string | number>>) =>
+		texts[key].replace(/\{(\w+)\}/g, (whole, name: string) =>
+			String(params?.[name] ?? whole),
+		)) as GameTranslate<typeof en>;
+}
+
+/** game-kit's texts as the tests read them: the key, then its values. */
+export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
+	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
+
+/**
+ * A context with the room fixed at `room`, whose actions are answered by `answer`, and the server's
+ * clock at `now`, or not known yet.
+ */
+export function contextOf(
+	room: GameSnapshot,
+	t: GameTranslate<typeof en>,
+	answer: GameContext['act'] = () => new Promise(() => {}),
+	now: number | null = NOW,
+): GameContext<typeof en> {
+	const fixed = <Value>(value: Value) => ({
+		subscribe(run: (value: Value) => void) {
+			run(value);
+			return () => {};
+		},
+		state: value,
+	});
+	return {
+		room: fixed(room),
+		act: answer,
+		clock: { now: () => now },
+		t,
+		kit,
+		strip: {
+			...fixed({ shown: false, atTable: [] }),
+			point() {},
+			turn() {},
+			react() {},
+			moment: () => Promise.resolve(),
+		},
+		claimBack: () => () => {},
+		claimHeight: () => () => {},
+		sound: { load() {}, play() {}, playNow() {} },
+		memory: FORGETFUL,
+	};
+}

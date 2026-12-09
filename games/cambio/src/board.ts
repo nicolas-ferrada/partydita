@@ -122,3 +122,14 @@ export function createBoard<Id extends MicrogameId>(
 	};
 	return board;
 }
+
+/** The board of the microgame `id` names, whichever it is, told apart by its id. */
+export function createAnyBoard(
+	id: MicrogameId,
+	seed: number,
+	level: Level,
+	speed: number,
+): AnyBoard {
+	// The board's id is the one it was made with: the union can't say so of a generic one.
+	return createBoard(id, seed, level, speed) as AnyBoard;
+}
