@@ -1,0 +1,55 @@
+// ¡Cambio!'s Portuguese texts, Brazilian: exactly the English keys, each written here, none spread
+// from English's, so that this language's chunk loads without English's.
+import type { GameTranslation } from '@partydita/game-kit';
+import type { en } from './en';
+
+export const pt: GameTranslation<typeof en> = {
+	'title.block': 'Bloco {block}',
+	'title.otra': 'Mais uma!',
+	'title.over': 'Fim de jogo',
+	speed: '×{speed}',
+	and: 'e',
+	startLine: 'Um botão, cada vez mais rápido!',
+	description:
+		'Microjogos de um botão, um atrás do outro, cada vez mais rápido. Cuide dos seus corações!',
+	rule1: 'Cada microjogo diz uma palavra: faça com um botão, tocando, ou segurando e soltando.',
+	rule2: 'Errou um, perdeu um coração. A cada quatro microjogos fica mais rápido.',
+	rule3:
+		'Com 3 ou mais, ganha o último de pé. Com 2, vocês dividem os corações e buscam o seu recorde.',
+	'lobby.pickGame': 'Escolha um jogo',
+	'verb.infla': 'Enche!',
+	'verb.estaciona': 'Freia!',
+	'verb.cuerda': 'Pula!',
+	'control.tap': 'Toque',
+	'control.hold': 'Segure e solte',
+	stage: 'O jogo: toque em qualquer lugar, ou a barra de espaço',
+	watchStage: 'O jogo, enquanto você assiste',
+	passed: 'Conseguiu!',
+	failed: 'Errou!',
+	'news.start': 'Prepare-se!',
+	'news.faster': 'Mais rápido!',
+	'news.harder': 'Mais difícil!',
+	'news.sudden': 'Morte súbita!',
+	'news.otra': 'Mais uma!',
+	'news.ready': 'Prepare-se',
+	'fell.one': '{names} saiu',
+	'fell.many': '{names} saíram',
+	record: 'Recorde: {record}',
+	newRecord: 'Novo recorde!',
+	out: 'Você saiu: assista ao resto!',
+	watching: 'Você está assistindo a este jogo',
+	waiting: 'Esperando os outros…',
+	syncing: 'Sincronizando com a sala…',
+	outdated: 'Esta versão do app joga outras regras. Recarregue a página para atualizar.',
+	unsupported:
+		'Este bloco tem um microjogo que esta versão do app não tem. Recarregue a página para atualizar.',
+	unknown: 'Esta parte do jogo não aparece nesta versão do app. Ele continua mesmo assim.',
+	'hearts.of': '{name}: {hearts} de {max} corações',
+	'hearts.out': '{name}: fora',
+	'hearts.pair': 'Corações da dupla: {hearts} de {max}',
+	reached: 'Chegou ao {count}',
+	'over.wins': '{names} ganhou!',
+	'over.win': '{names} ganharam!',
+	'over.nobody': 'Ninguém conseguiu',
+	'over.together': 'Juntos: {count}',
+};
