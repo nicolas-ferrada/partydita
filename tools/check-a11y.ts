@@ -1,5 +1,6 @@
-// The accessibility check: builds the client, offering Portuguese as the test build does, serves it
-// under Discord's CSP as the CSP check does, and plays every screen state in its list, at 1280x720
+// The accessibility check: builds the client, offering Portuguese and the games only the dev
+// environment's server plays, as the test build does, serves it under Discord's CSP as the CSP
+// check does, and plays every screen state in its list, at 1280x720
 // and at 390x844 with touch, in English and Spanish, at 390x844 in Portuguese, and at 1920x1080 in
 // English, where the interface draws 1.333 times bigger, and again with the interface's size at
 // 200% in the settings, 2.666 times bigger, with the server faked in the page, auditing each with
@@ -84,8 +85,12 @@ async function main(): Promise<boolean> {
 	const states = await loadStates(values.state);
 	console.log('Building the client...');
 	// Production's build, offering Portuguese besides, as the test build does, so that a look can be in
-	// it, and every language picker lists it.
-	const { files } = readBuild(ROOT, undefined, { VITE_EXTRA_LOCALES: 'pt' });
+	// it, and every language picker lists it; and the games only the dev environment's server plays,
+	// so that their screens are audited too.
+	const { files } = readBuild(ROOT, undefined, {
+		VITE_EXTRA_LOCALES: 'pt',
+		VITE_EXTRA_GAMES: 'cambio',
+	});
 	const server = await serve(files, DISCORD_CSP_HEADER);
 	try {
 		console.log(

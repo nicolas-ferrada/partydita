@@ -289,6 +289,41 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 		},
 		own: null,
 	}),
+	cambio: (players, now) => ({
+		id: 'cambio',
+		phase: 'playing',
+		deadline: now + MINUTE,
+		// Half a second into the block's first microgame's order, which every device plays on its own.
+		view: {
+			sim: 1,
+			mode: 'last',
+			players,
+			maxHearts: 4,
+			block: 2,
+			otra: 0,
+			seed: 2860486313,
+			list: ['cuerda', 'infla', 'estaciona', 'infla'],
+			first: 5,
+			speed: 11,
+			level: 1,
+			sudden: false,
+			startsAt: now - 500,
+			in: players,
+			hearts: each(players, (index) => 4 - (index % 4)),
+			shared: null,
+			results: each(players, () => [null, null, null, null]),
+			out: {},
+			passed: each(players, () => 4),
+			together: 0,
+			record: 0,
+			newRecord: false,
+			last: null,
+			scores: {},
+			winners: [],
+			endReason: null,
+		},
+		own: { block: 2, results: [null, null, null, null] },
+	}),
 };
 
 /** Everyone's totals at a game's end: everyone scored, the player most. */
@@ -353,4 +388,5 @@ export const GAME_OVERS: Readonly<Record<string, GameOf>> = {
 		}),
 		'table',
 	),
+	cambio: over('cambio', ended),
 };
