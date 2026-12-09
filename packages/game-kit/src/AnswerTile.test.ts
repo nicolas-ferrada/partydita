@@ -17,7 +17,14 @@ const es = translator('es');
 /** One who picked a tile, by id, with their seat. */
 const picker = (id: string): { id: string; seat: GameSeat } => ({
 	id,
-	seat: { id, name: id, avatar: null, bot: false, away: false },
+	seat: {
+		id,
+		name: id,
+		avatar: null,
+		character: { body: 'pink', accessory: 'none', accent: 'pink' },
+		bot: false,
+		away: false,
+	},
 });
 
 /** The tile's HTML, without the markers Svelte leaves for hydration. */

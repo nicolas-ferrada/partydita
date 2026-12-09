@@ -26,7 +26,14 @@ function avatar(id: string, nickname: string, size = 30): string {
 const outerHasClass = (html: string, name: string): boolean =>
 	new RegExp(`^<span class="([^"]*\\s)?${name}[\\s"]`).test(html);
 
-const ana: GameSeat = { id: 'p-ana', name: 'Ana', avatar: null, bot: false, away: false };
+const ana: GameSeat = {
+	id: 'p-ana',
+	name: 'Ana',
+	avatar: null,
+	character: { body: 'pink', accessory: 'none', accent: 'pink' },
+	bot: false,
+	away: false,
+};
 
 describe('Face', () => {
 	it('draws one who left by their initial on their color, faint', () => {

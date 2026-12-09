@@ -3,6 +3,7 @@
 // holds; face up, with it, where the player last left it up; and the fake game in streamer mode,
 // which draws its secret only in the card, and out of it, where it always did.
 import { LOCALES, translator, type Locale } from '@partydita/core';
+import type { Character } from '@partydita/protocol';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -13,6 +14,9 @@ import { FORGETFUL, type GameMemory } from './memory';
 import SecretCard from './SecretCard.svelte';
 import { keepSide } from './secretSide';
 import type { GameTranslate } from './texts';
+
+// What every seat here wears, which none of these draws.
+const LOOK: Character = { body: 'pink', accessory: 'none', accent: 'pink' };
 
 /** The secret the card holds in these tests, which mustn't show while it's down. */
 const SECRET = 'Pineapple';
@@ -152,8 +156,8 @@ const roomOf = (extra: Partial<GameSnapshot> = {}): GameSnapshot => ({
 	view: {},
 	private: { secret: SECRET },
 	seats: [
-		{ id: 'p-ana', name: 'Ana', avatar: null, bot: false, away: false },
-		{ id: 'p-beto', name: 'Beto', avatar: null, bot: false, away: false },
+		{ id: 'p-ana', name: 'Ana', avatar: null, character: LOOK, bot: false, away: false },
+		{ id: 'p-beto', name: 'Beto', avatar: null, character: LOOK, bot: false, away: false },
 	],
 	you: 'p-ana',
 	host: 'p-ana',

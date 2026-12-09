@@ -5,7 +5,7 @@
 // where it has anyone. The header's chip reads "Points" in the audience until the seat scores, and a
 // host who only watches gets none of the game's own host controls.
 import { LOCALES, translator, type Locale } from '@partydita/core';
-import { AUDIENCE_SEAT, type AudienceVote } from '@partydita/protocol';
+import { AUDIENCE_SEAT, type AudienceVote, type Character } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { GameContext, GameCrowd, GameSnapshot } from './context';
@@ -13,6 +13,9 @@ import FakeGame from './FakeGame.fixture.svelte';
 import { ICONS } from './icons';
 import { FORGETFUL } from './memory';
 import type { GameTranslate } from './texts';
+
+// What every seat here wears, which none of these draws.
+const LOOK: Character = { body: 'pink', accessory: 'none', accent: 'pink' };
 
 /** The fake game's own texts, which only these tests read. */
 const TEXTS: Readonly<Record<string, string>> = {
@@ -45,8 +48,8 @@ const roomOf = (phase: string, extra: Partial<GameSnapshot> = {}): GameSnapshot 
 	private: null,
 	// A preset's avatar, an icon with no letter in it, so that a row's text is only the list's.
 	seats: [
-		{ id: ANA, name: 'Ana', avatar: 'p:rocket', bot: false, away: false },
-		{ id: BETO, name: 'Beto', avatar: 'p:rocket', bot: false, away: false },
+		{ id: ANA, name: 'Ana', avatar: 'p:rocket', character: LOOK, bot: false, away: false },
+		{ id: BETO, name: 'Beto', avatar: 'p:rocket', character: LOOK, bot: false, away: false },
 	],
 	you: BETO,
 	host: ANA,

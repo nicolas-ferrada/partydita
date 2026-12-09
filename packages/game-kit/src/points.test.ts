@@ -1,9 +1,12 @@
-import { AUDIENCE_SEAT } from '@partydita/protocol';
+import { AUDIENCE_SEAT, type Character } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { GameSeat } from './context';
 import { paceSummary } from './pace';
 import { nameOf, namesOf, pointsOf, sheetOf } from './points';
 import type { KitTranslate } from './texts';
+
+// What every seat here wears, which none of these draws.
+const LOOK: Character = { body: 'pink', accessory: 'none', accent: 'pink' };
 
 const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
 	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
@@ -27,9 +30,9 @@ describe('nameOf', () => {
 
 describe('namesOf', () => {
 	const seated: readonly GameSeat[] = [
-		{ id: 'p-ana', name: 'Ana', avatar: null, bot: false, away: false },
-		{ id: 'p-beto', name: 'Beto', avatar: 'fox', bot: false, away: false },
-		{ id: 'p-caro', name: 'Caro', avatar: null, bot: false, away: true },
+		{ id: 'p-ana', name: 'Ana', avatar: null, character: LOOK, bot: false, away: false },
+		{ id: 'p-beto', name: 'Beto', avatar: 'fox', character: LOOK, bot: false, away: false },
+		{ id: 'p-caro', name: 'Caro', avatar: null, character: LOOK, bot: false, away: true },
 	];
 	const screenOf = (seats: readonly GameSeat[]) => ({
 		you: 'p-beto',
@@ -86,8 +89,8 @@ describe('namesOf', () => {
 
 describe('sheetOf', () => {
 	const seats: readonly GameSeat[] = [
-		{ id: 'p-ana', name: 'Ana', avatar: null, bot: false, away: false },
-		{ id: 'p-beto', name: 'Beto', avatar: 'fox', bot: false, away: true },
+		{ id: 'p-ana', name: 'Ana', avatar: null, character: LOOK, bot: false, away: false },
+		{ id: 'p-beto', name: 'Beto', avatar: 'fox', character: LOOK, bot: false, away: true },
 	];
 	const who = {
 		kit,

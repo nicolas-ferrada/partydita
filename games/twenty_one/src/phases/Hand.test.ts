@@ -184,6 +184,7 @@ function tableOf(count: number) {
 		id,
 		name: SEATS[n]?.name ?? `Player ${n + 1}`,
 		avatar: null,
+		character: { body: 'pink', accessory: 'none', accent: 'pink' },
 		bot: n > 3,
 		away: false,
 	}));
