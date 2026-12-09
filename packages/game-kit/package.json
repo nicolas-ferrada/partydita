@@ -8,6 +8,7 @@
 		"./AnswerTile": "./src/AnswerTile.svelte",
 		"./answerKeys": "./src/answerKeys.ts",
 		"./card": "./src/card.ts",
+		"./CharacterFigure": "./src/CharacterFigure.svelte",
 		"./column": "./src/column.ts",
 		"./crowdIcon": "./src/crowdIcon.ts",
 		"./Confetti": "./src/Confetti.svelte",
