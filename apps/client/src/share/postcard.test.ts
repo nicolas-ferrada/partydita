@@ -1,5 +1,5 @@
 // The postcard of the night, laid out: its size, what it holds and nothing else, the logo or the
-// app's name at its head, the podium second, first and third on their steps, everyone else in one
+// app's name at its head, who won the night over the podium, the podium second, first and third on their steps, everyone else in one
 // row or two, every award two to a row, a middle that shrinks for a big night and grows for a small
 // one, always within the postcard, and no confetti across its head.
 import { translator } from '@partydita/core';
@@ -77,9 +77,16 @@ function cardOf(
 	group: readonly SharedPerson[],
 	awards: readonly SharedAward[],
 	podium = Math.min(3, group.length),
+	champion?: string,
 ): NightCard {
 	return nightCardOf(
-		{ title: 'Game night', since: SINCE, group, awards },
+		{
+			title: 'Game night',
+			since: SINCE,
+			group,
+			awards,
+			...(champion === undefined ? {} : { champion }),
+		},
 		group.slice(0, podium).map((person, i) => ({
 			...person,
 			points: t('kit.points', { count: 30 - i * 5 }),
@@ -161,6 +168,23 @@ describe('postcardOf', () => {
 				t('shareImage.line'),
 			].sort(),
 		);
+	});
+
+	it('says who won the night over the podium, in gold, and nothing of it where nobody did', () => {
+		const card = cardOf([ANA, BETO, CARO], [], 3, 'Ana won the night!');
+		const champion = at(card, 'Ana won the night!');
+		expect(champion).toBeDefined();
+		expect(champion!.y).toBeLessThan(at(card, 'Ana')!.y);
+		const op = flat(postcardOf(card, LOOK).ops).find(
+			(each) => each.kind === 'text' && each.text === 'Ana won the night!',
+		);
+		expect(op?.kind === 'text' && op.color).toBe(PALETTE.yellow);
+		expect(said(cardOf([ANA, BETO, CARO], []))).not.toContain('Ana won the night!');
+		// A big night's still fits, with its champion.
+		const big = cardOf(TWELVE, TEN_AWARDS, 3, 'Ana, Beto and Caro won the night!');
+		const middle = middleOf(big);
+		expect(middle).toBeDefined();
+		expect(said(big)).toContain('Ana, Beto and Caro won the night!');
 	});
 
 	it('draws everyone who played: the podium’s faces, and everyone else’s', () => {

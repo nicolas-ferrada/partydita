@@ -1,6 +1,7 @@
 // The postcard of the night, 1080 × 1350, a 4:5 that a phone's story shows whole and a chat shows
 // large: on the story's sky, glow and confetti, the app's logo at its top left and, at its right, the
-// night's title over its date; then, in the middle, the night's podium, second, first and third, each
+// night's title over its date; then, in the middle, who won the night, in the primary's yellow, over
+// the night's podium, second, first and third, each
 // one's face over their name and points on a step in the podium's colors with their place on it;
 // everyone else who played, each one's face over their name; and every award, two to a row, its icon
 // in its look's color beside its title and who took it; and at the foot, the app's line on its pink
@@ -49,6 +50,8 @@ const STEPS = [
 const STEP_RADIUS = 8;
 const NAME = 12;
 const POINTS = 10;
+// Who won the night, over the podium.
+const CHAMPION = 18;
 
 /** The postcard of `card`, as it's drawn. */
 export function postcardOf(card: NightCard, look: Look): Drawing {
@@ -140,7 +143,7 @@ export function postcardOf(card: NightCard, look: Look): Drawing {
 	return { width: POSTCARD.width, height: POSTCARD.height, scale: POSTCARD.scale, ops };
 }
 
-/** The middle, `width` wide from its top: the podium, everyone else, and the awards. */
+/** The middle, `width` wide from its top: who won, the podium, everyone else, and the awards. */
 function middleOf(
 	card: NightCard,
 	look: Look,
@@ -149,6 +152,7 @@ function middleOf(
 	const ops: Op[] = [];
 	let y = 0;
 	const parts = [
+		(at: number) => championOps(card.champion, at, width, look.measure),
 		(at: number) => podiumOps(card.podium, at, width, look),
 		(at: number) => othersOps(card.others, at, width, look),
 		(at: number) => awardsOps(card.awards, at, width, look.measure),
@@ -160,6 +164,33 @@ function middleOf(
 		y += (y > 0 ? GAP : 0) + drawn.height;
 	}
 	return { ops, width, height: Math.max(y, 1) };
+}
+
+/** Who won the night, on one line in the middle, as big as it fits up to its size. */
+function championOps(
+	champion: string | undefined,
+	top: number,
+	width: number,
+	measure: Measure,
+): { ops: Op[]; height: number } {
+	if (champion === undefined) return { ops: [], height: 0 };
+	const height = CHAMPION * LINE;
+	return {
+		ops: [
+			line(
+				measure,
+				champion,
+				width / 2,
+				top + height / 2,
+				900,
+				CHAMPION,
+				width,
+				'center',
+				PALETTE.yellow,
+			),
+		],
+		height,
+	};
 }
 
 /**

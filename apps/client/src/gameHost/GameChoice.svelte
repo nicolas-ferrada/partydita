@@ -12,7 +12,8 @@
 	// has played enough counts the games it waits for, then tells the host how many the night played,
 	// and anyone else, for whom it's locked, that the host opens it. Where the table's shape stands
 	// for the choice, as the table opens, it shows no shape of its own, and tells the table whether
-	// it's still on its way: a pick, or the pick's lobby.
+	// it's still on its way: a pick, or the pick's lobby. Under what heads it, for everyone, the
+	// night's standing, once anyone scored, and the night's final as it comes.
 	import type { Platform, RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
@@ -29,6 +30,8 @@
 		tileSays,
 		type TileSays,
 	} from './choice';
+	import NightLine from '../NightLine.svelte';
+	import { nightStandingOf } from '../nightStanding';
 	import GameShape from './GameShape.svelte';
 	import GameStrip from './GameStrip.svelte';
 	import GameStripTile from './GameStripTile.svelte';
@@ -75,6 +78,7 @@
 	const host = $derived(room.view.players.find((player) => player.id === room.view.hostId));
 	const shows = $derived(choiceShows(games, room.view.selectedGame));
 	const order = $derived(tileOrder(games));
+	const standing = $derived(nightStandingOf(room));
 	// The player's pick, which the room decides on, and why it didn't, until the next one.
 	const requests = untrack(() => createLobbyRequests<'game'>((action) => connection.act(action)));
 	const asked = fromStore(requests);
@@ -176,6 +180,9 @@
 				/>
 				<p>{i18n.t('table.waitPick', { name: host.name })}</p>
 			</div>
+		{/if}
+		{#if standing && !covered}
+			<NightLine {i18n} {standing} />
 		{/if}
 	{/snippet}
 	{#if shows.kind === 'lobby'}

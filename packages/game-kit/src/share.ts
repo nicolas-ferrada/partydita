@@ -39,8 +39,8 @@ export interface SharedAward {
 }
 
 /**
- * A whole night, as its postcard shows it: its title in the game's words, when it began, everyone
- * who played it and every award it gave.
+ * A whole night, as its postcard shows it: its title in the game's words, when it began, who won it,
+ * everyone who played it and every award it gave.
  */
 export interface SharedNight {
 	/** What the postcard calls the night, as "Game night". */
@@ -51,6 +51,8 @@ export interface SharedNight {
 	readonly group: readonly SharedPerson[];
 	/** Every award it gave, in the ceremony's order. */
 	readonly awards: readonly SharedAward[];
+	/** Who won it, in the game's words, as "Ana won the night!"; none where nobody did. */
+	readonly champion?: string;
 }
 
 /**

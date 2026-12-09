@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The night's table, the night's game over, on game-kit's (one game over for every game):
-	// "Tonight's table" over everyone in the server's order, each with its place, which is its position
+	// The night's table, the night's game over, on game-kit's (one game over for every game): who won
+	// the night, the ceremony's closing words, where the view names a champion, over "Tonight's table",
+	// or that alone, over everyone in the server's order, each with its place, which is its position
 	// in that order, the games they played and won, and the awards they took, which unfold; "Share the
 	// night", where the app offers it, with the whole night for its postcard; and the host's way back
 	// to the lobby.
@@ -10,7 +11,7 @@
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 	import { nightShared } from '../share';
-	import { lineOf, marksOf, placesOf } from '../table';
+	import { championOf, lineOf, marksOf, placesOf } from '../table';
 
 	let {
 		view,
@@ -28,6 +29,9 @@
 	const standings = $derived(placesOf(view.table));
 	const nightOf = (id: string) => view.table.find((row) => row.id === id);
 	const points = (count: number): string => play.t('points', { count });
+	const champion = $derived(
+		championOf(play.t, view.champion, { nameOf: play.nameOf, you: screen.you }),
+	);
 </script>
 
 <GameEnd
@@ -35,7 +39,8 @@
 	clock={play.clock}
 	deadline={screen.deadline}
 	{standings}
-	headline={play.t('tableTitle')}
+	headline={champion ?? play.t('tableTitle')}
+	detail={champion === null ? null : play.t('tableTitle')}
 	seatOf={play.seatOf}
 	nameOf={play.nameOf}
 	labelOf={(id) => play.labelOf(id, { away: false })}

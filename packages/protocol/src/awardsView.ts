@@ -6,6 +6,7 @@ import {
 	nullable,
 	number,
 	object,
+	oneOf,
 	ProtocolError,
 	recordOf,
 	string,
@@ -130,6 +131,17 @@ export interface AwardsView {
 	readonly table: readonly AwardsRow[] | null;
 	/** The award to feature, such as on an image to share, or null when none fits. */
 	readonly highlight: string | null;
+	/**
+	 * The ceremony opened by itself as the night's final ended, rather than at the host's press. Left
+	 * out by a ceremony from before the night had a final.
+	 */
+	readonly final?: boolean;
+	/**
+	 * The night's champion: the ids with the most night points, ties sharing, who may have left or be
+	 * the audience's seat, or none where nobody scored. Only on the night's table, null before it, and
+	 * left out by a ceremony from before the night had a champion.
+	 */
+	readonly champion?: readonly string[] | null;
 }
 
 /** The public view in each phase, with the parts that phase always has, and those it never has. */
@@ -139,6 +151,7 @@ export interface AwardsPhaseViews {
 		readonly awards: null;
 		readonly table: null;
 		readonly highlight: null;
+		readonly champion?: null;
 	};
 	/** Its index is one of the ceremony's awards. */
 	readonly award: AwardsView & {
@@ -146,11 +159,13 @@ export interface AwardsPhaseViews {
 		readonly awards: null;
 		readonly table: null;
 		readonly highlight: null;
+		readonly champion?: null;
 	};
 	readonly table: AwardsView & {
 		readonly award: null;
 		readonly awards: readonly Award[];
 		readonly table: readonly AwardsRow[];
+		readonly champion?: readonly string[];
 	};
 }
 
@@ -199,6 +214,8 @@ const awardsView: Reader<AwardsView> = object((view) => ({
 	awards: view.required('awards', nullable(arrayOf(award))),
 	table: view.required('table', nullable(arrayOf(row))),
 	highlight: view.required('highlight', nullable(string)),
+	...view.optional('final', oneOf([true, false])),
+	...view.optional('champion', nullable(ids)),
 }));
 
 /** The parts only the night's table has, which no other phase may carry. */
@@ -210,6 +227,17 @@ function noTable(view: AwardsView, at: string, phase: AwardsPhase) {
 	};
 }
 
+/**
+ * The view without its champion, which each phase checks on its own, and the champion as that phase
+ * has it: left out where the view leaves it out, as a ceremony from before the night had one.
+ */
+function apart<T>(
+	{ champion, ...view }: AwardsView,
+	check: (champion: readonly string[] | null) => T,
+): Omit<AwardsView, 'champion'> & { readonly champion?: T } {
+	return champion === undefined ? view : { ...view, champion: check(champion) };
+}
+
 type PhaseCheck<Phase extends AwardsPhase> = (
 	view: AwardsView,
 	at: string,
@@ -217,7 +245,7 @@ type PhaseCheck<Phase extends AwardsPhase> = (
 
 const PHASES: { readonly [Phase in AwardsPhase]: PhaseCheck<Phase> } = {
 	intro: (view, at) => ({
-		...view,
+		...apart(view, (champion) => empty(champion, `${at}.champion`, 'no champion, in intro')),
 		award: empty(view.award, `${at}.award`, 'no award, in intro'),
 		...noTable(view, at, 'intro'),
 	}),
@@ -227,13 +255,15 @@ const PHASES: { readonly [Phase in AwardsPhase]: PhaseCheck<Phase> } = {
 			throw new ProtocolError(`${at}.index`, 'one of the ceremony’s awards, in award');
 		}
 		return {
-			...view,
+			...apart(view, (champion) => empty(champion, `${at}.champion`, 'no champion, in award')),
 			award: filled(view.award, `${at}.award`, 'the award on screen, in award'),
 			...noTable(view, at, 'award'),
 		};
 	},
 	table: (view, at) => ({
-		...view,
+		...apart(view, (champion) =>
+			filled(champion, `${at}.champion`, 'the night’s champion, in table'),
+		),
 		award: empty(view.award, `${at}.award`, 'no award, in table'),
 		awards: filled(view.awards, `${at}.awards`, 'every award, in table'),
 		table: filled(view.table, `${at}.table`, 'the night’s table, in table'),
