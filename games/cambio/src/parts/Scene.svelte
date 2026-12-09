@@ -41,7 +41,8 @@
 
 {#if shown.moment.kind === 'order'}
 	<div class="order" aria-hidden="true">
-		<span class="verb" style:font-size="{Math.round(side * 0.14)}px">{verb}</span>
+		<!-- Drawn, not written: any text on the stage would be part of its one button's. -->
+		<span class="verb" style:font-size="{Math.round(side * 0.14)}px" data-words={verb}></span>
 		<svg class={['control', control]} viewBox="0 0 24 24">
 			{#if control === 'hold'}
 				<circle class="ring" cx="12" cy="6" r="5.5" />
@@ -90,6 +91,10 @@
 		font: var(--ui-text-display);
 		line-height: 1;
 		text-shadow: 0 3px 0 var(--ui-prop-ink);
+	}
+
+	.verb::before {
+		content: attr(data-words);
 	}
 
 	.control {

@@ -183,25 +183,26 @@
 					/>
 				{/key}
 			{/if}
-			<!-- Read beside the stage: whatever is written here is part of its one button. -->
+			<!-- Drawn, not written (`data-words`), and read beside the stage: any text in it would be
+			     part of its one button's. -->
 			{#if now === null}
-				<div class="status" aria-hidden="true"><p class="line">{t('syncing')}</p></div>
+				<div class="status" aria-hidden="true"><p class="line" data-words={t('syncing')}></p></div>
 			{:else if moment === 'before'}
 				<div class="status" aria-hidden="true">
-					<p class="news">{newsLine}</p>
-					<p class="count">{seconds}</p>
+					<p class="news" data-words={newsLine}></p>
+					<p class="count" data-words={seconds}></p>
 					{#if record !== null}
-						<p class="line">{record}</p>
+						<p class="line" data-words={record}></p>
 					{/if}
 					{#if fell !== null}
-						<p class="line">{fell}</p>
+						<p class="line" data-words={fell}></p>
 					{/if}
 				</div>
 			{:else if moment === 'after'}
-				<div class="status" aria-hidden="true"><p class="line">{t('waiting')}</p></div>
+				<div class="status" aria-hidden="true"><p class="line" data-words={t('waiting')}></p></div>
 			{/if}
 			{#if watchLine !== null && moment !== 'before'}
-				<p class="banner" aria-hidden="true">{watchLine}</p>
+				<p class="banner" aria-hidden="true" data-words={watchLine}></p>
 			{/if}
 		{/snippet}
 		{#snippet side(at)}
@@ -251,6 +252,11 @@
 
 	.status p {
 		margin: 0;
+	}
+
+	/* The stage's words, drawn as a canvas would draw them: as no text of the button's. */
+	[data-words]::before {
+		content: attr(data-words);
 	}
 
 	.news {

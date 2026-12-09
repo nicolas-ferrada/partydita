@@ -69,13 +69,13 @@ describe('Game', () => {
 	it('counts down to the first block, which starts the game', () => {
 		const html = draw(snapshotOf('ready'));
 		expect(html).toContain(t('news.start'));
-		expect(html).toContain('>3</p>');
+		expect(html).toContain('data-words="3"');
 	});
 
 	it('says the next block is faster, and who fell in the last one', () => {
 		const html = draw(snapshotOf('ready', { view: NEXT_BLOCK }), NOW + 1200);
 		expect(html).toContain(t('news.faster'));
-		expect(html).toContain('>2</p>');
+		expect(html).toContain('data-words="2"');
 		expect(html).toContain(t('fell.one', { names: 'Dani' }));
 	});
 
