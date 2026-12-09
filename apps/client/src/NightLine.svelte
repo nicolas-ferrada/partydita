@@ -78,4 +78,24 @@
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
 	}
+
+	/* On a short page, as a phone turned sideways, slimmer, so that the lobby under it keeps its
+	   game's name over its Start: less padding, no disc behind the crown, and the words on one line
+	   where they fit, the muted ones after the lead. */
+	:global(html[data-short~='500']) .night {
+		padding: var(--ui-space-2) var(--ui-space-3);
+	}
+
+	:global(html[data-short~='500']) .disc {
+		width: auto;
+		height: auto;
+		background: none;
+	}
+
+	:global(html[data-short~='500']) .words {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: var(--ui-space-2);
+	}
 </style>
