@@ -1,3 +1,6 @@
 # Docs are written by hand, and their tables stay compact.
 *.md
 package-lock.json
+# ¡Cambio!'s shared simulation is the server's own folder, copied byte for byte: it's never
+# reformatted here, so that a fresh copy compares equal to it.
+games/cambio/src/sim/
