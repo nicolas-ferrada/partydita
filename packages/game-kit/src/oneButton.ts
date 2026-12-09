@@ -1,10 +1,10 @@
 // The one button an action game is played with, over its whole stage (`ActionStage`): a finger or
 // the mouse going down and up anywhere on it, or the space bar or Enter while it has the focus, is
 // a press and then its release, which says whether it was a tap or a hold; a quick sideways stroke
-// of a finger, or an arrow key, is a swipe; and a controller's A is a tap. Each input carries the
-// time of the event itself, on the page's clock and on the server's by the room's estimate, never
-// the time of the frame that draws it. One press at a time: another finger or key meanwhile is
-// nothing. A press that loses its pointer, the focus, the window or the page is released there and
+// of a finger, or an arrow key, is a swipe; and a controller's A is a tap, and its d-pad's left and
+// right swipes. Each input carries the time of the event itself, on the page's clock and on the
+// server's by the room's estimate, never the time of the frame that draws it. One press at a time:
+// another finger or key meanwhile is nothing. A press that loses its pointer, the focus, the window or the page is released there and
 // then, since its own release would never come. Beyond the stage, it listens only for the page
 // hiding and the window losing the focus, and to no key.
 import type { ServerClock } from '@partydita/core';
@@ -94,6 +94,12 @@ const BUTTON_KEYS = new Set([' ', 'Enter']);
 const SWIPE_KEYS: Readonly<Record<string, SwipeDirection>> = {
 	ArrowLeft: 'left',
 	ArrowRight: 'right',
+};
+
+// A controller's d-pad, as the arrow keys. Up and down are the app's, to move the focus on.
+const SWIPE_PADS: Readonly<Partial<Record<PadButton, SwipeDirection>>> = {
+	left: 'left',
+	right: 'right',
 };
 
 /** What holds the button down: a pointer by its id, a key by its name, or a controller. */
@@ -187,15 +193,23 @@ export function listenOneButton(
 		if (typeof held?.by === 'string') releaseNow();
 	};
 
-	// A controller's A, which the app offers the control with the focus: a tap, which it takes for its
-	// own, so that the app presses nothing else with it. The app tells no release, so it can't hold.
+	// A controller's presses, which the app offers the control with the focus: A is a tap, and the
+	// d-pad's left and right swipes, which it takes for its own, so that the app neither presses nor
+	// moves the focus with them. The app tells no release, so A can't hold, and a direction held
+	// down swipes again as the app repeats it.
 	const padPress = (event: Event): void => {
-		if ((event as CustomEvent<PadButton>).detail !== 'a') return;
-		event.preventDefault();
-		if (held !== null) return;
-		const when = timed();
-		press('pad', when);
-		release(when);
+		const button = (event as CustomEvent<PadButton>).detail;
+		const swipe = SWIPE_PADS[button];
+		if (button === 'a') {
+			event.preventDefault();
+			if (held !== null) return;
+			const when = timed();
+			press('pad', when);
+			release(when);
+		} else if (swipe !== undefined) {
+			event.preventDefault();
+			onInput({ kind: 'swipe', direction: swipe, ...timed() });
+		}
 	};
 
 	// A long press opens no menu over the stage, nor does the mouse's other button.

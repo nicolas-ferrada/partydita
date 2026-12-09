@@ -246,14 +246,21 @@ describe('listenOneButton', () => {
 		expect(kinds()).toEqual(['press', 'release hold', 'press', 'release tap']);
 	});
 
-	it('taps with a controller’s A, which it takes from the page, and leaves its other buttons', () => {
+	it('taps with a controller’s A and swipes with its d-pad’s sides, which it takes from the page, and leaves its other buttons', () => {
 		const { stage, kinds } = setUp();
-		const a = new CustomEvent(PAD_PRESS, { detail: 'a', cancelable: true });
-		const down = new CustomEvent(PAD_PRESS, { detail: 'down', cancelable: true });
-		stage.dispatchEvent(a);
-		stage.dispatchEvent(down);
-		expect(kinds()).toEqual(['press', 'release tap']);
-		expect([a.defaultPrevented, down.defaultPrevented]).toEqual([true, false]);
+		const presses = ['a', 'left', 'right', 'down', 'up', 'b'].map(
+			(detail) => new CustomEvent(PAD_PRESS, { detail, cancelable: true }),
+		);
+		for (const press of presses) stage.dispatchEvent(press);
+		expect(kinds()).toEqual(['press', 'release tap', 'swipe left', 'swipe right']);
+		expect(presses.map((press) => press.defaultPrevented)).toEqual([
+			true,
+			true,
+			true,
+			false,
+			false,
+			false,
+		]);
 	});
 
 	it('opens no menu on a long press', () => {
