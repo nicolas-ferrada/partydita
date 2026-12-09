@@ -30,6 +30,7 @@
 		"./sound": "./src/sound.ts",
 		"./standings": "./src/standings.ts",
 		"./starIcon": "./src/starIcon.ts",
+		"./stepLoop": "./src/stepLoop.ts",
 		"./Theme": "./src/Theme.svelte",
 		"./Timer": "./src/Timer.svelte"
 	},
