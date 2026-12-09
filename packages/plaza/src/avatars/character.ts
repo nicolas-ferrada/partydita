@@ -1,6 +1,7 @@
-// The 3D characters players choose, as the plaza draws them: each name's color or piece, the
-// design a player wears, and the character their id gives them until they choose one. It brings no
-// Three.js, so a screen without the plaza can draw the same choices with the same colors.
+// The 3D characters players choose, as the plaza draws them: each name's color (ui's, which the flat
+// drawing reads too) or piece, the design a player wears, and the character their id gives them
+// until they choose one. It brings no Three.js, so a screen without the plaza can draw the same
+// choices with the same colors.
 import {
 	CHARACTER_BODIES,
 	CHARACTER_FREE_ACCESSORIES,
@@ -8,9 +9,8 @@ import {
 	type Character,
 	type CharacterAccent,
 	type CharacterAccessory,
-	type CharacterBody,
 } from '@partydita/protocol';
-import { P } from '../kit/palette';
+import { ACCENT_COLORS, BODY_COLORS } from '@partydita/ui/characterColors';
 import { createRandom, pick, seedFrom, type Random } from '../random';
 // Only types from the rest of an avatar's design, which the entry, loading this module, never needs.
 import type { Accessory, Design } from './design';
@@ -19,32 +19,7 @@ import { MOODS_PICKED } from './moods';
 /** The ink every avatar is outlined in, for a drawing of one without the plaza. */
 export { INK } from '../kit/palette';
 
-/** Each body's color. */
-export const BODY_COLORS: Readonly<Record<CharacterBody, string>> = {
-	pink: P.pink,
-	orange: P.orange,
-	yellow: P.yellow,
-	mint: P.mint,
-	sky: P.sky,
-	lilac: P.lilac,
-	coral: '#FF6B6B',
-	blue: '#3A86FF',
-	lime: '#9BE15D',
-	teal: '#2EC4B6',
-};
-
-/** Each accent's color, from which the other colors of every piece that takes it derive. */
-export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
-	pink: P.pink,
-	yellow: P.yellow,
-	mint: P.mint,
-	sky: P.sky,
-	orange: P.orange,
-	lilac: P.lilac,
-	white: '#FFFFFF',
-	dark: P.dark,
-	gold: '#E8B84A',
-};
+export { ACCENT_COLORS, BODY_COLORS };
 
 /**
  * What a character's portrait is drawn on, from its top to its bottom: the plaza's sky at dusk, its
