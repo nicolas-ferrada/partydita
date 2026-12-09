@@ -3,7 +3,9 @@
 	// sounds and, while the plaza draws, the eye that hides it, with a note when the plaza hid itself
 	// for being too slow, over the stage the host mounts the game in. While anyone in the room streams,
 	// the room's mark says it's live after the way back, and while anyone is in the room's audience,
-	// the audience's counter says how many are in it before the sound's button. For one of the room's
+	// the audience's counter says how many are in it before the sound's button, and while the game is
+	// the night's final, its mark, "Final · ×2", in the primary's yellow, after the room's. For one of
+	// the room's
 	// members, the gestures and quick phrases' button comes before the sound's, but beside the strip's
 	// slim band, which has room for two buttons on a side, and which shows while the game needs the
 	// screen's height or the player types: there it waits for the strip to grow back. Where the buttons go
@@ -48,6 +50,7 @@
 		tooSlow = false,
 		live = false,
 		audience = 0,
+		final = false,
 		muted,
 		soundOpen,
 		typing = $bindable(false),
@@ -76,6 +79,8 @@
 		live?: boolean;
 		/** How many are in the room's audience now. */
 		audience?: number;
+		/** Whether the game is the night's final, whose points count double. */
+		final?: boolean;
 		/** Whether the player turned the sound off, which the button shows. */
 		muted: boolean;
 		/** Whether the sound menu is open. */
@@ -179,11 +184,21 @@
 			<Icon name="back" />
 			<span class="words">{i18n.t('table.back')}</span>
 		</button>
-		{#if live || audience > 0}
+		{#if live || final || audience > 0}
 			<div class="chips">
 				{#if live}
 					<span class="mark">
 						<Chip text={i18n.t('live.chip')} label={i18n.t('live.roomLabel')} live />
+					</span>
+				{/if}
+				{#if final}
+					<span class="final">
+						<Chip
+							text={i18n.t('night.final')}
+							label={i18n.t('night.finalLabel')}
+							primary
+							inline={strip === 'band'}
+						/>
 					</span>
 				{/if}
 				{#if audience > 0}
@@ -286,9 +301,11 @@
 		padding: var(--ui-space-2) var(--ui-space-3);
 	}
 
+	/* They wrap, a mark under another, rather than run under the buttons beside them. */
 	.chips {
 		display: flex;
 		flex: 1;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--ui-space-2);
 		min-width: 0;
@@ -299,6 +316,7 @@
 	}
 
 	.mark,
+	.final,
 	.crowd {
 		display: flex;
 	}
@@ -487,6 +505,15 @@
 		position: absolute;
 		top: calc(50% + var(--ui-size-round) / 2 + var(--ui-space-1));
 		left: var(--ui-space-1);
+	}
+
+	/* The final's mark, beside the band, at its foot in the middle, over the plaza's band and clear of
+	   the buttons on both sides of it. */
+	.band .final {
+		position: absolute;
+		bottom: var(--ui-space-1);
+		left: 50%;
+		transform: translateX(-50%);
 	}
 
 	.band .crowd {
