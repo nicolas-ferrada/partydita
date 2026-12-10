@@ -3,8 +3,13 @@ import { identityStorage, preferenceStorage, UNAVAILABLE, type Platform } from '
 import { createWebClipboard } from './copy';
 import { createWebImageShare } from './imageShare';
 import { createWebInvite } from './invite';
+import { webRoomPlatform } from './playApp';
 import { createSignInRedirect } from './redirect';
 import { createWebTextShare } from './textShare';
+
+/** The page's referrer, or undefined where there's no page, as in tests. */
+const pageReferrer = (): string | undefined =>
+	typeof document === 'undefined' ? undefined : document.referrer;
 
 export function createWebPlatform(): Platform {
 	const clipboard = createWebClipboard(() => window);
@@ -18,7 +23,12 @@ export function createWebPlatform(): Platform {
 		device: undefined,
 		// A browser runs in no Activity, and so in no server's channel.
 		activityChannel: undefined,
-		roomPlatform: 'web',
+		// `android` where the Google Play app opened the page, for the whole tab: only what a room is
+		// told changes, and the page behaves as in any browser.
+		roomPlatform: webRoomPlatform(
+			pageReferrer(),
+			preferenceStorage(() => window.sessionStorage),
+		),
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.web',
 		// A player with no session signs in on the entry: as a guest, or with Discord or Google,
 		// whose sign-ins take the whole page there and back. A browser has no account of its own to
