@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ANDROID_APPS } from './assetLinks';
@@ -52,5 +52,23 @@ describe('the Android app', () => {
 			const sites = [...strings.matchAll(/\\"site\\": \\"([^\\]+)\\"/g)].map((match) => match[1]);
 			expect(sites).toEqual([site]);
 		});
+	});
+
+	// The dev app sits beside the store's on the same phone: its icon wears the DEV tag, so the two
+	// are never confused. Gradle lays the dev flavor's icons over the main ones.
+	it("wears its own icon in the dev flavor, in each of the main icon's densities, and the store's doesn't", () => {
+		const res = (source: string): string => join(ROOT, `apps/android/app/src/${source}/res`);
+		const icons = readdirSync(res('main'))
+			.filter((dir) => dir.startsWith('mipmap-') && !dir.startsWith('mipmap-anydpi'))
+			.flatMap((dir) =>
+				['ic_launcher.png', 'ic_launcher_foreground.png'].map((file) => `${dir}/${file}`),
+			);
+		expect(icons).toHaveLength(10);
+		for (const icon of icons) {
+			const dev = join(res('dev'), icon);
+			expect(existsSync(dev), icon).toBe(true);
+			expect(readFileSync(dev).equals(readFileSync(join(res('main'), icon))), icon).toBe(false);
+		}
+		expect(readdirSync(res('store')).filter((dir) => dir.startsWith('mipmap-'))).toEqual([]);
 	});
 });
