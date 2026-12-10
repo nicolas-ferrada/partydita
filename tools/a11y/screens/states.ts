@@ -21,6 +21,7 @@ import {
 	type GameState,
 } from '@partydita/protocol';
 import * as awards from '../../../games/awards/src/fixtures.ts';
+import * as cambio from '../../../games/cambio/src/fixtures.ts';
 import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
 import * as hiddenWord from '../../../games/hidden_word/src/fixtures.ts';
 import * as impostor from '../../../games/impostor/src/fixtures.ts';
@@ -170,6 +171,27 @@ const LOBBY_ROOM: Room = {
 		winners: [ANA],
 		at: 0,
 	},
+};
+
+/**
+ * Five games into the night: Ana leads its points by three, two games before its final, which Gus
+ * scored in before he left.
+ */
+const NIGHT: NonNullable<Room['session']> = {
+	played: 5,
+	points: { [ANA]: 12, [BETO]: 9, [CARO]: 4, 'a11y-gus': 2 },
+	leaders: [ANA],
+	finalIn: 2,
+	names: { 'a11y-gus': 'Gus' },
+};
+
+/** The same night with the next game its final, Ana tied with Gus, who left, at the top. */
+const NIGHT_FINAL_NEXT: NonNullable<Room['session']> = {
+	...NIGHT,
+	points: { ...NIGHT.points, 'a11y-gus': 12 },
+	leaders: [ANA, 'a11y-gus'],
+	finalIn: 0,
+	final: true,
 };
 
 /** The same, hosted by Beto, with two in its audience. */
@@ -896,6 +918,28 @@ const ROOM: readonly State[] = [
 		room: { ...WATCHED_ROLE_REVEAL, ...STREAMING },
 		steps: [{ send: changeTo({ ...WATCHED_ROLE_REVEAL, ...STREAM_ENDED }) }],
 	}),
+	// The night's standing under the pick's lobby, as everyone reads it between games: who leads the
+	// night's points, by how much, and how many games are left to the final.
+	stateOf('table/night', '.night[role="status"]', {
+		room: { ...LOBBY_ROOM, session: NIGHT, selected: { id: 'impostor', options: {} } },
+		steps: [SIT],
+	}),
+	// The same, under the host's choice of the next game, which is the final, its mark on the card, and
+	// two tied at the top, one of whom left, Beto in streamer mode: the standing is the room's, so it
+	// shows all the same.
+	stateOf('table/night-final-next', '.night[role="status"]', {
+		room: { ...HOSTED_ROOM, session: NIGHT_FINAL_NEXT, live: [BETO] },
+		steps: [SIT],
+	}),
+	// The night's standing in the room's panel, as Zoe reads it from the audience between games.
+	stateOf('room/night', '[role="dialog"] .panel .night', {
+		room: { ...LOBBY_ROOM, viewer: 'audience', session: NIGHT },
+		steps: [OPEN_ROOM],
+	}),
+	// The night's final, as it plays: its mark, "Final · ×2", by the game's chips.
+	stateOf('table/night-final', GAME, {
+		room: { ...ROLE_REVEAL, session: NIGHT_FINAL_NEXT },
+	}),
 	// A game the room picked that this version doesn't have: its notice, over the choice.
 	stateOf('table/missing-game', named('newVersion.missingGame', 'text'), {
 		room: { ...HOSTED_ROOM, selected: { id: 'a_newer_game', options: {} } },
@@ -967,6 +1011,8 @@ interface Phase {
 	readonly variant?: string;
 	/** Beto hosts the room, rather than Ana. */
 	readonly host?: boolean;
+	/** What the night's session adds, as its final. */
+	readonly session?: Room['session'];
 }
 
 /** What a game's state adds to its phase: the device's storage, steps, and what shows then. */
@@ -997,6 +1043,7 @@ function phase(id: string, name: string, play: Phase, more: More = {}): State {
 			...(play.host ? { host: BETO } : {}),
 			...(play.audience ? { viewer: 'audience' } : {}),
 			...(play.crowd ? { audience: play.crowd } : {}),
+			...(play.session ? { session: play.session } : {}),
 		},
 	});
 }
@@ -1432,6 +1479,7 @@ const LOBBIES = [
 	'quiz',
 	'twenty_one',
 	'shuffle',
+	'cambio',
 ].map(lobby);
 
 /** Every option a room's lobby holds for the Impostor, each in the range the API documents. */
@@ -1453,6 +1501,37 @@ const IMPOSTOR_GUESSING = {
 	...impostor.VIEWS.impostor_guess,
 	guess: { ...(impostor.VIEWS.impostor_guess as { guess: object }).guess, impostorId: BETO },
 };
+
+// ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
+// as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
+// the hearts, and at a full table of twelve, whose strip of hearts takes two lines.
+const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
+	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
+	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
+]);
+const TWELVE = impostor.TWELVE_SEATS.map(({ id }) => id);
+const eachOfTwelve = <T>(value: (k: number) => T): Record<string, T> =>
+	Object.fromEntries(TWELVE.map((id, k) => [id, value(k)]));
+const CAMBIO_MORE = [
+	...Object.entries(cambio.DUO_VIEWS).map(([name, view]) =>
+		phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, variant: 'duo' }),
+	),
+	phase('cambio', 'playing', {
+		view: {
+			...cambio.VIEWS.playing,
+			players: TWELVE,
+			in: TWELVE,
+			hearts: eachOfTwelve((k) => 4 - (k % 4)),
+			results: eachOfTwelve(() => [null, null, null, null]),
+			out: {},
+			passed: eachOfTwelve(() => 4),
+			last: null,
+		},
+		people: impostor.TWELVE_SEATS,
+		clock: cambio.NOW,
+		variant: 'twelve',
+	}),
+];
 
 const GAMES: readonly State[] = [
 	...LOBBIES,
@@ -1587,8 +1666,35 @@ const GAMES: readonly State[] = [
 		},
 		{ steps: [SHARE_NIGHT], shows: SHARED_IMAGE },
 	),
+	// The night's table after its final, headed by who won the night, and their name on its postcard.
+	phase('awards', 'table', {
+		view: { ...awards.VIEWS.table, final: true, champion: [awards.ANA] },
+		people: awards.SEATS,
+		clock: awards.VIEWS.table.revealAt + 1_000,
+		variant: 'champion',
+	}),
+	phase(
+		'awards',
+		'table',
+		{
+			view: { ...awards.VIEWS.table, final: true, champion: [awards.ANA] },
+			people: awards.SEATS,
+			clock: awards.VIEWS.table.revealAt + 1_000,
+			variant: 'share-champion',
+		},
+		{ steps: [SHARE_NIGHT], shows: SHARED_IMAGE },
+	),
 	...TUTTI_FRUTTI,
 	...RATE,
+	// The night's final where a phone's strip shrinks to its band: its mark at the band's foot, in its
+	// middle, clear of the buttons on both sides.
+	phase('rate', 'rating', {
+		view: viewOf(rate.VIEWS, 'rating'),
+		own: RATE_OWN.rating,
+		clock: rate.NOW,
+		session: NIGHT_FINAL_NEXT,
+		variant: 'final',
+	}),
 	// Beto's number in the secret card, in streamer mode, while he writes.
 	phase(
 		'rate',
@@ -1679,6 +1785,8 @@ const GAMES: readonly State[] = [
 	advancedLobby('shuffle', { stages: 5, games: [], doubleLast: true }),
 	...AWARDS,
 	...AWARDS_MORE,
+	...CAMBIO,
+	...CAMBIO_MORE,
 ];
 
 export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];

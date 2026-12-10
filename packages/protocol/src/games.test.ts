@@ -28,6 +28,7 @@ describe('GAME_MIN_PLAYERS', () => {
 			quiz: 2,
 			twenty_one: 2,
 			awards: 1,
+			cambio: 2,
 		});
 		expect(Object.keys(GAME_MIN_PLAYERS).sort()).toEqual([...GAME_IDS].sort());
 	});

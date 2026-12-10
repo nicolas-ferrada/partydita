@@ -670,6 +670,10 @@
 	// Whether anyone in the room streams, which the game's screen marks, and whether the player does,
 	// whose profile then leaves out who they played with.
 	const roomLive = $derived(isLive(stayRoom));
+	// Whether the game running is the night's final, which the game's screen marks.
+	const finalOn = $derived(
+		stayRoom !== undefined && stayRoom.view.game !== null && stayRoom.view.session.final === true,
+	);
 	const youLive = $derived(streamsHere(stayRoom));
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
@@ -1659,6 +1663,7 @@
 			tooSlow={tooSlowAtTable}
 			live={roomLive}
 			audience={audienceCount}
+			final={finalOn}
 			muted={volume.current === 'off'}
 			{soundOpen}
 			bind:typing

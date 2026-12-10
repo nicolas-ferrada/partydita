@@ -1,0 +1,69 @@
+// ¡Cambio!'s English texts. Their keys are every key the game has, and a {name} in a text is a
+// parameter. Each microgame is read from its picture and one verb: nothing else on its screen needs
+// reading. Every number on screen is the view's.
+export const en = {
+	// The header: which block, or the one more microgame for those who fell together, its speed,
+	// and the game's end.
+	'title.block': 'Block {block}',
+	'title.otra': 'One more!',
+	'title.over': 'Game over',
+	speed: '×{speed}',
+	// A list of names.
+	and: 'and',
+	// The game in a line, as it starts and in its lobby, and its rules in three, behind the "?".
+	startLine: 'One button, faster and faster!',
+	description: 'One-button microgames, one after another, faster and faster. Keep your hearts!',
+	rule1: 'Each microgame says one word: do it with one button, a tap, or a hold you let go.',
+	rule2: 'Fail one and you lose a heart. Every four microgames it gets faster.',
+	rule3:
+		'With 3 or more, the last one standing wins. With 2, you share the hearts and chase your record.',
+	// Under Start in the lobby, while another game is picked.
+	'lobby.pickGame': 'Pick a game',
+	// Each microgame's one word, its order.
+	'verb.infla': 'Pump!',
+	'verb.estaciona': 'Brake!',
+	'verb.cuerda': 'Jump!',
+	// Its control's icon, as a screen reader says it.
+	'control.tap': 'Tap',
+	'control.hold': 'Hold, then let go',
+	// The stage, for screen readers: the whole of it is the one button.
+	stage: 'The game: press anywhere on it, or Space',
+	watchStage: 'The game, as you watch it',
+	// How a microgame ended, as a screen reader hears it: the stage draws it.
+	passed: 'Made it!',
+	failed: 'Missed!',
+	// As a block comes: the countdown's words, and what changed.
+	'news.start': 'Get ready!',
+	'news.faster': 'Faster!',
+	'news.harder': 'Harder!',
+	'news.sudden': 'Sudden death!',
+	'news.otra': 'One more!',
+	'news.ready': 'Get ready',
+	// Who fell in the block before.
+	'fell.one': '{names} is out',
+	'fell.many': '{names} are out',
+	// With 2: the pair's record tonight, before the game and at its end.
+	record: 'Record: {record}',
+	newRecord: 'New record!',
+	// Whoever doesn't play the block: out, with no seat, or in the audience; and past its end.
+	out: 'You’re out: watch the rest!',
+	watching: 'You’re watching this game',
+	waiting: 'Waiting for the others…',
+	// Before the server's clock is known, which the block is played on.
+	syncing: 'Syncing with the room…',
+	// What this version of the app can't play, as a newer server's.
+	outdated: 'This version of the app plays other rules. Reload the page to update it.',
+	unsupported:
+		'This block has a microgame this version of the app doesn’t have. Reload the page to update it.',
+	unknown: 'This part of the game doesn’t show in this version of the app. It goes on anyway.',
+	// The strip of hearts, as a screen reader says it.
+	'hearts.of': '{name}: {hearts} of {max} hearts',
+	'hearts.out': '{name}: out',
+	'hearts.pair': 'The pair’s hearts: {hearts} of {max}',
+	// The game's end: how far each one got, who won, or how far the pair got.
+	reached: 'Got to {count}',
+	'over.wins': '{names} wins!',
+	'over.win': '{names} win!',
+	'over.nobody': 'Nobody made it',
+	'over.together': 'Together: {count}',
+} as const;

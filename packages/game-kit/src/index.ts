@@ -24,7 +24,8 @@
 // result as the app shares it, as an image, where it offers that. The plaza's stunts a game names
 // for its table. The pieces the
 // app's own screens share, as the Daily Trivia's, come from their own paths too, so that a chunk
-// takes only those.
+// takes only those, and so do an action game's stage, its one button and its loop, which only a
+// game that plays them carries.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile, reachWhileScrolling, zoomOf } from '@partydita/ui';
@@ -170,6 +171,7 @@ export { SIZES } from './sizes';
 export { readAt } from './serverMoment';
 export { READ_EVERY_MS, serverNow, type ServerNow } from './serverNow.svelte';
 export {
+	localSoundsOf,
 	SOUND_FILES,
 	SOUND_GAINS,
 	soundsOf,

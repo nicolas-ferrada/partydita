@@ -99,16 +99,35 @@ export interface RoomBots {
 }
 
 /**
- * The night so far, since the room opened or since the last awards, for the host to start the
- * awards (`openAwards`) once enough was played.
+ * The night so far, since the room opened or since the last awards: what it played, its points, who
+ * leads them and how far its final is, which everyone sees between games, and for the host to start
+ * the awards (`openAwards`) once enough was played. A room from before the night had points leaves
+ * the points, the leaders and the final out: a screen then shows none of them.
  */
 export interface RoomSession {
 	/** The games, and the Zapping's rounds, played tonight. The awards themselves don't count. */
 	readonly played: number;
 	/** When the night began, on the server's clock in ms, or null. */
 	readonly since: number | null;
-	/** The awards may start once `played` reaches it. */
+	/** The awards may start once `played` reaches it, and the game started then is the final. */
 	readonly awardsFrom: number;
+	/**
+	 * The night's points by id, as they stand after the last game or Zapping round that ended: each
+	 * one's places, the final's counting double. Everyone who played tonight, with 0 too, those who
+	 * left included, and the audience's seat where it played; never a bot. Empty before the first.
+	 */
+	readonly points?: Readonly<Record<string, number>>;
+	/** The ids with the most points, ties sharing, in `points`' order; none while nobody scored. */
+	readonly leaders?: readonly string[];
+	/** The games, and Zapping rounds, still to play before the final: 0 once it's next or on. */
+	readonly finalIn?: number;
+	/** In the lobby, the next game started is the night's final; while a game runs, it's this one. */
+	readonly final?: boolean;
+	/**
+	 * The names of those in `points` who are no longer in the room, by id, as the stream's filter
+	 * shows them. Never the audience's seat, which the screen names itself.
+	 */
+	readonly names?: Readonly<Record<string, string>>;
 }
 
 /** What everyone in the room may see. Parts no screen reads yet are left out. */
@@ -194,6 +213,11 @@ const roomSession: Reader<RoomSession> = object((session) => ({
 	played: session.required('played', number),
 	since: session.required('since', nullable(number)),
 	awardsFrom: session.required('awardsFrom', number),
+	...session.optional('points', recordOf(number)),
+	...session.optional('leaders', arrayOf(string)),
+	...session.optional('finalIn', number),
+	...session.optional('final', oneOf([true, false])),
+	...session.optional('names', recordOf(string)),
 }));
 
 export const roomView: Reader<RoomView> = object((view) => ({

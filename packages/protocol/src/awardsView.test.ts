@@ -99,6 +99,8 @@ const PHASES: { readonly [Phase in AwardsPhase]: { good: object[]; offShape: obj
 			{ ...intro, total: 0 },
 			{ ...intro, played: 5, names: { ...names, [AUDIENCE_SEAT]: AUDIENCE_SEAT } },
 			{ ...intro, names: {} },
+			{ ...intro, final: true, champion: null },
+			{ ...intro, final: false },
 		],
 		offShape: [
 			{ ...intro, award: telepath },
@@ -117,6 +119,9 @@ const PHASES: { readonly [Phase in AwardsPhase]: { good: object[]; offShape: obj
 			{ ...intro, names: ['Ana'] },
 			{ ...intro, names: { 'u-ana': 1 } },
 			{ ...intro, award: undefined },
+			{ ...intro, champion: ['u-ana'] },
+			{ ...intro, champion: [] },
+			{ ...intro, final: 'yes' },
 		],
 	},
 	award: {
@@ -128,6 +133,7 @@ const PHASES: { readonly [Phase in AwardsPhase]: { good: object[]; offShape: obj
 			{ ...award, award: { ...awards[2] } },
 			{ ...award, award: misread },
 			{ ...award, award: { ...awards[5], game: null } },
+			{ ...award, final: true, champion: null },
 		],
 		offShape: [
 			{ ...award, award: null },
@@ -153,6 +159,8 @@ const PHASES: { readonly [Phase in AwardsPhase]: { good: object[]; offShape: obj
 			{ ...award, index: -1 },
 			{ ...award, index: 1.5 },
 			{ ...award, index: 0, total: 0 },
+			{ ...award, champion: ['u-ana'] },
+			{ ...award, final: 1 },
 		],
 	},
 	table: {
@@ -166,6 +174,9 @@ const PHASES: { readonly [Phase in AwardsPhase]: { good: object[]; offShape: obj
 				table: [{ ...row, id: AUDIENCE_SEAT, awards: ['mvp'] }, ...table.table.slice(1)],
 			},
 			{ ...table, table: [{ ...row, awards: [] }] },
+			{ ...table, final: true, champion: ['u-ana'] },
+			{ ...table, final: false, champion: ['u-ana', AUDIENCE_SEAT, 'gone'] },
+			{ ...table, index: 0, total: 0, awards: [], table: [], final: true, champion: [] },
 		],
 		offShape: [
 			{ ...table, table: null },
@@ -183,6 +194,10 @@ const PHASES: { readonly [Phase in AwardsPhase]: { good: object[]; offShape: obj
 			{ ...table, table: [{ ...row, awards: 'mvp' }] },
 			{ ...table, table: [{ ...row, awards: [3] }] },
 			{ ...table, table: { 'u-ana': row } },
+			{ ...table, champion: null },
+			{ ...table, champion: 'u-ana' },
+			{ ...table, champion: [1] },
+			{ ...table, final: null },
 		],
 	},
 };

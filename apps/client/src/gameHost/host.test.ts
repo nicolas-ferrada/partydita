@@ -373,6 +373,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		sound: {
 			load: (urls) => void sounds.loaded.push(...urls),
 			play: (url, gain) => void sounds.played.push(gain === undefined ? url : `${url} at ${gain}`),
+			playNow: (url) => void sounds.played.push(`${url} at once`),
 		},
 		// Its wait over as soon as a round's game came, as with nothing drawn there.
 		roundNotes(_place, note, retry, show) {
@@ -878,13 +879,15 @@ describe('createGameHost: the end', () => {
 		context.sound.load(['tick.mp3', 'flip.mp3']);
 		context.sound.play('flip.mp3');
 		context.sound.play('pop.mp3', 0.45);
+		context.sound.playNow?.('tick.mp3');
 		expect(sounds).toEqual({
 			loaded: ['tick.mp3', 'flip.mp3'],
-			played: ['flip.mp3', 'pop.mp3 at 0.45'],
+			played: ['flip.mp3', 'pop.mp3 at 0.45', 'tick.mp3 at once'],
 		});
 		stay.in(roomWith({ game: null }));
 		context.sound.play('tick.mp3');
-		expect(sounds.played).toEqual(['flip.mp3', 'pop.mp3 at 0.45']);
+		context.sound.playNow?.('tick.mp3');
+		expect(sounds.played).toEqual(['flip.mp3', 'pop.mp3 at 0.45', 'tick.mp3 at once']);
 	});
 
 	it('unmounts the game when the stay ends, or the player leaves the room', async () => {

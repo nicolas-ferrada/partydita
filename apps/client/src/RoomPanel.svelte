@@ -5,7 +5,9 @@
 	// invites by the room's link, "Copy link", which copies it alone. While a game runs, which one,
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
-	// as its podium named them. "In the room": each member in the room's order, on a row with their
+	// as its podium named them; and for everyone, the audience too, the night's standing, once anyone
+	// scored, and the night's final as it comes. "In the room": each member in the room's order, on a
+	// row with their
 	// avatar and their rank's ring, their name, the host's crown, whether they stream, the mark of
 	// Partydita's team where the room says they're on it, and under it,
 	// in words, whether they're the player, host the room or are a bot, and how they are: away, only
@@ -66,6 +68,8 @@
 	import { inviteWords, linkWords, offersInvite } from './invites';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
+	import NightLine from './NightLine.svelte';
+	import { nightStandingOf } from './nightStanding';
 	import type { LastRoom } from './lastRoom';
 	import LiveDoor from './LiveDoor.svelte';
 	import { isMember, membersOf, statusOf, type Member } from './roomMembers';
@@ -182,6 +186,7 @@
 	const game = $derived(runningGame(snapshot, games));
 	const last = $derived(audience ? undefined : lastResultOf(snapshot, games));
 	const lastText = $derived(last ? sayOutcome(i18n, last.outcome) : '');
+	const night = $derived(nightStandingOf(snapshot));
 	const host = $derived(members.find((member) => member.host));
 	// The host takes bots out in the lobby, where the room tells its bots, while the stay is on.
 	const dropsBots = $derived(
@@ -328,6 +333,9 @@
 				</div>
 			{/if}
 		</div>
+		{#if night}
+			<NightLine {i18n} standing={night} />
+		{/if}
 		{#if card === 'night'}
 			{@render invitation(card)}
 		{/if}

@@ -37,6 +37,16 @@ export type Report = (caught: Caught) => void;
 const RESIZE_LOOP =
 	/^ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)\.?$/;
 
+// The object Firefox for iOS, and Brave for iOS, built on its code, defines for the scripts it
+// injects into every page, reader mode's among them. One that runs before the object is there
+// throws in the page, as the page's own code at its line 1, though the app's code never names it.
+const INJECTED_BY_BROWSER = /__firefox__/;
+
+/** Whether an uncaught error was thrown by a script the browser injected, not by the app. */
+const injectedByBrowser = (error: unknown, message: string): boolean =>
+	INJECTED_BY_BROWSER.test(message) ||
+	(error instanceof Error && INJECTED_BY_BROWSER.test(error.message));
+
 export interface Catcher {
 	/** Gives `report` what was kept, and from then on each error as it's caught. */
 	handOver(report: Report): void;
@@ -53,6 +63,7 @@ export function catchErrors(target: EventTarget): Catcher {
 	target.addEventListener('error', (event) => {
 		const { error, message, filename, lineno, colno } = event as ErrorEvent;
 		if (error == null && RESIZE_LOOP.test(message)) return;
+		if (injectedByBrowser(error, message)) return;
 		take({ kind: 'error', error, message, file: filename, line: lineno, column: colno });
 	});
 	target.addEventListener('unhandledrejection', (event) => {

@@ -1,0 +1,151 @@
+// What the screen reads from the views: whether this device plays the block, the strip of hearts in
+// both modes, what changed as a block comes, and how the game's end reads.
+import { readCambioGame, type CambioPrivateView, type CambioView } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { endingOf } from './ending';
+import { ANA, BETO, CARO, DANI, DUO_VIEWS, VIEWS, ZOE } from './fixtures';
+import { heartsBy, heartsLost, stripOf, unshownFails } from './hearts';
+import { followNews, newsOf } from './news';
+import { playsOf } from './plays';
+import { SIM_VERSION } from './sim';
+
+function read<Phase extends 'ready' | 'playing' | 'game_over'>(phase: Phase, view: object) {
+	const game = readCambioGame({ phase, view });
+	if (game?.phase !== phase) throw new Error('unreadable');
+	return game.view as CambioView;
+}
+
+const playing = read('playing', VIEWS.playing);
+const duo = read('playing', DUO_VIEWS.playing);
+
+describe('playsOf', () => {
+	it('plays the block for a player in it, on the simulation’s version', () => {
+		expect(playing.sim).toBe(SIM_VERSION);
+		expect(playsOf(playing, BETO, false)).toBe('play');
+	});
+
+	it('watches it for one who’s out, has no seat, or only watches', () => {
+		expect(playsOf(playing, DANI, false)).toBe('watch');
+		expect(playsOf(playing, ZOE, true)).toBe('watch');
+		expect(playsOf(playing, BETO, true)).toBe('watch');
+	});
+
+	it('refuses to play another version of the rules, even for a player in the block', () => {
+		expect(playsOf({ ...playing, sim: SIM_VERSION + 1 }, BETO, false)).toBe('outdated');
+		expect(playsOf({ ...playing, sim: SIM_VERSION + 1 }, ZOE, true)).toBe('outdated');
+	});
+
+	it('refuses to play a block with a microgame this app doesn’t have', () => {
+		const list = ['infla', 'a_newer_one', 'cuerda', 'infla'];
+		expect(playsOf({ ...playing, list }, BETO, false)).toBe('unsupported');
+	});
+});
+
+describe('the strip of hearts', () => {
+	it('gives each player their hearts with 3 or more, the player first, those out marked', () => {
+		const strip = stripOf(playing, null, BETO);
+		expect(strip).toEqual({
+			mode: 'last',
+			max: 4,
+			rows: [
+				{ id: BETO, hearts: 3, out: false, you: true },
+				{ id: ANA, hearts: 4, out: false, you: false },
+				{ id: CARO, hearts: 2, out: false, you: false },
+				{ id: DANI, hearts: 0, out: true, you: false },
+			],
+		});
+		expect(heartsBy(strip)).toEqual({ [BETO]: 3, [ANA]: 4, [CARO]: 2, [DANI]: 0 });
+	});
+
+	it('keeps the view’s order for one who doesn’t play', () => {
+		const strip = stripOf(playing, null, ZOE);
+		expect(strip.mode === 'last' && strip.rows.map((row) => row.id)).toEqual([
+			ANA,
+			BETO,
+			CARO,
+			DANI,
+		]);
+	});
+
+	it('gives the pair their shared hearts with 2', () => {
+		const strip = stripOf(duo, null, BETO);
+		expect(strip).toEqual({ mode: 'duo', max: 4, hearts: 3, players: [ANA, BETO] });
+		expect(heartsBy(strip)).toEqual({ pair: 3 });
+	});
+
+	it('takes the heart for the player’s own failure at once, as their private view says it first', () => {
+		const own: CambioPrivateView = { block: 2, results: [{ ok: false, precision: 0 }, null] };
+		expect(unshownFails(playing, own, BETO)).toBe(1);
+		const strip = stripOf(playing, own, BETO);
+		expect(strip.mode === 'last' && strip.rows[0]).toMatchObject({ id: BETO, hearts: 2 });
+		expect(stripOf(duo, own, BETO)).toMatchObject({ hearts: 2 });
+		// Once the public view says it, it isn't taken twice.
+		const shown = {
+			...playing,
+			hearts: { ...playing.hearts, [BETO]: 2 },
+			results: { ...playing.results, [BETO]: [0, null, null, null] as const },
+		};
+		expect(unshownFails(shown, own, BETO)).toBe(0);
+	});
+
+	it('takes every heart for a failure in sudden death', () => {
+		const own: CambioPrivateView = { block: 2, results: [{ ok: false, precision: 0 }] };
+		const strip = stripOf({ ...playing, sudden: true }, own, BETO);
+		expect(strip.mode === 'last' && strip.rows[0]).toMatchObject({ hearts: 0, out: true });
+	});
+
+	it('ignores a private view of another block', () => {
+		const own: CambioPrivateView = { block: 1, results: [{ ok: false, precision: 0 }] };
+		expect(unshownFails(playing, own, BETO)).toBe(0);
+	});
+
+	it('tells who lost hearts, and how many', () => {
+		expect(heartsLost({ [ANA]: 4, [BETO]: 3 }, { [ANA]: 4, [BETO]: 1, [CARO]: 2 })).toEqual({
+			[BETO]: 2,
+		});
+		expect(heartsLost({ pair: 4 }, { pair: 3 })).toEqual({ pair: 1 });
+	});
+});
+
+describe('the news as a block comes', () => {
+	const pace = { speed: 10, level: 1, sudden: false } as const;
+
+	it('says the game starts, then what changed, else nothing', () => {
+		expect(newsOf({ ...playing, block: 1 }, null)).toBe('start');
+		expect(newsOf(playing, pace)).toBe('faster');
+		expect(newsOf({ ...playing, speed: 10, level: 2 }, pace)).toBe('harder');
+		expect(newsOf({ ...playing, speed: 10, sudden: true }, pace)).toBe('sudden');
+		expect(newsOf({ ...playing, speed: 10 }, pace)).toBeNull();
+		expect(newsOf({ ...playing, otra: 1 }, pace)).toBe('otra');
+	});
+
+	it('works each block out once, after the block seen before it', () => {
+		const hear = followNews();
+		expect(hear({ ...playing, block: 1, speed: 10 })).toBe('start');
+		expect(hear({ ...playing, block: 1, speed: 10 })).toBe('start');
+		expect(hear(playing)).toBe('faster');
+		expect(hear({ ...playing, block: 3 })).toBeNull();
+	});
+
+	it('says faster for a device that saw no block before, past the first', () => {
+		expect(followNews()(playing)).toBe('faster');
+	});
+});
+
+describe('the game’s end', () => {
+	it('names the winners with 3 or more', () => {
+		const view = { ...read('game_over', VIEWS.game_over), endReason: 'completed' as const };
+		expect(endingOf(view)).toEqual({ kind: 'winners', winners: [ANA] });
+		expect(endingOf({ ...view, winners: [] })).toEqual({ kind: 'nobody' });
+	});
+
+	it('says how far the pair got, against its record, with 2', () => {
+		const view = { ...read('game_over', DUO_VIEWS.game_over), endReason: 'completed' as const };
+		expect(endingOf(view)).toEqual({ kind: 'pair', together: 12, record: 9, newRecord: true });
+	});
+
+	it('says it ended early for too few people', () => {
+		const view = read('game_over', VIEWS.game_over);
+		expect(endingOf({ ...view, endReason: 'not_enough_players' })).toEqual({ kind: 'early' });
+	});
+});

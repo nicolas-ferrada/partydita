@@ -1,5 +1,11 @@
 import type { RoomSnapshot } from '@partydita/core';
-import { AUDIENCE_SEAT, type PlayerRole, type RoomPlayer } from '@partydita/protocol';
+import { characterFor, designFor } from '@partydita/plaza/characters';
+import {
+	AUDIENCE_SEAT,
+	readCharacterKey,
+	type PlayerRole,
+	type RoomPlayer,
+} from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { gameSnapshot } from './snapshot';
 
@@ -56,9 +62,30 @@ describe('gameSnapshot', () => {
 			view: { round: 2 },
 			private: { round: 2, role: 'civilian' },
 			seats: [
-				{ id: 'ana', name: 'ANA', avatar: 'preset:fox', bot: false, away: false },
-				{ id: 'beto', name: 'BETO', avatar: null, bot: false, away: false },
-				{ id: '@bot:1', name: '@BOT:1', avatar: null, bot: true, away: false },
+				{
+					id: 'ana',
+					name: 'ANA',
+					avatar: 'preset:fox',
+					character: characterFor('ana'),
+					bot: false,
+					away: false,
+				},
+				{
+					id: 'beto',
+					name: 'BETO',
+					avatar: null,
+					character: characterFor('beto'),
+					bot: false,
+					away: false,
+				},
+				{
+					id: '@bot:1',
+					name: '@BOT:1',
+					avatar: null,
+					character: characterFor('@bot:1'),
+					bot: true,
+					away: false,
+				},
 			],
 			you: 'beto',
 			host: 'ana',
@@ -68,6 +95,28 @@ describe('gameSnapshot', () => {
 			asRound: false,
 			crowd: { count: 0, top: [], last: null },
 		});
+	});
+
+	it('dresses each seat as the plaza draws them: what they chose, or else what their id gives', () => {
+		const chosen = 'lime.chullo.gold.face=mask.pattern=dots';
+		const players = [
+			{ ...member('ana'), character: chosen },
+			member('beto'),
+			{ ...member('caro'), character: 'purple.jetpack.silver' },
+			member('@bot:1'),
+		];
+		const seats = gameSnapshot(roomOf('beto', players, ['ana', 'beto']), true)?.seats ?? [];
+		expect(seats.map(({ character }) => character)).toEqual([
+			readCharacterKey(chosen),
+			characterFor('beto'),
+			characterFor('caro'),
+			characterFor('@bot:1'),
+		]);
+		// The plaza draws each one from their key, or from none: the same design either way.
+		for (const [k, seat] of seats.entries()) {
+			const key = readCharacterKey(players[k]?.character ?? null);
+			expect(designFor(seat.id, seat.character)).toEqual(designFor(seat.id, key));
+		}
 	});
 
 	it('gives the game the room’s audience as everyone sees it: its count, its top and its last vote', () => {
@@ -132,7 +181,14 @@ describe('gameSnapshot', () => {
 		const snapshot = gameSnapshot(roomOf('zoe', players, ['zoe']), false);
 		expect(snapshot).toMatchObject({ watching: true, live: false });
 		expect(snapshot?.seats).toEqual([
-			{ id: 'ana', name: 'ANA', avatar: 'preset:fox', bot: false, away: true },
+			{
+				id: 'ana',
+				name: 'ANA',
+				avatar: 'preset:fox',
+				character: characterFor('ana'),
+				bot: false,
+				away: true,
+			},
 		]);
 	});
 

@@ -167,6 +167,7 @@ describe('a dilemma’s reveal', () => {
 			id,
 			name: `Player ${i}`,
 			avatar: null,
+			character: { body: 'pink', accessory: 'none', accent: 'pink' },
 			bot: i > 0,
 			away: false,
 		}));

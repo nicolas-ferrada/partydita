@@ -99,4 +99,56 @@ describe('catchErrors', () => {
 			]);
 		});
 	});
+
+	describe('an error thrown by a script Firefox or Brave for iOS injected into the page', () => {
+		// As WebKit words them, from a script that ran before the browser defined its object, at the
+		// page's own address, line 1.
+		const injected = (): Event[] => [
+			pageErrorEvent(
+				new ReferenceError("Can't find variable: __firefox__"),
+				"ReferenceError: Can't find variable: __firefox__",
+			),
+			pageErrorEvent(
+				new TypeError("undefined is not an object (evaluating 'window.__firefox__.reader')"),
+				"TypeError: undefined is not an object (evaluating 'window.__firefox__.reader')",
+			),
+		];
+
+		/** An uncaught error the browser places at the page's own address, line 1. */
+		function pageErrorEvent(error: unknown, message: string): Event {
+			return Object.assign(errorEvent(error, message), { filename: 'https://partydita.com/' });
+		}
+
+		it('is never caught, before the hand-over or after it, and takes none of the kept places', () => {
+			const window = new EventTarget();
+			const catcher = catchErrors(window);
+			for (let i = 0; i < REPORTS_PER_PAGE; i += 1)
+				for (const event of injected()) window.dispatchEvent(event);
+			const before = new TypeError('before');
+			window.dispatchEvent(errorEvent(before, 'Uncaught TypeError: before'));
+			const report = vi.fn<(caught: Caught) => void>();
+			catcher.handOver(report);
+			for (const event of injected()) window.dispatchEvent(event);
+			window.dispatchEvent(rejectionEvent('after'));
+			expect(report.mock.calls).toEqual([
+				[expect.objectContaining({ kind: 'error', error: before })],
+				[{ kind: 'rejection', reason: 'after' }],
+			]);
+		});
+
+		it("is told by the browser's name in the message, wherever the browser places the error", () => {
+			const window = new EventTarget();
+			const catcher = catchErrors(window);
+			const report = vi.fn<(caught: Caught) => void>();
+			catcher.handOver(report);
+			// Only the error's own message names it.
+			window.dispatchEvent(
+				errorEvent(new ReferenceError("Can't find variable: __firefox__"), 'Uncaught error'),
+			);
+			// The app's own error at the page's line 1 is still caught.
+			const own = new ReferenceError("Can't find variable: partydita");
+			window.dispatchEvent(pageErrorEvent(own, `ReferenceError: ${own.message}`));
+			expect(report.mock.calls).toEqual([[expect.objectContaining({ kind: 'error', error: own })]]);
+		});
+	});
 });

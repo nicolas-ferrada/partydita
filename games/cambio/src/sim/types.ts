@@ -1,0 +1,45 @@
+// ¡Cambio!'s simulation: the types every microgame shares.
+//
+// The whole folder is plain TypeScript with no imports from outside it, so it is copied as it is
+// wherever the game runs: each phone plays its own board with it, and the server checks every result
+// with the same code. Integers only, so every JavaScript engine gives the same result (see index.ts).
+
+/** What a player did, in the order it happened: a finger down, a finger up, a swipe to one side. */
+export const KINDS = ['down', 'up', 'left', 'right'] as const;
+export type Kind = (typeof KINDS)[number];
+
+/** One input: the tick of the microgame it happened in (1/60 s from its start) and what it was. */
+export type Entry = readonly [tick: number, kind: Kind];
+
+/** A microgame's inputs, in order. */
+export type Log = readonly Entry[];
+
+export type Level = 1 | 2 | 3;
+
+/** The microgames there are, by id. */
+export const MICROGAMES = ['infla', 'estaciona', 'cuerda'] as const;
+export type MicrogameId = (typeof MICROGAMES)[number];
+
+/** How a microgame ended: passed or not, and how well (0 to 1000; 0 when it failed). */
+export interface Outcome {
+	readonly passed: boolean;
+	readonly precision: number;
+}
+
+/**
+ * One microgame: a pure state machine stepped 60 times a second. [speed] is in tenths (10 is ×1.0,
+ * 15 is ×1.5). Every number in a state is an integer.
+ */
+export interface Microgame<S> {
+	readonly id: MicrogameId;
+	/** How many ticks it is played for at [level] and [speed]. */
+	ticks(level: Level, speed: number): number;
+	init(seed: number, level: Level, speed: number): S;
+	/** The next tick, with the inputs of this tick in order: a new state, never the same object changed. */
+	step(state: S, input: readonly Kind[]): S;
+	/** Decided before its time is up (passed or failed): further ticks change nothing. */
+	done(state: S): boolean;
+	outcome(state: S): Outcome;
+	/** The state as integers, for its hash. */
+	fields(state: S): number[];
+}

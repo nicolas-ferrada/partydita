@@ -1,12 +1,14 @@
 // The room as a game draws it: the running game's phase, deadline and views, the step an action
-// on its phase carries, who plays it, who the player is and who hosts, and the room's audience as
-// everyone sees it, from the room's snapshot, whether the game started while the player was in the
-// room, which the host heard, whether the game keeps its secrets in the secret card, as the device
-// has the player's streamer mode and their choice for the game, and that it plays on its own: the
-// room's game is never a round of another's match. Someone in the room's audience plays as its seat.
+// on its phase carries, who plays it and in which character, who the player is and who hosts, and
+// the room's audience as everyone sees it, from the room's snapshot, whether the game started while
+// the player was in the room, which the host heard, whether the game keeps its secrets in the secret
+// card, as the device has the player's streamer mode and their choice for the game, and that it
+// plays on its own: the room's game is never a round of another's match. Someone in the room's
+// audience plays as its seat.
 import type { RoomSnapshot } from '@partydita/core';
 import type { GameSnapshot } from '@partydita/game-kit';
-import { AUDIENCE_SEAT } from '@partydita/protocol';
+import { characterFor } from '@partydita/plaza/characters';
+import { AUDIENCE_SEAT, readCharacterKey } from '@partydita/protocol';
 import { membersOf } from '../roomMembers';
 
 /**
@@ -24,6 +26,7 @@ export function gameSnapshot(
 	const { game } = room.view;
 	if (!game) return undefined;
 	const members = membersOf(room);
+	const keys = new Map(room.view.players.map(({ id, character }) => [id, character]));
 	const { count, top, last } = room.view.audience;
 	// The room sends someone in its audience the seat's private view, where the game has one.
 	const inAudience = room.audience !== undefined;
@@ -34,9 +37,18 @@ export function gameSnapshot(
 		view: game.view,
 		// The player's own, which only their screen ever has.
 		private: room.private,
+		// Each in what the plaza draws them in: what they chose, or else what their id gives them,
+		// read here rather than through the Shop's choices, whose lists would join the first load.
 		seats: members
 			.filter(({ watching }) => !watching)
-			.map(({ id, name, avatar, bot, away }) => ({ id, name, avatar, bot, away })),
+			.map(({ id, name, avatar, bot, away }) => ({
+				id,
+				name,
+				avatar,
+				character: readCharacterKey(keys.get(id) ?? null) ?? characterFor(id),
+				bot,
+				away,
+			})),
 		you: inAudience ? AUDIENCE_SEAT : room.you,
 		host: room.view.hostId,
 		watching: members.some(({ you, watching }) => you && watching),

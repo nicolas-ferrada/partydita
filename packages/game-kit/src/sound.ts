@@ -1,7 +1,8 @@
 // The games' sound effects, one set that every game plays from by name, as the production client's
-// games do, each at the player's volume or under it, and the countdown's tick. The files are served
-// from the page's own origin, and only a game's chunk refers to them: the page fetches one only once
-// a game asks for it.
+// games do, each at the player's volume or under it, as the room's news comes or, for what happens
+// on the device itself, as a tap, at once; and the countdown's tick. The files are served from the
+// page's own origin, and only a game's chunk refers to them: the page fetches one only once a game
+// asks for it.
 
 /** Each effect's file, by its name. */
 export const SOUND_FILES = {
@@ -45,6 +46,14 @@ export interface GameSound {
 	 * volume itself without one, or not at all.
 	 */
 	play(url: string, gain?: number): void;
+	/**
+	 * Plays the file at `url` once, as `play` does, but only if it can start right now, in the same
+	 * task: its sound fetched and decoded already, and the audio running. Otherwise nothing, never
+	 * later, so that what the player does, or what the game's own play makes happen, is heard as it
+	 * happens or not at all, with no wait for the room. The app always gives it: a game that plays
+	 * nothing this way needn't call it, nor its tests build it.
+	 */
+	playNow?(url: string, gain?: number): void;
 }
 
 /** A game's effects, by name. */
@@ -56,6 +65,18 @@ export interface Sounds {
 export function soundsOf(sound: GameSound, effects: readonly SoundEffect[]): Sounds {
 	sound.load(effects.map((effect) => SOUND_FILES[effect]));
 	return { play: (effect) => sound.play(SOUND_FILES[effect], SOUND_GAINS[effect]) };
+}
+
+/**
+ * The `effects` a game plays as something happens on the device itself, as the player's tap or a
+ * hit in its own play, rather than as the room's news comes: each at once or not at all
+ * (`GameSound.playNow`). They're fetched and decoded ahead as the game mounts, so that a press finds
+ * them ready. A sound only goes with what the screen shows: nothing the player must know is said by
+ * a sound alone.
+ */
+export function localSoundsOf(sound: GameSound, effects: readonly SoundEffect[]): Sounds {
+	sound.load(effects.map((effect) => SOUND_FILES[effect]));
+	return { play: (effect) => sound.playNow?.(SOUND_FILES[effect], SOUND_GAINS[effect]) };
 }
 
 /**

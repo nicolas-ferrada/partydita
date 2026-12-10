@@ -1,0 +1,251 @@
+import type { ButtonInput } from '@partydita/game-kit/oneButton';
+import { readCambioGame, type CambioPrivateView, type CambioView } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { seedAt } from './block';
+import { VIEWS } from './fixtures';
+import { createRunner, type Result } from './runner';
+import { msOf, run, schedule, type Entry } from './sim';
+
+// A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 800 ms
+// after it starts to 4,800 ms, and its payoff to 5,400 ms, where Estaciona's order starts.
+const START = 10_000;
+const LIST = ['infla', 'estaciona', 'cuerda'] as const;
+const SLOTS = schedule(LIST, 1, 10);
+
+function viewOf(changes: Partial<Record<keyof CambioView, unknown>> = {}): CambioView {
+	const game = readCambioGame({
+		phase: 'playing',
+		view: {
+			...VIEWS.playing,
+			block: 1,
+			speed: 10,
+			level: 1,
+			startsAt: START,
+			list: LIST,
+			...changes,
+		},
+	});
+	if (game === null) throw new Error('unreadable');
+	return game.view;
+}
+
+/** When microgame `i`'s play starts, plus `ms`. */
+const playAt = (i: number, ms = 0): number => START + msOf(SLOTS[i]?.play ?? 0) + ms;
+/** When microgame `i`'s play ends. */
+const endAt = (i: number): number => START + msOf((SLOTS[i]?.play ?? 0) + (SLOTS[i]?.ticks ?? 0));
+
+const press = (serverTime: number | null): ButtonInput => ({ kind: 'press', time: 0, serverTime });
+const release = (serverTime: number | null): ButtonInput => ({
+	kind: 'release',
+	time: 0,
+	serverTime,
+	held: 0,
+	gesture: 'tap',
+});
+
+function setUp(view = viewOf(), own: CambioPrivateView = null, open = true) {
+	const sent: Result[] = [];
+	const sounds: string[] = [];
+	const runner = createRunner({
+		send: (result) => sent.push(result),
+		sound: (effect) => sounds.push(effect),
+	});
+	runner.see(view, 'play', own, open);
+	return { runner, sent, sounds, view };
+}
+
+/** Steps the runner through every frame from `from` to `to`, 60 to a second. */
+function framesThrough(runner: ReturnType<typeof createRunner>, from: number, to: number): void {
+	for (let now = from; now <= to; now += 1000 / 60) runner.update(now);
+	runner.update(to);
+}
+
+const ran = (view: CambioView, i: number, log: readonly Entry[]) =>
+	run(LIST[i] ?? 'infla', seedAt(view, i), view.level, view.speed, log);
+
+describe('the runner', () => {
+	it('logs each press and release at its step on the server’s clock, not the frame’s', () => {
+		const { runner, sent, view } = setUp();
+		framesThrough(runner, START, playAt(0, 100));
+		// The press is taken a frame late, yet goes in at its own step.
+		runner.input(press(playAt(0, 500)));
+		framesThrough(runner, playAt(0, 100), playAt(0, 600));
+		runner.input(release(playAt(0, 900)));
+		framesThrough(runner, playAt(0, 600), endAt(0) + 50);
+		expect(sent).toHaveLength(1);
+		const [result] = sent;
+		expect(result?.log).toEqual([
+			[30, 'down'],
+			[54, 'up'],
+		]);
+		expect(result?.i).toBe(0);
+		expect(result?.block).toBe(1);
+		expect(result?.saw).toBe(ran(view, 0, result?.log ?? []).passed);
+	});
+
+	it('starts the play with the button held through the order', () => {
+		const { runner, sent } = setUp();
+		runner.update(START + 100);
+		runner.input(press(START + 400));
+		framesThrough(runner, START + 400, playAt(0, 300));
+		runner.input(release(playAt(0, 300)));
+		framesThrough(runner, playAt(0, 300), endAt(0) + 50);
+		expect(sent[0]?.log).toEqual([
+			[0, 'down'],
+			[18, 'up'],
+		]);
+	});
+
+	it('takes a press of the order that comes after the play started as soon as it can', () => {
+		const { runner, sent } = setUp();
+		framesThrough(runner, START, playAt(0, 200));
+		runner.input(press(playAt(0, -10)));
+		runner.input(release(playAt(0, 400)));
+		framesThrough(runner, playAt(0, 200), endAt(0) + 50);
+		expect(sent[0]?.log[0]).toEqual([12, 'down']);
+		expect(sent[0]?.log[1]).toEqual([24, 'up']);
+	});
+
+	it('sends what the simulation saw as each play ends, decided or out of time, in order', () => {
+		const { runner, sent, view } = setUp();
+		framesThrough(runner, START, endAt(0) + 50);
+		expect(sent.map((result) => result.i)).toEqual([0]);
+		// Infla let alone goes flat at the end: failed, and the screen saw it so.
+		expect(sent[0]).toEqual({ block: 1, i: 0, log: [], saw: false });
+		// Estaciona braked early stops short: decided before its time is up, and sent at once.
+		runner.input(press(playAt(1, 50)));
+		framesThrough(runner, endAt(0), playAt(1, 1500));
+		expect(sent.map((result) => result.i)).toEqual([0, 1]);
+		expect(sent[1]?.log).toEqual([[3, 'down']]);
+		expect(sent[1]?.saw).toBe(ran(view, 1, [[3, 'down']]).passed);
+	});
+
+	it('logs a press as down and a release as up, and no swipe', () => {
+		const { runner, sent } = setUp();
+		framesThrough(runner, START, playAt(0));
+		runner.input(press(playAt(0, 100)));
+		runner.input({ kind: 'swipe', time: 0, serverTime: playAt(0, 150), direction: 'left' });
+		runner.input(release(playAt(0, 200)));
+		framesThrough(runner, playAt(0), endAt(0) + 50);
+		expect(sent[0]?.log.map(([, kind]) => kind)).toEqual(['down', 'up']);
+	});
+
+	it('logs no more than the simulation’s 64 inputs', () => {
+		const { runner, sent } = setUp(viewOf({ list: ['cuerda'] }));
+		const cuerda = schedule(['cuerda'], 1, 10)[0];
+		const from = START + msOf(cuerda?.play ?? 0);
+		runner.update(from);
+		// Taps a step apart, all through the first jump: in the air, they do nothing.
+		for (let k = 0; k < 50; k += 1) {
+			runner.input(press(from + 5 + k * 17));
+			runner.input(release(from + 6 + k * 17));
+			runner.update(from + 10 + k * 17);
+		}
+		framesThrough(runner, from + 900, START + msOf((cuerda?.play ?? 0) + (cuerda?.ticks ?? 0)));
+		expect(sent[0]?.log.length).toBeLessThanOrEqual(64);
+	});
+
+	it('plays nothing it missed, and the next one as it comes', () => {
+		const { runner, sent } = setUp();
+		// Back in the middle of Estaciona's order: Infla was missed, and the room fails it.
+		framesThrough(runner, playAt(1, -300), endAt(1) + 50);
+		expect(sent.map((result) => result.i)).toEqual([1]);
+	});
+
+	it('plays the rest of a play it comes back in, from where it is', () => {
+		const { runner, sent } = setUp();
+		framesThrough(runner, playAt(0, 2000), endAt(0) + 50);
+		expect(sent.map((result) => result.i)).toEqual([0]);
+	});
+
+	it('plays again none the room already decided, and shows its verdict', () => {
+		const own: CambioPrivateView = { block: 1, results: [{ ok: true, precision: 900 }] };
+		const { runner, sent } = setUp(viewOf(), own);
+		framesThrough(runner, START, endAt(0) + 50);
+		expect(sent).toEqual([]);
+		expect(runner.shown(endAt(0) + 100)?.passed).toBe(true);
+	});
+
+	it('holds its results until the phase plays, and sends them as it does', () => {
+		const { runner, sent, view } = setUp(viewOf(), null, false);
+		framesThrough(runner, START, endAt(0) + 50);
+		expect(sent).toEqual([]);
+		runner.see(view, 'play', null, true);
+		expect(sent.map((result) => result.i)).toEqual([0]);
+	});
+
+	it('sends again what the room hasn’t answered, as the room comes back', () => {
+		const { runner, sent, view } = setUp();
+		framesThrough(runner, START, endAt(1) + 50);
+		expect(sent).toHaveLength(2);
+		runner.see(view, 'play', { block: 1, results: [{ ok: false, precision: 0 }, null] }, true);
+		runner.resend();
+		expect(sent.map((result) => result.i)).toEqual([0, 1, 1]);
+	});
+
+	it('starts over with a new block', () => {
+		const { runner, sent } = setUp();
+		framesThrough(runner, START, endAt(0) + 50);
+		const next = viewOf({ block: 2, startsAt: START + 20_000 });
+		runner.see(next, 'play', null, true);
+		framesThrough(runner, START + 20_000, START + 20_000 + msOf((SLOTS[0]?.end ?? 0) - 10));
+		expect(sent.map((result) => [result.block, result.i])).toEqual([
+			[1, 0],
+			[2, 0],
+		]);
+	});
+
+	it('plays sounds at once: the press, and how the play ended', () => {
+		const { runner, sounds } = setUp();
+		framesThrough(runner, START, playAt(0));
+		runner.input(press(playAt(0, 100)));
+		runner.input(release(playAt(0, 120)));
+		framesThrough(runner, playAt(0), endAt(0) + 50);
+		expect(sounds).toEqual(['tap', 'wrong']);
+	});
+
+	it('takes nothing before the server’s clock is known', () => {
+		const { runner, sent } = setUp();
+		framesThrough(runner, START, playAt(0));
+		runner.input(press(null));
+		runner.input(release(null));
+		framesThrough(runner, playAt(0), endAt(0) + 50);
+		expect(sent[0]?.log).toEqual([]);
+	});
+
+	it('sends nothing and plays no sound where the player watches, and shows each still', () => {
+		const sent: Result[] = [];
+		const sounds: string[] = [];
+		const runner = createRunner({
+			send: (result) => sent.push(result),
+			sound: (effect) => sounds.push(effect),
+		});
+		runner.see(viewOf(), 'watch', null, true);
+		runner.input(press(playAt(0, 100)));
+		framesThrough(runner, START, endAt(1) + 50);
+		expect(sent).toEqual([]);
+		expect(sounds).toEqual([]);
+		const shown = runner.shown(playAt(0, 2000));
+		expect(shown?.scene?.id).toBe('infla');
+		expect(shown?.scene?.state.tick).toBe(0);
+		expect(shown?.passed).toBeNull();
+	});
+
+	it('shows the moment, the time left and how the play ended', () => {
+		const { runner } = setUp();
+		expect(runner.shown(START - 500)?.moment.kind).toBe('before');
+		expect(runner.shown(START + 100)).toMatchObject({ moment: { kind: 'order', i: 0 }, left: 1 });
+		framesThrough(runner, START, playAt(0, 2000));
+		const half = runner.shown(playAt(0, 2000));
+		expect(half?.moment).toMatchObject({ kind: 'play', i: 0, tick: 120 });
+		expect(half?.left).toBeCloseTo(0.5, 2);
+		expect(half?.passed).toBeNull();
+		framesThrough(runner, playAt(0, 2000), endAt(0) + 100);
+		expect(runner.shown(endAt(0) + 100)).toMatchObject({
+			moment: { kind: 'payoff', i: 0 },
+			left: 0,
+			passed: false,
+		});
+		expect(runner.shown(START + 60_000)?.moment.kind).toBe('after');
+	});
+});

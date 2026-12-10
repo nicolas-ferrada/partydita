@@ -1,0 +1,310 @@
+<script lang="ts">
+	// The block on the stage, on the server's clock, 60 steps a second: before it, what changed and
+	// its countdown, with who fell in the last one; then each microgame in turn, played from the one
+	// button where the player plays, each result sent as its play ends; after the last one, a wait for
+	// the others. The hearts go in the stage's slot. Where the player watches, each microgame shows
+	// still at its start, and nothing they press goes out. A screen reader hears each order and how
+	// each play ended. As the room comes back, what it hasn't answered goes out again.
+	import {
+		namesList,
+		type GameSeat,
+		type GameSound,
+		type GameTranslate,
+		type ServerClock,
+	} from '@partydita/game-kit';
+	import ActionStage from '@partydita/game-kit/ActionStage';
+	import { localSoundsOf } from '@partydita/game-kit/sound';
+	import { startStepLoop } from '@partydita/game-kit/stepLoop';
+	import type { CambioPrivateView, CambioView, Character } from '@partydita/protocol';
+	import { untrack } from 'svelte';
+	import { castOf } from '../cast';
+	import { stripOf } from '../hearts';
+	import { CONTROLS, VERBS } from '../microgames';
+	import { followNews } from '../news';
+	import type { Plays } from '../plays';
+	import { createRunner, type Result, type Shown } from '../runner';
+	import type { en } from '../texts/en';
+	import Hearts from './Hearts.svelte';
+	import Scene from './Scene.svelte';
+
+	let {
+		view,
+		open,
+		plays,
+		own,
+		live,
+		you,
+		t,
+		clock,
+		sound,
+		seatOf,
+		nameOf,
+		onresult,
+	}: {
+		view: CambioView;
+		/** The phase plays the block: results may go out. */
+		open: boolean;
+		plays: Plays;
+		own: CambioPrivateView;
+		live: boolean;
+		you: string;
+		t: GameTranslate<typeof en>;
+		clock: ServerClock;
+		sound: GameSound;
+		seatOf: (id: string) => GameSeat | undefined;
+		nameOf: (id: string) => string;
+		/** Sends a microgame's result. */
+		onresult: (result: Result) => void;
+	} = $props();
+
+	const sounds = localSoundsOf(
+		untrack(() => sound),
+		['tap', 'correct', 'wrong'],
+	);
+	const runner = createRunner({ send: (result) => onresult(result), sound: sounds.play });
+
+	// The views as they come, and as it mounts, so that its first frame already draws the block.
+	const see = (): void => runner.see(view, plays, own, open);
+	untrack(see);
+	$effect.pre(see);
+
+	// Coming back, what the room may have lost with the socket goes out again.
+	let wasLive = untrack(() => live);
+	$effect(() => {
+		if (live && !wasLive) runner.resend();
+		wasLive = live;
+	});
+
+	// What a frame draws, and when, on the server's clock: null before it's known.
+	const first = untrack(() => clock.now());
+	let now = $state<number | null>(first);
+	let shown = $state.raw<Shown | null>(first === null ? null : runner.shown(first));
+	const loop = (): (() => void) => {
+		const steps = startStepLoop({
+			step: () => {
+				const time = clock.now();
+				if (time !== null) runner.update(time);
+			},
+			draw: () => {
+				const time = clock.now();
+				now = time;
+				shown = time === null ? null : runner.shown(time);
+			},
+		});
+		return () => steps.stop();
+	};
+
+	const hear = followNews();
+	const news = $derived(hear(view));
+	const strip = $derived(stripOf(view, own, you));
+	const lines = $derived(view.mode === 'last' && view.players.length > 6 ? 2 : 1);
+
+	// Who the microgames draw, as each one's seat says what they wear.
+	const cast = $derived(castOf(view, you, plays, (id) => seatOf(id) !== undefined));
+	const wearOf = (id: string | null): Character | null =>
+		id === null ? null : (seatOf(id)?.character ?? null);
+	const star = $derived(wearOf(cast.star));
+	const turners = $derived([wearOf(cast.turners[0]), wearOf(cast.turners[1])] as const);
+
+	const moment = $derived(shown?.moment.kind ?? 'before');
+	const seconds = $derived(
+		now === null ? null : Math.max(1, Math.ceil((view.startsAt - now) / 1000)),
+	);
+	const fell = $derived.by(() => {
+		const out = view.last?.out ?? [];
+		if (out.length === 0) return null;
+		const names = namesList(out.map(nameOf), t('and'));
+		return t(out.length === 1 ? 'fell.one' : 'fell.many', { names });
+	});
+	const watchLine = $derived.by(() => {
+		if (plays !== 'watch') return null;
+		return view.players.includes(you) ? t('out') : t('watching');
+	});
+
+	const verbOf = (scene: NonNullable<Shown['scene']>): string => t(VERBS[scene.id]);
+
+	const newsLine = $derived(t(`news.${news ?? 'ready'}`));
+	const record = $derived(
+		view.mode === 'duo' && view.block <= 1 && view.record > 0
+			? t('record', { record: view.record })
+			: null,
+	);
+
+	// What a screen reader hears as it changes, since whatever the stage writes is part of its one
+	// button: what's coming before the block, each order, how each play ended, and the wait after.
+	const said = $derived.by(() => {
+		if (now === null) return t('syncing');
+		if (moment === 'before')
+			return [newsLine, record, fell].filter((line) => line !== null).join('. ');
+		if (moment === 'after') return t('waiting');
+		if (shown === null || shown.scene === null) return '';
+		const { kind } = shown.moment;
+		if (kind === 'order') {
+			const control = CONTROLS[shown.scene.id];
+			return `${verbOf(shown.scene)} ${t(control === 'hold' ? 'control.hold' : 'control.tap')}`;
+		}
+		if (shown.passed === null) return '';
+		return t(shown.passed ? 'passed' : 'failed');
+	});
+
+	// The player's own failure shakes the square, once: never with less motion asked for.
+	const shake = $derived(
+		plays === 'play' && shown?.passed === false && shown.moment.kind !== 'before'
+			? `${view.block}:${'i' in shown.moment ? shown.moment.i : ''}`
+			: null,
+	);
+
+	// The strip of hearts as a screen reader reads it, beside the stage: each one's, or the pair's.
+	const heartLines = $derived.by((): string[] => {
+		if (strip.mode === 'duo') return [t('hearts.pair', { hearts: strip.hearts, max: strip.max })];
+		return strip.rows.map(({ id, hearts, out }) =>
+			out
+				? t('hearts.out', { name: nameOf(id) })
+				: t('hearts.of', { name: nameOf(id), hearts, max: strip.max }),
+		);
+	});
+</script>
+
+<div class="play" {@attach loop}>
+	<ActionStage
+		label={plays === 'play' ? t('stage') : t('watchStage')}
+		{clock}
+		onInput={(input) => runner.input(input)}
+		{shake}
+		sideSize={44 * lines}
+	>
+		{#snippet children(side)}
+			<div class="panel"></div>
+			{#if shown?.scene && 'i' in shown.moment}
+				{#key `${view.block}:${shown.moment.i}`}
+					<Scene
+						shown={{ ...shown, scene: shown.scene }}
+						verb={verbOf(shown.scene)}
+						{side}
+						{star}
+						out={cast.out}
+						{turners}
+					/>
+				{/key}
+			{/if}
+			<!-- Drawn, not written (`data-words`), and read beside the stage: any text in it would be
+			     part of its one button's. -->
+			{#if now === null}
+				<div class="status" aria-hidden="true"><p class="line" data-words={t('syncing')}></p></div>
+			{:else if moment === 'before'}
+				<div class="status" aria-hidden="true">
+					<p class="news" data-words={newsLine}></p>
+					<p class="count" data-words={seconds}></p>
+					{#if record !== null}
+						<p class="line" data-words={record}></p>
+					{/if}
+					{#if fell !== null}
+						<p class="line" data-words={fell}></p>
+					{/if}
+				</div>
+			{:else if moment === 'after'}
+				<div class="status" aria-hidden="true"><p class="line" data-words={t('waiting')}></p></div>
+			{/if}
+			{#if watchLine !== null && moment !== 'before'}
+				<p class="banner" aria-hidden="true" data-words={watchLine}></p>
+			{/if}
+		{/snippet}
+		{#snippet side(at)}
+			<Hearts {strip} {at} {seatOf} />
+		{/snippet}
+	</ActionStage>
+	<div class="said">
+		{#if watchLine !== null}
+			<p>{watchLine}</p>
+		{/if}
+		<ul class="hearts">
+			{#each heartLines as line, k (k)}
+				<li>{line}</li>
+			{/each}
+		</ul>
+		<p aria-live="polite">{said}</p>
+	</div>
+</div>
+
+<style>
+	.play {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		min-height: 0;
+	}
+
+	.panel {
+		position: absolute;
+		inset: 0;
+		border-radius: var(--ui-radius-card);
+		background: linear-gradient(rgb(var(--kit-top-rgb) / 60%), rgb(var(--kit-bottom-rgb) / 60%));
+		box-shadow: inset 0 0 0 2px rgb(var(--kit-ink-rgb) / 30%);
+	}
+
+	.status {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-2);
+		padding: var(--ui-space-4);
+		text-align: center;
+	}
+
+	.status p {
+		margin: 0;
+	}
+
+	/* The stage's words, drawn as a canvas would draw them: as no text of the button's. */
+	[data-words]::before {
+		content: attr(data-words);
+	}
+
+	.news {
+		font: var(--ui-text-title);
+	}
+
+	.count {
+		font: var(--ui-text-display);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.line {
+		font: var(--ui-text-subheading);
+	}
+
+	.banner {
+		position: absolute;
+		inset: var(--ui-space-2) var(--ui-space-2) auto;
+		margin: 0;
+		padding: var(--ui-space-1) var(--ui-space-2);
+		border-radius: var(--ui-radius-notice);
+		background: rgb(var(--kit-ink-rgb) / 70%);
+		color: var(--ui-prop-cream);
+		font: var(--ui-text-small);
+		text-align: center;
+		pointer-events: none;
+	}
+
+	/* Heard, not seen: the stage draws it. */
+	.said,
+	.said .hearts {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.said {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+</style>

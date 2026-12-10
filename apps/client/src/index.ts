@@ -43,6 +43,7 @@ import {
 import { MOTION } from '@partydita/ui/theme';
 import { mount, unmount } from 'svelte';
 import { wayToAccount } from './accountReturn';
+import { actionDemoIn } from './actionDemo/address';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
@@ -68,7 +69,7 @@ import { gameMemories, kitMemory } from './gameHost/memory';
 import GameArt from './gameHost/GameArt.svelte';
 import { lobbyBack, lobbyLauncher, lobbyStart } from './gameHost/lobby';
 import { createPreload } from './gameHost/preload';
-import { GAMES } from './gameHost/registry';
+import { offeredGames } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
@@ -157,6 +158,10 @@ const version = createVersionWatch({
 	timers: window,
 	now: () => performance.now(),
 });
+// The games this build lists: every game, and those only the dev environment's server plays yet
+// where the build's setting names them, so that production never lists one its server doesn't have.
+const games = offeredGames(import.meta.env.VITE_EXTRA_GAMES);
+
 // The texts of the player's language are asked for now, so that they come while the rest starts,
 // and the first screen waits for them. Some web views list no languages and only name one. The
 // build's setting names the languages it offers besides Spanish and English: known as the client
@@ -377,7 +382,7 @@ const plazaRoom = createPlazaRoom({
 	rooms,
 	timers: window,
 	now: () => performance.now(),
-	games: GAMES,
+	games,
 	teamMark: () => i18n.t('team.chip'),
 });
 // One of Partydita's team coming into the room the player is in: a notice for a few seconds, and
@@ -433,7 +438,7 @@ const reportGame = (error: unknown): void =>
 const memory = gameMemories(platform.storage);
 const host = createGameHost({
 	rooms,
-	registry: GAMES,
+	registry: games,
 	locale: () => i18n.locale,
 	kit: i18n.t,
 	timers: window,
@@ -474,7 +479,7 @@ const { invite, copyLink, linkTo } = roomInvites(
 const lobbyLayers = lobbyBack();
 const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
-	registry: GAMES,
+	registry: games,
 	locale: () => i18n.locale,
 	contentLocales: i18n.offered,
 	kit: i18n.t,
@@ -495,11 +500,11 @@ const launchLobby = lobbyLauncher({
 		},
 	}),
 });
-seatAtGames(rooms, GAMES, views);
+seatAtGames(rooms, games, views);
 // Every game's module, loaded ahead once the plaza has come in a room, where the browser hasn't been
 // asked to save data.
 const preloadGames = createPreload({
-	registry: GAMES,
+	registry: games,
 	idle: afterPaintIdle,
 	saveData: () =>
 		(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
@@ -602,7 +607,7 @@ const liveEnd = followLiveEnd({ rooms, mode: streamerMode, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
 // that names a game this version doesn't have is on a newer server: it checks at once.
 checkVersionOnReconnect(rooms, version);
-checkVersionOnMissingGame(rooms, GAMES, version);
+checkVersionOnMissingGame(rooms, games, version);
 // Streamer mode switched in a room reaches the room, which every socket also tells as it opens.
 tellRoomLive({ mode: streamerMode, rooms, timers: window, random: () => Math.random() });
 // A nickname or avatar saved on the account screen in a room reaches the room.
@@ -631,7 +636,7 @@ const signInWith: WebSignIn['signInWith'] | undefined =
 function gameSeatAt(table: TableId): number | undefined {
 	const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
 	const room = stay && 'room' in stay && isMember(stay.room) ? stay.room : undefined;
-	const seat = room && gameSeat(room.view, GAMES, room.you);
+	const seat = room && gameSeat(room.view, games, room.you);
 	return seat?.table === table ? seat.seat : undefined;
 }
 
@@ -640,7 +645,7 @@ function gameSeatAt(table: TableId): number | undefined {
 function watchesGameAt(table: TableId): boolean {
 	const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
 	const room = stay && 'room' in stay && stay.room.audience !== undefined ? stay.room : undefined;
-	return room !== undefined && gameTable(room.view, GAMES) === table;
+	return room !== undefined && gameTable(room.view, games) === table;
 }
 
 // Whether something covers the plaza, the entry until the player has entered included: no table
@@ -764,6 +769,11 @@ const device =
 const film = import.meta.env.VITE_PLAZA_TEST_FILM === '1' && plazaFilmIn(window.location.search);
 if (film) document.documentElement.dataset.film = '';
 
+// The test build's demo of an action game's foundations, where its address asks for it: the page
+// shows it alone, rather than the app. Known as the client builds, so a build that doesn't let the
+// address ask for it carries none of it.
+const actionDemo = import.meta.env.VITE_ACTION_DEMO === '1' && actionDemoIn(window.location.search);
+
 // The splash stays under the first screen as its look, which the first screen shows and hides, and
 // is the look until the first screen's texts come: it never shows a text of another language, or
 // a key. Screen readers hear the first screen's heading from then on, rather than the splash's
@@ -771,6 +781,16 @@ if (film) document.documentElement.dataset.film = '';
 const splash = document.getElementById('splash');
 void i18n.ready.then(() => {
 	splash?.setAttribute('aria-hidden', 'true');
+	if (actionDemo) {
+		if (splash) splash.hidden = true;
+		void import('./actionDemo/ActionDemo.svelte').then(({ default: ActionDemo }) =>
+			mount(ActionDemo, {
+				target: document.body,
+				props: { i18n, sound, volume, relaunch: platform.relaunch },
+			}),
+		);
+		return;
+	}
 	mount(App, {
 		target: document.body,
 		props: {
@@ -864,7 +884,7 @@ void i18n.ready.then(() => {
 				move,
 			},
 			afterGame,
-			games: GAMES,
+			games,
 			launchLobby,
 			preloadGames,
 			host,

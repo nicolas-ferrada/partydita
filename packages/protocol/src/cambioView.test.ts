@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { readCambioGame, type CambioView } from './cambioView';
+import { ProtocolError } from './parse';
+
+/** The API contract's own example of a block being played. */
+const VIEW = {
+	sim: 1,
+	mode: 'last',
+	players: ['u1', 'u2', '@bot:1'],
+	maxHearts: 4,
+	block: 2,
+	otra: 0,
+	seed: 2860486313,
+	list: ['cuerda', 'infla', 'estaciona', 'infla'],
+	first: 5,
+	speed: 11,
+	level: 1,
+	sudden: false,
+	startsAt: 1765300012345,
+	in: ['u1', 'u2', '@bot:1'],
+	hearts: { u1: 4, u2: 3, '@bot:1': 2 },
+	shared: null,
+	results: {
+		u1: [1, null, null, null],
+		u2: [0, null, null, null],
+		'@bot:1': [null, null, null, null],
+	},
+	out: {},
+	passed: { u1: 4, u2: 4, '@bot:1': 2 },
+	together: 0,
+	record: 0,
+	newRecord: false,
+	last: { block: 1, lost: { '@bot:1': 2 }, out: [] },
+	scores: {},
+	winners: [],
+	endReason: null,
+} satisfies CambioView;
+
+describe('readCambioGame', () => {
+	it('reads the contract’s example in every phase but the podium', () => {
+		for (const phase of ['ready', 'playing'] as const) {
+			expect(readCambioGame({ phase, view: VIEW })).toEqual({ phase, view: VIEW });
+		}
+	});
+
+	it('keeps a microgame this app doesn’t know as its id', () => {
+		const view = { ...VIEW, list: ['infla', 'apila', 'cuerda', 'infla'] };
+		expect(readCambioGame({ phase: 'playing', view })?.view.list).toEqual(view.list);
+	});
+
+	it('reads the pair’s shared hearts and record in mode duo', () => {
+		const view = {
+			...VIEW,
+			mode: 'duo',
+			players: ['u1', 'u2'],
+			in: ['u1', 'u2'],
+			hearts: {},
+			shared: 3,
+			together: 6,
+			record: 9,
+		};
+		expect(readCambioGame({ phase: 'ready', view })?.view).toMatchObject({
+			mode: 'duo',
+			shared: 3,
+			together: 6,
+			record: 9,
+		});
+	});
+
+	it('reads the podium, which always says why it ended', () => {
+		const over = {
+			...VIEW,
+			scores: { u1: 17, u2: 9, '@bot:1': 9 },
+			winners: ['u1'],
+			endReason: 'completed',
+		};
+		expect(readCambioGame({ phase: 'game_over', view: over })?.view.winners).toEqual(['u1']);
+		expect(() => readCambioGame({ phase: 'game_over', view: VIEW })).toThrow(ProtocolError);
+	});
+
+	it('reads a phase this app doesn’t know as nothing to draw', () => {
+		expect(readCambioGame({ phase: 'boss', view: VIEW })).toBeNull();
+	});
+
+	it('refuses a view off the API’s shape', () => {
+		for (const view of [
+			{ ...VIEW, level: 4 },
+			{ ...VIEW, mode: 'solo' },
+			{ ...VIEW, results: { u1: [2] } },
+			{ ...VIEW, sudden: 'no' },
+			{ ...VIEW, startsAt: undefined },
+			{ ...VIEW, last: { block: 1, lost: {} } },
+		]) {
+			expect(() => readCambioGame({ phase: 'playing', view })).toThrow(ProtocolError);
+		}
+	});
+});

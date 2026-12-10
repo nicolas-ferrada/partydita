@@ -2,7 +2,8 @@
 // and the shoulder buttons are a screen's own, as one with tabs goes through them.
 // The control with the focus may take a press as its own first, as a key goes to it before the
 // page, so that one that moves something with the arrows, as the secret card while it moves, moves
-// it with the d-pad too. A on a link to a new tab that the browser wouldn't open from the press goes
+// it with the d-pad too. A control that takes A is told when A comes up, so that it can hold for
+// as long as A is down, as a key held on it does. A on a link to a new tab that the browser wouldn't open from the press goes
 // to the screen instead. On a part of the screen that scrolls and takes the focus itself, the d-pad
 // scrolls it before it moves the focus on (scrollReach.ts).
 import { focusedControl, moveFocus } from './focus';
@@ -20,6 +21,13 @@ export type { PadButton } from './mapping';
  * moves no focus, A presses nothing and B goes nowhere. It doesn't bubble.
  */
 export const PAD_PRESS = 'padpress';
+
+/**
+ * The event the control that took A's press (`PAD_PRESS`) gets once A comes up, with the button in
+ * its `detail`, or once the gamepads stop being read while A is down, since its release would never
+ * come then. Only A's, and only for a press the control took. It doesn't bubble.
+ */
+export const PAD_RELEASE = 'padrelease';
 
 // Browsers show the focus ring after the keyboard moves the focus, but they don't count a gamepad as
 // an input that shows it. So the page's root carries this attribute while the gamepad is the input
@@ -61,6 +69,8 @@ export function createGamepadNavigation({
 	const { document } = window;
 	const root = document.documentElement;
 	let track = createPressTracker();
+	// The control that took A's press, while A is down.
+	let holding: HTMLElement | undefined;
 	let frame: number | undefined;
 	let disposed = false;
 
@@ -79,7 +89,10 @@ export function createGamepadNavigation({
 		root.setAttribute(GAMEPAD_MARK, '');
 		const control = focusedControl(document);
 		const offered = new CustomEvent<PadButton>(PAD_PRESS, { detail: button, cancelable: true });
-		if (control !== undefined && !control.dispatchEvent(offered)) return;
+		if (control !== undefined && !control.dispatchEvent(offered)) {
+			if (button === 'a') holding = control;
+			return;
+		}
 		if (button === 'b') onBack?.();
 		else if (button === 'a') {
 			if (control === undefined) onAction?.();
@@ -91,12 +104,21 @@ export function createGamepadNavigation({
 		} else if (!scrollFocused(window, button)) moveFocus(window, button);
 	}
 
+	/** Tells the control that took A's press that A is up. */
+	function releaseA(): void {
+		const control = holding;
+		holding = undefined;
+		control?.dispatchEvent(new CustomEvent<PadButton>(PAD_RELEASE, { detail: 'a' }));
+	}
+
 	function poll(now: number): void {
 		const pads = connectedPads();
 		// The next frame is asked for before the presses run, so that one that throws doesn't stop
 		// the polling for good.
 		frame = pads.length > 0 ? window.requestAnimationFrame(poll) : undefined;
-		for (const button of track(heldButtons(pads), now)) press(button);
+		const held = heldButtons(pads);
+		if (!held.has('a')) releaseA();
+		for (const button of track(held, now)) press(button);
 	}
 
 	/** Polls while a gamepad is connected and the page shows, and stops otherwise. */
@@ -109,6 +131,7 @@ export function createGamepadNavigation({
 			// A button held when it stops may be let go and pressed again before it goes on, and that
 			// press must count.
 			track = createPressTracker();
+			releaseA();
 		}
 	}
 

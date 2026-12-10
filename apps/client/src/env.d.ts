@@ -42,11 +42,22 @@ interface ImportMetaEnv {
 	 */
 	readonly VITE_PLAZA_TEST_FILM?: string;
 	/**
+	 * 1 lets the page's address ask for the demo of an action game's foundations, alone on the whole
+	 * screen, for checking them by hand and in a headless browser: the test build sets it.
+	 */
+	readonly VITE_ACTION_DEMO?: string;
+	/**
 	 * The languages offered besides Spanish and English, which the app carries complete, by their codes
 	 * split by commas, as `pt`: the test build and the dev server set it, and production leaves it
 	 * empty until the founder turns one on.
 	 */
 	readonly VITE_EXTRA_LOCALES?: string;
+	/**
+	 * The games this app has that only the dev environment's server plays yet, offered besides the
+	 * rest by their ids split by commas, as `cambio`: the test build and the dev server set it, and
+	 * production leaves it empty, so that it never lists a game its server doesn't have.
+	 */
+	readonly VITE_EXTRA_GAMES?: string;
 	/** The error tracker project's public key. Without it, no error is reported. */
 	readonly VITE_ERROR_REPORTS_KEY?: string;
 	/** The error tracker project's number. Without it, no error is reported. */

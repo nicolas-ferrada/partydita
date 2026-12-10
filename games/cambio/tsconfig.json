@@ -1,0 +1,8 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		// The shared simulation's test vectors are a JSON file of its folder, which its test reads.
+		"resolveJsonModule": true
+	},
+	"include": ["src"]
+}

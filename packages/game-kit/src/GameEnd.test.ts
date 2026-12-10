@@ -27,6 +27,7 @@ const SEATS: readonly GameSeat[] = IDS.map((id) => ({
 	id,
 	name: NAMES[id] ?? id,
 	avatar: 'p:rocket',
+	character: { body: 'pink', accessory: 'none', accent: 'pink' },
 	bot: false,
 	away: false,
 }));

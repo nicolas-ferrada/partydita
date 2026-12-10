@@ -12,6 +12,7 @@ export const GAME_IDS = [
 	'quiz',
 	'twenty_one',
 	'awards',
+	'cambio',
 ] as const;
 
 export type GameId = (typeof GAME_IDS)[number];
@@ -34,6 +35,7 @@ export const GAME_MIN_PLAYERS: Readonly<Record<GameId, number>> = {
 	quiz: 2,
 	twenty_one: 2,
 	awards: 1,
+	cambio: 2,
 };
 
 /**

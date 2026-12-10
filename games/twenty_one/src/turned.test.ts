@@ -4,7 +4,12 @@
 // at each other one, how the player's own hand ended, and everyone's points sliding to the
 // server's, place by place. Every outcome, point and winner is the view's: views whose outcomes
 // disagree with their cards say what the server says.
-import { pointsOf, type GameSnapshot, type GameTranslate } from '@partydita/game-kit';
+import {
+	pointsOf,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+} from '@partydita/game-kit';
 import { twentyOneTurnAt } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -437,7 +442,14 @@ describe('a hand’s result once every hand turned', () => {
 		const ids = Array.from({ length: 12 }, (_, seat) => `p-${seat + 1}`);
 		const seats = [
 			...SEATS,
-			...ids.map((id) => ({ id, name: id, avatar: null, bot: false, away: false })),
+			...ids.map((id): GameSeat => ({
+				id,
+				name: id,
+				avatar: null,
+				character: { body: 'pink', accessory: 'none', accent: 'pink' },
+				bot: false,
+				away: false,
+			})),
 		];
 		const twelve = settled(
 			{

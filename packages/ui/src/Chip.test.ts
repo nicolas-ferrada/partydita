@@ -1,6 +1,6 @@
 // The chip drawn to HTML: the words it shows, and the full ones screen readers hear in their place
-// where it has them; its live and online forms; the audience's counter, its eye and its count; and
-// within a line of words.
+// where it has them; its live, primary and online forms; the audience's counter, its eye and its
+// count; and within a line of words.
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Chip from './Chip.svelte';
@@ -40,6 +40,13 @@ describe('Chip', () => {
 	it('is filled while someone streams, and plain otherwise', () => {
 		expect(hasClass(opening(draw({ text: 'Live', live: true })), 'live')).toBe(true);
 		expect(hasClass(opening(draw({ text: 'Live' })), 'live')).toBe(false);
+	});
+
+	it('is filled in the primary for what stands out, as the night’s final, and plain otherwise', () => {
+		const html = draw({ text: 'Final · ×2', label: 'The night’s final', primary: true });
+		expect(hasClass(opening(html), 'primary')).toBe(true);
+		expect(heard(html)).toBe('The night’s final');
+		expect(hasClass(opening(draw({ text: 'Final · ×2' })), 'primary')).toBe(false);
 	});
 
 	it('puts a dot before its words while someone is here', () => {

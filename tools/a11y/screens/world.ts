@@ -20,6 +20,7 @@ import {
 	type RoomBots,
 	type RoomPlayer,
 	type RoomRef,
+	type RoomSession,
 	type RoomTicket,
 	type RoomView,
 	type SelectedGame,
@@ -408,6 +409,8 @@ export interface Room {
 	readonly mine?: boolean;
 	/** Whether it's a public room, where strangers meet, which says so in its view. */
 	readonly public?: boolean;
+	/** What the night's session adds to two games played, as its points and its final. */
+	readonly session?: Partial<RoomSession>;
 }
 
 /**
@@ -448,7 +451,7 @@ function viewOf(room: Room, seq: number): RoomView {
 		selectedGame: room.selected ?? null,
 		game: room.game ?? null,
 		lastResult: room.lastResult ?? null,
-		session: { played: 2, since: 0, awardsFrom: 3 },
+		session: { played: 2, since: 0, awardsFrom: 3, ...room.session },
 		audience: {
 			...NO_AUDIENCE,
 			...(room.viewer === 'audience' ? { count: 1 } : {}),

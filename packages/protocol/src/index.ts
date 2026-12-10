@@ -90,6 +90,42 @@ export {
 	type AwardsView,
 } from './awardsView';
 export {
+	CAMBIO_FINISH_ERROR_CODES,
+	CAMBIO_INPUTS,
+	CAMBIO_RESULT_ERROR_CODES,
+	cambioFinish,
+	cambioResult,
+	type CambioFinishErrorCode,
+	type CambioInput,
+	type CambioLogEntry,
+	type CambioResult,
+	type CambioResultErrorCode,
+} from './cambioActions';
+export {
+	readCambioEvent,
+	type CambioEventData,
+	type CambioEventType,
+	type KnownCambioEvent,
+} from './cambioEvents';
+export { readCambioPrivate, type CambioOwnVerdict, type CambioPrivateView } from './cambioPrivate';
+export {
+	CAMBIO_END_REASONS,
+	CAMBIO_MICROGAMES,
+	CAMBIO_MODES,
+	CAMBIO_PHASES,
+	readCambioGame,
+	type CambioEndReason,
+	type CambioGame,
+	type CambioLast,
+	type CambioLevel,
+	type CambioMicrogame,
+	type CambioMode,
+	type CambioPhase,
+	type CambioPhaseViews,
+	type CambioVerdict,
+	type CambioView,
+} from './cambioView';
+export {
 	CHARACTER_ACCENTS,
 	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,

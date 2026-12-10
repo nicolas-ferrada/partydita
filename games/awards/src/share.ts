@@ -2,7 +2,8 @@
 // server's order, with their night's points, and the award the server features, as the production
 // client's card; and the whole night, for its postcard: its title, when it began, everyone at the
 // night's table, in its order, and every award, each as the ceremony showed it: its icon, its game,
-// its title, its line, and who took it. Never what an award quotes: the image names players only.
+// its title, its line, and who took it; and who won the night, where the view names a champion.
+// Never what an award quotes: the image names players only.
 import {
 	SHARED_PLACES,
 	sharedPodium,
@@ -12,7 +13,7 @@ import {
 import type { Award, AwardsPhaseViews } from '@partydita/protocol';
 import { gameOf, lookOf } from './look';
 import type { Play } from './play';
-import { placesOf } from './table';
+import { championOf, placesOf } from './table';
 
 type Who = Pick<Play, 't' | 'games' | 'nameOf' | 'seatOf'>;
 
@@ -41,11 +42,14 @@ export function nightShared(view: AwardsPhaseViews['table'], who: Who): SharedRe
 			winners: award.winners.slice(0, most).map(person),
 		};
 	};
+	// Others see it: the champion by name, never as "You".
+	const champion = championOf(who.t, view.champion, { nameOf: who.nameOf });
 	const night = {
 		title: who.t('postcardTitle'),
 		since: view.since,
 		group: view.table.map(({ id }) => person(id)),
 		awards: view.awards.map((award) => shared(award)),
+		...(champion === null ? {} : { champion }),
 	};
 	const featured =
 		view.highlight === null ? undefined : view.awards.find(({ id }) => id === view.highlight);

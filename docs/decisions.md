@@ -3215,7 +3215,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-12-07 · The games' names in Brazilian Portuguese [D]
 
-- **Decision:** the founder's proposal, which he may still change. Each game's Portuguese name is its `name/pt.ts`, and the texts that name a game say it the same way:
+- **Decision:** confirmed by the founder on 2026-12-07. Each game's Portuguese name is its `name/pt.ts`, and the texts that name a game say it the same way:
 
   | Game | In Portuguese |
   |---|---|
@@ -3260,6 +3260,40 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Saying in the line how to change it:** longer than the founder asked for.
   - **The chip hidden in a public room:** 2026-11-20 already turned it down, since the room's language is worth reading for whoever joins.
   - **The lock and the line for everyone in a public room:** the languages were never anyone else's to pick, in any room, so their chip has nothing to explain.
+
+## 2026-12-09 · ¡Cambio!'s prototype, offered per build and drawn on its one button
+
+- **Decision:** ¡Cambio!'s client, its first three microgames (`architecture.md` § 3.30), these are the main agent's calls within the ticket, which the founder may still change:
+  - **Offered per build,** as Portuguese is (2026-12-07): listed where the build's setting names it (`VITE_EXTRA_GAMES`), the test build's and the dev server's, and never in production's, whose server doesn't play it.
+  - **The rules are the server's own,** copied byte for byte and proved the same by its test vectors, never written again here, so that a device and the server never disagree on a verdict.
+  - **A heart lost is read from the views,** a count that fell, and the player's own from their private verdict at once, since a game is given no events of the room's.
+  - **The stage's words are drawn as generated content,** not text: the whole stage is one button, and an audit reads a button's visible text as what it must be named by, whatever screen readers hear of it. They're said beside it.
+- **Why:** the prototype is for the founder to play in the test build before its rules settle; production's players see nothing of it.
+- **What it costs:**
+  - Production's entry carries its name and its card, about 0.45 KB brotli, 242.91–242.95 KB to 243.24–243.39 KB [M: `npm run check:size`], since the size check wants every game in the workspace a chunk of its own. Leaving them out of a build that doesn't offer them would need the check to know which games a build offers.
+- **Rejected alternatives:**
+  - **Listed in every build, as the other games:** production's table would offer a game its server refuses (`unknown_game`).
+  - **The heart-lost events passed to games:** a change to every game's context for one prototype.
+  - **The stage's words outside the button,** over it: a change to game-kit's stage, its layout and every action game's.
+
+## 2026-12-09 · ¡Cambio!'s microgames are played by the player's own character
+
+- **Decision:** the founder's call. In ¡Cambio!'s microgames, the player's own plaza character, drawn flat and whole, plays each one, where their avatar's face was the head of a balloon, of a car seen from above and of a stick figure (`architecture.md` § 3.30). It hops on a foot pump in Infla, drives a small car seen from the side in Estaciona, and jumps in the middle of La cuerda, whose rope the game's other players' characters turn, a post where there are fewer than two; and it reacts, straining while Infla's button is held, jumping for joy on a pass, its eyes crossed and its hat knocked off on a miss, and grey while out. How the drawing reaches the game is the main agent's call:
+  - **One drawing, in game-kit** (`CharacterFigure.svelte`): the client's flat drawing moved there whole, with three faces added and its hat drawn apart where asked, and the client's frame holds it for the Shop and the flat portraits, which draw as before. Its colors, the characters' and the plaza's palette they come from, moved to `ui` (`characterColors.ts`, `plazaPalette.ts`), which the plaza reads and re-exports.
+  - **A seat says what its player wears** (`GameSeat.character`): the character they chose, or until they choose, the one their id gives them, as the Shop and the plaza decide it, so that no game needs a rule of its own for it.
+- **Why:**
+  - **It's what players dress in the Shop:** their character playing makes what they wear theirs in the game too, which a face on a balloon didn't.
+  - **One source for how a character looks flat:** a piece added to the plaza is drawn the same in the Shop, a portrait and a game, by the same code, and rule 6 holds: a game imports game-kit alone, and game-kit imports `ui`, never the plaza or the client.
+- **What it costs:**
+  - The entry grows by 0.04 to 0.12 KB brotli, 243.41 to 243.45 and 243.53 KB: the drawing, now with its three faces and its hat apart, is the one chunk the Shop, the portraits and the game share. ¡Cambio!'s chunk grows by 1.42 KB, 14.46 to 15.88 KB, with its three scenes and their star [M: one run of `npm run check:size` on `dev` at 2529dc7e and two on the branch; the game's chunk measured apart, brotli at its highest quality].
+  - `ui` holds a palette that isn't the theme's: the plaza's red and the theme's red are two colors with one name, as they were before, each in its own module.
+  - The drawing is the character from the front, as the plaza's flat portrait has it: in Estaciona, seen from the side, it still faces the player over the door.
+- **Rejected alternatives:**
+  - **The client handing its drawing to the games** through their context: the code that builds a game's context is in the entry, so the drawing would come with it, or be fetched apart, the game's scene drawing no one until it came, and every game's tests would need a stand-in for it.
+  - **The colors in `ui` as values of their own,** the plaza keeping its palette: the same red and dark would be written in two places.
+  - **The colors in game-kit:** the plaza, beside game-kit in the layers, can't import it.
+  - **A copy of the drawing in the game:** two drawings to keep the same, piece by piece, each time a piece is added.
+  - **The avatar's face kept, on a body:** the founder chose the character the player dressed, whose pieces the face doesn't show.
 
 ## Open
 
