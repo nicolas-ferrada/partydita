@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.64.2
+
+- **Behind the scenes:** errors that Brave and Firefox on iPhone throw from their own scripts are no longer reported as Partydita's, and we can now tell when you play from the Google Play app rather than the browser.
+
 ## 0.64.1
 
 - **In a public room, the game's language shows a lock,** and tapping it tells you why: public rooms keep their language. To pick another, leave for your own room.
