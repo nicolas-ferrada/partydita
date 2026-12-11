@@ -123,16 +123,13 @@ export const MENUS: readonly Menu[] = [
 		run: (page) => inRoomPanel(page, async () => {}),
 	},
 	{
-		// A gesture, then a phrase, each from Emotes, whose sheet a pick closes, until the phrase's
-		// bubble is gone: nothing either leaves behind.
+		// A gesture, then a phrase, from Emotes, whose sheet stays open through a pick, then closed,
+		// until the phrase's bubble is gone: nothing either leaves behind.
 		name: 'Gestures and phrases',
 		run: async (page) => {
-			for (const pick of ['Dance', 'Good game!']) {
-				await openLayer(page, pressingNamed(page, 'Emotes'), 'the gestures and phrases');
-				const before = await layers(page);
-				await pressingNamed(page, pick)();
-				await until(async () => (await layers(page)) < before, 'the gestures and phrases to close');
-			}
+			await openLayer(page, pressingNamed(page, 'Emotes'), 'the gestures and phrases');
+			for (const pick of ['Dance', 'Good game!']) await pressingNamed(page, pick)();
+			await closeLayer(page, 'the gestures and phrases');
 			const said = page.getByText('Good game!', { exact: true });
 			await until(async () => (await said.count()) === 0, 'the phrase to go');
 		},
