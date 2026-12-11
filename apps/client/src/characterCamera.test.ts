@@ -4,16 +4,21 @@ import { characterCover } from './characterCamera';
 
 describe('characterCover', () => {
 	it('keeps the player clear of the panel at the right, and its gap, on a computer', () => {
-		expect(characterCover('computer', true)).toBe(SIZE.sheetWidth + SIZE.inset.computer);
-		expect(characterCover('computer', true)).toBe(464);
+		expect(characterCover('computer', true, false)).toBe(SIZE.sheetWidth + SIZE.inset.computer);
+		expect(characterCover('computer', true, false)).toBe(464);
 	});
 
-	it('leaves the camera as it is on a phone, where the plaza’s box frames the table', () => {
-		expect(characterCover('phone', true)).toBeNull();
+	it('frames the player in the whole box over a phone’s sheet, where nothing covers its right', () => {
+		expect(characterCover('phone', true, true)).toBe(0);
 	});
 
-	it('leaves the camera as it is once the step is gone', () => {
-		expect(characterCover('computer', false)).toBeNull();
-		expect(characterCover('phone', false)).toBeNull();
+	it('leaves the camera as it is on a phone with no box, as one turned sideways', () => {
+		expect(characterCover('phone', true, false)).toBeNull();
+	});
+
+	it('leaves the camera as it is once the sheet is gone', () => {
+		expect(characterCover('computer', false, false)).toBeNull();
+		expect(characterCover('phone', false, true)).toBeNull();
+		expect(characterCover('phone', false, false)).toBeNull();
 	});
 });
