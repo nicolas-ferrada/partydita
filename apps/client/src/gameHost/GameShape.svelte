@@ -201,9 +201,11 @@
 		padding: var(--ui-space-3) 0 calc(var(--ui-space-3) + env(safe-area-inset-bottom));
 	}
 
+	/* Who's in the room and Start in one row, as the foot's; on a phone, the faces over how many,
+	   as many whole faces as fit, and Start as wide. */
 	.card {
 		display: flex;
-		flex-direction: column;
+		align-items: center;
 		gap: var(--ui-space-3);
 		padding: var(--ui-space-3);
 		border-radius: var(--ui-radius-card);
@@ -212,8 +214,10 @@
 
 	.who {
 		display: flex;
+		flex: 1 1 0;
 		align-items: center;
 		gap: var(--ui-space-2);
+		min-width: 0;
 		min-height: var(--ui-size-touch);
 	}
 
@@ -223,6 +227,23 @@
 
 	.faces > :global(* + *) {
 		margin-left: calc(-1 * var(--ui-space-2));
+	}
+
+	.start {
+		flex: 1 1 0;
+	}
+
+	:global(html:not([data-layout='computer'])) .who {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0;
+	}
+
+	:global(html:not([data-layout='computer'])) .faces {
+		flex-wrap: wrap;
+		max-width: 100%;
+		height: 34px;
+		overflow: hidden;
 	}
 
 	/* On a computer, the picture at the right of the rest, and Start at the foot's card's end. */
@@ -252,8 +273,6 @@
 	}
 
 	:global(html[data-layout='computer']) .card {
-		flex-direction: row;
-		align-items: center;
 		padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-3) var(--ui-space-5);
 	}
 
@@ -262,6 +281,7 @@
 	}
 
 	:global(html[data-layout='computer']) .start {
+		flex: 0 1 auto;
 		width: min(100%, var(--ui-size-aside));
 	}
 </style>

@@ -230,7 +230,7 @@
 {#snippet lead()}
 	<button
 		type="button"
-		class="who"
+		class={['who', { noted: practice || watch }]}
 		aria-expanded={listed}
 		aria-controls="{id}-list"
 		onclick={() => {
@@ -522,6 +522,43 @@
 		gap: var(--ui-space-1);
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
+	}
+
+	/* On a phone, where it shares the row with "Start": the faces over how many, as many whole ones
+	   as its width leaves room for (the rest wrap out of sight, under them), and never a smaller
+	   target. With a note under how many, as with bots, it needs the row's width, and takes the row
+	   over "Start" as it lays out anywhere else. */
+	:global(html:not([data-layout='computer'])) .who:not(.noted) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			'faces turn'
+			'count turn';
+		align-content: center;
+		align-items: center;
+		gap: 0 var(--ui-space-2);
+	}
+
+	:global(html:not([data-layout='computer'])) .who:not(.noted) > .faces {
+		display: flex;
+		flex-wrap: wrap;
+		grid-area: faces;
+		row-gap: var(--ui-space-4);
+		width: 0;
+		min-width: 100%;
+		box-sizing: border-box;
+		height: calc(34px + var(--ui-space-2));
+		margin-top: calc(-1 * var(--ui-space-2));
+		padding: var(--ui-space-2) var(--ui-space-2) 0 0;
+		overflow: hidden;
+	}
+
+	:global(html:not([data-layout='computer'])) .who:not(.noted) > .count {
+		grid-area: count;
+	}
+
+	:global(html:not([data-layout='computer'])) .who:not(.noted) > .turn {
+		grid-area: turn;
 	}
 
 	.turn {
