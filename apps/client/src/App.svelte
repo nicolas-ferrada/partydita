@@ -721,11 +721,6 @@
 			? { open: momentsOpen, onOpen: () => moments.menu.setOpen(true) }
 			: undefined,
 	);
-	// A gesture from the sheet: the sheet closes first, so that the player sees it on their avatar.
-	const makeGesture = (gesture: PlazaGesture) => {
-		moments.menu.setOpen(false);
-		moments.room.gesture(gesture);
-	};
 	// The gesture the Shop shows over the sheet, opened on it from there, while it does.
 	const shopSheetState = $derived(fromStore(moments.shopSheet));
 	const shopGesture = $derived(momentsOpen ? (shopSheetState.current ?? undefined) : undefined);
@@ -1878,8 +1873,8 @@
 	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
-<!-- Closed by a pick, before it's made, so that the player sees it on their avatar. Kept behind the
-     Shop opened from it, inert, and with the Shop behind the maintenance screen, so that the Shop
+<!-- Open through a pick, for the next one, while the plaza shows the player making it. Kept behind
+     the Shop opened from it, inert, and with the Shop behind the maintenance screen, so that the Shop
      closes back to the gesture it was opened on. -->
 {#if momentsOpen && (!halted || shopGesture !== undefined)}
 	<div {@attach inertWhile(halted || shopGesture !== undefined)}>
@@ -1887,11 +1882,8 @@
 			{i18n}
 			shop={gestureShopState.current.shop}
 			refused={gestureShopState.current.refused}
-			onGesture={makeGesture}
-			onPhrase={(phrase) => {
-				moments.menu.setOpen(false);
-				moments.room.phrase(phrase);
-			}}
+			onGesture={(gesture) => moments.room.gesture(gesture)}
+			onPhrase={(phrase) => moments.room.phrase(phrase)}
 			onShop={moments.shopSheet.open}
 			onClose={() => moments.menu.setOpen(false)}
 		/>
