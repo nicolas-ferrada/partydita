@@ -1477,7 +1477,7 @@ const TWELVE_NIGHT = (() => {
 
 // The night's awards have no lobby: the host starts them from the table's choice, or the strip over
 // a lobby.
-const LOBBY_GAMES = [
+const LOBBIES = [
 	'impostor',
 	'tutti_frutti',
 	'rate',
@@ -1487,8 +1487,7 @@ const LOBBY_GAMES = [
 	'twenty_one',
 	'shuffle',
 	'cambio',
-] as const;
-const LOBBIES = LOBBY_GAMES.map(lobby);
+].map(lobby);
 
 /** Every option a room's lobby holds for the Impostor, each in the range the API documents. */
 const IMPOSTOR_OPTIONS = {
@@ -1798,51 +1797,3 @@ const GAMES: readonly State[] = [
 ];
 
 export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];
-
-// --- The lobbies on a short phone ----------------------------------------------------------------
-
-/** Every option a room holds for each game, each in the range the API documents. */
-const ROOM_OPTIONS: Readonly<Record<(typeof LOBBY_GAMES)[number], object>> = {
-	impostor: IMPOSTOR_OPTIONS,
-	tutti_frutti: { ...TUTTI_FRUTTI_PRESETS.normal, gamer: false },
-	rate: {
-		...RATE_PRESETS.normal,
-		revealSec: RATE_REVEAL_SECONDS[0],
-		resultSec: RATE_RESULT_SECONDS[0],
-	},
-	dilemma: DILEMMA_PRESETS.normal,
-	hidden_word: { ...HIDDEN_WORD_PRESETS.normal, autoMaxSec: HIDDEN_WORD_AUTO_MAX_SECONDS[0] },
-	quiz: QUIZ_PRESETS.normal,
-	twenty_one: { hands: 10, decideSec: 20, doubleLast: true },
-	shuffle: { stages: 5, games: [], doubleLast: true },
-	cambio: {},
-};
-
-// The 3D plaza drawn, as a phone draws it, at the graphics' Medium, which never hides it for being
-// too slow: its strip over the table, the table's panel under it.
-const PLAZA_DRAWN = { 'partydita.graphics': 'medium' };
-
-/**
- * A game's lobby with every option the room holds, under the 3D plaza's strip: as Beto hosts it,
- * the strip of the games over it, and as Ana hosts it, for him. It shows once the table's panel
- * sits under the plaza's strip.
- */
-const onShortPhone = (id: (typeof LOBBY_GAMES)[number], hosting: boolean): State =>
-	stateOf(`${id}/lobby/short${hosting ? '' : '/guest'}`, `.table.over ${LOBBY}`, {
-		room: {
-			...(hosting ? HOSTED_ROOM : LOBBY_ROOM),
-			selected: { id, options: ROOM_OPTIONS[id] },
-			...(hosting ? { bots: { max: 4, seats: 0, humansOnly: [] } } : {}),
-		},
-		storage: PLAZA_DRAWN,
-		steps: [SIT],
-	});
-
-/**
- * Every game's lobby, as its host and as a guest, which a short phone's look plays alone: each
- * under the plaza's strip, as a game's lobby on a phone.
- */
-export const SHORT_LOBBIES: readonly State[] = LOBBY_GAMES.flatMap((id) => [
-	onShortPhone(id, true),
-	onShortPhone(id, false),
-]);

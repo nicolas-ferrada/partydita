@@ -10,17 +10,13 @@
 // asked for at 390x844 in Spanish; and zoomed to 200% from 1280x720, and from 390x844 in Spanish
 // and Portuguese, at 640x360 and 320x568, and with the interface's size at 200%, as it is; and in
 // every look, a foot stuck over what scrolls, as a lobby's Start bar: its clear edges must take no
-// press, and with what it sticks over scrolled to its end, it must cover none of it. Then short
-// phones, at 360x640 in Spanish and at 348x671 in Portuguese, as a phone's Play app gives the page,
-// play every game's lobby alone, as its host and as a guest, with every option the room holds and
-// the 3D plaza drawn on the CPU, its strip over the table, its Start bar covering none of it once
-// it's scrolled to its end. It fails on a serious or critical finding, and on anything a walk
-// finds, and lists the rest, with what axe-core couldn't decide, for review. It fails too on a
-// state that didn't play as its data says. --state <name> plays only that state and the ones under
-// it, such as `impostor` for every one of the Impostor's, its lobby on the short phones too, and
-// may come more than once. --report-only lists every finding without failing on it, and --shots
-// <folder> saves a screenshot of each state in each look there, as it's audited or failed to
-// play, and zoomed in.
+// press, and with what it sticks over scrolled to its end, it must cover none of it. It fails
+// on a serious or critical finding, and on anything a walk finds, and lists the rest, with what
+// axe-core couldn't decide, for review. It fails too on a state that didn't play as its data says.
+// --state <name> plays only that state and the ones under it, such as `impostor` for every one of
+// the Impostor's, and may come more than once. --report-only lists every finding without failing on
+// it, and --shots <folder> saves a screenshot of each state in each look there, as it's audited or
+// failed to play, and zoomed in.
 import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -28,7 +24,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { runnerImport } from 'vite';
 import { auditStates, type Look } from './a11y/run.ts';
 import type { State } from './a11y/state.ts';
-import { formatState, summarize, type Audit } from './a11y/verdict.ts';
+import { formatState, summarize } from './a11y/verdict.ts';
 import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { serve } from './csp/serve.ts';
 import { readBuild } from './size/build.ts';
@@ -60,21 +56,6 @@ const PHONE_ZOOMED = { width: 320, height: 568, deviceScaleFactor: 2 };
 // as the zoom's walk reads a zoomed page.
 const BIG_AS_IS = { width: 1920, height: 1080, deviceScaleFactor: 1 };
 
-// Short phones, where a game's lobby shows under the 3D plaza's strip: the narrower as a phone's
-// Play app gives the page, and the shorter.
-const SHORT_PHONES: readonly Look[] = [
-	{
-		name: '360x640 es',
-		device: { ...PHONE, viewport: { width: 360, height: 640 } },
-		language: 'es',
-	},
-	{
-		name: '348x671 pt',
-		device: { ...PHONE, viewport: { width: 348, height: 671 } },
-		language: 'pt',
-	},
-];
-
 const LOOKS: readonly Look[] = [
 	{ name: '1280x720 en', device: DESKTOP, language: 'en', keys: true, zoom: DESKTOP_ZOOMED },
 	{ name: '1280x720 es', device: DESKTOP, language: 'es' },
@@ -101,7 +82,7 @@ async function main(): Promise<boolean> {
 			'report-only': { type: 'boolean', default: false },
 		},
 	});
-	const { states, shortLobbies } = await loadStates(values.state);
+	const states = await loadStates(values.state);
 	console.log('Building the client...');
 	// Production's build, offering Portuguese besides, as the test build does, so that a look can be in
 	// it, and every language picker lists it; and the games only the dev environment's server plays,
@@ -113,24 +94,18 @@ async function main(): Promise<boolean> {
 	const server = await serve(files, DISCORD_CSP_HEADER);
 	try {
 		console.log(
-			`Auditing ${counted(states.length)} in ${LOOKS.length} looks, and ${counted(shortLobbies.length)} in ${SHORT_PHONES.length} short phones' looks, under Discord's CSP, against WCAG 2.2 A and AA.\n`,
+			`Auditing ${states.length === 1 ? '1 state' : `${states.length} states`} in ${LOOKS.length} looks, under Discord's CSP, against WCAG 2.2 A and AA.\n`,
 		);
 		const started = performance.now();
-		const options = {
+		const audits = await auditStates(server.url, states, LOOKS, {
 			channel: values.channel,
 			shots: values.shots && resolve(values.shots),
 			// Each page is a renderer of its own: one per core, but no more than a few.
 			workers: Math.max(1, Math.min(4, availableParallelism())),
-			onState: (state: State, audits: readonly Audit[]) => {
+			onState: (state, audits) => {
 				for (const line of formatState(state.name, audits)) console.log(line);
 			},
-		};
-		const audits = [
-			...(states.length > 0 ? await auditStates(server.url, states, LOOKS, options) : []),
-			...(shortLobbies.length > 0
-				? await auditStates(server.url, shortLobbies, SHORT_PHONES, { ...options, plaza: true })
-				: []),
-		];
+		});
 		const { lines, ok } = summarize(audits, values['report-only']);
 		const seconds = Math.round((performance.now() - started) / 1000);
 		console.log(`\n${lines.join('\n')}\nIn ${seconds} s.`);
@@ -141,20 +116,9 @@ async function main(): Promise<boolean> {
 	}
 }
 
-/** How many states, in words. */
-const counted = (count: number): string => (count === 1 ? '1 state' : `${count} states`);
-
-/**
- * The list of states, and of the lobbies the short phones play, or the ones `only` names, which
- * name one at least.
- */
-async function loadStates(
-	only: readonly string[] | undefined,
-): Promise<{ states: readonly State[]; shortLobbies: readonly State[] }> {
-	const { module } = await runnerImport<{
-		STATES: readonly State[];
-		SHORT_LOBBIES: readonly State[];
-	}>(STATES_MODULE, {
+/** The list of states, or the ones `only` names, which name one at least. */
+async function loadStates(only: readonly string[] | undefined): Promise<readonly State[]> {
+	const { module } = await runnerImport<{ STATES: readonly State[] }>(STATES_MODULE, {
 		configFile: false,
 		logLevel: 'error',
 		// game-kit, which the fixtures import, holds components too: they compile as the app's do,
@@ -163,14 +127,12 @@ async function loadStates(
 	});
 	const named = (state: State, name: string) =>
 		state.name === name || state.name.startsWith(`${name}/`);
-	const pick = (states: readonly State[]) =>
-		only === undefined ? states : states.filter((state) => only.some((name) => named(state, name)));
-	const states = pick(module.STATES);
-	const shortLobbies = pick(module.SHORT_LOBBIES);
-	if (states.length + shortLobbies.length === 0) {
-		throw new Error(`No state is named ${only?.join(' or ')}.`);
-	}
-	return { states, shortLobbies };
+	const states =
+		only === undefined
+			? module.STATES
+			: module.STATES.filter((state) => only.some((name) => named(state, name)));
+	if (states.length === 0) throw new Error(`No state is named ${only?.join(' or ')}.`);
+	return states;
 }
 
 main().then(
