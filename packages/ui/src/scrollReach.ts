@@ -38,11 +38,19 @@ export const reachWhileScrolling: Attachment<HTMLElement> = (part) => {
 	let frame: number | undefined;
 	// Whether it took the focus's place itself, which it gives back as it goes.
 	let taken = false;
+	// The cover it's under, watched until it lifts, as when it comes in under a place that takes no
+	// press until the player reaches it: it's read again then, though its size never changed.
+	const lifts = new MutationObserver(() => later());
 	const update = (): void => {
 		frame = undefined;
+		lifts.disconnect();
 		// Under a cover that takes its controls out of reach by hand (inert.ts), it's left as the cover
 		// keeps it.
-		if (part.closest('[inert], [aria-hidden="true"]') !== null) return;
+		const cover = part.closest('[inert], [aria-hidden="true"]');
+		if (cover !== null) {
+			lifts.observe(cover, { attributes: true, attributeFilter: ['inert', 'aria-hidden'] });
+			return;
+		}
 		const needs = needsOwnFocus(part, window.getComputedStyle(part));
 		if (needs && !taken) part.tabIndex = 0;
 		else if (!needs && taken) part.removeAttribute('tabindex');
@@ -75,6 +83,7 @@ export const reachWhileScrolling: Attachment<HTMLElement> = (part) => {
 		if (frame !== undefined) window.cancelAnimationFrame(frame);
 		sizes.disconnect();
 		changes.disconnect();
+		lifts.disconnect();
 		if (taken) part.removeAttribute('tabindex');
 	};
 };

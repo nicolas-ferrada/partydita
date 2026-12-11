@@ -688,6 +688,7 @@ export const en = {
 	'lobby.invite': 'Invite friends',
 	'lobby.addPlayers': 'Add players',
 	'lobby.pickedBy': 'Picked by {name}',
+	'lobby.readMore': 'Read more',
 	'lobby.count': '{count} players',
 	'lobby.countOne': '1 player',
 	'lobby.botsWatch': 'Bots don’t play this game: they watch.',

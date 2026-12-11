@@ -13,10 +13,14 @@
 	//   everyone else who they wait for: the host, or in a public room, where anyone seated may start
 	//   it, a player. Where bots wouldn't play the game, or
 	//   would make it practice, it says so under how many are in the room.
-	// On a phone, the picture sits at the head's end, beside the name, and the rest under them; on a
-	// computer, the picture takes the world's right, and the words and the options its left. Its rules
-	// show over it, and Back closes them. It decides nothing: the game hands it the room's lobby, its
-	// own words and its options, and every press is the game's to send.
+	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
+	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
+	// game picks from: the name takes the width there. "How to play" is a round "?" there, and the
+	// description two lines, with a press that shows the rest; on a short phone, the name is a step
+	// smaller and the pieces closer. On a computer, the picture takes the world's right, and the words
+	// and the options its left. Its rules show over it, and Back closes them. It decides nothing: the
+	// game hands it the room's lobby, its own words and its options, and every press is the game's to
+	// send.
 	import { inertWhile, MemberFace, zoomOf } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
@@ -50,11 +54,11 @@
 	}: {
 		/**
 		 * What the lobby's context gives its layout: game-kit's texts, Back, Start's keys, the picture,
-		 * the name and the line.
+		 * whether the place shows it over the lobby already, the name and the line.
 		 */
 		context: Pick<
 			LobbyContext,
-			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'heading' | 'invite'
+			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'strip' | 'heading' | 'invite'
 		>;
 		/** The room's lobby as it is now. */
 		lobby: LobbySnapshot;
@@ -153,6 +157,20 @@
 		shown = Math.max(0, (from - top) / (place ? zoomOf(place) : 1));
 	};
 
+	// On a phone, the description in two lines, cut short where it's longer, with a press beside it
+	// that shows the rest (`whole`) and hides it again, there only where there's more to show: read
+	// again as its box changes size, and as its words change, which a cut box's size doesn't.
+	let whole = $state(false);
+	let cut = $state(false);
+	const clips = (node: HTMLElement): (() => void) => {
+		void description;
+		const sized = new ResizeObserver(() => {
+			cut = node.scrollHeight > node.clientHeight + 1;
+		});
+		sized.observe(node);
+		return () => sized.disconnect();
+	};
+
 	// Start's keys, which do nothing while its rules show over it.
 	const claimStart = $derived.by(() => {
 		const claim = context.claimStart;
@@ -169,7 +187,11 @@
 <Theme>
 	<div class="place" {@attach hold}>
 		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
-		<div class="lobby" aria-busy={busy} {@attach inertWhile(shown !== null)}>
+		<div
+			class={['lobby', { strip: context.strip }]}
+			aria-busy={busy}
+			{@attach inertWhile(shown !== null)}
+		>
 			<div class="title">
 				{#if heading?.recommended}
 					<span class="recommended"><Icon icon={STAR} size={14} />{kit('lobby.recommended')}</span>
@@ -186,7 +208,24 @@
 				<div class="picture" {@attach context.picture}></div>
 			{/if}
 			<div class="about">
-				<p class="description">{description}</p>
+				<div class="said">
+					<p id="{id}-description" class={['description', { whole }]} {@attach clips}>
+						{description}
+					</p>
+					{#if cut || whole}
+						<button
+							type="button"
+							class="rest"
+							aria-label={kit('lobby.readMore')}
+							aria-expanded={whole}
+							aria-controls="{id}-description"
+							onclick={() => (whole = !whole)}
+						>
+							<span class={{ turn: true, open: whole }}><Icon icon={ICONS.expand} size={20} /></span
+							>
+						</button>
+					{/if}
+				</div>
 				<button type="button" class="how" aria-haspopup="dialog" onclick={openRules}>
 					<Icon icon={ICONS.help} size={18} />
 					<span>{kit('kit.rules')}</span>
@@ -307,8 +346,10 @@
 	/* On a phone, as wide as the game's column, the name and the picture side by side over the rest,
 	   and the foot at the end, over what the lobby leaves under the rest where the place gives it
 	   more height than it takes. Its pieces keep apart by their margins, so that a piece that isn't
-	   there leaves no gap. */
+	   there leaves no gap. The picture's side (--picture), never under a finger's few widths nor
+	   over a third of the column. */
 	.lobby {
+		--picture: clamp(96px, calc(34vw / var(--ui-scale)), 168px);
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-rows: auto auto auto auto 1fr auto;
@@ -371,11 +412,11 @@
 		font: var(--ui-text-subheading);
 	}
 
-	/* The game's picture, square, never under a finger's few widths nor over a third of the column. */
+	/* The game's picture, square. */
 	.picture {
 		grid-area: picture;
 		align-self: start;
-		width: clamp(96px, calc(34vw / var(--ui-scale)), 168px);
+		width: var(--picture);
 		aspect-ratio: 1 / 1;
 	}
 
@@ -414,9 +455,11 @@
 		grid-area: foot;
 	}
 
-	/* "How to play", the faces that open who's in the room, and what the (+) adds: in the world's
-	   light glass, ringed when the keyboard or a gamepad reaches them. */
+	/* "How to play", the press that shows the whole description, the faces that open who's in the
+	   room, and what the (+) adds: in the world's light glass, ringed when the keyboard or a gamepad
+	   reaches them. */
 	.how,
+	.rest,
 	.who,
 	.add {
 		box-sizing: border-box;
@@ -438,6 +481,19 @@
 		border-radius: var(--ui-radius-button-small);
 		background: var(--ui-glass);
 		box-shadow: inset 0 0 0 var(--ui-size-divider) var(--ui-glass-edge);
+	}
+
+	/* Round, its chevron turned up while the whole description shows. */
+	.rest {
+		flex: none;
+		justify-content: center;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		padding: 0;
+		border-radius: 50%;
+		background: var(--ui-glass);
+		box-shadow: inset 0 0 0 var(--ui-size-divider) var(--ui-glass-edge);
+		color: var(--ui-muted);
 	}
 
 	.who {
@@ -468,6 +524,7 @@
 
 	@media (hover: hover) {
 		.how:hover,
+		.rest:hover,
 		.who:hover,
 		.add:hover {
 			background: rgb(var(--ui-text-rgb) / 20%);
@@ -475,6 +532,7 @@
 	}
 
 	.how:focus,
+	.rest:focus,
 	.who:focus,
 	.add:focus {
 		outline: var(--ui-size-ring) solid var(--ui-ring);
@@ -482,6 +540,7 @@
 	}
 
 	:global(html:not([data-gamepad])) .how:focus:not(:focus-visible),
+	:global(html:not([data-gamepad])) .rest:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .who:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .add:focus:not(:focus-visible) {
 		outline: none;
@@ -586,8 +645,97 @@
 		padding: 0 var(--ui-space-2);
 	}
 
+	/* On a phone, "How to play" is a round "?", named in its words for screen readers: at the end of
+	   the name's row, which it shares with nothing else, where the place shows the picture over the
+	   lobby already, in its glass; elsewhere, over the picture's foot, in the foot's deep color, which
+	   reads on any picture. The description takes its row with the press that shows the rest of it. */
+	:global(html:not([data-layout='computer'])) .strip {
+		grid-template-areas:
+			'title how'
+			'about about'
+			'options options'
+			'asked asked'
+			'. .'
+			'foot foot';
+	}
+
+	:global(html:not([data-layout='computer'])) .strip .picture {
+		display: none;
+	}
+
+	:global(html:not([data-layout='computer'])) .about {
+		display: contents;
+	}
+
+	:global(html:not([data-layout='computer'])) .said {
+		display: flex;
+		align-items: flex-end;
+		gap: var(--ui-space-2);
+		grid-area: about;
+		margin-top: var(--ui-space-4);
+	}
+
+	:global(html:not([data-layout='computer'])) .description {
+		flex: 1;
+		min-width: 0;
+	}
+
+	:global(html:not([data-layout='computer'])) .description:not(.whole) {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	:global(html:not([data-layout='computer'])) .how {
+		position: relative;
+		grid-area: picture;
+		align-self: start;
+		justify-self: end;
+		justify-content: center;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		min-height: 0;
+		margin: calc(var(--picture) - var(--ui-size-round) - var(--ui-space-1)) var(--ui-space-1) 0 0;
+		padding: 0;
+		border-radius: 50%;
+		background: var(--ui-foot);
+	}
+
+	:global(html:not([data-layout='computer'])) .strip .how {
+		grid-area: how;
+		align-self: center;
+		margin: 0;
+		background: var(--ui-glass);
+	}
+
+	:global(html:not([data-layout='computer'])) .how > span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
+	/* On a short phone, the name a step smaller, and the pieces closer. */
+	:global(html:not([data-layout='computer'])[data-short~='700']) .name {
+		font: var(--ui-text-display-short);
+	}
+
+	:global(html:not([data-layout='computer'])[data-short~='700']) .said,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .options,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .asked {
+		margin-top: var(--ui-space-3);
+	}
+
 	/* On a computer, the picture takes the world's right, beside the head and the options, and the
-	   words and the options its left, from the top. */
+	   words and the options its left, from the top. The description shows whole. */
+	:global(html[data-layout='computer']) .rest {
+		display: none;
+	}
+
 	:global(html[data-layout='computer']) .lobby {
 		grid-template-columns: minmax(0, 1fr) min(38%, 380px);
 		grid-template-areas:

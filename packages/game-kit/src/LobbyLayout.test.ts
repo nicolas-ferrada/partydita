@@ -146,10 +146,17 @@ describe('LobbyLayout', () => {
 		);
 	});
 
+	it('says where the place shows the picture over it already, which a phone then draws none of', () => {
+		expect(draw({})).toMatch(/<div class="lobby svelte-[^"]*"/);
+		expect(draw({ context: context({ strip: true }) })).toMatch(
+			/<div class="lobby strip svelte-[^"]*"/,
+		);
+	});
+
 	it('says the game in its own words, with "How to play", which opens its rules, over what the game puts in it', () => {
 		const html = draw({});
 		expect(html).toMatch(
-			/<div class="about[^"]*"><p class="description[^"]*">A game in a line\.<\/p><button type="button" class="how[^"]*" aria-haspopup="dialog">.*?<span>How to play<\/span><\/button><\/div>/,
+			/<div class="about[^"]*"><div class="said[^"]*"><p id="[^"]+" class="description[^"]*">A game in a line\.<\/p><\/div><button type="button" class="how[^"]*" aria-haspopup="dialog">.*?<span[^>]*>How to play<\/span><\/button><\/div>/,
 		);
 		expect(html).toMatch(/<div class="options[^"]*"><div class="mine">The options<\/div><\/div>/);
 	});

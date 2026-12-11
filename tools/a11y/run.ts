@@ -74,6 +74,11 @@ interface PageGlobals {
 export interface RunOptions {
 	/** A browser installed on the machine, such as chrome, instead of Playwright's own Chromium. */
 	readonly channel?: string | undefined;
+	/**
+	 * Whether the browser may draw the 3D plaza, for a state that turns it on, on the CPU with
+	 * SwiftShader, as the CSP check draws it: Chrome takes it for WebGL only when told it's safe to.
+	 */
+	readonly plaza?: boolean;
 	/** How many pages play at once. */
 	readonly workers: number;
 	/** A folder to save a screenshot of each state in each look in, as it's audited or failed. */
@@ -89,7 +94,7 @@ export async function auditStates(
 	looks: readonly Look[],
 	options: RunOptions,
 ): Promise<Audit[]> {
-	const browser = await launch(options.channel);
+	const browser = await launch(options.channel, options.plaza === true);
 	try {
 		const jobs = states.flatMap((state) => looks.map((look) => ({ state, look })));
 		const results: (Audit | undefined)[] = jobs.map(() => undefined);
@@ -120,8 +125,9 @@ export async function auditStates(
 	}
 }
 
-function launch(channel: string | undefined): Promise<Browser> {
-	return chromium.launch(channel ? { channel } : {}).catch((error: unknown) => {
+function launch(channel: string | undefined, plaza: boolean): Promise<Browser> {
+	const args = plaza ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [];
+	return chromium.launch({ ...(channel ? { channel } : {}), args }).catch((error: unknown) => {
 		throw new Error(
 			"The browser didn't start. Install Playwright's Chromium with `npx playwright-core install --only-shell chromium`, or use an installed Chrome with `npm run check:a11y -- --channel=chrome`.",
 			{ cause: error },

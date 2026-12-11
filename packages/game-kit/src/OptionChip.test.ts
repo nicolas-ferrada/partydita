@@ -78,8 +78,18 @@ describe('OptionChip', () => {
 	it('lays out in a row of chips that shares which one is open', () => {
 		const children = createRawSnippet(() => ({ render: () => '<span>chips</span>' }));
 		expect(draw(OptionChips, { children })).toMatch(
-			/^<div class="chips[^"]*"><span>chips<\/span><\/div>$/,
+			/^<div class="row[^"]*"><div class="chips[^"]*"><span>chips<\/span><\/div><\/div>$/,
 		);
+	});
+
+	it('folds the game’s other settings after the chips, in their row, closed', () => {
+		const children = createRawSnippet(() => ({ render: () => '<span>chips</span>' }));
+		const settings = createRawSnippet(() => ({ render: () => '<p>Its own</p>' }));
+		const html = draw(OptionChips, { children, more: { title: 'More settings', settings } });
+		expect(html).toMatch(
+			/<div class="chips[^"]*"><span>chips<\/span><\/div><div class="fold inline[^"]*"><button type="button" class="head[^"]*" aria-expanded="false"[^>]*><span class="title[^"]*">More settings<\/span>/,
+		);
+		expect(html).not.toContain('Its own');
 	});
 });
 
