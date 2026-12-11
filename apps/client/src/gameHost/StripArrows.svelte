@@ -2,11 +2,12 @@
 	// The arrows at the ends of the host's strip, over it, where it scrolls sideways: a small round
 	// button at each end with more that way, which moves the strip by a page (stripPages.ts),
 	// smoothly, or at once with less motion asked for. They come and go over the squares, taking no
-	// room. They're a pointer's, for a tap or a click: out of the Tab order and hidden from screen
-	// readers, since Tab and the d-pad go along the squares themselves, each scrolled into sight
-	// clear of the arrows as it takes the focus (the strip's scroll padding, which a page reads as
-	// the arrows' room too). Browsers scroll by that padding only a square out of sight, and leave one
-	// in sight under an arrow there, so the strip brings that one clear itself, at once, as the
+	// room, and show only where the strip says (its --arrows): where a mouse may need them, as a
+	// touch screen swipes the strip. They're a pointer's, for a click: out of the Tab order and hidden
+	// from screen readers, since Tab and the d-pad go along the squares themselves, each scrolled into
+	// sight clear of the arrows as it takes the focus (the strip's scroll padding, which a page reads
+	// as the arrows' room too). Browsers scroll by that padding only a square out of sight, and leave
+	// one in sight under an arrow there, so the strip brings that one clear itself, at once, as the
 	// keyboard or a controller moves the focus to it; never for a tap or a click, which would move the
 	// square from under the finger before its press lands.
 	import { Icon } from '@partydita/ui';
@@ -108,12 +109,13 @@
 <style>
 	/* A chip's size in a finger's target (the strip's --arrow), in the middle of the squares' height
 	   (the strip's --pad-block, --out and --pick), at the strip's ends, which go past the tray's
-	   padding (--pad) by the rings' room, over the squares that go on past it. */
+	   padding (--pad) by the rings' room, over the squares that go on past it; where the strip shows
+	   them (--arrows), and nowhere else. */
 	.arrow {
 		position: absolute;
 		top: calc(var(--pad-block) + var(--out) + (var(--pick) - var(--arrow)) / 2);
 		z-index: 2;
-		display: flex;
+		display: var(--arrows, none);
 		align-items: center;
 		justify-content: center;
 		box-sizing: border-box;
