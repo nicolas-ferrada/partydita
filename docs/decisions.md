@@ -3341,7 +3341,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** the founder's call, after trying a game's lobby on a short phone that fit it with no scroll: the Start bar in one row, "How to play" as a round "?" beside the name, and no picture where the games' strip over the lobby shows it already stay; the options in one sideways row, the fold's head among them, and the description cut to two lines with a press that shows the rest go back to how they were. A lobby may scroll on a short phone again, by up to about a long description and a second row of options.
 - **Why:** the founder found the options' row and the press for the rest of the description harder to read than the scroll they saved.
-- **The accessibility check** still plays every game's lobby on two short phones, at 360×640 and 348×671, under the 3D plaza's strip, its Start bar covering none of it once scrolled to its end, and no longer fails one that scrolls.
+- **The accessibility check** no longer plays the lobbies on two short phones, which it did only to fail one that scrolls.
 
 ## Open
 
