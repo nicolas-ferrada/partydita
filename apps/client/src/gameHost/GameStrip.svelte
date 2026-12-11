@@ -91,8 +91,9 @@
 	   column, out past the column's sides by its padding, so that a computer's squares line up with
 	   the lobby under it, and less over and under them, where the rings' room is. The squares' sizes and the
 	   gap between them; the room round them for the pick's ring and the focus ring, which what
-	   scrolls would cut; and the room an arrow at either end takes (--arrow), which a square that
-	   takes the focus scrolls clear of. */
+	   scrolls would cut; the room an arrow at either end takes (--arrow), which a square that
+	   takes the focus scrolls clear of; and whether the arrows show at all (--arrows): only where a
+	   mouse may need them (below), as a touch screen scrolls the strip at a swipe. */
 	.tray {
 		--tile: 52px;
 		--pick: 62px;
@@ -101,6 +102,7 @@
 		--pad: var(--ui-space-2);
 		--pad-block: var(--ui-space-1);
 		--arrow: var(--ui-size-touch);
+		--arrows: none;
 		position: relative;
 		box-sizing: border-box;
 		width: fit-content;
@@ -112,14 +114,14 @@
 		box-shadow: inset 0 0 0 var(--ui-size-divider) var(--ui-glass-edge);
 	}
 
-	/* In the names' type, two lines of which each game keeps under its square. Where it scrolls, the
-	   arrows' room at either end (--arrow-room), so that the square at either end sits clear of the
-	   arrow there, and a square scrolled into sight stops clear of them. The bar shows only where a
-	   mouse may need it. */
+	/* In the names' type, two lines of which each game keeps under its square. At either end, the room
+	   it keeps (--arrow-room), which a square scrolled into sight stops clear of: on a touch screen,
+	   with no arrows, only the rings', so that its squares line up with the lobby under it, and the
+	   next one peeks past its edge where it scrolls. The bar shows only where a mouse may need it. */
 	.strip {
 		--name-gap: calc(var(--out) + var(--ui-space-1));
 		--name-line: 1.2;
-		--arrow-room: calc(var(--arrow) + var(--ui-space-1));
+		--arrow-room: var(--out);
 		position: relative;
 		display: flex;
 		align-items: flex-start;
@@ -147,6 +149,18 @@
 
 	li.picked {
 		--side: var(--pick);
+	}
+
+	/* Where a mouse may need them, the arrows at its ends where it scrolls, and their room, so that
+	   the square at either end sits clear of the arrow there. */
+	@media (hover: hover) and (pointer: fine) {
+		.tray {
+			--arrows: flex;
+		}
+
+		.strip {
+			--arrow-room: calc(var(--arrow) + var(--ui-space-1));
+		}
 	}
 
 	/* A touch screen scrolls it at a swipe, with no bar. */
