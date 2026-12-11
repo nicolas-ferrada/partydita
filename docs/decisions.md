@@ -1055,7 +1055,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-12 · On a phone, a sheet pushes the plaza into a framed box [D]
 
 - **Decision:** on a phone, what opens over the plaza comes up from the screen's foot as a sheet, and no longer covers the 3D plaza: the plaza shrinks into a framed box above it, which shows the table, and grows back as the sheet closes.
-  - **The box frames the table** with whoever sits at it, never a close-up (the review).
+  - **The box frames the table** with whoever sits at it, never a close-up (the review). (Amended on 2026-12-11: under Emotes, "Your profile" and the Shop, with the player standing in the plaza, it frames the player in close, "Emotes, the profile and the Shop frame the player".)
   - **A game keeps its strip:** at a table, a phone shows the strip along the top, never a box.
   - **On a computer, a sheet is a panel at the right,** as tall as what it holds, never over the gear, the dock or Play, with the plaza in view beside it, so it needs no box.
   - **A question is a dialog,** centered over a veil that covers the whole screen, on a phone and a computer alike.
@@ -1455,7 +1455,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-12 · The plaza's box over a phone's sheet
 
-- **Decision:** the box is drawn as the founder decided ("On a phone, a sheet pushes the plaza into a framed box", above): on a screen in portrait, every sheet over the plaza shrinks it into a box above the sheet, which frames the table, and it grows back as the sheet closes (`architecture.md` § 3.4, § 3.6). These are the main agent's calls within it, which the founder may still change:
+- **Decision:** the box is drawn as the founder decided ("On a phone, a sheet pushes the plaza into a framed box", above): on a screen in portrait, every sheet over the plaza shrinks it into a box above the sheet, which frames the table, and it grows back as the sheet closes (`architecture.md` § 3.4, § 3.6). (Amended on 2026-12-11: under Emotes, "Your profile" and the Shop, the box frames the player in close, "Emotes, the profile and the Shop frame the player".) These are the main agent's calls within it, which the founder may still change:
   - **The 2D plaza takes the same box** as the 3D one, where there's no WebGL2, the plaza is off or it was too slow, so that a sheet lays the screen out one way whatever draws the plaza; the box was first to be the 3D plaza's alone.
   - **The box frames the seats taken as the strip does,** the table's wide shot of whoever sits there and its middle, refit to the box: with nobody seated, the table's middle with the plaza behind it, and with the room seated, the whole table and everyone's name.
   - **It keeps 120 px at least under the row of the room's chip and the gear** (`--ui-size-box`), which stands over its top, 164 px in all, and a sheet scrolls within what's left; the camera frames the table under that row and the notices under it, with room for the names over the seats, so the names of a full table show whole and none under the chip or the gear. It first kept 120 px in all, which left a full table 76 px under the row: the names stacked over the table's far side slid under the chip and the gear, and no framing could show the whole table with every name clear of them, since the chip alone takes about two fifths of the box's width.
@@ -2047,7 +2047,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-15 · Gestures and quick phrases: Emotes opens a sheet
 
 - **Decision:** the gestures and quick phrases the founder set (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server") are made from one button, Emotes, which opens them in a sheet (`architecture.md` § 3.26). These are the main agent's calls within the ticket, which the founder may still change:
-  - **A sheet, as everything that opens over the plaza:** on a phone it pushes the plaza into its box while it shows, as any sheet does, and a pick closes it so that the player sees their gesture or phrase play. It brings no new kind of layer, and its focus, Escape, B and the controller's walk are the sheet's. A quicker menu over the button, as a game's emote wheel, was the other way: a new kind of layer to make reachable by every input, for a few presses saved.
+  - **A sheet, as everything that opens over the plaza:** on a phone it pushes the plaza into its box while it shows, as any sheet does, and a pick closes it so that the player sees their gesture or phrase play. (Amended on 2026-12-11: a pick leaves it open, on every platform, the plaza showing the player in close meanwhile, "Emotes, the profile and the Shop frame the player".) It brings no new kind of layer, and its focus, Escape, B and the controller's walk are the sheet's. A quicker menu over the button, as a game's emote wheel, was the other way: a new kind of layer to make reachable by every input, for a few presses saved.
   - **On a phone, round over the bar's right end,** rather than a fourth tab, which would take Play from the bar's middle; on a computer, a third tab in the dock. The same button, laid out by the page's shape.
   - **At a table too,** among the game's and the table panel's round buttons, since "Good game!" and "One more?" are said there; but not beside the slim band, which has room for two buttons a side, while the game needs the screen's height or the player types.
   - **Words, not pictures,** for the gestures in the sheet: an emoji draws differently on every device, and not at all on some.
@@ -3294,6 +3294,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The colors in game-kit:** the plaza, beside game-kit in the layers, can't import it.
   - **A copy of the drawing in the game:** two drawings to keep the same, piece by piece, each time a piece is added.
   - **The avatar's face kept, on a body:** the founder chose the character the player dressed, whose pieces the face doesn't show.
+
+## 2026-12-11 · Emotes, the profile and the Shop frame the player [D]
+
+- **Decision:** the founder's call. The sheets about the player show the player, rather than an empty table (`architecture.md` § 3.4, § 3.6, § 3.26):
+  - **On a phone held upright,** while Emotes, "Your profile" with its steps or the Shop is open and the player isn't seated, the plaza's box over the sheet frames the player in close, turned to the camera and whole in the box. Every other sheet, as Friends, the settings, streamer mode's, the audience's or a share, still frames the table. It amends "On a phone, a sheet pushes the plaza into a framed box" (2026-11-12), whose box framed the table, never a close-up.
+  - **On a computer,** while Emotes or "Your profile" is open and the player isn't seated, the camera takes the Shop's close-up at the left of their panel, the veils clear, as the Shop's try-on does ("Your character on a computer: the camera in close", 2026-11-15).
+  - **A gesture or a quick phrase picked leaves Emotes open,** on every platform, for the next one; it closes as any sheet does, by its Close, a tap outside, Escape, B or Back. It amends "Gestures and quick phrases: Emotes opens a sheet" (2026-11-15), where a pick closed it.
+  - **Seated at the table, nothing changes:** the strip or the column frames the table as before.
+- **How,** the main agent's calls within it, which the founder may still change:
+  - **One list of the sheets about the player, in the client** (`App.svelte`), and the two calls the plaza already had: the close-up (`lookAtPlayer`), with nothing at its right in the box, and the table (`frameTable`) for every other sheet. While the plaza is boxed, the client tells it that nothing covers its foot, since the bar hides under the sheet, so the close-up frames the player in the middle of what the row of the chip and the gear leaves of the box.
+  - **The close-up's own framing, in the box too:** at least 3 m tall around the player, so that in the box's least height, 164 px with that row's 44 over its top, the player in a top hat stands about two fifths of the 120 px left.
+  - **In the box, the close-up draws at the plaza's full rate,** as on a computer, rather than the table's capped one, so that a gesture plays as smoothly as in the plaza; the box is smaller than the screen.
+- **Why:** with the player standing in the plaza, the box showed an empty table just as they changed their look or picked a gesture, and a pick closed the sheet, so they saw their gesture only as the sheet went, and opened it again for the next one. The close-up is the Shop's on a computer already, so no new camera was needed.
+- **Rejected alternatives:**
+  - **A view of its own for the player in the box,** as the table has (`camera/box.ts`): the close-up already frames the player within what covers the host's top and foot, and the box is its host.
+  - **Each sheet saying it's about the player,** through the room the screen gives the sheets (`ui`'s `sheetRoom.svelte.ts`): a change to every sheet's room for three sheets that one screen holds.
 
 ## 2026-12-11 · Six walkers in production, in the videos' looks, giving way to the room [D]
 

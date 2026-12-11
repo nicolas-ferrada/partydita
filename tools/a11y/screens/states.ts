@@ -688,6 +688,13 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [OPEN_MOMENTS],
 	}),
+	// A gesture and a phrase pressed there: the sheet stays open for the next, and Escape and B still
+	// close it, back to Emotes.
+	stateOf('room/moments/picked', named('moments.title', 'dialog'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_MOMENTS, press('moments.gesture.wave'), press('moments.phrase.hello')],
+		opener: 'button.tab.moments',
+	}),
 	// A gesture the shop sells that the player doesn't own, its price by a coin, pressed: the Shop
 	// over the sheet, on the gestures' tab with that gesture picked, its price on the foot's line and
 	// "Buy" for it. Escape and B go back to the sheet, the focus on the gesture.

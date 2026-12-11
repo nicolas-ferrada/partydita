@@ -2,10 +2,10 @@
 	// The plaza's gestures and quick phrases, from their button in the bar, the dock or at a table: a
 	// sheet, its title and its round Close, holding the gestures, each its word, and the phrases, each
 	// as its bubble shows it, every one a button in a group that wraps to the sheet's width. A press
-	// makes it, on the player's avatar at once and for the room, and closes the sheet, so that the
-	// player sees it; a finger, a mouse, the keyboard (Tab, Enter, Space) and a gamepad's d-pad and A
-	// all reach them. Close, a tap outside, Escape and B close it. It opens with the focus on the
-	// first gesture, and gives it back to the button, as a sheet does.
+	// makes it, on the player's avatar at once and for the room, and the sheet stays open for the
+	// next, the focus where it was; a finger, a mouse, the keyboard (Tab, Enter, Space) and a
+	// gamepad's d-pad and A all reach them. Close, a tap outside, Escape and B close it. It opens with
+	// the focus on the first gesture, and gives it back to the button, as a sheet does.
 	//
 	// A gesture the shop sells that the player doesn't own carries its price by a coin, and one gotten
 	// another way a padlock alone; screen readers hear the price after its name. Its press buys nothing

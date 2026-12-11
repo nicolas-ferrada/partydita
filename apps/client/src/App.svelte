@@ -28,12 +28,14 @@
 	// covers everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
 	// the top, with their notices, and the bar or the dock at the foot, as they change, and on a
-	// computer, clear of the entry's card at the left; and while the Shop shows there, it comes in
-	// close on the player at the left of its panel, which then lets the plaza show unshaded, and the
+	// computer, clear of the entry's card at the left; and while Emotes, "Your profile" or the Shop
+	// shows there, it comes in close on the player at the left of its panel, which then lets the plaza
+	// show unshaded, and the
 	// plaza dresses the player in each pick before it's saved, and plays each gesture picked on them,
 	// wherever it draws them. On a
 	// phone held upright, a sheet over the plaza pushes it, 3D or 2D, into a framed box above it, the
-	// 3D one's camera on the table and who sits there, and it grows back as the sheet closes; the box
+	// 3D one's camera on the table and who sits there, or in close on the player under those three,
+	// and it grows back as the sheet closes; the box
 	// steps out of sight while the phone's keyboard covers part of the page. At a table, the plaza
 	// shrinks to a strip along the top, and the table's panel takes the rest under it, its top
 	// corners rounded, and the strip further to a
@@ -719,11 +721,6 @@
 			? { open: momentsOpen, onOpen: () => moments.menu.setOpen(true) }
 			: undefined,
 	);
-	// A gesture from the sheet: the sheet closes first, so that the player sees it on their avatar.
-	const makeGesture = (gesture: PlazaGesture) => {
-		moments.menu.setOpen(false);
-		moments.room.gesture(gesture);
-	};
 	// The gesture the Shop shows over the sheet, opened on it from there, while it does.
 	const shopSheetState = $derived(fromStore(moments.shopSheet));
 	const shopGesture = $derived(momentsOpen ? (shopSheetState.current ?? undefined) : undefined);
@@ -1110,16 +1107,18 @@
 	});
 
 	// On a phone held upright, a sheet over the plaza, 3D or 2D, pushes it into a box above it,
-	// which frames the table: the sheets tell how tall they stand, and the box takes what they leave.
-	// Not at a table, where a game keeps its strip, nor on a screen in landscape, as a phone turned
-	// sideways, where the sheet comes over its veil. While a phone's keyboard covers part of the
-	// page, as the player types in a sheet, the box steps out of sight, and what shows is the sheet's.
+	// which frames the table, or the player in close under a sheet about them (below): the sheets
+	// tell how tall they stand, and the box takes what they leave. Not at a table, where a game keeps
+	// its strip, nor on a screen in landscape, as a phone turned sideways, where the sheet comes over
+	// its veil. While a phone's keyboard covers part of the page, as the player types in a sheet, the
+	// box steps out of sight, and what shows is the sheet's.
 	const upright = new MediaQuery('(orientation: portrait)');
 	// While the 3D plaza is in close on the player beside a computer's panel (below), the sheets let it
-	// show through their veil.
+	// show through their veil. The box shows through them anyway, and a sheet over another still
+	// shades it.
 	const sheets = createSheetRoom(
 		() => box,
-		() => characterSide !== null,
+		() => characterSide !== null && !boxed,
 	);
 	provideSheetRoom(sheets);
 	const sheetStand = $derived(sheets.stand);
@@ -1134,10 +1133,11 @@
 	// What covers the box from its top: the row and the notices under it, which the plaza's camera
 	// keeps the table and the names over it under.
 	const boxCover = $derived(Math.max(0, topCover - barTop));
-	// The plaza that drew looks at the table while it's boxed, and at the plaza again as it grows
-	// back.
+	// The plaza that drew looks at the table while it's boxed, unless it's in close on the player
+	// there, and at the plaza again as it grows back.
 	$effect(() => {
-		if (plaza.kind === 'drawn') plaza.plaza.frameTable(boxed ? TABLE : null);
+		if (plaza.kind === 'drawn')
+			plaza.plaza.frameTable(boxed && characterSide === null ? TABLE : null);
 	});
 
 	/**
@@ -1302,8 +1302,9 @@
 		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(inPlaza(boxed ? boxCover : coveredTop));
 	});
 
+	// Of its foot: the screen's, or nothing while it's boxed, since the bar hides under the sheet.
 	$effect(() => {
-		if (plaza.kind === 'drawn') plaza.plaza.setBottomInset(inPlaza(coveredFoot));
+		if (plaza.kind === 'drawn') plaza.plaza.setBottomInset(inPlaza(boxed ? 0 : coveredFoot));
 	});
 
 	// On a computer, the entry and "Before you play" are a title card at the screen's left, which the
@@ -1317,13 +1318,15 @@
 		if (plaza.kind === 'drawn') plaza.plaza.setInterfaceScale(scale);
 	});
 
-	// While the Shop shows on a computer, the 3D plaza's camera comes in close on the player,
-	// in the plaza, clear of the panel at the right, where they see each pick on their avatar; and it
-	// goes back as it closes. The layout is read here, where the camera does something else: on a
-	// phone, the box over the sheet frames the table, as for any sheet. Without the 3D plaza, the
-	// step's own preview is all there is.
+	// The sheets about the player: Emotes, "Your profile" with its steps, and the Shop, over Emotes or
+	// in the profile's place. While one shows in the plaza, the 3D plaza's camera comes in close on
+	// the player, turned to it, where they see each gesture and each pick on their avatar: on a
+	// computer, clear of the panel at the right, and on a phone held upright, in the box over the
+	// sheet, in the table's place. It goes back as the sheet closes, and at a table, nothing changes.
+	// Without the 3D plaza, the Shop's own preview is all there is.
+	const aboutPlayer = $derived(momentsOpen || profileOpen || wearing !== null);
 	const characterSide = $derived.by(() => {
-		const side = characterCover(layout, wearing !== null && shown && !atTable);
+		const side = characterCover(layout, aboutPlayer && shown && !atTable, boxed);
 		return side === null ? null : inPlaza(side);
 	});
 	$effect(() => {
@@ -1870,8 +1873,8 @@
 	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
-<!-- Closed by a pick, before it's made, so that the player sees it on their avatar. Kept behind the
-     Shop opened from it, inert, and with the Shop behind the maintenance screen, so that the Shop
+<!-- Open through a pick, for the next one, while the plaza shows the player making it. Kept behind
+     the Shop opened from it, inert, and with the Shop behind the maintenance screen, so that the Shop
      closes back to the gesture it was opened on. -->
 {#if momentsOpen && (!halted || shopGesture !== undefined)}
 	<div {@attach inertWhile(halted || shopGesture !== undefined)}>
@@ -1879,11 +1882,8 @@
 			{i18n}
 			shop={gestureShopState.current.shop}
 			refused={gestureShopState.current.refused}
-			onGesture={makeGesture}
-			onPhrase={(phrase) => {
-				moments.menu.setOpen(false);
-				moments.room.phrase(phrase);
-			}}
+			onGesture={(gesture) => moments.room.gesture(gesture)}
+			onPhrase={(phrase) => moments.room.phrase(phrase)}
 			onShop={moments.shopSheet.open}
 			onClose={() => moments.menu.setOpen(false)}
 		/>

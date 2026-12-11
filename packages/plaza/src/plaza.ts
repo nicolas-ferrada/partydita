@@ -396,10 +396,10 @@ export interface Plaza {
 	 * In the plaza, moves the camera in close on the player, who turns to it, framing them whole in
 	 * the part of the host that what covers its top and its foot (setTopInset, setBottomInset) and
 	 * the `right` CSS pixels at its right leave, as a computer's panel does while the player changes
-	 * their character there; with null, back to the plaza view. It moves on the same blend as every
-	 * move, or with less motion, cuts, and follows the player, and what covers the host, as they
-	 * change. At a table, or looking at one from the plaza (frameTable), the camera stays, and moves
-	 * in once that ends.
+	 * their character there, or none in the client's box over a phone's sheet; with null, back to the
+	 * plaza view. It moves on the same blend as every move, or with less motion, cuts, and follows the
+	 * player, and what covers the host, as they change. At a table, or looking at one from the plaza
+	 * (frameTable), the camera stays, and moves in once that ends.
 	 */
 	lookAtPlayer(right: number | null): void;
 	/**
