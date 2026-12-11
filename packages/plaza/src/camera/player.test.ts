@@ -106,6 +106,35 @@ describe('playerView', () => {
 			}
 	});
 
+	it('frames the player whole in a phone’s box over a sheet, under the row over its top', () => {
+		// The box on phones 348, 375 and 390 px wide, from its least height to a tall one, and the row
+		// of the room's chip and the gear over its top; nothing at its foot or its right.
+		const row = 44;
+		for (const w of [324, 351, 366])
+			for (const h of [164, 220, 320, 480])
+				for (const spot of [PLAYER_START, ...walkableSpots()]) {
+					const at = standing(spot);
+					const shot = playerView(
+						() => at,
+						() => ({ top: row / h, bottom: 0, right: 0 }),
+					)(w / h);
+					const part = { left: 0, right: w, top: row, bottom: h };
+					const middle = pixelOf(shot, w, h, { ...at, y: at.y + AIM });
+					expect(middle.x).toBeCloseTo(w / 2, 6);
+					expect(middle.y).toBeCloseTo((part.top + part.bottom) / 2, 6);
+					const points = outline(shot, at).map((point) => pixelOf(shot, w, h, point));
+					const xs = points.map((p) => p.x);
+					const ys = points.map((p) => p.y);
+					const spare = 0.1 * (part.bottom - part.top);
+					expect(Math.min(...xs)).toBeGreaterThan(part.left + spare);
+					expect(Math.max(...xs)).toBeLessThan(part.right - spare);
+					expect(Math.min(...ys)).toBeGreaterThan(part.top + spare);
+					expect(Math.max(...ys)).toBeLessThan(part.bottom - spare);
+					const tall = (Math.max(...ys) - Math.min(...ys)) / (part.bottom - part.top);
+					expect(tall).toBeGreaterThan(0.33);
+				}
+	});
+
 	it('looks from the plaza view’s angle, so that the camera moves straight in', () => {
 		for (const { w, h } of SCREENS) {
 			const shot = playerView(
