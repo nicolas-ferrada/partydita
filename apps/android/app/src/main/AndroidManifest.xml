@@ -31,7 +31,8 @@
             <meta-data
                 android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
                 android:resource="@color/surface" />
-            <!-- Until the page paints its own splash: the same logo on the same sky. -->
+            <!-- Until the page paints its own splash: the same sky, without the logo, which comes with the
+                 page's splash. -->
             <meta-data
                 android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE"
                 android:resource="@drawable/splash" />

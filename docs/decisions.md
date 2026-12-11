@@ -3328,6 +3328,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Redressing a walker in the place of one skipped:** it would change its clothes before the player's eyes.
   - **Walkers the server places, the same for everyone:** as 2026-12-04 found, the server would hold fake players in every room for a plaza's looks.
 
+## 2026-12-11 · The Android app's splash shows the sky alone [D]
+
+- **Decision:** the founder's call. Until the page paints its own splash, the Android app shows the theme's sky alone, with no logo (`apps/android`; `architecture.md` § 1). The logo comes with the page's splash, as the browser fades the app's into it.
+- **Why:** both splashes drew the logo, and as one faded into the other it jumped. Recorded frame by frame on a phone with a raised display size, the app's logo was 181 dp wide, centered on the whole screen, and the page's 203 CSS px, 60 % of the width, centered between the system bars, 9 px higher. The browser draws the app's image at a size of its own, and centers it where the page can't know, since the bars differ from one phone to another, so no size or place of the page's can match it on every phone.
+- **What it costs:** for the moment before the browser paints the page, about a third of a second on that phone, the splash is the sky's color alone; a change to the app itself, so a new build on Play.
+- **Rejected alternatives:**
+  - **The page's logo at the app's size:** it ends the jump in size on the phone it was measured on, but not the one in height, nor on a phone where the browser draws the app's image at another size.
+  - **No splash in the app:** the helper then shows nothing until the browser paints, and the app seems not to have opened.
+
 ## Open
 
 - **The final license,** when the repo opens.
