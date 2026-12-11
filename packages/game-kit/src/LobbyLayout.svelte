@@ -13,10 +13,13 @@
 	//   everyone else who they wait for: the host, or in a public room, where anyone seated may start
 	//   it, a player. Where bots wouldn't play the game, or
 	//   would make it practice, it says so under how many are in the room.
-	// On a phone, the picture sits at the head's end, beside the name, and the rest under them; on a
-	// computer, the picture takes the world's right, and the words and the options its left. Its rules
-	// show over it, and Back closes them. It decides nothing: the game hands it the room's lobby, its
-	// own words and its options, and every press is the game's to send.
+	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
+	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
+	// game picks from: the name takes the width there. "How to play" is a round "?" there; on a short phone, the name is a
+	// step smaller and the pieces closer. On a computer, the picture takes the world's right, and the words
+	// and the options its left. Its rules show over it, and Back closes them. It decides nothing: the
+	// game hands it the room's lobby, its own words and its options, and every press is the game's to
+	// send.
 	import { inertWhile, MemberFace, zoomOf } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
@@ -50,11 +53,11 @@
 	}: {
 		/**
 		 * What the lobby's context gives its layout: game-kit's texts, Back, Start's keys, the picture,
-		 * the name and the line.
+		 * whether the place shows it over the lobby already, the name and the line.
 		 */
 		context: Pick<
 			LobbyContext,
-			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'heading' | 'invite'
+			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'strip' | 'heading' | 'invite'
 		>;
 		/** The room's lobby as it is now. */
 		lobby: LobbySnapshot;
@@ -169,7 +172,11 @@
 <Theme>
 	<div class="place" {@attach hold}>
 		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
-		<div class="lobby" aria-busy={busy} {@attach inertWhile(shown !== null)}>
+		<div
+			class={['lobby', { strip: context.strip }]}
+			aria-busy={busy}
+			{@attach inertWhile(shown !== null)}
+		>
 			<div class="title">
 				{#if heading?.recommended}
 					<span class="recommended"><Icon icon={STAR} size={14} />{kit('lobby.recommended')}</span>
@@ -230,7 +237,7 @@
 {#snippet lead()}
 	<button
 		type="button"
-		class="who"
+		class={['who', { noted: practice || watch }]}
 		aria-expanded={listed}
 		aria-controls="{id}-list"
 		onclick={() => {
@@ -307,8 +314,10 @@
 	/* On a phone, as wide as the game's column, the name and the picture side by side over the rest,
 	   and the foot at the end, over what the lobby leaves under the rest where the place gives it
 	   more height than it takes. Its pieces keep apart by their margins, so that a piece that isn't
-	   there leaves no gap. */
+	   there leaves no gap. The picture's side (--picture), never under a finger's few widths nor
+	   over a third of the column. */
 	.lobby {
+		--picture: clamp(96px, calc(34vw / var(--ui-scale)), 168px);
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-rows: auto auto auto auto 1fr auto;
@@ -371,11 +380,11 @@
 		font: var(--ui-text-subheading);
 	}
 
-	/* The game's picture, square, never under a finger's few widths nor over a third of the column. */
+	/* The game's picture, square. */
 	.picture {
 		grid-area: picture;
 		align-self: start;
-		width: clamp(96px, calc(34vw / var(--ui-scale)), 168px);
+		width: var(--picture);
 		aspect-ratio: 1 / 1;
 	}
 
@@ -524,6 +533,43 @@
 		font: var(--ui-text-small);
 	}
 
+	/* On a phone, where it shares the row with "Start": the faces over how many, as many whole ones
+	   as its width leaves room for (the rest wrap out of sight, under them), and never a smaller
+	   target. With a note under how many, as with bots, it needs the row's width, and takes the row
+	   over "Start" as it lays out anywhere else. */
+	:global(html:not([data-layout='computer'])) .who:not(.noted) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			'faces turn'
+			'count turn';
+		align-content: center;
+		align-items: center;
+		gap: 0 var(--ui-space-2);
+	}
+
+	:global(html:not([data-layout='computer'])) .who:not(.noted) > .faces {
+		display: flex;
+		flex-wrap: wrap;
+		grid-area: faces;
+		row-gap: var(--ui-space-4);
+		width: 0;
+		min-width: 100%;
+		box-sizing: border-box;
+		height: calc(34px + var(--ui-space-2));
+		margin-top: calc(-1 * var(--ui-space-2));
+		padding: var(--ui-space-2) var(--ui-space-2) 0 0;
+		overflow: hidden;
+	}
+
+	:global(html:not([data-layout='computer'])) .who:not(.noted) > .count {
+		grid-area: count;
+	}
+
+	:global(html:not([data-layout='computer'])) .who:not(.noted) > .turn {
+		grid-area: turn;
+	}
+
 	.turn {
 		display: inline-flex;
 		flex: none;
@@ -547,6 +593,75 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding: 0 var(--ui-space-2);
+	}
+
+	/* On a phone, "How to play" is a round "?", named in its words for screen readers: at the end of
+	   the name's row, which it shares with nothing else, where the place shows the picture over the
+	   lobby already, in its glass; elsewhere, over the picture's foot, in the foot's deep color, which
+	   reads on any picture. The description takes its own row. */
+	:global(html:not([data-layout='computer'])) .strip {
+		grid-template-areas:
+			'title how'
+			'about about'
+			'options options'
+			'asked asked'
+			'. .'
+			'foot foot';
+	}
+
+	:global(html:not([data-layout='computer'])) .strip .picture {
+		display: none;
+	}
+
+	:global(html:not([data-layout='computer'])) .about {
+		display: contents;
+	}
+
+	:global(html:not([data-layout='computer'])) .description {
+		grid-area: about;
+		margin-top: var(--ui-space-4);
+	}
+
+	:global(html:not([data-layout='computer'])) .how {
+		position: relative;
+		grid-area: picture;
+		align-self: start;
+		justify-self: end;
+		justify-content: center;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		min-height: 0;
+		margin: calc(var(--picture) - var(--ui-size-round) - var(--ui-space-1)) var(--ui-space-1) 0 0;
+		padding: 0;
+		border-radius: 50%;
+		background: var(--ui-foot);
+	}
+
+	:global(html:not([data-layout='computer'])) .strip .how {
+		grid-area: how;
+		align-self: center;
+		margin: 0;
+		background: var(--ui-glass);
+	}
+
+	:global(html:not([data-layout='computer'])) .how > span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
+	/* On a short phone, the name a step smaller, and the pieces closer. */
+	:global(html:not([data-layout='computer'])[data-short~='700']) .name {
+		font: var(--ui-text-display-short);
+	}
+
+	:global(html:not([data-layout='computer'])[data-short~='700']) .description,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .options,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .asked {
+		margin-top: var(--ui-space-3);
 	}
 
 	/* On a computer, the picture takes the world's right, beside the head and the options, and the

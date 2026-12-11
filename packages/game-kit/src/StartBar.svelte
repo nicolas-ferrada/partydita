@@ -6,8 +6,10 @@
 	// moves to scrolls clear of it, and a tap on what shows of one around its card goes to that
 	// control. Where the lobby lets it, Enter and a controller's A press "Start"
 	// too with nothing focused, as Play's do in the plaza, and on a computer it shows their hint
-	// while the keyboard or a controller is in use. On a phone, "Start" spans the card under what
-	// leads it; on a computer, it sits at the card's end, as wide as a column beside the main one.
+	// while the keyboard or a controller is in use. On a phone, "Start" sits in one row with what
+	// leads it, as on a computer, and goes under it, across the card, only where what leads it can't
+	// fit beside it whole, as with a long line under who's in the room; on a computer, it sits at the
+	// card's end, as wide as a column beside the main one.
 	import type { Snippet } from 'svelte';
 	import { keepFocusClear } from './focusClear';
 	import GameButton from './GameButton.svelte';
@@ -55,7 +57,7 @@
 <div class="bar" {@attach keepFocusClear}>
 	<div class="card">
 		{@render above?.()}
-		<div class="row">
+		<div class={['row', { waits: !mayStart }]}>
 			{#if lead}
 				<div class="lead">{@render lead()}</div>
 			{/if}
@@ -110,15 +112,20 @@
 		pointer-events: auto;
 	}
 
-	/* What leads it over "Start" on a phone; beside it on a computer. */
+	/* What leads it and "Start" in one row, which breaks in two only where what leads it, as wide as
+	   it is, doesn't fit beside "Start" at its narrowest, as its longest word: "Start" then spans the
+	   card under it. In the row, what's left over goes half to each, so that what leads it shows
+	   more of itself, as more faces, and a wider phone's "Start" is wider too. */
 	.row {
 		display: flex;
-		flex-direction: column;
+		flex-wrap: wrap;
+		align-items: center;
 		gap: var(--ui-space-3);
 	}
 
 	.lead {
 		display: flex;
+		flex: 1 1 auto;
 		align-items: center;
 		gap: var(--ui-space-2);
 		min-width: 0;
@@ -133,11 +140,18 @@
 
 	.column {
 		display: flex;
+		flex: 1 1 0;
 		flex-direction: column;
 	}
 
+	/* Who they wait for takes all that's left over, for its words to wrap in as few lines as they
+	   can. */
+	:global(html:not([data-layout='computer'])) .waits .lead {
+		flex-grow: 0;
+	}
+
 	/* Where "Start" goes for those who may start, ringed in its color, so that everyone knows what
-	   comes next. */
+	   comes next: on a phone, up to three lines of it as tall as "Start". */
 	.waiting {
 		box-sizing: border-box;
 		display: flex;
@@ -145,7 +159,7 @@
 		justify-content: center;
 		min-height: var(--ui-size-control);
 		margin: 0;
-		padding: var(--ui-space-3) var(--ui-space-4);
+		padding: 0 var(--ui-space-2);
 		border-radius: var(--ui-radius-button);
 		background: rgb(var(--ui-text-rgb) / 8%);
 		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-primary);
@@ -162,15 +176,19 @@
 	}
 
 	:global(html[data-layout='computer']) .row {
-		flex-direction: row;
-		align-items: center;
+		flex-wrap: nowrap;
 	}
 
 	:global(html[data-layout='computer']) .lead {
 		flex: 1;
 	}
 
+	:global(html[data-layout='computer']) .waiting {
+		padding: var(--ui-space-3) var(--ui-space-4);
+	}
+
 	:global(html[data-layout='computer']) .column {
+		flex: 0 1 auto;
 		width: min(100%, var(--ui-size-aside));
 		margin-left: auto;
 	}
