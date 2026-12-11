@@ -114,7 +114,7 @@ export const portraitDesign = (character: Character): Design => ({
  * What `character` wears, in the plaza's colors and models: the face's, the neck's and the
  * pattern's under their own names, which the plaza draws as they are.
  */
-function wearing(
+export function wearing(
 	character: Character,
 ): Pick<Design, 'color' | 'accessory' | 'face' | 'neck' | 'pattern' | 'accent'> {
 	const { face = 'none', neck = 'none', pattern = 'none' } = character;
