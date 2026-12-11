@@ -230,6 +230,8 @@ export interface TypeStep {
 export const TYPE = {
 	/** A game's name heading its lobby, its world's largest words. */
 	display: { size: { phone: 40, computer: 56 }, line: 1, weight: 700 },
+	/** The same on a short phone, where the lobby's height is scarce. */
+	displayShort: { size: 32, line: 1, weight: 700 },
 	title: { size: { phone: 26, computer: 28 }, line: 1.15, weight: 700 },
 	heading: { size: { phone: 20, computer: 22 }, line: 1.2, weight: 700 },
 	subheading: { size: 16, line: 1.3, weight: 700 },
