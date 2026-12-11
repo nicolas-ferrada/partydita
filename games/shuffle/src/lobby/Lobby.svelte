@@ -10,7 +10,6 @@
 	import {
 		createLobbyRequests,
 		FilterChip,
-		Fold,
 		ICONS,
 		LobbyLayout,
 		LocaleChip,
@@ -157,7 +156,11 @@
 				{/each}
 			{/if}
 		{/snippet}
-		<OptionChips>
+		<OptionChips
+			more={mayStart && options
+				? { title: kit('kit.moreSettings'), settings: advanced }
+				: undefined}
+		>
 			<PaceChip
 				{kit}
 				minutes={PACE_MINUTES}
@@ -184,13 +187,11 @@
 				{/if}
 			{/if}
 		</OptionChips>
-		{#if mayStart && options}
-			<div class="more">
-				<Fold title={kit('kit.moreSettings')}>
-					<Advanced {t} {options} onchange={change} />
-				</Fold>
-			</div>
-		{/if}
+		{#snippet advanced()}
+			{#if options}
+				<Advanced {t} {options} onchange={change} />
+			{/if}
+		{/snippet}
 	{/snippet}
 	{#snippet reason()}
 		{#if !picked}
@@ -205,9 +206,6 @@
 	}
 
 	/* The rest of the options, under the chips. */
-	.more {
-		margin-top: var(--ui-space-2);
-	}
 
 	/* How many games the API takes at least, over them, across the open chip's place. */
 	.hint {
