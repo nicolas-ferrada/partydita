@@ -215,7 +215,7 @@
 					{#if cut || whole}
 						<button
 							type="button"
-							class="whole"
+							class="rest"
 							aria-label={kit('lobby.readMore')}
 							aria-expanded={whole}
 							aria-controls="{id}-description"
@@ -459,7 +459,7 @@
 	   room, and what the (+) adds: in the world's light glass, ringed when the keyboard or a gamepad
 	   reaches them. */
 	.how,
-	.whole,
+	.rest,
 	.who,
 	.add {
 		box-sizing: border-box;
@@ -484,7 +484,7 @@
 	}
 
 	/* Round, its chevron turned up while the whole description shows. */
-	.whole {
+	.rest {
 		flex: none;
 		justify-content: center;
 		width: var(--ui-size-round);
@@ -524,7 +524,7 @@
 
 	@media (hover: hover) {
 		.how:hover,
-		.whole:hover,
+		.rest:hover,
 		.who:hover,
 		.add:hover {
 			background: rgb(var(--ui-text-rgb) / 20%);
@@ -532,7 +532,7 @@
 	}
 
 	.how:focus,
-	.whole:focus,
+	.rest:focus,
 	.who:focus,
 	.add:focus {
 		outline: var(--ui-size-ring) solid var(--ui-ring);
@@ -540,7 +540,7 @@
 	}
 
 	:global(html:not([data-gamepad])) .how:focus:not(:focus-visible),
-	:global(html:not([data-gamepad])) .whole:focus:not(:focus-visible),
+	:global(html:not([data-gamepad])) .rest:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .who:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .add:focus:not(:focus-visible) {
 		outline: none;
@@ -732,7 +732,7 @@
 
 	/* On a computer, the picture takes the world's right, beside the head and the options, and the
 	   words and the options its left, from the top. The description shows whole. */
-	:global(html[data-layout='computer']) .whole {
+	:global(html[data-layout='computer']) .rest {
 		display: none;
 	}
 
