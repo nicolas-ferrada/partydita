@@ -116,12 +116,13 @@
 
 	/* In the names' type, two lines of which each game keeps under its square. At either end, the room
 	   it keeps (--arrow-room), which a square scrolled into sight stops clear of: on a touch screen,
-	   with no arrows, only the rings', so that its squares line up with the lobby under it, and the
-	   next one peeks past its edge where it scrolls. The bar shows only where a mouse may need it. */
+	   with no arrows, the rings' and a hair more, so that the pick's ring at either end stays clear
+	   of the tray's edge, and the next one peeks past its edge where it scrolls. The bar shows only
+	   where a mouse may need it. */
 	.strip {
 		--name-gap: calc(var(--out) + var(--ui-space-1));
 		--name-line: 1.2;
-		--arrow-room: var(--out);
+		--arrow-room: calc(var(--out) + var(--ui-space-1));
 		position: relative;
 		display: flex;
 		align-items: flex-start;
