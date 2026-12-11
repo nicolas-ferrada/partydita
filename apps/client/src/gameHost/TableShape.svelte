@@ -37,7 +37,7 @@
 			</GameStrip>
 		{/if}
 	{/snippet}
-	<GameShape lobby {...shape.lobby} />
+	<GameShape lobby {...shape.lobby} strip={shape.strip !== null} />
 </TableStage>
 
 <style>

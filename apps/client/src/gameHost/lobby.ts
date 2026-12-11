@@ -82,10 +82,15 @@ export interface LaunchedLobby {
 	retry(): void;
 }
 
-/** Launches a game's lobby for one stay in the room, for a place to attach where it shows. */
+/**
+ * Launches a game's lobby for one stay in the room, for a place to attach where it shows, which
+ * `strip` says, as the lobby draws, whether it shows the games' pictures over it (the lobby's
+ * `strip`).
+ */
 export type LobbyLauncher = (
 	game: ListedGame,
 	connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
+	strip?: () => boolean,
 ) => LaunchedLobby;
 
 /** Back for the layers of a game's lobby, such as its rules over it: the last one's takes it. */
@@ -184,6 +189,7 @@ export function lobbyLauncher({
 	const launch = (
 		game: ListedGame,
 		connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
+		strip?: () => boolean,
 	): LaunchedLobby => {
 		const state = createStore<LobbyShown>('loading');
 		let module: GameModule | undefined;
@@ -206,6 +212,9 @@ export function lobbyLauncher({
 				claimStart: (onStart) => start.claim(onStart),
 				...(picture && { picture: (element: HTMLElement) => picture(game, element) }),
 				...(invite && { invite }),
+				get strip() {
+					return strip?.() ?? false;
+				},
 				// Read as the lobby draws it, so that it follows the language on screen.
 				get heading() {
 					return {

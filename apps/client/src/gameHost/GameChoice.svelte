@@ -195,6 +195,7 @@
 				{launch}
 				members={room.view.players.length}
 				pickedBy={hostPicks}
+				strip={picking}
 				{covered}
 				onComing={(lobby) => (lobbyComing = lobby)}
 				{relaunch}
@@ -205,7 +206,7 @@
 		     the table's stood for the first. -->
 		<Wait {waiting} shown label={i18n.t('game.loading')}>
 			{#snippet shape()}
-				<GameShape lobby members={room.view.players.length} />
+				<GameShape lobby members={room.view.players.length} strip />
 			{/snippet}
 		</Wait>
 	{/if}

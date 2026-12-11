@@ -7,9 +7,10 @@
 	// game-kit's lobby lays it out as the game's world: the game's name and its line beside its
 	// picture, over them "Recommended" and who picked the game where the lobby says so, its
 	// description and "How to play", its options, and the foot's card at the place's foot, with the
-	// faces of who's in the room and Start; on a computer, the picture at the right of the rest,
-	// staying in sight as the lobby's does, and Start at the card's end. Each game draws its own in
-	// its place, coming in as its phases do.
+	// faces of who's in the room and Start; on a phone, no picture where the place shows it over the
+	// lobby already, "How to play" a round "?", the description two lines and the options one row; on
+	// a computer, the picture at the right of the rest, staying in sight as the lobby's does, and
+	// Start at the card's end. Each game draws its own in its place, coming in as its phases do.
 	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import { Skeleton } from '@partydita/ui';
 
@@ -18,6 +19,7 @@
 		members = 4,
 		recommended = false,
 		pickedBy = false,
+		strip = false,
 	}: {
 		/** A game's lobby's shape, rather than a game's screen's. */
 		lobby?: boolean;
@@ -30,6 +32,11 @@
 		 * alone picks.
 		 */
 		pickedBy?: boolean;
+		/**
+		 * The place shows the games' pictures over the lobby, the game's among them: a phone's lobby
+		 * draws none of its own.
+		 */
+		strip?: boolean;
 	} = $props();
 
 	// The faces the lobby's foot shows, as many as it does (game-kit's LobbyLayout).
@@ -38,7 +45,7 @@
 	const chip = 'var(--ui-size-chip)';
 </script>
 
-<div class={{ frame: true, lobby }} style:--column="var(--kit-column, {COLUMN_WIDTH}px)">
+<div class={{ frame: true, lobby, strip }} style:--column="var(--kit-column, {COLUMN_WIDTH}px)">
 	{#if lobby}
 		<div class="title">
 			{#if recommended}
@@ -51,14 +58,22 @@
 			<Skeleton text="subheading" width="60%" />
 		</div>
 		<div class="picture"><Skeleton surface height="100%" radius="tile" /></div>
+		<span class="how"><Skeleton round width="var(--ui-size-round)" /></span>
 		<div class="about">
 			<Skeleton text="body" width="95%" />
 			<Skeleton text="body" width="70%" />
-			<Skeleton width="45%" height="var(--ui-size-control-small)" radius="buttonSmall" />
+			<span class="rules">
+				<Skeleton width="45%" height="var(--ui-size-control-small)" radius="buttonSmall" />
+			</span>
 		</div>
 		<div class="options">
-			<Skeleton text="label" width="20%" />
-			<Skeleton height="var(--ui-size-control)" radius="segmented" />
+			<span class="setting">
+				<Skeleton text="label" width="20%" />
+				<Skeleton height="var(--ui-size-control)" radius="segmented" />
+			</span>
+			<span class="chips">
+				<Skeleton height="var(--ui-size-option-chip)" radius="buttonSmall" />
+			</span>
 		</div>
 		<div class="foot">
 			<div class="card">
@@ -147,6 +162,7 @@
 	   a place that has its own sides already: on a phone, the name and the picture side by side over
 	   the rest, and the foot's card at the end of the place's height. */
 	.lobby {
+		--picture: clamp(96px, calc(34vw / var(--ui-scale)), 168px);
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		grid-template-rows: auto auto auto 1fr auto;
@@ -176,8 +192,64 @@
 
 	.picture {
 		grid-area: picture;
-		width: clamp(96px, calc(34vw / var(--ui-scale)), 168px);
+		width: var(--picture);
 		aspect-ratio: 1 / 1;
+	}
+
+	/* Each layout's own pieces: a computer's "How to play" and its options' label over its control,
+	   and a phone's round "?" and its options' one row. */
+	.rules,
+	.setting {
+		display: contents;
+	}
+
+	.how,
+	.chips {
+		display: none;
+	}
+
+	/* On a phone, "How to play" a round "?", at the end of the name's row where the place shows the
+	   picture over the lobby already, which it then draws none of, and over the picture's foot
+	   elsewhere; the options one row of chips; and on a short phone, the pieces closer. */
+	:global(html:not([data-layout='computer'])) .rules,
+	:global(html:not([data-layout='computer'])) .setting {
+		display: none;
+	}
+
+	:global(html:not([data-layout='computer'])) .chips {
+		display: contents;
+	}
+
+	:global(html:not([data-layout='computer'])) .how {
+		display: block;
+		grid-area: picture;
+		align-self: start;
+		justify-self: end;
+		margin: calc(var(--picture) - var(--ui-size-round) - var(--ui-space-1)) var(--ui-space-1) 0 0;
+	}
+
+	:global(html:not([data-layout='computer'])) .strip {
+		grid-template-areas:
+			'title how'
+			'about about'
+			'options options'
+			'. .'
+			'foot foot';
+	}
+
+	:global(html:not([data-layout='computer'])) .strip .picture {
+		display: none;
+	}
+
+	:global(html:not([data-layout='computer'])) .strip .how {
+		grid-area: how;
+		align-self: center;
+		margin: 0;
+	}
+
+	:global(html:not([data-layout='computer'])[data-short~='700']) .about,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .options {
+		margin-top: var(--ui-space-3);
 	}
 
 	.about,
