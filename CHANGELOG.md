@@ -2,6 +2,15 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.65.0
+
+- **Emotes stays open after you pick a gesture or a phrase,** so you can play one after another. Close it as you close any panel.
+- **Emotes, your profile and the Shop show your character,** turned to you, instead of an empty table on a phone, and beside the panel on a computer.
+- **The plaza has six strollers before your friends arrive,** dressed as the characters in Partydita's videos. One steps out for each friend who comes in, and they come back as friends leave.
+- **A game's lobby takes less room on a phone:** the players, the (+) and Start share one row, "How to play" is a "?" beside the game's name, and the game's big picture no longer repeats the one in the games' row above it.
+- **The games' row on a phone no longer leaves empty space at its sides.**
+- **The Android app opens with one logo:** its first screen is Partydita's purple, and the logo fades in once, instead of two logos jumping from one to the other. It comes with the app's update on Google Play.
+
 ## 0.64.2
 
 - **Behind the scenes:** errors that Brave and Firefox on iPhone throw from their own scripts are no longer reported as Partydita's, and we can now tell when you play from the Google Play app rather than the browser.
