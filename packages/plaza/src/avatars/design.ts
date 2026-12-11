@@ -1,16 +1,19 @@
 // What an avatar looks like: its color, what its head, face and neck wear, the pattern on its body
-// and its mood, as data. The local player's default design, and the walkers' designs, which a
-// seeded chance picks.
+// and its mood, as data. The local player's default design, and the walkers' designs: a cast, then
+// what a seeded chance picks.
 import {
 	CHARACTER_FACES,
 	CHARACTER_NECKS,
 	CHARACTER_PATTERNS,
+	readCharacterKey,
 	type CharacterFace,
+	type CharacterKey,
 	type CharacterNeck,
 	type CharacterPattern,
 } from '@partydita/protocol';
 import { INK, P } from '../kit/palette';
 import { pick, type Random } from '../random';
+import { wearing } from './character';
 import { MOODS_PICKED, type Mood } from './moods';
 
 export { MOODS, MOODS_PICKED, type Mood } from './moods';
@@ -72,6 +75,18 @@ export interface Design {
 }
 
 /**
+ * Whether two designs wear the same look: the same color, the same pieces and the same accent,
+ * whatever their mood, their gaze or their arms.
+ */
+export const sameWear = (a: Design, b: Design): boolean =>
+	a.color === b.color &&
+	a.accessory === b.accessory &&
+	a.face === b.face &&
+	a.neck === b.neck &&
+	a.pattern === b.pattern &&
+	a.accent === b.accent;
+
+/**
  * How far an arm rests from the body, standing and seated, raised straight out, raised to point,
  * above level so that it shows over a neighbour's shoulder, and raised up, in radians. Seated at a
  * table, among others, it rests closer to the body, so that neighbours' arms clear each other.
@@ -103,21 +118,33 @@ export const PLAYER: Design = {
 };
 
 /**
- * The first walkers: between them, every accessory, face, neck and pattern, and every mouth. The
- * test build's walkers, fewer than the cast, wear every face, neck and pattern, and the head's later
- * pieces, the most to draw, so that its performance is measured with them.
+ * The looks of the characters in Partydita's videos, as a character's keys, each with the mood and
+ * the gaze it walks with: the first walkers wear them, so that players meet them in the plaza.
+ */
+const VIDEO_LOOKS: readonly (readonly [CharacterKey, Mood, Design['look']])[] = [
+	['pink.party.gold.face=hearts.pattern=dots', 'happy', 0],
+	['sky.vueltiao.dark.face=mustache.neck=poncho', 'grin', 0],
+	['mint.flower.pink.neck=scarf', 'happy', 1],
+	['orange.cap.sky.face=glasses', 'wow', 0],
+	['lilac.crown.gold.face=glasses.neck=medal', 'grin', -1],
+	['lilac.chullo.white.neck=scarf.pattern=belly', 'happy', 0],
+];
+
+/** The design of a walker in the look `key` names: none for a key the plaza can't read. */
+const inLook = ([key, mood, look]: (typeof VIDEO_LOOKS)[number]): Design[] => {
+	const character = readCharacterKey(key);
+	return character === null ? [] : [{ ...wearing(character), mood, look }];
+};
+
+/**
+ * The walkers' designs, in order: the videos' looks first, then the rest of the cast. Between them,
+ * the first 18, which the performance check's plaza strolls, wear every accessory but the bow, the
+ * player's own until they choose, every face, neck and pattern, and every mouth, so that it's
+ * measured with them all.
  */
 const CAST: readonly Design[] = [
+	...VIDEO_LOOKS.flatMap(inLook),
 	{ color: '#3A86FF', accessory: 'tophat', face: 'mustache', accent: P.dark, mood: 'sus', look: 1 },
-	{
-		color: '#FF6B6B',
-		accessory: null,
-		neck: 'scarf',
-		accent: P.yellow,
-		mood: 'wow',
-		look: 0,
-		arms: [ARM.down, ARM.out],
-	},
 	{
 		color: '#9BE15D',
 		accessory: 'straw',
@@ -128,16 +155,6 @@ const CAST: readonly Design[] = [
 		arms: [ARM.up, ARM.down],
 	},
 	{
-		color: '#5BD1F5',
-		accessory: null,
-		face: 'glasses',
-		pattern: 'stripes',
-		accent: INK,
-		mood: 'wow',
-		look: 0,
-	},
-	{ color: P.mint, accessory: 'cap', neck: 'bandana', accent: P.dark, mood: 'happy', look: 0 },
-	{
 		color: P.orange,
 		accessory: 'headphones',
 		face: 'hearts',
@@ -146,9 +163,6 @@ const CAST: readonly Design[] = [
 		look: 0,
 	},
 	{ color: P.yellow, accessory: 'beanie', pattern: 'dots', accent: P.pink, mood: 'happy', look: 0 },
-	{ color: '#2EC4B6', accessory: 'flower', neck: 'scarf', accent: P.yellow, mood: 'grin', look: 0 },
-	{ color: P.lilac, accessory: 'crown', neck: 'medal', accent: P.yellow, mood: 'grin', look: 0 },
-	{ color: P.sky, accessory: 'chullo', neck: 'poncho', accent: P.pink, mood: 'happy', look: 0 },
 	{ color: P.mint, accessory: 'flowers', pattern: 'dots', accent: P.pink, mood: 'grin', look: 1 },
 	{ color: P.pink, accessory: 'laurel', neck: 'medal', accent: P.yellow, mood: 'happy', look: 0 },
 	{
@@ -162,20 +176,44 @@ const CAST: readonly Design[] = [
 	{ color: '#FF6B6B', accessory: 'wizard', face: 'mask', accent: P.lilac, mood: 'sus', look: -1 },
 	{ color: P.mint, accessory: 'santa', pattern: 'belly', accent: P.pink, mood: 'happy', look: 0 },
 	{
-		color: P.orange,
-		accessory: 'vueltiao',
-		neck: 'bandana',
-		accent: P.yellow,
-		mood: 'grin',
-		look: 0,
-	},
-	{
 		color: P.yellow,
 		accessory: 'detective',
 		face: 'mustache',
 		accent: P.dark,
 		mood: 'sus',
 		look: 1,
+	},
+	{ color: '#9BE15D', accessory: 'cat', neck: 'bandana', accent: P.dark, mood: 'happy', look: 0 },
+	{ color: P.sky, accessory: 'grad', face: 'nose', accent: P.dark, mood: 'grin', look: 0 },
+	{
+		color: '#FF6B6B',
+		accessory: null,
+		neck: 'scarf',
+		accent: P.yellow,
+		mood: 'wow',
+		look: 0,
+		arms: [ARM.down, ARM.out],
+	},
+	{
+		color: '#5BD1F5',
+		accessory: null,
+		face: 'glasses',
+		pattern: 'stripes',
+		accent: INK,
+		mood: 'wow',
+		look: 0,
+	},
+	{ color: P.mint, accessory: 'cap', neck: 'bandana', accent: P.dark, mood: 'happy', look: 0 },
+	{ color: '#2EC4B6', accessory: 'flower', neck: 'scarf', accent: P.yellow, mood: 'grin', look: 0 },
+	{ color: P.lilac, accessory: 'crown', neck: 'medal', accent: P.yellow, mood: 'grin', look: 0 },
+	{ color: P.sky, accessory: 'chullo', neck: 'poncho', accent: P.pink, mood: 'happy', look: 0 },
+	{
+		color: P.orange,
+		accessory: 'vueltiao',
+		neck: 'bandana',
+		accent: P.yellow,
+		mood: 'grin',
+		look: 0,
 	},
 	{
 		color: P.pink,
@@ -186,8 +224,6 @@ const CAST: readonly Design[] = [
 		look: 0,
 		arms: [ARM.up, ARM.up],
 	},
-	{ color: '#9BE15D', accessory: 'cat', accent: P.dark, mood: 'happy', look: 0 },
-	{ color: P.sky, accessory: 'grad', accent: P.dark, mood: 'grin', look: 0 },
 ];
 
 const COLORS = [

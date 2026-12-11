@@ -1,5 +1,5 @@
-// The plaza's avatars: the local player's, the room's members' and the walkers, from
-// their designs to the meshes on screen, moved on with every frame.
+// The plaza's avatars: the local player's, the room's members' and the walkers, who give way to the
+// members, from their designs to the meshes on screen, moved on with every frame.
 import type * as THREE from 'three';
 import { blendAt, stepBlend, type Blend } from '../blend';
 import { TABLE } from '../layout';
@@ -9,10 +9,11 @@ import { between, createRandom, type Random } from '../random';
 import type { SceneKit } from '../sceneKit';
 import { BODY_RADIUS } from './body';
 import { createCrowd, type AvatarView, type Crowd, type Member } from './crowd';
-import { PLAYER, walkerDesigns, type Design, type Mood } from './design';
+import { PLAYER, sameWear, walkerDesigns, type Design, type Mood } from './design';
 import { detailFor, type Detail } from './detail';
 import { PLAYER_GAIT, WALKER_GAIT } from './gait';
 import { GESTURE_SECONDS, gestureMood, gesturePose, type GestureName } from './gestures';
+import { strolling, walkerPool } from './giveWay';
 import { createAvatarMeshes } from './meshes';
 import { poseAt, restPose, type Pose } from './pose';
 
@@ -46,7 +47,10 @@ const POP_RATE = 15;
  */
 const GONE = 0.02;
 
-/** The order avatars are drawn in, which the quality's most avatars keeps to: the player first. */
+/**
+ * The order avatars are drawn in, which the quality's most avatars keeps to: the player first, then
+ * the members, then the walkers, each a rank of its own from `walker` on, in their designs' order.
+ */
 const RANK = { player: 0, member: 1, walker: 2 } as const;
 
 /**
@@ -82,10 +86,13 @@ export interface Avatars {
 	drawAtMost(count: number): void;
 	/**
 	 * Adds a room member's avatar in `design`, standing at (x, z) at the player's pace, unseen
-	 * until it appears. Returns its id in the crowd.
+	 * until it appears, and a walker gives way to them. Returns its id in the crowd.
 	 */
 	join(design: Design, x: number, z: number): number;
-	/** Shrinks avatar `id` away where it is, then takes it out of the plaza. */
+	/**
+	 * Shrinks avatar `id` away where it is, then takes it out of the plaza: a member's, and a walker
+	 * comes back in their place.
+	 */
 	leave(id: number): void;
 	/** Grows avatar `id` in where it stands, as one who appears there rather than walks. */
 	appear(id: number): void;
@@ -118,7 +125,7 @@ export interface Avatars {
 	poseOf(id: number): Readonly<Pose> | undefined;
 	/**
 	 * Draws avatar `id` in `design` from the next frame on, where it is and as it moves: only its
-	 * colors and what it wears change.
+	 * colors and what it wears change. A walker who wears it gives way, the next one taking its place.
 	 */
 	redress(id: number, design: Design): void;
 	/** Whether avatar `id` is drawn: there, and among the most avatars the quality draws. */
@@ -149,14 +156,7 @@ interface Entry {
 
 /** Whether two designs draw the same. */
 const sameLook = (a: Design, b: Design): boolean =>
-	a.color === b.color &&
-	a.accessory === b.accessory &&
-	a.face === b.face &&
-	a.neck === b.neck &&
-	a.pattern === b.pattern &&
-	a.accent === b.accent &&
-	a.mood === b.mood &&
-	a.look === b.look;
+	sameWear(a, b) && a.mood === b.mood && a.look === b.look;
 
 /** A free spot for a walker, apart from those `taken`, or failing that any free one. */
 function startSpot(grid: NavGrid, random: Random, taken: readonly Point[]): Point {
@@ -173,7 +173,10 @@ function startSpot(grid: NavGrid, random: Random, taken: readonly Point[]): Poin
 
 /**
  * Builds the avatars into `parent`: the local player, and `walkers` strolling about, none of them on
- * `ground` either, besides the plaza's own obstacles, as a season's pieces take it.
+ * `ground` either, besides the plaza's own obstacles, as a season's pieces take it. One walker gives
+ * way to each member who joins, and comes back as they leave, and none wears what the player or a
+ * member wears (giveWay.ts): one who gives way shrinks away where it is, and one who comes back
+ * grows in at a free spot.
  */
 export function buildAvatars(
 	kit: Pick<SceneKit, 'materials' | 'outline' | 'onFrame' | 'reducedMotion'>,
@@ -184,16 +187,16 @@ export function buildAvatars(
 	const random = createRandom(SEED);
 	const grid = createPlazaGrid();
 	grid.setExtra(ground);
-	const members: Member[] = [
-		{ design: PLAYER, ...PLAYER_START, wanders: false, gait: PLAYER_GAIT, stays: true },
-	];
-	for (const design of walkerDesigns(walkers, random)) {
-		const spot = startSpot(grid.strolling, random, members);
-		const facing = between(random, -Math.PI, Math.PI);
-		members.push({ design, ...spot, facing, wanders: true, gait: WALKER_GAIT });
-	}
+	const cast = walkerDesigns(walkerPool(walkers), random);
+	const player: Member = {
+		design: PLAYER,
+		...PLAYER_START,
+		wanders: false,
+		gait: PLAYER_GAIT,
+		stays: true,
+	};
 	const crowd = createCrowd({
-		members,
+		members: [player],
 		grid,
 		ground: groundHeight,
 		random,
@@ -216,9 +219,13 @@ export function buildAvatars(
 		aside: blendAt(0),
 	});
 	// In the order they're drawn: by rank, and within one, in the order they came.
-	const order: Entry[] = crowd.avatars.map((a) =>
-		entryOf(a, a.id === LOCAL_PLAYER ? RANK.player : RANK.walker),
-	);
+	const order: Entry[] = crowd.avatars.map((a) => entryOf(a, RANK.player));
+	const insert = (e: Entry): void => {
+		const after = order.findIndex((o) => o.rank > e.rank);
+		order.splice(after < 0 ? order.length : after, 0, e);
+	};
+	/** The entry of each walker of the cast while it strolls the plaza, by its place in the cast. */
+	const strollers = new Map<number, Entry>();
 	let poses: Pose[] = [];
 	let limit = Number.POSITIVE_INFINITY;
 	/**
@@ -245,6 +252,48 @@ export function buildAvatars(
 		poses = drawnNow.map((e) => e.pose);
 	};
 	const entry = (id: number): Entry | undefined => order.find((e) => e.avatar.id === id);
+	/** Grows `e` in where it stands, as one who appears there rather than walks. */
+	const grow = (e: Entry): void => {
+		e.presence.goal = 1;
+		e.presence.value = kit.reducedMotion ? 1 : 0;
+		e.presence.velocity = 0;
+	};
+	/** Shrinks `e` away where it is, then takes it out of the plaza, once it's gone (pop). */
+	const send = (e: Entry): void => {
+		e.leaving = true;
+		crowd.stop(e.avatar.id);
+		e.presence.goal = 0;
+		// What moves only for show stays still: it's gone at once.
+		if (kit.reducedMotion) e.presence.value = 0;
+	};
+	/**
+	 * Sends away the walkers who give way to the player and the members there now, and brings back
+	 * those who no longer do, grown in, or with `atOnce`, there already. Says whether any came.
+	 */
+	const giveWay = (atOnce = false): boolean => {
+		const here = order.filter((e) => e.rank < RANK.walker && !e.leaving);
+		const worn = here.map((e) => e.design);
+		const strolls = strolling(cast, walkers, here.length - 1, worn);
+		let came = false;
+		cast.forEach((design, i) => {
+			const was = strollers.get(i);
+			if (strolls[i] === (was !== undefined)) return;
+			if (was) {
+				strollers.delete(i);
+				send(was);
+				return;
+			}
+			const spot = startSpot(grid.strolling, random, crowd.avatars);
+			const facing = between(random, -Math.PI, Math.PI);
+			const avatar = crowd.add({ design, ...spot, facing, wanders: true, gait: WALKER_GAIT });
+			const walker = entryOf(avatar, RANK.walker + i);
+			if (!atOnce) grow(walker);
+			insert(walker);
+			strollers.set(i, walker);
+			came = true;
+		});
+		return came;
+	};
 
 	const idle = kit.reducedMotion ? REDUCED_IDLE : 1;
 	const place = (time: number): void => {
@@ -294,6 +343,7 @@ export function buildAvatars(
 		}
 		if (gone || away || ended) reassign();
 	};
+	giveWay(true);
 	reassign();
 	place(0);
 	// Not only for show: it moves the player too, so it runs whatever the motion preference.
@@ -333,26 +383,21 @@ export function buildAvatars(
 			});
 			const joined = entryOf(avatar, RANK.member);
 			joined.presence.value = joined.presence.goal = 0;
-			const after = order.findIndex((e) => e.rank > RANK.member);
-			order.splice(after < 0 ? order.length : after, 0, joined);
+			insert(joined);
+			giveWay();
 			reassign();
 			return avatar.id;
 		},
 		leave(id) {
 			const e = entry(id);
 			if (!e || e.leaving) return;
-			e.leaving = true;
-			crowd.stop(id);
-			e.presence.goal = 0;
-			// What moves only for show stays still: it's gone at once.
-			if (kit.reducedMotion) e.presence.value = 0;
+			send(e);
+			if (giveWay()) reassign();
 		},
 		appear(id) {
 			const e = entry(id);
 			if (!e || e.leaving) return;
-			e.presence.goal = 1;
-			e.presence.value = kit.reducedMotion ? 1 : 0;
-			e.presence.velocity = 0;
+			grow(e);
 		},
 		setAside(id, aside) {
 			const e = entry(id);
@@ -416,6 +461,7 @@ export function buildAvatars(
 			// The crowd keeps the design it was given, for the arms it rests: a character changes
 			// none of that.
 			e.design = design;
+			giveWay();
 			reassign();
 		},
 		drawn(id) {

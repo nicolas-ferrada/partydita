@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { createMaterials } from '../kit/materials';
 import { createPlazaGrid } from '../nav/walkable';
 import { createOutline } from '../outline';
+import { createRandom } from '../random';
 import type { Ticker } from '../sceneKit';
-import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars';
+import { buildAvatars, LOCAL_PLAYER, PLAYER_START, type Avatars } from './avatars';
 import { designFor } from './character';
-import { MOUTHS, mouthOf, PLAYER } from './design';
+import { MOUTHS, mouthOf, PLAYER, walkerDesigns } from './design';
 import { GESTURE_SECONDS, gestureMood } from './gestures';
 import { PARTS } from './parts';
 
@@ -97,7 +98,8 @@ describe('buildAvatars', () => {
 		expect(avatars.drawn(LOCAL_PLAYER)).toBe(true);
 		expect(avatars.drawn(member)).toBe(true);
 		const walkers = avatars.crowd.avatars.filter((a) => a.wanders);
-		expect(walkers).toHaveLength(5);
+		// One gave way to the member.
+		expect(walkers).toHaveLength(4);
 		for (const w of walkers) expect(avatars.drawn(w.id)).toBe(false);
 		// The second body drawn is the member's.
 		const at = new THREE.Vector3().setFromMatrixPosition(matrixOf(parent, 1));
@@ -413,5 +415,90 @@ describe('buildAvatars', () => {
 		expect(body()).toBe(1);
 		avatars.drawAtMost(Number.POSITIVE_INFINITY);
 		expect(body()).toBe(31);
+	});
+
+	describe('the walkers giving way', () => {
+		/** The cast as the plaza dresses its walkers, the spare included. */
+		const cast = walkerDesigns(7, createRandom(0));
+		/** The places in the cast of the walkers strolling, not those leaving. */
+		const strolling = (avatars: Avatars): number[] =>
+			avatars.crowd.avatars
+				.filter((a) => a.wanders && avatars.drawn(a.id))
+				.map((a) => cast.indexOf(a.design))
+				.sort((a, b) => a - b);
+
+		it('has one give way to each member who joins, the last first, and come back as they leave', () => {
+			const { avatars, run } = build(6, false);
+			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4, 5]);
+			const members = ['ana', 'bea', 'caro'].map((id) => avatars.join(designFor(id), 6, -1));
+			expect(strolling(avatars)).toEqual([0, 1, 2]);
+			run(1);
+			// Gone from the crowd, so that nobody walks around them.
+			expect(avatars.crowd.avatars.filter((a) => a.wanders)).toHaveLength(3);
+			avatars.leave(members[0] ?? -1);
+			expect(strolling(avatars)).toEqual([0, 1, 2, 3]);
+			const more = ['dani', 'eli', 'fer', 'gabi'].map((id) => avatars.join(designFor(id), 6, -1));
+			run(1);
+			// Seven members besides the player: none is left.
+			expect(strolling(avatars)).toEqual([]);
+			expect(avatars.crowd.avatars.filter((a) => a.wanders)).toHaveLength(0);
+			for (const id of [...members.slice(1), ...more]) avatars.leave(id);
+			run(1);
+			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4, 5]);
+		});
+
+		it('shrinks one away where it is, and grows one in at a free spot as it comes back', () => {
+			const parent = new THREE.Group();
+			const { avatars, run } = build(1, false, parent);
+			const walker = avatars.crowd.avatars.find((a) => a.wanders);
+			if (!walker) throw new Error('No walker');
+			run(1);
+			const size = new THREE.Vector3();
+			const sizeOf = (drawn: number): number => size.setFromMatrixScale(matrixOf(parent, drawn)).x;
+			const full = sizeOf(1);
+			const member = avatars.join(designFor('ana'), 6, -1);
+			avatars.appear(member);
+			expect(avatars.drawn(walker.id)).toBe(false);
+			run(1 / 30);
+			expect(avatars.crowd.find(walker.id)).toBeDefined();
+			run(1);
+			expect(avatars.crowd.find(walker.id)).toBeUndefined();
+			avatars.leave(member);
+			const back = avatars.crowd.avatars.find((a) => a.wanders);
+			expect(back?.design).toBe(walker.design);
+			expect(createPlazaGrid().isFree(back?.x ?? NaN, back?.z ?? NaN)).toBe(true);
+			// Drawn after the player and the member leaving, small as it comes.
+			run(1 / 30);
+			expect(sizeOf(2)).toBeLessThan(full / 2);
+			run(1);
+			expect(sizeOf(1)).toBeGreaterThan(full * 0.9);
+		});
+
+		it('comes and goes at once when the player asked for less motion', () => {
+			const { avatars, run } = build(6, true);
+			const member = avatars.join(designFor('ana'), 6, -1);
+			run(1 / 30);
+			expect(avatars.crowd.avatars.filter((a) => a.wanders)).toHaveLength(5);
+			avatars.leave(member);
+			expect(avatars.crowd.avatars.filter((a) => a.wanders)).toHaveLength(6);
+		});
+
+		it('never strolls one in the look of the player or a member, the next taking its place', () => {
+			const { avatars } = build(6, false);
+			const [first, , third] = cast;
+			if (!first || !third) throw new Error('No cast');
+			// The player dressed as the first, with another mood and gaze: the spare comes in.
+			avatars.redress(LOCAL_PLAYER, { ...first, mood: 'sus', look: 1 });
+			expect(strolling(avatars)).toEqual([1, 2, 3, 4, 5, 6]);
+			// A member as the third: one gives way to them, and the third is skipped.
+			const member = avatars.join({ ...third, mood: 'grin' }, 6, -1);
+			expect(strolling(avatars)).toEqual([1, 3, 4, 5, 6]);
+			// The member changes their look: the third comes back.
+			avatars.redress(member, designFor('ana'));
+			expect(strolling(avatars)).toEqual([1, 2, 3, 4, 5]);
+			// And the first, as the player changes theirs.
+			avatars.redress(LOCAL_PLAYER, PLAYER);
+			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4]);
+		});
 	});
 });
