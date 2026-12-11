@@ -693,7 +693,7 @@ const ROOM: readonly State[] = [
 	stateOf('room/moments/picked', named('moments.title', 'dialog'), {
 		room: LOBBY_ROOM,
 		steps: [OPEN_MOMENTS, press('moments.gesture.wave'), press('moments.phrase.hello')],
-		opener: { name: 'moments.short' },
+		opener: 'button.tab.moments',
 	}),
 	// A gesture the shop sells that the player doesn't own, its price by a coin, pressed: the Shop
 	// over the sheet, on the gestures' tab with that gesture picked, its price on the foot's line and
