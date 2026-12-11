@@ -120,6 +120,12 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	 */
 	readonly picture?: (target: HTMLElement) => () => void;
 	/**
+	 * Whether the place shows the games' pictures over the lobby, the game's among them, as the strip
+	 * whoever may pick the game picks from: a phone's lobby then draws no picture of its own. Read as
+	 * the lobby draws it.
+	 */
+	readonly strip?: boolean;
+	/**
 	 * The game's name and its card's line, in the language on screen, which the lobby heads itself
 	 * with, as the game's tile says them where it's launched from. The app always gives them.
 	 */
