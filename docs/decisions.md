@@ -3337,6 +3337,12 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The page's logo at the app's size:** it ends the jump in size on the phone it was measured on, but not the one in height, nor on a phone where the browser draws the app's image at another size.
   - **No splash in the app:** the helper then shows nothing until the browser paints, and the app seems not to have opened.
 
+## 2026-12-11 · A phone's lobby keeps its options and its whole description [D]
+
+- **Decision:** the founder's call, after trying a game's lobby on a short phone that fit it with no scroll: the Start bar in one row, "How to play" as a round "?" beside the name, and no picture where the games' strip over the lobby shows it already stay; the options in one sideways row, the fold's head among them, and the description cut to two lines with a press that shows the rest go back to how they were. A lobby may scroll on a short phone again, by up to about a long description and a second row of options.
+- **Why:** the founder found the options' row and the press for the rest of the description harder to read than the scroll they saved.
+- **The accessibility check** still plays every game's lobby on two short phones, at 360×640 and 348×671, under the 3D plaza's strip, its Start bar covering none of it once scrolled to its end, and no longer fails one that scrolls.
+
 ## Open
 
 - **The final license,** when the repo opens.
