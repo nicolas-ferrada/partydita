@@ -3144,7 +3144,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-12-04 · A few walkers in production's plaza [D]
 
-- **Decision:** production's plaza has 3 local walkers strolling about, the test build's walkers (`VITE_PLAZA_WALKERS`, `apps/client/.env.production`; `architecture.md` § 3.4). The test build keeps its 6. The setting loses its `TEST_`, since production reads it too.
+- **Decision:** production's plaza has 3 local walkers strolling about, the test build's walkers (`VITE_PLAZA_WALKERS`, `apps/client/.env.production`; `architecture.md` § 3.4). The test build keeps its 6. The setting loses its `TEST_`, since production reads it too. (Amended on 2026-12-11: production has 6 too, which give way to the room's members, "Six walkers in production, in the videos' looks, giving way to the room".)
 - **Why:** before anyone else comes, production's plaza held the player alone, and felt empty. The walkers were already built, tested and measured, and keep off the seats and out of the close-up's way; the test build had them "so the plaza has some life to one testing alone", which is what production lacked.
 - **What it costs:** 3 avatars more to draw, well inside the 30-avatar budget with a full room of 12 (§ 6). They're local to each plaza, so two players see them in different places, and they're no players: they have no name, no card and no seat.
 - **Rejected alternatives:**
@@ -3294,6 +3294,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The colors in game-kit:** the plaza, beside game-kit in the layers, can't import it.
   - **A copy of the drawing in the game:** two drawings to keep the same, piece by piece, each time a piece is added.
   - **The avatar's face kept, on a body:** the founder chose the character the player dressed, whose pieces the face doesn't show.
+
+## 2026-12-11 · Six walkers in production, in the videos' looks, giving way to the room [D]
+
+- **Decision:** the founder's call. Production's plaza has 6 local walkers, as the test build does (`VITE_PLAZA_WALKERS`, `apps/client/.env.production`; `architecture.md` § 3.4), and the first six wear the looks of the characters in Partydita's videos, in a fixed order, held as character keys in the walkers' cast (`walkerDesigns`). As the room fills, the walkers give way: one leaves the plaza for each member besides the player, so that walkers and members stay at seven until the room has seven, and then no walker is left; they come back as members leave. No walker wears the look of anyone in the room: one whose look the player or a member wears is skipped, the next design taking its place. These are the main agent's calls within it, which the founder may still change:
+  - **The plaza works it out itself,** from the members it draws and the player's look, which the client already gives it: no new call, and the plaza still knows nothing of rooms. Two looks are the same when the color, every piece and the accent are, whatever the mood or the gaze.
+  - **The last walker in the cast's order leaves first,** so the videos' looks are the last to go.
+  - **One who leaves shrinks away where it is,** and is taken out of the crowd, as a member who leaves is; **one who comes back grows in at a free spot,** off the seats. The plaza keeps one design to spare, for a walker whose look the player wears: a member in a walker's look has already taken a walker's place.
+  - **The rest of the cast follows the videos' looks,** reordered so that the first 18, which the performance check strolls, wear every accessory but the bow, which the cast never had, the player's own until they choose, and every face, neck and pattern. Two of them gained a piece for it: the one in cat's ears a bandana, and the one in a graduation cap a clown's nose.
+  - **The performance check asks for 29 walkers,** so that its room's 11 others leave 18 strolling: the same 30 avatars as before.
+- **What it amends:** 2026-12-04's "A few walkers in production's plaza", which turned 6 down because they'd crowd the room's members once a room fills: now they give way to them. That entry gets a note.
+- **Why:** players meet in the plaza the characters they've seen in the videos, and a plaza with few in it has as much life as the test build's, while a full one has no more walkers than members leave room for.
+- **What it costs:** with fewer than four in the room, production's plaza draws up to 3 avatars more than it did, 7 in all; with four, as many; from five on, fewer, and from seven on, 3 fewer. The plaza's chunk grows 0.44 KB brotli, 229.95 to 230.39 KB, and the entry 0.04 KB, 243.71 to 243.75 KB [M: one run of `npm run check:size` on `dev` at 43d6efda and one on the branch].
+- **Rejected alternatives:**
+  - **The client telling the plaza how many walkers to show and which looks to skip:** a new call carrying what the plaza already has, the members it draws.
+  - **Hiding the walkers who give way, kept in the crowd:** others would walk round someone unseen, and the close-up on the player, which brings everyone back as it moves out, would bring them back too.
+  - **Redressing a walker in the place of one skipped:** it would change its clothes before the player's eyes.
+  - **Walkers the server places, the same for everyone:** as 2026-12-04 found, the server would hold fake players in every room for a plaza's looks.
 
 ## Open
 
