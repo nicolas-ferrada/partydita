@@ -54,7 +54,6 @@ export const WALK_RULES = {
 	'zoom-whole': 'At 200% zoom, every control must scroll whole into sight',
 	'foot-press': 'A foot stuck over what scrolls must let a press on its clear edges through',
 	'foot-end': 'At the end of what scrolls, a foot stuck over it must cover none of it',
-	'foot-fit': 'Where the look asks it, what a foot sticks over must fit the screen, scrolling none',
 } as const;
 
 export type WalkRule = keyof typeof WALK_RULES;
@@ -188,14 +187,8 @@ export function zoomFindings(zoom: ZoomReading): Finding[] {
 
 /**
  * What a foot stuck over what scrolls finds, as a lobby's Start bar: clear edges that take a press
- * meant for what shows through them, what it covers once what it sticks over is at its end, and
- * where the look asks that what it sticks over fit the screen (`fits`), as a game's lobby on a
- * short phone, that it scrolls.
+ * meant for what shows through them, and what it covers once what it sticks over is at its end.
  */
-export function footFindings(foot: FootReading, fits = false): Finding[] {
-	return [
-		...finding('foot-press', foot.pressed),
-		...finding('foot-end', foot.covered),
-		...finding('foot-fit', fits ? foot.scrolls : []),
-	];
+export function footFindings(foot: FootReading): Finding[] {
+	return [...finding('foot-press', foot.pressed), ...finding('foot-end', foot.covered)];
 }

@@ -7,6 +7,7 @@
 	// is the room's lobby, and a refusal says why, with "Try again" for one that got no answer.
 	import {
 		createLobbyRequests,
+		Fold,
 		ICONS,
 		LobbyLayout,
 		LocaleChip,
@@ -105,11 +106,7 @@
 	onstart={start}
 >
 	{#snippet settings()}
-		<OptionChips
-			more={mayStart && options
-				? { title: kit('kit.moreSettings'), settings: advanced }
-				: undefined}
-		>
+		<OptionChips>
 			<PaceChip
 				{kit}
 				minutes={PACE_MINUTES}
@@ -137,11 +134,13 @@
 				/>
 			{/if}
 		</OptionChips>
-		{#snippet advanced()}
-			{#if options}
-				<Advanced {t} {options} onchange={change} />
-			{/if}
-		{/snippet}
+		{#if mayStart && options}
+			<div class="more">
+				<Fold title={kit('kit.moreSettings')}>
+					<Advanced {t} {options} onchange={change} />
+				</Fold>
+			</div>
+		{/if}
 	{/snippet}
 	{#snippet reason()}
 		{#if !picked}
@@ -156,6 +155,9 @@
 	}
 
 	/* The rest of the options, under the chips. */
+	.more {
+		margin-top: var(--ui-space-2);
+	}
 
 	.reason {
 		margin-top: var(--ui-space-2);

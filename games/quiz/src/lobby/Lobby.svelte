@@ -10,6 +10,7 @@
 	import {
 		createLobbyRequests,
 		FilterChip,
+		Fold,
 		ICONS,
 		LobbyLayout,
 		LocaleChip,
@@ -145,11 +146,7 @@
 				{/each}
 			{/if}
 		{/snippet}
-		<OptionChips
-			more={mayStart && options
-				? { title: kit('kit.moreSettings'), settings: advanced }
-				: undefined}
-		>
+		<OptionChips>
 			<PaceChip
 				{kit}
 				minutes={PACE_MINUTES}
@@ -174,11 +171,13 @@
 				/>
 			{/if}
 		</OptionChips>
-		{#snippet advanced()}
-			{#if options}
-				<Advanced {t} {kit} {options} onchange={change} />
-			{/if}
-		{/snippet}
+		{#if mayStart && options}
+			<div class="more">
+				<Fold title={kit('kit.moreSettings')}>
+					<Advanced {t} {kit} {options} onchange={change} />
+				</Fold>
+			</div>
+		{/if}
 	{/snippet}
 	{#snippet reason()}
 		{#if !picked}
@@ -193,6 +192,9 @@
 	}
 
 	/* The rest of the options, under the chips. */
+	.more {
+		margin-top: var(--ui-space-2);
+	}
 
 	.reason {
 		margin-top: var(--ui-space-2);

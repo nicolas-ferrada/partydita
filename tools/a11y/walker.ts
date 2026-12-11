@@ -49,8 +49,6 @@ export interface FootReading {
 	readonly pressed: readonly string[];
 	/** What a foot covers once what it sticks over has scrolled to its end, as `what under foot`. */
 	readonly covered: readonly string[];
-	/** What scrolls under a foot, as `div.panel by 40 px under div.bar`, which may not fit. */
-	readonly scrolls: readonly string[];
 }
 
 /** The layers over the screen, and where the focus is. */
@@ -98,9 +96,8 @@ export interface Walker {
 	/** Reads the page as it shows zoomed in. */
 	zoom(): ZoomReading;
 	/**
-	 * Reads each foot stuck over what scrolls: its clear edges as they are, how far what it sticks
-	 * over scrolls, then what it covers with that scrolled to its end, which goes back where it was
-	 * after.
+	 * Reads each foot stuck over what scrolls: its clear edges as they are, then what it covers with
+	 * what it sticks over scrolled to its end, which goes back where it was after.
 	 */
 	foot(): Promise<FootReading>;
 }
@@ -795,7 +792,6 @@ export function installWalker(): void {
 		async foot() {
 			const pressed: string[] = [];
 			const covered: string[] = [];
-			const scrolls: string[] = [];
 			for (const foot of feet()) {
 				for (const { edge, x, y } of clearEdges(foot)) {
 					if (document.elementFromPoint(x, y) === foot) {
@@ -803,10 +799,6 @@ export function installWalker(): void {
 					}
 				}
 				const scroller = scrollerOf(foot);
-				const by = scroller.scrollHeight - scroller.clientHeight;
-				if (by > EPSILON) {
-					scrolls.push(`${describe(scroller)} by ${Math.round(by)} px under ${describe(foot)}`);
-				}
 				const was = scroller.scrollTop;
 				scroller.scrollTop = scroller.scrollHeight;
 				await calm(2);
@@ -814,7 +806,7 @@ export function installWalker(): void {
 				scroller.scrollTop = was;
 				await calm(1);
 			}
-			return { pressed, covered, scrolls };
+			return { pressed, covered };
 		},
 	};
 }

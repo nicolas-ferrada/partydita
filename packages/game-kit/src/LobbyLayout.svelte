@@ -15,9 +15,8 @@
 	//   would make it practice, it says so under how many are in the room.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
 	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
-	// game picks from: the name takes the width there. "How to play" is a round "?" there, and the
-	// description two lines, with a press that shows the rest; on a short phone, the name is a step
-	// smaller and the pieces closer. On a computer, the picture takes the world's right, and the words
+	// game picks from: the name takes the width there. "How to play" is a round "?" there; on a short phone, the name is a
+	// step smaller and the pieces closer. On a computer, the picture takes the world's right, and the words
 	// and the options its left. Its rules show over it, and Back closes them. It decides nothing: the
 	// game hands it the room's lobby, its own words and its options, and every press is the game's to
 	// send.
@@ -157,20 +156,6 @@
 		shown = Math.max(0, (from - top) / (place ? zoomOf(place) : 1));
 	};
 
-	// On a phone, the description in two lines, cut short where it's longer, with a press beside it
-	// that shows the rest (`whole`) and hides it again, there only where there's more to show: read
-	// again as its box changes size, and as its words change, which a cut box's size doesn't.
-	let whole = $state(false);
-	let cut = $state(false);
-	const clips = (node: HTMLElement): (() => void) => {
-		void description;
-		const sized = new ResizeObserver(() => {
-			cut = node.scrollHeight > node.clientHeight + 1;
-		});
-		sized.observe(node);
-		return () => sized.disconnect();
-	};
-
 	// Start's keys, which do nothing while its rules show over it.
 	const claimStart = $derived.by(() => {
 		const claim = context.claimStart;
@@ -208,24 +193,7 @@
 				<div class="picture" {@attach context.picture}></div>
 			{/if}
 			<div class="about">
-				<div class="said">
-					<p id="{id}-description" class={['description', { whole }]} {@attach clips}>
-						{description}
-					</p>
-					{#if cut || whole}
-						<button
-							type="button"
-							class="rest"
-							aria-label={kit('lobby.readMore')}
-							aria-expanded={whole}
-							aria-controls="{id}-description"
-							onclick={() => (whole = !whole)}
-						>
-							<span class={{ turn: true, open: whole }}><Icon icon={ICONS.expand} size={20} /></span
-							>
-						</button>
-					{/if}
-				</div>
+				<p class="description">{description}</p>
 				<button type="button" class="how" aria-haspopup="dialog" onclick={openRules}>
 					<Icon icon={ICONS.help} size={18} />
 					<span>{kit('kit.rules')}</span>
@@ -455,11 +423,9 @@
 		grid-area: foot;
 	}
 
-	/* "How to play", the press that shows the whole description, the faces that open who's in the
-	   room, and what the (+) adds: in the world's light glass, ringed when the keyboard or a gamepad
-	   reaches them. */
+	/* "How to play", the faces that open who's in the room, and what the (+) adds: in the world's
+	   light glass, ringed when the keyboard or a gamepad reaches them. */
 	.how,
-	.rest,
 	.who,
 	.add {
 		box-sizing: border-box;
@@ -481,19 +447,6 @@
 		border-radius: var(--ui-radius-button-small);
 		background: var(--ui-glass);
 		box-shadow: inset 0 0 0 var(--ui-size-divider) var(--ui-glass-edge);
-	}
-
-	/* Round, its chevron turned up while the whole description shows. */
-	.rest {
-		flex: none;
-		justify-content: center;
-		width: var(--ui-size-round);
-		height: var(--ui-size-round);
-		padding: 0;
-		border-radius: 50%;
-		background: var(--ui-glass);
-		box-shadow: inset 0 0 0 var(--ui-size-divider) var(--ui-glass-edge);
-		color: var(--ui-muted);
 	}
 
 	.who {
@@ -524,7 +477,6 @@
 
 	@media (hover: hover) {
 		.how:hover,
-		.rest:hover,
 		.who:hover,
 		.add:hover {
 			background: rgb(var(--ui-text-rgb) / 20%);
@@ -532,7 +484,6 @@
 	}
 
 	.how:focus,
-	.rest:focus,
 	.who:focus,
 	.add:focus {
 		outline: var(--ui-size-ring) solid var(--ui-ring);
@@ -540,7 +491,6 @@
 	}
 
 	:global(html:not([data-gamepad])) .how:focus:not(:focus-visible),
-	:global(html:not([data-gamepad])) .rest:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .who:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .add:focus:not(:focus-visible) {
 		outline: none;
@@ -648,7 +598,7 @@
 	/* On a phone, "How to play" is a round "?", named in its words for screen readers: at the end of
 	   the name's row, which it shares with nothing else, where the place shows the picture over the
 	   lobby already, in its glass; elsewhere, over the picture's foot, in the foot's deep color, which
-	   reads on any picture. The description takes its row with the press that shows the rest of it. */
+	   reads on any picture. The description takes its own row. */
 	:global(html:not([data-layout='computer'])) .strip {
 		grid-template-areas:
 			'title how'
@@ -667,25 +617,9 @@
 		display: contents;
 	}
 
-	:global(html:not([data-layout='computer'])) .said {
-		display: flex;
-		align-items: flex-end;
-		gap: var(--ui-space-2);
+	:global(html:not([data-layout='computer'])) .description {
 		grid-area: about;
 		margin-top: var(--ui-space-4);
-	}
-
-	:global(html:not([data-layout='computer'])) .description {
-		flex: 1;
-		min-width: 0;
-	}
-
-	:global(html:not([data-layout='computer'])) .description:not(.whole) {
-		display: -webkit-box;
-		overflow: hidden;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
 	}
 
 	:global(html:not([data-layout='computer'])) .how {
@@ -724,18 +658,14 @@
 		font: var(--ui-text-display-short);
 	}
 
-	:global(html:not([data-layout='computer'])[data-short~='700']) .said,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .description,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .options,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .asked {
 		margin-top: var(--ui-space-3);
 	}
 
 	/* On a computer, the picture takes the world's right, beside the head and the options, and the
-	   words and the options its left, from the top. The description shows whole. */
-	:global(html[data-layout='computer']) .rest {
-		display: none;
-	}
-
+	   words and the options its left, from the top. */
 	:global(html[data-layout='computer']) .lobby {
 		grid-template-columns: minmax(0, 1fr) min(38%, 380px);
 		grid-template-areas:

@@ -9,6 +9,7 @@
 	import {
 		categoryIcon,
 		createLobbyRequests,
+		Fold,
 		Icon,
 		ICONS,
 		LobbyLayout,
@@ -139,11 +140,7 @@
 	onstart={start}
 >
 	{#snippet settings()}
-		<OptionChips
-			more={mayStart && options
-				? { title: kit('kit.moreSettings'), settings: advanced }
-				: undefined}
-		>
+		<OptionChips>
 			<PaceChip
 				{kit}
 				minutes={PACE_MINUTES}
@@ -181,46 +178,48 @@
 				/>
 			{/if}
 		</OptionChips>
-		{#snippet advanced()}
-			{#if options}
-				<Switch
-					title={t('lobby.gamer')}
-					subtitle={t('lobby.gamerHint')}
-					on={options.gamer}
-					onpick={(on) => change({ gamer: on })}
-				/>
-				<div class="gap"></div>
-				<Rounds {t} {kit} rounds={options.rounds} onpick={(rounds) => change({ rounds })} />
-				<span class="label" aria-hidden="true">{t('option.discussion')}</span>
-				<Segmented
-					label={t('option.discussion')}
-					choices={DISCUSSION_CHOICES}
-					current={options.discussionSec}
-					name={(value) => (value === 0 ? t('option.noDiscussion') : seconds(value))}
-					tight
-					onpick={(discussionSec) => change({ discussionSec })}
-				/>
-				<span class="label spaced" aria-hidden="true">{t('option.vote')}</span>
-				<Segmented
-					label={t('option.vote')}
-					choices={VOTE_CHOICES}
-					current={options.voteSec}
-					name={seconds}
-					onpick={(voteSec) => change({ voteSec })}
-				/>
-				<span class="label spaced" aria-hidden="true">{t('option.timers')}</span>
-				<Segmented
-					label={t('option.timers')}
-					choices={SCALE_CHOICES}
-					current={options.timeScale}
-					name={(scale) => {
-						const key = SCALE_NAMES[scale];
-						return key === undefined ? String(scale) : t(key);
-					}}
-					onpick={(timeScale) => change({ timeScale })}
-				/>
-			{/if}
-		{/snippet}
+		{#if mayStart && options}
+			<div class="more">
+				<Fold title={kit('kit.moreSettings')}>
+					<Switch
+						title={t('lobby.gamer')}
+						subtitle={t('lobby.gamerHint')}
+						on={options.gamer}
+						onpick={(on) => change({ gamer: on })}
+					/>
+					<div class="gap"></div>
+					<Rounds {t} {kit} rounds={options.rounds} onpick={(rounds) => change({ rounds })} />
+					<span class="label" aria-hidden="true">{t('option.discussion')}</span>
+					<Segmented
+						label={t('option.discussion')}
+						choices={DISCUSSION_CHOICES}
+						current={options.discussionSec}
+						name={(value) => (value === 0 ? t('option.noDiscussion') : seconds(value))}
+						tight
+						onpick={(discussionSec) => change({ discussionSec })}
+					/>
+					<span class="label spaced" aria-hidden="true">{t('option.vote')}</span>
+					<Segmented
+						label={t('option.vote')}
+						choices={VOTE_CHOICES}
+						current={options.voteSec}
+						name={seconds}
+						onpick={(voteSec) => change({ voteSec })}
+					/>
+					<span class="label spaced" aria-hidden="true">{t('option.timers')}</span>
+					<Segmented
+						label={t('option.timers')}
+						choices={SCALE_CHOICES}
+						current={options.timeScale}
+						name={(scale) => {
+							const key = SCALE_NAMES[scale];
+							return key === undefined ? String(scale) : t(key);
+						}}
+						onpick={(timeScale) => change({ timeScale })}
+					/>
+				</Fold>
+			</div>
+		{/if}
 	{/snippet}
 	{#snippet reason()}
 		{#if !picked}
@@ -235,6 +234,9 @@
 	}
 
 	/* The rest of the options, under the chips. */
+	.more {
+		margin-top: var(--ui-space-2);
+	}
 
 	.label {
 		flex: none;
