@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { needsOwnFocus, scrollFocused, type FocusedPart } from './scrollReach';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { needsOwnFocus, reachWhileScrolling, scrollFocused, type FocusedPart } from './scrollReach';
 
 /** A control as the d-pad's reach reads it: one that takes the focus, or one that's disabled. */
 function control({ disabled = false, tabIndex = 0 } = {}) {
@@ -86,5 +86,63 @@ describe('scrollFocused', () => {
 		expect(scrollFocused(page(part(900, [control()])), 'down')).toBe(false);
 		expect(scrollFocused(page(control()), 'down')).toBe(false);
 		expect(scrollFocused(page(null), 'down')).toBe(false);
+	});
+});
+
+describe('reachWhileScrolling', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('reads the part again once the cover it came in under lifts, though its size never changed', () => {
+		// What watches attributes, told by hand of a change to what it watches.
+		const watching = new Map<unknown, () => void>();
+		vi.stubGlobal(
+			'MutationObserver',
+			class {
+				readonly #told: () => void;
+				constructor(told: () => void) {
+					this.#told = told;
+				}
+				observe(target: unknown) {
+					watching.set(target, this.#told);
+				}
+				disconnect() {
+					for (const [target, told] of watching) if (told === this.#told) watching.delete(target);
+				}
+			},
+		);
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				observe() {}
+				disconnect() {}
+			},
+		);
+		const frames: FrameRequestCallback[] = [];
+		const cover = {};
+		let covered = true;
+		const scroller = {
+			...part(300),
+			scrollWidth: 719,
+			clientWidth: 340,
+			tabIndex: -1,
+			children: [],
+			closest: () => (covered ? cover : null),
+			removeAttribute: () => {},
+			ownerDocument: {
+				defaultView: {
+					getComputedStyle: () => ({ overflowX: 'auto', overflowY: 'hidden' }),
+					requestAnimationFrame: (frame: FrameRequestCallback) => frames.push(frame),
+					cancelAnimationFrame: () => {},
+				},
+			},
+		};
+		reachWhileScrolling(scroller as unknown as HTMLElement);
+		expect(scroller.tabIndex).toBe(-1);
+		covered = false;
+		watching.get(cover)?.();
+		for (const frame of frames.splice(0)) frame(0);
+		expect(scroller.tabIndex).toBe(0);
 	});
 });
