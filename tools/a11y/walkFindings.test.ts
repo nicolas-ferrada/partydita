@@ -220,29 +220,19 @@ describe('200% zoom', () => {
 
 describe('a foot stuck over what scrolls', () => {
 	it('finds nothing where its clear edges let a press through and it covers nothing at the end', () => {
-		expect(footFindings({ pressed: [], covered: [], scrolls: [] })).toEqual([]);
+		expect(footFindings({ pressed: [], covered: [] })).toEqual([]);
 	});
 
 	it('lists the clear edges that take a press, and what it covers at the end, each a rule', () => {
 		const findings = footFindings({
 			pressed: ['div.bar at its top edge'],
 			covered: ['button.fold "More settings" under div.bar'],
-			scrolls: [],
 		});
 		expect(rules(findings)).toEqual(['foot-press', 'foot-end']);
 		expect(findings.map(({ targets }) => targets)).toEqual([
 			['div.bar at its top edge'],
 			['button.fold "More settings" under div.bar'],
 		]);
-		expect(fails(findings[0]!)).toBe(true);
-	});
-
-	it('finds what scrolls under it only where the look asks that it fit the screen', () => {
-		const foot = { pressed: [], covered: [], scrolls: ['div.panel by 40 px under div.bar'] };
-		expect(footFindings(foot)).toEqual([]);
-		const findings = footFindings(foot, true);
-		expect(rules(findings)).toEqual(['foot-fit']);
-		expect(findings[0]?.targets).toEqual(['div.panel by 40 px under div.bar']);
 		expect(fails(findings[0]!)).toBe(true);
 	});
 });

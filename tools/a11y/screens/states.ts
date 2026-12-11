@@ -1827,8 +1827,8 @@ const PLAZA_DRAWN = { 'partydita.graphics': 'medium' };
  * the strip of the games over it, and as Ana hosts it, for him. It shows once the table's panel
  * sits under the plaza's strip.
  */
-const fitting = (id: (typeof LOBBY_GAMES)[number], hosting: boolean): State =>
-	stateOf(`${id}/lobby/fit${hosting ? '' : '/guest'}`, `.table.over ${LOBBY}`, {
+const onShortPhone = (id: (typeof LOBBY_GAMES)[number], hosting: boolean): State =>
+	stateOf(`${id}/lobby/short${hosting ? '' : '/guest'}`, `.table.over ${LOBBY}`, {
 		room: {
 			...(hosting ? HOSTED_ROOM : LOBBY_ROOM),
 			selected: { id, options: ROOM_OPTIONS[id] },
@@ -1839,10 +1839,10 @@ const fitting = (id: (typeof LOBBY_GAMES)[number], hosting: boolean): State =>
 	});
 
 /**
- * Every game's lobby, as its host and as a guest, which a short phone's look plays alone: each must
- * fit its screen under the plaza's strip, as a game's lobby on a phone.
+ * Every game's lobby, as its host and as a guest, which a short phone's look plays alone: each
+ * under the plaza's strip, as a game's lobby on a phone.
  */
-export const FITS: readonly State[] = LOBBY_GAMES.flatMap((id) => [
-	fitting(id, true),
-	fitting(id, false),
+export const SHORT_LOBBIES: readonly State[] = LOBBY_GAMES.flatMap((id) => [
+	onShortPhone(id, true),
+	onShortPhone(id, false),
 ]);

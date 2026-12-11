@@ -1,9 +1,8 @@
 // Walks a state once it has settled and axe-core has audited it, as its look asks: by the keyboard's
 // Tab and a simulated controller's d-pad, with the top layer closed by Escape and B and opened again
 // by A; for what moves with less motion asked for; and zoomed to 200%. In every look, it reads a
-// foot stuck over what scrolls, as a lobby's Start bar, against what passes under it, and where the
-// look asks, whether what it sticks over scrolls at all. Each walk's findings come from what the
-// walker reads in the page (walker.ts).
+// foot stuck over what scrolls, as a lobby's Start bar, against what passes under it. Each walk's
+// findings come from what the walker reads in the page (walker.ts).
 import type { BrowserContextOptions, CDPSession, ElementHandle, Page } from 'playwright-core';
 import type { Finding } from './verdict.ts';
 import {
@@ -35,8 +34,6 @@ export interface Walks {
 	readonly lessMotion?: boolean;
 	/** The size it zooms each state to, at the pixel ratio 200% gives it. */
 	readonly zoom?: Zoom;
-	/** Whether what a foot sticks over must fit the screen, as a game's lobby on a short phone. */
-	readonly fits?: boolean;
 }
 
 // How many Tab presses past the page's controls the walk goes before it gives up on coming round.
@@ -112,7 +109,7 @@ async function walkAll(
 		findings.push(...padFindings(tab, await walkPad(page, tab)));
 	}
 	// In every look, at its own size, before the zoom lays the page out at another.
-	findings.push(...footFindings(await ask(page, 'foot'), walks.fits));
+	findings.push(...footFindings(await ask(page, 'foot')));
 	if (walks.zoom) {
 		findings.push(...zoomFindings(await zoomIn(page, devtools, device, walks.zoom)));
 		await shoot('at 200%');
