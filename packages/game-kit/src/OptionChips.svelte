@@ -55,11 +55,11 @@
 		gap: var(--ui-space-2);
 	}
 
-	/* On a phone, the fold's head beside the chips, and while one is open, under them, which then lay
-	   out as anywhere else, for its choices to go across under it. */
+	/* On a phone, the fold's head beside the chips, level with them, and while one is open, under
+	   them, which then lay out as anywhere else, for its choices to go across under it. */
 	:global(html:not([data-layout='computer'])) .row {
 		flex-flow: row wrap;
-		align-items: center;
+		align-items: flex-start;
 	}
 
 	:global(html:not([data-layout='computer'])) .chips {
@@ -67,15 +67,18 @@
 		min-width: 0;
 	}
 
-	/* Until then, each chip as wide as it says, in one row, which scrolls sideways where they don't
-	   all fit, the next cut short at its edge, out past the row's sides by the focus ring's room,
-	   which what scrolls would cut. The bar shows only where a mouse may need it. */
+	/* Until then, each chip as wide as it says, but never wider than the row shows, its words cut
+	   short there, so that each one scrolls whole into sight, in one row, which scrolls sideways
+	   where they don't all fit, the next cut short at its edge. The focus ring's room round them,
+	   which what scrolls would cut: out past the row's sides and top, and under the chips, inside
+	   the row, so that nothing of it reaches under what follows. The bar shows only where a mouse
+	   may need it. */
 	:global(html:not([data-layout='computer'])) .row:not(.open) > .chips {
 		flex-basis: 0;
 		grid-template-columns: none;
-		grid-auto-columns: max-content;
+		grid-auto-columns: fit-content(100%);
 		grid-auto-flow: column;
-		margin: calc(-1 * var(--out));
+		margin: calc(-1 * var(--out)) calc(-1 * var(--out)) 0;
 		padding: var(--out);
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
