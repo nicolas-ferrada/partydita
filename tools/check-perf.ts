@@ -45,6 +45,7 @@ import {
 	tasksOf,
 	timeFrames,
 } from './perf/session.ts';
+import { MEMBERS } from './perf/room.ts';
 import { longTaskStats, type Memory } from './perf/stats.ts';
 import { readBuild } from './size/build.ts';
 
@@ -68,11 +69,14 @@ const FIRST_BUTTON = '.entry .accept button:not([disabled])';
 const SETTLE_MS = 5_000;
 const FRAMES_MS = 10_000;
 
+/** The avatars the plaza's budget is checked at: the room's 12, and the walkers strolling with them. */
+const AVATARS = 30;
+const STROLLING = AVATARS - MEMBERS.length;
 /**
- * The local walkers the test build strolls here, whatever its own setting asks: with the room's 12,
- * the 30 avatars the plaza's budget is checked at.
+ * The local walkers the test build asks for here, whatever its own setting asks: one more for each
+ * of the room's members but the player, each of whom takes a walker's place.
  */
-const WALKERS = 18;
+const WALKERS = STROLLING + MEMBERS.length - 1;
 
 /**
  * The stunts the test build's plaza plays itself while its frames are measured with them, each in
@@ -151,14 +155,14 @@ async function measure(
 	const stunts = await stuntFramesOf(browser, testing, unanswered, date);
 	print(
 		formatFrames(
-			`The test build's plaza on a phone, 30 avatars: the room's 12 and ${WALKERS} walkers:`,
+			`The test build's plaza on a phone, ${AVATARS} avatars: the room's ${MEMBERS.length} and ${STROLLING} walkers:`,
 			[...frames, ...stunts],
 		),
 	);
 	const computer = await computerFramesOf(browser, testing, unanswered, date);
 	print(
 		formatFrames(
-			`The test build's plaza on a computer, at 1280×720 on Medium, 30 avatars: the room's 12 and ${WALKERS} walkers:`,
+			`The test build's plaza on a computer, at 1280×720 on Medium, ${AVATARS} avatars: the room's ${MEMBERS.length} and ${STROLLING} walkers:`,
 			computer,
 		),
 	);
