@@ -1157,6 +1157,65 @@ describe('moving to the room a code found', () => {
 	});
 });
 
+describe('a public room asked for from the Activity’s room', () => {
+	it('is looked for in the player’s language while they stay where they are', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, { status: 200, body: CALL });
+		server.answer(ROOMS, { status: 200, body: PUBLIC });
+		const { rooms, sockets } = setUp({ server, activity: INSTANCE });
+		const { connection } = await welcomed(rooms, sockets);
+		await expect(rooms.findPublic()).resolves.toEqual({ room: PUBLIC });
+		expect(server.calls.at(-1)).toMatchObject({
+			path: ROOMS,
+			method: 'POST',
+			body: { public: true, locale: 'es' },
+		});
+		expect(stay(rooms)).toMatchObject({ room: CALL, way: 'activity', connection });
+		expect(connection.state.phase).toBe('in');
+	});
+
+	it.each([
+		{ status: 429, code: 'too_many_rooms', text: 'failure.wait' },
+		{ status: 503, code: 'servers_full', text: 'room.serversFull' },
+	] as const)(
+		'answered $code, says $text, and the player stays where they are',
+		async ({ status, code, text }) => {
+			const server = fakeServer();
+			server.answer(ACTIVITY, { status: 200, body: CALL });
+			server.answer(ROOMS, failed(status, code));
+			const { rooms, sockets } = setUp({ server, activity: INSTANCE });
+			const { connection } = await welcomed(rooms, sockets);
+			await expect(rooms.findPublic()).resolves.toEqual({ failure: text });
+			expect(stay(rooms)).toMatchObject({ room: CALL, connection });
+		},
+	);
+
+	it('meeting the server’s maintenance, says so, and the player stays', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, { status: 200, body: CALL });
+		server.answer(ROOMS, failed(503, 'maintenance'));
+		const { rooms, sockets } = setUp({ server, activity: INSTANCE });
+		await welcomed(rooms, sockets);
+		await expect(rooms.findPublic()).resolves.toEqual({ maintenance: true });
+		expect(stay(rooms).room).toEqual(CALL);
+	});
+
+	it('takes the player there from the Activity’s room, which hears they left, and Leave goes back', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, { status: 200, body: CALL }, { status: 200, body: CALL });
+		const { rooms, sockets } = setUp({ server, activity: INSTANCE });
+		const call = await welcomed(rooms, sockets);
+		rooms.move(PUBLIC, 'public');
+		expect(sentOn(call.socket).at(-1)).toEqual({ t: 'act', type: 'room.leave' });
+		expect(rooms.state).toMatchObject({ room: PUBLIC, way: 'public', homeElsewhere: true });
+		await welcomed(rooms, sockets);
+		rooms.leave();
+		await settle();
+		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: CALL, way: 'activity' });
+	});
+});
+
 describe('a public room’s move to a fuller one', () => {
 	const FULLER: RoomRef = { roomId: 'f1e2'.repeat(16), code: 'FULL' };
 	const givesPublic = { status: 200, body: PUBLIC };

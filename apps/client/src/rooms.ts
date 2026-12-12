@@ -8,8 +8,8 @@
 // link's. Leaving a room takes them home, and so do a link whose room isn't found and a stay that
 // ends without them leaving here, as when the host takes them out, or the room is gone or full,
 // which home then says.
-// A code typed in a room is looked for while the player stays, and moving to its room leaves this
-// one first. A public room the server moves to a fuller one takes the player there at once, with no
+// A code typed in a room is looked for while the player stays, and so is a public room they ask
+// for, and moving to the room found leaves this one first. A public room the server moves to a fuller one takes the player there at once, with no
 // screen between, and one that can't be opened then finds them another public room. Where home can't
 // come, the player is told why, from the server's code, with "Try again" and the field for a room's
 // code, and nothing tries again without a press; so are they where home is the room they just left,
@@ -40,6 +40,7 @@ import {
 	type ApiRequest,
 	type ContentLocale,
 	type CreateRoomErrorCode,
+	type PublicRoomErrorCode,
 	type RoomByCodeErrorCode,
 	type RoomRef,
 } from '@partydita/protocol';
@@ -220,11 +221,16 @@ export interface Rooms {
 	 */
 	find(code: string): Promise<Found>;
 	/**
-	 * Moves the player from the room they're in to `room`, which a code found: the room they leave
-	 * is told first, as Leave tells it, so that it drops them at once and passes on the host, and
-	 * then they get into `room`. Out of a room, it does nothing.
+	 * Looks for a public room in the player's language, leaving the player where they are: the room
+	 * it finds, why it found none, or the server's maintenance. Never rejects.
 	 */
-	move(room: RoomRef): void;
+	findPublic(): Promise<Found>;
+	/**
+	 * Moves the player from the room they're in to `room`, which a code found, or `findPublic` where
+	 * `way` says so: the room they leave is told first, as Leave tells it, so that it drops them at
+	 * once and passes on the host, and then they get into `room`. Out of a room, it does nothing.
+	 */
+	move(room: RoomRef, way?: Extract<Way, 'code' | 'public'>): void;
 	/**
 	 * Leaves the room for good: the room is told, and the player goes home, unless home is that room,
 	 * as the Activity's, as when they decline its live door: then they're in no room, with "Try
@@ -277,6 +283,16 @@ const MINE_REFUSALS: Refusals<CreateRoomErrorCode> = {
 const CODE_REFUSALS: Refusals<RoomByCodeErrorCode> = {
 	room_not_found: 'room.notFound',
 	too_many_attempts: 'room.tooManyAttempts',
+};
+
+/**
+ * A public room the player asked for by name, with no room to skip: asked too often lately, they
+ * wait; and the servers may have no place for a new one.
+ */
+const PUBLIC_REFUSALS: Refusals<PublicRoomErrorCode> = {
+	bad_room: 'failure.unexpected',
+	too_many_rooms: 'failure.wait',
+	servers_full: 'room.serversFull',
 };
 
 /**
@@ -652,10 +668,11 @@ export function createRooms({
 			else await findByCode(code, fail);
 		},
 		find: (code) => send(findRoomByCode(code), CODE_REFUSALS),
-		move(room) {
+		findPublic: () => send(publicRoom(locale()), PUBLIC_REFUSALS),
+		move(room, way = 'code') {
 			if (state.kind !== 'room') return;
 			drop();
-			enter(room, 'code');
+			enter(room, way);
 		},
 		leave() {
 			if (state.kind !== 'room') return;
