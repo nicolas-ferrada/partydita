@@ -66,7 +66,10 @@ export interface DailyLinkOptions {
 	readonly page: AddressPage;
 }
 
-/** As the page starts, once, for as long as it lives. */
+/**
+ * As the page starts, once, for as long as it lives. Returns whether it has opened the screen by
+ * now, which it does once at most.
+ */
 export function openDailyFromLink({
 	room,
 	rooms,
@@ -74,10 +77,15 @@ export function openDailyFromLink({
 	status,
 	screen,
 	page,
-}: DailyLinkOptions): void {
+}: DailyLinkOptions): () => boolean {
+	let opened = false;
+	const open = (): void => {
+		opened = true;
+		screen.setOpen(true);
+	};
 	if (room) {
 		dropDailyFromAddress(page);
-		return;
+		return () => opened;
 	}
 	const linked = dailyInAddress(page.location.search);
 	// Whether a game runs in the player's room, as it last came. A game closes the screen only as it
@@ -94,11 +102,12 @@ export function openDailyFromLink({
 		if (!now || !linked || decided) return;
 		decided = true;
 		dropDailyFromAddress(page);
-		if (!gameRuns) screen.setOpen(true);
+		if (!gameRuns) open();
 	});
 	status.subscribe((card) => {
 		if (card.kind === 'unknown' || decided) return;
 		decided = true;
-		if (opensHere(card) && !gameRuns) screen.setOpen(true);
+		if (opensHere(card) && !gameRuns) open();
 	});
+	return () => opened;
 }

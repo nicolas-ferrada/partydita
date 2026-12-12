@@ -169,8 +169,8 @@ function inChannel(answer: () => Answer | 'pending', { room = false } = {}) {
 	const screen = createMenu();
 	const rooms = noRoom();
 	followRoomGames({ rooms, status, screen });
-	openDailyFromLink({ room, rooms, ready, status, screen, page });
-	return { ready, server, status, screen, shown, rooms };
+	const opened = openDailyFromLink({ room, rooms, ready, status, screen, page });
+	return { ready, server, status, screen, shown, rooms, opened };
 }
 
 describe('dailyInAddress', () => {
@@ -249,6 +249,49 @@ describe('openDailyFromLink', () => {
 		expect(screen.open).toBe(false);
 	});
 
+	it('says whether it opened the screen, which stays said once it closes', () => {
+		const { page } = fakePage('/?daily=1');
+		const ready = readiness(false);
+		const screen = createMenu();
+		const opened = openDailyFromLink({
+			room: false,
+			rooms: noRoom(),
+			ready,
+			status: unknown(),
+			screen,
+			page,
+		});
+		expect(opened()).toBe(false);
+		ready.set(true);
+		expect(opened()).toBe(true);
+		screen.setOpen(false);
+		expect(opened()).toBe(true);
+	});
+
+	it('says it opened nothing where the player opened the screen, or a room’s link came', () => {
+		const ready = readiness(true);
+		const screen = createMenu();
+		const plain = openDailyFromLink({
+			room: false,
+			rooms: noRoom(),
+			ready,
+			status: unknown(),
+			screen,
+			page: fakePage('/').page,
+		});
+		screen.setOpen(true);
+		expect(plain()).toBe(false);
+		const linked = openDailyFromLink({
+			room: true,
+			rooms: noRoom(),
+			ready,
+			status: unknown(),
+			screen: createMenu(),
+			page: fakePage('/?room=KMRT&daily=1').page,
+		});
+		expect(linked()).toBe(false);
+	});
+
 	it('never opens it where a room’s link came too, which wins, and drops it at once', () => {
 		const { page, shown } = fakePage('/?room=KMRT&daily=1');
 		const ready = readiness(false);
@@ -314,17 +357,19 @@ describe('opensHere', () => {
 
 describe('openDailyFromLink in the server’s Daily Trivia channel', () => {
 	it('opens the Daily Trivia as the first status says so, only once the player may play', async () => {
-		const { ready, server, screen, shown } = inChannel(() => ok(here(TODAY)));
+		const { ready, server, screen, shown, opened } = inChannel(() => ok(here(TODAY)));
 		await settled();
 		// Signing in, or on "Before you play": nothing asked, nothing open.
 		expect(server.sent).toEqual([]);
 		expect(screen.open).toBe(false);
+		expect(opened()).toBe(false);
 		ready.set(true);
 		await settled();
 		expect(server.sent.map(({ path }) => path)).toEqual([
 			'/api/daily?lang=en&guild=1100000000000000001&channel=1200000000000000002',
 		]);
 		expect(screen.open).toBe(true);
+		expect(opened()).toBe(true);
 		// Nothing of the address was the Daily Trivia's.
 		expect(shown).toEqual([]);
 	});
