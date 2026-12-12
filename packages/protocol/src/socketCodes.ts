@@ -45,10 +45,14 @@ export const SOCKET_ERROR_CODES = {
 	locked_gesture: { reconnect: true },
 	/** The server is in maintenance. Closes with 4013. */
 	maintenance: { reconnect: false },
+	/** A game can't start while a public room's move is going: try again once it's gone. */
+	moving: { reconnect: true },
 	no_awards_yet: { reconnect: true },
 	no_game: { reconnect: true },
 	no_game_selected: { reconnect: true },
 	no_invite: { reconnect: true },
+	/** "Stay" with no public room's move on its way, or after its time. */
+	no_move: { reconnect: true },
 	/** A hit on the plaza's piñata while none hangs. */
 	no_pinata: { reconnect: true },
 	/** No place to give or take. */
@@ -139,6 +143,11 @@ export const CLOSE_CODES = {
 	4012: { reasons: ['not_live', 'expired'], reconnect: false },
 	/** The server is in maintenance: the maintenance screen. */
 	4013: { reasons: ['maintenance'], reconnect: false },
+	/**
+	 * A public room moved the player to a fuller one, which the `moved` message before it names: go
+	 * there, where they're a member already, rather than back.
+	 */
+	4014: { reasons: ['moved'], reconnect: false },
 } as const satisfies Readonly<
 	Record<number, CodeOutcome & { readonly reasons: readonly string[] }>
 >;

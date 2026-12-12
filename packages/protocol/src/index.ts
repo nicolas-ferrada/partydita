@@ -638,6 +638,8 @@ export {
 	setRoomLocale,
 	START_GAME_ERROR_CODES,
 	startGame,
+	STAY_ERROR_CODES,
+	stayInRoom,
 	TRANSFER_HOST_ERROR_CODES,
 	transferHost,
 	type Action,
@@ -657,6 +659,7 @@ export {
 	type SelectGameErrorCode,
 	type SetLocaleErrorCode,
 	type StartGameErrorCode,
+	type StayErrorCode,
 	type TransferHostErrorCode,
 } from './roomActions';
 export {
@@ -687,6 +690,7 @@ export {
 	type LastResult,
 	type PlayerRole,
 	type RoomBots,
+	type RoomMove,
 	type RoomPlayer,
 	type RoomSession,
 	type RoomView,
@@ -727,6 +731,7 @@ export {
 	type FxMessage,
 	type HeartbeatAck,
 	type LiveMessage,
+	type MovedMessage,
 	type PongMessage,
 	type PresenceMessage,
 	type PrivateMessage,

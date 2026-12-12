@@ -89,6 +89,19 @@ describe('roomView', () => {
 		}
 	});
 
+	it('reads a public room’s move while its notice runs, and leaves it missing otherwise', () => {
+		const move = { people: 6, until: 1793551010000, stay: [luna.id] };
+		expect(read({ ...lobby, public: true, move }).move).toEqual(move);
+		expect(read({ ...lobby, public: true })).not.toHaveProperty('move');
+		for (const off of [
+			{ ...move, people: '6' },
+			{ ...move, stay: luna.id },
+			{ people: 6, until: 1 },
+		]) {
+			expect(() => read({ ...lobby, public: true, move: off })).toThrow(ProtocolError);
+		}
+	});
+
 	it('reads the names of those who left, with the last result', () => {
 		const lastResult = { ...lobby.lastResult, names: { gone: 'Beto' } };
 		expect(read({ ...lobby, lastResult }).lastResult).toEqual(lastResult);
