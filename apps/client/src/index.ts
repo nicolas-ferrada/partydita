@@ -332,12 +332,12 @@ checkConsentAfterStart({
 // language, else home: the Activity's room, where the app runs in one, or else the player's own,
 // which leaving a room goes back to too. A page opened for the Daily Trivia starts at home, where a
 // game a stranger starts never closes its screen, until its play is done, and so does a streamer,
-// who'd put strangers on their stream. The room whose audience the player is in is kept on the device, by its id alone, so
-// that after a reload its first socket goes back to the audience rather than take a free place by
-// surprise. The room the player is in is kept in the tab and on the device, so that a page whose
-// link finds another room leaves the one they were last in, on a stay of its own, which says nothing
-// of the player's streamer mode: they're only leaving. It's called off as the player goes back into
-// that room.
+// who'd put strangers on their stream. The room whose audience the player is in is kept on the
+// device, by its id alone, so that after a reload its first socket goes back to the audience rather
+// than take a free place by surprise. The room the player is in is kept in the tab and on the
+// device, so that a page whose link finds another room leaves the one they were last in, on a stay
+// of its own, which says nothing of the player's streamer mode: they're only leaving. It's called
+// off as the player goes back into that room.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
 const startsPublic = (): boolean => !streamerMode.on;
 const openSocket = pageSockets(window);
