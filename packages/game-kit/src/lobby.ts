@@ -17,8 +17,9 @@ export interface LobbyMember {
 	/** Their avatar key, or null for the initial. */
 	readonly avatar: string | null;
 	/**
-	 * They host the room: its bots and its language are theirs, and the game, its options and its
-	 * start too, which in a public room anyone seated in it picks as well (`mayStart`).
+	 * They host the room, which a public room never has: its language is theirs, and the game, its
+	 * options, its start and its bots too, which in a public room anyone seated in it leads
+	 * (`mayStart`).
 	 */
 	readonly host: boolean;
 	/** Not connected now. A bot never is. */
@@ -34,7 +35,7 @@ export interface LobbyMember {
 
 /** The room's bots, as it tells them in the lobby. */
 export interface LobbyBots {
-	/** The room has fewer bots than it may: the host may add one more. */
+	/** The room has fewer bots than it may: whoever leads the lobby (`mayStart`) may add one more. */
 	readonly more: boolean;
 	/** Bots don't play this game: they'd watch it. */
 	readonly watch: boolean;
@@ -57,16 +58,20 @@ export interface LobbySnapshot {
 	/** The room's language never changes, as a public room's: nobody picks it, the host neither. */
 	readonly localeFixed?: true;
 	/**
-	 * The player may pick the game, change its options and start it, as the room lets them: its host
-	 * may, and in a public room, anyone seated in it. The room decides all the same.
+	 * The player leads the lobby, as the room lets them (the app's rule, `mayLead`): its host may, and
+	 * in a public room, which has none, anyone seated in it. They pick the game, change its options
+	 * and start it, and add the room's bots and take them out. The room decides all the same.
 	 */
 	readonly mayStart: boolean;
 	/**
-	 * A public room, where anyone seated picks the game and starts it, not its host alone: who picked
+	 * A public room, which has no host, where anyone seated picks the game and starts it: who picked
 	 * it, and who starts it, go unnamed.
 	 */
 	readonly public?: true;
-	/** Who's in the room, in its order, bots included. Who hosts it is one of them. */
+	/**
+	 * Who's in the room, in its order, bots included. Who hosts it, where anyone does, is one of
+	 * them.
+	 */
 	readonly members: readonly LobbyMember[];
 	/** The room's bots, or null while the room tells none. */
 	readonly bots: LobbyBots | null;

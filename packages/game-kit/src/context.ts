@@ -69,10 +69,19 @@ export interface GameSnapshot {
 	/** The player's own id. */
 	readonly you: string;
 	/**
-	 * Who hosts the room, by id, or null. A game's host controls are theirs, and the server says no
-	 * to anyone else.
+	 * Who hosts the room, by id, or null, as always in a public room, which has none. The room's "End
+	 * game" and a game's controls that cut someone else short, as skipping a turn, are the host's
+	 * alone, and the server says no to anyone else.
 	 */
 	readonly host: string | null;
+	/**
+	 * The player may lead the room's flow, as the app's rule reads the room: its host, and in a
+	 * public room, anyone seated in it, never a bot nor the audience. A game's controls that move it
+	 * on past what's already over, as its podium's "Back to the lobby", are theirs, where they have a
+	 * seat in it. Left out, as a game's own tests may build the room, whoever hosts it leads it, as in
+	 * a room of friends.
+	 */
+	readonly mayLead?: boolean;
 	/** The player only watches the game, until it lets them in. */
 	readonly watching: boolean;
 	/**

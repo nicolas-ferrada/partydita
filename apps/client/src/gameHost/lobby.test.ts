@@ -248,6 +248,15 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 		const audience = { ...roomWith({ public: true }), you: 'p-sky', audience: { points: 0 } };
 		expect(lobbySnapshot(audience, 'quiz', CONTENT).mayStart).toBe(false);
 	});
+
+	it('lets anyone seated in a public room, which has no host, lead its lobby, never the audience', () => {
+		const open = { public: true, hostId: null } as const;
+		for (const you of [SOL, LUNA]) {
+			expect(lobbySnapshot({ ...roomWith(open), you }, 'quiz', CONTENT).mayStart, you).toBe(true);
+		}
+		const audience = { ...roomWith(open), you: 'p-sky', audience: { points: 0 } };
+		expect(lobbySnapshot(audience, 'quiz', CONTENT).mayStart).toBe(false);
+	});
 });
 
 describe('a game’s lobby where it’s launched from', () => {

@@ -85,6 +85,11 @@ describe('a member’s menu', () => {
 		expect(choicesFor([guest, sol], sol)).toEqual(['report']);
 	});
 
+	it('offers anyone in a public room, which has no host, only reporting them', () => {
+		const sol = member(SOL);
+		expect(choicesFor([guest, sol], sol)).toEqual(['report']);
+	});
+
 	it('offers nothing for the player themselves, nor for a bot', () => {
 		const bot = member(BOT, { bot: true });
 		expect(choicesFor([host, bot], host)).toEqual([]);

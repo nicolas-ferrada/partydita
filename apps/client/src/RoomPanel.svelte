@@ -64,6 +64,7 @@
 	import type { CommunityLinks } from './communityLinks';
 	import DailyCard from './daily/DailyCard.svelte';
 	import type { DailyStatusStore } from './daily/dailyStatus';
+	import { mayLead } from './gameHost/mayLead';
 	import type { GameRegistry } from './gameHost/registry';
 	import { inviteWords, linkWords, offersInvite } from './invites';
 	import { choicesFor } from './memberMenu';
@@ -188,9 +189,13 @@
 	const lastText = $derived(last ? sayOutcome(i18n, last.outcome) : '');
 	const night = $derived(nightStandingOf(snapshot));
 	const host = $derived(members.find((member) => member.host));
-	// The host takes bots out in the lobby, where the room tells its bots, while the stay is on.
+	// Whoever leads the room takes bots out in the lobby, where the room tells its bots, while the
+	// stay is on: the host, or in a public room, anyone seated in it.
 	const dropsBots = $derived(
-		host?.you === true && stay.current.phase === 'in' && snapshot?.view.bots !== undefined,
+		snapshot !== undefined &&
+			mayLead(snapshot) &&
+			stay.current.phase === 'in' &&
+			snapshot.view.bots !== undefined,
 	);
 	// Taking a bot out, which the room decides on, and why it didn't, until the next one.
 	const botRequests = untrack(() =>

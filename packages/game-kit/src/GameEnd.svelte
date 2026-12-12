@@ -6,10 +6,11 @@
 	// the game has one, what the game adds to the row, and points; the audience's top, where the room's
 	// audience, as the frame over it tells, has anyone in it; what the game adds under them; "Share",
 	// or what the game names it, where the app offers it, as the frame over it tells, and there's a
-	// podium or a result of the game's own to share, but never for a game that ended early; the host's way back to the lobby now,
-	// where they have a seat in the game, since the room refuses it from a host who only watches;
-	// when the room goes back to the lobby by itself, by the phase's deadline; and what the game's
-	// asks say. The host's way back is the screen's main action, and "Share" everyone else's. The game
+	// podium or a result of the game's own to share, but never for a game that ended early; the way
+	// back to the lobby now, for whoever leads the room's flow, its host, or in a public room anyone
+	// seated in it, where they have a seat in the game, since the room refuses it from one who only
+	// watches; when the room goes back to the lobby by itself, by the phase's deadline; and what the
+	// game's asks say. The way back is the screen's main action, and "Share" everyone else's. The game
 	// hands it only its words, its data and what it shows besides, as the words played.
 	// On a phone, all of it one under the other, in the column that scrolls. On a computer, the same
 	// pieces in two columns, as the design boards draw it, as tall as what they hold up to the phase's
@@ -31,7 +32,7 @@
 	import Podium from './Podium.svelte';
 	import { podiumOf } from './podium';
 	import { pointsOf, type PointsFormat } from './points';
-	import { hostSeated } from './reading';
+	import { leadSeated } from './reading';
 	import ScoreRow from './ScoreRow.svelte';
 	import { serverNow } from './serverNow.svelte';
 	import { sharedPodium, shareUnder, type SharedResult } from './share';
@@ -55,7 +56,7 @@
 		more,
 		shared,
 		shareLabel,
-		hosting,
+		leading,
 		watching,
 		disabled,
 		onback,
@@ -95,8 +96,11 @@
 		shared?: () => SharedResult;
 		/** What "Share" says, where the game names what it shares, as "Share the night". */
 		shareLabel?: string;
-		/** The player hosts the room: "Back to the lobby" is theirs, where they have a seat. */
-		hosting: boolean;
+		/**
+		 * The player leads the room's flow (`ScreenRoom.leading`): "Back to the lobby" is theirs, where
+		 * they have a seat.
+		 */
+		leading: boolean;
 		/** The player has no seat in the game, as the game reads it: "Back to the lobby" isn't theirs. */
 		watching: boolean;
 		/** "Back to the lobby" can't be pressed now. */
@@ -118,7 +122,7 @@
 	const podium = $derived(podiumOf(standings));
 	const title = $derived(early ? kit('kit.notEnough') : headline);
 	const line = $derived(early ? null : detail);
-	const back = $derived(hostSeated({ hosting, watching }));
+	const back = $derived(leadSeated({ leading, watching }));
 	const shareable = $derived(
 		sharing !== undefined && !early && (shared !== undefined || podium.length > 0),
 	);

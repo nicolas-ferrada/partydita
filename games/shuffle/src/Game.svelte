@@ -332,7 +332,7 @@
 					labelOf={(id) => names.labelOf(id, { away: false })}
 					gameNameOf={nameOf}
 					{points}
-					hosting={screen.hosting}
+					leading={screen.leading}
 					watching={screen.watching}
 					disabled={!screen.live || waiting('finish')}
 					onback={() => send('finish', shuffleFinish())}

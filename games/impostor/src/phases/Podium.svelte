@@ -42,7 +42,7 @@
 	seatOf={play.seatOf}
 	nameOf={play.nameOf}
 	labelOf={play.labelOf}
-	hosting={screen.hosting}
+	leading={screen.leading}
 	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', impostorFinish(view.round))}

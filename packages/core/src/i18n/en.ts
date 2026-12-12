@@ -670,13 +670,11 @@ export const en = {
 	'table.picked': 'Picked',
 	'lobby.recommended': 'Recommended',
 	// A game the room opens on its own once the night has played the room's mark of games, as the
-	// night's awards: how many more it waits for, how many the night played once it's open, and,
-	// for everyone but the host, who opens it.
+	// night's awards: how many more it waits for, and how many the night played once it's open.
 	'table.nightSoon': 'Opens in {count} more games',
 	'table.nightSoonOne': 'Opens in 1 more game',
 	'table.nightPlayed': '{count} games played',
 	'table.nightPlayedOne': '1 game played',
-	'table.nightHost': '{name} can open the awards',
 
 	// To someone in the room's audience, in the plaza while a game runs: the way to it, which they
 	// watch with no seat at its table.

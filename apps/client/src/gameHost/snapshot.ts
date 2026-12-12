@@ -1,15 +1,16 @@
 // The room as a game draws it: the running game's phase, deadline and views, the step an action
-// on its phase carries, who plays it and in which character, who the player is and who hosts, and
-// the room's audience as everyone sees it, from the room's snapshot, whether the game started while
-// the player was in the room, which the host heard, whether the game keeps its secrets in the secret
-// card, as the device has the player's streamer mode and their choice for the game, and that it
-// plays on its own: the room's game is never a round of another's match. Someone in the room's
-// audience plays as its seat.
+// on its phase carries, who plays it and in which character, who the player is, who hosts, whether
+// the player leads the room's flow (`mayLead`), and the room's audience as everyone sees it, from
+// the room's snapshot, whether the game started while the player was in the room, which the host
+// heard, whether the game keeps its secrets in the secret card, as the device has the player's
+// streamer mode and their choice for the game, and that it plays on its own: the room's game is
+// never a round of another's match. Someone in the room's audience plays as its seat.
 import type { RoomSnapshot } from '@partydita/core';
 import type { GameSnapshot } from '@partydita/game-kit';
 import { characterFor } from '@partydita/plaza/characters';
 import { AUDIENCE_SEAT, readCharacterKey } from '@partydita/protocol';
 import { membersOf } from '../roomMembers';
+import { mayLead } from './mayLead';
 
 /**
  * The game running in `room`, as the game draws it, or none in the lobby. `live` says whether the
@@ -51,6 +52,7 @@ export function gameSnapshot(
 			})),
 		you: inAudience ? AUDIENCE_SEAT : room.you,
 		host: room.view.hostId,
+		mayLead: mayLead(room),
 		watching: members.some(({ you, watching }) => you && watching),
 		live,
 		started,

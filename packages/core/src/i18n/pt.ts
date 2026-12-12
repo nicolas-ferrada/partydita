@@ -509,7 +509,6 @@ export const pt: Messages = {
 	'table.nightSoonOne': 'Abre em mais 1 partida',
 	'table.nightPlayed': '{count} partidas jogadas',
 	'table.nightPlayedOne': '1 partida jogada',
-	'table.nightHost': '{name} pode abrir os prêmios',
 
 	'audienceGame.watch': 'Ver a partida',
 
