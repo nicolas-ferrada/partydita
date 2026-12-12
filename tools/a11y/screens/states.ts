@@ -197,7 +197,7 @@ const NIGHT_FINAL_NEXT: NonNullable<Room['session']> = {
 /** The same, hosted by Beto, with two in its audience. */
 const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
 
-/** The same lobby in a public room, where strangers meet. */
+/** The same lobby in a public room, where strangers meet: it has no host. */
 const PUBLIC_ROOM: Room = { ...LOBBY_ROOM, public: true };
 
 /**
@@ -901,18 +901,27 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
-	// A public room's pick's lobby as someone seated in it who isn't its host reads it: the strip to
-	// change the game, its options and Start are theirs too, and nobody is named as who picked it.
+	// A public room's pick's lobby as someone seated in it reads it: it has no host, so the strip to
+	// change the game, its options and Start are theirs, and nobody is named as who picked it.
 	stateOf('table/lobby-public', LOBBY, {
-		room: { ...LOBBY_ROOM, public: true, selected: { id: 'impostor', options: {} } },
+		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
-	// The same lobby as its host reads it, the language's chip pressed: its lock, and why, in the
-	// place where its choices would open. Pressed with a controller's A: Playwright's own press waits
-	// for a chip that says it's locked (`aria-disabled`) to be enabled, which it never is.
-	stateOf('table/lobby-public-host', '.lobby .choices.why:not([hidden])', {
-		room: { ...PUBLIC_ROOM, host: BETO, selected: { id: 'impostor', options: {} } },
+	// The same lobby, the language's chip pressed: its lock, and why, in the place where its choices
+	// would open. Pressed with a controller's A: Playwright's own press waits for a chip that says
+	// it's locked (`aria-disabled`) to be enabled, which it never is.
+	stateOf('table/lobby-public-locked', '.lobby .choices.why:not([hidden])', {
+		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT, { pad: '.lobby .chips > .option > button[aria-disabled="true"]' }],
+	}),
+	// Its (+) open, with room for a bot: the bots are anyone's seated there too.
+	stateOf('table/lobby-public-add', '.lobby .adds', {
+		room: {
+			...PUBLIC_ROOM,
+			selected: { id: 'impostor', options: {} },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, press('lobby.addPlayers')],
 	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
@@ -1018,6 +1027,8 @@ interface Phase {
 	readonly variant?: string;
 	/** Beto hosts the room, rather than Ana. */
 	readonly host?: boolean;
+	/** A public room, which has no host: anyone seated leads its flow. */
+	readonly public?: boolean;
 	/** What the night's session adds, as its final. */
 	readonly session?: Room['session'];
 }
@@ -1048,6 +1059,7 @@ function phase(id: string, name: string, play: Phase, more: More = {}): State {
 			clock,
 			...(play.people ? { people: play.people } : {}),
 			...(play.host ? { host: BETO } : {}),
+			...(play.public ? { public: true } : {}),
 			...(play.audience ? { viewer: 'audience' } : {}),
 			...(play.crowd ? { audience: play.crowd } : {}),
 			...(play.session ? { session: play.session } : {}),
@@ -1423,6 +1435,15 @@ const AWARDS_MORE = [
 		host: true,
 		variant: 'host',
 	}),
+	// The same award in a public room, which has no host: "Next" is anyone's seated in it, and "End
+	// game" nobody's.
+	phase('awards', 'award', {
+		view: awards.VIEWS.award,
+		people: awards.SEATS,
+		clock: awards.VIEWS.award.revealAt + 1_000,
+		public: true,
+		variant: 'public',
+	}),
 	// Its drumroll, drawn out for as long as the check takes, "Next" waiting through it.
 	phase('awards', 'award', {
 		view: { ...awards.VIEWS.award, revealAt: awards.VIEWS.award.shownAt + 600_000 },
@@ -1581,6 +1602,13 @@ const GAMES: readonly State[] = [
 	chipLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
 	...IMPOSTOR_TWELVE,
+	// The game's end in a public room, which has no host: "Back to the lobby" is anyone's seated in
+	// it, and "End game" nobody's.
+	phase('impostor', 'game_over', {
+		view: viewOf(impostor.VIEWS, 'game_over'),
+		public: true,
+		variant: 'public',
+	}),
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
 		own: impostor.PRIVATE.impostor(),
