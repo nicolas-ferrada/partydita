@@ -3,6 +3,7 @@
 // what covers its top, its foot and its right leaves, as a computer's panel at the right; and who
 // stands before them, between them and the camera, whom it would show over them, or big before them.
 import { MathUtils } from 'three';
+import { BODY_RADIUS } from '../avatars/body';
 import { facing } from '../blend';
 import { OVERVIEW } from '../overview';
 import type { Point } from '../shot';
@@ -51,11 +52,28 @@ const TOWARD = {
 export const TO_CAMERA = facing(0, 0, TOWARD.x, TOWARD.z);
 
 /**
- * Whether whoever stands at `other` stands before the player at `at`, between them and the camera
- * in close on them: more than BEFORE nearer it.
+ * How far across the camera's line to the player someone stands from where they cover them, in
+ * metres: two bodies' width, theirs and the player's. Whoever stands nearer the camera but further
+ * to a side, as a friend the player gestures to, covers nothing of them.
  */
-export const standsBefore = (at: Spot, other: Spot): boolean =>
-	(other.x - at.x) * TOWARD.x + (other.z - at.z) * TOWARD.z > BEFORE;
+export const ACROSS = 2 * BODY_RADIUS;
+
+/**
+ * Whether whoever stands at `other` stands before the player at `at`, as the camera at `eye`, in
+ * close on them, sees them: more than BEFORE nearer it, and either in its way, within ACROSS of its
+ * line to the player, or more than halfway to it, where they'd show bigger than the player.
+ */
+export function standsBefore(at: Spot, other: Spot, eye: Spot): boolean {
+	const toEye = { x: eye.x - at.x, z: eye.z - at.z };
+	const far = Math.hypot(toEye.x, toEye.z);
+	if (far === 0) return false;
+	const dx = other.x - at.x;
+	const dz = other.z - at.z;
+	const ahead = (dx * toEye.x + dz * toEye.z) / far;
+	if (ahead <= BEFORE) return false;
+	const across = Math.abs(dx * toEye.z - dz * toEye.x) / far;
+	return across < ACROSS || ahead > far / 2;
+}
 
 const tanHalf = (degrees: number): number => Math.tan(MathUtils.degToRad(degrees) / 2);
 
