@@ -29,6 +29,13 @@ describe('Notice', () => {
 		expect(html).toMatch(/<p class="line[^"]*">Reload to get it\.<\/p>/);
 	});
 
+	it('marks a line that counts down as a timer, which screen readers don’t hear each time it changes', () => {
+		expect(draw({ line: 'In 7 s', counting: true })).toMatch(
+			/<p class="line[^"]*" role="timer">In 7 s<\/p>/,
+		);
+		expect(draw({ line: 'Reload to get it.' })).not.toContain('role="timer"');
+	});
+
 	it('has no action unless it has one, and then one, which its words describe', () => {
 		expect(buttons(draw())).toEqual([]);
 		const html = draw({ action: { label: 'Reload', onPress() {} } });

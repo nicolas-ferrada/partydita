@@ -285,6 +285,9 @@ export const pt: Messages = {
 	'room.fullNow': 'Essa sala está cheia agora. Tente de novo mais tarde.',
 	'room.audienceFull': 'O público dessa sala está cheio. Tente de novo mais tarde.',
 	'room.reconnecting': 'Reconectando à sala…',
+	'room.publicMove': 'Vamos para uma sala com {count} pessoas',
+	'room.publicMoveOne': 'Vamos para uma sala com 1 pessoa',
+	'room.publicMoveIn': 'Em {seconds} s',
 	'room.replaced': 'Você está jogando nesta sala em outra aba ou dispositivo.',
 	'room.playHere': 'Jogar aqui',
 	'room.noPlace': 'A sala não tem lugar pra você agora.',
@@ -536,6 +539,7 @@ export const pt: Messages = {
 	'lobby.tooManyBots': 'A sala já tem todos os bots que pode ter.',
 	'lobby.botGone': 'Esse bot não está mais na sala.',
 	'lobby.noAwardsYet': 'Ainda não tem prêmios: joguem mais um pouco.',
+	'lobby.moving': 'Algumas pessoas estão mudando de sala. Tente de novo daqui a pouco.',
 	'lobby.noAnswer': 'A sala não respondeu, então talvez não tenha dado certo.',
 
 	'table.back': 'Voltar à praça',

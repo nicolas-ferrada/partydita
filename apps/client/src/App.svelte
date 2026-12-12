@@ -128,7 +128,7 @@
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
-	import type { Character, PlazaGesture } from '@partydita/protocol';
+	import { stayInRoom, type Character, type PlazaGesture } from '@partydita/protocol';
 	import {
 		borderHeight,
 		ChunkFailureNote,
@@ -207,6 +207,8 @@
 	import type { Menu } from './menu';
 	import type { MomentsShop } from './momentsShop';
 	import { MOVE_EASE, MOVE_MS } from './move';
+	import MoveNotice from './MoveNotice.svelte';
+	import { moveFor, moveText } from './publicMove';
 	import PlatformFailed from './PlatformFailed.svelte';
 	import type { PageLayout } from './pageLayout';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
@@ -988,6 +990,16 @@
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
 	const roomPublic = $derived(stayRoom?.view.public === true);
+	// A public room about to take its people to a fuller one, while the player is in it, with "Stay":
+	// among the notices in the plaza, and over the table's panel at a table, where the room's lobby
+	// may be.
+	const roomMove = $derived(online ? moveFor(stayRoom) : undefined);
+	// Screen readers hear it from the page's own status at a table, where the panel shows it outside
+	// the notices' status.
+	const roomMoveText = $derived(roomMove && atTable ? moveText(i18n.t, roomMove.people) : '');
+	const stayHere = () => {
+		if (roomsNow.kind === 'room') void roomsNow.connection.act(stayInRoom());
+	};
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
@@ -1544,6 +1556,9 @@
 	{#if reconnectingNotice}
 		<ReconnectingNotice {i18n} />
 	{/if}
+	{#if roomMove && !atTable && roomsNow.kind === 'room'}
+		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
+	{/if}
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
 	{/if}
@@ -1568,6 +1583,8 @@
 <p class="spoken" role="status">{liveEndText}</p>
 <!-- And for the notice that one of Partydita's team came in. -->
 <p class="spoken" role="status">{teamText}</p>
+<!-- And for a public room's move, at a table. -->
+<p class="spoken" role="status">{roomMoveText}</p>
 
 {#if flat}
 	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
@@ -1699,7 +1716,7 @@
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 				moments={momentsButton}
-				notice={missingGame ? missingAtTable : undefined}
+				notice={missingGame || roomMove ? atTableNotices : undefined}
 			/>
 		{/if}
 		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
@@ -1722,8 +1739,13 @@
 	</div>
 </div>
 
-{#snippet missingAtTable()}
-	<MissingGame {i18n} relaunch={platform.relaunch} reached={tableReached} />
+{#snippet atTableNotices()}
+	{#if missingGame}
+		<MissingGame {i18n} relaunch={platform.relaunch} reached={tableReached} />
+	{/if}
+	{#if roomMove && roomsNow.kind === 'room'}
+		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
+	{/if}
 {/snippet}
 
 <!-- After the table's panel, so that where it goes over the plaza, they still cover it as it goes. -->

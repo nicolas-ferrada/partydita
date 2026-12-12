@@ -370,6 +370,11 @@ export const en = {
 	'room.audienceFull': 'That room’s audience is full. Try again later.',
 	// The quiet note under the bar while the room's connection opens again by itself.
 	'room.reconnecting': 'Reconnecting to the room…',
+	// Between games, a public room about to take its people to a fuller one: how many are there, the
+	// seconds left; "Stay" (`room.stay`) keeps the player in this room.
+	'room.publicMove': 'We’re moving to a room with {count} people',
+	'room.publicMoveOne': 'We’re moving to a room with 1 person',
+	'room.publicMoveIn': 'In {seconds} s',
 	// Why the player is out of the room they're in, which won't open again by itself, and the press
 	// that opens it again: another tab or device took over, or anything else that can work again.
 	'room.replaced': 'You’re playing in this room on another tab or device.',
@@ -707,6 +712,7 @@ export const en = {
 	'lobby.tooManyBots': 'The room already has all the bots it can.',
 	'lobby.botGone': 'That bot is no longer in the room.',
 	'lobby.noAwardsYet': 'No awards yet: play a little more.',
+	'lobby.moving': 'Some players are moving to another room. Try again in a moment.',
 	'lobby.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 
 	'table.back': 'Back to the plaza',
