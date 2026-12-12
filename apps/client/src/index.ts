@@ -73,7 +73,7 @@ import { offeredGames } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
-import { followHostChanges } from './hostNote';
+import { followHost } from './hostNote';
 import { createInterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
@@ -600,8 +600,9 @@ const dailyChannel = createDailyChannel({
 });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
-// A room whose host changes tells everyone in it who hosts it now, for a few seconds.
-const hostNote = followHostChanges({ rooms, timers: window });
+// A room tells the player who hosts it as they come in, with someone else there, and everyone in it
+// who hosts it now as that changes, for a few seconds.
+const hostNote = followHost({ rooms, timers: window });
 // A room whose stream ended tells those it brings in from its audience, for a few seconds.
 const liveEnd = followLiveEnd({ rooms, mode: streamerMode, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room

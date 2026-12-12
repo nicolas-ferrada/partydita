@@ -182,7 +182,7 @@
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import HostNotice from './HostNotice.svelte';
 	import type { InterfaceSizeSetting } from './interfaceSizeSetting.svelte';
-	import type { NewHost } from './hostNote';
+	import type { HostNote } from './hostNote';
 	import { inviteWords, offersInvite, type InviteNotes } from './invites';
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
@@ -448,8 +448,11 @@
 		reconnecting: ReconnectingNote;
 		/** Who streams, while the notice that the room is live shows. */
 		liveNote: LiveNote;
-		/** Who hosts the room now, while the notice that its host changed shows. */
-		hostNote: Readable<NewHost | null>;
+		/**
+		 * Who hosts the room, while the notice that says it shows: as the player came in, or as the
+		 * role changed hands.
+		 */
+		hostNote: Readable<HostNote | null>;
 		/** One of Partydita's team coming into the room, while its notice shows. */
 		teamEntrance: TeamEntrances;
 		/** What the room's stream ending brings the player to, while its notice shows. */
@@ -909,12 +912,13 @@
 	// Not at a table, where the game's screen marks the room as live: it waits for the plaza.
 	const streamers = $derived(atTable ? undefined : liveNoteState.current);
 	const hostNoteState = $derived(fromStore(hostNote));
-	// What the notice that the room has a new host says while it shows, or nothing: in the plaza
-	// among the other notices, and at a table, where they hide, over the game's screen.
+	// What the notice of who hosts the room says while it shows, or nothing: in the plaza among the
+	// other notices, and at a table, where they hide, over the game's screen.
 	const newHost = $derived.by(() => {
 		const now = hostNoteState.current;
 		if (now === null) return '';
-		return now.you ? i18n.t('room.hostNowYou') : i18n.t('room.hostNow', { name: now.name });
+		if (now.you) return i18n.t(now.changed ? 'room.hostNowYou' : 'room.hostIsYou');
+		return i18n.t(now.changed ? 'room.hostNow' : 'room.hostIs', { name: now.name });
 	});
 	const liveEndState = $derived(fromStore(liveEnd));
 	// What the notice that the room's stream ended says while it shows, or nothing, where the host's
@@ -1557,8 +1561,8 @@
 	{/if}
 </div>
 
-<!-- The new host, for screen readers, here alone, so that they hear it once wherever it shows, and
-     as the player sits or stands up meanwhile. There before it, and never inert. -->
+<!-- Who hosts the room, for screen readers, here alone, so that they hear it once wherever it shows,
+     and as the player sits or stands up meanwhile. There before it, and never inert. -->
 <p class="spoken" role="status">{newHost}</p>
 <!-- The same for the notice that the room's stream ended. -->
 <p class="spoken" role="status">{liveEndText}</p>

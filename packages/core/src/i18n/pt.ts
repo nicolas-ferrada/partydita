@@ -302,6 +302,8 @@ export const pt: Messages = {
 	'room.members': 'Na sala',
 	'room.hostNowYou': 'Agora você é o host',
 	'room.hostNow': 'Agora {name} é o host',
+	'room.hostIsYou': 'Você é o host',
+	'room.hostIs': '{name} é o host',
 	'room.profileNotShown': 'Seu novo apelido, avatar ou personagem não chegou à sala.',
 	'room.nameBlocked': 'Esta sala não pode mostrar esse apelido.',
 	'room.gameOn': 'Jogando agora: {game}',
