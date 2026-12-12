@@ -157,12 +157,13 @@ function setUp({
 	const screen = createMenu();
 	const status = createStore<DailyCard>({ kind: 'today', status: HALFWAY });
 	let shown = 0;
+	let publicStart = startsPublic;
 	followDailyEnd({
 		rooms: rooms.rooms,
 		screen,
 		status,
 		opened: () => opened,
-		startsPublic: () => startsPublic,
+		startsPublic: () => publicStart,
 		offer: { showNow: () => (shown += 1) },
 	});
 	const stay = fakeStay(state);
@@ -173,6 +174,10 @@ function setUp({
 		screen,
 		stay,
 		shown: () => shown,
+		/** The player turns streamer mode on. */
+		stream() {
+			publicStart = false;
+		},
 		/** Today's play finishes, and the player closes the screen. */
 		finish() {
 			status.set(FINISHED);
@@ -312,6 +317,22 @@ describe('the end of the Daily Trivia the page opened, on the web', () => {
 			await settle();
 			expect(rooms.moves).toEqual([]);
 		}
+	});
+
+	it('drops the room found where the player turned streamer mode on while it looked', async () => {
+		let answer: (found: Found) => void = () => {};
+		const { finish, rooms, stream } = setUp({
+			found: () =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		});
+		finish();
+		stream();
+		answer({ room: PUBLIC });
+		await settle();
+		expect(rooms.looks()).toBe(1);
+		expect(rooms.moves).toEqual([]);
 	});
 
 	it('drops the room found where the player went elsewhere while it looked', async () => {

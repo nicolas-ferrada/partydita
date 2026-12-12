@@ -48,11 +48,12 @@ export function followDailyEnd({
 		stayState = state;
 	});
 
-	/** A public room, for a player still alone in the stay `from` once it comes. */
+	/** A public room, for a player still alone in the stay `from`, and not streaming, once it comes. */
 	const goPublic = async (from: RoomConnection): Promise<void> => {
 		const found = await rooms.findPublic();
-		// Someone may have come in, a game started, or the player gone elsewhere, while it looked.
-		if ('room' in found && stay === from && aloneInRoom(stayState)) {
+		// Someone may have come in, a game started, the player gone elsewhere, or turned streamer mode
+		// on, while it looked.
+		if ('room' in found && stay === from && aloneInRoom(stayState) && startsPublic()) {
 			rooms.move(found.room, 'public');
 		}
 	};
