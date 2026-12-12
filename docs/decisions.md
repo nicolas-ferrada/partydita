@@ -2098,7 +2098,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Share on Discord"** in the share's dialog, where "Take a screenshot to share it." stood: the image uploads as the player's attachment to Discord's API, and Discord's dialog (`openShareMomentDialog`) opens with it. Discord says itself how it went from there, and the app's dialog closes. Any failure says "Couldn't share it: take a screenshot.", as a failed share does elsewhere.
   - **Only on a computer:** Discord's SDK offers the dialog in its app on a computer and in a browser, not in its apps on a phone, where the image still shows for a screenshot, as it does where Discord names no device.
   - **No new scope:** the upload and the dialog need the SDK authenticated with the player's Discord token, for any scope, so the sign-in's `identify` is enough, and what Discord's authorization asks players doesn't change.
-  - **The token is the one the sign-in answers** for the SDK's `authenticate`, as the API's contract offers it: handed to the platform, kept only in memory. Where the player got in without it, by the renewal at start or by accepting the terms, one more sign-in by code fetches it, once, quietly, behind the first screen, and only on a computer.
+  - **The token is the one the sign-in answers** for the SDK's `authenticate`, as the API's contract offers it: handed to the platform, kept only in memory. Where the player got in without it, by the renewal at start or by accepting the terms, one more sign-in by code fetches it, once, quietly, behind the first screen, and only on a computer. (Amended on 2026-12-12: on a phone too, for Discord's list of who has the Activity open, "In Discord, the player's account opens on every device".)
   - **The player's status comes apart:** it needs one more scope in the sign-in's authorization (`rpc.activities.write`), which every player would be asked for once, and it comes once the API's contract takes that scope.
 - **Why:** Discord's dialog is the share players know there, and puts the picture in the chat where the group already is, without leaving the Activity; a screenshot, the only way before, is clumsy and loses the picture's quality. The upload goes from the device straight to Discord's API, which Discord's CSP lets the Activity call, with a token the API's contract already answers, so the server does nothing new. The quiet sign-in is one more call per start on a computer, behind the first screen, and none on a phone.
 - **Rejected alternatives:**
@@ -3410,6 +3410,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **Moving the player inside Discord too:** it would take them from their call's room while their friends may still come, and show their Discord name to strangers before they confirm it.
   - **A notice before the move, with "Stay":** the start asks nothing either, and Leave takes the player back to their own room at any time.
+
+## 2026-12-12 · In Discord, the player's account opens on every device
+
+- **Decision:** the main agent's call, which the founder may still change. In Discord, the platform opens the player's account with Discord's token on a phone too, as it did only on a computer, and asks Discord who has the Activity open only once it has (`architecture.md` § 3.1, § 3.6). The share of an image stays on a computer.
+- **Why:** in the founder's test, the offer of a public room never showed, on a computer or on a phone, alone in the Activity's room. Discord refuses its list of the instance's participants, and the subscription to its changes, to an SDK that isn't authenticated, though neither needs a scope; the SDK then keeps the refused subscription's listener and never asks again. The count stayed unknown, and nothing that waits on it, the offer and the way back to the call's room, could ever show. Asked before sign-in, as the platform did, they're refused on every device: on a computer the token came after.
+- **What it costs:** one more sign-in by code at each start on a phone, quietly, behind the first screen, as a computer already had, where the player got in by the renewal or by accepting the terms. Discord asks the player nothing for it once they've agreed, and no new scope is asked.
+- **What it amends:** 2026-11-15's "Discord's own share for an image, on a computer", whose token was fetched only on a computer.
+- **Rejected alternatives:**
+  - **Counting only who is in the Activity's room,** without Discord's list: the way back to the call's room needs to know that a friend opened the Activity while the player is in a public room, which only Discord's list tells.
+  - **Asking before sign-in, and again once the account opens:** the SDK never sends a second subscription for an event whose first it keeps, so the count would never follow changes.
 
 ## Open
 

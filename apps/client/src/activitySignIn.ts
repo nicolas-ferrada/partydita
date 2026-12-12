@@ -2,10 +2,10 @@
 // Discord account: at start, the session kept on the device is renewed first, and with none, or a
 // dead one, the platform's code signs the player in. An account that hasn't accepted the terms
 // waits on "Before you play", its pending sign-in kept here only, in memory. Where the platform
-// opens the player's account on it, as Discord's share of an image needs, a sign-in by code hands it
-// the platform's token from its answer, and a player who got in without one, by the renewal or by
-// accepting the terms, gets one by one more sign-in by code, quietly, once. After that, nothing runs
-// again without a press.
+// opens the player's account on it, as Discord's list of who has the Activity open needs, a sign-in
+// by code hands it the platform's token from its answer, and a player who got in without one, by
+// the renewal or by accepting the terms, gets one by one more sign-in by code, quietly, once. After
+// that, nothing runs again without a press.
 import {
 	ApiError,
 	describeFailure,
