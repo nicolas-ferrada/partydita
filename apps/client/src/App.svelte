@@ -157,6 +157,8 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
 	import type { BlockedLink } from './blockedLink';
+	import type { CallReturn } from './callReturn';
+	import CallReturnNotice from './CallReturnNotice.svelte';
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
@@ -210,6 +212,8 @@
 	import MoveNotice from './MoveNotice.svelte';
 	import { moveFor, moveText } from './publicMove';
 	import PlatformFailed from './PlatformFailed.svelte';
+	import type { PublicOffer } from './publicOffer';
+	import PublicOfferCard from './PublicOfferCard.svelte';
 	import type { PageLayout } from './pageLayout';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import MomentsSheet from './MomentsSheet.svelte';
@@ -323,6 +327,7 @@
 		reconnecting,
 		liveNote,
 		hostNote,
+		activity,
 		teamEntrance,
 		liveEnd,
 		leaving,
@@ -455,6 +460,11 @@
 		 * role changed hands.
 		 */
 		hostNote: Readable<HostNote | null>;
+		/**
+		 * Inside an Activity: the offer of a public room to a player alone in its room, while it shows,
+		 * and the way back to its room from a public room, while its notice counts down.
+		 */
+		activity: { readonly offer: PublicOffer; readonly back: CallReturn };
 		/** One of Partydita's team coming into the room, while its notice shows. */
 		teamEntrance: TeamEntrances;
 		/** What the room's stream ending brings the player to, while its notice shows. */
@@ -1000,6 +1010,23 @@
 	const stayHere = () => {
 		if (roomsNow.kind === 'room') void roomsNow.connection.act(stayInRoom());
 	};
+	// Inside an Activity, the offer of a public room to a player alone in its room, and the way back
+	// to it from a public room: among the notices in the plaza, and over the table's panel at a table,
+	// where the room's lobby may be.
+	const offerState = $derived(fromStore(activity.offer));
+	const offer = $derived(
+		player && offerState.current.kind !== 'hidden' ? offerState.current : undefined,
+	);
+	const backState = $derived(fromStore(activity.back));
+	const goingBack = $derived(
+		backState.current.kind === 'counting' ? backState.current.until : undefined,
+	);
+	// Screen readers hear them from the page's own status at a table, as a public room's move.
+	const activityText = $derived.by(() => {
+		if (!atTable) return '';
+		if (goingBack !== undefined) return i18n.t('activity.returnTitle');
+		return offer ? i18n.t('activity.offerTitle') : '';
+	});
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
@@ -1559,6 +1586,9 @@
 	{#if roomMove && !atTable && roomsNow.kind === 'room'}
 		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
 	{/if}
+	{#if !atTable}
+		{@render activityNotices()}
+	{/if}
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
 	{/if}
@@ -1585,6 +1615,8 @@
 <p class="spoken" role="status">{teamText}</p>
 <!-- And for a public room's move, at a table. -->
 <p class="spoken" role="status">{roomMoveText}</p>
+<!-- And for the offer of a public room in an Activity, and the way back from one, at a table. -->
+<p class="spoken" role="status">{activityText}</p>
 
 {#if flat}
 	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
@@ -1716,7 +1748,9 @@
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 				moments={momentsButton}
-				notice={missingGame || roomMove ? atTableNotices : undefined}
+				notice={missingGame || roomMove || offer || goingBack !== undefined
+					? atTableNotices
+					: undefined}
 			/>
 		{/if}
 		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
@@ -1745,6 +1779,30 @@
 	{/if}
 	{#if roomMove && roomsNow.kind === 'room'}
 		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
+	{/if}
+	{@render activityNotices()}
+{/snippet}
+
+<!-- Inside an Activity: the offer of a public room, with the nickname the player would play under,
+     whose Change opens the account screen; and the way back to the Activity's room. -->
+{#snippet activityNotices()}
+	{#if offer && player}
+		<PublicOfferCard
+			{i18n}
+			{offer}
+			name={player.name}
+			onGo={() => void activity.offer.go()}
+			onChange={() => account.setOpen(true)}
+			onClose={activity.offer.close}
+		/>
+	{/if}
+	{#if goingBack !== undefined}
+		<CallReturnNotice
+			{i18n}
+			until={goingBack}
+			now={activity.back.now}
+			onStay={activity.back.stay}
+		/>
 	{/if}
 {/snippet}
 
