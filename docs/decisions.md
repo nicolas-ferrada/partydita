@@ -3353,6 +3353,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Nobody stepping aside under Emotes:** a friend right before the player hides the gesture they're picking, and one who walks by near the camera shows as big as the picture.
   - **Those in the way fading rather than shrinking away:** a new kind of drawing for the avatars, for one case.
 
+## 2026-12-11 · The host's crown over their name, said as one comes in, and the night's points with a trophy [D]
+
+- **Decision:** the founder's call, so that everyone in a room knows who hosts it (`architecture.md` § 3.4, § 3.6, § 3.7):
+  - **The host's crown before their name over them,** in the 3D plaza and in the table's strip, before the team's "DEV" where both apply; nobody else's name wears it.
+  - **As the player comes into a room with someone else in it, a line for 4 s,** where the host's notice shows: "Ana is the host" / "Ana es el anfitrión", or where they host it, "You're the host" / "Eres el anfitrión", and in Portuguese too. Never alone or with bots alone, as in the player's own room as the app opens, and never doubled with the notice that the host changed.
+  - **Neither in a public room,** which will have no host there (`view.hostId: null`); until then, its host isn't marked.
+  - **The night's points with a trophy** in place of the crown, so that the crown means the host alone. `ui` had Lucide's trophy among the chrome's icons already.
+- **How,** the main agent's calls within it, which the founder may still change:
+  - **The plaza takes an icon before a name** (`PlazaMember.icon`), one of the chrome's icons, beside the mark in words it had, which stays as it was. It's drawn in the icons' round strokes, in the primary's yellow, as the room's panel draws the host's crown, and before the mark, so that the host's name starts with the crown, then "DEV", then the name; it's measured with the name, so a long name cut short never cuts it, and the names at a table stack with it whole.
+  - **One rule says whose name wears it,** in the roster both plazas read (`roster.ts`'s `crown`): the host's, in a room that isn't public. The player's own name isn't drawn over them, so a host sees the crown on nobody's name.
+  - **Screen readers hear it in the 2D plaza,** the plaza's accessible path, since the 3D plaza's names are a picture they skip (`architecture.md` § 8): its list says "Host" / "Anfitrión" under the host's name, before where they are, as the room's panel says it, and its faces, which wore the host's crown in every room, wear it only where the 3D plaza's names do, so that a public room shows it nowhere in the plaza.
+  - **"Someone else in it" is Leave's rule** (`othersHere`): a person here now besides the player, or anyone in the room's audience; bots and those away don't count.
+  - **The line is the host's notice,** in its place, for its 4 s, heard once from its status, with its crown: one notice for both its news, so that a change while the line shows takes its place, and the two never show at once. It shows each time the player comes in, by a link or a code, through a live room's door, back after a stay that ended, into the next room on a move, and on a reload, and to the room's audience too, as the host's notice tells it; never as the room comes back from a reconnection, nor to those already in the room as someone comes in. The notice that the host changed is left as it was in a public room, where the role will have nobody to go to.
+  - **A game's podium wears a trophy on the first place, as the night's points do,** the founder's call: the crown is the host's alone. It replaces the podium's crown of "The podium in the new look".
+- **Why:** the host showed only on their row in the room's panel and on their card, which a phone keeps behind the room's chip: nothing marked them in the 3D plaza or in the table's strip, and nobody was told who hosts the room as they came in. And the same crown marked who led the night's points, in the same panel.
+- **What it costs:** the plaza's chunk carries the icon's drawing, and the entry the line's rule and its texts; not measured here, since `npm run check:size` runs by hand before the merge. The accessibility check plays the line as `notice/host-here`, and as every state that starts in a room with others, Ana hosting it, shows it for its first 4 s.
+- **Rejected alternatives:**
+  - **A crown on the host's avatar in 3D:** a player may wear a crown as their character's accessory, and a second one would read as theirs.
+  - **The crown as an emoji in the name:** each device draws it its own way, and it isn't the crown the room's panel and the host's notice show.
+  - **The plaza's mark as a list of marks,** words or icons: it would change the team's mark's shape for one icon.
+  - **A notice of its own for the line,** beside the host's: two notices about the host could show at once.
+  - **The line with bots alone:** the player's own room as the app opens would say "You're the host" every time, to nobody.
+
 ## Open
 
 - **The final license,** when the repo opens.
