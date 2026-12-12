@@ -42,6 +42,7 @@ export function createWebPlatform(): Platform {
 		},
 		// A browser runs in no Activity.
 		activityRoom: UNAVAILABLE,
+		activityPeople: UNAVAILABLE,
 		// The share sheet or the clipboard sends the room's link, which the player may copy alone too.
 		invite: { available: true, ...createWebInvite(() => window.navigator, clipboard) },
 		clipboard: { available: true, ...clipboard },

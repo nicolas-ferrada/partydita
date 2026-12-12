@@ -14,7 +14,8 @@ const QUERY = new URLSearchParams({
 	platform: 'mobile',
 });
 
-type ThermalListener = (event: { readonly thermal_state: unknown }) => unknown;
+/** A listener to one of the SDK's events, as the fake SDK keeps it. */
+type Listener = (event: unknown) => unknown;
 
 // The SDK's own codes, made up here so that a test sees which one is sent. The normal one is never
 // sent, since Discord shows no message with it.
@@ -70,9 +71,10 @@ interface SharedLink {
  * shareLink() as `shareLink` does, recording the client id it's created with, the events
  * subscribed to, each close() with its code and message, what each authorize() asked, each link
  * opened, each invite dialog opened and what each share dialog was given. `sendThermal` sends a
- * thermal state to its subscribers, as Discord does. Its authenticate() settles as `authenticate`
- * does, and its openShareMomentDialog() as `openShareMomentDialog` does, recording each token and
- * each address they're given.
+ * thermal state to its subscribers, as Discord does, and `sendParticipants` a list of the
+ * instance's participants. Its authenticate() settles as `authenticate` does, its
+ * openShareMomentDialog() as `openShareMomentDialog` does, recording each token and each address
+ * they're given, and its getActivityInstanceConnectedParticipants() as `participants` does.
  */
 function fakeSdk(
 	ready: () => Promise<void>,
@@ -84,9 +86,11 @@ function fakeSdk(
 	{
 		authenticate = () => Promise.resolve({ access_token: 'discord-token' }),
 		openShareMomentDialog = () => Promise.resolve(null),
+		participants = () => Promise.resolve({ participants: [{ id: 'me' }] }),
 	}: {
 		readonly authenticate?: () => Promise<unknown>;
 		readonly openShareMomentDialog?: () => Promise<unknown>;
+		readonly participants?: () => Promise<{ readonly participants: unknown }>;
 	} = {},
 ) {
 	const created: string[] = [];
@@ -98,7 +102,7 @@ function fakeSdk(
 	const authenticated: string[] = [];
 	const moments: string[] = [];
 	let invites = 0;
-	const listeners: ThermalListener[] = [];
+	const listeners = new Map<string, Listener[]>();
 	const loadSdk = vi.fn(async () => ({
 		DiscordSDK: class {
 			constructor(clientId: string) {
@@ -106,9 +110,9 @@ function fakeSdk(
 			}
 			instanceId = INSTANCE_ID;
 			ready = ready;
-			subscribe = (event: 'THERMAL_STATE_UPDATE', listener: ThermalListener) => {
+			subscribe = (event: string, listener: (event: never) => unknown) => {
 				subscribed.push(event);
-				listeners.push(listener);
+				listeners.set(event, [...(listeners.get(event) ?? []), listener as Listener]);
 				return subscribe();
 			};
 			close = (code: number, message: string) => {
@@ -139,13 +143,17 @@ function fakeSdk(
 					moments.push(mediaUrl);
 					return openShareMomentDialog();
 				},
+				getActivityInstanceConnectedParticipants: participants,
 			};
 		},
 		RPCCloseCodes: CLOSE_CODES,
 	}));
-	const sendThermal = (value: unknown) => {
-		for (const listener of listeners) listener({ thermal_state: value });
+	const send = (event: string, payload: unknown) => {
+		for (const listener of listeners.get(event) ?? []) listener(payload);
 	};
+	const sendThermal = (value: unknown) => send('THERMAL_STATE_UPDATE', { thermal_state: value });
+	const sendParticipants = (list: unknown) =>
+		send('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', { participants: list });
 	return {
 		created,
 		subscribed,
@@ -157,6 +165,7 @@ function fakeSdk(
 		authenticated,
 		moments,
 		sendThermal,
+		sendParticipants,
 		loadSdk,
 	};
 }
@@ -239,6 +248,7 @@ describe('createDiscordPlatform', () => {
 					shareLink: () => Promise.resolve({ success: false }),
 					authenticate: () => Promise.resolve({}),
 					openShareMomentDialog: () => Promise.resolve(null),
+					getActivityInstanceConnectedParticipants: () => Promise.resolve({ participants: [] }),
 				};
 			},
 			RPCCloseCodes: CLOSE_CODES,
@@ -1001,7 +1011,7 @@ describe('the Discord platform’s thermal state', () => {
 		expect(sdk.subscribed).toEqual([]);
 		becomeReady();
 		await settle();
-		expect(sdk.subscribed).toEqual(['THERMAL_STATE_UPDATE']);
+		expect(sdk.subscribed).toContain('THERMAL_STATE_UPDATE');
 	});
 
 	it('reports each state Discord sends, an unknown one included', async () => {
@@ -1038,7 +1048,7 @@ describe('the Discord platform’s thermal state', () => {
 		const ready = platform.lifecycle.available ? platform.lifecycle.ready() : Promise.reject();
 		expect(await state(ready)).toBe('ready');
 		await settle();
-		expect(sdk.subscribed).toEqual(['THERMAL_STATE_UPDATE']);
+		expect(sdk.subscribed).toContain('THERMAL_STATE_UPDATE');
 		expect(states).toEqual([undefined]);
 	});
 
@@ -1050,6 +1060,92 @@ describe('the Discord platform’s thermal state', () => {
 		expect(await state(readyOf({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk }))).toBe(
 			'ready',
 		);
+	});
+});
+
+describe('the Discord platform’s count of who has the Activity open', () => {
+	/** The counts that `platform` tells a follower, as they come. */
+	function countsOf(platform: Platform): number[] {
+		if (!platform.activityPeople.available)
+			throw new Error('the Discord count of people should be available');
+		const counts: number[] = [];
+		platform.activityPeople.follow((count) => counts.push(count));
+		return counts;
+	}
+
+	const platformOf = (sdk: ReturnType<typeof fakeSdk>) =>
+		createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+
+	it('asks Discord once the SDK is ready, and not before, with no scope and no sign-in', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		const counts = countsOf(platformOf(sdk));
+		await settle();
+		expect(sdk.subscribed).toEqual([]);
+		expect(counts).toEqual([]);
+		becomeReady();
+		await settle();
+		expect(sdk.subscribed).toContain('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE');
+		expect(counts).toEqual([1]);
+		expect(sdk.authorized).toEqual([]);
+		expect(sdk.authenticated).toEqual([]);
+	});
+
+	it('tells each change Discord sends, each person once', async () => {
+		const sdk = fakeSdk(() => Promise.resolve());
+		const counts = countsOf(platformOf(sdk));
+		await settle();
+		sdk.sendParticipants([{ id: 'me' }, { id: 'ana' }]);
+		sdk.sendParticipants([{ id: 'me' }, { id: 'ana' }, { id: 'ana' }]);
+		sdk.sendParticipants([{ id: 'me' }]);
+		expect(counts).toEqual([1, 2, 1]);
+	});
+
+	it('drops Discord’s answer where its event already sent a newer list', async () => {
+		let answer: (found: { participants: unknown }) => void = () => {};
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+			participants: () =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		});
+		const counts = countsOf(platformOf(sdk));
+		await settle();
+		sdk.sendParticipants([{ id: 'me' }, { id: 'ana' }]);
+		answer({ participants: [{ id: 'me' }] });
+		await settle();
+		expect(counts).toEqual([2]);
+	});
+
+	// An answer alone, never followed by a change, would go stale.
+	it('stays unknown, and ready, when the subscription fails', async () => {
+		const sdk = fakeSdk(
+			() => Promise.resolve(),
+			() => Promise.reject(new Error('not supported')),
+		);
+		const platform = platformOf(sdk);
+		const counts = countsOf(platform);
+		const ready = platform.lifecycle.available ? platform.lifecycle.ready() : Promise.reject();
+		expect(await state(ready)).toBe('ready');
+		await settle();
+		expect(counts).toEqual([]);
+	});
+
+	it('stays unknown, and ready, when Discord refuses the list', async () => {
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+			participants: () => Promise.reject(new Error('not supported')),
+		});
+		const platform = platformOf(sdk);
+		const counts = countsOf(platform);
+		const ready = platform.lifecycle.available ? platform.lifecycle.ready() : Promise.reject();
+		expect(await state(ready)).toBe('ready');
+		await settle();
+		expect(counts).toEqual([]);
 	});
 });
 
