@@ -30,10 +30,24 @@ export const IMPOSTOR_ERROR_CODES = ['not_in_game', 'stale', 'wrong_phase'] as c
 
 export type ImpostorErrorCode = (typeof IMPOSTOR_ERROR_CODES)[number];
 
-/** `not_host`: only the host may. */
+/**
+ * `not_host`: only the host may, and in a public room (`RoomView.public`), which has none, any
+ * player seated in the game, but a bot: moving on from what's already over.
+ */
 export const IMPOSTOR_HOST_ERROR_CODES = [...IMPOSTOR_ERROR_CODES, 'not_host'] as const;
 
 export type ImpostorHostErrorCode = (typeof IMPOSTOR_HOST_ERROR_CODES)[number];
+
+/**
+ * `public_room`: cutting someone else short is the host's alone, so in a public room, which has no
+ * host, nobody may: the phase goes on to its deadline.
+ */
+export const IMPOSTOR_CUT_SHORT_ERROR_CODES = [
+	...IMPOSTOR_HOST_ERROR_CODES,
+	'public_room',
+] as const;
+
+export type ImpostorCutShortErrorCode = (typeof IMPOSTOR_CUT_SHORT_ERROR_CODES)[number];
 
 /**
  * - `not_your_turn`: it isn't the player's turn.
@@ -144,9 +158,13 @@ export function impostorDraftClue(
 	};
 }
 
-/** The host ends the current turn with no clue, in `clues`. */
-export function impostorSkipTurn(round: number, turn: number): Action<ImpostorHostErrorCode> {
-	return { type: 'game.skip_turn', payload: { round, turn }, errors: IMPOSTOR_HOST_ERROR_CODES };
+/** The host ends the current turn with no clue, in `clues`. Never in a public room. */
+export function impostorSkipTurn(round: number, turn: number): Action<ImpostorCutShortErrorCode> {
+	return {
+		type: 'game.skip_turn',
+		payload: { round, turn },
+		errors: IMPOSTOR_CUT_SHORT_ERROR_CODES,
+	};
 }
 
 /**
@@ -169,9 +187,9 @@ export function impostorReadyToVote(round: number): Action<ImpostorErrorCode> {
 	return { type: 'game.ready_to_vote', payload: { round }, errors: IMPOSTOR_ERROR_CODES };
 }
 
-/** The host opens the vote now, in `discussion`. */
-export function impostorStartVote(round: number): Action<ImpostorHostErrorCode> {
-	return { type: 'game.start_vote', payload: { round }, errors: IMPOSTOR_HOST_ERROR_CODES };
+/** The host opens the vote now, in `discussion`. Never in a public room. */
+export function impostorStartVote(round: number): Action<ImpostorCutShortErrorCode> {
+	return { type: 'game.start_vote', payload: { round }, errors: IMPOSTOR_CUT_SHORT_ERROR_CODES };
 }
 
 /**
@@ -208,12 +226,18 @@ export function impostorGuessWord(round: number, option: number): Action<Imposto
 	};
 }
 
-/** The host starts the next round now, or the podium after the last, in `round_result`. */
+/**
+ * The host, or in a public room anyone seated in the game, starts the next round now, or the podium
+ * after the last, in `round_result`.
+ */
 export function impostorNextRound(round: number): Action<ImpostorHostErrorCode> {
 	return { type: 'game.next_round', payload: { round }, errors: IMPOSTOR_HOST_ERROR_CODES };
 }
 
-/** The host leaves the podium now, in `game_over`, and the room goes back to the lobby. */
+/**
+ * The host, or in a public room anyone seated in the game, leaves the podium now, in `game_over`,
+ * and the room goes back to the lobby.
+ */
 export function impostorFinish(round: number): Action<ImpostorHostErrorCode> {
 	return { type: 'game.finish', payload: { round }, errors: IMPOSTOR_HOST_ERROR_CODES };
 }

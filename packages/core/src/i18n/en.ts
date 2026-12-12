@@ -541,6 +541,8 @@ export const en = {
 	'member.notHost': 'Only the host can do that, and you’re no longer the host.',
 	'member.offline': 'They’re away right now. Try again once they’re back.',
 	'member.tooFew': 'That would leave the game without enough players.',
+	// What a public room, which has no host, answers to what a host does there: nobody may.
+	'member.publicRoom': 'Nobody can do that in a public room.',
 	'member.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 	// A bot in the room, and the host's way to take one out.
 	'member.bot': 'Bot',
@@ -772,12 +774,14 @@ export const en = {
 	'kit.unanswered': 'The room didn’t answer, so it may not have gone through.',
 	'kit.retry': 'Try again',
 	// Why the room didn't take a game's action, for the codes every game says alike: no seat, only
-	// the host, too fast, watching and no game; and any other, which went wrong, with its code.
+	// the host, too fast, watching, no game, and what nobody may in a public room, which has no host;
+	// and any other, which went wrong, with its code.
 	'kit.refused.notInGame': 'You don’t have a seat in this game.',
 	'kit.refused.notHost': 'Only the host can do that.',
 	'kit.refused.rateLimited': 'Too fast. Wait a moment, then try again.',
 	'kit.refused.watching': 'You’re watching this round.',
 	'kit.refused.noGame': 'The game is over.',
+	'kit.refused.publicRoom': 'Nobody can do that in a public room.',
 	'kit.refused.unexpected': 'Something went wrong ({code})',
 	// An option of a question, by its letter on screen, as a screen reader says it, with whether
 	// it's the right answer or the player's own, and how many more picked it than its faces show.

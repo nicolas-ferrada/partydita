@@ -129,6 +129,7 @@ describe('the host’s actions', () => {
 		['bad_target', 'member.gone'],
 		['player_offline', 'member.offline'],
 		['too_few_players', 'member.tooFew'],
+		['public_room', 'member.publicRoom'],
 		['rate_limited', 'failure.wait'],
 		['in_game', 'failure.unexpected'],
 	] as const)('refused with %s, says why: %s', async (code, text) => {
