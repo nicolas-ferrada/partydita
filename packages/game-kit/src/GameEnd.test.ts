@@ -1,5 +1,5 @@
 // Every game's end, drawn to HTML: the podium of the best three who scored, with their faces and the
-// first place's crown, the game's headline and the line under it, or game-kit's words for a game that
+// first place's trophy, the game's headline and the line under it, or game-kit's words for a game that
 // ended early, everyone ranked on a card with what the game adds to each row, what the game adds
 // under them, "Share" where the app offers it and there's something to share, the host's way back
 // now, as the screen's main action, and when the room goes back to the lobby.
@@ -102,12 +102,12 @@ describe('GameEnd', () => {
 		]);
 	});
 
-	it('draws each one’s face on the podium, and the crown on every first place alone', () => {
+	it('draws each one’s face on the podium, and the trophy on every first place alone', () => {
 		const podium = podiumOf(draw());
 		expect(podium.match(/class="face[\s"]/g)).toHaveLength(3);
-		expect(podium.match(/class="crown[\s"]/g)).toHaveLength(2);
+		expect(podium.match(/class="trophy[\s"]/g)).toHaveLength(2);
 		const alone = podiumOf(draw({ standings: standingsOf({ ...TIED, 'p-ana': 16 }, IDS) }));
-		expect(alone.match(/class="crown[\s"]/g)).toHaveLength(1);
+		expect(alone.match(/class="trophy[\s"]/g)).toHaveLength(1);
 	});
 
 	it('leaves the podium to screen readers’ ranking, which says it all', () => {
