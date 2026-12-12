@@ -2,7 +2,7 @@
 // draws, as the 2D plaza lists them and seats them at its table, so that nobody is invisible to a
 // player without 3D. Their avatars, who hosts, who's away, who only watches the game running and
 // who's the player are the room's panel's, so that the two never tell them apart, and so is who is
-// on Partydita's team.
+// on Partydita's team. The host's name wears the crown, but in a public room, which will have none.
 import type { RoomSnapshot } from '@partydita/core';
 import type { TableId, Walk } from '@partydita/plaza';
 import { membersOf } from './roomMembers';
@@ -14,6 +14,11 @@ export interface RosterEntry {
 	/** Their avatar key, or null for the initial. */
 	readonly avatar: string | null;
 	readonly host: boolean;
+	/**
+	 * Their name wears the host's crown, over them and in the 2D plaza's list: the host's, in a room
+	 * that isn't public.
+	 */
+	readonly crown: boolean;
 	/** Not here now: their place stays, and so does their seat. */
 	readonly away: boolean;
 	/** A spectator: they watch the game running until it lets them in. */
@@ -35,11 +40,13 @@ export function rosterOf(
 	walkOf: (id: string) => Walk | undefined,
 ): Roster {
 	if (room === undefined) return [];
+	const crowns = room.view.public !== true;
 	return membersOf(room).map(({ id, name, avatar, host, away, watching, you, team }) => ({
 		id,
 		name,
 		avatar,
 		host,
+		crown: host && crowns,
 		away,
 		watching,
 		you,
@@ -59,6 +66,7 @@ export function sameRoster(a: Roster, b: Roster): boolean {
 				entry.name === other.name &&
 				entry.avatar === other.avatar &&
 				entry.host === other.host &&
+				entry.crown === other.crown &&
 				entry.away === other.away &&
 				entry.watching === other.watching &&
 				entry.you === other.you &&

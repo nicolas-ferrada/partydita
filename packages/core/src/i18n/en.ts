@@ -398,6 +398,9 @@ export const en = {
 	// The notice, for a few seconds, that the room has a new host: the player, or someone else.
 	'room.hostNowYou': 'You are the host now',
 	'room.hostNow': '{name} is the host now',
+	// The same notice as the player comes into a room with someone else in it: who hosts it.
+	'room.hostIsYou': 'You’re the host',
+	'room.hostIs': '{name} is the host',
 	// The player's own nickname or avatar, saved on the account screen, that the room didn't take.
 	'room.profileNotShown': 'Your new nickname, avatar or character didn’t reach the room.',
 	'room.nameBlocked': 'This room can’t show that nickname.',

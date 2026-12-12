@@ -232,6 +232,13 @@ function fakeConnection(serverNow: () => number) {
 			const view = { ...room.view, seq: room.seq + 1, players };
 			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
 		},
+		/** A `state` with `id` hosting the room, or nobody, and public from then on with `open`. */
+		host(id: string | null, open = false) {
+			if (!room) throw new Error('Not in the room');
+			const hosted = { ...room.view, seq: room.seq + 1, hostId: id };
+			const view = open ? { ...hosted, public: true as const } : hosted;
+			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
+		},
 		/** A `state` with `game` running, or none. */
 		game(game: GameState | null) {
 			if (!room) throw new Error('Not in the room');
@@ -304,8 +311,9 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 	const givesUp = new Map<string, boolean | undefined>();
 	// Whether each member strolls on their own, off the tables' seats, as the plaza was last told it.
 	const strolls = new Map<string, boolean | undefined>();
-	// The mark by each member's name, as the plaza was last told it.
+	// The mark by each member's name, and the icon before it, as the plaza was last told them.
 	const marks = new Map<string, string | undefined>();
+	const icons = new Map<string, string | undefined>();
 	let walk = start;
 	// The room's order, as the plaza was last told it.
 	let order: readonly string[] = [];
@@ -322,6 +330,7 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 			givesUp.set(id, member.givesUpSeat);
 			strolls.set(id, member.strolls);
 			marks.set(id, member.mark);
+			icons.set(id, member.icon);
 		},
 		moveMember: (id, moved, since) => {
 			calls.push(['move', id, moved, since]);
@@ -342,6 +351,7 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 		givesUp,
 		strolls,
 		marks,
+		icons,
 		/** The player's walk changes, as the plaza tells it. */
 		report(next: Walk) {
 			walk = next;
@@ -445,6 +455,40 @@ describe('createPlazaRoom: the room’s members', () => {
 		room.team([]);
 		expect(plaza.take()).toEqual([['set', 'cata', 'Cata', false]]);
 		expect(plaza.marks.get('cata')).toBeUndefined();
+	});
+
+	it('crowns the host’s name, with the team’s mark too, and moves the crown with the role', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto', 'cata'] }));
+		plaza.take();
+		// Ana, first in the room, hosts it.
+		expect(Object.fromEntries(plaza.icons)).toEqual({ ana: 'crown', cata: undefined });
+		room.team(['ana']);
+		expect(plaza.marks.get('ana')).toBe('DEV');
+		expect(plaza.icons.get('ana')).toBe('crown');
+		plaza.take();
+		room.host('cata');
+		expect(plaza.take()).toEqual([
+			['set', 'ana', 'Ana', false],
+			['set', 'cata', 'Cata', false],
+		]);
+		expect(Object.fromEntries(plaza.icons)).toEqual({ ana: undefined, cata: 'crown' });
+		// The player is never drawn as a member, crowned or not.
+		room.host('beto');
+		expect(Object.fromEntries(plaza.icons)).toEqual({ ana: undefined, cata: undefined });
+	});
+
+	it('crowns nobody in a public room', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto', 'cata'] }));
+		room.host('ana', true);
+		expect(Object.fromEntries(plaza.icons)).toEqual({ ana: undefined, cata: undefined });
 	});
 
 	it('never draws the player as a member, nor moves them by a walk with their id', () => {
@@ -976,6 +1020,7 @@ const ROSTER_ANA = {
 	name: 'Ana',
 	avatar: null,
 	host: true,
+	crown: true,
 	watching: false,
 	you: false,
 	team: false,
@@ -985,6 +1030,7 @@ const ROSTER_BETO = {
 	name: 'Beto',
 	avatar: null,
 	host: false,
+	crown: false,
 	watching: false,
 	you: true,
 	team: false,
@@ -994,6 +1040,7 @@ const ROSTER_CATA = {
 	name: 'Cata',
 	avatar: null,
 	host: false,
+	crown: false,
 	watching: false,
 	you: false,
 	team: false,

@@ -5,6 +5,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./characterColors": "./src/characterColors.ts",
+		"./icons": "./src/icons.ts",
 		"./plazaPalette": "./src/plazaPalette.ts",
 		"./theme": "./src/theme.ts",
 		"./zoom": "./src/zoom.ts"

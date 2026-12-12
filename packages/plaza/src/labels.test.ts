@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { ICONS } from '@partydita/ui/icons';
 import { createLabels, screenSpot, type ShowName } from './labels';
 import { stackNames } from './nameStack';
 import { OVERVIEW } from './overview';
@@ -50,7 +51,13 @@ class FakeElement {
 	private get size(): number {
 		return Number.parseFloat(this.parent?.style.fontSize ?? '13') / 13;
 	}
-	readonly ownerDocument = { createElement: () => new FakeElement() };
+	/** The name it was made by, in its namespace: an icon's, as 'svg', or '' for the page's own. */
+	made = '';
+	readonly ownerDocument = {
+		createElement: () => new FakeElement(),
+		createElementNS: (_namespace: string, name: string) =>
+			Object.assign(new FakeElement(), { made: name }),
+	};
 	constructor() {
 		const style = this.style;
 		Object.defineProperty(style, 'transform', {
@@ -186,13 +193,33 @@ describe('createLabels', () => {
 		expect(ana?.textContent).toBe('Ana');
 	});
 
-	it('measures a name again as its mark comes, so that it’s placed whole at a table', () => {
+	it('shows an icon before the mark and the name, drawn in its paths, and takes it off once it’s gone', () => {
+		const { tags, update } = setUp();
+		update([[1, 'Ana', false, 0, 1.4, 0, false, 'DEV', 'crown']]);
+		const [ana] = tags();
+		const [icon, chip] = ana?.children ?? [];
+		expect(icon?.made).toBe('svg');
+		expect(icon?.attributes.get('viewBox')).toBe('0 0 24 24');
+		expect(icon?.children.map((path) => path.attributes.get('d'))).toEqual(ICONS.crown);
+		expect(chip?.textContent).toBe('DEV');
+		expect(ana?.textContent).toBe('DEVAna');
+		update([[1, 'Ana', false, 0, 1.4, 0, false, undefined, 'crown']]);
+		expect(ana?.children.map((child) => child.made)).toEqual(['svg']);
+		expect(ana?.textContent).toBe('Ana');
+		update([[1, 'Ana', false, 0, 1.4, 0, false]]);
+		expect(ana?.children).toEqual([]);
+	});
+
+	it('measures a name again as its mark or icon comes, so that it’s placed whole at a table', () => {
 		const { tags, update } = setUp();
 		update([[1, 'Ana', false, 0, 1.4, 0, true]]);
 		const [ana] = tags();
 		const measured = ana?.measured ?? 0;
 		update([[1, 'Ana', false, 0, 1.4, 0, true, 'DEV']]);
 		expect(ana?.measured).toBeGreaterThan(measured);
+		const marked = ana?.measured ?? 0;
+		update([[1, 'Ana', false, 0, 1.4, 0, true, 'DEV', 'crown']]);
+		expect(ana?.measured).toBeGreaterThan(marked);
 	});
 
 	it('hides a name behind the camera, and takes off one no longer given', () => {

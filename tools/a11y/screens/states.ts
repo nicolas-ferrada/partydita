@@ -406,6 +406,10 @@ const SHELL: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [{ drop: true }],
 	}),
+	// Who hosts the room, for a few seconds as Beto comes in: Ana.
+	stateOf('notice/host-here', named('room.hostIs', 'text', { name: 'Ana' }), {
+		room: LOBBY_ROOM,
+	}),
 	// The room's new host, for a few seconds: Beto, who hosts it now.
 	stateOf('notice/host', named('room.hostNowYou', 'text'), {
 		room: LOBBY_ROOM,

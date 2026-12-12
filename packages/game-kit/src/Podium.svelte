@@ -1,10 +1,10 @@
 <script lang="ts">
 	// The podium of every game's end: up to three, laid out second, first and third, each with their
 	// face, name and points over a step with their place on it, rising in one after another, the
-	// third first, and the first place's crown in the primary's yellow. A tie shares its place, and so
-	// its step's height. On a phone, the steps are in the theme's surface, the crown beside the first
+	// third first, and the first place's trophy in the primary's yellow. A tie shares its place, and so
+	// its step's height. On a phone, the steps are in the theme's surface, the trophy beside the first
 	// place; on a computer, bigger, as the design boards draw it, in the primary's yellow, lilac and
-	// orange, the crown over the first's face. Screen readers skip it: the ranking says everyone's
+	// orange, the trophy over the first's face. Screen readers skip it: the ranking says everyone's
 	// place and points.
 	import { Icon as ChromeIcon } from '@partydita/ui';
 	import type { GameSeat } from './context';
@@ -45,7 +45,7 @@
 			{@const level = stepOf(step.place)}
 			<div class="slot">
 				<Enter delay={DELAYS[i] ?? 0} duration={420} offset={0.35}>
-					<div class={{ stand: true, crowned: step.place === 1 }}>
+					<div class={{ stand: true, topped: step.place === 1 }}>
 						<span class="face-box">
 							<Face seat={step.seat} id={step.id} left={step} size={32} />
 						</span>
@@ -55,7 +55,7 @@
 							class={{ step: true, first: level === 0, second: level === 1, third: level === 2 }}
 						>
 							{#if step.place === 1}
-								<span class="crown"><ChromeIcon name="crown" small /></span>
+								<span class="trophy"><ChromeIcon name="trophy" small /></span>
 							{/if}
 							{step.place}
 						</span>
@@ -136,13 +136,13 @@
 		height: 32px;
 	}
 
-	.crown {
+	.trophy {
 		display: inline-flex;
 		color: var(--ui-primary);
 	}
 
 	/* On a computer, as the design boards draw it beside the ranking: wider, its faces twice as big,
-	   its steps taller, in the primary's yellow, lilac and orange with ink words, and the crown over
+	   its steps taller, in the primary's yellow, lilac and orange with ink words, and the trophy over
 	   the first's face. The steps are as tall as the boards draw them on a screen 720 px high or
 	   taller, and give up a share of every pixel a shorter one lacks (--short), each in proportion to
 	   its height, down to a phone's heights, so that the actions under them stay in view. */
@@ -193,20 +193,20 @@
 		background: var(--kit-orange);
 	}
 
-	/* The crown over the face, in the room the stand leaves over it. */
-	:global(html[data-layout='computer']) .crowned {
+	/* The trophy over the face, in the room the stand leaves over it. */
+	:global(html[data-layout='computer']) .topped {
 		position: relative;
 		padding-top: calc(var(--ui-size-icon-large) + var(--ui-space-2));
 	}
 
-	:global(html[data-layout='computer']) .crown {
+	:global(html[data-layout='computer']) .trophy {
 		position: absolute;
 		top: 0;
 		left: 50%;
 		transform: translateX(-50%);
 	}
 
-	:global(html[data-layout='computer']) .crown > :global(svg) {
+	:global(html[data-layout='computer']) .trophy > :global(svg) {
 		width: var(--ui-size-icon-large);
 		height: var(--ui-size-icon-large);
 	}

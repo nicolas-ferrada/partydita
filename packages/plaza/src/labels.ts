@@ -6,7 +6,9 @@
 // to a new place rather than jump there. On a big screen, where the page draws its interface bigger
 // but the canvas keeps the screen's own pixels, they're set as much bigger, and placed as they would
 // be at the interface's own size. A member of Partydita's team has the team's mark on a chip before
-// their name, in the client's words, where a long name cut short never cuts it.
+// their name, in the client's words, and the room's host an icon before both, the crown, where a long
+// name cut short never cuts them.
+import { ICONS, type IconName } from '@partydita/ui/icons';
 import { COLOR } from '@partydita/ui/theme';
 import { Vector3, type Camera } from 'three';
 import { stackNames, type NameTag, type Placed } from './nameStack';
@@ -37,8 +39,9 @@ export function screenSpot(
 
 /**
  * Shows one name: an avatar's id, its name, whether it's away, the spot over its head, whether it's
- * placed with the others at a table so that none covers another, rather than where it hangs, and the
- * words of the mark on a chip before it, if it has one.
+ * placed with the others at a table so that none covers another, rather than where it hangs, the
+ * words of the mark on a chip before it, if it has one, and the chrome's icon before both, if it has
+ * one.
  */
 export type ShowName = (
 	key: number,
@@ -49,6 +52,7 @@ export type ShowName = (
 	z: number,
 	stack: boolean,
 	mark?: string,
+	icon?: IconName,
 ) => void;
 
 /**
@@ -105,6 +109,9 @@ const AWAY_OPACITY = '0.6';
 /** The widest a name's text goes. */
 const WIDEST = '10em';
 
+/** The namespace an icon's elements are made in. */
+const SVG = 'http://www.w3.org/2000/svg';
+
 /**
  * How fast a name at a table glides to a new place, in CSS pixels a second: a row in about a sixth
  * of a second, a few pixels a frame.
@@ -115,6 +122,7 @@ interface Tag {
 	readonly element: HTMLElement;
 	name: string;
 	mark: string | undefined;
+	icon: IconName | undefined;
 	away: boolean;
 	/** Where it was last put, rounded to the pixel, or NaN while hidden. */
 	x: number;
@@ -211,6 +219,7 @@ export function createLabels(
 			element,
 			name: '',
 			mark: undefined,
+			icon: undefined,
 			away: false,
 			x: Number.NaN,
 			y: Number.NaN,
@@ -242,6 +251,33 @@ export function createLabels(
 			fontWeight: '700',
 		});
 		return chip;
+	};
+
+	/**
+	 * One of the chrome's icons, drawn in its round strokes as the page's own icons are, in the
+	 * primary's yellow, as the room's panel draws the host's crown, a little taller than the name's
+	 * letters.
+	 */
+	const iconOf = (name: IconName): SVGSVGElement => {
+		const svg = page.createElementNS(SVG, 'svg');
+		svg.setAttribute('viewBox', '0 0 24 24');
+		Object.assign(svg.style, {
+			width: '1.15em',
+			height: '1.15em',
+			marginInlineEnd: '0.3em',
+			verticalAlign: '-0.2em',
+			fill: 'none',
+			stroke: COLOR.primary,
+			strokeWidth: '2',
+			strokeLinecap: 'round',
+			strokeLinejoin: 'round',
+		});
+		for (const d of ICONS[name]) {
+			const path = page.createElementNS(SVG, 'path');
+			path.setAttribute('d', d);
+			svg.append(path);
+		}
+		return svg;
 	};
 
 	/** Puts `tag` with its foot's middle at (x, y), showing it if it was hidden. */
@@ -306,15 +342,17 @@ export function createLabels(
 				}
 			}
 			const atTable: (NameTag & { readonly tag: Tag })[] = [];
-			each((key, name, away, x, y, z, stack, mark) => {
+			each((key, name, away, x, y, z, stack, mark, icon) => {
 				const tag = tagFor(key);
 				tag.seen = updates;
-				if (tag.name !== name || tag.mark !== mark) {
+				if (tag.name !== name || tag.mark !== mark || tag.icon !== icon) {
 					tag.name = name;
 					tag.mark = mark;
+					tag.icon = icon;
 					// Text, never markup: a name is whatever the player typed.
 					tag.element.textContent = name;
 					if (mark !== undefined) tag.element.prepend(markOf(mark));
+					if (icon !== undefined) tag.element.prepend(iconOf(icon));
 					tag.width = Number.NaN;
 				}
 				if (tag.away !== away) {

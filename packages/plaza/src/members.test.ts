@@ -250,6 +250,21 @@ describe('createMembers', () => {
 		expect(dimmed.get(ana.id)).toBe(false);
 	});
 
+	it('passes a member’s mark and icon on to their name, and takes them off once they’re gone', () => {
+		const { members, placed } = setUp();
+		placed('ana', EAST);
+		const shown = () => {
+			const views: { mark: string | undefined; icon: string | undefined }[] = [];
+			members.each(({ mark, icon }) => views.push({ mark, icon }));
+			return views;
+		};
+		expect(shown()).toEqual([{ mark: undefined, icon: undefined }]);
+		members.set('ana', { name: 'ana', mark: 'DEV', icon: 'crown', away: false, character: null });
+		expect(shown()).toEqual([{ mark: 'DEV', icon: 'crown' }]);
+		members.set('ana', { name: 'ana', away: false, character: null });
+		expect(shown()).toEqual([{ mark: undefined, icon: undefined }]);
+	});
+
 	it('holds a member who goes away still where they were, mid-walk and mid-steer', () => {
 		const { members, placed, run, avatarOf } = setUp();
 		const from = { x: 3.5, z: 1.5 };
