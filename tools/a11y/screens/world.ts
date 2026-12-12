@@ -18,6 +18,7 @@ import {
 	type PublicUser,
 	type RoomAudience,
 	type RoomBots,
+	type RoomMove,
 	type RoomPlayer,
 	type RoomRef,
 	type RoomSession,
@@ -412,6 +413,8 @@ export interface Room {
 	 * and anyone seated in it leads its flow.
 	 */
 	readonly public?: boolean;
+	/** A public room's move to a fuller one, while its notice runs. */
+	readonly move?: RoomMove;
 	/** What the night's session adds to two games played, as its points and its final. */
 	readonly session?: Partial<RoomSession>;
 }
@@ -450,6 +453,7 @@ function viewOf(room: Room, seq: number): RoomView {
 		hostId: room.public ? null : (room.host ?? ANA),
 		contentLocale: 'en',
 		...(room.public ? { public: true } : {}),
+		...(room.move ? { move: room.move } : {}),
 		players,
 		selectedGame: room.selected ?? null,
 		game: room.game ?? null,

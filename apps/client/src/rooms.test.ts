@@ -1157,6 +1157,74 @@ describe('moving to the room a code found', () => {
 	});
 });
 
+describe('a public room’s move to a fuller one', () => {
+	const FULLER: RoomRef = { roomId: 'f1e2'.repeat(16), code: 'FULL' };
+	const givesPublic = { status: 200, body: PUBLIC };
+	const alone = () => true;
+
+	it('takes the player into the fuller room at once, never home, and tells the room left nothing', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, givesPublic);
+		const { rooms, sockets } = setUp({ server, startPublic: alone });
+		const { socket, connection } = await welcomed(rooms, sockets);
+		const seen = record(rooms);
+		socket.receive({ t: 'moved', room: FULLER });
+		socket.close(4014, 'moved');
+		expect(connection.state).toEqual({ phase: 'out', exit: { why: 'moved', room: FULLER } });
+		// Straight from one room to the other: no way in, no screen, between them.
+		expect(seen.map(({ kind }) => kind)).toEqual(['room', 'room']);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: FULLER, way: 'public' });
+		expect(rooms.state).not.toHaveProperty('back');
+		expect(addressedRoom(rooms.state)).toBe(FULLER.code);
+		const there = await welcomed(rooms, sockets);
+		expect(there.socket.path).toBe(roomSocketPath(FULLER.roomId, 'tkt-2', 'web'));
+		expect(there.connection.state.phase).toBe('in');
+		expect(server.waysIn()).toEqual([ROOMS]);
+		// The server moved them: the room left hears no leave from here.
+		expect(sentOn(socket).filter((message) => (message as { t: string }).t === 'act')).toEqual([]);
+	});
+
+	it('finds another public room, never that one, where the fuller room is gone before they got in', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, givesPublic, { status: 200, body: FRIENDS });
+		const { rooms, sockets } = setUp({ server, startPublic: alone });
+		const { socket } = await welcomed(rooms, sockets);
+		socket.receive({ t: 'moved', room: FULLER });
+		await settle();
+		const there = sockets.last();
+		there.open();
+		there.close(4012, 'expired');
+		await settle();
+		expect(server.calls.filter((call) => call.path === ROOMS).map((call) => call.body)).toEqual([
+			{ public: true, locale: 'es' },
+			{ public: true, locale: 'es', skip: FULLER.roomId },
+		]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: FRIENDS, way: 'public' });
+		expect(rooms.state).not.toHaveProperty('back');
+	});
+
+	it('goes home as from any room once they got in there, when it’s gone later', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, givesPublic);
+		const { rooms, sockets } = setUp({ server, startPublic: alone });
+		const { socket } = await welcomed(rooms, sockets);
+		socket.receive({ t: 'moved', room: FULLER });
+		const there = await welcomed(rooms, sockets);
+		there.socket.close(4012, 'expired');
+		await settle();
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine', back: 'room.gone' });
+	});
+
+	it('says the connection was lost, with Try again, on a move’s close that came without where', () => {
+		expect(stayEnd({ why: 'closed', reason: 'moved', code: 4014 })).toEqual({
+			kind: 'stopped',
+			text: 'room.lost',
+			again: 'failure.retry',
+		});
+		expect(stayEnd({ why: 'moved', room: FULLER })).toEqual({ kind: 'moved', room: FULLER });
+	});
+});
+
 describe('a room’s link, opened where the player was in another room', () => {
 	const LAST: KeptRoom = { room: FRIENDS, player: LUNA };
 
@@ -1527,6 +1595,8 @@ const ENDS: Readonly<Record<string, StayOutcome>> = {
 	live_timeout: { kind: 'stopped', text: 'door.timedOut', again: 'failure.retry' },
 	not_live: LOST,
 	expired: { kind: 'home', ended: 'room.gone' },
+	// A move's close that came without the `moved` that names where: the room left sends it again.
+	moved: LOST,
 	maintenance: { kind: 'maintenance' },
 };
 

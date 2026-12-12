@@ -30,8 +30,11 @@ interface Member {
 	readonly id: string;
 }
 
-/** Why a member left, when it wasn't by leaving. */
-export const LEAVE_REASONS = ['away', 'audience'] as const;
+/**
+ * Why a member left, when it wasn't by leaving: away too long, to the audience, or moved with a
+ * public room's people to a fuller one.
+ */
+export const LEAVE_REASONS = ['away', 'audience', 'moved'] as const;
 
 export type LeaveReason = (typeof LEAVE_REASONS)[number];
 

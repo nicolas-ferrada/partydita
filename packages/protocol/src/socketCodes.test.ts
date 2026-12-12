@@ -34,10 +34,12 @@ describe('the socket’s error codes', () => {
 			kicked: false,
 			locked_gesture: true,
 			maintenance: false,
+			moving: true,
 			no_awards_yet: true,
 			no_game: true,
 			no_game_selected: true,
 			no_invite: true,
+			no_move: true,
 			no_pinata: true,
 			no_seat: true,
 			not_due: true,
@@ -90,6 +92,7 @@ describe('the socket’s close codes', () => {
 			4011: false,
 			4012: false,
 			4013: false,
+			4014: false,
 		});
 	});
 
@@ -103,6 +106,11 @@ describe('the socket’s close codes', () => {
 		for (const reason of CLOSE_CODES[4010].reasons) {
 			expect(reconnectsAfterError(reason), reason).toBe(false);
 		}
+	});
+
+	it('never come back to a public room that moved the player to a fuller one', () => {
+		expect(CLOSE_CODES[4014].reasons).toEqual(['moved']);
+		expect(reconnectsAfterClose(4014)).toBe(false);
 	});
 
 	it('come back after the session that opened the socket ended, as after one gone silent', () => {

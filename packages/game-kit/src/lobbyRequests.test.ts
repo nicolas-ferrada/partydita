@@ -260,6 +260,7 @@ describe('why the room refused a lobby’s ask', () => {
 		expect(refusalOf('in_game')).toBe('lobby.inGame');
 		expect(refusalOf('bad_options')).toBe('lobby.badOptions');
 		expect(refusalOf('no_awards_yet')).toBe('lobby.noAwardsYet');
+		expect(refusalOf('moving')).toBe('lobby.moving');
 		expect(refusalOf('public_room')).toBe('kit.refused.publicRoom');
 	});
 
