@@ -54,6 +54,7 @@ import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { activityInstance } from './daily/activityInstance';
 import { createDailyChannel } from './daily/dailyChannel';
+import { followDailyEnd } from './daily/dailyEnd';
 import { followRoomGames } from './daily/dailyInRoom';
 import { dailyInAddress, openDailyFromLink } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
@@ -330,14 +331,15 @@ checkConsentAfterStart({
 // Once the player may play, the room the page was opened with, else a public room in their
 // language, else home: the Activity's room, where the app runs in one, or else the player's own,
 // which leaving a room goes back to too. A page opened for the Daily Trivia starts at home, where a
-// game a stranger starts never closes its screen, and so does a streamer, who'd put strangers on
-// their stream. The room whose audience the player is in is kept on the device, by its id alone, so
+// game a stranger starts never closes its screen, until its play is done, and so does a streamer,
+// who'd put strangers on their stream. The room whose audience the player is in is kept on the device, by its id alone, so
 // that after a reload its first socket goes back to the audience rather than take a free place by
 // surprise. The room the player is in is kept in the tab and on the device, so that a page whose
 // link finds another room leaves the one they were last in, on a stay of its own, which says nothing
 // of the player's streamer mode: they're only leaving. It's called off as the player goes back into
 // that room.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
+const startsPublic = (): boolean => !streamerMode.on;
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
 const lastRoomKept = roomMemory(
@@ -364,7 +366,7 @@ const rooms = createRooms({
 	// it.
 	locale: () => i18n.locale,
 	linked,
-	startPublic: () => !dailyLinked && !streamerMode.on,
+	startPublic: () => !dailyLinked && startsPublic(),
 	last: lastRoomKept.last(),
 	leaveBehind: (room) =>
 		leaveBehind(
@@ -572,7 +574,7 @@ followRoomGames({ rooms, status: dailyStatus, screen: daily });
 // Daily Trivia arrives in, as the first status says, with today's play not finished, opens the Daily
 // Trivia once the player may play, unless a room's link came with it, which wins, or a game runs in
 // the player's room then, whose table the player goes to.
-openDailyFromLink({
+const dailyOpened = openDailyFromLink({
 	room: linked !== undefined,
 	rooms,
 	ready,
@@ -618,6 +620,17 @@ const callReturn = followCallReturn({
 	people: platform.activityPeople,
 	timers: window,
 	now: () => performance.now(),
+});
+// Once the player finishes the Daily Trivia the page opened by itself, alone at home, they go to a
+// public room, as the start would have taken them but for it, or inside an Activity, are offered one
+// at once.
+followDailyEnd({
+	rooms,
+	screen: daily,
+	status: dailyStatus,
+	opened: dailyOpened,
+	startsPublic,
+	offer: publicOffer,
 });
 // A room whose stream ended tells those it brings in from its audience, for a few seconds.
 const liveEnd = followLiveEnd({ rooms, mode: streamerMode, timers: window });
