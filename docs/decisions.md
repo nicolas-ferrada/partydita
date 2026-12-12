@@ -3343,6 +3343,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Why:** the founder found the options' row and the press for the rest of the description harder to read than the scroll they saved.
 - **The accessibility check** no longer plays the lobbies on two short phones, which it did only to fail one that scrolls.
 
+## 2026-12-11 · In close on the player, only whoever is in the camera's way steps aside [D]
+
+- **Decision:** the founder's call: friends stay in view while the player gestures to them. In close on the player, under Emotes, "Your profile" and the Shop, whoever stands more than 0.5 m nearer the camera than the player steps aside only where they'd show over them, within two bodies' width of the camera's line to them, or where they stand more than halfway to the camera, and would show bigger than the player (`standsBefore`, `architecture.md` § 3.4). Whoever stands nearer the camera but further to a side stays. It's what "Your character on a computer: the camera in close" (2026-11-15) says, "Who stands beside or behind them stays", which the code had kept for whoever stood beside or behind them alone: anyone nearer the camera stepped aside, however far to a side, and since "Emotes, the profile and the Shop frame the player" (2026-12-11), friends gathered round the player vanished as they opened Emotes.
+- **How,** the main agent's calls within it, which the founder may still change:
+  - **Measured from the camera where it stands on that frame,** as the close-up at a table measures who's in its way, so that whoever comes near it on its way in steps aside as it comes.
+  - **Two bodies' width,** the player's and theirs: nearer the line, some of the player shows behind them.
+- **Rejected alternatives:**
+  - **Nobody stepping aside under Emotes:** a friend right before the player hides the gesture they're picking, and one who walks by near the camera shows as big as the picture.
+  - **Those in the way fading rather than shrinking away:** a new kind of drawing for the avatars, for one case.
+
 ## Open
 
 - **The final license,** when the repo opens.

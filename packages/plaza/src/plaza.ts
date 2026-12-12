@@ -979,7 +979,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				nearPinata.emit(nearIt);
 			}
 			// While the camera is in close on the player, or on its way there, whoever stands before
-			// them steps aside, as they come and go; and all come back as it moves out. So does whoever
+			// them in its way, or near it, steps aside, as they come and go; and all come back as it
+			// moves out. So does whoever
 			// stands, not sat down, before whom it's in close on at a table, between them and the camera.
 			const close = director.view === playerClose;
 			const atTable = visit.table !== null && closeUpOn !== null ? whereIs(closeUpOn) : null;
@@ -990,7 +991,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					avatars.setAside(
 						a.id,
 						close
-							? standsBefore(player, a)
+							? standsBefore(player, a, eye)
 							: atTable !== null && focus !== undefined && stepsAside(focus, atTable, a, eye),
 					);
 			}
