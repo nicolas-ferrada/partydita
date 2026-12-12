@@ -1,7 +1,8 @@
 // The offer of a public room to a player alone in the Activity's room. Once nobody else has had the
-// Activity open, nor been in its room, for a while, a card asks whether they'd play with people while
-// their friends arrive, naming the nickname they'd play under: Discord asks that a Discord name show
-// to people from other servers only once the player confirms, and going is that confirmation. The
+// Activity open, nor been in its room, for a while, or at once at a pause the player came to on
+// their own, as the Daily Trivia's end, a card asks whether they'd play with people while their
+// friends arrive, naming the nickname they'd play under: Discord asks that a Discord name show to
+// people from other servers only once the player confirms, and going is that confirmation. The
 // card goes as soon as anyone arrives, and never shows while a game runs or where the platform
 // can't tell who has the Activity open. "Go to a public room" looks for one while the player stays,
 // and moves them there, or says on the card why not; its close puts it away for this stay in the
@@ -45,6 +46,12 @@ export interface PublicOffer extends Readable<OfferState> {
 	go(): Promise<void>;
 	/** The card's close: puts it away for this stay in the room. */
 	close(): void;
+	/**
+	 * Shows the card at once, rather than once the player has been alone for a while, where it would
+	 * show then: at a pause the player came to on their own, as the Daily Trivia's end, with nobody
+	 * else to wait for.
+	 */
+	showNow(): void;
 }
 
 export interface PublicOfferOptions {
@@ -61,18 +68,24 @@ const SHOWN: OfferState = { kind: 'shown' };
 const FINDING: OfferState = { kind: 'finding' };
 
 /**
- * Whether the player is alone, as the room's connection says it and `people` have the Activity open,
- * the player among them: in the room and one of its members, with no game running, nobody else in
- * it (`othersHere`, so bots and those away aside), and nobody else with the Activity open. Never
- * where the platform hasn't said how many.
+ * Whether the player is alone in the room, as its connection says it: in it and one of its members,
+ * with no game running, and nobody else in it (`othersHere`, so bots and those away aside).
+ */
+export function aloneInRoom(state: RoomConnectionState | undefined): boolean {
+	if (state?.phase !== 'in') return false;
+	const { room } = state;
+	return isMember(room) && room.view.game === null && !othersHere(room);
+}
+
+/**
+ * Whether the player is alone in the room (`aloneInRoom`) and in the Activity, as `people` have it
+ * open, the player among them. Never where the platform hasn't said how many.
  */
 export function aloneIn(
 	state: RoomConnectionState | undefined,
 	people: number | undefined,
 ): boolean {
-	if (people === undefined || people > 1 || state?.phase !== 'in') return false;
-	const { room } = state;
-	return isMember(room) && room.view.game === null && !othersHere(room);
+	return people !== undefined && people <= 1 && aloneInRoom(state);
 }
 
 /** For as long as the page lives. Where the platform can't tell who has the Activity open, never. */
@@ -163,6 +176,11 @@ export function createPublicOffer({
 			if (offer.state.kind === 'hidden' || offer.state.kind === 'finding') return;
 			closed = true;
 			see();
+		},
+		showNow() {
+			if (offer.state.kind !== 'hidden' || closed || !aloneIn(stayState, count)) return;
+			stopClock();
+			offer.set(SHOWN);
 		},
 	};
 	return publicOffer;

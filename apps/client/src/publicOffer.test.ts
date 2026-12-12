@@ -10,7 +10,7 @@ import {
 import type { GameState, RoomPlayer, RoomRef, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Step } from './maintenance';
-import { aloneIn, ALONE_MS, createPublicOffer, type OfferState } from './publicOffer';
+import { aloneIn, aloneInRoom, ALONE_MS, createPublicOffer, type OfferState } from './publicOffer';
 import type { Found, Rooms, RoomsState } from './rooms';
 
 const LUNA = 'p-5b0f3c2e';
@@ -198,6 +198,26 @@ function setUp(found?: () => Promise<Found>) {
 	return { rooms, people, clock, steps, offer, seen, stay };
 }
 
+describe('aloneInRoom', () => {
+	it('is the player alone in the room, with no game running, whoever has the Activity open', () => {
+		expect(aloneInRoom(IN_ALONE)).toBe(true);
+		const players = [player(LUNA), player(BOT, 'bot'), player(SOL)];
+		expect(aloneInRoom({ phase: 'in', room: room({ players, online: [LUNA, BOT] }) })).toBe(true);
+	});
+
+	it('is never with someone else in the room or its audience, during a game, or out of it', () => {
+		expect(aloneInRoom(WITH_SOL)).toBe(false);
+		const watched = room();
+		const audience = { ...watched.view.audience, count: 1 };
+		expect(
+			aloneInRoom({ phase: 'in', room: { ...watched, view: { ...watched.view, audience } } }),
+		).toBe(false);
+		expect(aloneInRoom({ phase: 'in', room: room({ game: GAME }) })).toBe(false);
+		expect(aloneInRoom({ phase: 'reconnecting', room: room() })).toBe(false);
+		expect(aloneInRoom(undefined)).toBe(false);
+	});
+});
+
 describe('aloneIn', () => {
 	it('is the player alone in the room and in the Activity, with no game running', () => {
 		expect(aloneIn(IN_ALONE, 1)).toBe(true);
@@ -326,6 +346,79 @@ describe('the offer of a public room', () => {
 		rooms.enter(fakeStay().connection);
 		clock.advance(ALONE_MS);
 		expect(offer.state).toEqual({ kind: 'shown' });
+	});
+});
+
+describe('showing the offer at once', () => {
+	it('shows the card to a player alone, without waiting, and it stays as the wait runs out', () => {
+		const { clock, offer, seen } = setUp();
+		offer.showNow();
+		expect(offer.state).toEqual({ kind: 'shown' });
+		clock.advance(ALONE_MS);
+		expect(offer.state).toEqual({ kind: 'shown' });
+		expect(seen.filter(({ kind }) => kind === 'shown')).toHaveLength(1);
+	});
+
+	it('goes as anyone arrives after, as the card does', () => {
+		const { offer, people } = setUp();
+		offer.showNow();
+		people.tell(2);
+		expect(offer.state).toEqual({ kind: 'hidden' });
+	});
+
+	it('shows nothing with someone else in the Activity or the room, or a game running', () => {
+		const first = setUp();
+		first.people.tell(2);
+		first.offer.showNow();
+		expect(first.offer.state).toEqual({ kind: 'hidden' });
+		const second = setUp();
+		second.stay.set(WITH_SOL);
+		second.offer.showNow();
+		expect(second.offer.state).toEqual({ kind: 'hidden' });
+		const third = setUp();
+		third.stay.set({ phase: 'in', room: room({ game: GAME }) });
+		third.offer.showNow();
+		expect(third.offer.state).toEqual({ kind: 'hidden' });
+	});
+
+	it('shows nothing once the player put the card away in this stay', () => {
+		const { clock, offer } = setUp();
+		clock.advance(ALONE_MS);
+		offer.close();
+		offer.showNow();
+		expect(offer.state).toEqual({ kind: 'hidden' });
+	});
+
+	it('shows nothing outside the Activity’s room, or where the platform can’t tell', () => {
+		const rooms = fakeRooms();
+		const people = fakePeople();
+		const offer = createPublicOffer({
+			rooms: rooms.rooms,
+			people: people.people,
+			timers: fakeClock().timers,
+			onMaintenance: () => {},
+		});
+		rooms.enter(fakeStay().connection, 'public');
+		people.tell(1);
+		offer.showNow();
+		expect(offer.state).toEqual({ kind: 'hidden' });
+		const unknown = createPublicOffer({
+			rooms: rooms.rooms,
+			people: UNAVAILABLE,
+			timers: fakeClock().timers,
+			onMaintenance: () => {},
+		});
+		rooms.enter(fakeStay().connection);
+		unknown.showNow();
+		expect(unknown.state).toEqual({ kind: 'hidden' });
+	});
+
+	it('leaves a look on its way, or a failure on the card, as they are', async () => {
+		const { clock, offer } = setUp(() => Promise.resolve({ failure: 'room.serversFull' }));
+		clock.advance(ALONE_MS);
+		await offer.go();
+		offer.showNow();
+		expect(offer.state).toEqual({ kind: 'failed', failure: 'room.serversFull' });
 	});
 });
 
