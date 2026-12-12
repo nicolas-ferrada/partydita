@@ -201,6 +201,15 @@ const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, han
 const PUBLIC_ROOM: Room = { ...LOBBY_ROOM, public: true };
 
 /**
+ * The same, about to take its people to a fuller public room of six, Caro staying: its time far
+ * enough ahead that its seconds still count while the check walks it.
+ */
+const MOVING_ROOM: Room = {
+	...PUBLIC_ROOM,
+	move: { people: 6, until: 10 * 60_000, stay: [CARO] },
+};
+
+/**
  * The same, with three in its audience and a seat to give: Zoe asked to play, and two have points
  * on its top.
  */
@@ -686,6 +695,14 @@ const ROOM: readonly State[] = [
 	stateOf('room/public/live', '[role="dialog"] h2.room:has(.chip.live) .chip:not(.live)', {
 		room: { ...PUBLIC_ROOM, live: [ANA] },
 		steps: [OPEN_ROOM],
+	}),
+	// The public room taking its people to a fuller one between games: the notice among the others
+	// in the plaza, how many are there and its seconds, with "Stay"; and over the table's panel, at
+	// the table, where the room's lobby is.
+	stateOf('room/public/move', named('room.stay', 'button'), { room: MOVING_ROOM }),
+	stateOf('room/public/move-table', named('room.stay', 'button'), {
+		room: MOVING_ROOM,
+		steps: [SIT],
 	}),
 	// The gestures and quick phrases, from Emotes in the bar or the dock.
 	stateOf('room/moments', named('moments.title', 'dialog'), {
