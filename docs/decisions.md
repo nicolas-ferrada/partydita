@@ -3393,6 +3393,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **No lock for anyone in a public room,** every chip there to read: the press that did nothing and said nothing, which 2026-12-07 ended.
   - **The cut-short controls for anyone seated,** as the skip of a turn: one stranger could cut another short; the room refuses them anyway.
 
+## 2026-12-12 · After the Daily Trivia, a player alone goes to a public room [D]
+
+- **Decision:** the founder's call. A player who finishes the Daily Trivia the page opened for them, alone in the room the page started them in, isn't left there (`architecture.md` § 3.6):
+  - **On the web,** where a page opened for the Daily Trivia (`?daily=1`) starts the player in their own room, they go to a public room in their language once they close its screen, as the start would have taken them but for the Daily Trivia.
+  - **Inside a Discord Activity,** the offer of a public room in the Activity's room shows at once, with the player's nickname and "Change", rather than moving them: nothing takes anyone out of their call, or shows their Discord name to strangers before they confirm it.
+  - **With someone else in the room, its audience included, or for a player who came by a link,** nothing changes.
+- **How,** the main agent's calls within it, which the founder may still change:
+  - **Alone is the offer's rule** (`aloneInRoom`): Leave's `othersHere`, with the player one of the room's members and no game running, so bots and those away count as nobody, and nobody is moved from a game. Inside an Activity, the offer counts who has it open too.
+  - **Only after a Daily Trivia the page opened by itself,** from its link or in its Discord channel, **at the first close with today's play finished, once per page:** a player who opened it from its card, or who later leaves the public room for their own, stays where they chose. A close on a play left halfway changes nothing, since in a public room a game a stranger starts would close the screen of the play they mean to continue.
+  - **Streamer mode keeps the player at home,** as the start does.
+  - **Nothing is said,** as the start says nothing. Where no public room comes, the server's maintenance included, the player stays in their own room.
+  - **A card the player put away earlier in the stay stays away** inside an Activity: they already said "Not now".
+- **Why:** a page opened for the Daily Trivia starts at home so that a stranger's game never closes its screen. Once the play is done, that reason is gone, and the player was left alone in an empty room while public rooms may have people. Inside Discord, no Activity moves its players out of their call by itself, and Discord asks that a player confirm before their name shows to people from other servers.
+- **What it amends:** 2026-11-20's "A player who arrives alone enters a public room", whose page opened for the Daily Trivia kept the player in their own room for as long as they stayed.
+- **Rejected alternatives:**
+  - **Moving the player inside Discord too:** it would take them from their call's room while their friends may still come, and show their Discord name to strangers before they confirm it.
+  - **A notice before the move, with "Stay":** the start asks nothing either, and Leave takes the player back to their own room at any time.
+
 ## Open
 
 - **The final license,** when the repo opens.
