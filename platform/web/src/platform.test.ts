@@ -23,6 +23,10 @@ describe('the web platform', () => {
 		expect(createWebPlatform().activityRoom).toEqual({ available: false });
 	});
 
+	it('runs in no Activity, so nobody else has it open', () => {
+		expect(createWebPlatform().activityPeople).toEqual({ available: false });
+	});
+
 	it('runs in no Activity, so in no server’s channel', () => {
 		expect(createWebPlatform().activityChannel).toBeUndefined();
 	});

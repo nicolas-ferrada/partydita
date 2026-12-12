@@ -3,6 +3,7 @@
 import type { Welcome } from '@partydita/protocol';
 import type { Page } from 'playwright-core';
 import type { MessageKey } from '../../packages/core/src/i18n/messages.ts';
+import type { FakedDiscord } from './discord.ts';
 
 /**
  * An element as screen readers name it, its role and its name, or a text on screen, by its key in
@@ -27,12 +28,17 @@ export type Step =
 	| { readonly pad: Named | string }
 	/** Types `text` into a field, by its name, as the player would, replacing what it held. */
 	| { readonly type: { readonly into: Named | string; readonly text: string } }
-	/** The room's socket sends a message, as the server would. */
+	/**
+	 * The room's socket sends a message, as the server would: once the room its view names, or with
+	 * none, the first room, has welcomed the player in, on that room's sockets.
+	 */
 	| { readonly send: unknown }
 	/** The room's socket closes, and every one after it closes as it opens, as with no connection. */
 	| { readonly drop: true }
 	/** The page's clock runs on by this many milliseconds at once, firing its timers on the way. */
 	| { readonly later: number }
+	/** Discord says this many have the Activity open now, the player among them. */
+	| { readonly people: number }
 	/**
 	 * What scrolls an element, its nearest scrolling ancestor, goes to its end, as a player reads on
 	 * to it: where a foot sticks over what scrolls, as a lobby's Start bar, it covers nothing there,
@@ -94,6 +100,13 @@ export interface State {
 	readonly answers: readonly Answer[];
 	/** The room the page opens in, or none. */
 	readonly room?: FakedRoom | undefined;
+	/**
+	 * The other rooms the page may go to from it, each by its id: a socket opens on the one its
+	 * address names, and on `room` otherwise.
+	 */
+	readonly rooms?: readonly FakedRoom[];
+	/** Where the page opens as a Discord Activity, with Discord faked around it (discord.ts). */
+	readonly discord?: FakedDiscord;
 	/** What happens once the page opens, in order. */
 	readonly steps: readonly Step[];
 	/** What shows once the state is reached, by its name or a CSS selector: the audit waits for it. */

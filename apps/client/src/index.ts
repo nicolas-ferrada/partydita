@@ -73,6 +73,7 @@ import { offeredGames } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
+import { followCallReturn } from './callReturn';
 import { followHost } from './hostNote';
 import { createInterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 import { createInviteNotes, inviteWords } from './invites';
@@ -101,6 +102,7 @@ import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { createPublicOffer } from './publicOffer';
 import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
@@ -603,6 +605,20 @@ const liveNote = createLiveNote(rooms);
 // A room tells the player who hosts it as they come in, with someone else there, and everyone in it
 // who hosts it now as that changes, for a few seconds.
 const hostNote = followHost({ rooms, timers: window });
+// Inside an Activity, a player alone in its room for a while is offered a public room, and one who
+// went to one is taken back between games once someone else opens the Activity.
+const publicOffer = createPublicOffer({
+	rooms,
+	people: platform.activityPeople,
+	timers: window,
+	onMaintenance: (step) => maintenance.report(step),
+});
+const callReturn = followCallReturn({
+	rooms,
+	people: platform.activityPeople,
+	timers: window,
+	now: () => performance.now(),
+});
 // A room whose stream ended tells those it brings in from its audience, for a few seconds.
 const liveEnd = followLiveEnd({ rooms, mode: streamerMode, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
@@ -865,6 +881,7 @@ void i18n.ready.then(() => {
 			reconnecting,
 			liveNote,
 			hostNote,
+			activity: { offer: publicOffer, back: callReturn },
 			teamEntrance,
 			liveEnd,
 			leaving,

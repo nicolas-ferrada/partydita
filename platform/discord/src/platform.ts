@@ -15,6 +15,7 @@ import {
 import type { ActivityChannel, RoomPlatform } from '@partydita/protocol';
 import { createDiscordClipboard } from './copy';
 import type { DiscordFetch } from './moment';
+import { createPeopleReports } from './people';
 import { createThermalReports } from './thermal';
 
 /** What the platform asks of `authorize`: a code for the player's identity, and nothing more. */
@@ -35,6 +36,10 @@ interface Sdk {
 		event: 'THERMAL_STATE_UPDATE',
 		listener: (event: { readonly thermal_state: unknown }) => unknown,
 	): Promise<unknown>;
+	subscribe(
+		event: 'ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE',
+		listener: (event: { readonly participants: unknown }) => unknown,
+	): Promise<unknown>;
 	close(code: number, message: string): void;
 	readonly commands: {
 		authorize(args: AuthorizeArgs): Promise<{ readonly code: string }>;
@@ -43,6 +48,7 @@ interface Sdk {
 		openExternalLink(args: { readonly url: string }): Promise<unknown>;
 		openInviteDialog(): Promise<unknown>;
 		shareLink(args: { readonly message: string }): Promise<{ readonly success: boolean }>;
+		getActivityInstanceConnectedParticipants(): Promise<{ readonly participants: unknown }>;
 	};
 }
 
@@ -157,8 +163,13 @@ export function createDiscordPlatform({
 	timers,
 }: DiscordOptions): Platform {
 	const { thermal, report } = createThermalReports();
+	const { people, report: reportPeople } = createPeopleReports();
 	const created = create(clientId, loadSdk);
-	const started = withinTime(start(created, report, fetch), READY_TIMEOUT_MS, timers);
+	const started = withinTime(
+		start(created, { thermal: report, people: reportPeople }, fetch),
+		READY_TIMEOUT_MS,
+		timers,
+	);
 	const ready = started.then(() => {});
 	// Whoever asks reads the failure from ready(). Until someone does, it isn't an unhandled one.
 	ready.catch(() => {});
@@ -220,6 +231,9 @@ export function createDiscordPlatform({
 			available: true,
 			instanceId: () => started.then((discord) => discord.instanceId),
 		},
+		// Discord lists who has the Activity's instance open, with no scope: as the SDK gets ready, and
+		// on every change.
+		activityPeople: { available: true, follow: people.follow },
 		// Discord's dialog invites to this Activity, and so to its room: it needs neither the room's
 		// code, nor its link, nor its line, and Discord writes its own invite. The room's link opens
 		// the room in a browser, out of the Activity, so it isn't offered to copy beside it.
@@ -330,16 +344,25 @@ function withinTime<Value>(promise: Promise<Value>, ms: number, timers: Timers):
 	});
 }
 
+/** Where the platform takes what Discord reports by itself, once the SDK is ready. */
+interface Reports {
+	/** Each thermal state Discord sends. */
+	readonly thermal: (value: unknown) => void;
+	/** Each list of the instance's participants Discord sends. */
+	readonly people: (participants: unknown) => void;
+}
+
 /** Settles once the SDK is ready, with what the platform asks of Discord. */
 async function start(
 	created: Promise<Created>,
-	reportThermal: (value: unknown) => void,
+	reports: Reports,
 	fetch: DiscordFetch,
 ): Promise<Discord> {
 	const { sdk, clientId } = await created;
 	await sdk.ready();
-	// Discord takes the SDK's commands once it's ready. Getting ready doesn't wait for this one.
-	void followThermal(sdk, reportThermal);
+	// Discord takes the SDK's commands once it's ready. Getting ready waits for neither of these.
+	void followThermal(sdk, reports.thermal);
+	void followPeople(sdk, reports.people);
 	return {
 		authorize: () => authorize(sdk, clientId),
 		openExternalLink: (url) => {
@@ -450,6 +473,27 @@ async function followThermal(sdk: Sdk, report: (value: unknown) => void): Promis
 		await sdk.subscribe('THERMAL_STATE_UPDATE', (event) => report(event.thermal_state));
 	} catch {
 		// Nothing to do: an unknown state lowers nothing, and the reason holds nothing to act on.
+	}
+}
+
+/**
+ * Reports who has the Activity's instance open: the list Discord gives once asked, and each list
+ * its event sends on a change after. Neither needs a scope or the SDK authenticated, so they start
+ * before sign-in. A list the event sends before the answer comes is the newer one, and the answer
+ * is dropped then. Without the event the count would go stale, so where subscribing fails it's
+ * never reported, and stays unknown.
+ */
+async function followPeople(sdk: Sdk, report: (participants: unknown) => void): Promise<void> {
+	let heard = false;
+	try {
+		await sdk.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', (event) => {
+			heard = true;
+			report(event.participants);
+		});
+		const { participants } = await sdk.commands.getActivityInstanceConnectedParticipants();
+		if (!heard) report(participants);
+	} catch {
+		// Nothing to do: an unknown count offers nothing, and the reason holds nothing to act on.
 	}
 }
 

@@ -32,6 +32,8 @@ import * as tuttiFrutti from '../../../games/tutti_frutti/src/fixtures.ts';
 import * as twentyOne from '../../../games/twenty_one/src/fixtures.ts';
 import type { Answer, Named, State, Step } from '../state.ts';
 import {
+	ACTIVITY_ANSWERS,
+	ACTIVITY_ROOM,
 	ANA,
 	BETO,
 	CARO,
@@ -208,6 +210,18 @@ const MOVING_ROOM: Room = {
 	...PUBLIC_ROOM,
 	move: { people: 6, until: 10 * 60_000, stay: [CARO] },
 };
+
+/** The room of the Discord Activity the page opens in, Beto alone in it, as his own would be. */
+const ACTIVITY_ALONE: Room = { ...OWN_ROOM, at: ACTIVITY_ROOM };
+/** Inside the Activity, alone in it, as Discord says. */
+const IN_ACTIVITY_ALONE = {
+	room: ACTIVITY_ALONE,
+	answers: ACTIVITY_ANSWERS,
+	discord: { people: 1 },
+} as const;
+// Once the Activity's room has Beto in it, past the while a player waits alone there before the
+// offer of a public room.
+const ALONE_A_WHILE: readonly Step[] = [{ send: changeTo(ACTIVITY_ALONE) }, { later: 20_000 }];
 
 /**
  * The same, with three in its audience and a seat to give: Zoe asked to play, and two have points
@@ -703,6 +717,29 @@ const ROOM: readonly State[] = [
 	stateOf('room/public/move-table', named('room.stay', 'button'), {
 		room: MOVING_ROOM,
 		steps: [SIT],
+	}),
+	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
+	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at
+	// the table.
+	stateOf('activity/offer', named('activity.offerGo', 'button'), {
+		...IN_ACTIVITY_ALONE,
+		steps: ALONE_A_WHILE,
+	}),
+	stateOf('activity/offer-table', named('activity.offerGo', 'button'), {
+		...IN_ACTIVITY_ALONE,
+		steps: [SIT, ...ALONE_A_WHILE],
+	}),
+	// Gone from there to a public room, as someone else opens the Activity: the way back to its room
+	// between games, its seconds counting, with "Stay".
+	stateOf('activity/return', named('activity.returnTitle', 'text'), {
+		...IN_ACTIVITY_ALONE,
+		rooms: [PUBLIC_ROOM],
+		steps: [
+			...ALONE_A_WHILE,
+			press('activity.offerGo'),
+			{ send: changeTo(PUBLIC_ROOM) },
+			{ people: 2 },
+		],
 	}),
 	// The gestures and quick phrases, from Emotes in the bar or the dock.
 	stateOf('room/moments', named('moments.title', 'dialog'), {

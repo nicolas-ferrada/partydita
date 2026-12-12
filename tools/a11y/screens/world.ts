@@ -32,6 +32,7 @@ import {
 	type Welcome,
 } from '@partydita/protocol';
 import { ANA, BETO, CARO, DANI, SEATS, ZOE } from '../../../games/impostor/src/fixtures.ts';
+import type { FakedDiscord } from '../discord.ts';
 import type { Answer, FakedRoom, State, Step } from '../state.ts';
 
 export { ANA, BETO, CARO, DANI, ZOE };
@@ -61,6 +62,19 @@ export const ROOM_ID = 'a11y'.repeat(16);
  */
 export const FRIENDS_CODE = 'ZQWD';
 export const FRIENDS_ID = 'f00d'.repeat(16);
+/** The room of the Discord Activity a page opens in, which the server finds by its instance. */
+export const ACTIVITY_ROOM: RoomRef = { roomId: 'ca11'.repeat(16), code: 'CALL' };
+
+/** The API's answers on the way into the Activity's room: finding it, and its socket's ticket. */
+export const ACTIVITY_ANSWERS: readonly Answer[] = [
+	{ method: 'POST', path: '/api/rooms/discord', status: 200, body: ACTIVITY_ROOM },
+	{
+		method: 'POST',
+		path: `/api/rooms/${ACTIVITY_ROOM.roomId}/ticket`,
+		status: 200,
+		body: { ticket: 'a11y-ticket' } satisfies RoomTicket,
+	},
+];
 
 /** Whose screen it is: Beto at the table, or Zoe in the room's audience. */
 export type Viewer = 'player' | 'audience';
@@ -417,6 +431,8 @@ export interface Room {
 	readonly move?: RoomMove;
 	/** What the night's session adds to two games played, as its points and its final. */
 	readonly session?: Partial<RoomSession>;
+	/** Which room it is, where it isn't the one at `ROOM_ID` and `CODE`. */
+	readonly at?: RoomRef;
 }
 
 /**
@@ -446,8 +462,8 @@ function viewOf(room: Room, seq: number): RoomView {
 		...(team.has(person.id) ? { team: true } : {}),
 	}));
 	return {
-		id: ROOM_ID,
-		code: CODE,
+		id: room.at?.roomId ?? ROOM_ID,
+		code: room.at?.code ?? CODE,
 		seq,
 		step: 7,
 		hostId: room.public ? null : (room.host ?? ANA),
@@ -487,8 +503,8 @@ export function roomOf(room: Room): FakedRoom {
 	};
 	const door = room.door ? people.filter(({ id }) => room.live?.includes(id)) : [];
 	return {
-		code: CODE,
-		id: ROOM_ID,
+		code: room.at?.code ?? CODE,
+		id: room.at?.roomId ?? ROOM_ID,
 		clock: room.clock ?? 0,
 		welcome,
 		...(door.length > 0 ? { door: door.map(({ name }) => name) } : {}),
@@ -533,6 +549,10 @@ export interface Setup {
 	readonly character?: string;
 	/** The coins the account's shop says, where they're fewer than the profile's. */
 	readonly coins?: number;
+	/** The other rooms the page may go to from its room, each `at` its own. */
+	readonly rooms?: readonly Room[];
+	/** Where the page opens as a Discord Activity, with Discord faked around it. */
+	readonly discord?: FakedDiscord;
 }
 
 /** A screen state: the device, the API and the room, from what it sets up. */
@@ -552,6 +572,8 @@ export function stateOf(name: string, shows: State['shows'], setup: Setup = {}):
 			...(room ? ROOM_ANSWERS : []),
 		],
 		room: room && roomOf(room),
+		...(setup.rooms ? { rooms: setup.rooms.map(roomOf) } : {}),
+		...(setup.discord ? { discord: setup.discord } : {}),
 		steps: setup.steps ?? [],
 		shows,
 		...(setup.opener ? { opener: setup.opener } : {}),
