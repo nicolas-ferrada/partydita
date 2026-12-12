@@ -232,16 +232,11 @@ function fakeConnection(serverNow: () => number) {
 			const view = { ...room.view, seq: room.seq + 1, players };
 			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
 		},
-		/** A `state` with `id` hosting the room, or nobody, in a public room or not. */
+		/** A `state` with `id` hosting the room, or nobody, and public from then on with `open`. */
 		host(id: string | null, open = false) {
 			if (!room) throw new Error('Not in the room');
-			const { public: _, ...rest } = room.view;
-			const view = {
-				...rest,
-				seq: room.seq + 1,
-				hostId: id,
-				...(open && { public: true as const }),
-			};
+			const hosted = { ...room.view, seq: room.seq + 1, hostId: id };
+			const view = open ? { ...hosted, public: true as const } : hosted;
 			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
 		},
 		/** A `state` with `game` running, or none. */
