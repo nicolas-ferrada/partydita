@@ -70,7 +70,7 @@ export interface RoomEventData {
 	readonly player_kicked: Member;
 	/** A bot left: the host removed it, or the last person left. */
 	readonly bot_removed: Member;
-	/** The host changed: handed over, away too long, or gone. */
+	/** The host changed: handed over, away too long, or gone. Never in a public room, which has none. */
 	readonly host_changed: { readonly hostId: string | null };
 	readonly player_renamed: { readonly id: string; readonly name: string };
 	/** Their avatar or their level changed: the view's `players` has the new one. */

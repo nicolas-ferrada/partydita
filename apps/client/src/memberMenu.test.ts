@@ -85,6 +85,11 @@ describe('a member’s menu', () => {
 		expect(choicesFor([guest, sol], sol)).toEqual(['report']);
 	});
 
+	it('offers anyone in a public room, which has no host, only reporting them', () => {
+		const sol = member(SOL);
+		expect(choicesFor([guest, sol], sol)).toEqual(['report']);
+	});
+
 	it('offers nothing for the player themselves, nor for a bot', () => {
 		const bot = member(BOT, { bot: true });
 		expect(choicesFor([host, bot], host)).toEqual([]);
@@ -129,6 +134,7 @@ describe('the host’s actions', () => {
 		['bad_target', 'member.gone'],
 		['player_offline', 'member.offline'],
 		['too_few_players', 'member.tooFew'],
+		['public_room', 'member.publicRoom'],
 		['rate_limited', 'failure.wait'],
 		['in_game', 'failure.unexpected'],
 	] as const)('refused with %s, says why: %s', async (code, text) => {

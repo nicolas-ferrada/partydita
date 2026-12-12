@@ -159,7 +159,7 @@
 				sound={given.sound}
 				deadline={screen.deadline}
 				you={screen.you}
-				hosting={screen.hosting}
+				leading={screen.leading}
 				watching={screen.watching}
 				disabled={!screen.live || waiting('finish')}
 				{seatOf}

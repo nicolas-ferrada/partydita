@@ -1,5 +1,5 @@
 // Where the games are launched from, at the plaza's table where every game is played: the host, or
-// in a public room anyone seated in it (`mayStart`), picks one of them through the room, which holds
+// in a public room anyone seated in it (`mayLead`), picks one of them through the room, which holds
 // the pick for everyone, and everyone there sees its lobby, where it's changed from a strip of the
 // same games, the modes first. Where the room holds none, as a new room, the host's app picks the
 // game the table recommends, as the host's press on it would. A game the room never picks, as the
@@ -122,41 +122,25 @@ export type TileSays =
 	| { readonly kind: 'soon' }
 	/** A game the room keeps locked until the night has played `left` more games. */
 	| { readonly kind: 'night'; readonly left: number }
-	/** The same, open: to the host, the games the night played. */
-	| { readonly kind: 'played'; readonly count: number }
 	/**
-	 * The same, open: to everyone else, who opens it, by name, since its start stays the host's, as
-	 * in a public room, where anyone seated picks the other games.
+	 * The same, open: the games the night played. Only whoever may pick the game sees the tiles, and
+	 * opens it too: the host, or in a public room, anyone seated in it.
 	 */
-	| { readonly kind: 'opener'; readonly name: string };
-
-export interface TileReader {
-	/** The player hosts the room: theirs is the press on a game the room never picks. */
-	readonly hosting: boolean;
-	/** The host's name, or undefined while the room has none. */
-	readonly host: string | undefined;
-}
+	| { readonly kind: 'played'; readonly count: number };
 
 /**
  * What `game`'s tile says in place of its card's line, or null for its line. The night is the room's
  * view's (`session`): its numbers are counted here, never copied, and the room refuses a start it
  * finds early all the same.
  */
-export function tileSays(
-	game: ListedGame,
-	session: RoomSession,
-	{ hosting, host }: TileReader,
-): TileSays | null {
+export function tileSays(game: ListedGame, session: RoomSession): TileSays | null {
 	if (!game.entry.available) return { kind: 'soon' };
 	if (game.entry.opens?.waitsForNight !== true) return null;
 	const left = session.awardsFrom - session.played;
-	if (left > 0) return { kind: 'night', left };
-	return hosting || host === undefined
-		? { kind: 'played', count: session.played }
-		: { kind: 'opener', name: host };
+	return left > 0 ? { kind: 'night', left } : { kind: 'played', count: session.played };
 }
 
 /** Whether a tile that says `says` is locked: it can't be pressed, and says why. */
 export function locks(says: TileSays | null): boolean {
-	return says?.kind === 'soon' || says?.kind === 'night' || says?.kind === 'opener';
+	return says?.kind === 'soon' || says?.kind === 'night';
 }

@@ -53,11 +53,17 @@ export function leaveRoom(): Action<never> {
 }
 
 /**
+ * - `public_room`: a public room (`RoomView.public`) has no host, so nobody may.
  * - `not_host`: only the host may.
  * - `bad_target`: not a person in the room.
  * - `player_offline`: they're away.
  */
-export const TRANSFER_HOST_ERROR_CODES = ['not_host', 'bad_target', 'player_offline'] as const;
+export const TRANSFER_HOST_ERROR_CODES = [
+	'public_room',
+	'not_host',
+	'bad_target',
+	'player_offline',
+] as const;
 
 export type TransferHostErrorCode = (typeof TRANSFER_HOST_ERROR_CODES)[number];
 
@@ -67,11 +73,17 @@ export function transferHost(to: string): Action<TransferHostErrorCode> {
 }
 
 /**
+ * - `public_room`: a public room (`RoomView.public`) has no host, so nobody may.
  * - `not_host`: only the host may.
  * - `bad_target`: the host themselves, a bot, or no one in the room or its audience.
  * - `too_few_players`: it would leave the running game below its minimum.
  */
-export const REMOVE_PLAYER_ERROR_CODES = ['not_host', 'bad_target', 'too_few_players'] as const;
+export const REMOVE_PLAYER_ERROR_CODES = [
+	'public_room',
+	'not_host',
+	'bad_target',
+	'too_few_players',
+] as const;
 
 export type RemovePlayerErrorCode = (typeof REMOVE_PLAYER_ERROR_CODES)[number];
 
@@ -217,11 +229,12 @@ export function selectGame(gameId: SelectableGameId): Action<SelectGameErrorCode
 }
 
 /**
+ * - `public_room`: a public room (`RoomView.public`) keeps its language, so nobody may.
  * - `not_host`: only the host may.
  * - `in_game`: only in the lobby.
  * - `bad_locale`: not one of the content languages.
  */
-export const SET_LOCALE_ERROR_CODES = ['not_host', 'in_game', 'bad_locale'] as const;
+export const SET_LOCALE_ERROR_CODES = ['public_room', 'not_host', 'in_game', 'bad_locale'] as const;
 
 export type SetLocaleErrorCode = (typeof SET_LOCALE_ERROR_CODES)[number];
 
@@ -259,10 +272,12 @@ export function startGame(): Action<StartGameErrorCode> {
 }
 
 /**
+ * - `public_room`: a public room (`RoomView.public`) has no host, so nobody may: its games end by
+ *   their own deadlines.
  * - `not_host`: only the host may.
  * - `no_game`: no game running.
  */
-export const END_GAME_ERROR_CODES = ['not_host', 'no_game'] as const;
+export const END_GAME_ERROR_CODES = ['public_room', 'not_host', 'no_game'] as const;
 
 export type EndGameErrorCode = (typeof END_GAME_ERROR_CODES)[number];
 
@@ -272,7 +287,8 @@ export function endGame(): Action<EndGameErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
+ *   it too, but a bot.
  * - `in_game`: only in the lobby.
  * - `unknown_game`: no such game.
  * - `no_awards_yet`: the night hasn't played enough yet (`RoomSession`).
@@ -296,7 +312,8 @@ export function openAwards(): Action<OpenAwardsErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
+ *   it too, but a bot.
  * - `in_game`: only in the lobby.
  * - `room_full`: no place for one more.
  * - `too_many_bots`: the room has all its bots (`RoomBots.max`).
@@ -311,7 +328,8 @@ export function addBot(): Action<AddBotErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
+ *   it too, but a bot.
  * - `in_game`: only in the lobby.
  * - `bad_target`: not one of the room's bots.
  */

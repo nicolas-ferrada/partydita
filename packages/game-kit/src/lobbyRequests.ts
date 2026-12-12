@@ -24,6 +24,7 @@ export type LobbyRefusal = Extract<
 	| 'lobby.tooManyBots'
 	| 'lobby.botGone'
 	| 'lobby.noAwardsYet'
+	| 'kit.refused.publicRoom'
 	| 'failure.wait'
 	| 'failure.unexpected'
 >;
@@ -45,6 +46,8 @@ const REFUSALS: Readonly<Record<string, LobbyRefusal>> = {
 	// Only removing a bot names one.
 	bad_target: 'lobby.botGone',
 	no_awards_yet: 'lobby.noAwardsYet',
+	// The room's language, which a public room keeps, as a game's refusal says it.
+	public_room: 'kit.refused.publicRoom',
 	rate_limited: 'failure.wait',
 };
 

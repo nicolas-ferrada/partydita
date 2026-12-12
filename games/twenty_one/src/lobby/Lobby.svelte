@@ -53,8 +53,6 @@
 	const lobby = fromStore(room);
 	const options = $derived(twentyOneOptionsOf(lobby.current));
 	const picked = $derived(lobby.current.selected?.id === TWENTY_ONE);
-	const host = $derived(lobby.current.members.find((member) => member.host));
-	const hosting = $derived(host?.you ?? false);
 	const mayStart = $derived(lobby.current.mayStart);
 	const pace = $derived(options && paceOf(options));
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
@@ -112,7 +110,7 @@
 				current={picked ? (pace ?? null) : undefined}
 				onpick={mayStart ? pickPace : undefined}
 			/>
-			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
+			<LocaleChip {kit} lobby={lobby.current} onpick={mayStart ? changeLocale : undefined} />
 			{#if options}
 				<OptionChip
 					icon={ICONS.lightbulb}

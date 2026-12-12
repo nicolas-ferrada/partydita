@@ -378,7 +378,7 @@ export const NO_AUDIENCE: RoomAudience = {
 export interface Room {
 	/** Whose screen: Beto, one of the room's players, unless Zoe watches from its audience. */
 	readonly viewer?: Viewer;
-	/** Who hosts it: Ana, unless Beto does. */
+	/** Who hosts it: Ana, unless Beto does; nobody in a public room, which has no host. */
 	readonly host?: string;
 	/** Its players, in the order they came: the Impostor's fixtures' unless a game seats others. */
 	readonly people?: readonly Person[];
@@ -407,15 +407,18 @@ export interface Room {
 	 * its link names: a public room, or the player's own where that's refused, both answered with it.
 	 */
 	readonly mine?: boolean;
-	/** Whether it's a public room, where strangers meet, which says so in its view. */
+	/**
+	 * Whether it's a public room, where strangers meet, which says so in its view: it has no host,
+	 * and anyone seated in it leads its flow.
+	 */
 	readonly public?: boolean;
 	/** What the night's session adds to two games played, as its points and its final. */
 	readonly session?: Partial<RoomSession>;
 }
 
 /**
- * The room a page with no link opens in: Beto alone in it, its host, as a public room just opened
- * gives it, or the player's own.
+ * The room a page with no link opens in: Beto alone in it, as a public room just opened gives it,
+ * with no host, or the player's own, its host.
  */
 export const OWN_ROOM: Room = {
 	host: BETO,
@@ -444,7 +447,7 @@ function viewOf(room: Room, seq: number): RoomView {
 		code: CODE,
 		seq,
 		step: 7,
-		hostId: room.host ?? ANA,
+		hostId: room.public ? null : (room.host ?? ANA),
 		contentLocale: 'en',
 		...(room.public ? { public: true } : {}),
 		players,

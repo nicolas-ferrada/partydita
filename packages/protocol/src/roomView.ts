@@ -143,7 +143,7 @@ export interface RoomView {
 	 * action on a phase carries it, so it's refused rather than land in the next one.
 	 */
 	readonly step: number;
-	/** Null only in an empty room. */
+	/** Null in an empty room, and always in a public room (`public`), which has no host. */
 	readonly hostId: string | null;
 	/**
 	 * The language of the games' words, questions and categories. A change applies from the next
@@ -151,9 +151,11 @@ export interface RoomView {
 	 */
 	readonly contentLocale: ContentLocale;
 	/**
-	 * A public room, where strangers meet, which a screen shows. Any member seated in it, not only its
-	 * host, may pick the game and start it (`selectGame`, `startGame`). It never changes while the
-	 * room lives. Every other room leaves it out: a view without it is a private room's.
+	 * A public room, where strangers meet, which a screen shows. It has no host: any member seated in
+	 * it, but a bot, picks the game and starts it (`selectGame`, `startGame`), adds and removes the
+	 * bots, opens the awards, and moves a game on past what's already over, and nobody does the rest
+	 * of what a host does (`public_room`). It never changes while the room lives. Every other room
+	 * leaves it out: a view without it is a private room's.
 	 */
 	readonly public?: true;
 	/**

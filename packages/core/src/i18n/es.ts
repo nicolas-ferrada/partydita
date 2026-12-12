@@ -409,6 +409,7 @@ export const es: Messages = {
 	'member.notHost': 'Solo el anfitrión puede hacer eso, y ya no eres el anfitrión.',
 	'member.offline': 'Está ausente en este momento. Vuelve a intentarlo cuando regrese.',
 	'member.tooFew': 'Eso dejaría el juego sin suficientes jugadores.',
+	'member.publicRoom': 'Nadie puede hacer eso en una sala pública.',
 	'member.noAnswer': 'La sala no respondió, así que puede que no se haya hecho.',
 	'member.bot': 'Bot',
 	'member.removeBot': 'Sacar a {name}',
@@ -505,7 +506,6 @@ export const es: Messages = {
 	'table.nightSoonOne': 'Se abre en 1 partida más',
 	'table.nightPlayed': '{count} partidas jugadas',
 	'table.nightPlayedOne': '1 partida jugada',
-	'table.nightHost': '{name} puede abrir los premios',
 
 	'audienceGame.watch': 'Ver la partida',
 
@@ -587,6 +587,7 @@ export const es: Messages = {
 	'kit.refused.rateLimited': 'Muy rápido. Espera un momento y vuelve a intentarlo.',
 	'kit.refused.watching': 'Estás mirando esta ronda.',
 	'kit.refused.noGame': 'El juego terminó.',
+	'kit.refused.publicRoom': 'Nadie puede hacer eso en una sala pública.',
 	'kit.refused.unexpected': 'Algo falló ({code})',
 	'kit.option': 'Opción {letter}: {text}',
 	'kit.rightAnswer': 'Respuesta correcta',

@@ -59,7 +59,18 @@ describe('the room’s actions', () => {
 	});
 
 	it('list the codes each may be refused with, apart from any action’s', () => {
-		expect(transferHost(luna).errors).toEqual(['not_host', 'bad_target', 'player_offline']);
+		expect(transferHost(luna).errors).toEqual([
+			'public_room',
+			'not_host',
+			'bad_target',
+			'player_offline',
+		]);
+		expect(removePlayer(luna).errors).toEqual([
+			'public_room',
+			'not_host',
+			'bad_target',
+			'too_few_players',
+		]);
 		expect(blockPlayer(luna).errors).toEqual(removePlayer(luna).errors);
 		expect(reportPlayer(luna, 'other').errors).toEqual(['bad_target', 'bad_reason']);
 		expect(renameInRoom('Lu').errors).toContain('blocked_word');
@@ -121,8 +132,13 @@ describe('the room’s actions for games', () => {
 			'unknown_game',
 			'bad_options',
 		]);
-		expect(setRoomLocale('es').errors).toContain('bad_locale');
-		expect(endGame().errors).toEqual(['not_host', 'no_game']);
+		expect(setRoomLocale('es').errors).toEqual([
+			'public_room',
+			'not_host',
+			'in_game',
+			'bad_locale',
+		]);
+		expect(endGame().errors).toEqual(['public_room', 'not_host', 'no_game']);
 		expect(addBot().errors).toEqual(['not_host', 'in_game', 'room_full', 'too_many_bots']);
 		expect(removeBot('@bot:1').errors).toEqual(['not_host', 'in_game', 'bad_target']);
 		const code: StartGameErrorCode = 'too_many_players';

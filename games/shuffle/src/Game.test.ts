@@ -166,6 +166,25 @@ describe('the banner', () => {
 	});
 });
 
+describe('a public room, which has no host', () => {
+	/** `you`'s screen in `phase` of a public room: everyone seated may lead it, one who watches not. */
+	const open = (phase: FixturePhase, you = BETO): string =>
+		draw({ ...snapshotOf(phase, { you, host: null }), mayLead: you !== ZOE });
+
+	it('gives nobody the skip nor “End game”', () => {
+		for (const phase of [...PHASES, 'game_over'] as const) {
+			expect(open(phase), phase).not.toContain(`aria-label="${en.skip}"`);
+			expect(open(phase), phase).not.toContain(kit('kit.endGame'));
+		}
+	});
+
+	it('gives anyone seated the way back from its podium, but not one who watches', () => {
+		const back = new RegExp(`<button[^>]*>\\s*${kit('kit.toLobby')}\\s*</button>`);
+		expect(open('game_over')).toMatch(back);
+		expect(open('game_over', ZOE)).not.toMatch(back);
+	});
+});
+
 describe('the phases under the banner, for now', () => {
 	it('say the game the wheel lands on, by its name, in each language', () => {
 		for (const language of ['en', 'es'] as const) {

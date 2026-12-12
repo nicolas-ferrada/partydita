@@ -17,7 +17,7 @@
 	import GameChoice from './GameChoice.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
-	import { waitsForHost } from './mayStart';
+	import { waitsForHost } from './mayLead';
 	import type { ListedGame } from './registry';
 	import TableShape from './TableShape.svelte';
 	import { tableShape, tableWaits } from './tableWait';

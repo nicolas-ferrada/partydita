@@ -19,7 +19,7 @@ const next = (
 };
 
 describe('nextOf', () => {
-	it('shows only to the host who’s seated, under the title card and each award', () => {
+	it('shows only to the host who’s seated, under the title card and each award, in a room of their own', () => {
 		expect(next('intro')).toBe('ready');
 		expect(next('award')).toBe('ready');
 		expect(next('table')).toBe('none');
@@ -27,6 +27,21 @@ describe('nextOf', () => {
 		expect(next('award', { you: BETO })).toBe('none');
 		expect(next('intro', { watching: true })).toBe('none');
 		expect(next('award', { watching: true })).toBe('none');
+	});
+
+	it('shows to anyone seated in a public room, which has no host, but not to one who watches', () => {
+		const open = (phase: string, { mayLead = true, watching = false } = {}) => {
+			const screen = screenOf({
+				...snapshotOf(phase, { you: BETO, host: null, watching }),
+				mayLead,
+			});
+			return nextOf(screen.game, screen, REVEAL);
+		};
+		expect(open('intro')).toBe('ready');
+		expect(open('award')).toBe('ready');
+		expect(open('table')).toBe('none');
+		expect(open('award', { mayLead: false })).toBe('none');
+		expect(open('award', { watching: true })).toBe('none');
 	});
 
 	it('shows nothing for a phase this version can’t draw', () => {

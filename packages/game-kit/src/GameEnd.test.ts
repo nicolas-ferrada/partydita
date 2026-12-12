@@ -46,7 +46,7 @@ const propsOf = (extra: object = {}) => ({
 	seatOf: (id: string) => SEATS.find((seat) => seat.id === id),
 	nameOf: (id: string) => NAMES[id] ?? id,
 	labelOf: (id: string) => (id === 'p-beto' ? kit('kit.you', { name: 'Beto' }) : (NAMES[id] ?? id)),
-	hosting: false,
+	leading: false,
 	watching: false,
 	disabled: false,
 	onback() {},
@@ -199,7 +199,7 @@ describe('GameEnd', () => {
 		const html = draw({
 			children: snippet('<p class="words">The words</p>'),
 			note: snippet('<p class="note">Not sent</p>'),
-			hosting: true,
+			leading: true,
 		});
 		const at = orderOf(html, [
 			'class="podium',
@@ -222,15 +222,15 @@ describe('GameEnd', () => {
 		const back = new RegExp(
 			`<button[^>]*class="button primary[^"]*"(?![^>]*disabled)[^>]*>\\s*${kit('kit.toLobby')}\\s*</button>`,
 		);
-		expect(draw({ hosting: true })).toMatch(back);
+		expect(draw({ leading: true })).toMatch(back);
 		expect(draw()).not.toContain('<button');
-		expect(draw({ hosting: true, disabled: true })).toMatch(
+		expect(draw({ leading: true, disabled: true })).toMatch(
 			new RegExp(`<button[^>]*disabled[^>]*>\\s*${kit('kit.toLobby')}`),
 		);
 	});
 
 	it('gives a host who only watches, as one who came in mid-game, no “Back to the lobby”', () => {
-		expect(draw({ hosting: true, watching: true })).not.toContain('<button');
+		expect(draw({ leading: true, watching: true })).not.toContain('<button');
 		expect(draw({ watching: true })).not.toContain('<button');
 	});
 });
@@ -250,7 +250,7 @@ describe('GameEnd’s “Share”', () => {
 		new RegExp(`<button[^>]*class="button ${look}[^"]*"[^>]*>[\\s\\S]*?${kit('share.share')}`);
 
 	it('stands among the actions where the app offers sharing, the main one for everyone but the host', () => {
-		for (const extra of [{}, { watching: true }, { hosting: true, watching: true }]) {
+		for (const extra of [{}, { watching: true }, { leading: true, watching: true }]) {
 			const html = drawUnder(true, extra);
 			expect(html).toMatch(shareIn('primary'));
 			expect(html.match(new RegExp(kit('share.share'), 'g'))).toHaveLength(1);
@@ -260,7 +260,7 @@ describe('GameEnd’s “Share”', () => {
 	});
 
 	it('stands beside the host’s way back as the lesser action, before it', () => {
-		const html = drawUnder(true, { hosting: true });
+		const html = drawUnder(true, { leading: true });
 		expect(html).toMatch(shareIn('secondary'));
 		const at = orderOf(html, [kit('share.share'), kit('kit.toLobby')]);
 		expect(at).toEqual(sorted(at));
