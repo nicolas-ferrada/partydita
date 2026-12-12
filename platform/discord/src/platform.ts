@@ -220,9 +220,10 @@ export function createDiscordPlatform({
 			signIn: {
 				available: true,
 				authorize: () => started.then((discord) => discord.authorize()),
-				// Discord's token opens the player's account for what needs it: sharing an image, only
-				// on a computer. Elsewhere nothing does, and the app fetches no token.
-				account: sharesImages ? { available: true, authenticate } : UNAVAILABLE,
+				// Discord's token opens the player's account for what needs it: on every device, the list
+				// of who has the Activity open, which Discord gives only to an authenticated SDK, and on a
+				// computer, sharing an image.
+				account: { available: true, authenticate },
 			},
 			redirect: UNAVAILABLE,
 		},
@@ -231,8 +232,8 @@ export function createDiscordPlatform({
 			available: true,
 			instanceId: () => started.then((discord) => discord.instanceId),
 		},
-		// Discord lists who has the Activity's instance open, with no scope: as the SDK gets ready, and
-		// on every change.
+		// Discord lists who has the Activity's instance open, with no scope beyond the sign-in's: once
+		// the player's account opens, and on every change.
 		activityPeople: { available: true, follow: people.follow },
 		// Discord's dialog invites to this Activity, and so to its room: it needs neither the room's
 		// code, nor its link, nor its line, and Discord writes its own invite. The room's link opens
@@ -344,7 +345,10 @@ function withinTime<Value>(promise: Promise<Value>, ms: number, timers: Timers):
 	});
 }
 
-/** Where the platform takes what Discord reports by itself, once the SDK is ready. */
+/**
+ * Where the platform takes what Discord reports by itself: thermal states once the SDK is ready,
+ * and lists of the instance's participants once the player's account opens.
+ */
 interface Reports {
 	/** Each thermal state Discord sends. */
 	readonly thermal: (value: unknown) => void;
@@ -360,9 +364,8 @@ async function start(
 ): Promise<Discord> {
 	const { sdk, clientId } = await created;
 	await sdk.ready();
-	// Discord takes the SDK's commands once it's ready. Getting ready waits for neither of these.
+	// Discord takes the SDK's commands once it's ready. Getting ready doesn't wait for it.
 	void followThermal(sdk, reports.thermal);
-	void followPeople(sdk, reports.people);
 	return {
 		authorize: () => authorize(sdk, clientId),
 		openExternalLink: (url) => {
@@ -372,7 +375,12 @@ async function start(
 		instanceId: sdk.instanceId,
 		invite: () => openInviteDialog(sdk),
 		share: (message) => shareLink(sdk, message),
-		authenticate: (token) => openAccount(sdk, clientId, token, fetch),
+		authenticate: async (token) => {
+			const open = await openAccount(sdk, clientId, token, fetch);
+			// The platform hands on a token only until one opens the account, so this runs once.
+			if (open !== undefined) void followPeople(sdk, reports.people);
+			return open;
+		},
 	};
 }
 
@@ -478,10 +486,11 @@ async function followThermal(sdk: Sdk, report: (value: unknown) => void): Promis
 
 /**
  * Reports who has the Activity's instance open: the list Discord gives once asked, and each list
- * its event sends on a change after. Neither needs a scope or the SDK authenticated, so they start
- * before sign-in. A list the event sends before the answer comes is the newer one, and the answer
- * is dropped then. Without the event the count would go stale, so where subscribing fails it's
- * never reported, and stays unknown.
+ * its event sends on a change after. Discord refuses both to an SDK that isn't authenticated, though
+ * neither needs a scope, so they start only once the player's account opens: the SDK keeps the
+ * listener of a subscription Discord refused, and never asks again for that event. A list the event
+ * sends before the answer comes is the newer one, and the answer is dropped then. Without the event
+ * the count would go stale, so where subscribing fails it's never reported, and stays unknown.
  */
 async function followPeople(sdk: Sdk, report: (participants: unknown) => void): Promise<void> {
 	let heard = false;

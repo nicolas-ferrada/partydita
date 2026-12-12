@@ -21,6 +21,12 @@ type Listener = (event: unknown) => unknown;
 // sent, since Discord shows no message with it.
 const CLOSE_CODES = { CLOSE_NORMAL: 1000, CLOSE_UNSUPPORTED: 1003 };
 
+/** The SDK's event that lists who has the Activity's instance open, on every change. */
+const PARTICIPANTS = 'ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE';
+
+/** What Discord answers a command that needs the SDK authenticated, before it is. */
+const NOT_AUTHENTICATED = { code: 4006, message: 'Not authenticated or invalid scope' };
+
 /** A fake clock: its timers run only as `advance` moves it on, and never by themselves. */
 function fakeClock() {
 	let now = 0;
@@ -74,7 +80,9 @@ interface SharedLink {
  * thermal state to its subscribers, as Discord does, and `sendParticipants` a list of the
  * instance's participants. Its authenticate() settles as `authenticate` does, its
  * openShareMomentDialog() as `openShareMomentDialog` does, recording each token and each address
- * they're given, and its getActivityInstanceConnectedParticipants() as `participants` does.
+ * they're given, and its getActivityInstanceConnectedParticipants() as `participants` does. As
+ * Discord does, it refuses that list and the subscription to its event until authenticate() opens
+ * the account.
  */
 function fakeSdk(
 	ready: () => Promise<void>,
@@ -102,6 +110,7 @@ function fakeSdk(
 	const authenticated: string[] = [];
 	const moments: string[] = [];
 	let invites = 0;
+	let open = false;
 	const listeners = new Map<string, Listener[]>();
 	const loadSdk = vi.fn(async () => ({
 		DiscordSDK: class {
@@ -112,6 +121,7 @@ function fakeSdk(
 			ready = ready;
 			subscribe = (event: string, listener: (event: never) => unknown) => {
 				subscribed.push(event);
+				if (event === PARTICIPANTS && !open) return Promise.reject(NOT_AUTHENTICATED);
 				listeners.set(event, [...(listeners.get(event) ?? []), listener as Listener]);
 				return subscribe();
 			};
@@ -135,15 +145,18 @@ function fakeSdk(
 					shared.push(args);
 					return shareLink();
 				},
-				authenticate: ({ access_token }: { access_token: string }) => {
+				authenticate: async ({ access_token }: { access_token: string }) => {
 					authenticated.push(access_token);
-					return authenticate();
+					const answer = await authenticate();
+					open = true;
+					return answer;
 				},
 				openShareMomentDialog: ({ mediaUrl }: { mediaUrl: string }) => {
 					moments.push(mediaUrl);
 					return openShareMomentDialog();
 				},
-				getActivityInstanceConnectedParticipants: participants,
+				getActivityInstanceConnectedParticipants: () =>
+					open ? participants() : Promise.reject(NOT_AUTHENTICATED),
 			};
 		},
 		RPCCloseCodes: CLOSE_CODES,
@@ -152,8 +165,7 @@ function fakeSdk(
 		for (const listener of listeners.get(event) ?? []) listener(payload);
 	};
 	const sendThermal = (value: unknown) => send('THERMAL_STATE_UPDATE', { thermal_state: value });
-	const sendParticipants = (list: unknown) =>
-		send('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', { participants: list });
+	const sendParticipants = (list: unknown) => send(PARTICIPANTS, { participants: list });
 	return {
 		created,
 		subscribed,
@@ -849,7 +861,7 @@ describe('the Discord platform’s image share and the player’s account', () =
 		return { platform, account: identity.signIn.account, imageShare, sdk, api };
 	}
 
-	it('shares no image on a phone, nor where Discord names no device, and opens no account there', () => {
+	it('shares no image on a phone, nor where Discord names no device, but opens the account there', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
 		for (const platform of [undefined, 'mobile']) {
 			const query = new URLSearchParams({ frame_id: 'frame', instance_id: 'instance' });
@@ -861,9 +873,10 @@ describe('the Discord platform’s image share and the player’s account', () =
 				loadSdk,
 			});
 			expect(imageShare, platform).toEqual({ available: false });
-			expect(identity.available && identity.signIn.available && identity.signIn.account).toEqual({
-				available: false,
-			});
+			expect(
+				identity.available && identity.signIn.available && identity.signIn.account.available,
+				platform,
+			).toBe(true);
 		}
 	});
 
@@ -1073,10 +1086,35 @@ describe('the Discord platform’s count of who has the Activity open', () => {
 		return counts;
 	}
 
-	const platformOf = (sdk: ReturnType<typeof fakeSdk>) =>
-		createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+	const platformOf = (sdk: ReturnType<typeof fakeSdk>, query = QUERY) =>
+		createDiscordPlatform({ timers: STILL, clientId: '123', query, loadSdk: sdk.loadSdk });
 
-	it('asks Discord once the SDK is ready, and not before, with no scope and no sign-in', async () => {
+	/** Hands `platform` the player's Discord token, as the app does once they're signed in. */
+	function openAccount(platform: Platform, token = 'discord-token'): void {
+		const { identity } = platform;
+		if (!identity.available || !identity.signIn.available || !identity.signIn.account.available)
+			throw new Error('the Discord account should be available');
+		identity.signIn.account.authenticate(token);
+	}
+
+	it('asks Discord only once the account opens, on a phone and on a computer, with no new scope', async () => {
+		for (const device of ['mobile', 'desktop']) {
+			const sdk = fakeSdk(() => Promise.resolve());
+			const query = new URLSearchParams({ frame_id: 'frame', instance_id: 'i', platform: device });
+			const platform = platformOf(sdk, query);
+			const counts = countsOf(platform);
+			await settle();
+			expect(sdk.subscribed, device).not.toContain(PARTICIPANTS);
+			expect(counts, device).toEqual([]);
+			openAccount(platform);
+			await settle();
+			expect(sdk.subscribed, device).toContain(PARTICIPANTS);
+			expect(counts, device).toEqual([1]);
+			expect(sdk.authorized, device).toEqual([]);
+		}
+	});
+
+	it('waits for the SDK to be ready before opening the account, and asks Discord after', async () => {
 		let becomeReady = () => {};
 		const sdk = fakeSdk(
 			() =>
@@ -1084,21 +1122,42 @@ describe('the Discord platform’s count of who has the Activity open', () => {
 					becomeReady = resolve;
 				}),
 		);
-		const counts = countsOf(platformOf(sdk));
+		const platform = platformOf(sdk);
+		const counts = countsOf(platform);
+		openAccount(platform);
 		await settle();
+		expect(sdk.authenticated).toEqual([]);
 		expect(sdk.subscribed).toEqual([]);
-		expect(counts).toEqual([]);
 		becomeReady();
 		await settle();
-		expect(sdk.subscribed).toContain('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE');
+		expect(sdk.authenticated).toEqual(['discord-token']);
 		expect(counts).toEqual([1]);
-		expect(sdk.authorized).toEqual([]);
-		expect(sdk.authenticated).toEqual([]);
+	});
+
+	it('stays unknown where Discord refuses the token, and asks once a later one opens the account', async () => {
+		let refuse = true;
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+			authenticate: () =>
+				refuse ? Promise.reject({ code: 4009, message: 'Invalid token' }) : Promise.resolve({}),
+		});
+		const platform = platformOf(sdk);
+		const counts = countsOf(platform);
+		openAccount(platform, 'first-token');
+		await settle();
+		expect(sdk.subscribed).not.toContain(PARTICIPANTS);
+		expect(counts).toEqual([]);
+		refuse = false;
+		openAccount(platform, 'second-token');
+		await settle();
+		expect(sdk.subscribed.filter((event) => event === PARTICIPANTS)).toHaveLength(1);
+		expect(counts).toEqual([1]);
 	});
 
 	it('tells each change Discord sends, each person once', async () => {
 		const sdk = fakeSdk(() => Promise.resolve());
-		const counts = countsOf(platformOf(sdk));
+		const platform = platformOf(sdk);
+		const counts = countsOf(platform);
+		openAccount(platform);
 		await settle();
 		sdk.sendParticipants([{ id: 'me' }, { id: 'ana' }]);
 		sdk.sendParticipants([{ id: 'me' }, { id: 'ana' }, { id: 'ana' }]);
@@ -1114,7 +1173,9 @@ describe('the Discord platform’s count of who has the Activity open', () => {
 					answer = resolve;
 				}),
 		});
-		const counts = countsOf(platformOf(sdk));
+		const platform = platformOf(sdk);
+		const counts = countsOf(platform);
+		openAccount(platform);
 		await settle();
 		sdk.sendParticipants([{ id: 'me' }, { id: 'ana' }]);
 		answer({ participants: [{ id: 'me' }] });
@@ -1130,6 +1191,7 @@ describe('the Discord platform’s count of who has the Activity open', () => {
 		);
 		const platform = platformOf(sdk);
 		const counts = countsOf(platform);
+		openAccount(platform);
 		const ready = platform.lifecycle.available ? platform.lifecycle.ready() : Promise.reject();
 		expect(await state(ready)).toBe('ready');
 		await settle();
@@ -1142,6 +1204,7 @@ describe('the Discord platform’s count of who has the Activity open', () => {
 		});
 		const platform = platformOf(sdk);
 		const counts = countsOf(platform);
+		openAccount(platform);
 		const ready = platform.lifecycle.available ? platform.lifecycle.ready() : Promise.reject();
 		expect(await state(ready)).toBe('ready');
 		await settle();
