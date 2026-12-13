@@ -17,10 +17,10 @@
 // alone, is given the way to play one inside its own screen: each round is given what a game is, for
 // the round alone, its layers taking Back first and its asks for the height counting with the
 // game's, and all of it goes as the round does, or as the match ends. The game running is offered
-// sharing its result as an image, while it runs, and playing it again from its podium, where the
-// room takes it, and a round of it never is. A module that didn't come is told apart once the
-// version watch has answered: a newer build took it away, or the device couldn't connect, and
-// fetching it again may.
+// sharing its result as an image, while it runs, playing it again from its podium, where the room
+// takes it, and the app's family card, which its podium draws while the app shows it, and a round
+// of it never is. A module that didn't come is told apart once the version watch has answered: a
+// newer build took it away, or the device couldn't connect, and fetching it again may.
 import {
 	fetchChunk,
 	type Locale,
@@ -30,6 +30,7 @@ import {
 	type VersionCheck,
 } from '@partydita/core';
 import type {
+	FamilyCard,
 	GameContext,
 	GameLocales,
 	GameMemory,
@@ -200,6 +201,11 @@ export interface GameHostOptions {
 	 * is offered sharing it while it runs. No game is when left out.
 	 */
 	readonly share?: (shared: SharedGame) => void;
+	/**
+	 * The card that asks whether the player plays with their family, which the game running is
+	 * offered, for its podium to draw while it shows. No game is when left out.
+	 */
+	readonly family?: FamilyCard;
 }
 
 /** A game's result to share, and which game it is. */
@@ -291,6 +297,7 @@ export function createGameHost({
 	roundNotes = NO_NOTES,
 	onMissingRound = () => {},
 	share,
+	family,
 	version,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
@@ -448,10 +455,10 @@ export function createGameHost({
 		hosted.scope = scope;
 		// Sharing goes to the game running, and to none of its rounds: what one shares once it ended
 		// goes nowhere. So does playing it again, where the room takes it from the game's podium, sent
-		// on the step the player pressed it on.
+		// on the step the player pressed it on, and the family card.
 		const again = offersAgain(hosted.entry, hosted.view);
 		const own: GameContext =
-			share || again
+			share || again || family
 				? {
 						...scope.context,
 						...(share && {
@@ -462,6 +469,7 @@ export function createGameHost({
 						...(again && {
 							again: () => hosted.connection.act(playAgain(), { atStep: hosted.room.state.step }),
 						}),
+						...(family && { family }),
 					}
 				: scope.context;
 		try {

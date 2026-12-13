@@ -7,6 +7,7 @@ import {
 	type Timers,
 } from '@partydita/core';
 import type {
+	FamilyCard,
 	GameContext,
 	GameModule,
 	GameName,
@@ -361,6 +362,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	let newer = false;
 	// What the app was asked to share, in order.
 	const shared: SharedGame[] = [];
+	// The app's family card, as it offers it.
+	const family: FamilyCard = Object.assign(createStore(false), { go() {}, close() {} });
 	const streamerMode = createStreamerMode(storage);
 	const secretGames = createSecretGames(storage);
 	const host = createGameHost({
@@ -397,6 +400,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		},
 		onMissingRound: () => void (missingRounds += 1),
 		share: (game) => void shared.push(game),
+		family,
 		version: { checkNow: () => Promise.resolve(newer) },
 	});
 	const states: HostState[] = [];
@@ -434,6 +438,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		secretGames,
 		missingRounds: () => missingRounds,
 		shared,
+		family,
 		ends: () => ends,
 		setLocale: (next: Locale) => void (locale = next),
 		setReducedMotion: (on: boolean) => void (reduced = on),
@@ -1515,6 +1520,13 @@ describe('createGameHost: the game’s start and its memory', () => {
 		expect(stay.acted).toEqual([[playAgain(), { atStep: 6 }]]);
 	});
 
+	it('offers the game the app’s family card, for its podium to draw', async () => {
+		const { game, enter, loaded, family } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		expect(mountedOf({ game }).context.family).toBe(family);
+	});
+
 	it('offers playing again neither in the night’s final, whose end opens the awards, nor in a game the room starts on its own', async () => {
 		const final = setUp();
 		final.enter().in(roomWith({ session: { played: 5, since: null, awardsFrom: 5, final: true } }));
@@ -1676,6 +1688,13 @@ describe('createGameHost: rounds of other games', () => {
 		expect(shared).toEqual([{ game: 'shuffle', result }]);
 		await play('quiz');
 		expect('share' in roundOf(quiz).context).toBe(false);
+	});
+
+	it('offers the match the family card, and a round never', async () => {
+		const { context, quiz, play, family } = await aMatch();
+		expect(context.family).toBe(family);
+		await play('quiz');
+		expect('family' in roundOf(quiz).context).toBe(false);
 	});
 
 	it('plays a round for someone in the audience with the audience’s room the match hands in, and sends their moves', async () => {
