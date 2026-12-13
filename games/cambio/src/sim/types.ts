@@ -17,7 +17,7 @@ export type Log = readonly Entry[];
 export type Level = 1 | 2 | 3;
 
 /** The microgames there are, by id. */
-export const MICROGAMES = ['infla', 'estaciona', 'cuerda'] as const;
+export const MICROGAMES = ['infla', 'estaciona', 'cuerda', 'carril', 'apila'] as const;
 export type MicrogameId = (typeof MICROGAMES)[number];
 
 /** How a microgame ended: passed or not, and how well (0 to 1000; 0 when it failed). */
