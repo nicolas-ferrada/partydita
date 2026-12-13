@@ -25,6 +25,7 @@
 		SkeletonRows,
 		Wait,
 		type I18n,
+		type WithLaterTexts,
 	} from '@partydita/ui';
 	import { untrack, type ComponentProps, type Snippet } from 'svelte';
 	import { loadMe, type Loaded } from './account';
@@ -40,6 +41,7 @@
 
 	let {
 		i18n,
+		withLaterTexts,
 		session,
 		entry,
 		fromProfile = false,
@@ -55,6 +57,8 @@
 		onMaintenance,
 	}: {
 		i18n: I18n;
+		/** Makes its parts' fetch wait for the texts that come after the first screen too. */
+		withLaterTexts: WithLaterTexts;
 		/**
 		 * The signed-in player's session, which every change sends and keeps anew, and logging out
 		 * forgets.
@@ -127,7 +131,10 @@
 		retry: true,
 	};
 	const partsCode = untrack(() =>
-		createChunk((): Promise<typeof AccountParts> => import('./accountParts'), version),
+		createChunk(
+			withLaterTexts((): Promise<typeof AccountParts> => import('./accountParts')),
+			version,
+		),
 	);
 	const parts = $derived(partsCode.module);
 	const partsFailed = $derived(partsCode.failed);

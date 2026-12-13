@@ -10,7 +10,7 @@
 	// reach. Only the card takes presses. Its code comes as the first news does, never with the entry,
 	// and stays from then on: it first shows with nothing on it, so that its status is there before
 	// any news, for a screen reader to read each as it shows.
-	import { inertWhile, type I18n } from '@partydita/ui';
+	import { inertWhile, type I18n, type WithLaterTexts } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { AfterGame } from './afterGame';
@@ -19,12 +19,15 @@
 
 	let {
 		i18n,
+		withLaterTexts,
 		afterGame,
 		guest,
 		covered,
 		place,
 	}: {
 		i18n: Pick<I18n, 't'>;
+		/** Makes the card's fetch wait for the texts that come after the first screen too. */
+		withLaterTexts: WithLaterTexts;
 		/** The card's news, kept on its clock. */
 		afterGame: AfterGame;
 		/** The player is a guest who could keep what they play by signing in here. */
@@ -44,7 +47,7 @@
 	$effect(() => {
 		if (news === null || Card !== undefined || loading) return;
 		loading = true;
-		import('./AfterGameCard.svelte')
+		withLaterTexts(() => import('./AfterGameCard.svelte'))()
 			.then(async ({ default: loaded }) => {
 				Card = loaded;
 				await tick();

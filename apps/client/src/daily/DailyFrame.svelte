@@ -20,6 +20,7 @@
 		inertWhile,
 		Wait,
 		type I18n,
+		type WithLaterTexts,
 	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
@@ -38,6 +39,7 @@
 
 	let {
 		i18n,
+		withLaterTexts,
 		session,
 		shop,
 		status,
@@ -52,6 +54,8 @@
 		onTerms,
 	}: {
 		i18n: I18n;
+		/** Makes the screen's fetch wait for the texts that come after the first screen too. */
+		withLaterTexts: WithLaterTexts;
 		/** The signed-in player's session, which plays with it. */
 		session: Pick<Session, 'send' | 'renew'>;
 		/** The account's shop, told what a finished play gave the player, for the coins it gave. */
@@ -85,7 +89,10 @@
 	const streak = untrack(() => shapeStreak(card));
 
 	const code = untrack(() =>
-		createChunk((): Promise<typeof DailyScreenModule> => import('./DailyScreen.svelte'), version),
+		createChunk(
+			withLaterTexts((): Promise<typeof DailyScreenModule> => import('./DailyScreen.svelte')),
+			version,
+		),
 	);
 	const Screen = $derived(code.module?.default);
 	const Leave = $derived(code.module?.DailyLeave);

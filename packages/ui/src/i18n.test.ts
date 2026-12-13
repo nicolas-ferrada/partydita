@@ -1,14 +1,17 @@
 // The translations as the page starts them and as the player switches: only the texts of the
-// language on screen are asked for, the first screen waits for them, asking again until they come,
-// and its number format is made meanwhile; and a switch keeps the language on screen until the new
-// one's texts come, says so if they can't, and why, once the version watch answers, and is tried
-// again by picking again.
-import { LOCALES, loadMessages, translator, type Locale, type Messages } from '@partydita/core';
+// language on screen are asked for, the first screen waits for its own, asking again until they
+// come, and its number format is made meanwhile; the texts that come after it come with the first
+// chunk that waits for them; and a switch keeps the language on screen until all of the new one's
+// texts come, says so if they can't, and why, once the version watch answers, and is tried again by
+// picking again.
+import { LOCALES, loadLaterMessages, loadMessages, translator, type Locale } from '@partydita/core';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from './i18n.svelte';
 
 interface Asked {
 	readonly locale: Locale;
+	/** The texts the first screen waits for, or those that come after it. */
+	readonly part: 'first' | 'later';
 	readonly settle: (ok: boolean) => void;
 }
 
@@ -37,13 +40,16 @@ function started({
 	const version = {
 		checkNow: () => new Promise<boolean>((resolve) => checks.push(resolve)),
 	};
-	const load = (locale: Locale) =>
-		new Promise<Messages>((resolve, reject) =>
-			asked.push({
-				locale,
-				settle: (ok) => (ok ? resolve(loadMessages(locale)) : reject(new Error('offline'))),
-			}),
-		);
+	const ask =
+		<Texts>(part: Asked['part'], texts: (locale: Locale) => Promise<Texts>) =>
+		(locale: Locale) =>
+			new Promise<Texts>((resolve, reject) =>
+				asked.push({
+					locale,
+					part,
+					settle: (ok) => (ok ? resolve(texts(locale)) : reject(new Error('offline'))),
+				}),
+			);
 	const waits: { run: () => void; ms: number }[] = [];
 	const timers = {
 		setTimeout: (run: () => void, ms: number) => waits.push({ run, ms }),
@@ -53,7 +59,8 @@ function started({
 		platform: { storage: device, locale: undefined },
 		languages,
 		offered,
-		load,
+		load: ask('first', loadMessages),
+		loadLater: ask('later', loadLaterMessages),
 		version,
 		timers,
 	});
@@ -62,6 +69,10 @@ function started({
 
 /** Lets the promises that settled run on. */
 const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+/** What was asked for, as locale and part. */
+const parts = (asked: readonly Asked[]): string[] =>
+	asked.map(({ locale, part }) => `${locale} ${part}`);
 
 describe('the translations as the page starts', () => {
 	it('asks for the texts of the player’s language alone, and is ready once they come', async () => {
@@ -141,6 +152,99 @@ describe('the translations as the page starts', () => {
 	});
 });
 
+describe('the texts that come after the first screen', () => {
+	async function inEnglish() {
+		const setup = started({ languages: ['en-US'] });
+		setup.asked[0]!.settle(true);
+		await setup.i18n.ready;
+		return setup;
+	}
+
+	it('aren’t asked for as the page starts: the first screen waits for its own alone', async () => {
+		const { i18n, asked } = await inEnglish();
+		expect(parts(asked)).toEqual(['en first']);
+		expect(i18n.t('language.label')).toBe('Language');
+	});
+
+	it('come beside the first chunk that waits for them, which settles once both are there', async () => {
+		const { i18n, asked } = await inEnglish();
+		let came: string | undefined;
+		void i18n
+			.withLaterTexts(() => Promise.resolve('chunk'))()
+			.then((module) => (came = module));
+		expect(parts(asked)).toEqual(['en first', 'en later']);
+		await settled();
+		expect(came).toBeUndefined();
+		asked[1]!.settle(true);
+		await settled();
+		expect(came).toBe('chunk');
+		expect(i18n.t('profile.edit')).toBe(translator('en')('profile.edit'));
+		expect(i18n.t('language.label')).toBe('Language');
+	});
+
+	it('are asked for once by every chunk that waits for them meanwhile, and never again once there', async () => {
+		const { i18n, asked } = await inEnglish();
+		const waiting = [
+			i18n.withLaterTexts(() => Promise.resolve('one'))(),
+			i18n.withLaterTexts(() => Promise.resolve('two'))(),
+		];
+		expect(parts(asked)).toEqual(['en first', 'en later']);
+		asked[1]!.settle(true);
+		expect(await Promise.all(waiting)).toEqual(['one', 'two']);
+		expect(await i18n.withLaterTexts(() => Promise.resolve('three'))()).toBe('three');
+		expect(asked).toHaveLength(2);
+	});
+
+	it('fail the chunk that waits for them where they can’t come, and are asked for again by the next', async () => {
+		const { i18n, asked } = await inEnglish();
+		const failed = i18n.withLaterTexts(() => Promise.resolve('chunk'))();
+		asked[1]!.settle(false);
+		await expect(failed).rejects.toThrow('offline');
+		const again = i18n.withLaterTexts(() => Promise.resolve('chunk'))();
+		expect(parts(asked)).toEqual(['en first', 'en later', 'en later']);
+		asked[2]!.settle(true);
+		expect(await again).toBe('chunk');
+		expect(i18n.t('profile.edit')).toBe(translator('en')('profile.edit'));
+	});
+
+	it('leave a chunk whose code can’t come failed, as before', async () => {
+		const { i18n, asked } = await inEnglish();
+		const failed = i18n.withLaterTexts(() => Promise.reject(new Error('no code')))();
+		asked[1]!.settle(true);
+		await expect(failed).rejects.toThrow('no code');
+		await settled();
+		expect(i18n.t('profile.edit')).toBe(translator('en')('profile.edit'));
+	});
+
+	it('are asked for by a text of theirs asked before they came, which shows as they come', async () => {
+		const { i18n, asked } = await inEnglish();
+		expect(i18n.t('profile.edit')).toBe('');
+		expect(i18n.t('account.save')).toBe('');
+		expect(parts(asked)).toEqual(['en first', 'en later']);
+		asked[1]!.settle(false);
+		await settled();
+		expect(i18n.t('profile.edit')).toBe('');
+		expect(parts(asked)).toEqual(['en first', 'en later', 'en later']);
+		asked[2]!.settle(true);
+		await settled();
+		expect(i18n.t('profile.edit')).toBe(translator('en')('profile.edit'));
+		expect(i18n.t('language.label')).toBe('Language');
+		expect(asked).toHaveLength(3);
+	});
+
+	it('are the language on screen’s, which a switch brought with it', async () => {
+		const { i18n, asked } = await inEnglish();
+		i18n.setLocale('es');
+		asked[1]!.settle(true);
+		asked[2]!.settle(true);
+		await settled();
+		expect(i18n.locale).toBe('es');
+		expect(await i18n.withLaterTexts(() => Promise.resolve('chunk'))()).toBe('chunk');
+		expect(parts(asked)).toEqual(['en first', 'es first', 'es later']);
+		expect(i18n.t('profile.edit')).toBe(translator('es')('profile.edit'));
+	});
+});
+
 describe('a switch of language', () => {
 	async function inEnglish() {
 		const setup = started({ languages: ['en-US'] });
@@ -149,18 +253,23 @@ describe('a switch of language', () => {
 		return setup;
 	}
 
-	it('keeps the language on screen until the new one’s texts come, then switches and remembers it', async () => {
+	it('keeps the language on screen until all of the new one’s texts come, then switches and remembers it', async () => {
 		const { i18n, asked, device } = await inEnglish();
 		i18n.setLocale('es');
 		expect(i18n.locale).toBe('en');
 		expect(i18n.coming).toBe('es');
+		expect(parts(asked)).toEqual(['en first', 'es first', 'es later']);
 		expect(i18n.t('language.label')).toBe('Language');
 		expect(device.items.has('locale')).toBe(false);
 		asked[1]!.settle(true);
 		await settled();
+		expect(i18n.locale).toBe('en');
+		asked[2]!.settle(true);
+		await settled();
 		expect(i18n.locale).toBe('es');
 		expect(i18n.coming).toBeUndefined();
 		expect(i18n.t('language.label')).toBe(translator('es')('language.label'));
+		expect(i18n.t('profile.edit')).toBe(translator('es')('profile.edit'));
 		expect(device.items.get('locale')).toBe('es');
 	});
 
@@ -168,7 +277,7 @@ describe('a switch of language', () => {
 		const { i18n, asked } = await inEnglish();
 		i18n.setLocale('es');
 		i18n.setLocale('es');
-		expect(asked.map(({ locale }) => locale)).toEqual(['en', 'es']);
+		expect(parts(asked)).toEqual(['en first', 'es first', 'es later']);
 	});
 
 	it('says which failed, in the language on screen, and tries again as it’s picked again', async () => {
@@ -189,6 +298,9 @@ describe('a switch of language', () => {
 		i18n.setLocale('es');
 		expect(i18n.failed).toBeUndefined();
 		expect(i18n.coming).toBe('es');
+		// The texts that come later, still on their way, aren't asked for twice.
+		expect(parts(asked)).toEqual(['en first', 'es first', 'es later', 'es first']);
+		asked[3]!.settle(true);
 		asked[2]!.settle(true);
 		await settled();
 		expect(i18n.locale).toBe('es');
@@ -198,7 +310,8 @@ describe('a switch of language', () => {
 	it('says a newer build took its texts away, where the version watch finds one out', async () => {
 		const { i18n, asked, device, checks } = await inEnglish();
 		i18n.setLocale('es');
-		asked[1]!.settle(false);
+		asked[1]!.settle(true);
+		asked[2]!.settle(false);
 		await settled();
 		checks[0]!(true);
 		await settled();
@@ -212,6 +325,7 @@ describe('a switch of language', () => {
 		const { i18n, asked, checks } = await inEnglish();
 		i18n.setLocale('es');
 		asked[1]!.settle(true);
+		asked[2]!.settle(true);
 		await settled();
 		expect(i18n.locale).toBe('es');
 		expect(checks).toHaveLength(0);
@@ -223,17 +337,37 @@ describe('a switch of language', () => {
 		i18n.setLocale('en');
 		expect(i18n.coming).toBeUndefined();
 		asked[1]!.settle(true);
+		asked[2]!.settle(true);
 		await settled();
 		expect(i18n.locale).toBe('en');
 	});
 
-	it('switches back at once to a language whose texts came already', async () => {
+	it('switches back at once to a language all of whose texts came already', async () => {
+		const { i18n, asked } = await inEnglish();
+		void i18n.withLaterTexts(() => Promise.resolve('chunk'))();
+		asked[1]!.settle(true);
+		i18n.setLocale('es');
+		asked[2]!.settle(true);
+		asked[3]!.settle(true);
+		await settled();
+		expect(i18n.locale).toBe('es');
+		i18n.setLocale('en');
+		expect(i18n.locale).toBe('en');
+		expect(asked).toHaveLength(4);
+	});
+
+	it('waits for the texts that come later of a language whose first screen’s alone came', async () => {
 		const { i18n, asked } = await inEnglish();
 		i18n.setLocale('es');
 		asked[1]!.settle(true);
+		asked[2]!.settle(true);
 		await settled();
 		i18n.setLocale('en');
+		expect(i18n.locale).toBe('es');
+		expect(parts(asked)).toEqual(['en first', 'es first', 'es later', 'en later']);
+		asked[3]!.settle(true);
+		await settled();
 		expect(i18n.locale).toBe('en');
-		expect(asked).toHaveLength(2);
+		expect(i18n.t('profile.edit')).toBe(translator('en')('profile.edit'));
 	});
 });

@@ -46,13 +46,18 @@ export function fillText(
 }
 
 /**
- * The translation function of a locale, over its texts. A number parameter is written the locale's
- * way, by `numbers` where it's given, made ahead.
+ * The translation function of a locale, over its texts: all of them, or the first screen's alone
+ * while those that come after it are on their way. A number parameter is written the locale's way,
+ * by `numbers` where it's given, made ahead. A text that isn't there yet is empty, which no screen
+ * shows: one that shows a text that comes later is drawn only once those texts are there.
  */
 export function translatorOf(
 	locale: Locale,
-	messages: Messages,
+	messages: Partial<Messages>,
 	numbers: Intl.NumberFormat = new Intl.NumberFormat(locale),
 ): Translate {
-	return (key, ...args) => fillText(messages[key], args[0], numbers);
+	return (key, ...args) => {
+		const text = messages[key];
+		return text === undefined ? '' : fillText(text, args[0], numbers);
+	};
 }

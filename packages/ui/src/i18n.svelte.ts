@@ -1,7 +1,8 @@
 // The app's translations as Svelte state: switching the locale redraws every text at once, once its
 // texts have come. Only the texts of the language on screen are fetched, and another's as the
 // player picks it, saying why where they don't come; the first screen's number format is made while
-// its texts come.
+// its texts come. The first screen waits for its own texts alone: the rest come with the first
+// chunk of the app's code that shows them, which waits for them as well as for its code.
 import {
 	fetchChunk,
 	languageCame,
@@ -12,15 +13,17 @@ import {
 	saveLocale,
 	savedLocale,
 	translatorOf,
+	type FirstMessages,
+	type LaterMessages,
 	type Locale,
 	type LocaleState,
 	type MessageKey,
-	type Messages,
 	type Platform,
 	type Timers,
 	type TranslateArgs,
 	type VersionCheck,
 } from '@partydita/core';
+import { untrack } from 'svelte';
 
 export interface I18n {
 	readonly locale: Locale;
@@ -43,10 +46,20 @@ export interface I18n {
 	readonly outdated?: boolean | undefined;
 }
 
+/**
+ * Makes `load`, the fetch of a chunk of the app's code, settle only once the texts that come after
+ * the first screen are there too, in the language on screen: fetched beside the chunk where they
+ * aren't yet, by every chunk that asks meanwhile at once. Rejected where either can't come, so that
+ * the chunk's place says why, as for its code. Every chunk the first screen's code fetches, and
+ * that shows a text of those, is fetched through it; a chunk it fetches in turn finds them there.
+ */
+export type WithLaterTexts = <Module>(load: () => Promise<Module>) => () => Promise<Module>;
+
 /** The translations as the page starts them, with the wait for the first screen's texts. */
 export interface StartedI18n extends I18n {
-	/** Settles once the texts of the locale on screen are there, asking again until they are. */
+	/** Settles once the texts the first screen shows, in the locale on screen, are there. */
 	readonly ready: Promise<void>;
+	readonly withLaterTexts: WithLaterTexts;
 }
 
 export interface I18nOptions {
@@ -55,8 +68,10 @@ export interface I18nOptions {
 	readonly languages: readonly string[];
 	/** The locales the build offers (`offeredLocales`): the only ones the player gets or picks. */
 	readonly offered: readonly Locale[];
-	/** Fetches a locale's texts. */
-	readonly load: (locale: Locale) => Promise<Messages>;
+	/** Fetches a locale's texts that the first screen waits for. */
+	readonly load: (locale: Locale) => Promise<FirstMessages>;
+	/** Fetches a locale's texts that come after the first screen. */
+	readonly loadLater: (locale: Locale) => Promise<LaterMessages>;
 	/** Asked where a switch's texts didn't come, whether a newer build took them away. */
 	readonly version: VersionCheck;
 	readonly timers: Pick<Timers, 'setTimeout'>;
@@ -64,14 +79,16 @@ export interface I18nOptions {
 
 /**
  * The translations, in the player's saved pick, then the platform's locale, then the browser's
- * languages, then English, the first of them the build offers, whose texts it fetches at once.
- * Until they come, a text is empty: the first screen waits for `ready`.
+ * languages, then English, the first of them the build offers, whose texts that the first screen
+ * waits for it fetches at once. Until they come, a text is empty: the first screen waits for
+ * `ready`. A switch waits for all of the new locale's texts, since what's on screen may show any.
  */
 export function createI18n({
 	platform,
 	languages,
 	offered,
 	load,
+	loadLater,
 	version,
 	timers,
 }: I18nOptions): StartedI18n {
@@ -84,8 +101,13 @@ export function createI18n({
 		offered,
 	);
 	let state = $state.raw<LocaleState>({ current: first });
-	// Every locale's texts that came, replaced whole as one more does.
-	let loaded = $state.raw<Partial<Record<Locale, Messages>>>({});
+	// Every locale's texts that came, those the first screen waits for and those that come after it,
+	// each replaced whole as one more does.
+	let firstTexts = $state.raw<Partial<Record<Locale, FirstMessages>>>({});
+	let laterTexts = $state.raw<Partial<Record<Locale, LaterMessages>>>({});
+	// Each locale's later texts while they're on their way, which every chunk that waits for them
+	// shares, until they come or fail.
+	const comingLater: Partial<Record<Locale, Promise<void>>> = {};
 	// Each locale's number format, made once. The page's first one loads the number data of its
 	// locale, which holds a slow phone's processor for tens of milliseconds: so the first screen's is
 	// made in a task of its own while its texts are on their way, rather than as it mounts. Not
@@ -94,19 +116,38 @@ export function createI18n({
 	const numbersOf = (locale: Locale): Intl.NumberFormat =>
 		(numbers[locale] ??= new Intl.NumberFormat(locale));
 	const translate = $derived.by(() => {
-		const messages = loaded[state.current];
-		return messages && translatorOf(state.current, messages, numbersOf(state.current));
+		const messages = firstTexts[state.current];
+		if (!messages) return undefined;
+		const later = laterTexts[state.current];
+		return translatorOf(
+			state.current,
+			later ? { ...messages, ...later } : messages,
+			numbersOf(state.current),
+		);
 	});
+
+	const firstOf = (locale: Locale): Promise<void> =>
+		firstTexts[locale]
+			? Promise.resolve()
+			: load(locale).then((messages) => {
+					firstTexts = { ...firstTexts, [locale]: messages };
+				});
+	const laterOf = (locale: Locale): Promise<void> => {
+		if (laterTexts[locale]) return Promise.resolve();
+		return (comingLater[locale] ??= loadLater(locale)
+			.then((messages) => {
+				laterTexts = { ...laterTexts, [locale]: messages };
+			})
+			.finally(() => {
+				delete comingLater[locale];
+			}));
+	};
 
 	const ready = new Promise<void>((resolve) => {
 		const fetchFirst = (failures: number): void => {
-			load(first).then(
-				(messages) => {
-					loaded = { ...loaded, [first]: messages };
-					resolve();
-				},
-				() => void timers.setTimeout(() => fetchFirst(failures + 1), reloadIn(failures + 1)),
-			);
+			firstOf(first).then(resolve, () => {
+				timers.setTimeout(() => fetchFirst(failures + 1), reloadIn(failures + 1));
+			});
 		};
 		fetchFirst(0);
 	});
@@ -128,25 +169,41 @@ export function createI18n({
 		},
 		ready,
 		t(key, ...args) {
-			return translate?.(key, ...args) ?? '';
+			if (!translate) return '';
+			// A text that comes after the first screen, asked before they came: by a place fetched
+			// without `withLaterTexts`, which none should be. They're fetched now, so that it shows
+			// as they come rather than stay empty; where they can't come, the next ask tries again.
+			const locale = state.current;
+			if (!laterTexts[locale] && !Object.prototype.hasOwnProperty.call(firstTexts[locale], key)) {
+				laterOf(locale).catch(() => {});
+			}
+			return translate(key, ...args);
 		},
 		setLocale(next) {
 			if (next === state.coming) return;
-			state = pickLanguage(state, next, loaded[next] !== undefined);
+			const there = firstTexts[next] !== undefined && laterTexts[next] !== undefined;
+			state = pickLanguage(state, next, there);
 			if (state.coming === undefined) {
 				saveLocale(platform.storage, next);
 				return;
 			}
-			void fetchChunk(() => load(next), version).then((fetched) => {
-				if (fetched.kind !== 'came') {
-					state = languageFailed(state, next, fetched.kind);
-					return;
-				}
-				loaded = { ...loaded, [next]: fetched.module };
-				const before = state;
-				state = languageCame(state, next);
-				if (state !== before) saveLocale(platform.storage, next);
-			});
+			void fetchChunk(() => Promise.all([firstOf(next), laterOf(next)]), version).then(
+				(fetched) => {
+					if (fetched.kind !== 'came') {
+						state = languageFailed(state, next, fetched.kind);
+						return;
+					}
+					const before = state;
+					state = languageCame(state, next);
+					if (state !== before) saveLocale(platform.storage, next);
+				},
+			);
+		},
+		// Untracked: a place often fetches its chunk from an effect, which shouldn't run again as the
+		// language or its texts change.
+		withLaterTexts: (load) => () => {
+			const later = untrack(() => laterOf(state.current));
+			return Promise.all([load(), later]).then(([module]) => module);
 		},
 	};
 }
