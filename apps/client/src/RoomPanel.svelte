@@ -2,8 +2,9 @@
 	// The room the player is in, in Friends' sheet, under its head, which says the room's code and
 	// holds "Leave" (Friends.svelte). Where the platform can invite, "Invite", the panel's main
 	// action, and the room's QR code beside it; between them on a computer, where the platform
-	// invites by the room's link, "Copy link", which copies it alone. In a public room, under them,
-	// the ways to other rooms (OtherRooms.svelte). While a game runs, which one,
+	// invites by the room's link, "Copy link", which copies it alone. Under them, the ways to other
+	// rooms: in a public room, and in a private room, out of an Activity, to public rooms
+	// (OtherRooms.svelte). While a game runs, which one,
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
 	// as its podium named them; and for everyone, the audience too, the night's standing, once anyone
@@ -142,8 +143,8 @@
 		/** A code typed for another room, which moves the player there, and where that stands. */
 		move: Pick<RoomMove, 'subscribe' | 'state' | 'join'>;
 		/**
-		 * In a public room, the ways to other rooms, how many play in public rooms in each language,
-		 * and where the player goes home.
+		 * The ways to other rooms, from a public room or from a private room to public rooms, how many
+		 * play in public rooms in each language, and where the player goes home.
 		 */
 		elsewhere: {
 			readonly ways: Pick<PublicWays, 'subscribe' | 'state' | 'go'>;

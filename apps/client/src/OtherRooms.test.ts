@@ -1,7 +1,9 @@
 // A public room's ways to other rooms, drawn to HTML: "Other rooms", a room in each other language
 // the build offers, named in its own language, with how many play in it now, said in full to
 // screen readers, and the player's own room where home is it; why the way pressed went nowhere,
-// under it alone; and nothing out of a public room.
+// under it alone; and nothing out of a public room. From a private room that has ways, "Public
+// rooms", a public room in each language, the one on screen first, and no own room; nothing in
+// streamer mode.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -20,6 +22,7 @@ const holding = <Value>(value: Value) => ({
 });
 
 const IN_ENGLISH: WaysState = { room: 'en', streaming: false };
+const IN_PRIVATE: WaysState = { privateRoom: true, streaming: false };
 
 function draw(
 	state: WaysState,
@@ -71,7 +74,7 @@ describe('OtherRooms', () => {
 		expect(rows[1]).toMatch(
 			/<span class="name[^"]*" lang="pt-BR">Ir para uma sala em português<\/span>/,
 		);
-		expect(heard(rows[2] ?? '')).toBe('Tu sala privada');
+		expect(heard(rows[2] ?? '')).toBe('Crear sala privada');
 		expect(html).not.toContain('Go to a room in English');
 	});
 
@@ -87,15 +90,15 @@ describe('OtherRooms', () => {
 		const counted = rowsOf(draw(IN_ENGLISH, { counts: { es: 12, en: 3 } }));
 		expect(counted.map(heard)).toEqual([
 			'Ir a una sala en español 12 people playing now',
-			'Your private room',
+			'Create a private room',
 		]);
 		const built = rowsOf(draw(IN_ENGLISH, { offered: ['es', 'en'] }));
-		expect(built.map(heard)).toEqual(['Ir a una sala en español', 'Your private room']);
+		expect(built.map(heard)).toEqual(['Ir a una sala en español', 'Create a private room']);
 	});
 
 	it('offers the own room alone in streamer mode, and no own room inside an Activity', () => {
 		expect(rowsOf(draw({ ...IN_ENGLISH, streaming: true })).map(heard)).toEqual([
-			'Your private room',
+			'Create a private room',
 		]);
 		expect(rowsOf(draw(IN_ENGLISH, { home: 'activity' })).map(heard)).toEqual([
 			'Ir a una sala en español',
@@ -105,8 +108,45 @@ describe('OtherRooms', () => {
 		expect(draw({ ...IN_ENGLISH, streaming: true }, { home: 'activity' })).toBe('');
 	});
 
-	it('shows nothing out of a public room', () => {
+	it('shows nothing out of a public room, but from a private room that has ways', () => {
 		expect(draw({ streaming: false })).toBe('');
+	});
+
+	it('from a private room, offers "Public rooms", one in each language, the one on screen first, with no own room', () => {
+		const html = draw(IN_PRIVATE, { locale: 'pt', counts: { es: 12, en: 3, pt: 0 } });
+		expect(html).toMatch(/<h3[^>]*>Salas públicas<\/h3>/);
+		expect(rowsOf(html).map(heard)).toEqual([
+			'Ir para uma sala em português Ninguém jogando agora',
+			'Ir a una sala en español 12 pessoas jogando agora',
+			'Go to a room in English 3 pessoas jogando agora',
+		]);
+		expect(html).not.toContain('Criar sala privada');
+		// In English, its heading in English, and Portuguese left out where the server doesn't count it.
+		const english = draw(IN_PRIVATE, { counts: { es: 12, en: 3 } });
+		expect(english).toMatch(/<h3[^>]*>Public rooms<\/h3>/);
+		expect(rowsOf(english).map(heard)).toEqual([
+			'Go to a room in English 3 people playing now',
+			'Ir a una sala en español 12 people playing now',
+		]);
+	});
+
+	it('shows nothing from a private room in streamer mode', () => {
+		expect(draw({ ...IN_PRIVATE, streaming: true })).toBe('');
+	});
+
+	it('from a private room, is busy on the way pressed, and says why none came under it', () => {
+		const finding = rowsOf(
+			draw({ ...IN_PRIVATE, look: { place: 'panel', to: 'es', finding: true } }),
+		);
+		expect(finding[1]).toContain('aria-busy="true"');
+		const failed = rowsOf(
+			draw({
+				...IN_PRIVATE,
+				look: { place: 'panel', to: 'es', finding: false, failure: 'room.serversFull' },
+			}),
+		);
+		expect(failed[1]).toMatch(/<\/button><p class="failure[^"]*" role="alert">/);
+		expect([failed[0], failed[2]].join('')).not.toContain('role="alert"');
 	});
 
 	it('is busy on the way pressed while it looks, and says why none came under it alone', () => {

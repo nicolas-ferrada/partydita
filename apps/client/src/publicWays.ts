@@ -3,14 +3,17 @@
 // a room in each other language; the settings, under the language picker, a room in the one picked,
 // while it isn't the room's; and the room's panel, a room in each other language the build offers,
 // the server too once it says how many play in each, and, where home is the player's own room, that
-// room. A press looks for its room while the player stays, one look at a time, and moves them there
-// at once, in any phase, the room they leave told first, as Leave tells it: from the settings and
-// the panel, standing up from the table first, and from the chip, at its table, where the next
-// room's lobby shows. Where none comes, why is said where the press was, whose way goes again, and
-// the server's maintenance shows its screen. The ways by language never show in streamer mode, as
-// the start keeps streamers at home; the way to the own room does. Moving is the player's alone, so
-// they're anyone's in the room, seated or in its audience. Inside an Activity, home is the call's
-// room, which has its own way back, so there's no way to an own room.
+// room. From a private room, the panel alone offers a public room in each language the build offers,
+// the one on screen first, and asks first where someone else is in the room, as a code does. A press
+// looks for its room while the player stays, one look at a time, and moves them there at once, in
+// any phase, the room they leave told first, as Leave tells it: from the settings and the panel,
+// standing up from the table first, and from the chip, at its table, where the next room's lobby
+// shows. Where none comes, why is said where the press was, whose way goes again, and the server's
+// maintenance shows its screen. The ways by language never show in streamer mode, as the start
+// keeps streamers at home; the way to the own room does. Moving is the player's alone, so they're
+// anyone's in the room, seated or in its audience. Inside an Activity, home is the call's room,
+// which has its own way back, so there's no way to an own room; and a private room there has no
+// ways, as the public offer's card is the way to strangers there.
 import type { Locale, RoomConnection, RoomConnectionState } from '@partydita/core';
 import type { GoToFailure, Readable } from '@partydita/game-kit';
 import type { ContentLocale } from '@partydita/protocol';
@@ -19,7 +22,7 @@ import { createStore } from './gameHost/store';
 import type { Step } from './maintenance';
 import { moveAway } from './moveAway';
 import type { PeopleCounts } from './publicPeople';
-import type { Found, Home, RoomFailure, Rooms } from './rooms';
+import { othersHere, type Found, type Home, type RoomFailure, type Rooms } from './rooms';
 import type { StreamerMode } from './streamerMode';
 import type { Views } from './views';
 
@@ -45,6 +48,11 @@ export interface Look extends ShownWay {
 export interface WaysState {
 	/** The language of the public room the player is in, as the stay last had it: none out of one. */
 	readonly room?: ContentLocale;
+	/**
+	 * In a private room, as the stay last had it, where it has ways to public rooms: never inside an
+	 * Activity, whose home is the call's room.
+	 */
+	readonly privateRoom?: true;
 	/** Streamer mode, which keeps the ways by language away. */
 	readonly streaming: boolean;
 	readonly look?: Look;
@@ -65,7 +73,10 @@ export interface LanguageWay extends ShownWay {
 
 /** The room's panel's ways, while they show. */
 export interface PanelWays {
-	/** A public room in each other language the build offers: none in streamer mode. */
+	/**
+	 * A public room in each other language the build offers, or from a private room in each one:
+	 * none in streamer mode.
+	 */
 	readonly languages: readonly LanguageWay[];
 	/** The player's own room, where home is it. */
 	readonly mine?: ShownWay;
@@ -93,29 +104,40 @@ export function settingsWay(state: WaysState, picked: ContentLocale): SettingsWa
 
 /**
  * The room's panel's ways, with `offered` the languages the build offers, `home` where the player
- * goes home, and `people` how many play in public rooms in each language, where that's known: in a
- * public room, a room in each of them but its own, out of streamer mode, and the player's own room,
- * where home is it. A language the counts leave out isn't one the server offers public rooms in, so
- * it has no way; with no counts, each language the build offers has one, with no count.
+ * goes home, `people` how many play in public rooms in each language, where that's known, and
+ * `onScreen` the language on screen: in a public room, a room in each of them but its own, out of
+ * streamer mode, and the player's own room, where home is it; in a private room that has ways
+ * (`privateRoom`), out of streamer mode, a public room in each of them, the one on screen first,
+ * and no own room, which that room may well be. A language the counts leave out isn't one the
+ * server offers public rooms in, so it has no way; with no counts, each language the build offers
+ * has one, with no count.
  */
 export function panelWays(
 	state: WaysState,
 	offered: readonly ContentLocale[],
 	home: Home,
 	people?: PeopleCounts,
+	onScreen?: ContentLocale,
 ): PanelWays | undefined {
 	const { room, look } = state;
-	if (room === undefined) return undefined;
+	if (room === undefined && state.privateRoom !== true) return undefined;
+	// A public room's in the build's order, as they always were.
+	const order =
+		room === undefined && onScreen !== undefined && offered.includes(onScreen)
+			? [onScreen, ...offered.filter((locale) => locale !== onScreen)]
+			: offered;
 	const languages = state.streaming
 		? []
-		: offered
+		: order
 				.filter((locale) => locale !== room && (people === undefined || locale in people))
 				.map((to): LanguageWay => {
 					const count = people?.[to];
 					const way = { ...shownWay(look, 'panel', to), to };
 					return count === undefined ? way : { ...way, people: count };
 				});
-	return home === 'mine' ? { languages, mine: shownWay(look, 'panel', 'mine') } : { languages };
+	return home === 'mine' && room !== undefined
+		? { languages, mine: shownWay(look, 'panel', 'mine') }
+		: { languages };
 }
 
 /** The reasons a look for a public room gives, as game-kit's chip says them. */
@@ -138,8 +160,10 @@ export interface PublicWays extends Readable<WaysState> {
 	/**
 	 * A press at `place` on the way to `to`: a language's switches the app's language to it. Looks
 	 * for its room while the player stays, and moves them there; settles with why none came, where
-	 * none did. Does nothing out of a public room, while a look is on its way, for a language in
-	 * streamer mode or the room's own, or for an own room that isn't home. Never rejects.
+	 * none did. From a private room with someone else in it, it asks first, and settles at once.
+	 * Does nothing out of a room, while a look is on its way, for a language in streamer mode or the
+	 * room's own, for an own room that isn't home, or from a private room, but from the panel to a
+	 * public room where home is the player's own room. Never rejects.
 	 */
 	go(place: Place, to: Destination): Promise<RoomFailure | undefined>;
 }
@@ -156,6 +180,8 @@ export interface PublicWaysOptions {
 	readonly onMove: () => void;
 	/** A look met the server's maintenance: its screen's "Try again" runs `step`. */
 	readonly onMaintenance: (step: Step) => void;
+	/** Asks before leaving a private room someone else is in: the question's "Go" runs `then`. */
+	readonly ask: (then: () => void) => void;
 }
 
 /** For as long as the page lives. */
@@ -166,14 +192,20 @@ export function createPublicWays({
 	setLocale,
 	onMove,
 	onMaintenance,
+	ask,
 }: PublicWaysOptions): PublicWays {
 	// Told only as what it stands on changes, not on every change of the room's view.
 	const store = createStore<WaysState>(
 		OUT,
-		(a, b) => a.room === b.room && a.streaming === b.streaming && a.look === b.look,
+		(a, b) =>
+			a.room === b.room &&
+			a.privateRoom === b.privateRoom &&
+			a.streaming === b.streaming &&
+			a.look === b.look,
 	);
 	let stay: RoomConnection | undefined;
 	let room: ContentLocale | undefined;
+	let privateRoom = false;
 	let streaming = streamer.on;
 	let look: Look | undefined;
 	// Each stay and each look get the next number: what an older one finds is dropped.
@@ -182,6 +214,7 @@ export function createPublicWays({
 	const tell = (): void => {
 		store.set({
 			...(room === undefined ? {} : { room }),
+			...(privateRoom ? { privateRoom } : {}),
 			streaming,
 			...(look === undefined ? {} : { look }),
 		});
@@ -191,6 +224,7 @@ export function createPublicWays({
 		if (connection !== stay) {
 			stay = connection;
 			room = undefined;
+			privateRoom = false;
 			look = undefined;
 			generation += 1;
 		}
@@ -198,6 +232,7 @@ export function createPublicWays({
 		if (state !== undefined && 'room' in state) {
 			const { view } = state.room;
 			room = view.public === true ? view.contentLocale : undefined;
+			privateRoom = room === undefined && rooms.home === 'mine';
 		}
 		tell();
 	});
@@ -220,38 +255,52 @@ export function createPublicWays({
 			subscribe: (run) => streamer.subscribe((on) => run(!on)),
 		},
 		async go(place, to) {
-			if (room === undefined || look?.finding === true) return undefined;
-			if (to === 'mine' ? rooms.home !== 'mine' : streaming || to === room) return undefined;
-			// At once, as the press asks it, rather than once the room comes: the look doesn't wait for
-			// the language's texts, which come meanwhile.
-			if (to !== 'mine') setLocale(to);
-			const mine = ++generation;
-			look = { place, to, finding: true };
-			tell();
-			const found = await find(to);
-			if (mine !== generation) return undefined;
-			look = undefined;
-			if ('room' in found) {
-				tell();
-				// Streamer mode, gone on while it looked, keeps the player where they are.
-				if (to !== 'mine' && streaming) return undefined;
-				onMove();
-				const way = to === 'mine' ? 'mine' : 'public';
-				// The chip's lobby is at the table, where the next room's lobby then shows.
-				if (place === 'chip') rooms.move(found.room, way);
-				else moveAway(rooms, views, found.room, way);
-				return undefined;
+			if (look?.finding === true) return undefined;
+			if (room !== undefined) {
+				if (to === 'mine' ? rooms.home !== 'mine' : streaming || to === room) return undefined;
+				return leave(place, to);
 			}
-			if ('maintenance' in found) {
-				// Looked for again only where the player still stays where they pressed it.
-				onMaintenance(() => (mine === generation ? ways.go(place, to) : undefined));
-				tell();
-				return undefined;
-			}
-			look = { place, to, finding: false, failure: found.failure };
-			tell();
-			return found.failure;
+			if (!privateRoom || place !== 'panel' || to === 'mine' || streaming) return undefined;
+			// As a code typed there does: friends, or an audience, aren't left at a stray press.
+			const now = stay?.state;
+			if (now === undefined || !('room' in now) || !othersHere(now.room)) return leave(place, to);
+			ask(() => void leave(place, to));
+			return undefined;
 		},
+	};
+
+	/** Looks for the room `to` while the player stays, and moves them there, or says why not. */
+	const leave = async (place: Place, to: Destination): Promise<RoomFailure | undefined> => {
+		// At once, as the press asks it, rather than once the room comes: the look doesn't wait for
+		// the language's texts, which come meanwhile.
+		if (to !== 'mine') setLocale(to);
+		const mine = ++generation;
+		look = { place, to, finding: true };
+		tell();
+		const found = await find(to);
+		if (mine !== generation) return undefined;
+		look = undefined;
+		if ('room' in found) {
+			tell();
+			// Streamer mode, gone on while it looked, keeps the player where they are.
+			if (to !== 'mine' && streaming) return undefined;
+			onMove();
+			const way = to === 'mine' ? 'mine' : 'public';
+			// The chip's lobby is at the table, where the next room's lobby then shows.
+			if (place === 'chip') rooms.move(found.room, way);
+			else moveAway(rooms, views, found.room, way);
+			return undefined;
+		}
+		if ('maintenance' in found) {
+			// Looked for again only where the player still stays where they pressed it, with no
+			// question again: they answered it.
+			onMaintenance(() => (mine === generation ? leave(place, to) : undefined));
+			tell();
+			return undefined;
+		}
+		look = { place, to, finding: false, failure: found.failure };
+		tell();
+		return found.failure;
 	};
 	return ways;
 }
