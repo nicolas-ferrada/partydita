@@ -260,6 +260,22 @@ describe('someoneJoined', () => {
 		const before = [person(LUNA), person(SOL)];
 		expect(someoneJoined(before, room([...before, person(RIO)], GAME))).toBe(false);
 	});
+
+	it('is only a person in a public room, which seats its own bots as people leave', () => {
+		const open = (players: readonly RoomPlayer[]) => {
+			const shown = room(players);
+			return { ...shown, view: { ...shown.view, hostId: null, public: true as const } };
+		};
+		// Sol left, and the room seated a bot in his place.
+		expect(someoneJoined([person(LUNA), person(SOL)], open([person(LUNA), bot(BOT)]))).toBe(false);
+		// Rio came, and the room took a bot out for him.
+		expect(
+			someoneJoined(
+				[person(LUNA), bot(BOT), bot('@bot:2')],
+				open([person(LUNA), person(RIO), bot(BOT)]),
+			),
+		).toBe(true);
+	});
 });
 
 describe('playOnJoin', () => {
