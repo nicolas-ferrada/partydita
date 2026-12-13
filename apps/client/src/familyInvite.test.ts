@@ -307,6 +307,15 @@ describe('the card that invites the family', () => {
 		expect(later.family.state).toEqual({ kind: 'hidden' });
 	});
 
+	it('never shows as the room plays the same game again straight from its podium', async () => {
+		const { family, rooms, stay } = setUp();
+		stay.set(AT_PODIUM);
+		stay.set(PLAYING_AGAIN);
+		await settle();
+		expect(rooms.looks()).toBe(0);
+		expect(family.state).toEqual({ kind: 'hidden' });
+	});
+
 	it('goes as the stay ends, and shows nothing for a room still on its way then', async () => {
 		const { family, rooms, stay } = setUp();
 		stay.endGame();

@@ -274,6 +274,7 @@
 		live={screen.live}
 		crowd={screen.crowd}
 		share={given.share}
+		again={given.again}
 		enter={game ? `${game.phase}:${game.view.round}` : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}

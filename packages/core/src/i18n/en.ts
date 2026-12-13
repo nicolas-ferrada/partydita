@@ -785,16 +785,21 @@ export const en = {
 	'kit.less': 'Fewer',
 	'kit.more': 'More',
 	'kit.start': 'Start',
+	// A public room's lobby while it counts down to start the game by itself: when, for everyone,
+	// and Start for whoever may, which starts it sooner.
+	'kit.nextIn': 'Next game starts in {seconds} s',
+	'kit.startNow': 'Start now',
 	'kit.waitHost': 'Waiting for {name} to start',
 	// For everyone in a public room's audience, where any player there may start the game.
 	'kit.waitPlayer': 'Waiting for a player to start',
 	// Every game's end: the host's, asked first, going back to the lobby, by the phase's deadline or
-	// at the host's press, and a game that ended for too few players.
+	// at the host's press, the same game again at once, and a game that ended for too few players.
 	'kit.endGame': 'End game',
 	'kit.endAsk': 'End the game for everyone?',
 	'kit.cancel': 'Cancel',
 	'kit.lobbyIn': 'Back to the lobby in {seconds} s',
 	'kit.toLobby': 'Back to the lobby',
+	'kit.again': 'Play again',
 	'kit.notEnough': 'Too few players left',
 	// A game's action the room never answered, which may or may not have gone through.
 	'kit.unanswered': 'The room didn’t answer, so it may not have gone through.',

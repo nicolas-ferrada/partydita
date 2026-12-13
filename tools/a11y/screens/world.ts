@@ -432,6 +432,8 @@ export interface Room {
 	readonly public?: boolean;
 	/** A public room's move to a fuller one, while its notice runs. */
 	readonly move?: RoomMove;
+	/** When a public room's lobby starts its game by itself, on the server's clock, while it counts. */
+	readonly startAt?: number;
 	/** What the night's session adds to two games played, as its points and its final. */
 	readonly session?: Partial<RoomSession>;
 	/** Which room it is, where it isn't the one at `ROOM_ID` and `CODE`. */
@@ -473,6 +475,7 @@ function viewOf(room: Room, seq: number): RoomView {
 		contentLocale: 'en',
 		...(room.public ? { public: true } : {}),
 		...(room.move ? { move: room.move } : {}),
+		...(room.startAt !== undefined ? { startAt: room.startAt } : {}),
 		players,
 		selectedGame: room.selected ?? null,
 		game: room.game ?? null,

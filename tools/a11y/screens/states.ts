@@ -1029,6 +1029,14 @@ const ROOM: readonly State[] = [
 		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT, { pad: '.lobby .chips > .option > button[aria-disabled="true"]' }],
 	}),
+	// The same lobby counting down to start the game by itself, as someone seated in it reads it:
+	// the line with its seconds over "Start now", theirs to start it sooner. Its time far enough
+	// ahead that its seconds still count while the check walks it, two digits wide as the server's
+	// ten are.
+	stateOf('table/lobby-public-countdown', named('kit.startNow', 'button'), {
+		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} }, startAt: 60_000 },
+		steps: [SIT],
+	}),
 	// A public room just opened, Beto alone with the bots it seats by itself: its short Zapping as
 	// a choice of its own, "Custom" with its three rounds and three games, the line that he plays
 	// with bots while people arrive, and no way to add a bot, the room's own.
@@ -1735,13 +1743,14 @@ const GAMES: readonly State[] = [
 	chipLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
 	...IMPOSTOR_TWELVE,
-	// The game's end in a public room, which has no host: "Back to the lobby" is anyone's seated in
-	// it, and "End game" nobody's.
-	phase('impostor', 'game_over', {
-		view: viewOf(impostor.VIEWS, 'game_over'),
-		public: true,
-		variant: 'public',
-	}),
+	// The game's end in a public room, which has no host: "Back to the lobby" and "Play again" are
+	// anyone's seated in it, and "End game" nobody's.
+	phase(
+		'impostor',
+		'game_over',
+		{ view: viewOf(impostor.VIEWS, 'game_over'), public: true, variant: 'public' },
+		{ shows: named('kit.again', 'button') },
+	),
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
 		own: impostor.PRIVATE.impostor(),
@@ -1788,9 +1797,21 @@ const GAMES: readonly State[] = [
 		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'sound' },
 		{ steps: [press('sound.title')], shows: named('sound.title', 'dialog') },
 	),
-	// The game's end as its host sees it, the way back to the lobby beside "Share"; and a game that
-	// ended for too few players, Beto alone left, on the one step of the podium.
-	phase('impostor', 'game_over', { view: impostor.VIEWS.game_over, host: true, variant: 'host' }),
+	// The game's end as its host sees it, "Play again" beside the way back to the lobby and "Share";
+	// the night's final's, whose end opens the awards, with no "Play again"; and a game that ended for
+	// too few players, Beto alone left, on the one step of the podium.
+	phase(
+		'impostor',
+		'game_over',
+		{ view: impostor.VIEWS.game_over, host: true, variant: 'host' },
+		{ shows: named('kit.again', 'button') },
+	),
+	phase(
+		'impostor',
+		'game_over',
+		{ view: impostor.VIEWS.game_over, host: true, session: NIGHT_FINAL_NEXT, variant: 'final' },
+		{ shows: named('kit.toLobby', 'button') },
+	),
 	phase('quiz', 'game_over', {
 		view: {
 			...quiz.VIEWS.game_over,
