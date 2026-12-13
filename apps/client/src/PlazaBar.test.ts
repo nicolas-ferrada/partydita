@@ -262,13 +262,12 @@ describe('a public room’s countdown over Play', () => {
 		expect(status).toMatch(/^<p class="arrived[^"]*">Beto arrived<\/p>\s*<p class="count/);
 	});
 
-	it('shows its last seconds big, for the eyes alone, then “Go!” until the room starts the game', () => {
-		expect(bigOf(draw({ countdown: inMs(4_000) }))).toBe('');
-		const three = bigOf(draw({ countdown: inMs(2_500) }));
-		expect(three).toMatch(/aria-hidden="true"/);
-		expect(wordsOf(three)).toBe('3');
-		expect(wordsOf(bigOf(draw({ countdown: inMs(0) })))).toBe('Go!');
-		expect(wordsOf(bigOf(draw({ locale: 'es', countdown: inMs(-200) })))).toBe('¡Ya!');
+	it('leaves its last seconds to a chunk of their own, out of the first screen, the chip counting on', () => {
+		const html = draw({ countdown: inMs(2_500) });
+		expect(bigOf(html)).toBe('');
+		expect(wordsOf(statusOf(html))).toBe(
+			translator('en')('bar.startsIn', { game: SHUFFLE.en, seconds: '3' }),
+		);
 	});
 
 	it('shows nothing of it before the server’s clock is known', () => {

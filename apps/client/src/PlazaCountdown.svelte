@@ -8,11 +8,19 @@
 	// starts the game and the player is taken to its table, each second popping in but with less
 	// motion. None of it takes a press. Screen readers hear the countdown once, as it comes, and who
 	// arrived as they do: its seconds are a timer, which they read only when they reach it, and the
-	// big seconds are for the eyes alone.
+	// big seconds are for the eyes alone. Those are a chunk of their own (PlazaLastSeconds), asked for
+	// as the room starts counting, well before they show, so that the first screen doesn't carry them;
+	// where it doesn't come, the chip still counts to the end.
+	import type { Component } from 'svelte';
 	import { secondsLeft } from '@partydita/game-kit/countdown';
 	import { serverNow } from '@partydita/game-kit/serverNow';
 	import { Icon, type I18n } from '@partydita/ui';
-	import { countdownText, lastSecond, type PublicCountdown } from './publicCountdown';
+	import {
+		countdownText,
+		lastSecond,
+		lastSecondText,
+		type PublicCountdown,
+	} from './publicCountdown';
 
 	let {
 		i18n,
@@ -27,7 +35,16 @@
 	const time = serverNow({ now: () => countdown?.clock.now() ?? null });
 	const seconds = $derived(countdown ? secondsLeft(countdown.startAt, time.now) : null);
 	const last = $derived(lastSecond(seconds));
-	const big = $derived(last === 'go' ? i18n.t('bar.go') : last);
+	const big = $derived(last === undefined ? undefined : lastSecondText(i18n, last));
+
+	let LastSeconds = $state.raw<Component<{ last: number | 'go'; text: string | number }>>();
+	$effect(() => {
+		if (countdown === undefined || LastSeconds !== undefined) return;
+		import('./PlazaLastSeconds.svelte').then(
+			(module) => (LastSeconds = module.default),
+			() => undefined,
+		);
+	});
 </script>
 
 <!-- There while it counts nothing, so that a screen reader hears the countdown as it comes. -->
@@ -42,12 +59,8 @@
 		</p>
 	{/if}
 </div>
-{#if last !== undefined}
-	<div class="last" aria-hidden="true">
-		{#key last}
-			<span class={{ big: true, go: last === 'go' }}>{big}</span>
-		{/key}
-	</div>
+{#if last !== undefined && big !== undefined && LastSeconds}
+	<LastSeconds {last} text={big} />
 {/if}
 
 <style>
@@ -115,52 +128,5 @@
 		right: 0;
 		left: auto;
 		transform: none;
-	}
-
-	/* Its last seconds over the whole screen, a little over its middle: the disc alone takes the
-	   plaza's room, for those seconds alone, and no press. */
-	.last {
-		position: fixed;
-		inset: 0 0 20% 0;
-		display: grid;
-		place-items: center;
-		pointer-events: none;
-	}
-
-	/* Its own size, as a game's big countdown has: a disc on the surface tone, lifted, the seconds in
-	   the primary, readable on the narrowest phone at a glance. */
-	.big {
-		box-sizing: border-box;
-		display: grid;
-		place-items: center;
-		width: 128px;
-		height: 128px;
-		border-radius: 50%;
-		background: var(--ui-surface);
-		box-shadow: var(--ui-lift-2);
-		color: var(--ui-primary);
-		font: var(--ui-text-display);
-		font-size: 72px;
-		font-variant-numeric: tabular-nums;
-		animation: pop 300ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-	}
-
-	/* "Go!" in a size its words fit the disc at, in every language. */
-	.go {
-		font-size: 36px;
-	}
-
-	/* Each second pops in, from bigger and clear. */
-	@keyframes pop {
-		from {
-			opacity: 0;
-			transform: scale(1.4);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.big {
-			animation: none;
-		}
 	}
 </style>
