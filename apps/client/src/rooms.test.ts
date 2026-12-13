@@ -1216,6 +1216,65 @@ describe('a public room asked for from the Activity’s room', () => {
 	});
 });
 
+describe('the player’s own room asked for from a public room', () => {
+	const givesPublic = { status: 200, body: PUBLIC };
+	const alone = () => true;
+
+	it('is looked for in the player’s language while they stay where they are', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, givesPublic);
+		const { rooms, sockets } = setUp({ server, startPublic: alone });
+		const { connection } = await welcomed(rooms, sockets);
+		await expect(rooms.findMine()).resolves.toEqual({ room: MINE });
+		expect(server.calls.at(-1)).toMatchObject({
+			path: ROOMS,
+			method: 'POST',
+			body: { mine: true, locale: 'es' },
+		});
+		expect(stay(rooms)).toMatchObject({ room: PUBLIC, way: 'public', connection });
+		expect(connection.state.phase).toBe('in');
+	});
+
+	it.each([
+		{ status: 429, code: 'too_many_rooms', text: 'room.tooManyRooms' },
+		{ status: 503, code: 'servers_full', text: 'room.serversFull' },
+	] as const)(
+		'answered $code, says $text, and the player stays where they are',
+		async ({ status, code, text }) => {
+			const server = fakeServer();
+			server.answer(ROOMS, givesPublic, failed(status, code));
+			const { rooms, sockets } = setUp({ server, startPublic: alone });
+			const { connection } = await welcomed(rooms, sockets);
+			await expect(rooms.findMine()).resolves.toEqual({ failure: text });
+			expect(stay(rooms)).toMatchObject({ room: PUBLIC, connection });
+		},
+	);
+
+	it('meeting the server’s maintenance, says so, and the player stays', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, givesPublic, failed(503, 'maintenance'));
+		const { rooms, sockets } = setUp({ server, startPublic: alone });
+		await welcomed(rooms, sockets);
+		await expect(rooms.findMine()).resolves.toEqual({ maintenance: true });
+		expect(stay(rooms).room).toEqual(PUBLIC);
+	});
+
+	it('takes the player there from the public room, which hears they left, as their own', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, givesPublic);
+		const { rooms, sockets } = setUp({ server, startPublic: alone });
+		const { socket } = await welcomed(rooms, sockets);
+		rooms.move(MINE, 'mine');
+		expect(sentOn(socket).at(-1)).toEqual({ t: 'act', type: 'room.leave' });
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
+		expect(rooms.state).not.toHaveProperty('homeElsewhere');
+		const there = await welcomed(rooms, sockets);
+		expect(there.socket.path).toBe(roomSocketPath(MINE.roomId, 'tkt-2', 'web'));
+		// Nothing more was asked of the server on the way: the room was the one already found.
+		expect(server.waysIn()).toEqual([ROOMS]);
+	});
+});
+
 describe('a public room’s move to a fuller one', () => {
 	const FULLER: RoomRef = { roomId: 'f1e2'.repeat(16), code: 'FULL' };
 	const givesPublic = { status: 200, body: PUBLIC };
