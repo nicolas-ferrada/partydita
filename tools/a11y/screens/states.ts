@@ -243,8 +243,8 @@ const PUBLIC_WITH_BOTS: Room = {
 	},
 	bots: { max: 4, seats: BOTS.length, humansOnly: [] },
 };
-/** A lobby's chip open, by its choices' group. */
-const ROUNDS_OPEN = '.lobby .choices[role="group"]';
+/** A lobby's chip open, by its choices' group, not the ways elsewhere a language's chip holds. */
+const ROUNDS_OPEN = '.lobby .choices[role="group"]:not(.ways)';
 
 /**
  * The same, about to take its people to a fuller public room of six, Caro staying: its time far
@@ -1086,8 +1086,8 @@ const ROOM: readonly State[] = [
 		steps: [SIT],
 	}),
 	// Its rounds' chip open, the three it holds picked among the others, in their place, read to
-	// the lobby's end, as a chip's choices are. Its language's chip holds its locked note, hidden, in
-	// the same place a chip's choices open, so the choices are found by their group.
+	// the lobby's end, as a chip's choices are. Its language's chip holds its ways to a room in
+	// another language, hidden, as a group in the same place, so the choices are found by theirs.
 	stateOf('table/lobby-public-bots/rounds', ROUNDS_OPEN, {
 		room: PUBLIC_WITH_BOTS,
 		steps: [
