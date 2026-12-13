@@ -748,6 +748,9 @@ export const en = {
 	'lobby.botGone': 'That bot is no longer in the room.',
 	'lobby.noAwardsYet': 'No awards yet: play a little more.',
 	'lobby.moving': 'Some players are moving to another room. Try again in a moment.',
+	// A public room refused a pick, or anything else nobody may do there: the rule, and the way out.
+	'lobby.publicRoom':
+		'Public rooms always play Shuffle. To pick the game, play it in your private room.',
 	'lobby.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 
 	'table.back': 'Back to the plaza',
