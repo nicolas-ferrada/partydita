@@ -76,6 +76,9 @@
 		width: 100%;
 		max-width: var(--kit-piece);
 		margin-inline: auto;
+		/* The steps rise out of its floor, cut at its foot: from below it, they'd reach past the foot
+		   of the phase that scrolls, which would show a scrollbar for as long as they rise. */
+		overflow-y: clip;
 	}
 
 	.slot {

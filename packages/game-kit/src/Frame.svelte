@@ -328,11 +328,13 @@
 	}
 
 	/* Under the phase, its padding, or the room the secret card over its foot asks (--under). A control
-	   the focus scrolls into sight stops clear of the card, rather than at the foot under it. */
+	   the focus scrolls into sight stops clear of the card, rather than at the foot under it. Never
+	   sideways: a beat that grows past the column is cut there, with no scrollbar while it beats. */
 	.body {
 		flex: 1;
 		min-height: 0;
 		padding: var(--ui-space-1) var(--pad-side) max(var(--pad-foot), var(--under, 0px));
+		overflow-x: hidden;
 		overflow-y: auto;
 		scroll-padding-bottom: var(--under, 0px);
 		overscroll-behavior: contain;
@@ -417,7 +419,7 @@
 	:global(html[data-layout='computer']) .body.fill.middle {
 		display: block;
 		padding: var(--ui-space-1) var(--pad-side) max(var(--pad-foot), var(--under, 0px));
-		overflow-x: visible;
+		overflow-x: hidden;
 		overflow-y: auto;
 	}
 
