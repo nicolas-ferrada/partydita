@@ -190,9 +190,10 @@
 	const night = $derived(nightStandingOf(snapshot));
 	const host = $derived(members.find((member) => member.host));
 	// Whoever leads the room takes bots out in the lobby, where the room tells its bots, while the
-	// stay is on: the host, or in a public room, anyone seated in it.
+	// stay is on: the host. A public room, which has no host, takes its own out.
 	const dropsBots = $derived(
 		snapshot !== undefined &&
+			snapshot.view.public !== true &&
 			mayLead(snapshot) &&
 			stay.current.phase === 'in' &&
 			snapshot.view.bots !== undefined,
