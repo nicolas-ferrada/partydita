@@ -255,7 +255,7 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 	});
 
 	it('offers a public room’s way to one in another language where it’s given, and no other room’s', () => {
-		const go = (): void => {};
+		const go = () => Promise.resolve(undefined);
 		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT, go).goToLocale).toBe(go);
 		const audience = { ...roomWith({ public: true }), you: 'p-sky', audience: { points: 0 } };
 		expect(lobbySnapshot(audience, 'quiz', CONTENT, go).goToLocale).toBe(go);
@@ -508,7 +508,10 @@ describe('the way to a public room in another language from the lobby', () => {
 					return () => void runs.delete(run);
 				},
 			},
-			go: (locale) => void went.push(locale),
+			go: (locale) => {
+				went.push(locale);
+				return Promise.resolve(undefined);
+			},
 		};
 		return {
 			elsewhere,

@@ -375,10 +375,17 @@ export const en = {
 	'room.publicMove': 'We’re moving to a room with {count} people',
 	'room.publicMoveOne': 'We’re moving to a room with 1 person',
 	'room.publicMoveIn': 'In {seconds} s',
-	// In a public room in another language than the one the player just switched to, which a public
-	// room never changes: a room in the language on screen, which the card only asks in, so each
-	// language's text names itself; "Stay" (`room.stay`) and "Go" (`room.go`) under it.
-	'room.languageAsk': 'Go to a room in English?',
+	// In the settings, under the language picker, while the player is in a public room in another
+	// language than the one picked, which a public room never changes: the room's language, its own
+	// name after it, over the way to a room in the one picked.
+	'room.languageHere': 'This room’s language',
+	// In a public room's panel: the ways to other rooms, a public room in each other language with how
+	// many play in public rooms in it now, said in full to screen readers, and the player's own room.
+	'room.otherRooms': 'Other rooms',
+	'room.playingNow': '{count} people playing now',
+	'room.playingNowOne': '1 person playing now',
+	'room.playingNowNone': 'Nobody playing now',
+	'room.mine': 'Your private room',
 	// Inside an Activity, to a player who has been alone in its room for a while: a public room to
 	// play in meanwhile, the nickname they'd play there under, with "Change", which opens the account
 	// screen; and the card's close.

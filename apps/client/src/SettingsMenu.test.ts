@@ -25,6 +25,7 @@ import {
 	type InterfaceSizeSetting,
 } from './interfaceSizeSetting.svelte';
 import { DISCORD_SYMBOL } from './marks/marks';
+import type { WaysState } from './publicWays';
 import { createSecretGames } from './secretGames';
 import SettingsMenu from './SettingsMenu.svelte';
 import SoundMenu from './sound/SoundMenu.svelte';
@@ -54,6 +55,9 @@ const i18nIn = (locale: Locale): I18n => ({
 const clean = (html: string) => html.replace(/<!--.*?-->/g, '');
 
 const BUILD = { version: '0.58.0', commit: 'a1b2c3d' };
+
+/** In no public room: the settings offer no way to one. */
+const OUT_OF_PUBLIC: WaysState = { streaming: false };
 
 function settingsIn(
 	locale: Locale,
@@ -86,6 +90,11 @@ function settingsIn(
 							},
 				community: { invite: COMMUNITY_INVITE, open: undefined },
 				openPage: undefined,
+				ways: {
+					subscribe: (run: (state: WaysState) => void) => (run(OUT_OF_PUBLIC), () => {}),
+					state: OUT_OF_PUBLIC,
+					go: () => Promise.resolve(undefined),
+				},
 				claimBack: () => () => {},
 				onClose() {},
 			},

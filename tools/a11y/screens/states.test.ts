@@ -10,6 +10,7 @@ import {
 	getMe,
 	getMyProfile,
 	getProfileCard,
+	getPublicPeople,
 	getRoomTicket,
 	hasCard,
 	myRoom,
@@ -55,6 +56,7 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	getRoomTicket(FRIENDS_ID),
 	getActivityRoom({ instanceId: 'a11y-instance', locale: 'en' }),
 	getRoomTicket(ACTIVITY_ROOM.roomId),
+	getPublicPeople(),
 	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),
 ];
 

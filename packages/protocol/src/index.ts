@@ -699,6 +699,7 @@ export {
 	type RoomView,
 	type SelectedGame,
 } from './roomView';
+export { getPublicPeople, parsePublicPeople, type PublicPeople } from './publicPeople';
 export {
 	ACTIVITY_ROOM_ERROR_CODES,
 	CREATE_ROOM_ERROR_CODES,

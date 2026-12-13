@@ -47,8 +47,9 @@ export type WheelLine = { readonly [Each in Locale]: string };
  * game-kit is part of the app, and a game's own texts are the game's alone. The lobby's pieces say
  * who's in the room, and why the room refused one of its actions, its Start shows the keys that
  * press it as Play's does, the game's end offers sharing its result, says why the room didn't
- * play it again, as that the servers are full, and asks whether the player plays with their family,
- * in the words the app's own screens use.
+ * play it again, as that the servers are full, asks whether the player plays with their family,
+ * and says why a way to a room in another language went nowhere, in the words the app's own
+ * screens use.
  */
 export type KitKey = Extract<
 	MessageKey,
@@ -56,6 +57,7 @@ export type KitKey = Extract<
 	| `scoreboard.${string}`
 	| `lobby.${string}`
 	| 'failure.retry'
+	| 'failure.offline'
 	| 'failure.wait'
 	| 'failure.unexpected'
 	| 'member.you'

@@ -47,6 +47,7 @@ import {
 	FRIENDS_ID,
 	OWN_ROOM,
 	PEOPLE,
+	PUBLIC_PEOPLE,
 	ROOM_ID,
 	sessionAnswers,
 	SHOP,
@@ -94,15 +95,16 @@ const openSetting = (which: 'language' | 'sound' | 'graphics' | 'size' | 'stream
 const OTHER_LANGUAGE =
 	'[role="dialog"] [role="radiogroup"] label:has(input:not(:checked)):not(:has([lang="en"]))';
 /**
- * The settings closed from a setting's step: its round Back, then the settings' Close in its place,
- * by their place, as a switch of language changes their names.
+ * A setting's step's round Back, in Close's place, by its place too, as its name follows the language
+ * just picked.
  */
-const CLOSE_SETTINGS: readonly Step[] = [
-	{ press: '[role="dialog"] .head > button.round' },
-	{ press: '[role="dialog"] .head > button.round' },
-];
-/** The card that offers a room in the language on screen, by its shape, as its words follow it. */
-const LANGUAGE_CARD = 'section.language';
+const BACK_TO_SETTINGS: Step = { press: '[role="dialog"] .head button.round' };
+/** The settings' way to a public room in the language picked, by its place, as its words follow it. */
+const SETTINGS_WAY = '[role="dialog"] .public > button';
+/** A public room's panel's ways to other rooms, by their place, as their words follow the language. */
+const OTHER_ROOMS = '[role="dialog"] section.other';
+/** How many play in public rooms in a language, at the end of its way in the panel. */
+const PEOPLE_COUNT = `${OTHER_ROOMS} .way .chip`;
 /** A public room's language chip that offers a room in another, by the why it's described by. */
 const LANGUAGE_CHIP = '.lobby .chips > .option > button[aria-describedby$="-why"]';
 /** Profile, by its mark: its name goes on with the player's level and coins. */
@@ -374,7 +376,8 @@ const ROOM_LATER: Answer = {
 
 /**
  * The public room refused as the page asks for it, and then the player's own, which the page asks
- * for next, and again as Play or "Try again" does: too many rooms lately.
+ * for next, and again as Play or "Try again" does: too many rooms lately. Where the page opens a
+ * room by its link, the way from it to a public room or to the player's own is refused the same.
  */
 const ROOM_REFUSED: Answer = {
 	method: 'POST',
@@ -785,20 +788,43 @@ const ROOM: readonly State[] = [
 		answers: [FAMILY_ROOM],
 	}),
 	// In the public room, in English, the language switched in the settings to another, the first
-	// not on screen, so that each look switches: the card that offers a room in it, among the notices
-	// in the plaza, in its words, once the settings close.
-	stateOf('room/public/language', LANGUAGE_CARD, {
+	// not on screen, so that each look switches: under the choices, the room's language, and the way
+	// to a public room in the one picked, in its words. Back to the settings and into the language
+	// again, so that Escape goes back to its row, as from the step alone.
+	stateOf('room/public/settings-way', SETTINGS_WAY, {
 		room: PUBLIC_ROOM,
-		steps: [OPEN_SETTINGS, openSetting('language'), { press: OTHER_LANGUAGE }, ...CLOSE_SETTINGS],
-	}),
-	// At the table, the lobby's chip pressed and its first way, a room in Spanish, refused as asked
-	// too often lately: the card says why over the table's panel, with "Go" to go again.
-	stateOf('room/public/language/refused', `${LANGUAGE_CARD} > [role="alert"]`, {
-		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
-		answers: [
-			{ method: 'POST', path: '/api/rooms', status: 429, body: { error: 'too_many_rooms' } },
+		steps: [
+			OPEN_SETTINGS,
+			openSetting('language'),
+			{ press: OTHER_LANGUAGE },
+			BACK_TO_SETTINGS,
+			openSetting('language'),
 		],
-		steps: [SIT, { press: LANGUAGE_CHIP }, { press: '.lobby .choices.ways > button' }],
+	}),
+	// The public room's panel: under Invite, "Other rooms", a room in Spanish with how many play in
+	// it now, the server's count, which leaves Portuguese out, as a server that doesn't offer it does,
+	// and the player's own room.
+	stateOf('room/public/ways', PEOPLE_COUNT, {
+		room: PUBLIC_ROOM,
+		answers: [PUBLIC_PEOPLE],
+		steps: [OPEN_ROOM],
+	}),
+	// The same where the count doesn't come, as from a server without it: a room in each other
+	// language the build offers, Portuguese too, with no count, and the own room.
+	stateOf('room/public/ways/no-counts', `${OTHER_ROOMS} [lang="pt-BR"]`, {
+		room: PUBLIC_ROOM,
+		answers: [
+			{ method: 'GET', path: '/api/public-rooms', status: 404, body: { error: 'not_found' } },
+		],
+		steps: [OPEN_ROOM],
+	}),
+	// The own room's way pressed, and refused as asked too often lately: why, under it, its press
+	// going again.
+	stateOf('room/public/ways/refused', `${OTHER_ROOMS} [role="alert"]`, {
+		room: PUBLIC_ROOM,
+		answers: [ROOM_REFUSED],
+		steps: [OPEN_ROOM, press('room.mine')],
+		opener: 'button.chip.room',
 	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
 	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at
@@ -1053,6 +1079,17 @@ const ROOM: readonly State[] = [
 		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT, { press: LANGUAGE_CHIP }],
 	}),
+	// Its first way, a room in Spanish, refused as asked too often lately: the chip opens again by
+	// itself, why over the ways, which go again, the language switched to Spanish.
+	stateOf(
+		'table/lobby-public-languages/refused',
+		'.lobby .choices.ways:not([hidden]) [role="alert"]',
+		{
+			room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
+			answers: [ROOM_REFUSED],
+			steps: [SIT, { press: LANGUAGE_CHIP }, { press: '.lobby .choices.ways > button' }],
+		},
+	),
 	// With streamer mode on, which keeps the player where they are: its lock, and why alone. Pressed
 	// with a controller's A: Playwright's own press waits for a chip that says it's locked
 	// (`aria-disabled`) to be enabled, which it never is.
