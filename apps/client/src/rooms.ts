@@ -221,10 +221,12 @@ export interface Rooms {
 	 */
 	find(code: string): Promise<Found>;
 	/**
-	 * Looks for a public room in the player's language, leaving the player where they are: the room
-	 * it finds, why it found none, or the server's maintenance. Never rejects.
+	 * Looks for a public room in the player's language, or in `locale` where it's given, as the way to
+	 * a room in another language asks before that language's texts have come, leaving the player
+	 * where they are: the room it finds, why it found none, or the server's maintenance. Never
+	 * rejects.
 	 */
-	findPublic(): Promise<Found>;
+	findPublic(locale?: ContentLocale): Promise<Found>;
 	/**
 	 * Looks for the player's own room, leaving the player where they are: the one going home would
 	 * take them to on the web, which the server gives back while it's still theirs, why it found
@@ -675,7 +677,7 @@ export function createRooms({
 			else await findByCode(code, fail);
 		},
 		find: (code) => send(findRoomByCode(code), CODE_REFUSALS),
-		findPublic: () => send(publicRoom(locale()), PUBLIC_REFUSALS),
+		findPublic: (wanted = locale()) => send(publicRoom(wanted), PUBLIC_REFUSALS),
 		findMine: () => send(myRoom(locale()), MINE_REFUSALS),
 		move(room, way = 'code') {
 			if (state.kind !== 'room') return;
