@@ -2884,11 +2884,15 @@
 		padding-top: env(safe-area-inset-top);
 	}
 
-	/* On a computer the table comes in from the right: with no plaza beside it, it leaves no strip's
-	   room, closed or open, so its panel isn't laid out short while it comes in, which would show a
-	   scrollbar for as long as the strip's room shrinks. */
+	/* On a computer the table comes and goes from the right, so with no plaza beside it, the strip's
+	   room it keeps closed goes at once as it comes in, and comes back only once it's out: its panel
+	   isn't laid out short while it moves, which would show a scrollbar for as long as it did. */
 	:global([data-layout='computer']) .table.full {
-		padding-top: env(safe-area-inset-top);
+		--padding-move: 0s var(--move-time);
+	}
+
+	:global([data-layout='computer']) .table.open.full {
+		--padding-move: 0s;
 	}
 
 	/* Beside a computer's column, from its edge to the screen's, its content within the screen's safe
