@@ -3564,6 +3564,27 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each of the last seconds spoken:** three announcements a second apart, over whatever else is said.
   - **Nothing at the table:** the lobby shows the new face and the jump, but not why; with the follower already there, saying it costs the foot one line.
 
+## 2026-12-13 · A public room's lobby: a catalog of the games, and the Zapping's options locked [D]
+
+- **Decision:** the founder's call. A public room now always plays the normal Zapping at its defaults (every game, 5 rounds, the last one double), as the API's contract says from this date: nobody picks another game or other options there, and the room refuses `room.select_game` from anyone (`public_room`). What one stranger picked stayed for whoever came after, and with the lobby's countdown it started by itself. "Start now" and "Play again" stay, and start the Zapping. The app follows it (`architecture.md` § 3.2, § 3.8 and § 3.19):
+  - **The game strip stays, as a catalog** of what the Zapping can bring, for anyone seated in the public room. Pressing a game offers "Play it in your private room" / "Juégalo en tu sala privada" / "Jogue na sua sala privada", which takes the player to their own room with that game picked; going back from the offer leaves them where they were.
+  - **Inside a Discord Activity,** home is the call's room: the offer takes the player there, and picks the game only where they host it.
+  - **The Zapping's options show locked,** with why, as the language does there: "Public rooms always play the normal Shuffle." / "Las salas públicas siempre juegan el Zapping normal." / "Salas públicas sempre jogam o Zapping normal."
+  - **Nothing in a public room sends `room.select_game`.** A private room's strip and options are unchanged.
+  - **Where a lobby still meets `public_room`,** as from a view a moment old, it says the rule and the way out, rather than only that nobody may: "Public rooms always play Shuffle. To pick the game, play it in your private room." / "En las salas públicas siempre se juega el Zapping. Si quieres elegir el juego, juégalo en tu sala privada." / "Nas salas públicas sempre se joga o Zapping. Se quiser escolher o jogo, jogue na sua sala privada." The game's own refusals and the room panel's keep their words for now.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The offer opens in place, under the strip,** as a chip's choices do, rather than as a dialog: the game's name and its card's line, "Play it in your private room" with the focus on it, and "Cancel", which gives the focus back to the tile. A press on the same tile closes it too, and on another, offers that one. It needs no Back, so Back at the table still takes the player to the plaza.
+  - **The way there is one the app already has:** the room panel's way to the player's own room, looked for while they stay, why it didn't come said under the offer; inside an Activity, Leave, as the way back to the call's room goes. Play then sits them at the table again, where their room's lobby shows.
+  - **The game is picked there by the player's app, as their press on it would** (at its quick pace), in place of the recommended game a new room opens on, once they're in and only where they host the room. Where they don't, or a game runs there, it's dropped.
+  - **The catalog's strip is named "Games" for screen readers,** not "Change game", since it changes nothing here. The room's pick, the Zapping, stays ringed. The night's awards still open from their tile, as before: they're the room's own action, never a pick.
+  - **The locks show to whoever leads the lobby,** anyone seated; its audience reads the chips with no lock, as with the language. "More settings" doesn't show.
+- **Why:** the strip and the options offered a press the room now refuses. A catalog keeps showing what the Zapping brings, and turns the wish to pick one game into the way to the player's own room, where they can.
+- **What it amends:** 2026-11-20's "In a public room, anyone seated picks the game and starts it" and 2026-12-11's "In a public room, nobody hosts: anyone seated leads its flow": anyone seated still starts the game, but picking it and its options are nobody's there.
+- **Rejected alternatives:**
+  - **Hiding the strip in a public room:** it shows the games the Zapping brings, and is the easiest way to a private room with one of them.
+  - **The offer as a dialog over the table:** a layer, with Back of its own, for a choice the strip's own place holds.
+  - **Hiding the Zapping's options:** the lock and why say what the room plays, as the language's lock does.
+
 ## Open
 
 - **The final license,** when the repo opens.
