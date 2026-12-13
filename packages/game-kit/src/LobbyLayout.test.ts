@@ -125,7 +125,7 @@ describe('LobbyLayout', () => {
 		}
 	});
 
-	it('gives Start and the bots to anyone seated in a public room, which has no host', () => {
+	it('gives Start to anyone seated in a public room, which has no host, but no bot to add', () => {
 		for (const you of ['p-sol', 'p-luna']) {
 			const html = draw({
 				context: context({ claimStart: () => () => {} }),
@@ -134,9 +134,19 @@ describe('LobbyLayout', () => {
 			expect(html, you).toMatch(/<div class="bar[^"]*">[\s\S]*<kbd class="enter/);
 			expect(html, you).not.toContain(kit('kit.waitHost', { name: 'Sol' }));
 			expect(html, you).not.toContain(kit('kit.waitPlayer'));
-			expect(count(html, `aria-label="${kit('lobby.addBot')}"`), you).toBe(1);
+			expect(html, you).not.toContain(kit('lobby.addBot'));
 			expect(html, you).not.toContain(kit('member.host'));
 		}
+	});
+
+	it('gives the (+) of a public room, which seats its own bots, only its invite', () => {
+		const html = draw({
+			context: context({ invite: () => Promise.resolve('') }),
+			lobby: publicLobbyOf('p-luna'),
+		});
+		expect(count(html, `aria-label="${kit('lobby.invite')}"`)).toBe(1);
+		expect(html).not.toContain(kit('lobby.addPlayers'));
+		expect(html).not.toContain(kit('lobby.addBot'));
 	});
 
 	it('gives the audience of a public room no bots', () => {
@@ -148,6 +158,65 @@ describe('LobbyLayout', () => {
 		expect(html).toMatch(new RegExp(`<p class="waiting[^"]*">${kit('kit.waitPlayer')}</p>`));
 		expect(html).not.toContain(kit('kit.waitHost', { name: 'Sol' }));
 		expect(html).not.toMatch(/>Start</);
+	});
+
+	describe('while a public room counts down to start the game by itself', () => {
+		const NOW = 1_793_551_000_000;
+		const clock = { now: () => NOW };
+		const counting = (you: string, inMs: number): LobbySnapshot => ({
+			...publicLobbyOf(you),
+			startAt: NOW + inMs,
+		});
+		/** The countdown's line, as drawn, or '' where there's none. */
+		const countOf = (html: string): string =>
+			html.match(/<div class="next[^"]*" role="status">(.*?)<\/div>/)?.[1] ?? '';
+
+		it('says when to everyone at the foot, on the server’s clock, its seconds rounded up', () => {
+			for (const you of ['p-sol', 'p-sky']) {
+				const html = draw({ context: context({ clock }), lobby: counting(you, 7_200) });
+				expect(countOf(html), you).toMatch(
+					new RegExp(`<p class="count[^"]*" role="timer"><svg[^>]*aria-hidden="true"`),
+				);
+				expect(countOf(html), you).toContain(kit('kit.nextIn', { seconds: ' 8' }));
+			}
+		});
+
+		it('keeps the seconds two digits wide, so that nothing moves as they go from 10 to 9', () => {
+			const ten = countOf(draw({ context: context({ clock }), lobby: counting('p-sol', 10_000) }));
+			const nine = countOf(draw({ context: context({ clock }), lobby: counting('p-sol', 9_000) }));
+			expect(ten).toContain(kit('kit.nextIn', { seconds: '10' }));
+			expect(nine).toContain(kit('kit.nextIn', { seconds: ' 9' }));
+			expect(nine.length).toBe(ten.length);
+		});
+
+		it('makes Start “Start now” for anyone seated, which starts it as Start does', () => {
+			const html = draw({ context: context({ clock }), lobby: counting('p-luna', 5_000) });
+			expect(html).toMatch(
+				new RegExp(`<button[^>]*class="button primary[^"]*"[^>]*>\\s*${kit('kit.startNow')}`),
+			);
+			expect(html).not.toMatch(/>\s*Start\s*</);
+		});
+
+		it('tells nobody else they wait for a player, since the room starts it by itself', () => {
+			const html = draw({ context: context({ clock }), lobby: counting('p-sky', 5_000) });
+			expect(html).not.toContain(kit('kit.waitPlayer'));
+			expect(html).not.toContain(kit('kit.startNow'));
+		});
+
+		it('keeps an empty status in its place otherwise, for a screen reader to hear it as it comes', () => {
+			const html = draw({ context: context({ clock }), lobby: publicLobbyOf('p-sol') });
+			expect(html).toMatch(/<div class="next[^"]*" role="status"><\/div>/);
+			expect(html).not.toMatch(/class="next counting/);
+			expect(html).not.toContain(kit('kit.startNow'));
+			expect(html).toMatch(/>\s*Start\s*</);
+		});
+
+		it('says nothing of it before the server’s clock is known', () => {
+			const unknown = context({ clock: { now: () => null } });
+			const html = draw({ context: unknown, lobby: counting('p-sol', 5_000) });
+			expect(countOf(html)).toBe('');
+			expect(html).toMatch(/>\s*Start\s*</);
+		});
 	});
 
 	it('draws the game’s picture where the app gives one, and none otherwise', () => {
@@ -257,6 +326,17 @@ describe('LobbyLayout', () => {
 		expect(draw({})).not.toContain(kit('lobby.botsPractice'));
 	});
 
+	it('says kindly to one person in a public room that they play with its bots while people arrive', () => {
+		const lobby = publicLobbyOf('p-sol');
+		const alone = { ...lobby, members: lobby.members.filter((each) => each.id !== 'p-luna') };
+		const html = draw({ lobby: alone });
+		const line = html.match(/<span class="aside[^"]*">(.*?)<\/span>/)?.[1] ?? '';
+		expect(line).toContain(kit('lobby.botsMeanwhile'));
+		expect(line).toMatch(/<svg[^>]*aria-hidden="true"/);
+		expect(html).not.toContain(kit('lobby.botsPractice'));
+		expect(draw({ lobby })).not.toContain(kit('lobby.botsMeanwhile'));
+	});
+
 	it.each(['en', 'es'] as const)('says in %s that practice gives no coins either', (locale) => {
 		const words = translator(locale);
 		const lobby = lobbyOf('p-sol');
@@ -268,6 +348,9 @@ describe('LobbyLayout', () => {
 		const coins = words('profile.coins', { count: 0 }).replace('0', '').trim();
 		expect(line).toContain(words('lobby.botsPractice'));
 		expect(words('lobby.botsPractice')).toContain(coins);
+		// A public room's own line puts neither in the player's face.
+		expect(words('lobby.botsMeanwhile')).not.toContain(coins);
+		expect(words('lobby.botsMeanwhile')).not.toContain('XP');
 	});
 
 	it('says what an ask came to, and starts at the foot', () => {

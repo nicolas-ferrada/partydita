@@ -3438,6 +3438,40 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Moving only once the share is done:** the share sheet can take a while, and a game starting meanwhile in the public room would take the player out of it mid-game.
   - **A card on the podium itself:** it would crowd every game's end, which `game-kit` draws for every game, and ask during the result.
 
+## 2026-12-12 · A public room seats its own bots [D]
+
+- **Decision:** the founder's call. From the server's side of this date, as the contract says, a public room always has bots at its table: it seats them by itself while it has few people, and takes them out as more come, recounted in its lobby alone, never mid-game; it opens on a short Zapping, three rounds of three games, the last double, which matches no pace; and it refuses `room.add_bot` and `room.remove_bot` with `public_room`. The app follows it (`architecture.md` § 3.2, § 3.6, § 3.11, § 3.19):
+  - **No bot controls in a public room:** neither "Add a bot" in the lobby's (+), which keeps its invite where the app can invite, nor the button that takes a bot out, in the lobby's list and on the room's panel. A room of the player's own keeps them, its host's.
+  - **The short Zapping shows as a choice of its own:** "Custom" for the pace, as any options no pace sets, "3" for the rounds, held among the choices in its place, where they showed none held before, and the games on, as their chip counts them and opens them. Anyone seated may still change it.
+  - **A kind line in place of the practice warning:** a game alone with the room's bots is still practice, with no XP or coins, but in a public room the lobby says "You play with bots until more people arrive" / "Mientras llega gente, juegas con bots" / "Enquanto chega gente, você joga com bots" rather than "Playing alone with bots: it's practice, no XP or coins". A room of the player's own keeps the warning.
+- **How,** the main agent's calls within it, which the founder may still change:
+  - **The line shows exactly where the warning would,** one person with bots that play: with two people the game counts, so neither line shows, and the foot keeps its shape while people come and go between two and four.
+  - **No pluck for a bot a public room seats:** it arrives as someone leaves, so the pluck would say someone joined when someone left. A bot the host adds in their own room still plucks, as the production client's.
+  - **"Not enough players" needs no change:** it's only a refusal of Start, which says nothing until pressed, and with the table filled by bots, no game's fewest are missing. Bots grow in and shrink away in the plaza as any member does.
+- **Why:** a stranger who arrives alone in a public room finds a table ready to play, and nobody there chose the bots, so nobody is warned off them or offered controls the room would refuse.
+- **What it amends:** 2026-12-11's "In a public room, nobody hosts: anyone seated leads its flow", whose anyone seated also added the bots and took them out.
+- **Rejected alternatives:**
+  - **The kind line whenever a public room has bots,** with two or three people too: it would say "until more people arrive" where the game already counts, and practice is what the line replaces.
+  - **The short Zapping named as a pace of its own:** a fourth pace for one room's options, which any change turns into "Custom" anyway.
+
+## 2026-12-13 · A public room's lobby counts down, and the podium plays again [D]
+
+- **Decision:** the founder's call. From the server's side of this date, as the contract says, a public room's lobby counts down ten seconds to start the game picked by itself (`RoomView.startAt`), and any game's podium can start the same game again with the same options (`room.again`): the host's in a room of the player's own, anyone seated's in a public room, never the night's final's, whose end opens the awards. The app follows it (`architecture.md` § 3.2):
+  - **The countdown on the lobby's foot,** for everyone: "Next game starts in 8 s" / "La próxima empieza en 8 s" / "A próxima começa em 8 s", on the server's clock, never a start of the app's own. Whoever may start the game reads "Start now" / "Empezar ya" / "Começar agora" on the same button, which sends the same `room.start`.
+  - **"Play again" on the podium,** beside "Back to the lobby", for the same people: "Play again" / "Jugar otra" / "Jogar de novo". It sends `room.again`, and a refusal says why in the lobby's words.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **"Play again" is the podium's one primary where it shows,** and "Back to the lobby" and "Share" the secondary: the point of both changes is getting the group playing again soonest, and the lobby is one press away still. On a phone it takes the whole row under them, nearest the thumb. Where it doesn't show, the way back stays the primary, as before.
+  - **The countdown is a line at the top of the foot,** centered, in the primary color, with the timer's icon, rather than a notice over the lobby: the foot is always in sight, so the line shows wherever the player scrolled, and it sits over "Start now", which it explains. Its seconds take one width (`steadySeconds`), so nothing moves as they count; the foot grows upwards as it comes, so "Start now" stays under the thumb.
+  - **A screen reader hears it once, as it comes:** a timer inside a status that's always there, as the room's move notice counts. Hearing every second would drown everything else in ten seconds.
+  - **While it counts, nobody reads who they wait for:** the line on who starts it ("Waiting for a player to start") would contradict a game that starts by itself.
+  - **The same game started again is a new game for the app:** mounted anew, its podium's exit out of sight, the player taken to its table again, its end counted as any game's. Games need no change but handing the frame what the app gives them.
+  - **The family card needs no change:** it shows only once the room is back in its lobby, so "Play again" never shows it, and it goes as the next game starts, as a countdown starts it. **The share dialog needs none either:** it stays open through the game's end in the same stay, as before, and a game started again doesn't change the stay.
+- **Why:** between two games, a public room waited for someone to press Start, and strangers wait for each other; a private room's host had to go back to the lobby and press Start again for the same game.
+- **Rejected alternatives:**
+  - **"Back to the lobby" kept the primary, "Play again" secondary:** the safer press, but the slower one, and the one that loses the group between games.
+  - **The countdown as a notice over the lobby,** as the move's: it covers the game's options, which anyone seated may still change before it starts.
+  - **The countdown on the Start button itself** ("Start now · 8"): only whoever may start it would see it, and a label that changes every second is read again and again where the button has the focus.
+
 ## Open
 
 - **The final license,** when the repo opens.

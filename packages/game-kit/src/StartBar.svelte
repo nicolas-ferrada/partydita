@@ -10,9 +10,17 @@
 	// leads it, as on a computer, and goes under it, across the card, only where what leads it can't
 	// fit beside it whole, as with a long line under who's in the room; on a computer, it sits at the
 	// card's end, as wide as a column beside the main one.
+	// While a public room counts down to start the game by itself, the card says so for everyone at
+	// its top, the seconds on the server's clock, in digits of one width, so that nothing moves as
+	// they change; "Start" says "Start now", and nobody else reads who they wait for, since nobody
+	// is. Screen readers hear the countdown once, as it comes: its seconds are a timer, which they
+	// read only when they reach it.
 	import type { Snippet } from 'svelte';
+	import { steadySeconds } from './countdown';
 	import { keepFocusClear } from './focusClear';
 	import GameButton from './GameButton.svelte';
+	import Icon from './Icon.svelte';
+	import { ICONS } from './icons';
 	import type { KitTranslate } from './texts';
 
 	let {
@@ -25,6 +33,7 @@
 		claimStart,
 		lead,
 		above,
+		next,
 	}: {
 		kit: KitTranslate;
 		/** The player may start the game: the host, or in a public room, anyone seated in it. */
@@ -45,6 +54,11 @@
 		lead?: Snippet | undefined;
 		/** What the lobby opens in the card, over the rest, as the list of who's in the room. */
 		above?: Snippet | undefined;
+		/**
+		 * The whole seconds left until the room starts the game by itself, on the server's clock, while
+		 * it counts down to it, as a public room does.
+		 */
+		next?: number | undefined;
 	} = $props();
 
 	// Only while "Start" shows and can be pressed.
@@ -57,6 +71,15 @@
 <div class="bar" {@attach keepFocusClear}>
 	<div class="card">
 		{@render above?.()}
+		<!-- There while it counts nothing, so that a screen reader hears the countdown as it comes. -->
+		<div class={['next', { counting: next !== undefined }]} role="status">
+			{#if next !== undefined}
+				<p class="count" role="timer">
+					<Icon icon={ICONS.timer} size={18} />
+					<span>{kit('kit.nextIn', { seconds: steadySeconds(next) })}</span>
+				</p>
+			{/if}
+		</div>
 		<div class={['row', { waits: !mayStart }]}>
 			{#if lead}
 				<div class="lead">{@render lead()}</div>
@@ -64,7 +87,7 @@
 			<div class="column">
 				{#if mayStart}
 					<GameButton {disabled} onclick={onstart}>
-						{kit('kit.start')}
+						{kit(next === undefined ? 'kit.start' : 'kit.startNow')}
 						{#if claimStart}
 							<!-- For the eyes: a press, or Enter or A with nothing focused, start it alike. -->
 							<span class="keys" aria-hidden="true">
@@ -74,7 +97,7 @@
 						{/if}
 					</GameButton>
 					{@render reason?.()}
-				{:else if waiting !== undefined}
+				{:else if waiting !== undefined && next === undefined}
 					<p class="waiting">{waiting}</p>
 				{/if}
 			</div>
@@ -110,6 +133,25 @@
 		background: var(--ui-foot);
 		box-shadow: var(--ui-lift-2);
 		pointer-events: auto;
+	}
+
+	/* Empty, it takes back the gap after it, so that the card lays out as if it weren't there. */
+	.next:not(.counting) {
+		margin-top: calc(-1 * var(--ui-space-3));
+	}
+
+	/* The countdown, across the card, in the primary, in digits of one width: its words wrap within
+	   the card, as zoomed in, and never change their lines as the seconds change. */
+	.count {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-2);
+		margin: 0;
+		color: var(--ui-primary);
+		font: var(--ui-text-subheading);
+		font-variant-numeric: tabular-nums;
+		text-align: center;
 	}
 
 	/* What leads it and "Start" in one row, which breaks in two only where what leads it, as wide as

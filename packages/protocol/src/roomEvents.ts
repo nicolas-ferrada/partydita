@@ -50,10 +50,11 @@ export type GameEndReason = (typeof GAME_END_REASONS)[number];
 /** Each of the room's own events, by type, with its data. */
 export interface RoomEventData {
 	/**
-	 * A member's first connection, a seat taken from the audience, or a bot added. A seat taken from
-	 * the audience comes after an `audience_seated` with the same `id` in the same message. `team`:
-	 * they're on Partydita's team, as the view's `players` say, so that their entrance needn't wait for
-	 * the view.
+	 * A member's first connection, a seat taken from the audience, or a bot added, by the host or by
+	 * a public room itself, which seats its own (`RoomView.public`). A seat taken from the audience
+	 * comes after an `audience_seated` with the same `id` in the same message. `team`: they're on
+	 * Partydita's team, as the view's `players` say, so that their entrance needn't wait for the
+	 * view.
 	 */
 	readonly player_joined: {
 		readonly id: string;
@@ -71,7 +72,10 @@ export interface RoomEventData {
 	readonly player_removed: Member;
 	/** The host blocked them, a member or someone in the audience. */
 	readonly player_kicked: Member;
-	/** A bot left: the host removed it, or the last person left. */
+	/**
+	 * A bot left: the host removed it, the last person left, or a public room took it out as more
+	 * people came.
+	 */
 	readonly bot_removed: Member;
 	/** The host changed: handed over, away too long, or gone. Never in a public room, which has none. */
 	readonly host_changed: { readonly hostId: string | null };

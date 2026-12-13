@@ -193,7 +193,7 @@ describe('Rate’s lobby', () => {
 		expect(markup).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
 	});
 
-	it('lets anyone seated in a public room, which has no host, set its chips, start it and add a bot', () => {
+	it('lets anyone seated in a public room, which has no host, set its chips and start it, but add no bot', () => {
 		for (const you of ['p-sol', 'p-luna']) {
 			const markup = draw(lobbyOf(you, { mayStart: true, public: true, localeFixed: true }));
 			expect(chipsOf(markup)).toEqual(CHIPS);
@@ -204,7 +204,7 @@ describe('Rate’s lobby', () => {
 			expect(markup).toContain(kit('kit.moreSettings'));
 			expect(markup).not.toContain(kit('kit.waitPlayer'));
 			expect(markup).not.toContain(kit('lobby.pickedBy', { name: 'Sol' }));
-			expect(markup).toContain(kit('lobby.addBot'));
+			expect(markup).not.toContain(kit('lobby.addBot'));
 			// The language stays the room's: its chip shows a lock, and a press says why.
 			expect(markup.match(/<button[^>]*class="chip[^"]*"[^>]*aria-disabled="true"/g)).toHaveLength(
 				1,

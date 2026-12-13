@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Zapping's lobby, wherever it's launched from, before a game, laid out as the game's world:
-	// its four options that matter most as chips, its pace, the games' language, the rounds and the
+	// its four options that matter most as chips, its pace, the games' language, the rounds, with the
+	// count the room holds among them where no pace sets it, as a public room's short match, and the
 	// games that can come up, turned on and off by name, every one on where the room holds none, a
 	// press that would leave fewer than the API takes dimmed, which whoever may start the game picks
 	// (the lobby's `mayStart`), and everyone else reads. For them, closed until opened, the rest:
@@ -43,7 +44,7 @@
 		setPace,
 		SHUFFLE,
 		shuffleOptionsOf,
-		STAGE_CHOICES,
+		stageChoices,
 		withGame,
 	} from './options';
 
@@ -168,7 +169,7 @@
 					icon={ICONS.lightbulb}
 					label={t('option.stages')}
 					value={String(options.stages)}
-					choices={STAGE_CHOICES}
+					choices={stageChoices(options.stages)}
 					current={options.stages}
 					onpick={mayStart ? (stages) => change({ stages }) : undefined}
 				/>

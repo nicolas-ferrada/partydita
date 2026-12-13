@@ -1026,9 +1026,11 @@ describe('the room’s panel and its bots', () => {
 		expect(lobbyOf({ ...room(), you: SOL })).not.toContain(takesOut);
 	});
 
-	it('lets anyone seated in a public room, which has no host, take a bot out, but not its audience', () => {
-		expect(lobbyOf(open(LUNA))).toContain(takesOut);
-		expect(lobbyOf(open(SOL))).toContain(takesOut);
+	it('lets nobody take a bot out of a public room, which seats its own, seated or not', () => {
+		expect(lobbyOf(open(LUNA))).not.toContain(takesOut);
+		expect(lobbyOf(open(SOL))).not.toContain(takesOut);
 		expect(lobbyOf({ ...open(BETO), audience: { points: 0 } })).not.toContain(takesOut);
+		// The bot is still listed there, as a bot.
+		expect(lobbyOf(open(LUNA))).toContain('Pixel');
 	});
 });

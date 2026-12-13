@@ -20,6 +20,7 @@ import {
 	SHUFFLE,
 	shuffleOptionsOf,
 	STAGE_CHOICES,
+	stageChoices,
 	withGame,
 } from './options';
 
@@ -93,6 +94,13 @@ describe('what the advanced options offer', () => {
 			expect(stages).toBeGreaterThanOrEqual(SHUFFLE_RANGES.stages.min);
 			expect(stages).toBeLessThanOrEqual(SHUFFLE_RANGES.stages.max);
 		}
+	});
+
+	it('keeps the rounds the room holds among them, in their place, where it’s another count', () => {
+		expect(stageChoices(5)).toEqual(STAGE_CHOICES);
+		// A public room opens on a short match, which no pace sets.
+		expect(stageChoices(3)).toEqual([2, 3, 5, 8, 10, 12]);
+		expect(stageChoices(11)).toEqual([2, 5, 8, 10, 11, 12]);
 	});
 
 	it('is the API’s fewest games in a list', () => {
@@ -195,5 +203,32 @@ describe('the games that can come up', () => {
 			'dilemma',
 			'quiz',
 		]);
+	});
+});
+
+describe('a public room’s short match, which it opens on', () => {
+	// As the API's contract says a public room is born: three rounds of three games, the last double.
+	const SHORT: ShuffleOptions = {
+		stages: 3,
+		games: ['quiz', 'tutti_frutti', 'impostor'],
+		doubleLast: true,
+	};
+
+	it('reads whole, as a choice of its own: no pace, its rounds picked, its games on', () => {
+		const held = shuffleOptionsOf(lobby({ id: SHUFFLE, options: SHORT }));
+		expect(held).toEqual(SHORT);
+		expect(paceOf(SHORT, ALL)).toBeNull();
+		expect(stageChoices(SHORT.stages)).toContain(SHORT.stages);
+		expect(chosenGames(SHORT.games, ALL)).toEqual(['impostor', 'tutti_frutti', 'quiz']);
+	});
+
+	it('still changes as any match does, a game on or off', () => {
+		expect(withGame(SHORT.games, ALL, 'rate', true)).toEqual([
+			'impostor',
+			'tutti_frutti',
+			'rate',
+			'quiz',
+		]);
+		expect(withGame(SHORT.games, ALL, 'quiz', false)).toEqual(['impostor', 'tutti_frutti']);
 	});
 });

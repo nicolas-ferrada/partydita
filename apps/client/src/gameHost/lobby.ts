@@ -1,11 +1,11 @@
 // A game's lobby, wherever the game is launched from: its module loads, a chunk of its own, and its
 // lobby is mounted in the element the place gives it, given the room's lobby as far as it needs it,
-// the room's actions, its texts and game-kit's, what the game keeps on the device, Back while a
-// layer of its own shows, Enter and a controller's A for its Start, the game's picture, its
-// name and its card's line, and the other games by name, until the place lets it go. The room's
-// lobby is the room's view and who's online, as the stay keeps them. A module that failed to load,
-// or a lobby to mount, says so, and loads or mounts again on "Try again"; a module a newer build
-// took away, once the version watch has answered, says a new version is ready instead.
+// the room's actions, its texts and game-kit's, the server's clock, what the game keeps on the
+// device, Back while a layer of its own shows, Enter and a controller's A for its Start, the game's
+// picture, its name and its card's line, and the other games by name, until the place lets it go.
+// The room's lobby is the room's view and who's online, as the stay keeps them. A module that failed
+// to load, or a lobby to mount, says so, and loads or mounts again on "Try again"; a module a newer
+// build took away, once the version watch has answered, says a new version is ready instead.
 import {
 	fetchChunk,
 	type Locale,
@@ -51,6 +51,8 @@ export function lobbySnapshot(
 		// A public room says so, and keeps the language it opened in, which the server refuses to
 		// change.
 		...(view.public === true ? { localeFixed: true, public: true } : {}),
+		// While the room counts down to start the game by itself, as only a public room does.
+		...(view.startAt !== undefined ? { startAt: view.startAt } : {}),
 		mayStart: mayLead(room),
 		members,
 		bots: view.bots
@@ -89,7 +91,7 @@ export interface LaunchedLobby {
  */
 export type LobbyLauncher = (
 	game: ListedGame,
-	connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
+	connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act' | 'clock'>,
 	strip?: () => boolean,
 ) => LaunchedLobby;
 
@@ -188,7 +190,7 @@ export function lobbyLauncher({
 	const games = otherGames(registry, locale);
 	const launch = (
 		game: ListedGame,
-		connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
+		connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act' | 'clock'>,
 		strip?: () => boolean,
 	): LaunchedLobby => {
 		const state = createStore<LobbyShown>('loading');
@@ -207,6 +209,7 @@ export function lobbyLauncher({
 				act: (action) => connection.act(action),
 				t: gameTranslator(module.texts, locale),
 				kit,
+				clock: connection.clock,
 				memory: memory(game.id),
 				claimBack: (onBack) => back.claim(onBack),
 				claimStart: (onStart) => start.claim(onStart),

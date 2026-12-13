@@ -292,3 +292,59 @@ describe('GameEnd’s “Share”', () => {
 		expect(html).not.toContain(kit('share.share'));
 	});
 });
+
+describe('GameEnd’s “Play again”', () => {
+	const again = () => Promise.resolve({ ok: true, answer: { t: 'ack', cid: 'cid-1' } } as const);
+
+	/** The end under a frame that offers playing again, and sharing, or doesn't. */
+	const drawUnder = (offered: boolean, extra: object = {}, shared = false): string =>
+		render(ShareFixture, {
+			props: {
+				share: shared ? () => {} : undefined,
+				again: offered ? again : undefined,
+				end: propsOf(extra),
+			},
+		}).body.replace(/<!--.*?-->/g, '');
+
+	/** A button, in the look `look`, saying `words`. */
+	const buttonIn = (look: string, words: string): RegExp =>
+		new RegExp(`<button[^>]*class="button ${look}[^"]*"[^>]*>[\\s\\S]*?${words}\\s*</button>`);
+
+	it('stands for whoever leads the room’s flow with a seat, the screen’s main action, beside the way back', () => {
+		const html = drawUnder(true, { leading: true });
+		expect(html).toMatch(buttonIn('primary', kit('kit.again')));
+		expect(html).toMatch(buttonIn('secondary', kit('kit.toLobby')));
+		expect(html.match(/class="button primary/g)).toHaveLength(1);
+	});
+
+	it('stands last, after “Share” and the way back, both the lesser actions', () => {
+		const html = drawUnder(true, { leading: true }, true);
+		expect(html).toMatch(buttonIn('secondary', kit('share.share')));
+		expect(html.match(/class="button primary/g)).toHaveLength(1);
+		const at = orderOf(html, [kit('share.share'), kit('kit.toLobby'), kit('kit.again')]);
+		expect(at).toEqual(sorted(at));
+	});
+
+	it('stands for no one who only watches, nor anyone who doesn’t lead, as everyone but the host', () => {
+		for (const extra of [{}, { watching: true }, { leading: true, watching: true }]) {
+			expect(drawUnder(true, extra)).not.toContain(kit('kit.again'));
+		}
+	});
+
+	it('stands nowhere the app doesn’t offer it, the way back the main action there', () => {
+		const html = drawUnder(false, { leading: true });
+		expect(html).not.toContain(kit('kit.again'));
+		expect(html).toMatch(buttonIn('primary', kit('kit.toLobby')));
+		expect(draw({ leading: true })).not.toContain(kit('kit.again'));
+	});
+
+	it('stands nowhere after a game that ended for too few players', () => {
+		expect(drawUnder(true, { leading: true, early: true })).not.toContain(kit('kit.again'));
+	});
+
+	it('is off while the way back is, as while the room opens again', () => {
+		expect(drawUnder(true, { leading: true, disabled: true })).toMatch(
+			new RegExp(`<button[^>]*disabled[^>]*>\\s*${kit('kit.again')}`),
+		);
+	});
+});

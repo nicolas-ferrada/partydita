@@ -2,9 +2,9 @@
 	// Who's in the room, as a game's lobby lists them, bots included, as rows apart by a line: each
 	// one's face and name, "(you)" for the player, their level's chip after it, and as chips whether
 	// they host the room, with the host's crown, are a bot, watch or are away, the row faint while
-	// they're away. For whoever leads the lobby, its host, or in a public room anyone seated in it, a
-	// bot's row ends in a button that takes it out, where the room tells its bots. Each press is the
-	// lobby's to send: the room decides.
+	// they're away. For the host, a bot's row ends in a button that takes it out, where the room tells
+	// its bots; a public room, which has no host, takes its own out, so there no row has one. Each
+	// press is the lobby's to send: the room decides.
 	import { Chip, LevelChip, MemberFace } from '@partydita/ui';
 	import IconButton from './IconButton.svelte';
 	import { ICONS } from './icons';
@@ -15,7 +15,7 @@
 		kit,
 		members,
 		bots,
-		leading,
+		keepsBots,
 		onRemoveBot,
 	}: {
 		kit: KitTranslate;
@@ -23,8 +23,11 @@
 		members: readonly LobbyMember[];
 		/** The room's bots, or null while it tells none. */
 		bots: LobbyBots | null;
-		/** The player leads the lobby (`LobbySnapshot.mayStart`): its bots are theirs to take out. */
-		leading: boolean;
+		/**
+		 * The room's bots are the player's to take out: they lead the lobby (`LobbySnapshot.mayStart`)
+		 * of a room that isn't public, as its host. A public room takes its own out.
+		 */
+		keepsBots: boolean;
 		/** Asks the room to take the bot with that id out. */
 		onRemoveBot: (id: string) => void;
 	} = $props();
@@ -32,7 +35,7 @@
 
 <ul class="members">
 	{#each members as member (member.id)}
-		{@const removable = member.bot && leading && bots !== null}
+		{@const removable = member.bot && keepsBots && bots !== null}
 		<li class={{ member: true, away: member.away }}>
 			<MemberFace {member} size={32} label={kit('avatar.label', { name: member.name })} />
 			<span class="who">

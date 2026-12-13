@@ -102,6 +102,16 @@ describe('roomView', () => {
 		}
 	});
 
+	it('reads when a public room’s lobby starts its game by itself, and leaves it missing otherwise', () => {
+		const counting = { ...lobby, public: true, startAt: 1793551010000 };
+		expect(read(counting)).toEqual(counting);
+		expect(read(counting).startAt).toBe(1793551010000);
+		expect(read({ ...lobby, public: true })).not.toHaveProperty('startAt');
+		for (const off of ['1793551010000', null, true]) {
+			expect(() => read({ ...counting, startAt: off }), String(off)).toThrow(ProtocolError);
+		}
+	});
+
 	it('reads the names of those who left, with the last result', () => {
 		const lastResult = { ...lobby.lastResult, names: { gone: 'Beto' } };
 		expect(read({ ...lobby, lastResult }).lastResult).toEqual(lastResult);
