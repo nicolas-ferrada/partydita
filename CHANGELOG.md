@@ -2,6 +2,18 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.66.0
+
+- **Public rooms have no host.** Strangers meet there, so nobody can remove or block anyone. Anyone playing in the room picks the game, starts it, adds bots and moves on when something is over.
+- **In a friends' room, the host wears a crown** over their name, in the plaza and at the table, and as you come in a line tells you who hosts. The night's points show a trophy.
+- **Quiet public rooms come together between games:** "We're moving to a room with N people", with 10 seconds to press "Stay".
+- **Alone in Discord?** After 20 seconds alone in your call's activity, a card offers a public room while your friends arrive. When someone opens the activity in your call, you're taken back to your call's room between games.
+- **After the Daily Trivia opened from its link,** if you're alone on the web, you go to a public room to play with people. In your server's Daily Trivia channel in Discord, the public room card shows at once.
+- **"Do you play with your family?"** After a game in a public room, a card invites your family to your own room, once a day. It doesn't show inside Discord.
+- **The share dialog stays open after the podium,** so the shorter podium no longer cuts it off. It closes when you leave the room.
+- **On a computer, the scrollbar no longer flashes** as a game ends, as some game texts pop, or as the table opens.
+- **In Emotes, your profile and the Shop, friends gathered round you stay in view:** only whoever stands in the camera's way steps aside.
+
 ## 0.65.0
 
 - **Emotes stays open after you pick a gesture or a phrase,** so you can play one after another. Close it as you close any panel.
