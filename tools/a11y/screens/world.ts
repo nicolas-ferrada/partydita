@@ -7,6 +7,7 @@ import {
 	CONSENT_VERSION,
 	DAILY_QUESTIONS,
 	type AuthResult,
+	type DiscordActivityLogin,
 	type DailyQuestion,
 	type DailyResult,
 	type DailyStatus,
@@ -323,9 +324,9 @@ export const DAILY_QUESTION: DailyQuestion = {
 };
 
 /**
- * The API's answers to the device's session: its renewal, the account screen, the profiles and
- * today's Daily Trivia. Its player wears `character`, by its key, or none they chose, and the
- * account's shop has `coins`.
+ * The API's answers to the device's session: its renewal, the sign-in by code inside an Activity,
+ * which also hands Discord's token, the account screen, the profiles and today's Daily Trivia. Its
+ * player wears `character`, by its key, or none they chose, and the account's shop has `coins`.
  */
 export function sessionAnswers(
 	viewer: string,
@@ -336,8 +337,10 @@ export function sessionAnswers(
 	const user = userOf(viewer, account, character);
 	const renewed: AuthResult = { session: tokenOf(user, consentOf(account)), user };
 	const accepted: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
+	const inActivity: DiscordActivityLogin = { ...renewed, discordAccessToken: 'a11y-discord-token' };
 	return [
 		{ method: 'POST', path: '/api/auth/refresh', status: 200, body: renewed },
+		{ method: 'POST', path: '/api/auth/discord', status: 200, body: inActivity },
 		{ method: 'POST', path: '/api/account/consent', status: 200, body: accepted },
 		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user, coins) },
 		{ method: 'GET', path: '/api/profile', status: 200, body: profileOf(user) },
