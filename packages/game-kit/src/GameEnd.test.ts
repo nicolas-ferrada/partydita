@@ -2,12 +2,14 @@
 // first place's trophy, the game's headline and the line under it, or game-kit's words for a game that
 // ended early, everyone ranked on a card with what the game adds to each row, what the game adds
 // under them, "Share" where the app offers it and there's something to share, the host's way back
-// now, as the screen's main action, and when the room goes back to the lobby.
+// now, as the screen's main action, when the room goes back to the lobby, and the app's family card
+// after all of them.
 import { translator } from '@partydita/core';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { GameSeat } from './context';
+import type { FamilyCard } from './family';
 import GameEnd from './GameEnd.svelte';
 import ShareFixture from './Share.fixture.svelte';
 import type { SharedResult } from './share';
@@ -346,5 +348,70 @@ describe('GameEnd’s “Play again”', () => {
 		expect(drawUnder(true, { leading: true, disabled: true })).toMatch(
 			new RegExp(`<button[^>]*disabled[^>]*>\\s*${kit('kit.again')}`),
 		);
+	});
+});
+
+describe('GameEnd’s family card', () => {
+	const again = () => Promise.resolve({ ok: true, answer: { t: 'ack', cid: 'cid-1' } } as const);
+
+	/** The app's family card, showing or not. */
+	const cardOf = (shown: boolean): FamilyCard => ({
+		subscribe(run) {
+			run(shown);
+			return () => {};
+		},
+		state: shown,
+		go() {},
+		close() {},
+	});
+
+	/** The end of a public room's game, under a frame that offers sharing, playing again and the card. */
+	const drawUnder = (family: FamilyCard | undefined, extra: object = {}): string =>
+		render(ShareFixture, {
+			props: { share: () => {}, again, family, end: propsOf({ leading: true, ...extra }) },
+		}).body.replace(/<!--.*?-->/g, '');
+
+	it('stands right after the actions, before when the room goes back, while the app shows it', () => {
+		const html = drawUnder(cardOf(true));
+		expect(html).toContain(kit('family.invite'));
+		const at = orderOf(html, [
+			kit('share.share'),
+			kit('kit.toLobby'),
+			kit('kit.again'),
+			kit('family.invite'),
+			'class="lobby',
+		]);
+		expect(at).toEqual(sorted(at));
+	});
+
+	it('leaves “Play again” the screen’s one main action', () => {
+		const html = drawUnder(cardOf(true));
+		expect(html.match(/class="button primary/g)).toHaveLength(1);
+		expect(html).toMatch(
+			new RegExp(
+				`<button[^>]*class="button primary[^"]*"[^>]*>\\s*${kit('kit.again')}\\s*</button>`,
+			),
+		);
+	});
+
+	it('stands nowhere while the app hides it, nor where it offers none', () => {
+		expect(drawUnder(cardOf(false))).not.toContain(kit('family.invite'));
+		expect(drawUnder(undefined)).not.toContain(kit('family.invite'));
+		expect(draw({ leading: true })).not.toContain(kit('family.invite'));
+	});
+
+	it('stands for one with nothing else at the foot, as with no deadline and no action of theirs', () => {
+		const html = render(ShareFixture, {
+			props: { share: undefined, family: cardOf(true), end: propsOf({ deadline: null }) },
+		}).body;
+		expect(html).toContain(kit('family.invite'));
+	});
+
+	it('says its question to screen readers from a status there before it, wherever the app offers it', () => {
+		const status = (html: string) =>
+			/<p class="heard[^"]*" role="status">([^<]*)<\/p>/.exec(html)?.[1];
+		expect(status(drawUnder(cardOf(true)))).toBe(kit('family.title'));
+		expect(status(drawUnder(cardOf(false)))).toBe('');
+		expect(status(drawUnder(undefined))).toBeUndefined();
 	});
 });

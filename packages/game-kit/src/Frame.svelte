@@ -29,8 +29,9 @@
 	// scroll where the player left it. Where it scrolls with no control in it, as in the audience,
 	// what it scrolls in takes the focus itself, for the keyboard and a gamepad to scroll it.
 	// The frame tells game-kit's pieces under it the room's audience, which they show, as its top on
-	// the game's end, whether the app offers sharing the game's result, as its "Share" there, and
-	// playing it again, as its "Play again".
+	// the game's end, whether the app offers sharing the game's result, as its "Share" there,
+	// playing it again, as its "Play again", and the app's card that asks whether the player plays
+	// with their family, which the end draws after its actions.
 	// In streamer mode, the game's secret card floats over the screen wherever the player puts it, and
 	// covers what they choose; while it covers the foot of the part that scrolls, the phase gets room
 	// at its foot to scroll its last controls out from under it, where the focus brings them too,
@@ -42,6 +43,7 @@
 	import Bubbles from './Bubbles.svelte';
 	import { COLUMN_WIDTH, SIDE_WIDTH, WIDEST_COLUMN_WIDTH } from './column';
 	import Enter from './Enter.svelte';
+	import { tellFamily, type FamilyCard } from './family';
 	import { watchVisible } from './keyboard';
 	import { phaseTop } from './phaseTop';
 	import type { GameCrowd } from './context';
@@ -62,6 +64,7 @@
 		crowd,
 		share,
 		again,
+		family,
 		enter,
 		startLine = null,
 		covered = false,
@@ -96,6 +99,12 @@
 		 * where the room wouldn't take it: game-kit's end under the frame shows it to whoever may send it.
 		 */
 		again?: AskAgain | undefined;
+		/**
+		 * The app's card that asks whether the player plays with their family, as it offers it in the
+		 * game's context (`GameContext.family`), or undefined where it offers none: game-kit's end under
+		 * the frame draws it after its actions while it shows.
+		 */
+		family?: FamilyCard | undefined;
 		/** What the phase comes in again on, as its phase, its round and its runoff. */
 		enter: string;
 		/** The game's line as it starts, while it shows, or null. */
@@ -149,6 +158,7 @@
 	tellCrowd(() => crowd);
 	tellShare(() => share);
 	tellAgain(() => again);
+	tellFamily(() => family);
 
 	// Whether a piece of the phase holds its whole height, which only a computer's styles give it.
 	let whole = $state(false);
