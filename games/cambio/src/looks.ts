@@ -238,7 +238,7 @@ export const BIKE_FRONT = 118;
 /** Each lane's ground line: the near one, the bike's first, and the far one. */
 export const LANE_Y = [274, 228] as const;
 /** An obstacle's width. */
-export const OBSTACLE_WIDTH = 22;
+export const OBSTACLE_WIDTH = 28;
 /** How far an obstacle goes while it passes the bike, from its front to its back: the two lengths. */
 const PASSING = 48 + OBSTACLE_WIDTH;
 /** The steps the bike takes to swerve to the other lane: the simulation moves it at once. */

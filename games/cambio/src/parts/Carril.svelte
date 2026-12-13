@@ -3,10 +3,10 @@
 	// riding a bike in one of them, its lane lit, speed lines trailing it. Cones and boxes come at it
 	// from ahead, each in one lane: those in the far lane pass behind the bike, and those in the near
 	// one in front of it. A tap swerves it to the other lane. Hit, the bike tips onto its front wheel
-	// against what it hit, which tips over. A dot for each obstacle, filled as it's past. With less
-	// motion asked for, the road's dashes keep still.
+	// against what it hit, which tips over in a burst. A dot for each obstacle, filled as it's past.
+	// With less motion asked for, the road's dashes keep still.
 	import type { Character } from '@partydita/protocol';
-	import { BIKE_FRONT, carrilLook, LANE_Y, laneY, STAGE_VIEW, type Obstacle } from '../looks';
+	import { carrilLook, LANE_Y, laneY, STAGE_VIEW, type Obstacle } from '../looks';
 	import type { Pose } from '../reaction';
 	import type { CarrilState } from '../sim';
 	import Star from './Star.svelte';
@@ -33,41 +33,49 @@
 	const lift = $derived(look.y - LANE_Y[0]);
 	// The lit lane: the strip of road the bike rides in.
 	const strip = $derived(look.lane === 1 ? { y: 200, height: 51 } : { y: 251, height: 49 });
-	// A crash's points around where the front wheel hits.
-	const crash = $derived.by(() => {
-		const x = BIKE_FRONT + 2;
-		const y = look.y - 16;
-		const points = [
-			[0, -16],
-			[7, -6],
-			[19, -9],
-			[12, 1],
-			[21, 11],
-			[7, 7],
-			[0, 16],
-			[-7, 7],
-			[-19, 9],
-			[-12, 1],
-			[-19, -9],
-			[-7, -6],
-		];
-		return points.map(([dx = 0, dy = 0]) => `${x + dx},${y + dy}`).join(' ');
-	});
+	// A crash's points around the middle of where the bike hits, the left side of what it hit.
+	const CRASH = [
+		[0, -16],
+		[7, -6],
+		[19, -9],
+		[12, 1],
+		[21, 11],
+		[7, 7],
+		[0, 16],
+		[-7, 7],
+		[-19, 9],
+		[-12, 1],
+		[-19, -9],
+		[-7, -6],
+	]
+		.map(([dx = 0, dy = 0]) => `${dx},${dy - 20}`)
+		.join(' ');
 </script>
 
 <svg class="scene" viewBox={STAGE_VIEW} aria-hidden="true">
 	{#snippet obstacle({ k, x, lane, hit }: Obstacle)}
 		<!-- Drawn from its bottom left on its lane's ground line; the far lane's a little smaller. Hit,
-		     it tips over away from the bike. -->
+		     it tips over away from the bike, a crash's burst behind it. -->
 		<g transform="translate({x} {laneY(lane)}) scale({lane === 1 ? 0.9 : 1})">
-			<g transform={hit ? 'rotate(32 22 0)' : undefined}>
+			{#if hit}
+				<polygon class="ink crash" points={CRASH} stroke-width="2.5" />
+			{/if}
+			<g transform={hit ? 'rotate(32 28 0)' : undefined}>
 				{#if k % 2 === 0}
-					<path class="ink cone" d="M4 -4L11 -30L18 -4Z" stroke-width="2.5" />
-					<path class="stripe" d="M7.6 -17H14.4" />
-					<rect class="ink cone" x="0" y="-5" width="22" height="5" rx="1.5" stroke-width="2.5" />
+					<path class="ink cone" d="M5 -5L14 -38L23 -5Z" stroke-width="2.5" />
+					<path class="stripe" d="M9.6 -21H18.4" />
+					<rect class="ink cone" x="0" y="-6" width="28" height="6" rx="2" stroke-width="2.5" />
 				{:else}
-					<rect class="ink crate" x="0" y="-22" width="22" height="22" rx="2" stroke-width="2.5" />
-					<path class="planks" d="M2 -2L20 -20M2 -20L20 -2" />
+					<rect
+						class="ink crate"
+						x="0"
+						y="-28"
+						width="28"
+						height="28"
+						rx="2.5"
+						stroke-width="2.5"
+					/>
+					<path class="planks" d="M3 -3L25 -25M3 -25L25 -3" />
 				{/if}
 			</g>
 		</g>
@@ -99,9 +107,6 @@
 	{#each near as o (o.k)}
 		{@render obstacle(o)}
 	{/each}
-	{#if look.crashed}
-		<polygon class="ink crash" points={crash} stroke-width="2.5" />
-	{/if}
 	{#each { length: look.count }, k (k)}
 		<circle
 			class={['pip', 'ink', k < look.cleared && 'done']}
