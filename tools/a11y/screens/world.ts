@@ -359,7 +359,7 @@ export function sessionAnswers(
 
 /**
  * How many play in public rooms in each language now, as the server answers it where it doesn't
- * offer Portuguese, as production today: its way then shows in no public room's panel.
+ * offer Portuguese, as production today: its way then shows in no room's panel.
  */
 export const PUBLIC_PEOPLE: Answer = {
 	method: 'GET',
@@ -370,8 +370,8 @@ export const PUBLIC_PEOPLE: Answer = {
 
 /**
  * The API's answers on the way into the room: finding it by its code, giving it as a public room or
- * as the player's own, which the page asks for alike, and its socket's ticket; and in a public room,
- * how many play in public rooms in each language, which its panel asks for.
+ * as the player's own, which the page asks for alike, and its socket's ticket; and how many
+ * play in public rooms in each language, which the room's panel asks for.
  */
 const ROOM_ANSWERS: readonly Answer[] = [
 	PUBLIC_PEOPLE,

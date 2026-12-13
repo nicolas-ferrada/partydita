@@ -102,7 +102,10 @@ const OTHER_LANGUAGE =
 const BACK_TO_SETTINGS: Step = { press: '[role="dialog"] .head button.round' };
 /** The settings' way to a public room in the language picked, by its place, as its words follow it. */
 const SETTINGS_WAY = '[role="dialog"] .public > button';
-/** A public room's panel's ways to other rooms, by their place, as their words follow the language. */
+/**
+ * A room's panel's ways to other rooms, a public room's or a private room's to public rooms, by
+ * their place, as their words follow the language.
+ */
 const OTHER_ROOMS = '[role="dialog"] section.other';
 /** How many play in public rooms in a language, at the end of its way in the panel. */
 const PEOPLE_COUNT = `${OTHER_ROOMS} .way .chip`;
@@ -886,6 +889,15 @@ const ROOM: readonly State[] = [
 		answers: [ROOM_REFUSED],
 		steps: [OPEN_ROOM, press('room.mine')],
 		opener: 'button.chip.room',
+	}),
+	// A private room's panel: under Invite, "Public rooms", a public room in each language the
+	// server counts, the one on screen first, with how many play in it now.
+	stateOf('room/ways', PEOPLE_COUNT, { room: LOBBY_ROOM, steps: [OPEN_ROOM] }),
+	// One of them pressed, with others in the room: the question "Join with a code" asks, its focus
+	// on "Stay". Pressed once its count came, so that the row stays as the question closes.
+	stateOf('room/ways/ask', named('room.moveConfirm', 'alertdialog'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_ROOM, { press: `${OTHER_ROOMS} .way:has(.chip)` }],
 	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
 	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at
