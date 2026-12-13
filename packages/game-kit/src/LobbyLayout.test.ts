@@ -217,6 +217,28 @@ describe('LobbyLayout', () => {
 			expect(countOf(html)).toBe('');
 			expect(html).toMatch(/>\s*Start\s*</);
 		});
+
+		it('says who arrived while it counts over it, to everyone, while the app tells it', () => {
+			for (const you of ['p-sol', 'p-sky']) {
+				const lobby = { ...counting(you, 20_000), arrived: 'Beto' };
+				const html = draw({ context: context({ clock }), lobby });
+				expect(countOf(html), you).toMatch(
+					new RegExp(
+						`^<p class="arrived[^"]*">${kit('kit.arrived', { name: 'Beto' })}</p><p class="count`,
+					),
+				);
+			}
+			const html = draw({ context: context({ clock }), lobby: counting('p-sol', 20_000) });
+			expect(html).not.toContain('class="arrived');
+		});
+
+		it('says nobody arrived once it no longer counts', () => {
+			const html = draw({
+				context: context({ clock }),
+				lobby: { ...publicLobbyOf('p-sol'), arrived: 'Beto' },
+			});
+			expect(html).not.toContain(kit('kit.arrived', { name: 'Beto' }));
+		});
 	});
 
 	it('draws the game’s picture where the app gives one, and none otherwise', () => {

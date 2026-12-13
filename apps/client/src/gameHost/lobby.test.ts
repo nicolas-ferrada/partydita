@@ -1,7 +1,8 @@
 // A game's lobby where it's launched from, with a second game, fake, that the client knows only
 // through the registry: its own lobby mounts with the room's lobby, its own texts and game-kit's,
-// sends the room's actions, follows the room, takes Back and Start's keys, gets its picture drawn
-// where the place draws one, and goes as the place lets it go.
+// sends the room's actions, follows the room, and who arrived while a public room counts down,
+// takes Back and Start's keys, gets its picture drawn where the place draws one, and goes as the
+// place lets it go.
 import {
 	translator,
 	type ActionOutcome,
@@ -20,7 +21,14 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { fakeCard } from './fakeCard';
-import { lobbyBack, lobbyLauncher, lobbySnapshot, lobbyStart, type LobbyElsewhere } from './lobby';
+import {
+	lobbyBack,
+	lobbyLauncher,
+	lobbySnapshot,
+	lobbyStart,
+	type LobbyElsewhere,
+	type LobbyLauncherOptions,
+} from './lobby';
 import { listedGames, type GameRegistry, type ListedGame } from './registry';
 
 const SOL = 'p-sol';
@@ -166,6 +174,7 @@ function setUp({
 	picture,
 	invite,
 	elsewhere,
+	arrivals,
 	room,
 }: {
 	failing?: boolean;
@@ -175,6 +184,7 @@ function setUp({
 	picture?: (game: ListedGame, target: HTMLElement) => () => void;
 	invite?: () => Promise<string>;
 	elsewhere?: LobbyElsewhere;
+	arrivals?: LobbyLauncherOptions['arrivals'];
 	room?: RoomSnapshot;
 } = {}) {
 	const quiz = fakeQuiz({ failing });
@@ -198,6 +208,7 @@ function setUp({
 		...(picture && { picture }),
 		...(invite && { invite }),
 		...(elsewhere && { elsewhere }),
+		...(arrivals && { arrivals }),
 	});
 	return {
 		quiz,
@@ -247,6 +258,16 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 			'startAt',
 		);
 		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT)).not.toHaveProperty('startAt');
+	});
+
+	it('says who arrived while its countdown runs, where it’s told, only while it counts down', () => {
+		const counting = roomWith({ public: true, hostId: null, startAt: NOW + 20_000 });
+		expect(lobbySnapshot(counting, 'quiz', CONTENT, undefined, 'Beto').arrived).toBe('Beto');
+		expect(lobbySnapshot(counting, 'quiz', CONTENT)).not.toHaveProperty('arrived');
+		const started = roomWith({ public: true, hostId: null });
+		expect(lobbySnapshot(started, 'quiz', CONTENT, undefined, 'Beto')).not.toHaveProperty(
+			'arrived',
+		);
 	});
 
 	it('keeps a public room’s language, which nobody picks, and any other room’s open to the host', () => {
@@ -549,5 +570,43 @@ describe('the way to a public room in another language from the lobby', () => {
 		launched.attach(target());
 		await settled();
 		expect(quiz.lobbies[0]?.seen.at(-1)).not.toHaveProperty('goToLocale');
+	});
+});
+
+describe('who arrived while a public room counts down, in the lobby', () => {
+	/** Who arrived, as the app says it, which the test changes. */
+	function fakeArrivals() {
+		const runs = new Set<(now: { readonly arrived?: string } | null) => void>();
+		return {
+			arrivals: {
+				subscribe(run: (now: { readonly arrived?: string } | null) => void) {
+					runs.add(run);
+					run(null);
+					return () => void runs.delete(run);
+				},
+			},
+			runs,
+			set(now: { readonly arrived?: string } | null) {
+				for (const run of [...runs]) run(now);
+			},
+		};
+	}
+
+	it('follows who the app says arrived, while the lobby shows', async () => {
+		const told = fakeArrivals();
+		const { quiz, launched } = setUp({
+			arrivals: told.arrivals,
+			room: roomWith({ public: true, hostId: null, startAt: NOW + 20_000 }),
+		});
+		const detach = launched.attach(target());
+		await settled();
+		const seen = () => quiz.lobbies[0]?.seen.map((lobby) => lobby.arrived);
+		expect(seen()).toEqual([undefined]);
+		told.set({ arrived: 'Beto' });
+		told.set({ arrived: 'Beto' });
+		told.set({});
+		expect(seen()).toEqual([undefined, 'Beto', undefined]);
+		detach();
+		expect(told.runs.size).toBe(0);
 	});
 });
