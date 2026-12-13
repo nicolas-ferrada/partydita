@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { ASSET_LINKS_FILE, assetLinks } from '../../tools/android/assetLinks.ts';
 import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
+import { buildNumberOf } from '../../tools/version/buildNumber.ts';
 import { readVersion } from '../../tools/version/version.ts';
 import { writePageTexts } from '../../tools/head/texts.ts';
 import { writePageTheme, writeStyleTheme } from '../../tools/head/theme.ts';
@@ -14,9 +15,8 @@ import { VERSION_FILE, versionFile } from '../../packages/core/src/version.ts';
 // New each time the dev server starts, so no page can know it ahead.
 const styleNonce = crypto.randomUUID();
 
-// The build's number: the time it was made, in milliseconds. It only grows from one deploy to the
-// next, whichever machine builds it, which a commit's hash doesn't.
-const buildNumber = Date.now();
+// The build's number: the time it was made, in milliseconds, unless the size check pins it.
+const buildNumber = buildNumberOf(process.env, Date.now);
 
 /**
  * Writes the version file at the build's root, for an open page to compare with its own number.

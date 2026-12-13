@@ -26,6 +26,7 @@ import {
 } from './size/entry.ts';
 import { measure } from './size/measure.ts';
 import { formatTable, formatVerdict, judge, overBudget } from './size/report.ts';
+import { BUILD_NUMBER_SETTING } from './version/buildNumber.ts';
 
 const root = resolve(import.meta.dirname, '..');
 // Every game in the workspace, by its folder.
@@ -44,8 +45,13 @@ const dressings = existsSync(join(root, DRESSINGS))
 			.map(dressingModule)
 	: [];
 
+// The build's number, pinned: the entry names it, and its chunks' names follow their contents, so a
+// build numbered by its time weighs a few bytes more or less each time. Thirteen digits, as a number
+// by the time has, so that the entry weighs as a deployed one does.
+const MEASURED_BUILD = '1765584000000';
+
 console.log('Building the client...');
-const { manifest, files } = readBuild(root);
+const { manifest, files } = readBuild(root, undefined, { [BUILD_NUMBER_SETTING]: MEASURED_BUILD });
 const entry = entryFiles(manifest, PAGE);
 const measured = files.map(({ path, bytes }) => measure(path, bytes));
 const brotliOf = new Map(measured.map(({ path, brotli }) => [path, brotli]));

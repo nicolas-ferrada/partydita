@@ -11,6 +11,7 @@ import {
 	refusals,
 	refusedHeading,
 } from './checkout.ts';
+import { BUILD_NUMBER_SETTING } from '../version/buildNumber.ts';
 
 /** A git that prints what `printed` says for each command, and keeps the commands it ran. */
 function fakeGit(printed: Readonly<Record<string, string>>) {
@@ -145,6 +146,19 @@ describe('localOverrides', () => {
 
 	it('leaves out a variable the environment lists without a value', () => {
 		expect(localOverrides('production', { VITE_SITE_ORIGIN: undefined }, () => false)).toEqual([]);
+		expect(localOverrides('test', { [BUILD_NUMBER_SETTING]: undefined }, () => false)).toEqual([]);
+	});
+
+	it('names the build’s number pinned in the environment, which only the size check pins', () => {
+		for (const mode of ['test', 'production'] as const) {
+			expect(
+				localOverrides(
+					mode,
+					{ [BUILD_NUMBER_SETTING]: '1765584000000', HOME: '/home' },
+					() => false,
+				),
+			).toEqual([`${BUILD_NUMBER_SETTING} in the environment`]);
+		}
 	});
 });
 
