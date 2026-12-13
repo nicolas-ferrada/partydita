@@ -62,6 +62,7 @@ import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
 import { openFriendsWhenNeeded } from './friendsOpens';
 import { showsEntry } from './entry';
+import { createFamilyInvite } from './familyInvite';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
@@ -650,6 +651,18 @@ const profile = followProfile({ session, rooms });
 const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
 // How an invite from the bar's Invite went, for a few seconds among the notices.
 const invited = createInviteNotes(window);
+// After a game in a public room, once the card after it closes, at most once a day on the device: a
+// card asks whether the player plays with their family, its button inviting to their own room, which
+// is asked for as it comes, and taking them there, the invite's note saying how it went.
+const family = createFamilyInvite({
+	rooms,
+	invite,
+	invited,
+	views,
+	afterGame,
+	storage: platform.storage,
+	now: () => Date.now(),
+});
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
 // good on the device, each shown in one room per page.
@@ -898,6 +911,7 @@ void i18n.ready.then(() => {
 			liveNote,
 			hostNote,
 			activity: { offer: publicOffer, back: callReturn },
+			family,
 			teamEntrance,
 			liveEnd,
 			leaving,
