@@ -71,7 +71,7 @@ describe('OtherRooms', () => {
 		expect(rows[1]).toMatch(
 			/<span class="name[^"]*" lang="pt-BR">Ir para uma sala em português<\/span>/,
 		);
-		expect(heard(rows[2] ?? '')).toBe('Tu sala privada');
+		expect(heard(rows[2] ?? '')).toBe('Crear sala privada');
 		expect(html).not.toContain('Go to a room in English');
 	});
 
@@ -87,15 +87,15 @@ describe('OtherRooms', () => {
 		const counted = rowsOf(draw(IN_ENGLISH, { counts: { es: 12, en: 3 } }));
 		expect(counted.map(heard)).toEqual([
 			'Ir a una sala en español 12 people playing now',
-			'Your private room',
+			'Create a private room',
 		]);
 		const built = rowsOf(draw(IN_ENGLISH, { offered: ['es', 'en'] }));
-		expect(built.map(heard)).toEqual(['Ir a una sala en español', 'Your private room']);
+		expect(built.map(heard)).toEqual(['Ir a una sala en español', 'Create a private room']);
 	});
 
 	it('offers the own room alone in streamer mode, and no own room inside an Activity', () => {
 		expect(rowsOf(draw({ ...IN_ENGLISH, streaming: true })).map(heard)).toEqual([
-			'Your private room',
+			'Create a private room',
 		]);
 		expect(rowsOf(draw(IN_ENGLISH, { home: 'activity' })).map(heard)).toEqual([
 			'Ir a una sala en español',

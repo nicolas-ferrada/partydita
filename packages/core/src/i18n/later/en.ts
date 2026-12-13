@@ -132,7 +132,7 @@ export const enLater = {
 	// In a public room's panel: the ways to other rooms, a public room in each other language with how
 	// many play in public rooms in it now, said in full to screen readers, and the player's own room.
 	'room.otherRooms': 'Other rooms',
-	'room.mine': 'Your private room',
+	'room.mine': 'Create a private room',
 	// On the podium of a game in a public room, at most once a day: whether the player plays with
 	// their family; the button that takes them to their own room and invites to it, and the card's
 	// close.

@@ -105,7 +105,7 @@ export const esLater: LaterMessages = {
 	'room.moveMeans': 'Vas a salir de esta.',
 	'room.go': 'Ir',
 	'room.otherRooms': 'Otras salas',
-	'room.mine': 'Tu sala privada',
+	'room.mine': 'Crear sala privada',
 	'family.title': '¿Juegas con tu familia?',
 	'family.invite': 'Invitar a tu familia',
 	'family.close': 'Ahora no',
