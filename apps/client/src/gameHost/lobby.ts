@@ -42,7 +42,7 @@ export function lobbySnapshot(
 	room: RoomSnapshot,
 	game: string,
 	contentLocales: readonly ContentLocale[],
-	goToLocale?: (locale: ContentLocale) => void,
+	goToLocale?: LobbySnapshot['goToLocale'],
 ): LobbySnapshot {
 	const { view } = room;
 	const members = membersOf(room);
@@ -184,8 +184,8 @@ export interface LobbyLauncherOptions {
 export interface LobbyElsewhere {
 	/** A store's subscribe: calls `run` with whether it's offered, now and on every change. */
 	readonly offered: { subscribe(run: (offered: boolean) => void): () => void };
-	/** Takes the player to a public room in `locale`. */
-	readonly go: (locale: ContentLocale) => void;
+	/** Takes the player to a public room in `locale`, and settles with why not, where it doesn't. */
+	readonly go: NonNullable<LobbySnapshot['goToLocale']>;
 }
 
 const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>

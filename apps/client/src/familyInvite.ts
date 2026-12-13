@@ -19,6 +19,7 @@ import { followStay } from './followStay';
 import { mayLead } from './gameHost/mayLead';
 import { createStore } from './gameHost/store';
 import type { InviteNotes } from './invites';
+import { moveAway } from './moveAway';
 import type { Rooms } from './rooms';
 import type { Views } from './views';
 
@@ -137,8 +138,7 @@ export function createFamilyInvite({
 			// First, with nothing before it, as a browser shares or copies only right after a press.
 			invited.follow(room.code, invite(room.code));
 			drop();
-			views.back();
-			rooms.move(room, 'mine');
+			moveAway(rooms, views, room, 'mine');
 		},
 		close() {
 			drop();

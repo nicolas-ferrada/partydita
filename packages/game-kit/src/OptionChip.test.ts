@@ -189,6 +189,21 @@ describe('LocaleChip', () => {
 		expect(went).toEqual([]);
 	});
 
+	it('says why a way went nowhere over the ways, which go again, while they show', () => {
+		const ways = [{ label: 'Ir a una sala en español', lang: 'es', go() {} }];
+		const props = { ...ROUNDS, locked: WHY, ways, failure: 'The servers are full right now.' };
+		const open = drawOpen(OptionChip, props);
+		expect(open).toMatch(
+			new RegExp(
+				`${WHY}</p><p class="why failure[^"]*" role="alert">The servers are full right now.</p>` +
+					'<button type="button" class="choice[^"]*" lang="es">Ir a una sala en español</button>',
+			),
+		);
+		// Said as it shows, never hidden with the ways.
+		expect(draw(OptionChip, props)).not.toContain('role="alert"');
+		expect(drawOpen(OptionChip, { ...props, failure: undefined })).not.toContain('role="alert"');
+	});
+
 	it('gives no way elsewhere where the room may change its language', () => {
 		const lobby = { contentLocale: 'en', contentLocales: ['es', 'en'], goToLocale() {} };
 		const open = drawOpen(LocaleChip, { kit, lobby, onpick() {} });

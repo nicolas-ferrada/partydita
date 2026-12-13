@@ -8,8 +8,9 @@
 	// public room's language, the chip shows a lock, and a press opens why in a few words, in the
 	// choices' place, closed as they close; where it offers ways elsewhere instead, as a room in
 	// another language, they open under why, the focus on the first, and a press on one closes them
-	// and takes it. For everyone else, the same chip with nothing to press. The choices open in place
-	// rather than over the screen, so that they need no Back.
+	// and takes it; where it went nowhere, the chip opens again by itself to say why, over the ways,
+	// which go again, the focus left where it is. For everyone else, the same chip with nothing to
+	// press. The choices open in place rather than over the screen, so that they need no Back.
 	import { getContext, tick, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS, type IconShape } from './icons';
@@ -28,6 +29,7 @@
 		panel,
 		locked,
 		ways = [],
+		failure,
 	}: {
 		icon: IconShape;
 		/** The option's name. */
@@ -52,13 +54,16 @@
 		locked?: string | undefined;
 		/**
 		 * Where it's `locked`, the ways elsewhere it offers instead, each a button under why, in its
-		 * own words and their language: the chip opens them rather than say it's unavailable.
+		 * own words and their language: the chip opens them rather than say it's unavailable. A way
+		 * may settle with whether it went nowhere, which opens them again to say why (`failure`).
 		 */
 		ways?: readonly {
 			readonly label: string;
 			readonly lang?: string | undefined;
-			readonly go: () => void;
+			readonly go: () => void | Promise<boolean>;
 		}[];
+		/** Where it offers ways elsewhere, why the way last taken went nowhere, where one did. */
+		failure?: string | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -100,9 +105,13 @@
 		onpick?.(choice);
 	};
 
-	const take = (way: { readonly go: () => void }): void => {
+	const take = async (way: { readonly go: () => void | Promise<boolean> }): Promise<void> => {
 		void show(false);
-		way.go();
+		// Where it went nowhere, the ways open again to say why, where the press was, the focus left on
+		// the chip the press gave it back to.
+		if ((await way.go()) !== true) return;
+		if (row) row.open = id;
+		else alone = true;
 	};
 </script>
 
@@ -150,8 +159,12 @@
 			bind:this={area}
 		>
 			<p id="{id}-why" class="why">{locked}</p>
+			<!-- Only while open, so that it's said as it shows. -->
+			{#if failure !== undefined && open}
+				<p class="why failure" role="alert">{failure}</p>
+			{/if}
 			{#each ways as way, i (i)}
-				<button type="button" class="choice" lang={way.lang} onclick={() => take(way)}>
+				<button type="button" class="choice" lang={way.lang} onclick={() => void take(way)}>
 					{way.label}
 				</button>
 			{/each}
@@ -298,9 +311,14 @@
 		display: none;
 	}
 
-	/* Why on a line of its own, and the ways under it, each a pill. */
+	/* Why on a line of its own, why the last way went nowhere under it, in its smaller words, and the
+	   ways under them, each a pill. */
 	.ways .why {
 		flex-basis: 100%;
+	}
+
+	.ways .failure {
+		font: var(--ui-text-small);
 	}
 
 	.choice {

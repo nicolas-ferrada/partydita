@@ -3,7 +3,7 @@
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, where a page whose link finds
 // another room leaves the one they were last in, and the move to another room by a code
-// typed in the room's panel, or from a public room to one in another language, the plaza following
+// typed in the room's panel, or from a public room to one in another language or the player's own, the plaza following
 // it, what
 // the room's panel needs and what follows the stay as it goes, Friends, which holds the room's
 // panel, or where home couldn't come the ways in, and opens by itself where they say something, Play and its first-time tip, the
@@ -105,7 +105,8 @@ import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
-import { createPublicLanguage } from './publicLanguage';
+import { createPeopleWatch } from './publicPeople';
+import { chipFailure, createPublicWays } from './publicWays';
 import { createPublicOffer } from './publicOffer';
 import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
@@ -498,15 +499,23 @@ const host = createGameHost({
 	family,
 	version,
 });
-// From a public room, which keeps its language, the way to one in another: the lobby's language
-// chip goes at once, the app's language switched to it, and a change of the language on screen there
-// asks on a card once the room is in its lobby. Never in streamer mode.
-const publicLanguage = createPublicLanguage({
+// From a public room, which keeps its language, the ways out: to one in another language, the app's
+// language switched to it, from the lobby's language chip, the settings and the room's panel, never
+// in streamer mode; and to the player's own room, from the panel, where home is it. Each goes at
+// once, the settings and Friends closing behind it, as the room they showed is left. The panel shows
+// how many play in public rooms in each language beside its ways.
+const publicWays = createPublicWays({
 	rooms,
+	views,
 	streamer: streamerMode,
 	setLocale: (locale) => i18n.setLocale(locale),
+	onMove: () => {
+		menu.setOpen(false);
+		friends.setOpen(false);
+	},
 	onMaintenance: (step) => maintenance.report(step),
 });
+const publicPeople = createPeopleWatch({ session, timers: window });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
 // Start Enter and A, its picture, its card's scene whole, and its invite, to the room the player is
 // in, saying how it went where the platform doesn't, and in a public room, the way to one in another
@@ -535,7 +544,10 @@ const launchLobby = lobbyLauncher({
 			return invite(code).then((outcome) => inviteWords(i18n, outcome, code));
 		},
 	}),
-	elsewhere: { offered: publicLanguage.offered, go: (locale) => publicLanguage.goTo(locale) },
+	elsewhere: {
+		offered: publicWays.offered,
+		go: (locale) => publicWays.go('chip', locale).then(chipFailure),
+	},
 });
 seatAtGames(rooms, games, views);
 // Every game's module, loaded ahead once the plaza has come in a room, where the browser hasn't been
@@ -926,7 +938,7 @@ void i18n.ready.then(() => {
 			liveNote,
 			hostNote,
 			activity: { offer: publicOffer, back: callReturn },
-			publicLanguage,
+			publicWays: { ways: publicWays, people: publicPeople },
 			teamEntrance,
 			liveEnd,
 			leaving,
