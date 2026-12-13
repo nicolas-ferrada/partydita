@@ -105,6 +105,7 @@ import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { followCountdown } from './publicCountdown';
 import { createPeopleWatch } from './publicPeople';
 import { chipFailure, createPublicWays } from './publicWays';
 import { createPublicOffer } from './publicOffer';
@@ -396,6 +397,9 @@ const plazaRoom = createPlazaRoom({
 // One of Partydita's team coming into the room the player is in: a notice for a few seconds, and
 // their entrance in the 3D plaza whenever one is drawn.
 const teamEntrance = followTeamEntrances({ rooms, timers: window });
+// A public room's countdown to start its game by itself, which the plaza shows over Play, with who
+// arrived meanwhile, which the plaza and the lobby say for a few seconds.
+const countdown = followCountdown({ rooms, registry: games, timers: window });
 // The gestures and quick phrases of the room the player is in, and their sheet, from their button in
 // the bar, the dock or at a table, which closes once the player may make none, as out of the room.
 // The account's shop, whose coins the bar's Profile shows and whose gestures the sheet marks, comes
@@ -529,6 +533,7 @@ const launchLobby = lobbyLauncher({
 	contentLocales: i18n.offered,
 	kit: i18n.t,
 	report: reportGame,
+	arrivals: countdown,
 	memory,
 	back: lobbyLayers,
 	start: lobbyStarts,
@@ -946,6 +951,7 @@ void i18n.ready.then(() => {
 			friends,
 			play,
 			playTip,
+			countdown,
 			inRoom: {
 				members,
 				audience,

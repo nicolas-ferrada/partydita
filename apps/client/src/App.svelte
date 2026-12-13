@@ -229,6 +229,7 @@
 	import type { PlazaRoom } from './plazaRoom';
 	import type { Play } from './play';
 	import type { PlayTip } from './playTip';
+	import type { PublicCountdown } from './publicCountdown';
 	import { dressPlayer } from './playerLook';
 	import type { PagePortraits } from './portraits';
 	import type { AfterGame } from './profile/afterGame';
@@ -340,6 +341,7 @@
 		friends,
 		play,
 		playTip,
+		countdown,
 		inRoom,
 		afterGame,
 		games,
@@ -495,6 +497,8 @@
 		play: Play;
 		/** Whether the first-time tip over Play shows. */
 		playTip: PlayTip;
+		/** A public room's countdown to start the game by itself, which takes the tip's place. */
+		countdown: Readable<PublicCountdown | null>;
 		/** What the room's panel and the bar's Invite need besides the stay. */
 		inRoom: {
 			/** Whether a member's menu is open. */
@@ -992,6 +996,7 @@
 			: roomsNow.kind === 'failed' && rooms.home === 'mine',
 	);
 	const tipState = $derived(fromStore(playTip));
+	const countdownState = $derived(fromStore(countdown));
 	// The room's chip: its code, and who's in it once the stay has the room, and whether it's public,
 	// with the online dot while the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
 	// chip's markup is a phone's and a computer's alike, but a phone, which shows no faces, mounts
@@ -1677,6 +1682,7 @@
 				canPlay={roomsNow.kind !== 'waiting'}
 				busy={playing}
 				tip={tipState.current}
+				countdown={countdownState.current ?? undefined}
 				invite={inviteFromBar}
 				{inviteWaits}
 				{profileOpen}
