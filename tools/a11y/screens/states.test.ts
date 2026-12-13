@@ -33,7 +33,6 @@ import {
 	DANI,
 	FRIENDS_CODE,
 	FRIENDS_ID,
-	HOME_ROOM,
 	ROOM_ID,
 	ZOE,
 } from './world.ts';
@@ -53,7 +52,6 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	myRoom('en'),
 	findRoomByCode(CODE),
 	getRoomTicket(ROOM_ID),
-	getRoomTicket(HOME_ROOM.roomId),
 	findRoomByCode(FRIENDS_CODE),
 	getRoomTicket(FRIENDS_ID),
 	getActivityRoom({ instanceId: 'a11y-instance', locale: 'en' }),

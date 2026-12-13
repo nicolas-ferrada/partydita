@@ -1,9 +1,8 @@
 <script lang="ts">
 	// A game in the strip over its lobby, where whoever may pick the game changes it: a small rounded
 	// square of its card's color with its scene whole, drawn as a key, and its name under it, as a
-	// button that picks it, or in a public room's catalog, that opens what it offers instead. The
-	// room's pick wears the one look of what's picked, a ring out of its edge, and a locked game is
-	// greyed, with a padlock at its corner, and can't be pressed. The game
+	// button that picks it. The room's pick wears the one look of what's picked, a ring out of its
+	// edge, and a locked game is greyed, with a padlock at its corner, and can't be pressed. The game
 	// the table recommends to start with carries a star at its top corner, unless it's locked. Screen
 	// readers hear its name, with "Recommended" for that one, "Picked" for the room's pick and why
 	// for a locked one, and none of its scene.
@@ -21,8 +20,6 @@
 		picked = false,
 		locked,
 		disabled = false,
-		expanded,
-		controls,
 		onpick,
 	}: {
 		i18n: I18n;
@@ -33,11 +30,7 @@
 		locked?: string | undefined;
 		/** It can't be pressed now, as while the room opens again. */
 		disabled?: boolean;
-		/** Where a press opens what it offers, as in a catalog: whether it shows now. */
-		expanded?: boolean | undefined;
-		/** The id of what a press opens, where it opens something. */
-		controls?: string | undefined;
-		/** The press of whoever may pick the game, which picks it, or opens what it offers. */
+		/** The press of whoever may pick the game, which picks it. */
 		onpick: () => void;
 	} = $props();
 
@@ -50,8 +43,6 @@
 	type="button"
 	class={{ tile: true, picked, locked: locked !== undefined }}
 	disabled={disabled || locked !== undefined}
-	aria-expanded={expanded}
-	aria-controls={controls}
 	onclick={onpick}
 	style:--tile-color={PALETTE[card.color]}
 >
