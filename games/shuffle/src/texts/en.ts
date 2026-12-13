@@ -59,4 +59,6 @@ export const en = {
 	'option.allGames': 'All',
 	'option.someGames': '{count} of {total}',
 	'option.doubleLast': 'The last round counts double',
+	// Why nobody changes them in a public room, which always plays the game at its defaults.
+	'option.fixed': 'Public rooms always play the normal Shuffle.',
 } as const;

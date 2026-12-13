@@ -28,8 +28,8 @@ export interface LobbyMember {
 	readonly avatar: string | null;
 	/**
 	 * They host the room, which a public room never has: its language is theirs, and the game, its
-	 * options, its start and its bots too. In a public room, anyone seated in it leads the game, its
-	 * options and its start (`mayStart`), and the room seats its bots itself.
+	 * options, its start and its bots too. In a public room, anyone seated in it starts the game
+	 * (`mayStart`), which the room always plays at its defaults, and the room seats its bots itself.
 	 */
 	readonly host: boolean;
 	/** Not connected now. A bot never is. */
@@ -79,15 +79,18 @@ export interface LobbySnapshot {
 	readonly goToLocale?: (locale: ContentLocale) => Promise<GoToFailure | undefined>;
 	/**
 	 * The player leads the lobby, as the room lets them (the app's rule, `mayLead`): its host may, and
-	 * in a public room, which has none, anyone seated in it. They pick the game, change its options
-	 * and start it, and, outside a public room, add the room's bots and take them out. The room
-	 * decides all the same.
+	 * in a public room, which has none, anyone seated in it. They start the game, and outside a
+	 * public room, they pick it, change its options, and add the room's bots and take them out. A
+	 * public room always plays the normal Zapping at its defaults, so nobody changes its options
+	 * there: a lobby shows them locked to whoever leads it, and says why. The room decides all the
+	 * same.
 	 */
 	readonly mayStart: boolean;
 	/**
-	 * A public room, which has no host, where anyone seated picks the game and starts it: who picked
-	 * it, and who starts it, go unnamed. Its bots are its own, seated and taken out by the room
-	 * itself while people come and go, so nobody adds or takes one out.
+	 * A public room, which has no host, where anyone seated starts the game, always the normal
+	 * Zapping at its defaults, whose options nobody changes: who picked it, and who starts it, go
+	 * unnamed. Its bots are its own, seated and taken out by the room itself while people come and
+	 * go, so nobody adds or takes one out.
 	 */
 	readonly public?: true;
 	/**
