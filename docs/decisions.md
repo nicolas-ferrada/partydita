@@ -2472,7 +2472,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **English in the entry, and Spanish as a chunk:** a Spanish player would wait for what an English one doesn't, and the entry would still carry texts they never read.
   - **The first screen in English while the player's texts come:** it shows another language's texts, which a player of the other language reads as the wrong app.
-  - **Each language's texts split by screen:** each screen would wait for its texts as well as its code, a bigger change than the margin needs now; it's what could go next (`architecture.md` § 6).
+  - **Each language's texts split by screen:** each screen would wait for its texts as well as its code, a bigger change than the margin needs now; it's what could go next (`architecture.md` § 6). (Amended on 2026-12-13: each language's texts are now split in two, the first screen's and the rest, which come with the first screen fetched after it that shows them, "The texts the first screen doesn't show come after it".)
   - **The first screen's texts in the page's HTML:** the page is the same for every language, and Discord's CSP refuses an inline script to pick them.
 
 ## 2026-11-17 · Rate's idea keeps a place that holds whatever idea comes
@@ -3584,6 +3584,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Hiding the strip in a public room:** it shows the games the Zapping brings, and is the easiest way to a private room with one of them.
   - **The offer as a dialog over the table:** a layer, with Back of its own, for a choice the strip's own place holds.
   - **Hiding the Zapping's options:** the lock and why say what the room plays, as the language's lock does.
+
+## 2026-12-13 · The texts the first screen doesn't show come after it [D]
+
+- **Decision:** the founder's call: the entry gets its margin back without raising its budget, so that the first screen stays light on a cheap phone inside Discord, and the founder accepted splitting each language's texts into the first screen's and the rest. The entry had 0.06 KB to spare, and a change of 0.1 KB of texts failed the size check. Now it has 5.21 KB, 244.79 KB brotli of its 250 (`architecture.md` § 4, § 6, § 7.49). How is the agent's call, which the founder may still change:
+  - **Two parts per language, split by the entry's code:** a text the entry's code names is the first screen's (`packages/core/src/i18n/<locale>.ts`), and the first screen waits for it under the splash, as for all of them before; every other text is the rest's (`i18n/later/<locale>.ts`), a chunk of its own per language. The rule is the code's, not a list of screens, so `npm run check:size` can hold it: it fails if the entry's code names a text of the rest, which then moves to the first part.
+  - **The rest come with the first screen that shows them,** beside its code, not after the first screen by themselves: every chunk the entry fetches that shows one of them waits for both (`withLaterTexts`), under its wait's shape, and says it couldn't connect where either can't come, as for its code alone. They come once, shared by every chunk that asks meanwhile.
+  - **A switch of language waits for both parts** of the new one, since what's on screen may show any text.
+  - **A text of the rest asked before they came is empty and has them fetched,** so that a place fetched without them by mistake shows its words as they come, rather than its key or nothing for good. None is.
+- **What it costs:** the first time a screen fetched after the first one opens, it waits for one more request, at the same time as its code, which wasn't measured; after that, the texts are there, and cached. A text the entry starts showing has to move from the rest to the first part, in every language, which the size check asks for.
+- **Why:** the check measured the entry 0.03 KB apart on two builds of the same files, and with 0.06 KB to spare, any change passed or failed by chance. The entry waited for every text of its language, of which it shows 339 of 791. Pinning the build's number while the size check builds makes its measurement hold still (`architecture.md` § 4.1).
+- **What it amends:** 2026-11-17's "The entry carries one language's texts", whose rejected "split by screen" was what could go next: this split is in two, not by screen.
+- **Rejected alternatives:**
+  - **Raising the budget:** the founder's call is to keep it.
+  - **Splitting by screen:** each screen's own texts, a dozen chunks per language, each to keep in step with its screen; two parts cleared 5 KB with one rule a check holds.
+  - **The rest fetched by themselves right after the first screen:** the screens fetched after it would still have to wait for them, as they may open first, so it saves nothing a screen's wait doesn't, and fetches them for a player who opens none.
+  - **The small logo drawn from the splash's copy:** it would drop the logo's own copy, 3.68 KB, which the size check counts beside the splash's; little over the 3 KB asked for, which the next texts would use up. It may still come on top of this.
+  - **The games' options' readers out of the entry** (`atQuickPace`), 5.25 KB (`architecture.md` § 7.35): the host's press on a game would wait for its chunk before it could pick it, which changes how a game starts.
 
 ## Open
 
