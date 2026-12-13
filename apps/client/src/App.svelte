@@ -111,11 +111,9 @@
 	// Once the plaza shows, 3D or 2D, the characters' portraits render, in 3D where the 3D plaza drew
 	// on the graphics card, and flat elsewhere. After a game, a card at the top says for a few
 	// seconds what it gave the player and who else went up a level, over everything but the menus,
-	// the dialogs and the maintenance screen. After a game in a public room, once that card closes, at
-	// most once a day, a card among the notices, and over the table's panel at a table, asks whether
-	// the player plays with their family: its button invites to their own room and takes them there.
-	// In a public room in another language than the one the player switches to, a card in the same
-	// places offers a room in the language on screen, once the room is in its lobby.
+	// the dialogs and the maintenance screen. In a public room in another language than the one the
+	// player switches to, a card among the notices, and over the table's panel at a table, offers a
+	// room in the language on screen, once the room is in its lobby.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	// A game's "Share" opens the dialog that shares its result as an image, over the game, which covers
@@ -167,8 +165,6 @@
 	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
 	import { hasEntry, invitedRoom, showsEntry } from './entry';
-	import type { FamilyInvite } from './familyInvite';
-	import FamilyInviteCard from './FamilyInviteCard.svelte';
 	import Friends from './Friends.svelte';
 	// The app's own Roboto, the page's type below and every game's.
 	import './fonts/roboto.css';
@@ -337,7 +333,6 @@
 		hostNote,
 		activity,
 		publicLanguage,
-		family,
 		teamEntrance,
 		liveEnd,
 		leaving,
@@ -480,11 +475,6 @@
 		 * it, while it shows, which hears the language on screen as it changes.
 		 */
 		publicLanguage: PublicLanguage;
-		/**
-		 * After a game in a public room, the card that asks whether the player plays with their family,
-		 * while it shows, with the player's own room its button invites to.
-		 */
-		family: FamilyInvite;
 		/** One of Partydita's team coming into the room, while its notice shows. */
 		teamEntrance: TeamEntrances;
 		/** What the room's stream ending brings the player to, while its notice shows. */
@@ -1047,12 +1037,6 @@
 		if (goingBack !== undefined) return i18n.t('activity.returnTitle');
 		return offer ? i18n.t('activity.offerTitle') : '';
 	});
-	// After a game in a public room, the card that asks whether the player plays with their family:
-	// among the notices in the plaza, and over the table's panel at a table, where the room's lobby is.
-	// Screen readers hear it from the page's own status at a table, as the offer above.
-	const familyState = $derived(fromStore(family));
-	const familyShown = $derived(familyState.current.kind === 'shown');
-	const familyText = $derived(familyShown && atTable ? i18n.t('family.title') : '');
 	// In a public room in another language than the one on screen, the card that offers a room in
 	// it: among the notices in the plaza, and over the table's panel at a table, where the room's
 	// lobby is. Screen readers hear it from the page's own status at a table, as the offer above.
@@ -1624,7 +1608,6 @@
 	{/if}
 	{#if !atTable}
 		{@render activityNotices()}
-		{@render familyNotice()}
 		{@render languageNotice()}
 	{/if}
 	{#if newHost && !atTable}
@@ -1655,8 +1638,6 @@
 <p class="spoken" role="status">{roomMoveText}</p>
 <!-- And for the offer of a public room in an Activity, and the way back from one, at a table. -->
 <p class="spoken" role="status">{activityText}</p>
-<!-- And for the card that asks whether the player plays with their family, at a table. -->
-<p class="spoken" role="status">{familyText}</p>
 <!-- And for the card that offers a room in the language on screen, at a table. -->
 <p class="spoken" role="status">{languageText}</p>
 
@@ -1790,12 +1771,7 @@
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 				moments={momentsButton}
-				notice={missingGame ||
-				roomMove ||
-				offer ||
-				goingBack !== undefined ||
-				familyShown ||
-				languageCard
+				notice={missingGame || roomMove || offer || goingBack !== undefined || languageCard
 					? atTableNotices
 					: undefined}
 			/>
@@ -1828,16 +1804,7 @@
 		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
 	{/if}
 	{@render activityNotices()}
-	{@render familyNotice()}
 	{@render languageNotice()}
-{/snippet}
-
-<!-- After a game in a public room: whether the player plays with their family, whose button invites
-     to their own room straight from the press and takes them there. -->
-{#snippet familyNotice()}
-	{#if familyShown}
-		<FamilyInviteCard {i18n} onInvite={family.go} onClose={family.close} />
-	{/if}
 {/snippet}
 
 <!-- In a public room in another language than the one on screen: a room in it, with "Stay" and

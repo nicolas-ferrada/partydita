@@ -1,10 +1,11 @@
-// The card that asks a player who came alone whether they play with their family, after a game in a
-// public room: once the room is back in its lobby from a game's podium the player had a seat in, and
-// the card after a game has closed, at most once a day on the device. Its button invites to the
-// player's own room, never the public one, which would put the family with strangers: the room is
-// asked for as the card comes, while the player stays, so that the press shares its link at once,
-// as a browser asks, and takes the player there. Its close puts it away. It goes as a game starts or
-// the stay changes, and shows only where home is the player's own room and the platform invites.
+// The card that asks a player who came alone whether they play with their family, on the podium of
+// a game in a public room they had a seat in, at most once a day on the device: game-kit's end
+// draws it after its actions (`FamilyCard`). Its button invites to the player's own room, never the
+// public one, which would put the family with strangers: the room is asked for as the podium comes,
+// while the player stays, so that the press shares its link at once, as a browser asks, and takes
+// the player there. Its close puts it away. It goes with the podium, as the room goes back to its
+// lobby or plays again, and as the stay changes, and shows only where home is the player's own room
+// and the platform invites.
 import type {
 	Capability,
 	InviteOutcome,
@@ -12,34 +13,17 @@ import type {
 	RoomConnection,
 	RoomSnapshot,
 } from '@partydita/core';
-import type { Readable } from '@partydita/game-kit';
+import type { FamilyCard } from '@partydita/game-kit';
 import { GAME_OVER_PHASE, type RoomRef } from '@partydita/protocol';
 import { followStay } from './followStay';
+import { mayLead } from './gameHost/mayLead';
 import { createStore } from './gameHost/store';
 import type { InviteNotes } from './invites';
-import { isMember } from './roomMembers';
 import type { Rooms } from './rooms';
 import type { Views } from './views';
 
 /** The preference that keeps the last day the card showed on the device, as `dayOf` writes it. */
 export const FAMILY_SHOWN_KEY = 'familyInvite.shown';
-
-/** Where the card stands: a snapshot, replaced whole by the next one. */
-export type FamilyState =
-	| { readonly kind: 'hidden' }
-	/** The card, with the player's own room its button invites to. */
-	| { readonly kind: 'shown'; readonly room: RoomRef };
-
-export interface FamilyInvite extends Readable<FamilyState> {
-	/**
-	 * "Invite your family", called straight from the press, which a browser needs to share or copy:
-	 * invites to the player's own room the platform's own way, its note saying how it went, and takes
-	 * the player there, in the plaza. Only where the card shows.
-	 */
-	go(): void;
-	/** The card's close: puts it away. */
-	close(): void;
-}
 
 export interface FamilyInviteOptions {
 	readonly rooms: Pick<Rooms, 'subscribe' | 'home' | 'findMine' | 'move'>;
@@ -49,15 +33,11 @@ export interface FamilyInviteOptions {
 	readonly invited: Pick<InviteNotes, 'follow'>;
 	/** Where the player looks, which the button takes back to the plaza. */
 	readonly views: Pick<Views, 'back'>;
-	/** The card after a game, null while closed: this one waits for it. */
-	readonly afterGame: Readable<unknown>;
 	/** Where the device keeps the day the card last showed. */
 	readonly storage: Capability<PreferenceStorage>;
 	/** The time now, in milliseconds since the epoch. */
 	readonly now: () => number;
 }
-
-const HIDDEN: FamilyState = { kind: 'hidden' };
 
 /** A day on the device's own calendar, as `2026-12-24`, for counting the card's shows. */
 export function dayOf(ms: number): string {
@@ -67,27 +47,14 @@ export function dayOf(ms: number): string {
 }
 
 /**
- * Whether the room went back to its lobby, a public room's, from a game's podium the player had a
- * seat in: `before` showed the game at its podium, `now` shows no game, and the player is one of
- * the room's members with points in its last result. Never after the night's awards, which end with
- * no podium, nor for one who only watched.
+ * Whether `room` shows a public room's game at its podium, the player seated in it: one of the
+ * room's members who may lead its flow, which in a public room is anyone seated but a bot
+ * (`mayLead`), as its "Play again" is theirs. Never at the night's awards, which end with no
+ * podium, nor for one who only watches, nor from the room's audience.
  */
-export function podiumEnded(before: RoomSnapshot, now: RoomSnapshot): boolean {
-	const { view } = now;
-	return (
-		before.view.game?.phase === GAME_OVER_PHASE &&
-		view.game === null &&
-		view.public === true &&
-		isMember(now) &&
-		view.lastResult?.scores[now.you] !== undefined
-	);
-}
-
-/** Whether the card may stay in `room`, as the stay has it: a public room's lobby, as a member. */
-function staysIn(room: RoomSnapshot | undefined): room is RoomSnapshot {
-	return (
-		room !== undefined && room.view.public === true && isMember(room) && room.view.game === null
-	);
+export function atPodium(room: RoomSnapshot): boolean {
+	const { view } = room;
+	return view.public === true && view.game?.phase === GAME_OVER_PHASE && mayLead(room);
 }
 
 /**
@@ -99,18 +66,18 @@ export function createFamilyInvite({
 	invite,
 	invited,
 	views,
-	afterGame,
 	storage,
 	now,
-}: FamilyInviteOptions): FamilyInvite {
-	const card = createStore<FamilyState>(HIDDEN);
+}: FamilyInviteOptions): FamilyCard {
+	const card = createStore(false);
 	// The day the card last showed on this page, for a device that can't keep it.
 	let shownOn: string | undefined;
-	// The player's own room, once found for a card that waits for the card after a game to close.
+	// The player's own room, which the shown card's button invites to.
 	let found: RoomRef | undefined;
 	let stay: RoomConnection | undefined;
-	let last: RoomSnapshot | undefined;
-	// Each stay, and each end of a podium, gets the next number: what an older look finds is dropped.
+	// Whether the stay's room last showed a podium the card may show on.
+	let podium = false;
+	// Each stay, and each podium's end, gets the next number: what an older look finds is dropped.
 	let generation = 0;
 
 	/** Whether the card hasn't shown today, on this page or, where the device keeps it, on another. */
@@ -119,28 +86,19 @@ export function createFamilyInvite({
 		return shownOn !== today && (!storage.available || storage.get(FAMILY_SHOWN_KEY) !== today);
 	};
 
-	/** Shows the card with the room found, once the card after a game is closed, if still due. */
-	const see = (): void => {
-		if (found === undefined || afterGame.state !== null) return;
-		const room = found;
-		found = undefined;
-		// Another tab may have shown it meanwhile.
-		if (!due()) return;
-		shownOn = dayOf(now());
-		if (storage.available) storage.set(FAMILY_SHOWN_KEY, shownOn);
-		card.set({ kind: 'shown', room });
-	};
-
-	/** A podium ended: the player's own room is asked for, while they stay, for the card. */
+	/** A podium came: the player's own room is asked for, while they stay, for the card. */
 	const begin = (): void => {
-		if (invite === undefined || rooms.home !== 'mine' || !due()) return;
+		if (!due()) return;
 		const mine = ++generation;
 		void rooms.findMine().then((answer) => {
 			// Whatever keeps the room from coming, the server's maintenance too, shows nothing: the
-			// player never asked for it, and the next podium may try again.
-			if (mine !== generation || !('room' in answer)) return;
+			// player never asked for it, and the next podium may try again. Another tab may have shown
+			// the card meanwhile.
+			if (mine !== generation || !('room' in answer) || !due()) return;
+			shownOn = dayOf(now());
+			if (storage.available) storage.set(FAMILY_SHOWN_KEY, shownOn);
 			found = answer.room;
-			see();
+			card.set(true);
 		});
 	};
 
@@ -148,24 +106,24 @@ export function createFamilyInvite({
 	const drop = (): void => {
 		generation += 1;
 		found = undefined;
-		card.set(HIDDEN);
+		card.set(false);
 	};
 
 	if (invite !== undefined && rooms.home === 'mine') {
 		followStay(rooms, (state, connection) => {
 			if (connection !== stay) {
 				stay = connection;
-				last = undefined;
+				podium = false;
 				drop();
 			}
 			const room = state && 'room' in state ? state.room : undefined;
-			// A game starting, or the stay ending, takes it away, and a room on its way for it: never
-			// mid-game.
-			if (!staysIn(room)) drop();
-			else if (last !== undefined && podiumEnded(last, room)) begin();
-			if (room) last = room;
+			const now = room !== undefined && atPodium(room);
+			// The podium going, as the room goes back to its lobby or plays again, takes it away, and a
+			// room on its way for it: never in the lobby, nor mid-game.
+			if (now && !podium) begin();
+			else if (!now && podium) drop();
+			podium = now;
 		});
-		afterGame.subscribe(() => see());
 	}
 
 	return {
@@ -174,17 +132,16 @@ export function createFamilyInvite({
 			return card.state;
 		},
 		go() {
-			const shown = card.state;
-			if (shown.kind !== 'shown' || invite === undefined) return;
-			const { room } = shown;
+			const room = found;
+			if (!card.state || room === undefined || invite === undefined) return;
 			// First, with nothing before it, as a browser shares or copies only right after a press.
 			invited.follow(room.code, invite(room.code));
-			card.set(HIDDEN);
+			drop();
 			views.back();
 			rooms.move(room, 'mine');
 		},
 		close() {
-			card.set(HIDDEN);
+			drop();
 		},
 	};
 }

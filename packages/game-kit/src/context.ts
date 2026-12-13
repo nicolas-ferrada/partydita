@@ -1,12 +1,14 @@
 // What a game gets from the app while it runs: the room as far as the game needs it, its actions,
 // the server's clock, its texts and game-kit's, the plaza's strip over it, Back while a layer of
 // its own shows, the screen's height while it needs it, the page's sound, what it keeps on the
-// device, the other games by name, sharing its result as an image, and playing it again from its
-// podium. All of it is injected: a game looks nothing up, and never sees the connection, the
-// platform, the app's menus, the layout, the gamepad, the plaza or the audio itself.
+// device, the other games by name, sharing its result as an image, playing it again from its
+// podium, and the app's card on that podium that asks whether the player plays with their family.
+// All of it is injected: a game looks nothing up, and never sees the connection, the platform, the
+// app's menus, the layout, the gamepad, the plaza or the audio itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
 import type { Action, AudienceLeader, AudienceVote, Character } from '@partydita/protocol';
 import type { AskAgain } from './again';
+import type { FamilyCard } from './family';
 import type { GameMemory } from './memory';
 import type { OtherGames } from './otherGames';
 import type { ShareResult } from './share';
@@ -292,4 +294,11 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	 * opens the awards.
 	 */
 	readonly again?: AskAgain;
+	/**
+	 * The app's card that asks a player in a public room whether they play with their family, on
+	 * the podium of a game they played: the app decides when it shows and what its presses do. The
+	 * game hands it to its frame, and game-kit's end draws it after its actions while it shows. Left
+	 * out where the app offers none, as for a round of a match.
+	 */
+	readonly family?: FamilyCard;
 }

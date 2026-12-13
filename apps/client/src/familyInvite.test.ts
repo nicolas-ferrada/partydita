@@ -15,14 +15,7 @@ import {
 	type RoomView,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import {
-	createFamilyInvite,
-	dayOf,
-	FAMILY_SHOWN_KEY,
-	podiumEnded,
-	type FamilyState,
-} from './familyInvite';
-import { createStore } from './gameHost/store';
+import { atPodium, createFamilyInvite, dayOf, FAMILY_SHOWN_KEY } from './familyInvite';
 import type { Found, Home, Rooms, RoomsState } from './rooms';
 
 const LUNA = 'p-5b0f3c2e';
@@ -41,26 +34,26 @@ const RESULT: LastResult = {
 const EVE = new Date(2026, 11, 24, 21).getTime();
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const player = (id: string): RoomPlayer => ({
+const player = (id: string, role: RoomPlayer['role'] = 'player'): RoomPlayer => ({
 	id,
 	name: id,
-	role: 'player',
+	role,
 	platform: 'web',
 	avatar: null,
 	character: null,
 	level: 1,
 });
 
-/** A public room with Luna and Sol in it, its game and its last result as the test says. */
+/** A public room with Luna and Sol in it, its game as the test says, Luna seated or watching. */
 function room({
 	game = null,
-	lastResult = RESULT,
 	isPublic = true,
+	watching = false,
 	extra = {},
 }: {
 	game?: GameState | null;
-	lastResult?: LastResult | null;
 	isPublic?: boolean;
+	watching?: boolean;
 	extra?: Partial<RoomSnapshot>;
 } = {}): RoomSnapshot {
 	const view: RoomView = {
@@ -70,11 +63,11 @@ function room({
 		step: 0,
 		hostId: isPublic ? null : SOL,
 		...(isPublic ? { public: true as const } : {}),
-		players: [player(LUNA), player(SOL)],
+		players: [player(LUNA, watching ? 'spectator' : 'player'), player(SOL)],
 		contentLocale: 'es',
 		selectedGame: null,
 		game,
-		lastResult,
+		lastResult: RESULT,
 		session: { played: 1, since: null, awardsFrom: 5 },
 		audience: {
 			top: [],
@@ -112,10 +105,10 @@ function fakeStay(state: RoomConnectionState = { phase: 'in', room: room({ game:
 	return {
 		connection,
 		set,
-		/** The game's podium, then the room's lobby. */
-		endGame() {
+		/** The next game, then its podium. */
+		playAgain() {
+			set(PLAYING_AGAIN);
 			set(AT_PODIUM);
-			set(IN_LOBBY);
 		},
 	};
 }
@@ -192,7 +185,6 @@ function setUp({
 	storage = fakeStorage(),
 }: SetUp = {}) {
 	const rooms = fakeRooms(home, found);
-	const afterGame = createStore<unknown>(null);
 	const invited: string[] = [];
 	const notes: [string, Promise<InviteOutcome>][] = [];
 	const order: string[] = [];
@@ -209,17 +201,15 @@ function setUp({
 			: undefined,
 		invited: { follow: (code, sent) => notes.push([code, sent]) },
 		views: { back: () => order.push('back') },
-		afterGame,
 		storage: storage.storage,
 		now: () => time,
 	});
-	const seen: FamilyState[] = [];
-	family.subscribe((state) => seen.push(state));
+	const seen: boolean[] = [];
+	family.subscribe((shown) => seen.push(shown));
 	const stay = fakeStay();
 	rooms.enter(stay.connection);
 	return {
 		rooms,
-		afterGame,
 		invited,
 		notes,
 		order,
@@ -242,131 +232,119 @@ describe('dayOf', () => {
 	});
 });
 
-describe('podiumEnded', () => {
-	it('is a public room back in its lobby from the podium of a game the player had a seat in', () => {
-		expect(podiumEnded(room({ game: PODIUM }), room())).toBe(true);
+describe('atPodium', () => {
+	it('is a public room’s game at its podium, the player seated in it', () => {
+		expect(atPodium(room({ game: PODIUM }))).toBe(true);
 	});
 
 	it('is never in a room that isn’t public', () => {
-		expect(podiumEnded(room({ game: PODIUM, isPublic: false }), room({ isPublic: false }))).toBe(
-			false,
-		);
+		expect(atPodium(room({ game: PODIUM, isPublic: false }))).toBe(false);
 	});
 
-	it('is never while a game runs, nor from a phase that isn’t its podium', () => {
-		expect(podiumEnded(room({ game: PODIUM }), room({ game: PLAYING }))).toBe(false);
-		expect(podiumEnded(room({ game: PLAYING }), room())).toBe(false);
-		expect(podiumEnded(room(), room())).toBe(false);
+	it('is never in the lobby, nor while a game runs short of its podium', () => {
+		expect(atPodium(room())).toBe(false);
+		expect(atPodium(room({ game: PLAYING }))).toBe(false);
 	});
 
-	it('is never for one who only watched, nor from the room’s audience', () => {
-		const watched: LastResult = { ...RESULT, scores: { [SOL]: 5 } };
-		expect(podiumEnded(room({ game: PODIUM }), room({ lastResult: watched }))).toBe(false);
-		expect(podiumEnded(room({ game: PODIUM }), room({ lastResult: null }))).toBe(false);
-		const audience = { audience: { points: 0 } };
-		expect(podiumEnded(room({ game: PODIUM, extra: audience }), room({ extra: audience }))).toBe(
-			false,
-		);
+	it('is never for one who only watches, nor from the room’s audience', () => {
+		expect(atPodium(room({ game: PODIUM, watching: true }))).toBe(false);
+		expect(atPodium(room({ game: PODIUM, extra: { audience: { points: 0 } } }))).toBe(false);
 	});
 });
 
 describe('the card that invites the family', () => {
-	it('shows with the player’s own room, asked for as the podium ends while they stay', async () => {
+	it('shows with the player’s own room, asked for as the podium comes while they stay', async () => {
 		const { family, rooms, stay } = setUp();
-		stay.set(AT_PODIUM);
 		expect(rooms.looks()).toBe(0);
-		stay.set(IN_LOBBY);
+		stay.set(AT_PODIUM);
 		expect(rooms.looks()).toBe(1);
-		expect(family.state).toEqual({ kind: 'hidden' });
+		expect(family.state).toBe(false);
 		await settle();
-		expect(family.state).toEqual({ kind: 'shown', room: MINE });
+		expect(family.state).toBe(true);
 		expect(rooms.moves).toEqual([]);
 	});
 
-	it('waits for the card after a game to close', async () => {
-		const { family, afterGame, stay } = setUp();
-		afterGame.set({ mine: null, others: [] });
-		stay.endGame();
-		await settle();
-		expect(family.state).toEqual({ kind: 'hidden' });
-		afterGame.set(null);
-		expect(family.state).toEqual({ kind: 'shown', room: MINE });
-	});
-
-	it('goes as the next game starts, and shows nothing for a room still on its way then', async () => {
-		const { family, stay } = setUp();
-		stay.endGame();
-		await settle();
-		stay.set(PLAYING_AGAIN);
-		expect(family.state).toEqual({ kind: 'hidden' });
-
-		const later = setUp();
-		later.stay.endGame();
-		later.stay.set(PLAYING_AGAIN);
-		await settle();
-		expect(later.family.state).toEqual({ kind: 'hidden' });
-	});
-
-	it('never shows as the room plays the same game again straight from its podium', async () => {
+	it('asks once for a podium, however often the room tells it, and stays while it reconnects', async () => {
 		const { family, rooms, stay } = setUp();
 		stay.set(AT_PODIUM);
-		stay.set(PLAYING_AGAIN);
 		await settle();
-		expect(rooms.looks()).toBe(0);
-		expect(family.state).toEqual({ kind: 'hidden' });
+		stay.set({ phase: 'in', room: room({ game: { ...PODIUM, deadline: 9_000 } }) });
+		stay.set({ phase: 'reconnecting', room: room({ game: PODIUM }) });
+		await settle();
+		expect(family.state).toBe(true);
+		expect(rooms.looks()).toBe(1);
+	});
+
+	it('goes with the podium as the room goes back to its lobby, never showing there', async () => {
+		const { family, stay } = setUp();
+		stay.set(AT_PODIUM);
+		await settle();
+		stay.set(IN_LOBBY);
+		expect(family.state).toBe(false);
+
+		const later = setUp();
+		later.stay.set(AT_PODIUM);
+		later.stay.set(IN_LOBBY);
+		await settle();
+		expect(later.family.state).toBe(false);
+		expect(later.seen).toEqual([false]);
+	});
+
+	it('goes as the room plays the same game again from its podium, and shows nothing for a room still on its way then', async () => {
+		const { family, stay } = setUp();
+		stay.set(AT_PODIUM);
+		await settle();
+		stay.set(PLAYING_AGAIN);
+		expect(family.state).toBe(false);
+
+		const later = setUp();
+		later.stay.set(AT_PODIUM);
+		later.stay.set(PLAYING_AGAIN);
+		await settle();
+		expect(later.family.state).toBe(false);
 	});
 
 	it('goes as the stay ends, and shows nothing for a room still on its way then', async () => {
 		const { family, rooms, stay } = setUp();
-		stay.endGame();
+		stay.set(AT_PODIUM);
 		await settle();
 		rooms.leave();
-		expect(family.state).toEqual({ kind: 'hidden' });
+		expect(family.state).toBe(false);
 
 		const later = setUp();
-		later.stay.endGame();
+		later.stay.set(AT_PODIUM);
 		later.rooms.leave();
 		await settle();
-		expect(later.family.state).toEqual({ kind: 'hidden' });
-	});
-
-	it('stays while the room reconnects', async () => {
-		const { family, stay } = setUp();
-		stay.endGame();
-		await settle();
-		stay.set({ phase: 'reconnecting', room: room() });
-		expect(family.state).toEqual({ kind: 'shown', room: MINE });
+		expect(later.family.state).toBe(false);
 	});
 
 	it('shows once a day on the device, its close or its use counting as that day’s', async () => {
 		const { family, rooms, stay, storage, nextDay } = setUp();
-		stay.endGame();
+		stay.set(AT_PODIUM);
 		await settle();
 		expect(storage.saved.get(FAMILY_SHOWN_KEY)).toBe('2026-12-24');
 		family.close();
-		expect(family.state).toEqual({ kind: 'hidden' });
-		stay.set(PLAYING_AGAIN);
-		stay.endGame();
+		expect(family.state).toBe(false);
+		stay.playAgain();
 		await settle();
-		expect(family.state).toEqual({ kind: 'hidden' });
+		expect(family.state).toBe(false);
 		expect(rooms.looks()).toBe(1);
 		nextDay();
-		stay.set(PLAYING_AGAIN);
-		stay.endGame();
+		stay.playAgain();
 		await settle();
-		expect(family.state).toEqual({ kind: 'shown', room: MINE });
+		expect(family.state).toBe(true);
 		expect(storage.saved.get(FAMILY_SHOWN_KEY)).toBe('2026-12-25');
 	});
 
 	it('counts another page’s show on the same device', async () => {
 		const storage = fakeStorage();
 		const first = setUp({ storage });
-		first.stay.endGame();
+		first.stay.set(AT_PODIUM);
 		await settle();
 		const second = setUp({ storage });
-		second.stay.endGame();
+		second.stay.set(AT_PODIUM);
 		await settle();
-		expect(second.family.state).toEqual({ kind: 'hidden' });
+		expect(second.family.state).toBe(false);
 		expect(second.rooms.looks()).toBe(0);
 	});
 
@@ -380,14 +358,13 @@ describe('the card that invites the family', () => {
 		'where the device can’t keep the day ($device), shows once on the page',
 		async ({ storage }) => {
 			const { family, rooms, stay } = setUp({ storage: storage() });
-			stay.endGame();
+			stay.set(AT_PODIUM);
 			await settle();
-			expect(family.state).toEqual({ kind: 'shown', room: MINE });
+			expect(family.state).toBe(true);
 			family.close();
-			stay.set(PLAYING_AGAIN);
-			stay.endGame();
+			stay.playAgain();
 			await settle();
-			expect(family.state).toEqual({ kind: 'hidden' });
+			expect(family.state).toBe(false);
 			expect(rooms.looks()).toBe(1);
 		},
 	);
@@ -403,15 +380,14 @@ describe('the card that invites the family', () => {
 			const { family, rooms, stay, storage } = setUp({
 				found: () => Promise.resolve(refused ? answer : { room: MINE }),
 			});
-			stay.endGame();
+			stay.set(AT_PODIUM);
 			await settle();
-			expect(family.state).toEqual({ kind: 'hidden' });
+			expect(family.state).toBe(false);
 			expect(storage.saved.has(FAMILY_SHOWN_KEY)).toBe(false);
 			refused = false;
-			stay.set(PLAYING_AGAIN);
-			stay.endGame();
+			stay.playAgain();
 			await settle();
-			expect(family.state).toEqual({ kind: 'shown', room: MINE });
+			expect(family.state).toBe(true);
 			expect(rooms.looks()).toBe(2);
 		},
 	);
@@ -419,40 +395,42 @@ describe('the card that invites the family', () => {
 	it('never shows where home is the Activity’s room, nor where the platform can’t invite', async () => {
 		for (const options of [{ home: 'activity' }, { invites: false }] as const) {
 			const { family, rooms, stay } = setUp(options);
-			stay.endGame();
+			stay.set(AT_PODIUM);
 			await settle();
-			expect(family.state).toEqual({ kind: 'hidden' });
+			expect(family.state).toBe(false);
 			expect(rooms.looks()).toBe(0);
 		}
 	});
 
-	it('never shows after a game the player only watched, nor in a room that isn’t public', async () => {
+	it('never shows at the podium of a game the player only watches, nor in a room that isn’t public', async () => {
 		const { family, rooms, stay } = setUp();
-		stay.set(AT_PODIUM);
-		stay.set({ phase: 'in', room: room({ lastResult: { ...RESULT, scores: { [SOL]: 5 } } }) });
+		stay.set({ phase: 'in', room: room({ game: PODIUM, watching: true }) });
 		const other = setUp();
 		other.stay.set({ phase: 'in', room: room({ game: PODIUM, isPublic: false }) });
-		other.stay.set({ phase: 'in', room: room({ isPublic: false }) });
 		await settle();
-		expect(family.state).toEqual({ kind: 'hidden' });
-		expect(other.family.state).toEqual({ kind: 'hidden' });
+		expect(family.state).toBe(false);
+		expect(other.family.state).toBe(false);
 		expect(rooms.looks() + other.rooms.looks()).toBe(0);
 	});
 
 	it('invites to the own room straight from the press, then takes the player there, in the plaza', async () => {
 		const { family, rooms, stay, invited, notes, order, shared } = setUp();
-		stay.endGame();
+		stay.set(AT_PODIUM);
 		await settle();
 		family.go();
 		expect(invited).toEqual([MINE.code]);
 		expect(order).toEqual(['invite', 'back']);
 		expect(notes).toEqual([[MINE.code, shared]]);
 		expect(rooms.moves).toEqual([[MINE, 'mine']]);
-		expect(family.state).toEqual({ kind: 'hidden' });
+		expect(family.state).toBe(false);
 	});
 
-	it('does nothing on a press where the card doesn’t show', () => {
-		const { family, rooms, invited } = setUp();
+	it('does nothing on a press where the card doesn’t show', async () => {
+		const { family, rooms, invited, stay } = setUp();
+		family.go();
+		stay.set(AT_PODIUM);
+		await settle();
+		family.close();
 		family.go();
 		expect(invited).toEqual([]);
 		expect(rooms.moves).toEqual([]);

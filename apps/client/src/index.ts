@@ -429,6 +429,28 @@ const reportGame = (error: unknown): void =>
 	queueMicrotask(() => {
 		throw error;
 	});
+// Friends are invited the platform's own way, where it has one, with the site's link to the room
+// and the line that says what it is, in the language on screen as the player invites. The room's QR
+// code carries the same link, which a platform that invites by it copies alone too.
+const { invite, copyLink, linkTo } = roomInvites(
+	platform.invite,
+	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
+	i18n,
+);
+// How an invite went, from the bar's Invite or the family card, for a few seconds among the notices.
+const invited = createInviteNotes(window);
+// On the podium of a public room's game, at most once a day on the device: a card asks whether the
+// player plays with their family, its button inviting to their own room, which is asked for as the
+// podium comes, and taking them there, the invite's note saying how it went. The game's podium
+// draws it.
+const family = createFamilyInvite({
+	rooms,
+	invite,
+	invited,
+	views,
+	storage: platform.storage,
+	now: () => Date.now(),
+});
 // The game running in the room, while it's one this app has: its module loads as it starts, and it
 // plays under the strip until it ends, when the version watch checks for a newer build. As it
 // starts, the player sits at its table, in their seat there, or from the room's audience, watches it
@@ -441,7 +463,8 @@ const reportGame = (error: unknown): void =>
 // version doesn't have, the version watch checks for a newer build at once, and the card there
 // offers the platform's way to one. A game's module, or a round's, that didn't come has the version
 // watch check at once too, and says a new version is ready where a newer build took it away. Its
-// "Share" opens the dialog that shares its result, which closes as its stay ends.
+// "Share" opens the dialog that shares its result, which closes as its stay ends, and its podium
+// draws the family card while it shows.
 const memory = gameMemories(platform.storage);
 const stayNow = () => (rooms.state.kind === 'room' ? rooms.state.connection : undefined);
 // The share dialog closes as the stay it opened in ends, whether a game ends with it or ended before.
@@ -472,16 +495,9 @@ const host = createGameHost({
 	},
 	onMissingRound: () => version.checkNow(),
 	share: (shared) => sharing.open(shared, stayNow()),
+	family,
 	version,
 });
-// Friends are invited the platform's own way, where it has one, with the site's link to the room
-// and the line that says what it is, in the language on screen as the player invites. The room's QR
-// code carries the same link, which a platform that invites by it copies alone too.
-const { invite, copyLink, linkTo } = roomInvites(
-	platform.invite,
-	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
-	i18n,
-);
 // From a public room, which keeps its language, the way to one in another: the lobby's language
 // chip goes at once, the app's language switched to it, and a change of the language on screen there
 // asks on a card once the room is in its lobby. Never in streamer mode.
@@ -662,20 +678,6 @@ const profile = followProfile({ session, rooms });
 // What a game gave the player and who else went up a level, on a card for a few seconds, the
 // session renewed after a level up, which it carries, and the shop asked for again after coins.
 const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
-// How an invite from the bar's Invite went, for a few seconds among the notices.
-const invited = createInviteNotes(window);
-// After a game in a public room, once the card after it closes, at most once a day on the device: a
-// card asks whether the player plays with their family, its button inviting to their own room, which
-// is asked for as it comes, and taking them there, the invite's note saying how it went.
-const family = createFamilyInvite({
-	rooms,
-	invite,
-	invited,
-	views,
-	afterGame,
-	storage: platform.storage,
-	now: () => Date.now(),
-});
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
 // good on the device, each shown in one room per page.
@@ -925,7 +927,6 @@ void i18n.ready.then(() => {
 			hostNote,
 			activity: { offer: publicOffer, back: callReturn },
 			publicLanguage,
-			family,
 			teamEntrance,
 			liveEnd,
 			leaving,

@@ -391,8 +391,9 @@ export const en = {
 	// seconds left before they go back to the Activity's room; "Stay" (`room.stay`) keeps them.
 	'activity.returnTitle': 'Someone joined your activity',
 	'activity.returnIn': 'Back to the activity’s room in {seconds} s',
-	// After a game in a public room, at most once a day: whether the player plays with their family;
-	// the button that takes them to their own room and invites to it, and the card's close.
+	// On the podium of a game in a public room, at most once a day: whether the player plays with
+	// their family; the button that takes them to their own room and invites to it, and the card's
+	// close.
 	'family.title': 'Play with your family?',
 	'family.invite': 'Invite your family',
 	'family.close': 'Not now',

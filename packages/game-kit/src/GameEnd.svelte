@@ -14,17 +14,22 @@
 	// it got no answer, with "Try again"; when the room goes back to the lobby by itself, by the
 	// phase's deadline; and what the game's asks say. "Play again" is the screen's main action where
 	// it shows, since it gets the group playing soonest, and the way back where it doesn't; "Share" is
-	// everyone else's. The game hands it only its words, its data and what it shows besides, as the
-	// words played.
+	// everyone else's. Right after the actions, before when the room goes back, where the app shows
+	// it, as the frame over it tells, its card that asks whether the player plays with their family,
+	// compact and with no primary of its own, so that it never comes before "Play again" nor competes
+	// with it; screen readers hear its question as it comes. The game hands it only its words, its
+	// data and what it shows besides, as the words played.
 	// On a phone, all of it one under the other, in the column that scrolls. On a computer, the same
 	// pieces in two columns, as the design boards draw it, as tall as what they hold up to the phase's
 	// whole height, in its middle where they're shorter: the headline over the podium at the left; the
 	// ranking, the audience's top and what the game adds at the right, scrolling within their column
 	// where they run past it; and the actions right under them, at the right, always in view. With
-	// "Play again" among them, a phone gives it a row of its own under the rest, where a thumb is.
+	// "Play again" among them, a phone gives it a row of its own under the rest, where a thumb is. The
+	// family card goes on a line of its own under them, at the right on a computer.
 	import type { ActionOutcome, ServerClock } from '@partydita/core';
 	import { reachWhileScrolling } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
+	import { fromStore } from 'svelte/store';
 	import { againNote, againUnder, showsAgain, type AgainNote } from './again';
 	import AudienceTop from './AudienceTop.svelte';
 	import Confetti from './Confetti.svelte';
@@ -32,6 +37,8 @@
 	import { secondsLeft } from './countdown';
 	import { crowdUnder } from './crowd';
 	import Enter from './Enter.svelte';
+	import { familyUnder } from './family';
+	import FamilyCard from './FamilyCard.svelte';
 	import GameButton from './GameButton.svelte';
 	import { ICONS } from './icons';
 	import { ROW_DELAY_MS } from './motion';
@@ -147,6 +154,11 @@
 	const shareable = $derived(
 		sharing !== undefined && !early && (shared !== undefined || podium.length > 0),
 	);
+	// The app's family card, as the frame tells it, and whether it shows now: the app decides when.
+	const askFamily = familyUnder();
+	const family = $derived(askFamily());
+	const familyNow = $derived(family === undefined ? undefined : fromStore(family));
+	const familyShown = $derived(familyNow?.current === true);
 
 	// The podium's best three, as it names them, read as "Share" is pressed.
 	const podiumResult = (): SharedResult => ({
@@ -211,7 +223,7 @@
 		{/if}
 		{@render children?.()}
 	</div>
-	{#if (shareable && sharing) || back || seconds !== null}
+	{#if (shareable && sharing) || back || seconds !== null || familyShown}
 		<div class="foot">
 			{#if (shareable && sharing) || back}
 				<div class="actions">
@@ -250,6 +262,12 @@
 					/>
 				</div>
 			{/if}
+			{#if familyShown && family}
+				{@const card = family}
+				<div class="family">
+					<FamilyCard {kit} onInvite={() => card.go()} onClose={() => card.close()} />
+				</div>
+			{/if}
 			{#if seconds !== null}
 				<p class="lobby">{kit('kit.lobbyIn', { seconds })}</p>
 			{/if}
@@ -257,6 +275,10 @@
 	{/if}
 	{#if note}
 		<div class="asks">{@render note()}</div>
+	{/if}
+	{#if family}
+		<!-- The family card's question, for screen readers, as the card comes: there before it. -->
+		<p class="heard" role="status">{familyShown ? kit('family.title') : ''}</p>
 	{/if}
 </div>
 
@@ -350,6 +372,25 @@
 		color: var(--ui-text);
 		font: var(--ui-text-small);
 		text-align: center;
+	}
+
+	/* The family card, right under the actions and why the room didn't take one, as wide as they go,
+	   and before when the room goes back: on a phone whose end fills the screen, its top then still
+	   shows at the screen's foot. */
+	.family {
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin: var(--ui-space-3) auto 0;
+	}
+
+	/* Its question for screen readers alone: the card's heading shows it. */
+	.heard {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 
 	/* Where the ranking's column takes the focus itself, ringed inside, since it cuts what goes past
@@ -446,6 +487,16 @@
 	/* Its own line under the actions, at the right, as wide as its words. */
 	:global(html[data-layout='computer']) .said {
 		order: 1;
+		flex-basis: 100%;
+		display: flex;
+		justify-content: flex-end;
+		max-width: 100%;
+		margin: 0;
+	}
+
+	/* The family card's own line, last, at the right, in one row as wide as it needs where it fits. */
+	:global(html[data-layout='computer']) .family {
+		order: 2;
 		flex-basis: 100%;
 		display: flex;
 		justify-content: flex-end;
