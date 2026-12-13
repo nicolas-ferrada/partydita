@@ -182,6 +182,8 @@ export interface RoomView {
 	/**
 	 * Only in a public room's lobby, while it counts down to start the game picked by itself: when
 	 * it starts it, on the server's clock in ms. Anyone seated may start it sooner (`startGame`).
+	 * It can go later as people arrive, to give each newcomer time to look around, never sooner,
+	 * and a move to the room counts afresh: read it from every view, never from the first alone.
 	 * Never during a move (`move`), nor in a private room, nor while a game runs.
 	 */
 	readonly startAt?: number;
