@@ -3438,6 +3438,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Moving only once the share is done:** the share sheet can take a while, and a game starting meanwhile in the public room would take the player out of it mid-game.
   - **A card on the podium itself:** it would crowd every game's end, which `game-kit` draws for every game, and ask during the result.
 
+## 2026-12-12 · A public room seats its own bots [D]
+
+- **Decision:** the founder's call. From the server's side of this date, as the contract says, a public room always has bots at its table: it seats them by itself while it has few people, and takes them out as more come, recounted in its lobby alone, never mid-game; it opens on a short Zapping, three rounds of three games, the last double, which matches no pace; and it refuses `room.add_bot` and `room.remove_bot` with `public_room`. The app follows it (`architecture.md` § 3.2, § 3.6, § 3.11, § 3.19):
+  - **No bot controls in a public room:** neither "Add a bot" in the lobby's (+), which keeps its invite where the app can invite, nor the button that takes a bot out, in the lobby's list and on the room's panel. A room of the player's own keeps them, its host's.
+  - **The short Zapping shows as a choice of its own:** "Custom" for the pace, as any options no pace sets, "3" for the rounds, held among the choices in its place, where they showed none held before, and the games on, as their chip counts them and opens them. Anyone seated may still change it.
+  - **A kind line in place of the practice warning:** a game alone with the room's bots is still practice, with no XP or coins, but in a public room the lobby says "You play with bots until more people arrive" / "Mientras llega gente, juegas con bots" / "Enquanto chega gente, você joga com bots" rather than "Playing alone with bots: it's practice, no XP or coins". A room of the player's own keeps the warning.
+- **How,** the main agent's calls within it, which the founder may still change:
+  - **The line shows exactly where the warning would,** one person with bots that play: with two people the game counts, so neither line shows, and the foot keeps its shape while people come and go between two and four.
+  - **No pluck for a bot a public room seats:** it arrives as someone leaves, so the pluck would say someone joined when someone left. A bot the host adds in their own room still plucks, as the production client's.
+  - **"Not enough players" needs no change:** it's only a refusal of Start, which says nothing until pressed, and with the table filled by bots, no game's fewest are missing. Bots grow in and shrink away in the plaza as any member does.
+- **Why:** a stranger who arrives alone in a public room finds a table ready to play, and nobody there chose the bots, so nobody is warned off them or offered controls the room would refuse.
+- **What it amends:** 2026-12-11's "In a public room, nobody hosts: anyone seated leads its flow", whose anyone seated also added the bots and took them out.
+- **Rejected alternatives:**
+  - **The kind line whenever a public room has bots,** with two or three people too: it would say "until more people arrive" where the game already counts, and practice is what the line replaces.
+  - **The short Zapping named as a pace of its own:** a fourth pace for one room's options, which any change turns into "Custom" anyway.
+
 ## Open
 
 - **The final license,** when the repo opens.
