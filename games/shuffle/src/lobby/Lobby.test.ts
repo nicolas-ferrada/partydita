@@ -162,6 +162,26 @@ describe('the Zapping’s lobby', () => {
 		}
 	});
 
+	it('shows the short match a public room opens on as a choice of its own, for anyone seated', () => {
+		const short = { stages: 3, games: ['quiz', 'tutti_frutti', 'impostor'], doubleLast: true };
+		const html = draw(
+			lobbyOf('p-luna', {
+				selected: { id: SHUFFLE, options: short },
+				mayStart: true,
+				public: true,
+				localeFixed: true,
+			}),
+		);
+		expect(chipsOf(html)).toEqual([
+			CUSTOM,
+			CHIPS[1],
+			`${t('option.stages')} 3`,
+			someGames(3, SHUFFLE_WHEEL.length),
+		]);
+		// Its chips still open, for any choice.
+		expect(html.match(/<button[^>]*class="chip[^"]*"[^>]*aria-expanded="false"/g)).toHaveLength(4);
+	});
+
 	it('says how many of the games of the wheel the app has the room holds on', () => {
 		const three = holding({ games: ['rate', 'quiz', 'dilemma'] });
 		expect(chipsOf(draw(three))[3]).toBe(someGames(3, SHUFFLE_WHEEL.length));
