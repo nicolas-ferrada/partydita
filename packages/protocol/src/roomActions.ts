@@ -221,13 +221,15 @@ export function advanceRoom(): Action<AdvanceErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
- *   it too, but a bot.
+ * - `public_room`: a public room (`RoomView.public`) always plays the normal Zapping at its
+ *   defaults, so nobody may pick another game or other options there.
+ * - `not_host`: only the host may.
  * - `in_game`: only in the lobby.
  * - `unknown_game`: no such game, or one that can't be picked.
  * - `bad_options`: an option out of its range.
  */
 export const SELECT_GAME_ERROR_CODES = [
+	'public_room',
 	'not_host',
 	'in_game',
 	'unknown_game',
