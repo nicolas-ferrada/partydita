@@ -1767,6 +1767,7 @@
 				notice={missingGame || roomMove || offer || goingBack !== undefined
 					? atTableNotices
 					: undefined}
+				privateWay={{ ways: publicWays.ways, rooms, play }}
 			/>
 		{/if}
 		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting

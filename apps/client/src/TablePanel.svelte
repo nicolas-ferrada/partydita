@@ -21,6 +21,7 @@
 	import { ChunkFailureNote, Icon, IconButton, Wait, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import type { PrivateWay } from './gameHost/carry';
 	import type GameLobby from './gameHost/GameLobby.svelte';
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import type { ListedGame } from './gameHost/registry';
@@ -46,6 +47,7 @@
 		onTogglePlaza,
 		moments,
 		notice,
+		privateWay,
 	}: {
 		/** The games this app has, one at least, launched from the table. */
 		games: readonly ListedGame[];
@@ -86,6 +88,8 @@
 		moments?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
 		/** What the room needs the player to know first, as a game this version doesn't have. */
 		notice?: Snippet | undefined;
+		/** The app's ways to the player's private room, which a public room's catalog offers. */
+		privateWay?: PrivateWay | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -137,7 +141,7 @@
 	{@render notice?.()}
 	{#if lobby}
 		{@const Lobby = lobby}
-		<Lobby {i18n} {games} {connection} {creating} {launch} {shaped} {relaunch} />
+		<Lobby {i18n} {games} {connection} {creating} {launch} {shaped} {relaunch} {privateWay} />
 	{:else if lobbyFailed}
 		<ChunkFailureNote {i18n} failed={lobbyFailed} {relaunch} onRetry={onRetryLobby} />
 	{:else}
