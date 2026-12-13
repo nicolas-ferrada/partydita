@@ -93,6 +93,11 @@ describe('readRoomEvent', () => {
 		expect(() => readRoomEvent({ type: 'audience_seated', data: 'luna' })).toThrow(ProtocolError);
 	});
 
+	it('reads a member leaving with a public room’s move to a fuller one', () => {
+		const left = { type: 'player_left', data: { id: luna, reason: 'moved' } };
+		expect(readRoomEvent(left)).toEqual(left);
+	});
+
 	it('leaves a game’s own event, or a newer one, to someone else', () => {
 		expect(readRoomEvent({ type: 'vote_cast', data: { by: luna } })).toBeNull();
 		expect(readRoomEvent({ type: 'constructor' })).toBeNull();

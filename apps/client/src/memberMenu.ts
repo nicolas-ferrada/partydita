@@ -74,6 +74,7 @@ export type MemberRefusal = Extract<
 	| 'member.notHost'
 	| 'member.offline'
 	| 'member.tooFew'
+	| 'member.publicRoom'
 	| 'failure.wait'
 	| 'failure.unexpected'
 >;
@@ -87,6 +88,7 @@ const REFUSALS: Readonly<Record<string, MemberRefusal>> = {
 	not_host: 'member.notHost',
 	player_offline: 'member.offline',
 	too_few_players: 'member.tooFew',
+	public_room: 'member.publicRoom',
 	rate_limited: 'failure.wait',
 };
 

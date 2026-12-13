@@ -7,6 +7,7 @@ import {
 	CONSENT_VERSION,
 	DAILY_QUESTIONS,
 	type AuthResult,
+	type DiscordActivityLogin,
 	type DailyQuestion,
 	type DailyResult,
 	type DailyStatus,
@@ -18,6 +19,7 @@ import {
 	type PublicUser,
 	type RoomAudience,
 	type RoomBots,
+	type RoomMove,
 	type RoomPlayer,
 	type RoomRef,
 	type RoomSession,
@@ -31,6 +33,7 @@ import {
 	type Welcome,
 } from '@partydita/protocol';
 import { ANA, BETO, CARO, DANI, SEATS, ZOE } from '../../../games/impostor/src/fixtures.ts';
+import type { FakedDiscord } from '../discord.ts';
 import type { Answer, FakedRoom, State, Step } from '../state.ts';
 
 export { ANA, BETO, CARO, DANI, ZOE };
@@ -60,6 +63,19 @@ export const ROOM_ID = 'a11y'.repeat(16);
  */
 export const FRIENDS_CODE = 'ZQWD';
 export const FRIENDS_ID = 'f00d'.repeat(16);
+/** The room of the Discord Activity a page opens in, which the server finds by its instance. */
+export const ACTIVITY_ROOM: RoomRef = { roomId: 'ca11'.repeat(16), code: 'CALL' };
+
+/** The API's answers on the way into the Activity's room: finding it, and its socket's ticket. */
+export const ACTIVITY_ANSWERS: readonly Answer[] = [
+	{ method: 'POST', path: '/api/rooms/discord', status: 200, body: ACTIVITY_ROOM },
+	{
+		method: 'POST',
+		path: `/api/rooms/${ACTIVITY_ROOM.roomId}/ticket`,
+		status: 200,
+		body: { ticket: 'a11y-ticket' } satisfies RoomTicket,
+	},
+];
 
 /** Whose screen it is: Beto at the table, or Zoe in the room's audience. */
 export type Viewer = 'player' | 'audience';
@@ -308,9 +324,9 @@ export const DAILY_QUESTION: DailyQuestion = {
 };
 
 /**
- * The API's answers to the device's session: its renewal, the account screen, the profiles and
- * today's Daily Trivia. Its player wears `character`, by its key, or none they chose, and the
- * account's shop has `coins`.
+ * The API's answers to the device's session: its renewal, the sign-in by code inside an Activity,
+ * which also hands Discord's token, the account screen, the profiles and today's Daily Trivia. Its
+ * player wears `character`, by its key, or none they chose, and the account's shop has `coins`.
  */
 export function sessionAnswers(
 	viewer: string,
@@ -321,8 +337,10 @@ export function sessionAnswers(
 	const user = userOf(viewer, account, character);
 	const renewed: AuthResult = { session: tokenOf(user, consentOf(account)), user };
 	const accepted: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
+	const inActivity: DiscordActivityLogin = { ...renewed, discordAccessToken: 'a11y-discord-token' };
 	return [
 		{ method: 'POST', path: '/api/auth/refresh', status: 200, body: renewed },
+		{ method: 'POST', path: '/api/auth/discord', status: 200, body: inActivity },
 		{ method: 'POST', path: '/api/account/consent', status: 200, body: accepted },
 		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user, coins) },
 		{ method: 'GET', path: '/api/profile', status: 200, body: profileOf(user) },
@@ -378,7 +396,7 @@ export const NO_AUDIENCE: RoomAudience = {
 export interface Room {
 	/** Whose screen: Beto, one of the room's players, unless Zoe watches from its audience. */
 	readonly viewer?: Viewer;
-	/** Who hosts it: Ana, unless Beto does. */
+	/** Who hosts it: Ana, unless Beto does; nobody in a public room, which has no host. */
 	readonly host?: string;
 	/** Its players, in the order they came: the Impostor's fixtures' unless a game seats others. */
 	readonly people?: readonly Person[];
@@ -407,15 +425,22 @@ export interface Room {
 	 * its link names: a public room, or the player's own where that's refused, both answered with it.
 	 */
 	readonly mine?: boolean;
-	/** Whether it's a public room, where strangers meet, which says so in its view. */
+	/**
+	 * Whether it's a public room, where strangers meet, which says so in its view: it has no host,
+	 * and anyone seated in it leads its flow.
+	 */
 	readonly public?: boolean;
+	/** A public room's move to a fuller one, while its notice runs. */
+	readonly move?: RoomMove;
 	/** What the night's session adds to two games played, as its points and its final. */
 	readonly session?: Partial<RoomSession>;
+	/** Which room it is, where it isn't the one at `ROOM_ID` and `CODE`. */
+	readonly at?: RoomRef;
 }
 
 /**
- * The room a page with no link opens in: Beto alone in it, its host, as a public room just opened
- * gives it, or the player's own.
+ * The room a page with no link opens in: Beto alone in it, as a public room just opened gives it,
+ * with no host, or the player's own, its host.
  */
 export const OWN_ROOM: Room = {
 	host: BETO,
@@ -440,13 +465,14 @@ function viewOf(room: Room, seq: number): RoomView {
 		...(team.has(person.id) ? { team: true } : {}),
 	}));
 	return {
-		id: ROOM_ID,
-		code: CODE,
+		id: room.at?.roomId ?? ROOM_ID,
+		code: room.at?.code ?? CODE,
 		seq,
 		step: 7,
-		hostId: room.host ?? ANA,
+		hostId: room.public ? null : (room.host ?? ANA),
 		contentLocale: 'en',
 		...(room.public ? { public: true } : {}),
+		...(room.move ? { move: room.move } : {}),
 		players,
 		selectedGame: room.selected ?? null,
 		game: room.game ?? null,
@@ -480,8 +506,8 @@ export function roomOf(room: Room): FakedRoom {
 	};
 	const door = room.door ? people.filter(({ id }) => room.live?.includes(id)) : [];
 	return {
-		code: CODE,
-		id: ROOM_ID,
+		code: room.at?.code ?? CODE,
+		id: room.at?.roomId ?? ROOM_ID,
 		clock: room.clock ?? 0,
 		welcome,
 		...(door.length > 0 ? { door: door.map(({ name }) => name) } : {}),
@@ -526,6 +552,10 @@ export interface Setup {
 	readonly character?: string;
 	/** The coins the account's shop says, where they're fewer than the profile's. */
 	readonly coins?: number;
+	/** The other rooms the page may go to from its room, each `at` its own. */
+	readonly rooms?: readonly Room[];
+	/** Where the page opens as a Discord Activity, with Discord faked around it. */
+	readonly discord?: FakedDiscord;
 }
 
 /** A screen state: the device, the API and the room, from what it sets up. */
@@ -545,6 +575,8 @@ export function stateOf(name: string, shows: State['shows'], setup: Setup = {}):
 			...(room ? ROOM_ANSWERS : []),
 		],
 		room: room && roomOf(room),
+		...(setup.rooms ? { rooms: setup.rooms.map(roomOf) } : {}),
+		...(setup.discord ? { discord: setup.discord } : {}),
 		steps: setup.steps ?? [],
 		shows,
 		...(setup.opener ? { opener: setup.opener } : {}),

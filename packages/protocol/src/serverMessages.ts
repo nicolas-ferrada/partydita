@@ -16,6 +16,7 @@ import {
 import { plazaMessage, toys, type PlazaMessage, type Toys } from './plazaMoments';
 import { readProgress, type Progress } from './progress';
 import { roomEvent, type RoomEvent } from './roomEvents';
+import { roomRef, type RoomRef } from './rooms';
 import { roomView, type RoomView } from './roomView';
 import { timedWalk, walk, type TimedWalk, type Walk } from './walk';
 
@@ -165,6 +166,16 @@ export interface ViewMessage {
 	readonly h: number;
 }
 
+/**
+ * Just before the socket closes with 4014: a public room moved the player, with its other people, to
+ * a fuller one, `room`, where they're a member already. The client goes there as by its code, and
+ * never back to the room it left.
+ */
+export interface MovedMessage {
+	readonly t: 'moved';
+	readonly room: RoomRef;
+}
+
 /** Where another member is in the plaza now. It never comes back to the sender's own sockets. */
 export type WalkMessage = { readonly t: 'walk'; readonly id: string } & Walk;
 
@@ -184,6 +195,7 @@ export type ServerMessage =
 	| AudienceMeMessage
 	| ViewMessage
 	| WalkMessage
+	| MovedMessage
 	| PlazaMessage;
 
 const ids = arrayOf(string);
@@ -282,6 +294,11 @@ const view: Reader<ViewMessage> = object((message) => ({
 	h: message.required('h', number),
 }));
 
+const moved: Reader<MovedMessage> = object((message) => ({
+	t: 'moved',
+	room: message.required('room', roomRef),
+}));
+
 const walkMessage: Reader<WalkMessage> = (value, at) => ({
 	t: 'walk',
 	...object((message) => ({ id: message.required('id', string) }))(value, at),
@@ -307,6 +324,7 @@ const READERS: {
 	audience_me: audienceMe,
 	view,
 	walk: walkMessage,
+	moved,
 	plaza: plazaMessage,
 };
 

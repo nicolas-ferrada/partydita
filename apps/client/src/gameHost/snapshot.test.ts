@@ -53,7 +53,7 @@ function roomOf(you: string, players: readonly RoomPlayer[], online: readonly st
 }
 
 describe('gameSnapshot', () => {
-	it('gives the game its phase, deadline, views and step, who plays it and who hosts', () => {
+	it('gives the game its phase, deadline, views and step, who plays it, who hosts and who leads', () => {
 		const players = [member('ana'), member('zoe', 'spectator'), member('beto'), member('@bot:1')];
 		expect(gameSnapshot(roomOf('beto', players, ['ana', 'beto']), true)).toEqual({
 			phase: 'vote',
@@ -89,6 +89,7 @@ describe('gameSnapshot', () => {
 			],
 			you: 'beto',
 			host: 'ana',
+			mayLead: false,
 			watching: false,
 			live: true,
 			started: false,
@@ -190,6 +191,23 @@ describe('gameSnapshot', () => {
 				away: true,
 			},
 		]);
+	});
+
+	it('says who leads the room’s flow: the host, and in a public room, which has none, anyone playing', () => {
+		const players = [member('ana'), member('beto'), member('zoe', 'spectator'), member('@bot:1')];
+		const hosted = (you: string) => gameSnapshot(roomOf(you, players, ['ana', 'beto']), true);
+		expect([hosted('ana')?.mayLead, hosted('beto')?.mayLead]).toEqual([true, false]);
+		const open = (you: string, audience?: { points: number }) => {
+			const room = roomOf(you, players, ['ana', 'beto']);
+			const view = { ...room.view, hostId: null, public: true as const };
+			return gameSnapshot({ ...room, view, ...(audience ? { audience } : {}) }, true);
+		};
+		expect(open('ana')).toMatchObject({ host: null, mayLead: true });
+		expect(open('beto')).toMatchObject({ host: null, mayLead: true });
+		// One who only watches the game, a bot, and someone in the audience never lead it.
+		expect(open('zoe')?.mayLead).toBe(false);
+		expect(open('@bot:1')?.mayLead).toBe(false);
+		expect(open('sky', { points: 0 })?.mayLead).toBe(false);
 	});
 
 	it('gives nothing in the lobby', () => {

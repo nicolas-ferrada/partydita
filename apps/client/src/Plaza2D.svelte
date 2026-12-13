@@ -4,7 +4,8 @@
 	// at it as a tap on the 3D table does; a note on why it's flat, with the way back to 3D as a link
 	// where there is one; and, in a room, who's there and where each one is, so that nobody the 3D
 	// plaza would draw is missing here, with the game running and who only watches it, the mark of
-	// Partydita's team by the name of those on it, as over them in 3D, and the phrase each one says,
+	// Partydita's team by the name of those on it, as over them in 3D, the host's crown on their face
+	// where 3D crowns their name, with "Host" in words under it, and the phrase each one says,
 	// by their name, for as long as it shows over them in 3D. All of it between the row at the top
 	// and the bar at the foot, which it leaves clear, the Daily Trivia's card with it: the table's
 	// drawing shrinks so that the logo, the table and the note fit between them, as far as it can,
@@ -100,6 +101,9 @@
 	const nameOf = (member: RosterEntry) =>
 		member.you ? i18n.t('plaza.you', { name: member.name }) : member.name;
 
+	// Their face wears the host's crown only where their name over them in 3D does.
+	const crowned = (member: RosterEntry) => ({ ...member, host: member.crown });
+
 	const whoSits = (table: TableId) => {
 		const seated = seatedAt(members, table);
 		return seated.length === 0
@@ -132,7 +136,7 @@
 								style:left="{(spots[i]?.x ?? 0.5) * 100}%"
 								style:top="{(spots[i]?.y ?? 0.5) * 100}%"
 							>
-								<MemberFace {member} size={face} label={member.name} />
+								<MemberFace member={crowned(member)} size={face} label={member.name} />
 							</span>
 						{/each}
 					</div>
@@ -168,7 +172,7 @@
 				{#each members as member (member.id)}
 					{@const phrase = said.get(member.id)}
 					<li>
-						<MemberFace {member} size={FACE} label={member.name} />
+						<MemberFace member={crowned(member)} size={FACE} label={member.name} />
 						<span class="who">
 							<span class="name-line">
 								<span class="member">{nameOf(member)}</span>
@@ -177,6 +181,9 @@
 								{/if}
 							</span>
 							<span class="where">
+								{#if member.crown}
+									<span>{i18n.t('member.host')}</span>
+								{/if}
 								<span>{i18n.t(member.table ? 'plaza.atTable' : 'plaza.about')}</span>
 								{#if member.watching}
 									<span>{i18n.t('plaza.watching')}</span>

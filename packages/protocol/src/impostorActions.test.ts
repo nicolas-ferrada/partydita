@@ -62,13 +62,13 @@ describe('the Impostor’s actions', () => {
 			action.errors.filter((code) => !(IMPOSTOR_ERROR_CODES as readonly string[]).includes(code));
 		expect(besides(impostorAckRole(1))).toEqual([]);
 		expect(besides(impostorReadyToVote(1))).toEqual([]);
-		for (const host of [
-			impostorSkipTurn(1, 0),
-			impostorStartVote(1),
-			impostorNextRound(1),
-			impostorFinish(1),
-		]) {
+		// Moving on from what's over: anyone seated in a public room, which has no host.
+		for (const host of [impostorNextRound(1), impostorFinish(1)]) {
 			expect(besides(host)).toEqual(['not_host']);
+		}
+		// Cutting someone short: nobody in a public room.
+		for (const host of [impostorSkipTurn(1, 0), impostorStartVote(1)]) {
+			expect(besides(host)).toEqual(['not_host', 'public_room']);
 		}
 		expect(besides(impostorSubmitClue(1, 0, 'red'))).toEqual([
 			'not_your_turn',

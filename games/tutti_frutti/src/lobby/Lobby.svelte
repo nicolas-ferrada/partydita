@@ -46,8 +46,6 @@
 	const options = $derived(tuttiFruttiOptionsOf(lobby.current));
 	const picked = $derived(lobby.current.selected?.id === TUTTI_FRUTTI);
 	const pace = $derived(options && paceOf(options));
-	const host = $derived(lobby.current.members.find((member) => member.host));
-	const hosting = $derived(host?.you ?? false);
 	const mayStart = $derived(lobby.current.mayStart);
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
 	const asked = fromStore(requests);
@@ -100,7 +98,7 @@
 				current={picked ? (pace ?? null) : undefined}
 				onpick={mayStart ? (next) => edit({ kind: 'pace', pace: next }) : undefined}
 			/>
-			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
+			<LocaleChip {kit} lobby={lobby.current} onpick={mayStart ? changeLocale : undefined} />
 			{#if options}
 				<OptionChip
 					icon={ICONS.lightbulb}

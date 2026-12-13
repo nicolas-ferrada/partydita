@@ -78,6 +78,7 @@ describe('The Zapping’s actions', () => {
 	it('list the codes each may be refused with, as the contract does, in its order', () => {
 		expect(shuffleSkip(view).errors).toEqual([
 			'not_host',
+			'public_room',
 			'wrong_phase',
 			'bad_payload',
 			'stale',

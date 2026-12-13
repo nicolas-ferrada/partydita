@@ -1,4 +1,5 @@
 // Where a room connection stands, as the screens read it, and why a stay in a room is over.
+import type { RoomRef } from '@partydita/protocol';
 import type { Failure } from '../api/failure';
 import type { RoomSnapshot } from './snapshot';
 
@@ -24,7 +25,12 @@ export type RoomExit =
 	 * itself (`CLOSE_CODES`): its reason, else the code of the `err` that said why, and the close's
 	 * code when a close came. Some offer a way back, such as "Play here" after `replaced`.
 	 */
-	| { readonly why: 'closed'; readonly reason: string; readonly code?: number };
+	| { readonly why: 'closed'; readonly reason: string; readonly code?: number }
+	/**
+	 * A public room moved the player, with its other people, to a fuller one, `room`, where they're
+	 * a member already: the stay goes on there, never back here.
+	 */
+	| { readonly why: 'moved'; readonly room: RoomRef };
 
 /** A snapshot of where the connection stands, replaced whole by the next one. */
 export type RoomConnectionState =

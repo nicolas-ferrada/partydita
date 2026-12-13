@@ -1,10 +1,11 @@
 <script lang="ts">
 	// The night's standing, on a card, as the table's lobby and the room's panel show it between
-	// games (nightStanding.ts): the crown in a disc; who leads the night's points and by how much, or
-	// who are tied at the top; under it, muted, the night's name and how many games are left to the
-	// final, or that it's next; and while the final is next, or on, its mark at the card's end, in
-	// the primary's yellow, "Final · ×2", which screen readers hear in full. Nothing in it is secret,
-	// so it shows in streamer mode too. A status, so that screen readers hear it change as a game ends.
+	// games (nightStanding.ts): the trophy in a disc, since the crown is the host's; who leads the
+	// night's points and by how much, or who are tied at the top; under it, muted, the night's name
+	// and how many games are left to the final, or that it's next; and while the final is next, or on,
+	// its mark at the card's end, in the primary's yellow, "Final · ×2", which screen readers hear in
+	// full. Nothing in it is secret, so it shows in streamer mode too. A status, so that screen readers
+	// hear it change as a game ends.
 	import { Chip, Icon, type I18n } from '@partydita/ui';
 	import { sayStanding, type NightStanding } from './nightStanding';
 
@@ -20,7 +21,7 @@
 </script>
 
 <div class="night" role="status">
-	<span class="disc"><Icon name="crown" /></span>
+	<span class="disc"><Icon name="trophy" /></span>
 	<p class="words">
 		<span class="lead">{lead}</span>
 		{#if under}
@@ -80,7 +81,7 @@
 	}
 
 	/* On a short page, as a phone turned sideways, slimmer, so that the lobby under it keeps its
-	   game's name over its Start: less padding, no disc behind the crown, and the words on one line
+	   game's name over its Start: less padding, no disc behind the trophy, and the words on one line
 	   where they fit, the muted ones after the lead. */
 	:global(html[data-short~='500']) .night {
 		padding: var(--ui-space-2) var(--ui-space-3);

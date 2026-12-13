@@ -51,7 +51,7 @@
 	{points}
 	shared={() => nightShared(view, play)}
 	shareLabel={play.t('shareNight')}
-	hosting={screen.hosting}
+	leading={screen.leading}
 	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', awardsFinish())}

@@ -13,7 +13,7 @@ const say = (locale: 'en' | 'es', refusal: GameRefusal<Own>): string =>
 	sayGameRefusal(translator(locale), refusal, (text) => `The game says ${text}.`);
 
 /** The codes every game says alike, besides one that went wrong. */
-const SHARED = ['not_in_game', 'not_host', 'rate_limited', 'spectator', 'no_game'];
+const SHARED = ['not_in_game', 'not_host', 'rate_limited', 'spectator', 'no_game', 'public_room'];
 
 describe('gameRefusalOf', () => {
 	it('says one of the game’s own codes in the game’s own words', () => {
@@ -21,7 +21,7 @@ describe('gameRefusalOf', () => {
 	});
 
 	it('says the codes every game says alike in game-kit’s words', () => {
-		for (const code of ['not_in_game', 'not_host', 'rate_limited', 'no_game'])
+		for (const code of ['not_in_game', 'not_host', 'rate_limited', 'no_game', 'public_room'])
 			expect(refusalOf(code).kind, code).toBe('shared');
 	});
 
@@ -56,6 +56,14 @@ describe('sayGameRefusal', () => {
 		expect(said('rate_limited')).toBe('Too fast. Wait a moment, then try again.');
 		expect(said('spectator')).toBe('You’re watching this round.');
 		expect(said('no_game')).toBe('The game is over.');
+	});
+
+	it('says that nobody may do it in a public room, which has no host, in every language', () => {
+		const said = (locale: 'en' | 'es' | 'pt'): string =>
+			sayGameRefusal(translator(locale), gameRefusalOf({}, 'public_room'), () => '');
+		expect(said('en')).toBe('Nobody can do that in a public room.');
+		expect(said('es')).toBe('Nadie puede hacer eso en una sala pública.');
+		expect(said('pt')).toBe('Ninguém pode fazer isso em uma sala pública.');
 	});
 
 	it('says any other went wrong, with its code, as the production client does', () => {

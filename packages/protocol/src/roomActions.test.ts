@@ -18,6 +18,7 @@ import {
 	setRoomCharacter,
 	setRoomLocale,
 	startGame,
+	stayInRoom,
 	transferHost,
 	type OpenAwardsErrorCode,
 	type RemovePlayerErrorCode,
@@ -51,15 +52,28 @@ describe('the room’s actions', () => {
 		expect(setLive(true)).toMatchObject({ type: 'room.live', payload: { on: true } });
 		expect(setLive(false).payload).toEqual({ on: false });
 		expect(advanceRoom()).toEqual({ type: 'room.advance', errors: ['not_due'] });
+		expect(stayInRoom()).toEqual({ type: 'room.stay', errors: ['not_member', 'no_move'] });
 	});
 
 	it('send no payload where the action takes none', () => {
 		expect('payload' in leaveRoom()).toBe(false);
 		expect('payload' in advanceRoom()).toBe(false);
+		expect('payload' in stayInRoom()).toBe(false);
 	});
 
 	it('list the codes each may be refused with, apart from any action’s', () => {
-		expect(transferHost(luna).errors).toEqual(['not_host', 'bad_target', 'player_offline']);
+		expect(transferHost(luna).errors).toEqual([
+			'public_room',
+			'not_host',
+			'bad_target',
+			'player_offline',
+		]);
+		expect(removePlayer(luna).errors).toEqual([
+			'public_room',
+			'not_host',
+			'bad_target',
+			'too_few_players',
+		]);
 		expect(blockPlayer(luna).errors).toEqual(removePlayer(luna).errors);
 		expect(reportPlayer(luna, 'other').errors).toEqual(['bad_target', 'bad_reason']);
 		expect(renameInRoom('Lu').errors).toContain('blocked_word');
@@ -121,8 +135,13 @@ describe('the room’s actions for games', () => {
 			'unknown_game',
 			'bad_options',
 		]);
-		expect(setRoomLocale('es').errors).toContain('bad_locale');
-		expect(endGame().errors).toEqual(['not_host', 'no_game']);
+		expect(setRoomLocale('es').errors).toEqual([
+			'public_room',
+			'not_host',
+			'in_game',
+			'bad_locale',
+		]);
+		expect(endGame().errors).toEqual(['public_room', 'not_host', 'no_game']);
 		expect(addBot().errors).toEqual(['not_host', 'in_game', 'room_full', 'too_many_bots']);
 		expect(removeBot('@bot:1').errors).toEqual(['not_host', 'in_game', 'bad_target']);
 		const code: StartGameErrorCode = 'too_many_players';
@@ -131,7 +150,14 @@ describe('the room’s actions for games', () => {
 		expect(startGame().errors).toContain(code);
 		expect(startGame().errors).toContain('no_game_selected');
 		expect(startGame().errors).not.toContain(other);
-		expect(openAwards().errors).toEqual(['not_host', 'in_game', 'unknown_game', 'no_awards_yet']);
+		expect(openAwards().errors).toEqual([
+			'not_host',
+			'in_game',
+			'unknown_game',
+			'no_awards_yet',
+			'moving',
+		]);
+		expect(startGame().errors).toContain('moving');
 		const early: OpenAwardsErrorCode = 'no_awards_yet';
 		// @ts-expect-error: opening the awards never answers it, as it starts nothing picked.
 		const unpicked: OpenAwardsErrorCode = 'no_game_selected';

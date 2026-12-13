@@ -1,5 +1,5 @@
 // Every game's end, drawn to HTML: the podium of the best three who scored, with their faces and the
-// first place's crown, the game's headline and the line under it, or game-kit's words for a game that
+// first place's trophy, the game's headline and the line under it, or game-kit's words for a game that
 // ended early, everyone ranked on a card with what the game adds to each row, what the game adds
 // under them, "Share" where the app offers it and there's something to share, the host's way back
 // now, as the screen's main action, and when the room goes back to the lobby.
@@ -46,7 +46,7 @@ const propsOf = (extra: object = {}) => ({
 	seatOf: (id: string) => SEATS.find((seat) => seat.id === id),
 	nameOf: (id: string) => NAMES[id] ?? id,
 	labelOf: (id: string) => (id === 'p-beto' ? kit('kit.you', { name: 'Beto' }) : (NAMES[id] ?? id)),
-	hosting: false,
+	leading: false,
 	watching: false,
 	disabled: false,
 	onback() {},
@@ -102,12 +102,12 @@ describe('GameEnd', () => {
 		]);
 	});
 
-	it('draws each one’s face on the podium, and the crown on every first place alone', () => {
+	it('draws each one’s face on the podium, and the trophy on every first place alone', () => {
 		const podium = podiumOf(draw());
 		expect(podium.match(/class="face[\s"]/g)).toHaveLength(3);
-		expect(podium.match(/class="crown[\s"]/g)).toHaveLength(2);
+		expect(podium.match(/class="trophy[\s"]/g)).toHaveLength(2);
 		const alone = podiumOf(draw({ standings: standingsOf({ ...TIED, 'p-ana': 16 }, IDS) }));
-		expect(alone.match(/class="crown[\s"]/g)).toHaveLength(1);
+		expect(alone.match(/class="trophy[\s"]/g)).toHaveLength(1);
 	});
 
 	it('leaves the podium to screen readers’ ranking, which says it all', () => {
@@ -199,7 +199,7 @@ describe('GameEnd', () => {
 		const html = draw({
 			children: snippet('<p class="words">The words</p>'),
 			note: snippet('<p class="note">Not sent</p>'),
-			hosting: true,
+			leading: true,
 		});
 		const at = orderOf(html, [
 			'class="podium',
@@ -222,15 +222,15 @@ describe('GameEnd', () => {
 		const back = new RegExp(
 			`<button[^>]*class="button primary[^"]*"(?![^>]*disabled)[^>]*>\\s*${kit('kit.toLobby')}\\s*</button>`,
 		);
-		expect(draw({ hosting: true })).toMatch(back);
+		expect(draw({ leading: true })).toMatch(back);
 		expect(draw()).not.toContain('<button');
-		expect(draw({ hosting: true, disabled: true })).toMatch(
+		expect(draw({ leading: true, disabled: true })).toMatch(
 			new RegExp(`<button[^>]*disabled[^>]*>\\s*${kit('kit.toLobby')}`),
 		);
 	});
 
 	it('gives a host who only watches, as one who came in mid-game, no “Back to the lobby”', () => {
-		expect(draw({ hosting: true, watching: true })).not.toContain('<button');
+		expect(draw({ leading: true, watching: true })).not.toContain('<button');
 		expect(draw({ watching: true })).not.toContain('<button');
 	});
 });
@@ -250,7 +250,7 @@ describe('GameEnd’s “Share”', () => {
 		new RegExp(`<button[^>]*class="button ${look}[^"]*"[^>]*>[\\s\\S]*?${kit('share.share')}`);
 
 	it('stands among the actions where the app offers sharing, the main one for everyone but the host', () => {
-		for (const extra of [{}, { watching: true }, { hosting: true, watching: true }]) {
+		for (const extra of [{}, { watching: true }, { leading: true, watching: true }]) {
 			const html = drawUnder(true, extra);
 			expect(html).toMatch(shareIn('primary'));
 			expect(html.match(new RegExp(kit('share.share'), 'g'))).toHaveLength(1);
@@ -260,7 +260,7 @@ describe('GameEnd’s “Share”', () => {
 	});
 
 	it('stands beside the host’s way back as the lesser action, before it', () => {
-		const html = drawUnder(true, { hosting: true });
+		const html = drawUnder(true, { leading: true });
 		expect(html).toMatch(shareIn('secondary'));
 		const at = orderOf(html, [kit('share.share'), kit('kit.toLobby')]);
 		expect(at).toEqual(sorted(at));

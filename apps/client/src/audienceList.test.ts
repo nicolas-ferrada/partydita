@@ -112,6 +112,7 @@ describe('why the room refused the host’s list', () => {
 		expect(refusalOf('game_running')).toBe('roomAudience.afterGame');
 		expect(refusalOf('no_seat')).toBe('roomAudience.noSeat');
 		expect(refusalOf('too_few_players')).toBe('member.tooFew');
+		expect(refusalOf('public_room')).toBe('member.publicRoom');
 		expect(refusalOf('rate_limited')).toBe('failure.wait');
 	});
 

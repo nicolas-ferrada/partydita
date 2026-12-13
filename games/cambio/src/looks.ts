@@ -3,6 +3,16 @@
 // and a frame draws between the state before the last step and the last one, `alpha` of the way.
 // Only the drawing lives here; every rule is the simulation's.
 import {
+	APILA,
+	APILA_FELL,
+	APILA_PASSED,
+	APILA_PLAYING,
+	apilaHanging,
+	apilaSway,
+	apilaTop,
+	CARRIL_CRASHED,
+	CARRIL_PASSED,
+	CARRIL_RIDING,
 	CUERDA_PASSED,
 	CUERDA_TANGLED,
 	ESTACIONA,
@@ -12,6 +22,8 @@ import {
 	INFLA,
 	INFLA_POPPED,
 	INFLA_SHORT,
+	type ApilaState,
+	type CarrilState,
 	type CuerdaState,
 	type EstacionaState,
 	type InflaState,
@@ -218,5 +230,154 @@ export function cuerdaLook(before: CuerdaState, state: CuerdaState, alpha: numbe
 		passed,
 		cleared: state.next,
 		count: state.passes.length,
+	};
+}
+
+/** The bike's front, which an obstacle starts to pass as it reaches it. */
+export const BIKE_FRONT = 118;
+/** Each lane's ground line: the near one, the bike's first, and the far one. */
+export const LANE_Y = [274, 228] as const;
+/** An obstacle's width. */
+export const OBSTACLE_WIDTH = 28;
+/** How far an obstacle goes while it passes the bike, from its front to its back: the two lengths. */
+const PASSING = 48 + OBSTACLE_WIDTH;
+/** The steps the bike takes to swerve to the other lane: the simulation moves it at once. */
+const SWERVE = 4;
+
+/** A lane's ground line. */
+export const laneY = (lane: number): number => (lane === 1 ? LANE_Y[1] : LANE_Y[0]);
+
+export interface Obstacle {
+	/** Which one, in the order they come: a cone, then a box, in turn. */
+	readonly k: number;
+	/** Its left side across, and its lane. */
+	readonly x: number;
+	readonly lane: number;
+	/** The bike crashed into it. */
+	readonly hit: boolean;
+}
+
+export interface CarrilLook {
+	/** The bike's ground line, between the lanes as it swerves. */
+	readonly y: number;
+	readonly lane: number;
+	/** The obstacles on the stage. */
+	readonly obstacles: readonly Obstacle[];
+	/** How far the road has gone by, which its dashes follow. */
+	readonly road: number;
+	readonly riding: boolean;
+	readonly crashed: boolean;
+	readonly passed: boolean;
+	/** The obstacles past, and how many there are. */
+	readonly cleared: number;
+	readonly count: number;
+}
+
+export function carrilLook(before: CarrilState, state: CarrilState, alpha: number): CarrilLook {
+	const tick = lerp(before.tick, state.tick, alpha);
+	// An obstacle reaches the bike's front at its step, and is past its back `span` steps later.
+	const perStep = PASSING / state.span;
+	const crashed = state.status === CARRIL_CRASHED;
+	const obstacles: Obstacle[] = [];
+	for (const [k, at] of state.at.entries()) {
+		const x = BIKE_FRONT + (at - tick) * perStep;
+		if (x > 360 || x + OBSTACLE_WIDTH < 0) continue;
+		obstacles.push({ k, x, lane: state.lanes[k] ?? 0, hit: crashed && k === state.next });
+	}
+	const since = state.movedAt < 0 ? SWERVE : tick - state.movedAt;
+	const swerved = Math.min(1, Math.max(0, since / SWERVE));
+	return {
+		y: lerp(laneY(1 - state.lane), laneY(state.lane), swerved),
+		lane: state.lane,
+		obstacles,
+		road: tick * perStep,
+		riding: state.status === CARRIL_RIDING,
+		crashed,
+		passed: state.status === CARRIL_PASSED,
+		cleared: state.next,
+		count: state.at.length,
+	};
+}
+
+/** Apila's ground, a box's height, and the top of a box hanging from the crane. */
+export const APILA_GROUND = 250;
+export const BOX_HEIGHT = 30;
+export const HANG_TOP = 22;
+/** The base's top: the tower's first box stands on it. */
+const BASE_TOP = 238;
+
+/** The top of the tower's box at `height`: 1 for the first, on the base; 0 for the base. */
+export const boxTop = (height: number): number => BASE_TOP - height * BOX_HEIGHT;
+
+/** Across the square, a position in the simulation's millionths of the stage. */
+const across = (millionths: number): number => (millionths * 360) / 1_000_000;
+
+/** The base's middle, across. */
+export const APILA_BASE = across(APILA.base);
+
+export interface ApilaLook {
+	/** A box's width, and the base's, the same. */
+	readonly width: number;
+	/** Each landed box's middle across, from the bottom, as the tower sways. */
+	readonly tower: readonly number[];
+	/** The box hanging from the crane or falling from it: its middle across and its top. */
+	readonly box: { readonly x: number; readonly y: number } | null;
+	/** The trolley across, which carries the box. */
+	readonly trolley: number;
+	/** The box that fell off: its middle and top where it landed, and the side it tumbles to. */
+	readonly fell: { readonly x: number; readonly y: number; readonly side: 1 | -1 } | null;
+	/** The remote's button, down while a box falls. */
+	readonly pressed: boolean;
+	readonly passed: boolean;
+	/** The boxes landed, and how many make the tower. */
+	readonly placed: number;
+	readonly count: number;
+}
+
+export function apilaLook(before: ApilaState, state: ApilaState, alpha: number): ApilaLook {
+	const k = state.placed.length;
+	const tower = state.placed.map((placed, j) =>
+		across(
+			placed +
+				lerp(apilaSway(state, j + 1, before.tick), apilaSway(state, j + 1, state.tick), alpha),
+		),
+	);
+	const playing = state.status === APILA_PLAYING;
+	let box: ApilaLook['box'] = null;
+	let trolley = across(state.dropX);
+	if (playing && state.falling > 0) {
+		// From the hook down to where it lands, faster and faster.
+		const left = lerp(before.falling > 0 ? before.falling : state.fallTicks, state.falling, alpha);
+		const fallen = 1 - left / state.fallTicks;
+		box = { x: trolley, y: HANG_TOP + (boxTop(k + 1) - HANG_TOP) * fallen * fallen };
+	} else if (playing && state.tick >= state.from) {
+		const at = (tick: number): number =>
+			apilaHanging(state, k, state.from, Math.max(tick, state.from));
+		trolley = across(lerp(at(before.tick), at(state.tick), alpha));
+		box = { x: trolley, y: HANG_TOP };
+	} else if (playing && k > 0) {
+		// Between a landing and the next box: the trolley goes back to the end it comes in from.
+		const pause = state.pauseTicks;
+		const back = (lerp(before.tick, state.tick, alpha) - (state.from - pause)) / pause;
+		const end = apilaHanging(state, k, state.from, state.from);
+		trolley = across(lerp(state.dropX, end, Math.min(1, Math.max(0, back))));
+	}
+	return {
+		width: across(2 * state.half),
+		tower,
+		box,
+		trolley,
+		fell:
+			state.status === APILA_FELL
+				? {
+						x: across(state.dropX),
+						y: boxTop(k + 1),
+						side: state.dropX < apilaTop(state, state.tick) ? -1 : 1,
+					}
+				: null,
+		pressed: playing && state.falling > 0,
+		passed: state.status === APILA_PASSED,
+		placed: k,
+		count: APILA.boxes,
 	};
 }

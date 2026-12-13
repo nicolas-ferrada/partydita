@@ -69,8 +69,6 @@
 	const options = $derived(impostorOptionsOf(lobby.current));
 	const picked = $derived(lobby.current.selected?.id === IMPOSTOR);
 	const locale = $derived(lobby.current.contentLocale);
-	const host = $derived(lobby.current.members.find((member) => member.host));
-	const hosting = $derived(host?.you ?? false);
 	const mayStart = $derived(lobby.current.mayStart);
 	const region = $derived(options && regionPlayed(options.region, locale));
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
@@ -147,7 +145,7 @@
 				current={picked ? (pace ?? null) : undefined}
 				onpick={mayStart ? setPace : undefined}
 			/>
-			<LocaleChip {kit} lobby={lobby.current} onpick={hosting ? changeLocale : undefined} />
+			<LocaleChip {kit} lobby={lobby.current} onpick={mayStart ? changeLocale : undefined} />
 			{#if options && region !== undefined}
 				<OptionChip
 					icon={ICONS.lightbulb}

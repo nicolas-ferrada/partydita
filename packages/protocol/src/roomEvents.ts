@@ -30,8 +30,11 @@ interface Member {
 	readonly id: string;
 }
 
-/** Why a member left, when it wasn't by leaving. */
-export const LEAVE_REASONS = ['away', 'audience'] as const;
+/**
+ * Why a member left, when it wasn't by leaving: away too long, to the audience, or moved with a
+ * public room's people to a fuller one.
+ */
+export const LEAVE_REASONS = ['away', 'audience', 'moved'] as const;
 
 export type LeaveReason = (typeof LEAVE_REASONS)[number];
 
@@ -70,7 +73,7 @@ export interface RoomEventData {
 	readonly player_kicked: Member;
 	/** A bot left: the host removed it, or the last person left. */
 	readonly bot_removed: Member;
-	/** The host changed: handed over, away too long, or gone. */
+	/** The host changed: handed over, away too long, or gone. Never in a public room, which has none. */
 	readonly host_changed: { readonly hostId: string | null };
 	readonly player_renamed: { readonly id: string; readonly name: string };
 	/** Their avatar or their level changed: the view's `players` has the new one. */

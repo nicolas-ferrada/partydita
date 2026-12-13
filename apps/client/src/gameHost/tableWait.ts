@@ -3,14 +3,14 @@
 // table will lay them out, so that what comes fades in once, where its shape stood.
 import type { RoomView } from '@partydita/protocol';
 import { choiceComing, pickAmong, recommendedOf } from './choice';
-import { mayStart, waitsForHost, type StartRoom } from './mayStart';
+import { mayLead, waitsForHost, type LeadRoom } from './mayLead';
 import type { ListedGame } from './registry';
 
 /**
  * The room as the table reads it while it waits: who the player is, whether it put them in its
  * audience, and the room's view.
  */
-export interface TableRoom extends StartRoom {
+export interface TableRoom extends LeadRoom {
 	readonly view: Pick<RoomView, 'hostId' | 'public' | 'players' | 'selectedGame' | 'game'>;
 }
 
@@ -59,7 +59,7 @@ export interface TableShape {
 
 /**
  * The table's shape: the lobby's, under the strip where several games are launched from the table
- * and the player may pick the game (`mayStart`), or will host the room, as the player who creates
+ * and the player may pick the game (`mayLead`), or will host the room, as the player who creates
  * it. The lobby's game, the strip's larger square, is the room's pick, or where the room holds none,
  * the recommended game the host's app picks by itself; a lone game's place has its own. A room the
  * player creates has the player alone in it until it says otherwise.
@@ -70,7 +70,7 @@ export function tableShape(
 	creating: boolean,
 ): TableShape {
 	const hosting = room === undefined ? creating : room.view.hostId === room.you;
-	const picking = room === undefined ? creating : mayStart(room);
+	const picking = room === undefined ? creating : mayLead(room);
 	const selected = room?.view.selectedGame ?? null;
 	const several = games.length > 1;
 	const picked = selected === null ? recommendedOf(games) : pickAmong(games, selected);

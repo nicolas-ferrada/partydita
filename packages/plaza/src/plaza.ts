@@ -887,15 +887,16 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const labels = createLabels(view, reducedMotion, (show) => {
 			const inClose = visit.table !== null && closeUpOn !== null;
 			const focus = closeUpOn === null ? undefined : avatarOf(closeUpOn);
-			members.each(({ avatar, name, mark, away }) => {
+			members.each(({ avatar, name, mark, icon, away }) => {
 				const a = avatars.crowd.find(avatar);
 				if (!a || !avatars.drawn(avatar) || (inClose && avatar !== focus)) return;
 				const seat = !inClose && a.seat && a.sit.value > 0.5 ? a.seat : null;
 				const stack = !inClose && (seat !== null || visit.table !== null);
 				// Where they're drawn, a stunt included.
 				const drawn = avatars.poseOf(avatar) ?? { x: a.x, y: a.height.value, z: a.z };
-				if (seat) show(avatar, name, away, seat.x, seat.height + NAME_HEIGHT, seat.z, stack, mark);
-				else show(avatar, name, away, drawn.x, drawn.y + NAME_HEIGHT, drawn.z, stack, mark);
+				if (seat)
+					show(avatar, name, away, seat.x, seat.height + NAME_HEIGHT, seat.z, stack, mark, icon);
+				else show(avatar, name, away, drawn.x, drawn.y + NAME_HEIGHT, drawn.z, stack, mark, icon);
 			});
 		});
 		removeLabels = labels.dispose;
@@ -979,7 +980,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				nearPinata.emit(nearIt);
 			}
 			// While the camera is in close on the player, or on its way there, whoever stands before
-			// them steps aside, as they come and go; and all come back as it moves out. So does whoever
+			// them in its way, or near it, steps aside, as they come and go; and all come back as it
+			// moves out. So does whoever
 			// stands, not sat down, before whom it's in close on at a table, between them and the camera.
 			const close = director.view === playerClose;
 			const atTable = visit.table !== null && closeUpOn !== null ? whereIs(closeUpOn) : null;
@@ -990,7 +992,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					avatars.setAside(
 						a.id,
 						close
-							? standsBefore(player, a)
+							? standsBefore(player, a, eye)
 							: atTable !== null && focus !== undefined && stepsAside(focus, atTable, a, eye),
 					);
 			}

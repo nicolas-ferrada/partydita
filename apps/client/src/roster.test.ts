@@ -68,6 +68,7 @@ describe('rosterOf', () => {
 				name: 'Ana',
 				avatar: null,
 				host: true,
+				crown: true,
 				away: false,
 				watching: false,
 				you: false,
@@ -79,6 +80,7 @@ describe('rosterOf', () => {
 				name: 'Beto',
 				avatar: 'p:paw',
 				host: false,
+				crown: false,
 				away: false,
 				watching: false,
 				you: true,
@@ -90,6 +92,7 @@ describe('rosterOf', () => {
 				name: 'Cata',
 				avatar: null,
 				host: false,
+				crown: false,
 				away: true,
 				watching: false,
 				you: false,
@@ -135,6 +138,32 @@ describe('rosterOf, on the team', () => {
 	});
 });
 
+describe('rosterOf, the host’s crown', () => {
+	it('crowns the host alone, the player too where they host', () => {
+		const crowned = (room: RoomSnapshot) => rosterOf(room, () => undefined).map((e) => e.crown);
+		expect(crowned(ROOM)).toEqual([true, false, false]);
+		expect(crowned({ ...ROOM, view: { ...ROOM.view, hostId: 'beto' } })).toEqual([
+			false,
+			true,
+			false,
+		]);
+	});
+
+	it('crowns nobody in a public room, nor in a room with no host', () => {
+		const crowned = (room: RoomSnapshot) => rosterOf(room, () => undefined).map((e) => e.crown);
+		expect(crowned({ ...ROOM, view: { ...ROOM.view, public: true } })).toEqual([
+			false,
+			false,
+			false,
+		]);
+		expect(crowned({ ...ROOM, view: { ...ROOM.view, hostId: null } })).toEqual([
+			false,
+			false,
+			false,
+		]);
+	});
+});
+
 describe('sameRoster', () => {
 	const noWalks = (): undefined => undefined;
 	const roster = rosterOf(ROOM, noWalks);
@@ -144,11 +173,12 @@ describe('sameRoster', () => {
 		expect(sameRoster(roster, rosterOf(ROOM, noWalks))).toBe(true);
 	});
 
-	it('tells a member who sat down, went away, watches, was renamed, changed their avatar, hosts, is on the team or left, and a new order', () => {
+	it('tells a member who sat down, went away, watches, was renamed, changed their avatar, hosts, wears the crown, is on the team or left, and a new order', () => {
 		const changes: Roster[] = [
 			[{ ...ana, table: 'games' }, beto, cata],
 			[ana, { ...beto, avatar: 'p:bee' }, cata],
 			[ana, { ...beto, host: true }, cata],
+			[{ ...ana, crown: false }, beto, cata],
 			[ana, { ...beto, away: true }, cata],
 			[ana, beto, { ...cata, watching: true }],
 			[ana, beto, { ...cata, name: 'Caro' }],

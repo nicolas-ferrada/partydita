@@ -54,6 +54,7 @@ import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { activityInstance } from './daily/activityInstance';
 import { createDailyChannel } from './daily/dailyChannel';
+import { followDailyEnd } from './daily/dailyEnd';
 import { followRoomGames } from './daily/dailyInRoom';
 import { dailyInAddress, openDailyFromLink } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
@@ -61,6 +62,7 @@ import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
 import { openFriendsWhenNeeded } from './friendsOpens';
 import { showsEntry } from './entry';
+import { createFamilyInvite } from './familyInvite';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
@@ -73,7 +75,8 @@ import { offeredGames } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
-import { followHostChanges } from './hostNote';
+import { followCallReturn } from './callReturn';
+import { followHost } from './hostNote';
 import { createInterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
@@ -101,6 +104,7 @@ import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { createPublicOffer } from './publicOffer';
 import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
@@ -328,14 +332,15 @@ checkConsentAfterStart({
 // Once the player may play, the room the page was opened with, else a public room in their
 // language, else home: the Activity's room, where the app runs in one, or else the player's own,
 // which leaving a room goes back to too. A page opened for the Daily Trivia starts at home, where a
-// game a stranger starts never closes its screen, and so does a streamer, who'd put strangers on
-// their stream. The room whose audience the player is in is kept on the device, by its id alone, so
-// that after a reload its first socket goes back to the audience rather than take a free place by
-// surprise. The room the player is in is kept in the tab and on the device, so that a page whose
-// link finds another room leaves the one they were last in, on a stay of its own, which says nothing
-// of the player's streamer mode: they're only leaving. It's called off as the player goes back into
-// that room.
+// game a stranger starts never closes its screen, until its play is done, and so does a streamer,
+// who'd put strangers on their stream. The room whose audience the player is in is kept on the
+// device, by its id alone, so that after a reload its first socket goes back to the audience rather
+// than take a free place by surprise. The room the player is in is kept in the tab and on the
+// device, so that a page whose link finds another room leaves the one they were last in, on a stay
+// of its own, which says nothing of the player's streamer mode: they're only leaving. It's called
+// off as the player goes back into that room.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
+const startsPublic = (): boolean => !streamerMode.on;
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
 const lastRoomKept = roomMemory(
@@ -362,7 +367,7 @@ const rooms = createRooms({
 	// it.
 	locale: () => i18n.locale,
 	linked,
-	startPublic: () => !dailyLinked && !streamerMode.on,
+	startPublic: () => !dailyLinked && startsPublic(),
 	last: lastRoomKept.last(),
 	leaveBehind: (room) =>
 		leaveBehind(
@@ -434,8 +439,11 @@ const reportGame = (error: unknown): void =>
 // version doesn't have, the version watch checks for a newer build at once, and the card there
 // offers the platform's way to one. A game's module, or a round's, that didn't come has the version
 // watch check at once too, and says a new version is ready where a newer build took it away. Its
-// "Share" opens the dialog that shares its result, which closes as the game ends.
+// "Share" opens the dialog that shares its result, which closes as its stay ends.
 const memory = gameMemories(platform.storage);
+const stayNow = () => (rooms.state.kind === 'room' ? rooms.state.connection : undefined);
+// The share dialog closes as the stay it opened in ends, whether a game ends with it or ended before.
+rooms.subscribe(() => sharing.seeStay(stayNow()));
 const host = createGameHost({
 	rooms,
 	registry: games,
@@ -443,7 +451,7 @@ const host = createGameHost({
 	kit: i18n.t,
 	timers: window,
 	onEnd: () => {
-		sharing.close();
+		sharing.seeStay(stayNow());
 		version.check();
 	},
 	report: reportGame,
@@ -461,7 +469,7 @@ const host = createGameHost({
 		return () => void unmount(shown);
 	},
 	onMissingRound: () => version.checkNow(),
-	share: sharing.open,
+	share: (shared) => sharing.open(shared, stayNow()),
 	version,
 });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room
@@ -570,7 +578,7 @@ followRoomGames({ rooms, status: dailyStatus, screen: daily });
 // Daily Trivia arrives in, as the first status says, with today's play not finished, opens the Daily
 // Trivia once the player may play, unless a room's link came with it, which wins, or a game runs in
 // the player's room then, whose table the player goes to.
-openDailyFromLink({
+const dailyOpened = openDailyFromLink({
 	room: linked !== undefined,
 	rooms,
 	ready,
@@ -600,8 +608,34 @@ const dailyChannel = createDailyChannel({
 });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
-// A room whose host changes tells everyone in it who hosts it now, for a few seconds.
-const hostNote = followHostChanges({ rooms, timers: window });
+// A room tells the player who hosts it as they come in, with someone else there, and everyone in it
+// who hosts it now as that changes, for a few seconds.
+const hostNote = followHost({ rooms, timers: window });
+// Inside an Activity, a player alone in its room for a while is offered a public room, and one who
+// went to one is taken back between games once someone else opens the Activity.
+const publicOffer = createPublicOffer({
+	rooms,
+	people: platform.activityPeople,
+	timers: window,
+	onMaintenance: (step) => maintenance.report(step),
+});
+const callReturn = followCallReturn({
+	rooms,
+	people: platform.activityPeople,
+	timers: window,
+	now: () => performance.now(),
+});
+// Once the player finishes the Daily Trivia the page opened by itself, alone at home, they go to a
+// public room, as the start would have taken them but for it, or inside an Activity, are offered one
+// at once.
+followDailyEnd({
+	rooms,
+	screen: daily,
+	status: dailyStatus,
+	opened: dailyOpened,
+	startsPublic,
+	offer: publicOffer,
+});
 // A room whose stream ended tells those it brings in from its audience, for a few seconds.
 const liveEnd = followLiveEnd({ rooms, mode: streamerMode, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
@@ -617,6 +651,18 @@ const profile = followProfile({ session, rooms });
 const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
 // How an invite from the bar's Invite went, for a few seconds among the notices.
 const invited = createInviteNotes(window);
+// After a game in a public room, once the card after it closes, at most once a day on the device: a
+// card asks whether the player plays with their family, its button inviting to their own room, which
+// is asked for as it comes, and taking them there, the invite's note saying how it went.
+const family = createFamilyInvite({
+	rooms,
+	invite,
+	invited,
+	views,
+	afterGame,
+	storage: platform.storage,
+	now: () => Date.now(),
+});
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
 // good on the device, each shown in one room per page.
@@ -864,6 +910,8 @@ void i18n.ready.then(() => {
 			reconnecting,
 			liveNote,
 			hostNote,
+			activity: { offer: publicOffer, back: callReturn },
+			family,
 			teamEntrance,
 			liveEnd,
 			leaving,

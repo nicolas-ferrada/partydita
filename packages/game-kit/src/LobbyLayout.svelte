@@ -7,8 +7,9 @@
 	//   description, in the game's own words, with "How to play", which opens its rules over it.
 	// - The game's options, as the game draws them, and why an ask didn't go through.
 	// - Its foot, always in sight (StartBar): who's in the room, by their faces and how many, which
-	//   opens the list of them over it, where the host takes a bot out; its (+), which invites friends
-	//   where the app can, or adds a bot for the host, or with both, opens the choice over it, and
+	//   opens the list of them over it, where whoever leads the lobby, its host, or in a public room
+	//   anyone seated in it, takes a bot out; its (+), which invites friends where the app can, or adds
+	//   a bot for whoever leads, or with both, opens the choice over it, and
 	//   says under the options how an invite went; and "Start" for whoever may start the game, or for
 	//   everyone else who they wait for: the host, or in a public room, where anyone seated may start
 	//   it, a player. Where bots wouldn't play the game, or
@@ -91,7 +92,6 @@
 	const kit = $derived(context.kit);
 	const heading = $derived(context.heading);
 	const host = $derived(lobby.members.find((member) => member.host));
-	const hosting = $derived(host?.you ?? false);
 	// Who picked the game, and who starts it, for everyone who may not: the host, where the host
 	// alone may; in a public room, anyone seated may, so nobody is named.
 	const picker = $derived(lobby.mayStart || lobby.public ? undefined : host);
@@ -108,11 +108,11 @@
 	let listed = $state(false);
 
 	// What the (+) adds: friends, by an invite, for whoever is in the room where the app can invite,
-	// and a bot, for the host while the room takes one more. With both, the choice opens in the foot
-	// over the rest, as the list does, its first choice taking the focus, and Back closing it; as it
-	// closes, the focus goes back to the (+).
+	// and a bot, for whoever leads the lobby (`mayStart`) while the room takes one more. With both,
+	// the choice opens in the foot over the rest, as the list does, its first choice taking the
+	// focus, and Back closing it; as it closes, the focus goes back to the (+).
 	const invites = $derived(context.invite !== undefined && lobby.members.some((each) => each.you));
-	const bots = $derived(hosting && lobby.bots?.more === true);
+	const bots = $derived(lobby.mayStart && lobby.bots?.more === true);
 	let adding = $state(false);
 	// How the last invite went, until the next press of the (+).
 	let invited = $state('');
@@ -298,7 +298,13 @@
 
 {#snippet list()}
 	<div id="{id}-list" class="list">
-		<LobbyPlayers {kit} members={lobby.members} bots={lobby.bots} {onRemoveBot} />
+		<LobbyPlayers
+			{kit}
+			members={lobby.members}
+			bots={lobby.bots}
+			leading={lobby.mayStart}
+			{onRemoveBot}
+		/>
 	</div>
 {/snippet}
 

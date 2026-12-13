@@ -8,8 +8,9 @@
 // link's. Leaving a room takes them home, and so do a link whose room isn't found and a stay that
 // ends without them leaving here, as when the host takes them out, or the room is gone or full,
 // which home then says.
-// A code typed in a room is looked for while the player stays, and moving to its room leaves this
-// one first. Where home can't
+// A code typed in a room is looked for while the player stays, and so are a public room they ask
+// for and their own room, and moving to the room found leaves this one first. A public room the server moves to a fuller one takes the player there at once, with no
+// screen between, and one that can't be opened then finds them another public room. Where home can't
 // come, the player is told why, from the server's code, with "Try again" and the field for a room's
 // code, and nothing tries again without a press; so are they where home is the room they just left,
 // as the Activity's: going back in would only meet what they left again, as its live door. The stay
@@ -39,6 +40,7 @@ import {
 	type ApiRequest,
 	type ContentLocale,
 	type CreateRoomErrorCode,
+	type PublicRoomErrorCode,
 	type RoomByCodeErrorCode,
 	type RoomRef,
 } from '@partydita/protocol';
@@ -106,7 +108,9 @@ export type StayOutcome =
 			readonly again: Extract<MessageKey, 'room.playHere' | 'failure.retry'>;
 	  }
 	/** The server's maintenance: its screen, whose "Try again" opens the room again. */
-	| { readonly kind: 'maintenance' };
+	| { readonly kind: 'maintenance' }
+	/** A public room moved the player to a fuller one, `room`: the stay goes on there. */
+	| { readonly kind: 'moved'; readonly room: RoomRef };
 
 /**
  * What a close's reason, or the `err` before it, comes to. A reason not here can work again: "Try
@@ -157,6 +161,8 @@ export function stayEnd(exit: RoomExit): StayOutcome | undefined {
 			return (
 				CLOSED.get(exit.reason) ?? { kind: 'stopped', text: 'room.lost', again: 'failure.retry' }
 			);
+		case 'moved':
+			return { kind: 'moved', room: exit.room };
 	}
 }
 
@@ -215,11 +221,23 @@ export interface Rooms {
 	 */
 	find(code: string): Promise<Found>;
 	/**
-	 * Moves the player from the room they're in to `room`, which a code found: the room they leave
-	 * is told first, as Leave tells it, so that it drops them at once and passes on the host, and
-	 * then they get into `room`. Out of a room, it does nothing.
+	 * Looks for a public room in the player's language, leaving the player where they are: the room
+	 * it finds, why it found none, or the server's maintenance. Never rejects.
 	 */
-	move(room: RoomRef): void;
+	findPublic(): Promise<Found>;
+	/**
+	 * Looks for the player's own room, leaving the player where they are: the one going home would
+	 * take them to on the web, which the server gives back while it's still theirs, why it found
+	 * none, or the server's maintenance. Never rejects.
+	 */
+	findMine(): Promise<Found>;
+	/**
+	 * Moves the player from the room they're in to `room`, which a code found, or `findPublic` or
+	 * `findMine` where `way` says so: the room they leave is told first, as Leave tells it, so that
+	 * it drops them at once and passes on the host, and then they get into `room`. Out of a room, it
+	 * does nothing.
+	 */
+	move(room: RoomRef, way?: Extract<Way, 'code' | 'public' | 'mine'>): void;
 	/**
 	 * Leaves the room for good: the room is told, and the player goes home, unless home is that room,
 	 * as the Activity's, as when they decline its live door: then they're in no room, with "Try
@@ -272,6 +290,16 @@ const MINE_REFUSALS: Refusals<CreateRoomErrorCode> = {
 const CODE_REFUSALS: Refusals<RoomByCodeErrorCode> = {
 	room_not_found: 'room.notFound',
 	too_many_attempts: 'room.tooManyAttempts',
+};
+
+/**
+ * A public room the player asked for by name, with no room to skip: asked too often lately, they
+ * wait; and the servers may have no place for a new one.
+ */
+const PUBLIC_REFUSALS: Refusals<PublicRoomErrorCode> = {
+	bad_room: 'failure.unexpected',
+	too_many_rooms: 'failure.wait',
+	servers_full: 'room.serversFull',
 };
 
 /**
@@ -380,16 +408,26 @@ export function createRooms({
 	/**
 	 * Follows the stay in the room `roomId`, which ends here once its connection says the player left
 	 * it elsewhere, the host took them out, or the room is gone or full, taking the player home, never
-	 * back into that room. One that meets the server's maintenance shows its screen.
+	 * back into that room. One that meets the server's maintenance shows its screen. A public room
+	 * that moved the player takes them on to the fuller one. Where they were moved into this one and
+	 * it sends them home before they ever got in, as gone, it finds them another public room instead.
 	 */
-	const follow = (connection: RoomConnection, roomId: string): void => {
+	const follow = (connection: RoomConnection, roomId: string, movedIn = false): void => {
 		let following = true;
+		let gotIn = false;
 		const stop = connection.subscribe((now) => {
+			if (now.phase === 'in') gotIn = true;
 			if (!following || now.phase !== 'out' || !staying(connection)) return;
 			const outcome = stayEnd(now.exit);
 			if (outcome?.kind === 'maintenance') {
 				// A stay that ended meanwhile, as with the session, stays over: nothing would follow it.
 				onMaintenance(() => (staying(connection) ? reopen(connection) : undefined));
+			} else if (outcome?.kind === 'moved') {
+				stopFollowing();
+				enter(outcome.room, 'public', undefined, true);
+			} else if (outcome?.kind === 'home' && movedIn && !gotIn) {
+				stopFollowing();
+				void findPublic(roomId);
 			} else if (outcome?.kind === 'home') {
 				stopFollowing();
 				void goHome(outcome.ended, roomId);
@@ -447,9 +485,9 @@ export function createRooms({
 
 	/**
 	 * Gets the player into `room`, the way they came, saying why where they didn't choose to come:
-	 * the stay opens, and is followed until it ends.
+	 * the stay opens, and is followed until it ends. `movedIn`: a public room's move took them there.
 	 */
-	const enter = (room: RoomRef, way: Way, back?: Back): void => {
+	const enter = (room: RoomRef, way: Way, back?: Back, movedIn = false): void => {
 		// A room left behind that the player comes back into is no longer left: its socket and this
 		// stay's would take the player's place in it from each other.
 		if (leaving?.roomId === room.roomId) {
@@ -468,7 +506,7 @@ export function createRooms({
 			...(back === undefined ? {} : { back }),
 			...(elsewhere ? { homeElsewhere: true } : {}),
 		});
-		follow(connection, room.roomId);
+		follow(connection, room.roomId, movedIn);
 	};
 
 	/**
@@ -520,15 +558,16 @@ export function createRooms({
 		});
 
 	/**
-	 * A public room, in the player's language. Whatever keeps it from coming, but the server's
-	 * maintenance, takes the player to their own room without a word: they never asked for a public
-	 * room by name, and their own is where they'd play alone anyway.
+	 * A public room, in the player's language, never `skip`, the one a move couldn't take them into.
+	 * Whatever keeps it from coming, but the server's maintenance, takes the player to their own room
+	 * without a word: they never asked for a public room by name, and their own is where they'd play
+	 * alone anyway.
 	 */
-	const findPublic = (): Promise<void> =>
+	const findPublic = (skip?: string): Promise<void> =>
 		attempt({
 			way: 'public',
-			find: () => send(publicRoom(locale())),
-			again: findPublic,
+			find: () => send(publicRoom(locale(), skip)),
+			again: () => findPublic(skip),
 			failed: () => void findMine(),
 		});
 
@@ -636,10 +675,12 @@ export function createRooms({
 			else await findByCode(code, fail);
 		},
 		find: (code) => send(findRoomByCode(code), CODE_REFUSALS),
-		move(room) {
+		findPublic: () => send(publicRoom(locale()), PUBLIC_REFUSALS),
+		findMine: () => send(myRoom(locale()), MINE_REFUSALS),
+		move(room, way = 'code') {
 			if (state.kind !== 'room') return;
 			drop();
-			enter(room, 'code');
+			enter(room, way);
 		},
 		leave() {
 			if (state.kind !== 'room') return;

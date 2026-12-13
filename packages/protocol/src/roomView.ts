@@ -130,6 +130,16 @@ export interface RoomSession {
 	readonly names?: Readonly<Record<string, string>>;
 }
 
+/** A public room's move to a fuller one, while its notice runs. */
+export interface RoomMove {
+	/** How many people are connected in the room they'd go to, as it answered. */
+	readonly people: number;
+	/** When the move goes, on the server's clock in ms. */
+	readonly until: number;
+	/** The members who chose to stay (`stayInRoom`), who see no notice. */
+	readonly stay: readonly string[];
+}
+
 /** What everyone in the room may see. Parts no screen reads yet are left out. */
 export interface RoomView {
 	/** The room's id. */
@@ -143,7 +153,7 @@ export interface RoomView {
 	 * action on a phase carries it, so it's refused rather than land in the next one.
 	 */
 	readonly step: number;
-	/** Null only in an empty room. */
+	/** Null in an empty room, and always in a public room (`public`), which has no host. */
 	readonly hostId: string | null;
 	/**
 	 * The language of the games' words, questions and categories. A change applies from the next
@@ -151,11 +161,19 @@ export interface RoomView {
 	 */
 	readonly contentLocale: ContentLocale;
 	/**
-	 * A public room, where strangers meet, which a screen shows. Any member seated in it, not only its
-	 * host, may pick the game and start it (`selectGame`, `startGame`). It never changes while the
-	 * room lives. Every other room leaves it out: a view without it is a private room's.
+	 * A public room, where strangers meet, which a screen shows. It has no host: any member seated in
+	 * it, but a bot, picks the game and starts it (`selectGame`, `startGame`), adds and removes the
+	 * bots, opens the awards, and moves a game on past what's already over, and nobody does the rest
+	 * of what a host does (`public_room`). It never changes while the room lives. Every other room
+	 * leaves it out: a view without it is a private room's.
 	 */
 	readonly public?: true;
+	/**
+	 * Only in a public room's lobby, for a few seconds: the room is about to move its people to a
+	 * fuller public room. Every member it would move sees the notice until `until`; the server
+	 * decides who goes and where, and the view never says where.
+	 */
+	readonly move?: RoomMove;
 	/**
 	 * Its members in the order they arrived, players and spectators, connected or not. Of two sitting
 	 * in the same seat, the earlier one keeps it.
@@ -220,6 +238,12 @@ const roomSession: Reader<RoomSession> = object((session) => ({
 	...session.optional('names', recordOf(string)),
 }));
 
+const roomMove: Reader<RoomMove> = object((move) => ({
+	people: move.required('people', number),
+	until: move.required('until', number),
+	stay: move.required('stay', arrayOf(string)),
+}));
+
 export const roomView: Reader<RoomView> = object((view) => ({
 	id: view.required('id', string),
 	code: view.required('code', nullable(string)),
@@ -228,6 +252,7 @@ export const roomView: Reader<RoomView> = object((view) => ({
 	hostId: view.required('hostId', nullable(string)),
 	contentLocale: view.required('contentLocale', oneOf(CONTENT_LOCALES)),
 	...view.optional('public', oneOf([true])),
+	...view.optional('move', roomMove),
 	players: view.required('players', arrayOf(roomPlayer)),
 	selectedGame: view.required('selectedGame', nullable(selectedGame)),
 	game: view.required('game', nullable(gameState)),

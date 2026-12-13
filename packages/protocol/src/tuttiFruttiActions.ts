@@ -86,7 +86,8 @@ export type TuttiFruttiReadyErrorCode = (typeof TUTTI_FRUTTI_READY_ERROR_CODES)[
 
 /**
  * - `wrong_phase`: not on the podium.
- * - `not_host`: only the host may.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), which has none, any
+ *   player seated in the game, but a bot.
  */
 export const TUTTI_FRUTTI_HOST_ERROR_CODES = [
 	...TUTTI_FRUTTI_ERROR_CODES,
@@ -179,7 +180,10 @@ export function tuttiFruttiResultReady(round: number): Action<TuttiFruttiReadyEr
 	return { type: 'game.set_ready', payload: { round }, errors: TUTTI_FRUTTI_READY_ERROR_CODES };
 }
 
-/** The host leaves the podium now, in `game_over`, and the room goes back to the lobby. */
+/**
+ * The host, or in a public room anyone seated in the game, leaves the podium now, in `game_over`,
+ * and the room goes back to the lobby.
+ */
 export function tuttiFruttiFinish(round: number): Action<TuttiFruttiHostErrorCode> {
 	return { type: 'game.finish', payload: { round }, errors: TUTTI_FRUTTI_HOST_ERROR_CODES };
 }

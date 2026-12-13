@@ -58,6 +58,16 @@ export interface ActivityRoom {
 	instanceId(): Promise<string>;
 }
 
+/** Who has the Activity the app runs in open, as the platform tells it with nothing asked of the player. */
+export interface ActivityPeople {
+	/**
+	 * Calls `run` with how many people have the Activity open, the player among them, once the
+	 * platform knows, and again on every change. Where the platform can't tell, it never calls it.
+	 * Returns the function that stops it.
+	 */
+	follow(run: (count: number) => void): () => void;
+}
+
 /**
  * A room to invite friends to: its code, its link for a browser to open, and the line that says
  * what it is, in the language on screen, for a platform that sends words with the link.
@@ -214,6 +224,11 @@ export interface Platform {
 	 * shares one room. Unavailable where the app runs in no Activity.
 	 */
 	readonly activityRoom: Capability<ActivityRoom>;
+	/**
+	 * How many people have the Activity the app runs in open, as inside a Discord Activity, which
+	 * tells it with no permission asked. Unavailable where the app runs in no Activity.
+	 */
+	readonly activityPeople: Capability<ActivityPeople>;
 	/**
 	 * Inviting friends to a room: the platform's own dialog, or a share sheet or the clipboard, with
 	 * the room's line and its link; and where it invites by the link, copying the link alone.

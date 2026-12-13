@@ -12,10 +12,11 @@ export function moveToAudience(): Action<never> {
 }
 
 /**
+ * - `public_room`: a public room (`RoomView.public`) has no host, so nobody may.
  * - `not_host`: only the host may.
  * - `bad_option`: not on or off.
  */
-export const AUDIENCE_FIRST_ERROR_CODES = ['not_host', 'bad_option'] as const;
+export const AUDIENCE_FIRST_ERROR_CODES = ['public_room', 'not_host', 'bad_option'] as const;
 
 export type AudienceFirstErrorCode = (typeof AUDIENCE_FIRST_ERROR_CODES)[number];
 
@@ -25,12 +26,20 @@ export function setAudienceFirst(on: boolean): Action<AudienceFirstErrorCode> {
 }
 
 /**
+ * - `public_room`: a public room (`RoomView.public`) has no host, so nobody may: its audience takes
+ *   the free places itself.
  * - `not_host`: only the host may.
  * - `bad_target`: no one in the audience.
  * - `game_running`: seats change hands only in the lobby.
  * - `no_seat`: no place to give.
  */
-export const INVITE_ERROR_CODES = ['not_host', 'bad_target', 'game_running', 'no_seat'] as const;
+export const INVITE_ERROR_CODES = [
+	'public_room',
+	'not_host',
+	'bad_target',
+	'game_running',
+	'no_seat',
+] as const;
 
 export type InviteErrorCode = (typeof INVITE_ERROR_CODES)[number];
 

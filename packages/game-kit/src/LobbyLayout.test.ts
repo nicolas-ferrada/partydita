@@ -44,13 +44,20 @@ const lobbyOf = (
 	bots,
 });
 
-/** The same as a public room, where anyone seated starts: Luna, but not Sky, in its audience. */
-const publicLobbyOf = (you: string): LobbySnapshot => ({
-	...lobbyOf(you),
-	localeFixed: true,
-	public: true,
-	mayStart: you !== 'p-sky',
-});
+/**
+ * The same as a public room, which has no host, where anyone seated leads: Sol and Luna, but not Sky,
+ * in its audience.
+ */
+const publicLobbyOf = (you: string): LobbySnapshot => {
+	const lobby = lobbyOf(you);
+	return {
+		...lobby,
+		localeFixed: true,
+		public: true,
+		mayStart: you !== 'p-sky',
+		members: lobby.members.map((member) => ({ ...member, host: false })),
+	};
+};
 
 const context = (extra: Partial<LobbyContext> = {}) => ({
 	kit,
@@ -118,17 +125,22 @@ describe('LobbyLayout', () => {
 		}
 	});
 
-	it('gives Start to anyone seated in a public room, the host’s bots staying the host’s', () => {
-		const html = draw({
-			context: context({ claimStart: () => () => {} }),
-			lobby: publicLobbyOf('p-luna'),
-		});
-		expect(html).toMatch(/<div class="bar[^"]*">[\s\S]*<kbd class="enter/);
-		expect(html).not.toContain(kit('kit.waitHost', { name: 'Sol' }));
-		expect(html).not.toContain(kit('kit.waitPlayer'));
-		expect(html).not.toContain(kit('lobby.addBot'));
-		const host = draw({ lobby: publicLobbyOf('p-sol') });
-		expect(count(host, `aria-label="${kit('lobby.addBot')}"`)).toBe(1);
+	it('gives Start and the bots to anyone seated in a public room, which has no host', () => {
+		for (const you of ['p-sol', 'p-luna']) {
+			const html = draw({
+				context: context({ claimStart: () => () => {} }),
+				lobby: publicLobbyOf(you),
+			});
+			expect(html, you).toMatch(/<div class="bar[^"]*">[\s\S]*<kbd class="enter/);
+			expect(html, you).not.toContain(kit('kit.waitHost', { name: 'Sol' }));
+			expect(html, you).not.toContain(kit('kit.waitPlayer'));
+			expect(count(html, `aria-label="${kit('lobby.addBot')}"`), you).toBe(1);
+			expect(html, you).not.toContain(kit('member.host'));
+		}
+	});
+
+	it('gives the audience of a public room no bots', () => {
+		expect(draw({ lobby: publicLobbyOf('p-sky') })).not.toContain(kit('lobby.addBot'));
 	});
 
 	it('tells the audience of a public room it waits for a player to start, naming nobody', () => {

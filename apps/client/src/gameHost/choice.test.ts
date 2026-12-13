@@ -153,15 +153,11 @@ describe('the choice’s tiles', () => {
 });
 
 describe('what a tile says in place of its line', () => {
-	const at = (game: ListedGame, session: RoomSession, hosting = true, host = 'Luna') =>
-		tileSays(game, session, { hosting, host });
+	const at = tileSays;
 	const NIGHT: ListedGame = { id: 'rate', entry: opened('Prize night') };
 
 	it('is its card’s line, for a game picked as every other, whatever the night', () => {
-		for (const session of [night(0, 5), night(9, 5)]) {
-			expect(at(FRUIT, session)).toBeNull();
-			expect(at(FRUIT, session, false)).toBeNull();
-		}
+		for (const session of [night(0, 5), night(9, 5)]) expect(at(FRUIT, session)).toBeNull();
 	});
 
 	it('is that a locked game is coming soon, the night’s or not', () => {
@@ -170,7 +166,7 @@ describe('what a tile says in place of its line', () => {
 		expect(at(lockedNight, night(9, 5))).toEqual({ kind: 'soon' });
 	});
 
-	it('counts the games the room still waits for, from its own numbers, for everyone', () => {
+	it('counts the games the room still waits for, from its own numbers', () => {
 		const cases: [RoomSession, number][] = [
 			[night(0, 5), 5],
 			[night(3, 5), 2],
@@ -178,43 +174,29 @@ describe('what a tile says in place of its line', () => {
 			[night(1, 3), 2],
 		];
 		for (const [session, left] of cases) {
-			for (const hosting of [true, false]) {
-				expect(at(NIGHT, session, hosting), JSON.stringify(session)).toEqual({
-					kind: 'night',
-					left,
-				});
-			}
+			expect(at(NIGHT, session), JSON.stringify(session)).toEqual({ kind: 'night', left });
 		}
 	});
 
-	it('opens once the night reaches the room’s mark: the host reads how many games it played', () => {
+	it('opens once the night reaches the room’s mark, saying how many games it played', () => {
 		expect(at(NIGHT, night(5, 5))).toEqual({ kind: 'played', count: 5 });
 		expect(at(NIGHT, night(8, 5))).toEqual({ kind: 'played', count: 8 });
 		expect(at(NIGHT, night(1, 1))).toEqual({ kind: 'played', count: 1 });
 	});
 
-	it('tells everyone else who opens it, by the host’s name, or how many games were played without one', () => {
-		expect(at(NIGHT, night(5, 5), false)).toEqual({ kind: 'opener', name: 'Luna' });
-		expect(tileSays(NIGHT, night(5, 5), { hosting: false, host: undefined })).toEqual({
-			kind: 'played',
-			count: 5,
-		});
-	});
-
 	it('never waits on the night for a game the room starts on its own at any time', () => {
 		const anytime: ListedGame = { id: 'rate', entry: opened('Prize night', false) };
 		expect(at(anytime, night(0, 5))).toBeNull();
-		expect(at(anytime, night(0, 5), false)).toBeNull();
 	});
 
-	it('locks the tile while it’s coming soon or waits on the night, and for everyone but the host who opens it', () => {
+	it('locks the tile while it’s coming soon or waits on the night, and never once it’s open', () => {
 		const says: [TileSays | null, boolean][] = [
 			[null, false],
 			[{ kind: 'soon' }, true],
 			[{ kind: 'night', left: 2 }, true],
+			// Whoever reads it may open it: the tiles are theirs who may pick, as anyone seated in a
+			// public room, which has no host.
 			[{ kind: 'played', count: 5 }, false],
-			// As anyone seated in a public room reads it, who picks the other games.
-			[{ kind: 'opener', name: 'Luna' }, true],
 		];
 		for (const [said, locked] of says) expect(locks(said), said?.kind).toBe(locked);
 	});

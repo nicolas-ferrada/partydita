@@ -969,6 +969,21 @@ describe('createRoomConnection', () => {
 			expect(server.callsTo(TICKET)).toBe(1);
 		});
 
+		it('goes on to the room a public room moved the player to, at once, and never back', async () => {
+			const { server, sockets, connection, advance, enter } = await setUp();
+			enter();
+			const socket = sockets.last();
+			const room = { roomId: 'b'.repeat(64), code: 'BCDF' };
+			socket.receive({ t: 'moved', room });
+			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'moved', room } });
+			expect(socket.closedWith).toBeNull();
+			// The server's own close, right after, changes nothing.
+			socket.close(4014, 'moved');
+			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'moved', room } });
+			await advance(60_000);
+			expect(server.callsTo(TICKET)).toBe(1);
+		});
+
 		it('opens the room again on retry once the stay is over', async () => {
 			const { server, sockets, connection, enter } = await setUp();
 			enter();

@@ -1,10 +1,11 @@
 // Fakes the server for one page, as a state says: the device's storage before the page starts, the
-// API's answers, and the room's socket, which answers as the server does and sends what the state's
-// steps tell it to. The error relay takes whatever the page reports. A request outside the page's
+// API's answers, and the rooms' sockets, which answer as the server does and send what the state's
+// steps tell them to; and, where the page opens as a Discord Activity, Discord around it. The error relay takes whatever the page reports. A request outside the page's
 // own origin is blocked, and it, a call the state has no answer for and a socket nobody fakes are
 // kept as the state's problems.
 import type { BrowserContext, WebSocketRoute } from 'playwright-core';
-import type { State } from './state.ts';
+import { fakeDiscord } from './discord.ts';
+import type { FakedRoom, State } from './state.ts';
 
 // A socket closed as the server closes one it heard nothing from: the app reconnects.
 const DROPPED = 4000;
@@ -22,9 +23,12 @@ const SESSION_KEY = 'partydita:session';
 // state to show: a page that never opens its room fails the state rather than hang the check.
 const WELCOME_TIMEOUT_MS = 15_000;
 
-/** The room's socket, as a state's steps drive it, once the room has welcomed the player in. */
+/** The rooms' sockets, as a state's steps drive them, once a room has welcomed the player in. */
 export interface FakedSocket {
-	/** Sends a message on every socket open, as the server would. */
+	/**
+	 * Sends a message, as the server would, once the room its view names, or with none, the first
+	 * room, has welcomed the player in: on every socket open on that room, or with none, on any.
+	 */
 	send(message: unknown): Promise<void>;
 	/** Closes every socket, and every one opened after it at once, as with no connection. */
 	drop(): Promise<void>;
@@ -59,6 +63,7 @@ export async function fakeServer(
 		...(state.session ? { [SESSION_KEY]: state.session } : {}),
 	};
 	await context.addInitScript(setUpPage, storage);
+	if (state.discord) await context.addInitScript(fakeDiscord, state.discord);
 	await context.route(/^(?!https?:\/\/127\.0\.0\.1[:/])/, (route) => {
 		const url = route.request().url();
 		// The page's own data, such as a portrait it drew.
@@ -90,12 +95,22 @@ export async function fakeServer(
 			...(answer.body === undefined ? {} : { json: answer.body }),
 		});
 	});
-	const sockets = new Set<WebSocketRoute>();
+	// Each socket open, with the id of the room it's on.
+	const sockets = new Map<WebSocketRoute, string>();
 	let dropped = false;
-	// Once the room has welcomed the player in, which a step on the socket waits for.
-	let welcomedIn = () => {};
-	const welcomed = new Promise<void>((resolve) => (welcomedIn = resolve));
-	const inRoom = async (): Promise<void> => {
+	// Once a room has welcomed the player in, by its id, or any room's first, which a step on the
+	// socket waits for.
+	const welcomes = new Map<string | undefined, Welcomed>();
+	const welcomesOf = (id: string | undefined): Welcomed => {
+		const known = welcomes.get(id);
+		if (known) return known;
+		let welcomed = () => {};
+		const done = new Promise<void>((resolve) => (welcomed = resolve));
+		const made = { done, welcomed };
+		welcomes.set(id, made);
+		return made;
+	};
+	const inRoom = async (id?: string): Promise<void> => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const late = new Promise<never>((_, reject) => {
 			timer = setTimeout(
@@ -104,13 +119,19 @@ export async function fakeServer(
 			);
 		});
 		try {
-			await Promise.race([welcomed, late]);
+			await Promise.race([welcomesOf(id).done, late]);
 		} finally {
 			clearTimeout(timer);
 		}
 	};
+	// The room a socket's address names, among the state's other rooms, or the room the page opens in.
+	const roomAt = (url: string): FakedRoom | undefined => {
+		const { pathname } = new URL(url);
+		const named = (state.rooms ?? []).find(({ id }) => pathname === `/api/rooms/${id}/ws`);
+		return named ?? state.room;
+	};
 	await context.routeWebSocket(/\/api\/rooms\/[^/]+\/ws/, (socket) => {
-		const room = state.room;
+		const room = roomAt(socket.url());
 		if (!room || dropped) {
 			if (!room) problems.push(`a room's socket the state has no room for: ${socket.url()}`);
 			void socket.close({ code: DROPPED, reason: 'silent' });
@@ -126,7 +147,8 @@ export async function fakeServer(
 		const serverNow = () => room.clock + (Date.now() - opened);
 		const welcome = () => {
 			socket.send(JSON.stringify({ ...room.welcome, serverTime: serverNow() }));
-			welcomedIn();
+			welcomesOf(room.id).welcomed();
+			welcomesOf(undefined).welcomed();
 		};
 		socket.onMessage((frame) => {
 			const message = JSON.parse(String(frame)) as { t?: string; cid?: string };
@@ -137,23 +159,38 @@ export async function fakeServer(
 			else if (message.t === 'act') socket.send(JSON.stringify({ t: 'ack', cid: message.cid }));
 		});
 		socket.onClose(() => sockets.delete(socket));
-		sockets.add(socket);
+		sockets.set(socket, room.id);
 		if (room.door) socket.send(JSON.stringify({ t: 'live', streamers: room.door }));
 		else welcome();
 	});
 	return {
 		problems,
 		async send(message) {
-			await inRoom();
-			for (const socket of sockets) socket.send(JSON.stringify(message));
+			const id = roomOf(message);
+			await inRoom(id);
+			for (const [socket, on] of sockets) {
+				if (id === undefined || on === id) socket.send(JSON.stringify(message));
+			}
 		},
 		async drop() {
 			await inRoom();
 			dropped = true;
-			for (const socket of sockets) void socket.close({ code: DROPPED, reason: 'silent' });
+			for (const socket of sockets.keys()) void socket.close({ code: DROPPED, reason: 'silent' });
 			sockets.clear();
 		},
 	};
+}
+
+/** A room's welcome, once it comes. */
+interface Welcomed {
+	readonly done: Promise<void>;
+	readonly welcomed: () => void;
+}
+
+/** The id of the room a message is about: a change to a room's view names it. */
+function roomOf(message: unknown): string | undefined {
+	const { t, view } = message as { t?: unknown; view?: { id?: unknown } };
+	return t === 'state' && typeof view?.id === 'string' ? view.id : undefined;
 }
 
 /**

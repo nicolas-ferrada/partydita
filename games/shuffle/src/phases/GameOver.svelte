@@ -2,7 +2,8 @@
 	// The match's end, on game-kit's (one game over for every game): everyone in the match, and the
 	// audience's seat once it scored, equal totals by more rounds won, who won as the server names
 	// them and how a tie at the top was settled, whether it ended for too few players, how many rounds
-	// each one won, every round played, by its game, each a chip, and the host's way back to the lobby.
+	// each one won, every round played, by its game, each a chip, and the way back to the lobby for
+	// whoever leads the room's flow: its host, or in a public room anyone in the match.
 	import {
 		GameEnd,
 		namesList,
@@ -29,7 +30,7 @@
 		labelOf,
 		gameNameOf,
 		points,
-		hosting,
+		leading,
 		watching,
 		disabled,
 		onback,
@@ -49,8 +50,8 @@
 		/** A game, by the name the app gives it. */
 		gameNameOf: (id: string) => string;
 		points: PointsFormat;
-		/** The player hosts the room: "Back to the lobby" is theirs, where they're in the match. */
-		hosting: boolean;
+		/** The player leads the room's flow: "Back to the lobby" is theirs, where they're in the match. */
+		leading: boolean;
 		/** The player isn't in the match: "Back to the lobby" isn't theirs. */
 		watching: boolean;
 		/** "Back to the lobby" can't be pressed now. */
@@ -94,7 +95,7 @@
 	{labelOf}
 	detailOf={roundsWon}
 	{points}
-	{hosting}
+	{leading}
 	{watching}
 	{disabled}
 	{onback}

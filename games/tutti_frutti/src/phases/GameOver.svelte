@@ -52,7 +52,7 @@
 	nameOf={play.nameOf}
 	labelOf={play.labelOf}
 	points={play.points}
-	hosting={screen.hosting}
+	leading={screen.leading}
 	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', tuttiFruttiFinish(view.round))}

@@ -4,6 +4,7 @@ import type { GameCrowd, GameSeat, GameSnapshot } from './context';
 import {
 	chipTotalOf,
 	hostSeated,
+	leadSeated,
 	orNull,
 	privateViewOf,
 	screenRoomOf,
@@ -102,6 +103,16 @@ describe('screenRoomOf', () => {
 		expect(screenRoomOf(snapshotOf({ crowd })).crowd).toBe(crowd);
 	});
 
+	it('says whether the player leads the room’s flow, as the app says, the host where it doesn’t', () => {
+		// In a public room, which has no host, anyone seated in it leads.
+		const open = screenRoomOf(snapshotOf({ host: null, mayLead: true }));
+		expect(open).toMatchObject({ hosting: false, leading: true });
+		expect(screenRoomOf(snapshotOf({ host: null, mayLead: false })).leading).toBe(false);
+		// The app says it always; a snapshot that leaves it out is a room of friends', led by its host.
+		expect(screenRoomOf(snapshotOf({ host: BETO.id })).leading).toBe(true);
+		expect(screenRoomOf(snapshotOf()).leading).toBe(false);
+	});
+
 	it('knows each seat by its id', () => {
 		const { seats } = screenRoomOf(snapshotOf());
 		expect(seats.get(ANA.id)?.name).toBe('Ana');
@@ -152,6 +163,18 @@ describe('hostSeated', () => {
 		expect(hostSeated({ hosting: true, watching: true })).toBe(false);
 		expect(hostSeated({ hosting: false, watching: false })).toBe(false);
 		expect(hostSeated({ hosting: false, watching: true })).toBe(false);
+	});
+});
+
+describe('leadSeated', () => {
+	it('gives the game’s controls that move it on to one who leads and has a seat in it', () => {
+		expect(leadSeated({ leading: true, watching: false })).toBe(true);
+	});
+
+	it('gives none to one who leads but only watches, nor to anyone who doesn’t lead', () => {
+		expect(leadSeated({ leading: true, watching: true })).toBe(false);
+		expect(leadSeated({ leading: false, watching: false })).toBe(false);
+		expect(leadSeated({ leading: false, watching: true })).toBe(false);
 	});
 });
 

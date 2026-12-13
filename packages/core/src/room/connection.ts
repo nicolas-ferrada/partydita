@@ -390,6 +390,10 @@ export function createRoomConnection({
 				if (message.cid === undefined) socket.said = message.code;
 				else refuse(message.cid, message.code);
 				return;
+			case 'moved':
+				// The server closes the socket right after: the stay is over here at once, rather than
+				// once the close comes, which it may not on a socket that's going dead.
+				return end({ why: 'moved', room: message.room });
 			case 'walk':
 				if (state.phase === 'in') walks.set(message.id, message);
 				return;

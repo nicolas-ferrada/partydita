@@ -137,6 +137,7 @@ export { rankedOf, standingsIn, totalsBefore, type PointsView, type Ranking } fr
 export {
 	chipTotalOf,
 	hostSeated,
+	leadSeated,
 	orNull,
 	privateViewOf,
 	screenRoomOf,

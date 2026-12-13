@@ -83,6 +83,7 @@ export type AudienceRefusal = Extract<
 	MessageKey,
 	| 'member.notHost'
 	| 'member.tooFew'
+	| 'member.publicRoom'
 	| 'roomAudience.gone'
 	| 'roomAudience.afterGame'
 	| 'roomAudience.noSeat'
@@ -100,6 +101,7 @@ const REFUSALS: Readonly<Record<string, AudienceRefusal>> = {
 	game_running: 'roomAudience.afterGame',
 	no_seat: 'roomAudience.noSeat',
 	too_few_players: 'member.tooFew',
+	public_room: 'member.publicRoom',
 	rate_limited: 'failure.wait',
 };
 

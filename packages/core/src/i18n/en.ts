@@ -370,6 +370,28 @@ export const en = {
 	'room.audienceFull': 'That room’s audience is full. Try again later.',
 	// The quiet note under the bar while the room's connection opens again by itself.
 	'room.reconnecting': 'Reconnecting to the room…',
+	// Between games, a public room about to take its people to a fuller one: how many are there, the
+	// seconds left; "Stay" (`room.stay`) keeps the player in this room.
+	'room.publicMove': 'We’re moving to a room with {count} people',
+	'room.publicMoveOne': 'We’re moving to a room with 1 person',
+	'room.publicMoveIn': 'In {seconds} s',
+	// Inside an Activity, to a player who has been alone in its room for a while: a public room to
+	// play in meanwhile, the nickname they'd play there under, with "Change", which opens the account
+	// screen; and the card's close.
+	'activity.offerTitle': 'Play with people while your friends arrive?',
+	'activity.offerAs': 'You’ll play as {name}',
+	'activity.offerChange': 'Change',
+	'activity.offerGo': 'Go to a public room',
+	'activity.offerClose': 'Not now',
+	// In the public room they went to, once someone else opens the Activity, between games: the
+	// seconds left before they go back to the Activity's room; "Stay" (`room.stay`) keeps them.
+	'activity.returnTitle': 'Someone joined your activity',
+	'activity.returnIn': 'Back to the activity’s room in {seconds} s',
+	// After a game in a public room, at most once a day: whether the player plays with their family;
+	// the button that takes them to their own room and invites to it, and the card's close.
+	'family.title': 'Play with your family?',
+	'family.invite': 'Invite your family',
+	'family.close': 'Not now',
 	// Why the player is out of the room they're in, which won't open again by itself, and the press
 	// that opens it again: another tab or device took over, or anything else that can work again.
 	'room.replaced': 'You’re playing in this room on another tab or device.',
@@ -398,6 +420,9 @@ export const en = {
 	// The notice, for a few seconds, that the room has a new host: the player, or someone else.
 	'room.hostNowYou': 'You are the host now',
 	'room.hostNow': '{name} is the host now',
+	// The same notice as the player comes into a room with someone else in it: who hosts it.
+	'room.hostIsYou': 'You’re the host',
+	'room.hostIs': '{name} is the host',
 	// The player's own nickname or avatar, saved on the account screen, that the room didn't take.
 	'room.profileNotShown': 'Your new nickname, avatar or character didn’t reach the room.',
 	'room.nameBlocked': 'This room can’t show that nickname.',
@@ -541,6 +566,8 @@ export const en = {
 	'member.notHost': 'Only the host can do that, and you’re no longer the host.',
 	'member.offline': 'They’re away right now. Try again once they’re back.',
 	'member.tooFew': 'That would leave the game without enough players.',
+	// What a public room, which has no host, answers to what a host does there: nobody may.
+	'member.publicRoom': 'Nobody can do that in a public room.',
 	'member.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 	// A bot in the room, and the host's way to take one out.
 	'member.bot': 'Bot',
@@ -668,13 +695,11 @@ export const en = {
 	'table.picked': 'Picked',
 	'lobby.recommended': 'Recommended',
 	// A game the room opens on its own once the night has played the room's mark of games, as the
-	// night's awards: how many more it waits for, how many the night played once it's open, and,
-	// for everyone but the host, who opens it.
+	// night's awards: how many more it waits for, and how many the night played once it's open.
 	'table.nightSoon': 'Opens in {count} more games',
 	'table.nightSoonOne': 'Opens in 1 more game',
 	'table.nightPlayed': '{count} games played',
 	'table.nightPlayedOne': '1 game played',
-	'table.nightHost': '{name} can open the awards',
 
 	// To someone in the room's audience, in the plaza while a game runs: the way to it, which they
 	// watch with no seat at its table.
@@ -704,6 +729,7 @@ export const en = {
 	'lobby.tooManyBots': 'The room already has all the bots it can.',
 	'lobby.botGone': 'That bot is no longer in the room.',
 	'lobby.noAwardsYet': 'No awards yet: play a little more.',
+	'lobby.moving': 'Some players are moving to another room. Try again in a moment.',
 	'lobby.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 
 	'table.back': 'Back to the plaza',
@@ -772,12 +798,14 @@ export const en = {
 	'kit.unanswered': 'The room didn’t answer, so it may not have gone through.',
 	'kit.retry': 'Try again',
 	// Why the room didn't take a game's action, for the codes every game says alike: no seat, only
-	// the host, too fast, watching and no game; and any other, which went wrong, with its code.
+	// the host, too fast, watching, no game, and what nobody may in a public room, which has no host;
+	// and any other, which went wrong, with its code.
 	'kit.refused.notInGame': 'You don’t have a seat in this game.',
 	'kit.refused.notHost': 'Only the host can do that.',
 	'kit.refused.rateLimited': 'Too fast. Wait a moment, then try again.',
 	'kit.refused.watching': 'You’re watching this round.',
 	'kit.refused.noGame': 'The game is over.',
+	'kit.refused.publicRoom': 'Nobody can do that in a public room.',
 	'kit.refused.unexpected': 'Something went wrong ({code})',
 	// An option of a question, by its letter on screen, as a screen reader says it, with whether
 	// it's the right answer or the player's own, and how many more picked it than its faces show.

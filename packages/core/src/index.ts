@@ -49,6 +49,7 @@ export {
 	type SignInRedirect,
 } from './identity';
 export type {
+	ActivityPeople,
 	ActivityRoom,
 	Device,
 	ExternalLinks,

@@ -2,9 +2,10 @@
 	// A fake game, for the tests alone: never imported by a game. It draws its room with game-kit's
 	// pieces as every game does, knowing nothing of the audience beyond handing its frame the room's
 	// reading: the player's points and the host's "End game" in its header, its line as it starts, a
-	// first-time tip, everyone's points and the host's own "Next" in its vote, with the audience's wait
-	// line for someone in it, the audience's line under its reveal, and the game's end with the host's
-	// "Back to the lobby", the game's own host controls only for a host with a seat in it. Its view may
+	// first-time tip, everyone's points and "Next" in its vote for whoever leads the room's flow, with
+	// the audience's wait line for someone in it, the audience's line under its reveal, and the game's
+	// end with "Back to the lobby" for whoever leads, the game's own controls that move it on only for
+	// one with a seat in it. Its view may
 	// say who plays (`players`), their points (`scores`), the key of the vote its reveal shows (`key`),
 	// and that a bar with "Ready" goes under the phase (`foot`); without them, the seats play, with no
 	// points, and there's no bar. The player's private view may hold a secret (`secret`), which it
@@ -20,7 +21,7 @@
 	import GameEnd from './GameEnd.svelte';
 	import Header from './Header.svelte';
 	import { namesOf, pointsOf } from './points';
-	import { chipTotalOf, hostSeated, privateViewOf, screenRoomOf, watchingOf } from './reading';
+	import { chipTotalOf, leadSeated, privateViewOf, screenRoomOf, watchingOf } from './reading';
 	import ScoreChip from './ScoreChip.svelte';
 	import ScoreRow from './ScoreRow.svelte';
 	import SecretCard from './SecretCard.svelte';
@@ -113,7 +114,7 @@
 				</li>
 			{/each}
 		</ol>
-		{#if hostSeated(seen)}
+		{#if leadSeated(seen)}
 			<GameButton look="secondary" onclick={() => {}}>{t('next')}</GameButton>
 		{/if}
 	{:else if room.current.phase === 'reveal'}
@@ -128,7 +129,7 @@
 			seatOf={(id) => screen.seats.get(id)}
 			nameOf={names.nameOf}
 			labelOf={(id) => names.labelOf(id)}
-			hosting={screen.hosting}
+			leading={screen.leading}
 			{watching}
 			disabled={!screen.live}
 			onback={() => {}}

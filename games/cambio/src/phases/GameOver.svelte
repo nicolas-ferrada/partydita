@@ -2,8 +2,9 @@
 	// The game's end, on game-kit's (one game over for every game): how far each one got, ranked as
 	// the room counts it, and who won as it names them, or nobody; with 2, how far the pair got
 	// together, and its record of the night, a new one celebrated; or that it ended for too few
-	// people. The host who's seated goes back to the lobby. It plays its fanfare as it comes, to the
-	// winners and to a pair that beat its record.
+	// people. Whoever leads the room's flow and is seated goes back to the lobby: its host, or in a
+	// public room anyone seated in it. It plays its fanfare as it comes, to the winners and to a pair
+	// that beat its record.
 	import {
 		GameEnd,
 		namesList,
@@ -28,7 +29,7 @@
 		sound,
 		deadline,
 		you,
-		hosting,
+		leading,
 		watching,
 		disabled,
 		seatOf,
@@ -43,7 +44,8 @@
 		sound: GameSound;
 		deadline: number | null;
 		you: string;
-		hosting: boolean;
+		/** The player leads the room's flow: "Back to the lobby" is theirs, where they're seated. */
+		leading: boolean;
 		watching: boolean;
 		/** "Back to the lobby" can't be pressed now. */
 		disabled: boolean;
@@ -101,7 +103,7 @@
 	{nameOf}
 	{labelOf}
 	{points}
-	{hosting}
+	{leading}
 	{watching}
 	{disabled}
 	{onback}

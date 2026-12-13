@@ -449,6 +449,29 @@ describe('Game', () => {
 		}
 	});
 
+	it('gives anyone seated in a public room, which has no host, the ways past what’s over, and nothing that cuts anyone short', () => {
+		const back = new RegExp(`<button[^>]*>\\s*${kit('kit.toLobby')}\\s*</button>`);
+		/** Beto's screen in `phase` of a public room, where the room says whether he may lead it. */
+		const open = (phase: string, extra: Parameters<typeof snapshotOf>[1] = {}, mayLead = true) =>
+			draw({ ...snapshotOf(phase, { host: null, ...extra }), mayLead });
+		expect(open('round_result')).toContain(t('round.next'));
+		const over = open('game_over');
+		expect(over).toMatch(back);
+		expect(over).not.toContain(kit('kit.endGame'));
+		const clues = open('clues', {
+			view: { ...VIEWS.clues, currentTurn: DANI },
+			own: PRIVATE.civilian(),
+		});
+		expect(clues).not.toContain(t('clues.skip'));
+		expect(clues).not.toContain(kit('kit.endGame'));
+		expect(open('discussion')).not.toContain(t('discussion.voteNow'));
+		// Nor to one who may not lead it, as a bot, or to one who watches.
+		expect(open('round_result', {}, false)).not.toContain(t('round.next'));
+		expect(open('game_over', {}, false)).not.toMatch(back);
+		expect(open('round_result', { watching: true })).not.toContain(t('round.next'));
+		expect(open('game_over', { watching: true })).not.toMatch(back);
+	});
+
 	it('holds what the player could press while the room opens again, under its banner', () => {
 		const html = draw(snapshotOf('role_reveal', { live: false, own: PRIVATE.civilian() }));
 		expect(html).toContain(kit('kit.reconnecting'));

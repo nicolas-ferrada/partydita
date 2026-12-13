@@ -23,7 +23,10 @@ export const HIDDEN_WORD_ERROR_CODES = ['not_in_game', 'stale', 'wrong_phase'] a
 
 export type HiddenWordErrorCode = (typeof HIDDEN_WORD_ERROR_CODES)[number];
 
-/** `not_host`: only the host may. */
+/**
+ * `not_host`: only the host may, and in a public room (`RoomView.public`), which has none, any
+ * player seated in the game, but a bot.
+ */
 export const HIDDEN_WORD_HOST_ERROR_CODES = [...HIDDEN_WORD_ERROR_CODES, 'not_host'] as const;
 
 export type HiddenWordHostErrorCode = (typeof HIDDEN_WORD_HOST_ERROR_CODES)[number];
@@ -114,7 +117,10 @@ export function hiddenWordSetReady(round: number): Action<HiddenWordErrorCode> {
 	return { type: 'game.set_ready', payload: { round }, errors: HIDDEN_WORD_ERROR_CODES };
 }
 
-/** The host leaves the podium now, in `game_over`, and the room goes back to the lobby. */
+/**
+ * The host, or in a public room anyone seated in the game, leaves the podium now, in `game_over`,
+ * and the room goes back to the lobby.
+ */
 export function hiddenWordFinish(round: number): Action<HiddenWordHostErrorCode> {
 	return { type: 'game.finish', payload: { round }, errors: HIDDEN_WORD_HOST_ERROR_CODES };
 }

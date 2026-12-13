@@ -111,7 +111,9 @@
 	// Once the plaza shows, 3D or 2D, the characters' portraits render, in 3D where the 3D plaza drew
 	// on the graphics card, and flat elsewhere. After a game, a card at the top says for a few
 	// seconds what it gave the player and who else went up a level, over everything but the menus,
-	// the dialogs and the maintenance screen.
+	// the dialogs and the maintenance screen. After a game in a public room, once that card closes, at
+	// most once a day, a card among the notices, and over the table's panel at a table, asks whether
+	// the player plays with their family: its button invites to their own room and takes them there.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	// A game's "Share" opens the dialog that shares its result as an image, over the game, which covers
@@ -128,7 +130,7 @@
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
-	import type { Character, PlazaGesture } from '@partydita/protocol';
+	import { stayInRoom, type Character, type PlazaGesture } from '@partydita/protocol';
 	import {
 		borderHeight,
 		ChunkFailureNote,
@@ -157,10 +159,14 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
 	import type { BlockedLink } from './blockedLink';
+	import type { CallReturn } from './callReturn';
+	import CallReturnNotice from './CallReturnNotice.svelte';
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
 	import { hasEntry, invitedRoom, showsEntry } from './entry';
+	import type { FamilyInvite } from './familyInvite';
+	import FamilyInviteCard from './FamilyInviteCard.svelte';
 	import Friends from './Friends.svelte';
 	// The app's own Roboto, the page's type below and every game's.
 	import './fonts/roboto.css';
@@ -182,7 +188,7 @@
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import HostNotice from './HostNotice.svelte';
 	import type { InterfaceSizeSetting } from './interfaceSizeSetting.svelte';
-	import type { NewHost } from './hostNote';
+	import type { HostNote } from './hostNote';
 	import { inviteWords, offersInvite, type InviteNotes } from './invites';
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
@@ -207,7 +213,11 @@
 	import type { Menu } from './menu';
 	import type { MomentsShop } from './momentsShop';
 	import { MOVE_EASE, MOVE_MS } from './move';
+	import MoveNotice from './MoveNotice.svelte';
+	import { moveFor, moveText } from './publicMove';
 	import PlatformFailed from './PlatformFailed.svelte';
+	import type { PublicOffer } from './publicOffer';
+	import PublicOfferCard from './PublicOfferCard.svelte';
 	import type { PageLayout } from './pageLayout';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import MomentsSheet from './MomentsSheet.svelte';
@@ -321,6 +331,8 @@
 		reconnecting,
 		liveNote,
 		hostNote,
+		activity,
+		family,
 		teamEntrance,
 		liveEnd,
 		leaving,
@@ -448,8 +460,21 @@
 		reconnecting: ReconnectingNote;
 		/** Who streams, while the notice that the room is live shows. */
 		liveNote: LiveNote;
-		/** Who hosts the room now, while the notice that its host changed shows. */
-		hostNote: Readable<NewHost | null>;
+		/**
+		 * Who hosts the room, while the notice that says it shows: as the player came in, or as the
+		 * role changed hands.
+		 */
+		hostNote: Readable<HostNote | null>;
+		/**
+		 * Inside an Activity: the offer of a public room to a player alone in its room, while it shows,
+		 * and the way back to its room from a public room, while its notice counts down.
+		 */
+		activity: { readonly offer: PublicOffer; readonly back: CallReturn };
+		/**
+		 * After a game in a public room, the card that asks whether the player plays with their family,
+		 * while it shows, with the player's own room its button invites to.
+		 */
+		family: FamilyInvite;
 		/** One of Partydita's team coming into the room, while its notice shows. */
 		teamEntrance: TeamEntrances;
 		/** What the room's stream ending brings the player to, while its notice shows. */
@@ -909,12 +934,13 @@
 	// Not at a table, where the game's screen marks the room as live: it waits for the plaza.
 	const streamers = $derived(atTable ? undefined : liveNoteState.current);
 	const hostNoteState = $derived(fromStore(hostNote));
-	// What the notice that the room has a new host says while it shows, or nothing: in the plaza
-	// among the other notices, and at a table, where they hide, over the game's screen.
+	// What the notice of who hosts the room says while it shows, or nothing: in the plaza among the
+	// other notices, and at a table, where they hide, over the game's screen.
 	const newHost = $derived.by(() => {
 		const now = hostNoteState.current;
 		if (now === null) return '';
-		return now.you ? i18n.t('room.hostNowYou') : i18n.t('room.hostNow', { name: now.name });
+		if (now.you) return i18n.t(now.changed ? 'room.hostNowYou' : 'room.hostIsYou');
+		return i18n.t(now.changed ? 'room.hostNow' : 'room.hostIs', { name: now.name });
 	});
 	const liveEndState = $derived(fromStore(liveEnd));
 	// What the notice that the room's stream ended says while it shows, or nothing, where the host's
@@ -984,6 +1010,39 @@
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
 	const roomPublic = $derived(stayRoom?.view.public === true);
+	// A public room about to take its people to a fuller one, while the player is in it, with "Stay":
+	// among the notices in the plaza, and over the table's panel at a table, where the room's lobby
+	// may be.
+	const roomMove = $derived(online ? moveFor(stayRoom) : undefined);
+	// Screen readers hear it from the page's own status at a table, where the panel shows it outside
+	// the notices' status.
+	const roomMoveText = $derived(roomMove && atTable ? moveText(i18n.t, roomMove.people) : '');
+	const stayHere = () => {
+		if (roomsNow.kind === 'room') void roomsNow.connection.act(stayInRoom());
+	};
+	// Inside an Activity, the offer of a public room to a player alone in its room, and the way back
+	// to it from a public room: among the notices in the plaza, and over the table's panel at a table,
+	// where the room's lobby may be.
+	const offerState = $derived(fromStore(activity.offer));
+	const offer = $derived(
+		player && offerState.current.kind !== 'hidden' ? offerState.current : undefined,
+	);
+	const backState = $derived(fromStore(activity.back));
+	const goingBack = $derived(
+		backState.current.kind === 'counting' ? backState.current.until : undefined,
+	);
+	// Screen readers hear them from the page's own status at a table, as a public room's move.
+	const activityText = $derived.by(() => {
+		if (!atTable) return '';
+		if (goingBack !== undefined) return i18n.t('activity.returnTitle');
+		return offer ? i18n.t('activity.offerTitle') : '';
+	});
+	// After a game in a public room, the card that asks whether the player plays with their family:
+	// among the notices in the plaza, and over the table's panel at a table, where the room's lobby is.
+	// Screen readers hear it from the page's own status at a table, as the offer above.
+	const familyState = $derived(fromStore(family));
+	const familyShown = $derived(familyState.current.kind === 'shown');
+	const familyText = $derived(familyShown && atTable ? i18n.t('family.title') : '');
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
@@ -1540,6 +1599,13 @@
 	{#if reconnectingNotice}
 		<ReconnectingNotice {i18n} />
 	{/if}
+	{#if roomMove && !atTable && roomsNow.kind === 'room'}
+		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
+	{/if}
+	{#if !atTable}
+		{@render activityNotices()}
+		{@render familyNotice()}
+	{/if}
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
 	{/if}
@@ -1557,13 +1623,19 @@
 	{/if}
 </div>
 
-<!-- The new host, for screen readers, here alone, so that they hear it once wherever it shows, and
-     as the player sits or stands up meanwhile. There before it, and never inert. -->
+<!-- Who hosts the room, for screen readers, here alone, so that they hear it once wherever it shows,
+     and as the player sits or stands up meanwhile. There before it, and never inert. -->
 <p class="spoken" role="status">{newHost}</p>
 <!-- The same for the notice that the room's stream ended. -->
 <p class="spoken" role="status">{liveEndText}</p>
 <!-- And for the notice that one of Partydita's team came in. -->
 <p class="spoken" role="status">{teamText}</p>
+<!-- And for a public room's move, at a table. -->
+<p class="spoken" role="status">{roomMoveText}</p>
+<!-- And for the offer of a public room in an Activity, and the way back from one, at a table. -->
+<p class="spoken" role="status">{activityText}</p>
+<!-- And for the card that asks whether the player plays with their family, at a table. -->
+<p class="spoken" role="status">{familyText}</p>
 
 {#if flat}
 	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
@@ -1695,7 +1767,9 @@
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 				moments={momentsButton}
-				notice={missingGame ? missingAtTable : undefined}
+				notice={missingGame || roomMove || offer || goingBack !== undefined || familyShown
+					? atTableNotices
+					: undefined}
 			/>
 		{/if}
 		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
@@ -1718,8 +1792,46 @@
 	</div>
 </div>
 
-{#snippet missingAtTable()}
-	<MissingGame {i18n} relaunch={platform.relaunch} reached={tableReached} />
+{#snippet atTableNotices()}
+	{#if missingGame}
+		<MissingGame {i18n} relaunch={platform.relaunch} reached={tableReached} />
+	{/if}
+	{#if roomMove && roomsNow.kind === 'room'}
+		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
+	{/if}
+	{@render activityNotices()}
+	{@render familyNotice()}
+{/snippet}
+
+<!-- After a game in a public room: whether the player plays with their family, whose button invites
+     to their own room straight from the press and takes them there. -->
+{#snippet familyNotice()}
+	{#if familyShown}
+		<FamilyInviteCard {i18n} onInvite={family.go} onClose={family.close} />
+	{/if}
+{/snippet}
+
+<!-- Inside an Activity: the offer of a public room, with the nickname the player would play under,
+     whose Change opens the account screen; and the way back to the Activity's room. -->
+{#snippet activityNotices()}
+	{#if offer && player}
+		<PublicOfferCard
+			{i18n}
+			{offer}
+			name={player.name}
+			onGo={() => void activity.offer.go()}
+			onChange={() => account.setOpen(true)}
+			onClose={activity.offer.close}
+		/>
+	{/if}
+	{#if goingBack !== undefined}
+		<CallReturnNotice
+			{i18n}
+			until={goingBack}
+			now={activity.back.now}
+			onStay={activity.back.stay}
+		/>
+	{/if}
 {/snippet}
 
 <!-- After the table's panel, so that where it goes over the plaza, they still cover it as it goes. -->
@@ -2798,6 +2910,17 @@
 	.table.open.full,
 	.table.open.band {
 		padding-top: env(safe-area-inset-top);
+	}
+
+	/* On a computer the table comes and goes from the right, so with no plaza beside it, the strip's
+	   room it keeps closed goes at once as it comes in, and comes back only once it's out: its panel
+	   isn't laid out short while it moves, which would show a scrollbar for as long as it did. */
+	:global([data-layout='computer']) .table.full {
+		--padding-move: 0s var(--move-time);
+	}
+
+	:global([data-layout='computer']) .table.open.full {
+		--padding-move: 0s;
 	}
 
 	/* Beside a computer's column, from its edge to the screen's, its content within the screen's safe

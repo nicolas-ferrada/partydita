@@ -5,6 +5,7 @@ import {
 	answerDaily,
 	buyItem,
 	findRoomByCode,
+	getActivityRoom,
 	getDailyStatus,
 	getMe,
 	getMyProfile,
@@ -15,12 +16,14 @@ import {
 	readServerMessage,
 	readSessionClaims,
 	refreshSession,
+	signInWithDiscordActivity,
 	startDaily,
 	type ApiRequest,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { STATES } from './states.ts';
 import {
+	ACTIVITY_ROOM,
 	ANA,
 	BETO,
 	CARO,
@@ -36,6 +39,7 @@ import {
 // Every call the faked server answers, as the app makes it.
 const CALLS: readonly ApiRequest<unknown, string>[] = [
 	refreshSession(),
+	signInWithDiscordActivity('a11y-code'),
 	acceptConsent(),
 	getMe(),
 	getMyProfile(),
@@ -49,6 +53,8 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	getRoomTicket(ROOM_ID),
 	findRoomByCode(FRIENDS_CODE),
 	getRoomTicket(FRIENDS_ID),
+	getActivityRoom({ instanceId: 'a11y-instance', locale: 'en' }),
+	getRoomTicket(ACTIVITY_ROOM.roomId),
 	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),
 ];
 
@@ -88,11 +94,12 @@ describe('the screen states', () => {
 		expect(sheetAlone.map(({ name }) => name)).toEqual([]);
 	});
 
-	it("open their room with messages the room's socket reads", () => {
+	it("open their rooms with messages the room's socket reads", () => {
 		for (const state of STATES) {
 			if (!state.room) continue;
 			const sent = [
 				state.room.welcome,
+				...(state.rooms ?? []).map((room) => room.welcome),
 				...state.steps.flatMap((step) => ('send' in step ? [step.send] : [])),
 			];
 			for (const message of sent) {

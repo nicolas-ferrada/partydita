@@ -4,6 +4,7 @@
 // drawn: a new word bends the motion from there, so nothing snaps, and only a member drawn very far
 // from their word appears there instead of walking.
 import type { Character } from '@partydita/protocol';
+import type { IconName } from '@partydita/ui/icons';
 import { designFor, sameCharacter } from './avatars/character';
 import { RATE, type AvatarView, type Crowd, type Seat } from './avatars/crowd';
 import { blendAt, stepBlend, type Blend } from './blend';
@@ -24,6 +25,11 @@ export interface PlazaMember {
 	 * Partydita's team. Left out, none.
 	 */
 	readonly mark?: string;
+	/**
+	 * One of the chrome's icons before their name, and before their mark, as the client picks it,
+	 * such as the room host's crown. Left out, none.
+	 */
+	readonly icon?: IconName;
 	/**
 	 * Whether they're away: they show dimmed and hold still where they were, and a walk that comes
 	 * meanwhile is played once they're back.
@@ -65,6 +71,7 @@ export interface MemberView {
 	readonly avatar: number;
 	readonly name: string;
 	readonly mark: string | undefined;
+	readonly icon: IconName | undefined;
 	readonly away: boolean;
 }
 
@@ -170,6 +177,7 @@ interface Record {
 	readonly avatar: number;
 	name: string;
 	mark: string | undefined;
+	icon: IconName | undefined;
 	away: boolean;
 	character: Character | null;
 	givesUpSeat: boolean;
@@ -396,6 +404,7 @@ export function createMembers(options: MembersOptions): Members {
 					avatar,
 					name: member.name,
 					mark: member.mark,
+					icon: member.icon,
 					away: member.away,
 					character: member.character,
 					givesUpSeat: member.givesUpSeat ?? false,
@@ -413,6 +422,7 @@ export function createMembers(options: MembersOptions): Members {
 			}
 			r.name = member.name;
 			r.mark = member.mark;
+			r.icon = member.icon;
 			r.givesUpSeat = member.givesUpSeat ?? false;
 			r.strolls = member.strolls ?? false;
 			if (!sameCharacter(r.character, member.character)) {
@@ -445,7 +455,8 @@ export function createMembers(options: MembersOptions): Members {
 		},
 		each(visit) {
 			for (const [id, r] of records) {
-				if (r.placed) visit({ id, avatar: r.avatar, name: r.name, mark: r.mark, away: r.away });
+				if (r.placed)
+					visit({ id, avatar: r.avatar, name: r.name, mark: r.mark, icon: r.icon, away: r.away });
 			}
 		},
 		avatarOf: (id) => records.get(id)?.avatar,

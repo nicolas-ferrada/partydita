@@ -9,6 +9,7 @@ const entry = (id: string, table: RosterEntry['table'], you = false): RosterEntr
 	name: id,
 	avatar: null,
 	host: false,
+	crown: false,
 	away: false,
 	watching: false,
 	you,

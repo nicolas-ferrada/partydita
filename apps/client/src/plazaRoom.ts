@@ -1,7 +1,8 @@
 // The plaza follows the room the player is in: the room's members are drawn in it, each in their
-// character, the mark of Partydita's team by the name of those the room says are on it, moved by
-// the walks the room passes on, and the player's own walks go out to the room as the plaza tells
-// them, or, while the 2D plaza shows in its place, as that one seats them. A
+// character, the mark of Partydita's team by the name of those the room says are on it, and the
+// host's crown by theirs where the roster crowns them, moved by the walks the room passes on, and
+// the player's own walks go out to the room as the plaza tells them, or, while the 2D plaza shows
+// in its place, as that one seats them. A
 // seat two members sit in is kept by the one earlier in the room's order, but at a game's table,
 // where every screen seats each member the same, the player keeps their own. Of two who stand too
 // close, the one later in the room's order steps aside, which the plaza is told. Bots, which send no
@@ -68,6 +69,9 @@ export interface PlazaRoomOptions {
 	 */
 	readonly teamMark: () => string;
 }
+
+/** The icon before the host's name over them, as the room's panel marks the host. */
+const CROWN: NonNullable<PlazaMember['icon']> = 'crown';
 
 /** A member's latest walk, and when it began, on `now`'s clock. */
 interface Seen {
@@ -150,14 +154,25 @@ export function createPlazaRoom({
 		const members = new Map<string, PlazaMember>();
 		const characters = new Map(room?.view.players.map((player) => [player.id, player.character]));
 		const isBot = new Set(room ? membersOf(room).flatMap(({ id, bot }) => (bot ? [id] : [])) : []);
-		for (const { id, name, away, you, team } of roster) {
+		for (const { id, name, away, you, team, crown } of roster) {
 			// A key this app can't draw counts as none: the member wears their id's.
 			const character = readCharacterKey(characters.get(id) ?? null);
 			// A bot gives its seat up to a person, and every screen then moves it on; and it strolls
 			// on its own, off the tables' seats.
 			const bot = isBot.has(id);
 			const mark = team ? { mark: teamMark() } : {};
-			if (!you) members.set(id, { name, ...mark, away, character, givesUpSeat: bot, strolls: bot });
+			const icon = crown ? { icon: CROWN } : {};
+			if (!you) {
+				members.set(id, {
+					name,
+					...mark,
+					...icon,
+					away,
+					character,
+					givesUpSeat: bot,
+					strolls: bot,
+				});
+			}
 		}
 		for (const id of drawn.keys()) {
 			if (members.has(id)) continue;
@@ -169,6 +184,7 @@ export function createPlazaRoom({
 			if (
 				was?.name === member.name &&
 				was.mark === member.mark &&
+				was.icon === member.icon &&
 				was.away === member.away &&
 				was.givesUpSeat === member.givesUpSeat &&
 				was.strolls === member.strolls &&

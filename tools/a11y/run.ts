@@ -18,6 +18,7 @@ import { es } from '../../packages/core/src/i18n/es.ts';
 import type { Locale } from '../../packages/core/src/i18n/locale.ts';
 import { pt } from '../../packages/core/src/i18n/pt.ts';
 import { audit } from './audit.ts';
+import { discordQuery, tellPeople } from './discord.ts';
 import { fakeServer, type FakedServer } from './fake.ts';
 import type { Named, State, Step } from './state.ts';
 import type { Audit } from './verdict.ts';
@@ -181,9 +182,12 @@ async function auditOne(
 		await devtools.send('Animation.setPlaybackRate', { playbackRate: ANIMATION_SPEED });
 		// Where a step runs the page's clock on: until then, it runs as the real one.
 		if (state.steps.some((step) => 'later' in step)) await page.clock.install();
-		// The player's own room the page asks for itself, with no room in its address.
-		const path = state.room && !state.room.mine ? `/?room=${state.room.code}` : '/';
-		await page.goto(new URL(path, origin).href);
+		// The player's own room the page asks for itself, with no room in its address. A Discord
+		// Activity's page comes with Discord's query.
+		const address = new URL('/', origin);
+		if (state.discord) address.search = discordQuery(look.device.hasTouch === true).toString();
+		if (state.room && !state.room.mine) address.searchParams.set('room', state.room.code);
+		await page.goto(address.href);
 		// Through the debugging protocol, which shoots the page as it's laid out, zoomed in too, where
 		// Playwright's own screenshot would lay it out at the look's size first.
 		const shoot = async (suffix?: string) => {
@@ -249,6 +253,7 @@ async function play(
 	if ('send' in step) return void (await server.send(step.send));
 	if ('drop' in step) return void (await server.drop());
 	if ('later' in step) return void (await page.clock.fastForward(step.later));
+	if ('people' in step) return void (await tellPeople(page, step.people, STEP_TIMEOUT_MS));
 	if ('pad' in step) return void (await padPress(page, look, devtools, step.pad));
 	if ('type' in step) {
 		return void (await find(page, look, step.type.into).fill(step.type.text, {

@@ -253,6 +253,7 @@ describe('the room’s panel', () => {
 				name: 'Luna',
 				avatar: null,
 				host: true,
+				crown: true,
 				away: false,
 				watching: false,
 				you: true,
@@ -264,6 +265,7 @@ describe('the room’s panel', () => {
 				name: 'Sol',
 				avatar: null,
 				host: false,
+				crown: false,
 				away: false,
 				watching: false,
 				you: false,
@@ -275,6 +277,7 @@ describe('the room’s panel', () => {
 				name: 'Pixel',
 				avatar: null,
 				host: false,
+				crown: false,
 				away: false,
 				watching: false,
 				you: false,
@@ -314,6 +317,7 @@ describe('the room’s panel', () => {
 						name: 'Sol',
 						avatar: null,
 						host: false,
+						crown: false,
 						away: true,
 						watching: true,
 						you: false,
@@ -1004,4 +1008,27 @@ describe('the room’s panel’s "Join with a code"', () => {
 			expect(inRoomWith(locale, { kind: 'idle' })).not.toContain('aria-invalid="true"');
 		},
 	);
+});
+
+describe('the room’s panel and its bots', () => {
+	const takesOut = translator('en')('member.removeBot', { name: 'Pixel' });
+	/** The panel in the lobby of `snapshot`'s room, as HTML. */
+	const lobbyOf = (snapshot: RoomSnapshot): string =>
+		panelIn('en', { phase: 'in', room: snapshot });
+	/** Luna's room, but public, on `you`'s screen: it has no host. */
+	const open = (you: string): RoomSnapshot => {
+		const own = room();
+		return { ...own, you, view: { ...own.view, hostId: null, public: true } };
+	};
+
+	it('lets the host take a bot out, and nobody else in a room of their own', () => {
+		expect(lobbyOf(room())).toContain(takesOut);
+		expect(lobbyOf({ ...room(), you: SOL })).not.toContain(takesOut);
+	});
+
+	it('lets anyone seated in a public room, which has no host, take a bot out, but not its audience', () => {
+		expect(lobbyOf(open(LUNA))).toContain(takesOut);
+		expect(lobbyOf(open(SOL))).toContain(takesOut);
+		expect(lobbyOf({ ...open(BETO), audience: { points: 0 } })).not.toContain(takesOut);
+	});
 });

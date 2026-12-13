@@ -230,28 +230,44 @@ describe('playerView', () => {
 });
 
 describe('standsBefore', () => {
-	it('names who stands a step or more before the player, toward the camera, and nobody else', () => {
-		const at = standing(PLAYER_START);
-		const camera = cameraPosition(
-			playerView(
-				() => at,
-				() => coversOn(1280, 720),
-			)(16 / 9),
-		);
-		const length = Math.hypot(camera.x - at.x, camera.z - at.z);
-		const toward = { x: (camera.x - at.x) / length, z: (camera.z - at.z) / length };
-		/** Who stands `ahead` metres toward the camera from the player, and `aside` across. */
-		const there = (ahead: number, aside: number): Spot => ({
-			x: at.x + toward.x * ahead - toward.z * aside,
-			z: at.z + toward.z * ahead + toward.x * aside,
-		});
-		// Right before them, a few steps before them, and off to a side before them.
+	const at = standing(PLAYER_START);
+	const camera = cameraPosition(
+		playerView(
+			() => at,
+			() => coversOn(1280, 720),
+		)(16 / 9),
+	);
+	const length = Math.hypot(camera.x - at.x, camera.z - at.z);
+	const toward = { x: (camera.x - at.x) / length, z: (camera.z - at.z) / length };
+	/** Who stands `ahead` metres toward the camera from the player, and `aside` across. */
+	const there = (ahead: number, aside: number): Spot => ({
+		x: at.x + toward.x * ahead - toward.z * aside,
+		z: at.z + toward.z * ahead + toward.x * aside,
+	});
+
+	it('names who stands a step or more before the player, in the camera’s way', () => {
+		// Right before them, a few steps before them, and half a body to a side before them.
 		for (const [ahead, aside] of [
 			[0.8, 0],
 			[3, 0.4],
-			[1.5, -2],
+			[1.5, -2 * BODY_RADIUS + 0.05],
 		] as const)
-			expect(standsBefore(at, there(ahead, aside))).toBe(true);
+			expect(standsBefore(at, there(ahead, aside), camera)).toBe(true);
+	});
+
+	it('names who stands more than halfway to the camera, to a side too', () => {
+		expect(standsBefore(at, there(length * 0.6, 2), camera)).toBe(true);
+		expect(standsBefore(at, there(length * 0.6, -3), camera)).toBe(true);
+	});
+
+	it('leaves friends before them but to a side in view, and whoever is beside or behind', () => {
+		// Before them but clear of the camera's line to them, as friends gathered round.
+		for (const [ahead, aside] of [
+			[1.5, -2],
+			[1, 1.2],
+			[2, 2 * BODY_RADIUS + 0.05],
+		] as const)
+			expect(standsBefore(at, there(ahead, aside), camera)).toBe(false);
 		// Beside them, touching, and behind them.
 		for (const [ahead, aside] of [
 			[BEFORE - 0.05, 0.85],
@@ -259,8 +275,12 @@ describe('standsBefore', () => {
 			[-1, 0],
 			[-3, 1],
 		] as const)
-			expect(standsBefore(at, there(ahead, aside))).toBe(false);
-		expect(standsBefore(at, at)).toBe(false);
+			expect(standsBefore(at, there(ahead, aside), camera)).toBe(false);
+		expect(standsBefore(at, at, camera)).toBe(false);
+	});
+
+	it('names nobody with the camera right over the player', () => {
+		expect(standsBefore(at, there(1, 0), at)).toBe(false);
 	});
 });
 

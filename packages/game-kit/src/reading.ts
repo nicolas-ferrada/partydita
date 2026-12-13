@@ -1,9 +1,10 @@
 // What every game's screen reads from the room's snapshot besides its own views: a view read with
 // the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
-// they host, play or watch, whether the room is live, its step, the phase's deadline, who's who,
-// whether the player is in the audience, playing as its seat, the room's audience as everyone sees
-// it, and whether the player's streamer mode is on. And what follows from it alike in every game:
-// whether the game's host controls are the player's, and the total the header's chip shows.
+// they host, lead the room's flow, play or watch, whether the room is live, its step, the phase's
+// deadline, who's who, whether the player is in the audience, playing as its seat, the room's
+// audience as everyone sees it, and whether the player's streamer mode is on. And what follows from
+// it alike in every game: whether the game's host controls are the player's, and its controls that
+// move it on, and the total the header's chip shows.
 import { ProtocolError } from '@partydita/protocol';
 import type { GameCrowd, GameSeat, GameSnapshot } from './context';
 
@@ -22,10 +23,18 @@ export interface ScreenRoom {
 	/** The player's own id: the audience's seat's, where they're in the audience. */
 	readonly you: string;
 	/**
-	 * The player hosts the room, so the room's "End game" is theirs, and the game's own host controls
-	 * too, where they have a seat in it (`hostSeated`).
+	 * The player hosts the room, which a public room never has, so the room's "End game" is theirs,
+	 * and the game's own controls that cut someone else short too, as skipping a turn, where they have
+	 * a seat in it (`hostSeated`).
 	 */
 	readonly hosting: boolean;
+	/**
+	 * The player leads the room's flow (`GameSnapshot.mayLead`): its host, and in a public room,
+	 * anyone seated in it. The game's controls that move it on past what's already over, as "Next" at
+	 * a round's result and its podium's "Back to the lobby", are theirs, where they have a seat in it
+	 * (`leadSeated`).
+	 */
+	readonly leading: boolean;
 	/**
 	 * The player is in the room's audience, playing as its seat: their moves are votes, which the room
 	 * keeps with no view of them, and their private view, where the game has one, is the seat's.
@@ -55,6 +64,7 @@ export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
 	return {
 		you: snapshot.you,
 		hosting: snapshot.host === snapshot.you,
+		leading: snapshot.mayLead ?? snapshot.host === snapshot.you,
 		inAudience: snapshot.inAudience === true,
 		crowd: snapshot.crowd ?? null,
 		streamerMode: snapshot.streamerMode === true,
@@ -85,20 +95,39 @@ export function watchingOf(
 	return snapshot.watching || (players !== undefined && !players.includes(snapshot.you));
 }
 
-/** What the screen says of the player: whether they host, and whether they only watch the game. */
-interface Seated {
-	readonly hosting: boolean;
+/** Whether the player only watches the game. */
+interface Watching {
 	/** They have no seat in what the view plays, as the game reads it (`watchingOf`). */
 	readonly watching: boolean;
 }
 
+/** What the screen says of the player: whether they host, and whether they only watch the game. */
+interface Seated extends Watching {
+	readonly hosting: boolean;
+}
+
+/** What the screen says of the player: whether they lead, and whether they only watch the game. */
+interface SeatedLead extends Watching {
+	readonly leading: boolean;
+}
+
 /**
- * Whether the game's own host controls are the player's, as its podium's "Back to the lobby": only a
- * host who has a seat in it, since the room refuses a game's action from one who only watches, as a
- * host who came in mid-game. The room's "End game" is any host's.
+ * Whether the game's own host controls are the player's, those that cut someone else short, as the
+ * Impostor's skip of a turn: only a host who has a seat in it, since the room refuses a game's
+ * action from one who only watches, as a host who came in mid-game. The room's "End game" is any
+ * host's. A public room has no host, so nobody has them there.
  */
 export function hostSeated({ hosting, watching }: Seated): boolean {
 	return hosting && !watching;
+}
+
+/**
+ * Whether the game's controls that move it on past what's already over are the player's, as "Next"
+ * at a round's result and its podium's "Back to the lobby": only one who leads the room's flow and
+ * has a seat in the game, since the room refuses a game's action from one who only watches.
+ */
+export function leadSeated({ leading, watching }: SeatedLead): boolean {
+	return leading && !watching;
 }
 
 /**

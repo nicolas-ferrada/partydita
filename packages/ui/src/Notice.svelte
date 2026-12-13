@@ -16,6 +16,7 @@
 		icon,
 		title,
 		line,
+		counting = false,
 		action,
 		...rest
 	}: Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'style' | 'title' | 'children'> & {
@@ -25,6 +26,11 @@
 		title: string;
 		/** More, in quieter words under it. */
 		line?: string | undefined;
+		/**
+		 * Its line counts down by itself, as the seconds left: a timer, which screen readers read when
+		 * they reach it, never each time it changes, so that the notice is heard once.
+		 */
+		counting?: boolean;
 		/** Its one action, as "Reload" or "Got it". */
 		action?: { readonly label: string; readonly onPress: () => void } | undefined;
 	} = $props();
@@ -37,7 +43,7 @@
 	<div class="words" id="{id}-words">
 		<p class="title">{title}</p>
 		{#if line}
-			<p class="line">{line}</p>
+			<p class="line" role={counting ? 'timer' : undefined}>{line}</p>
 		{/if}
 	</div>
 	{#if action}

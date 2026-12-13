@@ -1,13 +1,14 @@
-// What the host asks of the running awards: moving on, naming the award on screen so that a late or
-// repeated tap never skips more than one; leaving the night's table; and the codes each may be
-// refused with.
+// What the host, or in a public room anyone seated in it, asks of the running awards: moving on,
+// naming the award on screen so that a late or repeated tap never skips more than one; leaving the
+// night's table; and the codes each may be refused with.
 import type { AwardsPhaseViews } from './awardsView';
 import type { Action } from './roomActions';
 
 /**
  * Codes any of the awards' actions may be refused with, besides any action's
- * (`ACTION_ERROR_CODES`): `not_host`, only the host acts in the ceremony. A host who isn't seated
- * in it, as one who became host while watching, gets the room's `spectator`.
+ * (`ACTION_ERROR_CODES`): `not_host`, only the host acts in the ceremony, and in a public room
+ * (`RoomView.public`), which has none, anyone seated in it, but a bot. One who isn't seated in it,
+ * as a host who became host while watching, gets the room's `spectator`.
  */
 export const AWARDS_ERROR_CODES = ['not_host'] as const;
 

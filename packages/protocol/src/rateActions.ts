@@ -90,7 +90,8 @@ export const RATE_READY_ERROR_CODES = [...RATE_ERROR_CODES, 'wrong_phase'] as co
 export type RateReadyErrorCode = (typeof RATE_READY_ERROR_CODES)[number];
 
 /**
- * - `not_host`: only the host may.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), which has none, any
+ *   player seated in the game, but a bot.
  * - `wrong_phase`: not on the podium.
  */
 export const RATE_HOST_ERROR_CODES = [...RATE_ERROR_CODES, 'not_host', 'wrong_phase'] as const;
@@ -142,7 +143,10 @@ export function rateSetReady(round: number): Action<RateReadyErrorCode> {
 	return { type: 'game.set_ready', payload: { round }, errors: RATE_READY_ERROR_CODES };
 }
 
-/** The host leaves the podium now, in `game_over`, and the room goes back to the lobby. */
+/**
+ * The host, or in a public room anyone seated in the game, leaves the podium now, in `game_over`,
+ * and the room goes back to the lobby.
+ */
 export function rateFinish(round: number): Action<RateHostErrorCode> {
 	return { type: 'game.finish', payload: { round }, errors: RATE_HOST_ERROR_CODES };
 }

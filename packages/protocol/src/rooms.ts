@@ -1,7 +1,7 @@
 // Getting into a room over HTTP: creating one, the player's own, a public one, finding one by its
 // code, the Activity's room, and a ticket to open its socket.
 import type { ContentLocale } from './locales';
-import { object, parser, string, type Parse } from './parse';
+import { object, parser, string, type Parse, type Reader } from './parse';
 import type { ApiRequest } from './request';
 
 /** A room, as every way into one answers it. */
@@ -12,12 +12,13 @@ export interface RoomRef {
 	readonly code: string;
 }
 
-export const parseRoomRef: Parse<RoomRef> = parser(
-	object((room) => ({
-		roomId: room.required('roomId', string),
-		code: room.required('code', string),
-	})),
-);
+/** A room as a message names it, where the server sends the player on to it. */
+export const roomRef: Reader<RoomRef> = object((room) => ({
+	roomId: room.required('roomId', string),
+	code: room.required('code', string),
+}));
+
+export const parseRoomRef: Parse<RoomRef> = parser(roomRef);
 
 /** How many letters a room's code has. */
 export const ROOM_CODE_LENGTH = 4;

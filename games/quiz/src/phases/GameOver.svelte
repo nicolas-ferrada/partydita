@@ -57,7 +57,7 @@
 	detailOf={(id) =>
 		play.t('over.right', { right: view.right[id] ?? 0, total: view.history.length })}
 	{points}
-	hosting={screen.hosting}
+	leading={screen.leading}
 	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', quizFinish())}

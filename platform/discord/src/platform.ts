@@ -15,6 +15,7 @@ import {
 import type { ActivityChannel, RoomPlatform } from '@partydita/protocol';
 import { createDiscordClipboard } from './copy';
 import type { DiscordFetch } from './moment';
+import { createPeopleReports } from './people';
 import { createThermalReports } from './thermal';
 
 /** What the platform asks of `authorize`: a code for the player's identity, and nothing more. */
@@ -35,6 +36,10 @@ interface Sdk {
 		event: 'THERMAL_STATE_UPDATE',
 		listener: (event: { readonly thermal_state: unknown }) => unknown,
 	): Promise<unknown>;
+	subscribe(
+		event: 'ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE',
+		listener: (event: { readonly participants: unknown }) => unknown,
+	): Promise<unknown>;
 	close(code: number, message: string): void;
 	readonly commands: {
 		authorize(args: AuthorizeArgs): Promise<{ readonly code: string }>;
@@ -43,6 +48,7 @@ interface Sdk {
 		openExternalLink(args: { readonly url: string }): Promise<unknown>;
 		openInviteDialog(): Promise<unknown>;
 		shareLink(args: { readonly message: string }): Promise<{ readonly success: boolean }>;
+		getActivityInstanceConnectedParticipants(): Promise<{ readonly participants: unknown }>;
 	};
 }
 
@@ -157,8 +163,13 @@ export function createDiscordPlatform({
 	timers,
 }: DiscordOptions): Platform {
 	const { thermal, report } = createThermalReports();
+	const { people, report: reportPeople } = createPeopleReports();
 	const created = create(clientId, loadSdk);
-	const started = withinTime(start(created, report, fetch), READY_TIMEOUT_MS, timers);
+	const started = withinTime(
+		start(created, { thermal: report, people: reportPeople }, fetch),
+		READY_TIMEOUT_MS,
+		timers,
+	);
 	const ready = started.then(() => {});
 	// Whoever asks reads the failure from ready(). Until someone does, it isn't an unhandled one.
 	ready.catch(() => {});
@@ -209,9 +220,10 @@ export function createDiscordPlatform({
 			signIn: {
 				available: true,
 				authorize: () => started.then((discord) => discord.authorize()),
-				// Discord's token opens the player's account for what needs it: sharing an image, only
-				// on a computer. Elsewhere nothing does, and the app fetches no token.
-				account: sharesImages ? { available: true, authenticate } : UNAVAILABLE,
+				// Discord's token opens the player's account for what needs it: on every device, the list
+				// of who has the Activity open, which Discord gives only to an authenticated SDK, and on a
+				// computer, sharing an image.
+				account: { available: true, authenticate },
 			},
 			redirect: UNAVAILABLE,
 		},
@@ -220,6 +232,9 @@ export function createDiscordPlatform({
 			available: true,
 			instanceId: () => started.then((discord) => discord.instanceId),
 		},
+		// Discord lists who has the Activity's instance open, with no scope beyond the sign-in's: once
+		// the player's account opens, and on every change.
+		activityPeople: { available: true, follow: people.follow },
 		// Discord's dialog invites to this Activity, and so to its room: it needs neither the room's
 		// code, nor its link, nor its line, and Discord writes its own invite. The room's link opens
 		// the room in a browser, out of the Activity, so it isn't offered to copy beside it.
@@ -330,16 +345,27 @@ function withinTime<Value>(promise: Promise<Value>, ms: number, timers: Timers):
 	});
 }
 
+/**
+ * Where the platform takes what Discord reports by itself: thermal states once the SDK is ready,
+ * and lists of the instance's participants once the player's account opens.
+ */
+interface Reports {
+	/** Each thermal state Discord sends. */
+	readonly thermal: (value: unknown) => void;
+	/** Each list of the instance's participants Discord sends. */
+	readonly people: (participants: unknown) => void;
+}
+
 /** Settles once the SDK is ready, with what the platform asks of Discord. */
 async function start(
 	created: Promise<Created>,
-	reportThermal: (value: unknown) => void,
+	reports: Reports,
 	fetch: DiscordFetch,
 ): Promise<Discord> {
 	const { sdk, clientId } = await created;
 	await sdk.ready();
-	// Discord takes the SDK's commands once it's ready. Getting ready doesn't wait for this one.
-	void followThermal(sdk, reportThermal);
+	// Discord takes the SDK's commands once it's ready. Getting ready doesn't wait for it.
+	void followThermal(sdk, reports.thermal);
 	return {
 		authorize: () => authorize(sdk, clientId),
 		openExternalLink: (url) => {
@@ -349,7 +375,12 @@ async function start(
 		instanceId: sdk.instanceId,
 		invite: () => openInviteDialog(sdk),
 		share: (message) => shareLink(sdk, message),
-		authenticate: (token) => openAccount(sdk, clientId, token, fetch),
+		authenticate: async (token) => {
+			const open = await openAccount(sdk, clientId, token, fetch);
+			// The platform hands on a token only until one opens the account, so this runs once.
+			if (open !== undefined) void followPeople(sdk, reports.people);
+			return open;
+		},
 	};
 }
 
@@ -450,6 +481,28 @@ async function followThermal(sdk: Sdk, report: (value: unknown) => void): Promis
 		await sdk.subscribe('THERMAL_STATE_UPDATE', (event) => report(event.thermal_state));
 	} catch {
 		// Nothing to do: an unknown state lowers nothing, and the reason holds nothing to act on.
+	}
+}
+
+/**
+ * Reports who has the Activity's instance open: the list Discord gives once asked, and each list
+ * its event sends on a change after. Discord refuses both to an SDK that isn't authenticated, though
+ * neither needs a scope, so they start only once the player's account opens: the SDK keeps the
+ * listener of a subscription Discord refused, and never asks again for that event. A list the event
+ * sends before the answer comes is the newer one, and the answer is dropped then. Without the event
+ * the count would go stale, so where subscribing fails it's never reported, and stays unknown.
+ */
+async function followPeople(sdk: Sdk, report: (participants: unknown) => void): Promise<void> {
+	let heard = false;
+	try {
+		await sdk.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', (event) => {
+			heard = true;
+			report(event.participants);
+		});
+		const { participants } = await sdk.commands.getActivityInstanceConnectedParticipants();
+		if (!heard) report(participants);
+	} catch {
+		// Nothing to do: an unknown count offers nothing, and the reason holds nothing to act on.
 	}
 }
 

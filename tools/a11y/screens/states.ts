@@ -32,6 +32,8 @@ import * as tuttiFrutti from '../../../games/tutti_frutti/src/fixtures.ts';
 import * as twentyOne from '../../../games/twenty_one/src/fixtures.ts';
 import type { Answer, Named, State, Step } from '../state.ts';
 import {
+	ACTIVITY_ANSWERS,
+	ACTIVITY_ROOM,
 	ANA,
 	BETO,
 	CARO,
@@ -197,8 +199,47 @@ const NIGHT_FINAL_NEXT: NonNullable<Room['session']> = {
 /** The same, hosted by Beto, with two in its audience. */
 const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
 
-/** The same lobby in a public room, where strangers meet. */
+/** The same lobby in a public room, where strangers meet: it has no host. */
 const PUBLIC_ROOM: Room = { ...LOBBY_ROOM, public: true };
+
+/**
+ * The same, about to take its people to a fuller public room of six, Caro staying: its time far
+ * enough ahead that its seconds still count while the check walks it.
+ */
+const MOVING_ROOM: Room = {
+	...PUBLIC_ROOM,
+	move: { people: 6, until: 10 * 60_000, stay: [CARO] },
+};
+
+/** The same public room at the Impostor's podium, Beto seated in the game. */
+const PUBLIC_PODIUM: Room = {
+	...PUBLIC_ROOM,
+	game: { id: 'impostor', phase: 'game_over', deadline: 60_000, view: impostor.VIEWS.game_over },
+};
+/**
+ * The player's own room, as the server gives it once the podium ends, for the card that invites the
+ * family: the page opens the public room by its link, so this is the one room it asks for.
+ */
+const FAMILY_ROOM: Answer = {
+	method: 'POST',
+	path: '/api/rooms',
+	status: 200,
+	body: { roomId: 'f4a1'.repeat(16), code: 'HOME' },
+};
+/** The game over: the public room back in its lobby, with the game's result, Beto's points in it. */
+const PODIUM_ENDS: Step = { send: changeTo(PUBLIC_ROOM) };
+
+/** The room of the Discord Activity the page opens in, Beto alone in it, as his own would be. */
+const ACTIVITY_ALONE: Room = { ...OWN_ROOM, at: ACTIVITY_ROOM };
+/** Inside the Activity, alone in it, as Discord says. */
+const IN_ACTIVITY_ALONE = {
+	room: ACTIVITY_ALONE,
+	answers: ACTIVITY_ANSWERS,
+	discord: { people: 1 },
+} as const;
+// Once the Activity's room has Beto in it, past the while a player waits alone there before the
+// offer of a public room.
+const ALONE_A_WHILE: readonly Step[] = [{ send: changeTo(ACTIVITY_ALONE) }, { later: 20_000 }];
 
 /**
  * The same, with three in its audience and a seat to give: Zoe asked to play, and two have points
@@ -405,6 +446,10 @@ const SHELL: readonly State[] = [
 	stateOf('notice/reconnecting', named('room.reconnecting', 'text'), {
 		room: LOBBY_ROOM,
 		steps: [{ drop: true }],
+	}),
+	// Who hosts the room, for a few seconds as Beto comes in: Ana.
+	stateOf('notice/host-here', named('room.hostIs', 'text', { name: 'Ana' }), {
+		room: LOBBY_ROOM,
 	}),
 	// The room's new host, for a few seconds: Beto, who hosts it now.
 	stateOf('notice/host', named('room.hostNowYou', 'text'), {
@@ -683,6 +728,50 @@ const ROOM: readonly State[] = [
 		room: { ...PUBLIC_ROOM, live: [ANA] },
 		steps: [OPEN_ROOM],
 	}),
+	// The public room taking its people to a fuller one between games: the notice among the others
+	// in the plaza, how many are there and its seconds, with "Stay"; and over the table's panel, at
+	// the table, where the room's lobby is.
+	stateOf('room/public/move', named('room.stay', 'button'), { room: MOVING_ROOM }),
+	stateOf('room/public/move-table', named('room.stay', 'button'), {
+		room: MOVING_ROOM,
+		steps: [SIT],
+	}),
+	// The public room back in its lobby from the podium of a game Beto played: the card that asks
+	// whether he plays with his family, over the table's panel, where the game's end leaves him; and
+	// among the notices in the plaza, once he stands up.
+	stateOf('room/public/family-table', named('family.invite', 'button'), {
+		room: PUBLIC_PODIUM,
+		answers: [FAMILY_ROOM],
+		steps: [PODIUM_ENDS],
+	}),
+	stateOf('room/public/family', named('family.invite', 'button'), {
+		room: PUBLIC_PODIUM,
+		answers: [FAMILY_ROOM],
+		steps: [PODIUM_ENDS, press('table.back')],
+	}),
+	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
+	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at
+	// the table.
+	stateOf('activity/offer', named('activity.offerGo', 'button'), {
+		...IN_ACTIVITY_ALONE,
+		steps: ALONE_A_WHILE,
+	}),
+	stateOf('activity/offer-table', named('activity.offerGo', 'button'), {
+		...IN_ACTIVITY_ALONE,
+		steps: [SIT, ...ALONE_A_WHILE],
+	}),
+	// Gone from there to a public room, as someone else opens the Activity: the way back to its room
+	// between games, its seconds counting, with "Stay".
+	stateOf('activity/return', named('activity.returnTitle', 'text'), {
+		...IN_ACTIVITY_ALONE,
+		rooms: [PUBLIC_ROOM],
+		steps: [
+			...ALONE_A_WHILE,
+			press('activity.offerGo'),
+			{ send: changeTo(PUBLIC_ROOM) },
+			{ people: 2 },
+		],
+	}),
 	// The gestures and quick phrases, from Emotes in the bar or the dock.
 	stateOf('room/moments', named('moments.title', 'dialog'), {
 		room: LOBBY_ROOM,
@@ -901,18 +990,27 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
-	// A public room's pick's lobby as someone seated in it who isn't its host reads it: the strip to
-	// change the game, its options and Start are theirs too, and nobody is named as who picked it.
+	// A public room's pick's lobby as someone seated in it reads it: it has no host, so the strip to
+	// change the game, its options and Start are theirs, and nobody is named as who picked it.
 	stateOf('table/lobby-public', LOBBY, {
-		room: { ...LOBBY_ROOM, public: true, selected: { id: 'impostor', options: {} } },
+		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
-	// The same lobby as its host reads it, the language's chip pressed: its lock, and why, in the
-	// place where its choices would open. Pressed with a controller's A: Playwright's own press waits
-	// for a chip that says it's locked (`aria-disabled`) to be enabled, which it never is.
-	stateOf('table/lobby-public-host', '.lobby .choices.why:not([hidden])', {
-		room: { ...PUBLIC_ROOM, host: BETO, selected: { id: 'impostor', options: {} } },
+	// The same lobby, the language's chip pressed: its lock, and why, in the place where its choices
+	// would open. Pressed with a controller's A: Playwright's own press waits for a chip that says
+	// it's locked (`aria-disabled`) to be enabled, which it never is.
+	stateOf('table/lobby-public-locked', '.lobby .choices.why:not([hidden])', {
+		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT, { pad: '.lobby .chips > .option > button[aria-disabled="true"]' }],
+	}),
+	// Its (+) open, with room for a bot: the bots are anyone's seated there too.
+	stateOf('table/lobby-public-add', '.lobby .adds', {
+		room: {
+			...PUBLIC_ROOM,
+			selected: { id: 'impostor', options: {} },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, press('lobby.addPlayers')],
 	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
@@ -1018,6 +1116,8 @@ interface Phase {
 	readonly variant?: string;
 	/** Beto hosts the room, rather than Ana. */
 	readonly host?: boolean;
+	/** A public room, which has no host: anyone seated leads its flow. */
+	readonly public?: boolean;
 	/** What the night's session adds, as its final. */
 	readonly session?: Room['session'];
 }
@@ -1048,6 +1148,7 @@ function phase(id: string, name: string, play: Phase, more: More = {}): State {
 			clock,
 			...(play.people ? { people: play.people } : {}),
 			...(play.host ? { host: BETO } : {}),
+			...(play.public ? { public: true } : {}),
 			...(play.audience ? { viewer: 'audience' } : {}),
 			...(play.crowd ? { audience: play.crowd } : {}),
 			...(play.session ? { session: play.session } : {}),
@@ -1423,6 +1524,15 @@ const AWARDS_MORE = [
 		host: true,
 		variant: 'host',
 	}),
+	// The same award in a public room, which has no host: "Next" is anyone's seated in it, and "End
+	// game" nobody's.
+	phase('awards', 'award', {
+		view: awards.VIEWS.award,
+		people: awards.SEATS,
+		clock: awards.VIEWS.award.revealAt + 1_000,
+		public: true,
+		variant: 'public',
+	}),
 	// Its drumroll, drawn out for as long as the check takes, "Next" waiting through it.
 	phase('awards', 'award', {
 		view: { ...awards.VIEWS.award, revealAt: awards.VIEWS.award.shownAt + 600_000 },
@@ -1511,7 +1621,8 @@ const IMPOSTOR_GUESSING = {
 
 // ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
 // as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
-// the hearts, and at a full table of twelve, whose strip of hearts takes two lines.
+// the hearts, at a full table of twelve, whose strip of hearts takes two lines, and with Carril or
+// Apila first instead of La cuerda.
 const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
@@ -1538,6 +1649,14 @@ const CAMBIO_MORE = [
 		clock: cambio.NOW,
 		variant: 'twelve',
 	}),
+	...(['carril', 'apila'] as const).map((first) =>
+		phase('cambio', 'playing', {
+			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'estaciona', 'infla'] },
+			people: cambio.SEATS,
+			clock: cambio.NOW,
+			variant: first,
+		}),
+	),
 ];
 
 const GAMES: readonly State[] = [
@@ -1581,6 +1700,13 @@ const GAMES: readonly State[] = [
 	chipLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
 	...IMPOSTOR_TWELVE,
+	// The game's end in a public room, which has no host: "Back to the lobby" is anyone's seated in
+	// it, and "End game" nobody's.
+	phase('impostor', 'game_over', {
+		view: viewOf(impostor.VIEWS, 'game_over'),
+		public: true,
+		variant: 'public',
+	}),
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
 		own: impostor.PRIVATE.impostor(),

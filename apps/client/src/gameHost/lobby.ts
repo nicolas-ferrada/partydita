@@ -25,7 +25,7 @@ import type {
 import { FORGETFUL } from '@partydita/game-kit/memory';
 import type { ContentLocale } from '@partydita/protocol';
 import { membersOf } from '../roomMembers';
-import { mayStart } from './mayStart';
+import { mayLead } from './mayLead';
 import type { GameMemories } from './memory';
 import { otherGames } from './otherGames';
 import type { GameRegistry, ListedGame } from './registry';
@@ -51,7 +51,7 @@ export function lobbySnapshot(
 		// A public room says so, and keeps the language it opened in, which the server refuses to
 		// change.
 		...(view.public === true ? { localeFixed: true, public: true } : {}),
-		mayStart: mayStart(room),
+		mayStart: mayLead(room),
 		members,
 		bots: view.bots
 			? { more: bots < view.bots.max, watch: view.bots.humansOnly.includes(game) }

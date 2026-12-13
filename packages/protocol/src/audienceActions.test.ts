@@ -55,9 +55,15 @@ describe('the audience’s actions', () => {
 
 	it('list the codes each may be refused with, apart from any action’s', () => {
 		expect(setAudienceFirst(true).errors).toEqual(AUDIENCE_FIRST_ERROR_CODES);
-		expect(AUDIENCE_FIRST_ERROR_CODES).toEqual(['not_host', 'bad_option']);
+		expect(AUDIENCE_FIRST_ERROR_CODES).toEqual(['public_room', 'not_host', 'bad_option']);
 		expect(inviteToPlay(ana).errors).toEqual(INVITE_ERROR_CODES);
-		expect(INVITE_ERROR_CODES).toEqual(['not_host', 'bad_target', 'game_running', 'no_seat']);
+		expect(INVITE_ERROR_CODES).toEqual([
+			'public_room',
+			'not_host',
+			'bad_target',
+			'game_running',
+			'no_seat',
+		]);
 		expect(acceptInvite().errors).toEqual(ACCEPT_INVITE_ERROR_CODES);
 		expect(ACCEPT_INVITE_ERROR_CODES).toEqual(['no_invite', 'game_running', 'no_seat', 'kicked']);
 		expect(takeSeat().errors).toEqual(TAKE_SEAT_ERROR_CODES);

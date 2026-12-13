@@ -11,7 +11,7 @@ describe('slotsOf', () => {
 	});
 
 	it('can’t schedule a block that names a microgame this app doesn’t have', () => {
-		expect(slotsOf({ ...VIEW, list: ['infla', 'apila', 'cuerda', 'infla'] })).toBeNull();
+		expect(slotsOf({ ...VIEW, list: ['infla', 'a_newer_one', 'cuerda', 'infla'] })).toBeNull();
 		expect(slotsOf({ ...VIEW, list: ['constructor'] })).toBeNull();
 	});
 });

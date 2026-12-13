@@ -4,14 +4,15 @@
 	// the audience's votes, where the view gives it; then everyone ranked by their points on a card,
 	// the audience's seat with its crowd, sliding from how they stood before the round to how they
 	// stand now while the points count up, each with their clues and what they gained. The ranking
-	// and the impostor's beat wait for the round's moment to give the screen back. The host who plays
-	// moves on to the next round; as a round of a match, which plays just the one, to the match's
-	// results. On a computer, the word and the host's press sit at the left, the ranking beside them.
+	// and the impostor's beat wait for the round's moment to give the screen back. Whoever leads the
+	// room's flow and plays, its host, or in a public room anyone seated in it, moves on to the next
+	// round; as a round of a match, which plays just the one, to the match's results. On a computer,
+	// the word and that press sit at the left, the ranking beside them.
 	import {
 		AudienceLine,
 		Face,
 		GameButton,
-		hostSeated,
+		leadSeated,
 		Panel,
 		Pop,
 		pointsOf,
@@ -46,9 +47,9 @@
 		play: Play;
 		/** Whether the ranking shows: not while the round's moment plays over the screen. */
 		board?: boolean;
-		/** Whether the game plays as a round of a match, which the host's press ends. */
+		/** Whether the game plays as a round of a match, which the press that moves on ends. */
 		asRound?: boolean;
-		/** The host's press is on its way. */
+		/** The press that moves on is on its way. */
 		sending: boolean;
 		note: Snippet;
 	} = $props();
@@ -108,7 +109,7 @@
 			</div>
 		</div>
 	{/if}
-	{#if hostSeated(screen)}
+	{#if leadSeated(screen)}
 		<div class="next">
 			<GameButton
 				disabled={!screen.live || sending}
@@ -206,8 +207,8 @@
 		margin-top: var(--ui-space-4);
 	}
 
-	/* On a computer, two columns under how it went: the word, the host's press and what the room said
-	   of it at the left, and the ranking at the right, from the same height. */
+	/* On a computer, two columns under how it went: the word, the press that moves on and what the
+	   room said of it at the left, and the ranking at the right, from the same height. */
 	:global(html[data-layout='computer']) .phase {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));

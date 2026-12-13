@@ -53,8 +53,9 @@ export function readGameId(id: string): GameId | null {
 export const AUDIENCE_SEAT = '@publico';
 
 /**
- * The podium phase every game ends in, but the awards. The host may leave it early where the game
- * lets them; then the room sends `game_ended` and goes back to the lobby.
+ * The podium phase every game ends in, but the awards. The host, or in a public room anyone seated
+ * in the game, may leave it early where the game lets them; then the room sends `game_ended` and
+ * goes back to the lobby.
  */
 export const GAME_OVER_PHASE = 'game_over';
 
@@ -63,7 +64,9 @@ export const GAME_OVER_PHASE = 'game_over';
  * - `not_in_game`: the player has no seat in this game.
  * - `wrong_phase`: not now, in this phase.
  * - `stale`: for a round, turn, question or index that is over.
- * - `not_host`: only the host may.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), which has none, any
+ *   player seated in the game, but a bot, where the action moves on from what's already over.
+ * - `public_room`: an action that cuts someone else short, which in a public room nobody may.
  * - `unknown_action`: no such action in this game.
  */
 export const GAME_ERROR_CODES = [
@@ -71,6 +74,7 @@ export const GAME_ERROR_CODES = [
 	'wrong_phase',
 	'stale',
 	'not_host',
+	'public_room',
 	'unknown_action',
 ] as const;
 

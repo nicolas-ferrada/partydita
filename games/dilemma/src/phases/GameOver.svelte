@@ -44,7 +44,7 @@
 	nameOf={play.nameOf}
 	labelOf={(id) => play.labelOf(id, { away: false })}
 	{points}
-	hosting={screen.hosting}
+	leading={screen.leading}
 	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', dilemmaFinish())}
