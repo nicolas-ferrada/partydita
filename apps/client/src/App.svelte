@@ -114,6 +114,8 @@
 	// the dialogs and the maintenance screen. After a game in a public room, once that card closes, at
 	// most once a day, a card among the notices, and over the table's panel at a table, asks whether
 	// the player plays with their family: its button invites to their own room and takes them there.
+	// In a public room in another language than the one the player switches to, a card in the same
+	// places offers a room in the language on screen, once the room is in its lobby.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	// A game's "Share" opens the dialog that shares its result as an image, over the game, which covers
@@ -216,6 +218,8 @@
 	import MoveNotice from './MoveNotice.svelte';
 	import { moveFor, moveText } from './publicMove';
 	import PlatformFailed from './PlatformFailed.svelte';
+	import type { PublicLanguage } from './publicLanguage';
+	import PublicLanguageCard from './PublicLanguageCard.svelte';
 	import type { PublicOffer } from './publicOffer';
 	import PublicOfferCard from './PublicOfferCard.svelte';
 	import type { PageLayout } from './pageLayout';
@@ -332,6 +336,7 @@
 		liveNote,
 		hostNote,
 		activity,
+		publicLanguage,
 		family,
 		teamEntrance,
 		liveEnd,
@@ -470,6 +475,11 @@
 		 * and the way back to its room from a public room, while its notice counts down.
 		 */
 		activity: { readonly offer: PublicOffer; readonly back: CallReturn };
+		/**
+		 * In a public room in another language than the one on screen, the card that offers a room in
+		 * it, while it shows, which hears the language on screen as it changes.
+		 */
+		publicLanguage: PublicLanguage;
 		/**
 		 * After a game in a public room, the card that asks whether the player plays with their family,
 		 * while it shows, with the player's own room its button invites to.
@@ -1043,6 +1053,16 @@
 	const familyState = $derived(fromStore(family));
 	const familyShown = $derived(familyState.current.kind === 'shown');
 	const familyText = $derived(familyShown && atTable ? i18n.t('family.title') : '');
+	// In a public room in another language than the one on screen, the card that offers a room in
+	// it: among the notices in the plaza, and over the table's panel at a table, where the room's
+	// lobby is. Screen readers hear it from the page's own status at a table, as the offer above.
+	const languageState = $derived(fromStore(publicLanguage));
+	const languageCard = $derived(
+		languageState.current.kind === 'hidden' ? undefined : languageState.current,
+	);
+	const languageText = $derived(languageCard && atTable ? i18n.t('room.languageAsk') : '');
+	// The card hears the language on screen, which a change in a public room in another asks of.
+	$effect(() => publicLanguage.shown(i18n.locale));
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
@@ -1605,6 +1625,7 @@
 	{#if !atTable}
 		{@render activityNotices()}
 		{@render familyNotice()}
+		{@render languageNotice()}
 	{/if}
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
@@ -1636,6 +1657,8 @@
 <p class="spoken" role="status">{activityText}</p>
 <!-- And for the card that asks whether the player plays with their family, at a table. -->
 <p class="spoken" role="status">{familyText}</p>
+<!-- And for the card that offers a room in the language on screen, at a table. -->
+<p class="spoken" role="status">{languageText}</p>
 
 {#if flat}
 	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
@@ -1767,7 +1790,12 @@
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 				moments={momentsButton}
-				notice={missingGame || roomMove || offer || goingBack !== undefined || familyShown
+				notice={missingGame ||
+				roomMove ||
+				offer ||
+				goingBack !== undefined ||
+				familyShown ||
+				languageCard
 					? atTableNotices
 					: undefined}
 			/>
@@ -1801,6 +1829,7 @@
 	{/if}
 	{@render activityNotices()}
 	{@render familyNotice()}
+	{@render languageNotice()}
 {/snippet}
 
 <!-- After a game in a public room: whether the player plays with their family, whose button invites
@@ -1808,6 +1837,19 @@
 {#snippet familyNotice()}
 	{#if familyShown}
 		<FamilyInviteCard {i18n} onInvite={family.go} onClose={family.close} />
+	{/if}
+{/snippet}
+
+<!-- In a public room in another language than the one on screen: a room in it, with "Stay" and
+     "Go". -->
+{#snippet languageNotice()}
+	{#if languageCard}
+		<PublicLanguageCard
+			{i18n}
+			card={languageCard}
+			onGo={() => void publicLanguage.go()}
+			onStay={publicLanguage.stay}
+		/>
 	{/if}
 {/snippet}
 
