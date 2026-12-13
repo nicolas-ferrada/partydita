@@ -58,12 +58,16 @@ describe('sayGameRefusal', () => {
 		expect(said('no_game')).toBe('The game is over.');
 	});
 
-	it('says that nobody may do it in a public room, which has no host, in every language', () => {
+	it('says a public room moves its game on by itself, with no host, in every language', () => {
 		const said = (locale: 'en' | 'es' | 'pt'): string =>
 			sayGameRefusal(translator(locale), gameRefusalOf({}, 'public_room'), () => '');
-		expect(said('en')).toBe('Nobody can do that in a public room.');
-		expect(said('es')).toBe('Nadie puede hacer eso en una sala pública.');
-		expect(said('pt')).toBe('Ninguém pode fazer isso em uma sala pública.');
+		expect(said('en')).toBe(
+			'In public rooms the game moves on by itself, each turn on its own clock.',
+		);
+		expect(said('es')).toBe(
+			'En las salas públicas el juego avanza solo, cada turno con su tiempo.',
+		);
+		expect(said('pt')).toBe('Nas salas públicas o jogo avança sozinho, cada turno no seu tempo.');
 	});
 
 	it('says any other went wrong, with its code, as the production client does', () => {

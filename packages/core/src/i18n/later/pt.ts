@@ -192,7 +192,7 @@ export const ptLater: LaterMessages = {
 	'member.notHost': 'Só o dono da sala pode fazer isso, e agora não é você.',
 	'member.offline': 'A pessoa está ausente agora. Tente de novo quando ela voltar.',
 	'member.tooFew': 'Isso deixaria o jogo sem jogadores suficientes.',
-	'member.publicRoom': 'Ninguém pode fazer isso em uma sala pública.',
+	'member.publicRoom': 'Nas salas públicas não há host. Se alguém estiver incomodando, denuncie.',
 	'member.noAnswer': 'A sala não respondeu, então talvez não tenha dado certo.',
 	'member.removeBot': 'Remover {name}',
 
@@ -206,6 +206,7 @@ export const ptLater: LaterMessages = {
 	'roomAudience.noSeat': 'Quando liberar um lugar, você pode convidar alguém.',
 	'roomAudience.afterGame': 'Você pode convidar alguém quando esta partida terminar.',
 	'roomAudience.gone': 'Não está mais no público.',
+	'roomAudience.publicRoom': 'Nas salas públicas, o público ocupa sozinho os lugares livres.',
 
 	'table.placeholder': 'O jogo vai aparecer aqui.',
 	'table.waitPick': 'Esperando {name} escolher um jogo',
@@ -295,7 +296,7 @@ export const ptLater: LaterMessages = {
 	'kit.refused.rateLimited': 'Rápido demais. Espere um pouco e tente de novo.',
 	'kit.refused.watching': 'Você está assistindo esta rodada.',
 	'kit.refused.noGame': 'O jogo acabou.',
-	'kit.refused.publicRoom': 'Ninguém pode fazer isso em uma sala pública.',
+	'kit.refused.publicRoom': 'Nas salas públicas o jogo avança sozinho, cada turno no seu tempo.',
 	'kit.refused.unexpected': 'Algo deu errado ({code})',
 	'kit.option': 'Opção {letter}: {text}',
 	'kit.rightAnswer': 'Resposta certa',

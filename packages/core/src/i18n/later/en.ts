@@ -251,7 +251,7 @@ export const enLater = {
 	'member.offline': 'They’re away right now. Try again once they’re back.',
 	'member.tooFew': 'That would leave the game without enough players.',
 	// What a public room, which has no host, answers to what a host does there: nobody may.
-	'member.publicRoom': 'Nobody can do that in a public room.',
+	'member.publicRoom': 'Public rooms have no host. If someone is bothering you, report them.',
 	'member.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 	// The host's way to take a bot out of the room.
 	'member.removeBot': 'Remove {name}',
@@ -268,6 +268,7 @@ export const enLater = {
 	'roomAudience.noSeat': 'When a seat frees up, you can invite someone.',
 	'roomAudience.afterGame': 'You can invite someone when this game ends.',
 	'roomAudience.gone': 'They’re no longer in the audience.',
+	'roomAudience.publicRoom': 'In public rooms, the audience takes the free seats by itself.',
 
 	// The plaza's table, before a game shows there.
 	'table.placeholder': 'The game will appear here.',
@@ -391,7 +392,8 @@ export const enLater = {
 	'kit.refused.rateLimited': 'Too fast. Wait a moment, then try again.',
 	'kit.refused.watching': 'You’re watching this round.',
 	'kit.refused.noGame': 'The game is over.',
-	'kit.refused.publicRoom': 'Nobody can do that in a public room.',
+	'kit.refused.publicRoom':
+		'In public rooms the game moves on by itself, each turn on its own clock.',
 	'kit.refused.unexpected': 'Something went wrong ({code})',
 	// An option of a question, by its letter on screen, as a screen reader says it, with whether
 	// it's the right answer or the player's own, and how many more picked it than its faces show.
