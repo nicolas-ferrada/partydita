@@ -253,6 +253,7 @@
 			crowd={screen.crowd}
 			share={given.share}
 			again={given.again}
+			family={given.family}
 			enter={game ? enterOf(game) : ''}
 			fill={game?.phase === 'spin'}
 			covered={layer !== null}
