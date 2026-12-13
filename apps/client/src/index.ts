@@ -439,8 +439,11 @@ const reportGame = (error: unknown): void =>
 // version doesn't have, the version watch checks for a newer build at once, and the card there
 // offers the platform's way to one. A game's module, or a round's, that didn't come has the version
 // watch check at once too, and says a new version is ready where a newer build took it away. Its
-// "Share" opens the dialog that shares its result, which closes as the game ends.
+// "Share" opens the dialog that shares its result, which closes as its stay ends.
 const memory = gameMemories(platform.storage);
+const stayNow = () => (rooms.state.kind === 'room' ? rooms.state.connection : undefined);
+// The share dialog closes as the stay it opened in ends, whether a game ends with it or ended before.
+rooms.subscribe(() => sharing.seeStay(stayNow()));
 const host = createGameHost({
 	rooms,
 	registry: games,
@@ -448,7 +451,7 @@ const host = createGameHost({
 	kit: i18n.t,
 	timers: window,
 	onEnd: () => {
-		sharing.close();
+		sharing.seeStay(stayNow());
 		version.check();
 	},
 	report: reportGame,
@@ -466,7 +469,7 @@ const host = createGameHost({
 		return () => void unmount(shown);
 	},
 	onMissingRound: () => version.checkNow(),
-	share: sharing.open,
+	share: (shared) => sharing.open(shared, stayNow()),
 	version,
 });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room
