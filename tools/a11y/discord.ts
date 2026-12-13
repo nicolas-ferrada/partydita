@@ -1,8 +1,10 @@
 // Fakes Discord's side of an Activity for a page opened as one: the query Discord opens it with, and
 // the frame around it, which answers its SDK. A page with no frame around it is its own parent, so
 // the SDK's messages to Discord come back to the page itself: the fake takes them there before they
-// do, answers the handshake with Discord's ready signal, takes subscriptions to its events, lists
-// who has the Activity open, and refuses every other command, as a Discord that can't would.
+// do, answers the handshake with Discord's ready signal, gives a code and takes the token the code
+// brings, takes subscriptions to its events, lists who has the Activity open, and refuses every
+// other command, as a Discord that can't would. As Discord does, it lists who has the Activity open,
+// and takes the subscription to its changes, only once the SDK is authenticated.
 import type { Page } from 'playwright-core';
 
 /** What Discord says while the page plays: how many have the Activity open, the player among them. */
@@ -57,6 +59,7 @@ export function fakeDiscord(discord: FakedDiscord): void {
 	const send = page.postMessage.bind(page);
 	const frame = (payload: object) => send([FRAME, payload], '*');
 	const subscribed = new Set<string>();
+	let authenticated = false;
 	let people = discord.people;
 	const participants = () =>
 		Array.from({ length: people }, (_, at) => ({
@@ -82,7 +85,32 @@ export function fakeDiscord(discord: FakedDiscord): void {
 		}
 		if (opcode !== FRAME) return;
 		const { cmd, nonce, evt } = payload;
-		if (cmd === 'SUBSCRIBE' && evt !== undefined) {
+		const needsAccount =
+			cmd === 'GET_ACTIVITY_INSTANCE_CONNECTED_PARTICIPANTS' || evt === PEOPLE_EVENT;
+		if (needsAccount && !authenticated) {
+			frame({
+				cmd,
+				evt: 'ERROR',
+				nonce,
+				data: { code: 4006, message: 'Not authenticated or invalid scope' },
+			});
+		} else if (cmd === 'AUTHORIZE') {
+			frame({ cmd, evt: null, nonce, data: { code: 'a11y-code' } });
+		} else if (cmd === 'AUTHENTICATE') {
+			authenticated = true;
+			frame({
+				cmd,
+				evt: null,
+				nonce,
+				data: {
+					access_token: 'a11y-discord-token',
+					user: { username: 'player1', discriminator: '0', id: '1', public_flags: 0 },
+					scopes: ['identify'],
+					expires: '2099-01-01T00:00:00.000Z',
+					application: { description: '', id: 'a11y-app', name: 'Partydita' },
+				},
+			});
+		} else if (cmd === 'SUBSCRIBE' && evt !== undefined) {
 			subscribed.add(evt);
 			frame({ cmd, evt: null, nonce, data: { evt } });
 		} else if (cmd === 'GET_ACTIVITY_INSTANCE_CONNECTED_PARTICIPANTS') {
