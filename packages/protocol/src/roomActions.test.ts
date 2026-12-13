@@ -133,6 +133,7 @@ describe('the room’s actions for games', () => {
 
 	it('list the codes each may be refused with', () => {
 		expect(selectGame('quiz').errors).toEqual([
+			'public_room',
 			'not_host',
 			'in_game',
 			'unknown_game',

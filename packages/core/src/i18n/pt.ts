@@ -532,6 +532,8 @@ export const pt: Messages = {
 	'table.nightSoonOne': 'Abre em mais 1 partida',
 	'table.nightPlayed': '{count} partidas jogadas',
 	'table.nightPlayedOne': '1 partida jogada',
+	'table.games': 'Jogos',
+	'table.playPrivate': 'Jogue na sua sala privada',
 
 	'audienceGame.watch': 'Ver a partida',
 
@@ -559,6 +561,8 @@ export const pt: Messages = {
 	'lobby.botGone': 'Esse bot não está mais na sala.',
 	'lobby.noAwardsYet': 'Ainda não tem prêmios: joguem mais um pouco.',
 	'lobby.moving': 'Algumas pessoas estão mudando de sala. Tente de novo daqui a pouco.',
+	'lobby.publicRoom':
+		'Nas salas públicas sempre se joga o Zapping. Se quiser escolher o jogo, jogue na sua sala privada.',
 	'lobby.noAnswer': 'A sala não respondeu, então talvez não tenha dado certo.',
 
 	'table.back': 'Voltar à praça',

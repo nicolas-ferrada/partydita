@@ -66,6 +66,8 @@ export const FRIENDS_CODE = 'ZQWD';
 export const FRIENDS_ID = 'f00d'.repeat(16);
 /** The room of the Discord Activity a page opens in, which the server finds by its instance. */
 export const ACTIVITY_ROOM: RoomRef = { roomId: 'ca11'.repeat(16), code: 'CALL' };
+/** The player's own room, as the server gives it to a way there from a public room. */
+export const HOME_ROOM: RoomRef = { roomId: 'f4a1'.repeat(16), code: 'HOME' };
 
 /** The API's answers on the way into the Activity's room: finding it, and its socket's ticket. */
 export const ACTIVITY_ANSWERS: readonly Answer[] = [

@@ -716,6 +716,11 @@ export const en = {
 	'table.nightSoonOne': 'Opens in 1 more game',
 	'table.nightPlayed': '{count} games played',
 	'table.nightPlayedOne': '1 game played',
+	// A public room's strip, which picks nothing there, named for screen readers as the games it
+	// shows, and its offer, under it, as one of them is pressed: to play that game in the player's
+	// private room, which takes them there with it.
+	'table.games': 'Games',
+	'table.playPrivate': 'Play it in your private room',
 
 	// To someone in the room's audience, in the plaza while a game runs: the way to it, which they
 	// watch with no seat at its table.
@@ -748,6 +753,9 @@ export const en = {
 	'lobby.botGone': 'That bot is no longer in the room.',
 	'lobby.noAwardsYet': 'No awards yet: play a little more.',
 	'lobby.moving': 'Some players are moving to another room. Try again in a moment.',
+	// A public room refused a pick, or anything else nobody may do there: the rule, and the way out.
+	'lobby.publicRoom':
+		'Public rooms always play Shuffle. To pick the game, play it in your private room.',
 	'lobby.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 
 	'table.back': 'Back to the plaza',
