@@ -125,7 +125,7 @@ describe('LobbyLayout', () => {
 		}
 	});
 
-	it('gives Start and the bots to anyone seated in a public room, which has no host', () => {
+	it('gives Start to anyone seated in a public room, which has no host, but no bot to add', () => {
 		for (const you of ['p-sol', 'p-luna']) {
 			const html = draw({
 				context: context({ claimStart: () => () => {} }),
@@ -134,9 +134,19 @@ describe('LobbyLayout', () => {
 			expect(html, you).toMatch(/<div class="bar[^"]*">[\s\S]*<kbd class="enter/);
 			expect(html, you).not.toContain(kit('kit.waitHost', { name: 'Sol' }));
 			expect(html, you).not.toContain(kit('kit.waitPlayer'));
-			expect(count(html, `aria-label="${kit('lobby.addBot')}"`), you).toBe(1);
+			expect(html, you).not.toContain(kit('lobby.addBot'));
 			expect(html, you).not.toContain(kit('member.host'));
 		}
+	});
+
+	it('gives the (+) of a public room, which seats its own bots, only its invite', () => {
+		const html = draw({
+			context: context({ invite: () => Promise.resolve('') }),
+			lobby: publicLobbyOf('p-luna'),
+		});
+		expect(count(html, `aria-label="${kit('lobby.invite')}"`)).toBe(1);
+		expect(html).not.toContain(kit('lobby.addPlayers'));
+		expect(html).not.toContain(kit('lobby.addBot'));
 	});
 
 	it('gives the audience of a public room no bots', () => {
@@ -257,6 +267,17 @@ describe('LobbyLayout', () => {
 		expect(draw({})).not.toContain(kit('lobby.botsPractice'));
 	});
 
+	it('says kindly to one person in a public room that they play with its bots while people arrive', () => {
+		const lobby = publicLobbyOf('p-sol');
+		const alone = { ...lobby, members: lobby.members.filter((each) => each.id !== 'p-luna') };
+		const html = draw({ lobby: alone });
+		const line = html.match(/<span class="aside[^"]*">(.*?)<\/span>/)?.[1] ?? '';
+		expect(line).toContain(kit('lobby.botsMeanwhile'));
+		expect(line).toMatch(/<svg[^>]*aria-hidden="true"/);
+		expect(html).not.toContain(kit('lobby.botsPractice'));
+		expect(draw({ lobby })).not.toContain(kit('lobby.botsMeanwhile'));
+	});
+
 	it.each(['en', 'es'] as const)('says in %s that practice gives no coins either', (locale) => {
 		const words = translator(locale);
 		const lobby = lobbyOf('p-sol');
@@ -268,6 +289,9 @@ describe('LobbyLayout', () => {
 		const coins = words('profile.coins', { count: 0 }).replace('0', '').trim();
 		expect(line).toContain(words('lobby.botsPractice'));
 		expect(words('lobby.botsPractice')).toContain(coins);
+		// A public room's own line puts neither in the player's face.
+		expect(words('lobby.botsMeanwhile')).not.toContain(coins);
+		expect(words('lobby.botsMeanwhile')).not.toContain('XP');
 	});
 
 	it('says what an ask came to, and starts at the foot', () => {

@@ -7,13 +7,14 @@
 	//   description, in the game's own words, with "How to play", which opens its rules over it.
 	// - The game's options, as the game draws them, and why an ask didn't go through.
 	// - Its foot, always in sight (StartBar): who's in the room, by their faces and how many, which
-	//   opens the list of them over it, where whoever leads the lobby, its host, or in a public room
-	//   anyone seated in it, takes a bot out; its (+), which invites friends where the app can, or adds
-	//   a bot for whoever leads, or with both, opens the choice over it, and
+	//   opens the list of them over it, where the host takes a bot out; its (+), which invites friends
+	//   where the app can, or adds a bot for the host, or with both, opens the choice over it, and
 	//   says under the options how an invite went; and "Start" for whoever may start the game, or for
 	//   everyone else who they wait for: the host, or in a public room, where anyone seated may start
-	//   it, a player. Where bots wouldn't play the game, or
-	//   would make it practice, it says so under how many are in the room.
+	//   it, a player. A public room's bots are its own, seated and taken out by the room itself, so
+	//   nobody there has a way to either. Where bots wouldn't play the game, or would make it
+	//   practice, it says so under how many are in the room: in a public room, that the player plays
+	//   with bots while people arrive.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
 	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
 	// game picks from: the name takes the width there. "How to play" is a round "?" there; on a short phone, the name is a
@@ -29,7 +30,7 @@
 	import type { LobbyContext, LobbySnapshot } from './lobby';
 	import LobbyPlayers from './LobbyPlayers.svelte';
 	import type { LobbyNote } from './lobbyRequests';
-	import { wouldBePractice } from './practice';
+	import { practiceLine } from './practice';
 	import RequestNote from './RequestNote.svelte';
 	import { returnFocus } from './returnFocus.svelte';
 	import { STAR } from './starIcon';
@@ -103,16 +104,19 @@
 	const count = $derived(lobby.members.length);
 	const faces = $derived(lobby.members.slice(0, FACES));
 	const watch = $derived(lobby.bots?.watch === true && lobby.members.some((member) => member.bot));
-	const practice = $derived(wouldBePractice(lobby.members, lobby.bots));
+	const practice = $derived(practiceLine(lobby));
+	// The room's bots are the player's to add and take out where they lead the lobby (`mayStart`) of
+	// a room that isn't public: its host. A public room seats its own and takes them out itself.
+	const keepsBots = $derived(lobby.mayStart && lobby.public !== true);
 	// The list of who's in the room, opened in the foot over the rest.
 	let listed = $state(false);
 
 	// What the (+) adds: friends, by an invite, for whoever is in the room where the app can invite,
-	// and a bot, for whoever leads the lobby (`mayStart`) while the room takes one more. With both,
-	// the choice opens in the foot over the rest, as the list does, its first choice taking the
-	// focus, and Back closing it; as it closes, the focus goes back to the (+).
+	// and a bot, for whoever keeps the bots, while the room takes one more. With both, the choice
+	// opens in the foot over the rest, as the list does, its first choice taking the focus, and Back
+	// closing it; as it closes, the focus goes back to the (+).
 	const invites = $derived(context.invite !== undefined && lobby.members.some((each) => each.you));
-	const bots = $derived(lobby.mayStart && lobby.bots?.more === true);
+	const bots = $derived(keepsBots && lobby.bots?.more === true);
 	let adding = $state(false);
 	// How the last invite went, until the next press of the (+).
 	let invited = $state('');
@@ -237,7 +241,7 @@
 {#snippet lead()}
 	<button
 		type="button"
-		class={['who', { noted: practice || watch }]}
+		class={['who', { noted: practice !== undefined || watch }]}
 		aria-expanded={listed}
 		aria-controls="{id}-list"
 		onclick={() => {
@@ -256,9 +260,7 @@
 		<span class="count">
 			<span>{count === 1 ? kit('lobby.countOne') : kit('lobby.count', { count })}</span>
 			{#if practice}
-				<span class="aside"
-					><Icon icon={ICONS.smartToy} size={14} />{kit('lobby.botsPractice')}</span
-				>
+				<span class="aside"><Icon icon={ICONS.smartToy} size={14} />{kit(practice)}</span>
 			{:else if watch}
 				<span class="aside">{kit('lobby.botsWatch')}</span>
 			{/if}
@@ -298,13 +300,7 @@
 
 {#snippet list()}
 	<div id="{id}-list" class="list">
-		<LobbyPlayers
-			{kit}
-			members={lobby.members}
-			bots={lobby.bots}
-			leading={lobby.mayStart}
-			{onRemoveBot}
-		/>
+		<LobbyPlayers {kit} members={lobby.members} bots={lobby.bots} {keepsBots} {onRemoveBot} />
 	</div>
 {/snippet}
 

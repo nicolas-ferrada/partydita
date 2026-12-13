@@ -47,11 +47,11 @@ function drawMembers(
 	members: readonly LobbyMember[],
 	bots: LobbyBots | null = PLAY,
 	locale: Locale = 'en',
-	// Whoever leads the lobby, as the app's rule says: in these rooms of friends, their host.
-	leading = members.some((member) => member.host && member.you),
+	// Whoever keeps the bots, as the lobby says: in these rooms of friends, their host.
+	keepsBots = members.some((member) => member.host && member.you),
 ): Drawn {
 	const html = render(LobbyPlayers, {
-		props: { kit: translator(locale), members, bots, leading, onRemoveBot() {} },
+		props: { kit: translator(locale), members, bots, keepsBots, onRemoveBot() {} },
 	}).body.replace(/<!--.*?-->/g, '');
 	const rowsHtml = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
 	const rows = rowsHtml.map((row) =>
@@ -126,11 +126,11 @@ describe('LobbyPlayers', () => {
 		expect(draw(SOL.id, null).html).not.toMatch(DROP);
 	});
 
-	it('lets anyone who leads a public room’s lobby, which has no host, take each bot out', () => {
+	it('takes no bot out where the bots aren’t the player’s, as a public room’s, which keeps its own', () => {
 		const open = [SOL, LUNA, BOT].map((each) => ({ ...each, host: false, you: each === LUNA }));
-		const { html, rows } = drawMembers(open, PLAY, 'en', true);
-		expect(html.match(DROPS)).toHaveLength(1);
+		const { html, rows } = drawMembers(open, PLAY, 'en', false);
+		expect(html).not.toMatch(DROP);
+		expect(rows.at(-1)).toBe(`Robotina ${t('member.bot')}`);
 		expect(rows.join(' ')).not.toContain(t('member.host'));
-		expect(drawMembers(open, PLAY, 'en', false).html).not.toMatch(DROP);
 	});
 });

@@ -18,8 +18,8 @@ export interface LobbyMember {
 	readonly avatar: string | null;
 	/**
 	 * They host the room, which a public room never has: its language is theirs, and the game, its
-	 * options, its start and its bots too, which in a public room anyone seated in it leads
-	 * (`mayStart`).
+	 * options, its start and its bots too. In a public room, anyone seated in it leads the game, its
+	 * options and its start (`mayStart`), and the room seats its bots itself.
 	 */
 	readonly host: boolean;
 	/** Not connected now. A bot never is. */
@@ -35,7 +35,10 @@ export interface LobbyMember {
 
 /** The room's bots, as it tells them in the lobby. */
 export interface LobbyBots {
-	/** The room has fewer bots than it may: whoever leads the lobby (`mayStart`) may add one more. */
+	/**
+	 * The room has fewer bots than it may: whoever leads the lobby (`mayStart`) may add one more, but
+	 * in a public room, which seats its own.
+	 */
 	readonly more: boolean;
 	/** Bots don't play this game: they'd watch it. */
 	readonly watch: boolean;
@@ -60,12 +63,14 @@ export interface LobbySnapshot {
 	/**
 	 * The player leads the lobby, as the room lets them (the app's rule, `mayLead`): its host may, and
 	 * in a public room, which has none, anyone seated in it. They pick the game, change its options
-	 * and start it, and add the room's bots and take them out. The room decides all the same.
+	 * and start it, and, outside a public room, add the room's bots and take them out. The room
+	 * decides all the same.
 	 */
 	readonly mayStart: boolean;
 	/**
 	 * A public room, which has no host, where anyone seated picks the game and starts it: who picked
-	 * it, and who starts it, go unnamed.
+	 * it, and who starts it, go unnamed. Its bots are its own, seated and taken out by the room
+	 * itself while people come and go, so nobody adds or takes one out.
 	 */
 	readonly public?: true;
 	/**
