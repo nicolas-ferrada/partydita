@@ -211,6 +211,24 @@ const MOVING_ROOM: Room = {
 	move: { people: 6, until: 10 * 60_000, stay: [CARO] },
 };
 
+/** The same public room at the Impostor's podium, Beto seated in the game. */
+const PUBLIC_PODIUM: Room = {
+	...PUBLIC_ROOM,
+	game: { id: 'impostor', phase: 'game_over', deadline: 60_000, view: impostor.VIEWS.game_over },
+};
+/**
+ * The player's own room, as the server gives it once the podium ends, for the card that invites the
+ * family: the page opens the public room by its link, so this is the one room it asks for.
+ */
+const FAMILY_ROOM: Answer = {
+	method: 'POST',
+	path: '/api/rooms',
+	status: 200,
+	body: { roomId: 'f4a1'.repeat(16), code: 'HOME' },
+};
+/** The game over: the public room back in its lobby, with the game's result, Beto's points in it. */
+const PODIUM_ENDS: Step = { send: changeTo(PUBLIC_ROOM) };
+
 /** The room of the Discord Activity the page opens in, Beto alone in it, as his own would be. */
 const ACTIVITY_ALONE: Room = { ...OWN_ROOM, at: ACTIVITY_ROOM };
 /** Inside the Activity, alone in it, as Discord says. */
@@ -717,6 +735,19 @@ const ROOM: readonly State[] = [
 	stateOf('room/public/move-table', named('room.stay', 'button'), {
 		room: MOVING_ROOM,
 		steps: [SIT],
+	}),
+	// The public room back in its lobby from the podium of a game Beto played: the card that asks
+	// whether he plays with his family, over the table's panel, where the game's end leaves him; and
+	// among the notices in the plaza, once he stands up.
+	stateOf('room/public/family-table', named('family.invite', 'button'), {
+		room: PUBLIC_PODIUM,
+		answers: [FAMILY_ROOM],
+		steps: [PODIUM_ENDS],
+	}),
+	stateOf('room/public/family', named('family.invite', 'button'), {
+		room: PUBLIC_PODIUM,
+		answers: [FAMILY_ROOM],
+		steps: [PODIUM_ENDS, press('table.back')],
 	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
 	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at

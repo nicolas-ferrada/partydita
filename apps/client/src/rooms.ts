@@ -8,8 +8,8 @@
 // link's. Leaving a room takes them home, and so do a link whose room isn't found and a stay that
 // ends without them leaving here, as when the host takes them out, or the room is gone or full,
 // which home then says.
-// A code typed in a room is looked for while the player stays, and so is a public room they ask
-// for, and moving to the room found leaves this one first. A public room the server moves to a fuller one takes the player there at once, with no
+// A code typed in a room is looked for while the player stays, and so are a public room they ask
+// for and their own room, and moving to the room found leaves this one first. A public room the server moves to a fuller one takes the player there at once, with no
 // screen between, and one that can't be opened then finds them another public room. Where home can't
 // come, the player is told why, from the server's code, with "Try again" and the field for a room's
 // code, and nothing tries again without a press; so are they where home is the room they just left,
@@ -226,11 +226,18 @@ export interface Rooms {
 	 */
 	findPublic(): Promise<Found>;
 	/**
-	 * Moves the player from the room they're in to `room`, which a code found, or `findPublic` where
-	 * `way` says so: the room they leave is told first, as Leave tells it, so that it drops them at
-	 * once and passes on the host, and then they get into `room`. Out of a room, it does nothing.
+	 * Looks for the player's own room, leaving the player where they are: the one going home would
+	 * take them to on the web, which the server gives back while it's still theirs, why it found
+	 * none, or the server's maintenance. Never rejects.
 	 */
-	move(room: RoomRef, way?: Extract<Way, 'code' | 'public'>): void;
+	findMine(): Promise<Found>;
+	/**
+	 * Moves the player from the room they're in to `room`, which a code found, or `findPublic` or
+	 * `findMine` where `way` says so: the room they leave is told first, as Leave tells it, so that
+	 * it drops them at once and passes on the host, and then they get into `room`. Out of a room, it
+	 * does nothing.
+	 */
+	move(room: RoomRef, way?: Extract<Way, 'code' | 'public' | 'mine'>): void;
 	/**
 	 * Leaves the room for good: the room is told, and the player goes home, unless home is that room,
 	 * as the Activity's, as when they decline its live door: then they're in no room, with "Try
@@ -669,6 +676,7 @@ export function createRooms({
 		},
 		find: (code) => send(findRoomByCode(code), CODE_REFUSALS),
 		findPublic: () => send(publicRoom(locale()), PUBLIC_REFUSALS),
+		findMine: () => send(myRoom(locale()), MINE_REFUSALS),
 		move(room, way = 'code') {
 			if (state.kind !== 'room') return;
 			drop();
