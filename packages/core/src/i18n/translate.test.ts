@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { translator } from './dictionaries';
+import { MESSAGES, translator } from './dictionaries';
 import { es } from './es';
 import { LOCALES } from './locale';
 import { localeGoTo, localeName, localeShortName } from './names/names';
@@ -19,7 +19,7 @@ describe('translator', () => {
 			'Connecting to Discord…',
 		);
 		expect(translator('es')('profile.founderProgress', { level: 'X', goal: 'Y' })).toBe(
-			es['profile.founderProgress'].replace('{level}', 'X').replace('{goal}', 'Y'),
+			MESSAGES.es['profile.founderProgress'].replace('{level}', 'X').replace('{goal}', 'Y'),
 		);
 	});
 
@@ -56,6 +56,12 @@ describe('translatorOf', () => {
 		expect(t('status.loading', { platform: 12345.5 })).toBe(
 			es['status.loading'].replace('{platform}', '12,345.5'),
 		);
+	});
+
+	it('gives an empty text for a key whose text isn’t there yet, one that comes after the first screen', () => {
+		const t = translatorOf('es', es);
+		expect(t('profile.edit')).toBe('');
+		expect(translatorOf('es', MESSAGES.es)('profile.edit')).toBe(MESSAGES.es['profile.edit']);
 	});
 });
 

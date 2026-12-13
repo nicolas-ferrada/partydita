@@ -7,8 +7,7 @@ import {
 	REFRESH_ERROR_CODES,
 } from '@partydita/protocol';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { en } from '../i18n/en';
-import { es } from '../i18n/es';
+import { MESSAGES } from '../i18n/dictionaries';
 import type { MessageKey } from '../i18n/messages';
 import { ApiError, NetworkError } from './errors';
 import { describeErrorCode, describeFailure, type Failure } from './failure';
@@ -115,9 +114,9 @@ describe('describeFailure', () => {
 			const texts = textsOf(describeFailure(failure));
 			expect(texts).not.toEqual([]);
 			for (const text of texts) {
-				expect(en[text]).not.toBe('');
+				expect(MESSAGES.en[text]).not.toBe('');
 				// Translated, not left in English.
-				expect(es[text]).not.toBe(en[text]);
+				expect(MESSAGES.es[text]).not.toBe(MESSAGES.en[text]);
 			}
 		}
 	});

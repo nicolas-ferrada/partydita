@@ -23,6 +23,7 @@ import {
 	createApiClient,
 	createRoomConnection,
 	createSession,
+	loadLaterMessages,
 	loadMessages,
 	offeredLocales,
 	preferenceStorage,
@@ -72,7 +73,7 @@ import { gameMemories, kitMemory } from './gameHost/memory';
 import GameArt from './gameHost/GameArt.svelte';
 import { lobbyBack, lobbyLauncher, lobbyStart } from './gameHost/lobby';
 import { createPreload } from './gameHost/preload';
-import { offeredGames } from './gameHost/registry';
+import { loadingWithTexts, offeredGames } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
@@ -166,22 +167,24 @@ const version = createVersionWatch({
 	timers: window,
 	now: () => performance.now(),
 });
-// The games this build lists: every game, and those only the dev environment's server plays yet
-// where the build's setting names them, so that production never lists one its server doesn't have.
-const games = offeredGames(import.meta.env.VITE_EXTRA_GAMES);
-
-// The texts of the player's language are asked for now, so that they come while the rest starts,
-// and the first screen waits for them. Some web views list no languages and only name one. The
-// build's setting names the languages it offers besides Spanish and English: known as the client
-// builds, so a player is never offered one the server of its environment doesn't play.
+// The texts of the player's language that the first screen shows are asked for now, so that they
+// come while the rest starts, and the first screen waits for them; the rest come with the first
+// chunk that shows one. Some web views list no languages and only name one. The build's setting
+// names the languages it offers besides Spanish and English: known as the client builds, so a
+// player is never offered one the server of its environment doesn't play.
 const i18n = createI18n({
 	platform,
 	languages: [...navigator.languages, navigator.language],
 	offered: offeredLocales(import.meta.env.VITE_EXTRA_LOCALES),
 	load: loadMessages,
+	loadLater: loadLaterMessages,
 	version,
 	timers: window,
 });
+// The games this build lists: every game, and those only the dev environment's server plays yet
+// where the build's setting names them, so that production never lists one its server doesn't have.
+// Each comes with the texts that come after the first screen, which game-kit's pieces show.
+const games = loadingWithTexts(offeredGames(import.meta.env.VITE_EXTRA_GAMES), i18n.withLaterTexts);
 const session = createSession({
 	api: hearOutdated(
 		createApiClient((path, request) => window.fetch(path, request)),
@@ -874,6 +877,7 @@ void i18n.ready.then(() => {
 		props: {
 			platform,
 			i18n,
+			withLaterTexts: i18n.withLaterTexts,
 			// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
 			// (tools/csp/build.ts).
 			build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },

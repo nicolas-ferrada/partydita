@@ -3,13 +3,8 @@
 // "Stop!"), or punctuation English and Brazilian Portuguese share where Spanish doesn't (“…”, no space
 // before %). They aren't fillers, and a test fails on any that no longer says what English does.
 export const SAME_ON_PURPOSE: Readonly<Record<string, readonly string[]>> = {
-	'packages/core/src/i18n/pt.ts': [
-		'profile.rank.bronze',
-		'member.host',
-		'achievements.basta.name',
-		'daily.percent',
-		'night.final',
-	],
+	'packages/core/src/i18n/pt.ts': ['profile.rank.bronze', 'member.host', 'night.final'],
+	'packages/core/src/i18n/later/pt.ts': ['achievements.basta.name', 'daily.percent'],
 	'games/awards/src/texts/pt.ts': ['quote'],
 	'games/cambio/src/texts/pt.ts': ['speed'],
 	'games/hidden_word/src/texts/pt.ts': ['triedWord'],

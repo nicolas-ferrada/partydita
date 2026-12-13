@@ -145,6 +145,7 @@
 		Wait,
 		type I18n,
 		type SheetBox,
+		type WithLaterTexts,
 	} from '@partydita/ui';
 	import { tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -294,6 +295,7 @@
 	let {
 		platform,
 		i18n,
+		withLaterTexts,
 		build,
 		plazaLoader,
 		readout,
@@ -355,6 +357,11 @@
 	}: {
 		platform: Platform;
 		i18n: I18n;
+		/**
+		 * Makes a chunk's fetch wait for the texts that come after the first screen too: every chunk of
+		 * the app's code fetched from here, and from the screens the entry carries, that shows one.
+		 */
+		withLaterTexts: WithLaterTexts;
 		/** What the build says it is: the app's version and the commit it was made from. */
 		build: { readonly version: string; readonly commit: string };
 		/** Fetches the plaza and creates it, with the build's options. */
@@ -627,8 +634,13 @@
 	// is ready, or the device couldn't connect. Each chunk asks the page's version watch, which lives
 	// as long as the page.
 	const versionCheck: VersionCheck = { checkNow: () => version.checkNow() };
+	// And each waits for the texts that come after the first screen too, which it shows.
+	const withTexts: WithLaterTexts = (load) => () => withLaterTexts(load)();
 	const profileCode = createChunk(
-		(): Promise<{ default: typeof ProfileScreenType }> => import('./profile/ProfileScreen.svelte'),
+		withTexts(
+			(): Promise<{ default: typeof ProfileScreenType }> =>
+				import('./profile/ProfileScreen.svelte'),
+		),
 		versionCheck,
 	);
 	const ProfileScreen = $derived(profileCode.module?.default);
@@ -721,7 +733,7 @@
 		createMemberCard<typeof PlayerCard>({
 			member: id,
 			session,
-			loadView: async () => (await import('./profile/PlayerCard.svelte')).default,
+			loadView: withTexts(async () => (await import('./profile/PlayerCard.svelte')).default),
 			version,
 			onMaintenance: (step) => maintenance.report(step),
 		});
@@ -758,7 +770,7 @@
 	// failed to come. Meanwhile, its frame shows the Shop's shape, or says why it didn't come; and
 	// where that shape showed, the Shop takes it on at once, so that it shows one shape throughout.
 	const shopCode = createChunk(
-		(): Promise<{ default: typeof ShopStepType }> => import('./profile/ShopStep.svelte'),
+		withTexts((): Promise<{ default: typeof ShopStepType }> => import('./profile/ShopStep.svelte')),
 		versionCheck,
 	);
 	const ShopStep = $derived(shopCode.module?.default);
@@ -781,7 +793,7 @@
 	// again" after it failed to come. Meanwhile, Friends says the room is on its way, or why it didn't
 	// come.
 	const roomCode = createChunk(
-		(): Promise<typeof RoomParts> => import('./roomParts'),
+		withTexts((): Promise<typeof RoomParts> => import('./roomParts')),
 		versionCheck,
 	);
 	const roomParts = $derived(roomCode.module);
@@ -811,7 +823,7 @@
 	// come.
 	const hosting = $derived(stayRoom !== undefined && stayRoom.view.hostId === stayRoom.you);
 	const audienceCode = createChunk(
-		(): Promise<{ default: typeof AudienceListType }> => import('./AudienceList.svelte'),
+		withTexts((): Promise<{ default: typeof AudienceListType }> => import('./AudienceList.svelte')),
 		versionCheck,
 	);
 	const AudienceList = $derived(audienceCode.module?.default);
@@ -834,7 +846,9 @@
 	const sharingState = $derived(fromStore(sharing));
 	const shared = $derived(sharingState.current);
 	const shareCode = createChunk(
-		(): Promise<{ default: typeof ShareImageType }> => import('./share/ShareImage.svelte'),
+		withTexts(
+			(): Promise<{ default: typeof ShareImageType }> => import('./share/ShareImage.svelte'),
+		),
 		versionCheck,
 	);
 	const ShareImage = $derived(shareCode.module?.default);
@@ -1300,7 +1314,9 @@
 	// there as the panel first paints, and again as the table opens or on "Try again" after it failed
 	// to come. Meanwhile, the panel shows the table's shape, or why it didn't come.
 	const lobbyCode = createChunk(
-		(): Promise<{ default: typeof GameLobbyType }> => import('./gameHost/GameLobby.svelte'),
+		withTexts(
+			(): Promise<{ default: typeof GameLobbyType }> => import('./gameHost/GameLobby.svelte'),
+		),
 		versionCheck,
 	);
 	const GameLobby = $derived(lobbyCode.module?.default);
@@ -1865,6 +1881,7 @@
      computer's table, at the screen's left foot, clear of the table's strip and controls. -->
 <AfterGameLayer
 	{i18n}
+	{withLaterTexts}
 	{afterGame}
 	guest={player?.kind === 'guest' && signInWith !== undefined}
 	{covered}
@@ -2225,6 +2242,7 @@
 	<div {@attach inertWhile(halted)}>
 		<DailyFrame
 			{i18n}
+			{withLaterTexts}
 			{session}
 			shop={moments.shop}
 			status={daily.status}
@@ -2298,6 +2316,7 @@
 	<div {@attach inertWhile(halted || blockedAddress !== undefined)}>
 		<AccountScreen
 			{i18n}
+			{withLaterTexts}
 			{session}
 			entry={hasEntry(platform.identity)}
 			fromProfile={profileOpen}

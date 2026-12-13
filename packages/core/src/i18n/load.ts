@@ -1,17 +1,32 @@
-// The texts of one locale, each a chunk of its own that comes when the app asks for it, so that a
-// page carries the language it shows and not the others.
+// The texts of one locale, in two chunks of their own that come when the app asks for them, so that
+// a page carries the language it shows and not the others, and its first screen waits only for the
+// texts it can show: those that the chunks fetched after it show come after it.
 import type { Locale } from './locale';
-import type { Messages } from './messages';
+import type { FirstMessages, LaterMessages } from './messages';
 
-const LOADERS: Readonly<Record<Locale, () => Promise<Messages>>> = {
+const LOADERS: Readonly<Record<Locale, () => Promise<FirstMessages>>> = {
 	en: async () => (await import('./en')).en,
 	es: async () => (await import('./es')).es,
 	pt: async () => (await import('./pt')).pt,
 };
 
-/** Fetches a locale's texts: rejected where they can't come, as with no connection. */
-export function loadMessages(locale: Locale): Promise<Messages> {
+const LATER_LOADERS: Readonly<Record<Locale, () => Promise<LaterMessages>>> = {
+	en: async () => (await import('./later/en')).enLater,
+	es: async () => (await import('./later/es')).esLater,
+	pt: async () => (await import('./later/pt')).ptLater,
+};
+
+/**
+ * Fetches a locale's texts that the first screen waits for: rejected where they can't come, as with
+ * no connection.
+ */
+export function loadMessages(locale: Locale): Promise<FirstMessages> {
 	return LOADERS[locale]();
+}
+
+/** Fetches a locale's texts that come after the first screen: rejected where they can't come. */
+export function loadLaterMessages(locale: Locale): Promise<LaterMessages> {
+	return LATER_LOADERS[locale]();
 }
 
 /** The longest wait before the texts the first screen waits for are asked for again. */

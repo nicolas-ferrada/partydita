@@ -22,6 +22,7 @@ function drawn(locale: Locale): string {
 	return render(AccountScreen, {
 		props: {
 			i18n: i18nIn(locale),
+			withLaterTexts: (load) => load,
 			session: {
 				send: unexpected,
 				replaceWith: unexpected,

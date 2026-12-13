@@ -15,6 +15,9 @@ import {
 } from 'playwright-core';
 import { en } from '../../packages/core/src/i18n/en.ts';
 import { es } from '../../packages/core/src/i18n/es.ts';
+import { enLater } from '../../packages/core/src/i18n/later/en.ts';
+import { esLater } from '../../packages/core/src/i18n/later/es.ts';
+import { ptLater } from '../../packages/core/src/i18n/later/pt.ts';
 import type { Locale } from '../../packages/core/src/i18n/locale.ts';
 import { pt } from '../../packages/core/src/i18n/pt.ts';
 import { audit } from './audit.ts';
@@ -35,7 +38,12 @@ export interface Look extends Walks {
 	readonly storage?: Readonly<Record<string, string>>;
 }
 
-const TEXTS = { en, es, pt } as const;
+// Each language's texts, the first screen's and those that come after it.
+const TEXTS = {
+	en: { ...en, ...enLater },
+	es: { ...es, ...esLater },
+	pt: { ...pt, ...ptLater },
+} as const;
 
 // The browser's language for each look's, which the page picks its own by.
 const BROWSER_LOCALES: Readonly<Record<Locale, string>> = {

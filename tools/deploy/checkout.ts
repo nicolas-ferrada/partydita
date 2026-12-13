@@ -1,6 +1,7 @@
 // Whether this checkout may deploy a build: on the build's branch, with nothing uncommitted, equal to
 // that branch on origin, and with no local setting that would replace the build's own.
 import type { Git } from '../commit/commit.ts';
+import { BUILD_NUMBER_SETTING } from '../version/buildNumber.ts';
 
 /** The remote whose copy of a build's branch the checkout must equal. */
 export const REMOTE = 'origin';
@@ -26,6 +27,10 @@ export const localSettings = (mode: Build['mode']): string => `apps/client/.env.
 
 // The client's settings: a variable of the environment with this prefix outranks every file.
 const SETTING = /^VITE_/;
+
+/** Whether a variable of the environment replaces the build's own: a client setting, or its number. */
+const replacesBuild = (name: string): boolean =>
+	SETTING.test(name) || name === BUILD_NUMBER_SETTING;
 
 const onRemote = (branch: string): string => `${REMOTE}/${branch}`;
 
@@ -72,7 +77,9 @@ export function readCheckout(git: Git, branch: string): Omit<Checkout, 'override
 
 /**
  * The local settings that would replace the build's own: its local file, where it exists, and every
- * client setting in the environment, an empty one included.
+ * client setting in the environment, an empty one included, and the build's number pinned there,
+ * which only the size check pins: a deployed build is numbered by its time, so that a page open on
+ * an older one is told to reload.
  */
 export function localOverrides(
 	mode: Build['mode'],
@@ -80,7 +87,7 @@ export function localOverrides(
 	exists: Machine['exists'],
 ): string[] {
 	const variables = Object.keys(env)
-		.filter((name) => SETTING.test(name) && env[name] !== undefined)
+		.filter((name) => replacesBuild(name) && env[name] !== undefined)
 		.sort()
 		.map((name) => `${name} in the environment`);
 	const file = localSettings(mode);
