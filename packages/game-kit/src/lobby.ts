@@ -82,15 +82,14 @@ export interface LobbySnapshot {
 	 * in a public room, which has none, anyone seated in it. They start the game, and outside a
 	 * public room, they pick it, change its options, and add the room's bots and take them out. A
 	 * public room always plays the normal Zapping at its defaults, so nobody changes its options
-	 * there: a lobby shows them locked to whoever leads it, and says why. The room decides all the
-	 * same.
+	 * there, and its lobby shows none. The room decides all the same.
 	 */
 	readonly mayStart: boolean;
 	/**
 	 * A public room, which has no host, where anyone seated starts the game, always the normal
 	 * Zapping at its defaults, whose options nobody changes: who picked it, and who starts it, go
-	 * unnamed. Its bots are its own, seated and taken out by the room itself while people come and
-	 * go, so nobody adds or takes one out.
+	 * unnamed, and its lobby is the game's short card alone. Its bots are its own, seated and taken
+	 * out by the room itself while people come and go, so nobody adds or takes one out.
 	 */
 	readonly public?: true;
 	/**

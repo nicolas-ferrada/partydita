@@ -46,5 +46,4 @@ export const pt: GameTranslation<typeof en> = {
 	'option.allGames': 'Todos',
 	'option.someGames': '{count} de {total}',
 	'option.doubleLast': 'A última rodada vale o dobro',
-	'option.fixed': 'Salas públicas sempre jogam o Zapping normal.',
 };
