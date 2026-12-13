@@ -58,6 +58,12 @@ export interface LobbySnapshot {
 	/** The room's language never changes, as a public room's: nobody picks it, the host neither. */
 	readonly localeFixed?: true;
 	/**
+	 * Where the room's language never changes, the way to a public room in another of
+	 * `contentLocales`, for the player alone, seated or watching, where the app offers it: the app's
+	 * language switches to it, and the player moves to a room in it. None where it doesn't.
+	 */
+	readonly goToLocale?: (locale: ContentLocale) => void;
+	/**
 	 * The player leads the lobby, as the room lets them (the app's rule, `mayLead`): its host may, and
 	 * in a public room, which has none, anyone seated in it. They pick the game, change its options
 	 * and start it, and add the room's bots and take them out. The room decides all the same.
