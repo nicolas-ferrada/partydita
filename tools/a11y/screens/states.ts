@@ -231,18 +231,20 @@ const BOTS: readonly Person[] = ['Pixel', 'Nova', 'Turbo'].map((name, index) => 
 	away: false,
 }));
 
+/** The short Zapping a public room opens on, three rounds of three games, which no pace sets. */
+const SHORT_ZAPPING: NonNullable<Room['selected']> = {
+	id: 'shuffle',
+	options: { stages: 3, games: ['quiz', 'tutti_frutti', 'impostor'], doubleLast: true },
+};
+
 /**
  * A public room just opened, as the API's contract gives it: Beto alone in it with the three bots
- * it seats by itself, listed after him, and the short Zapping it opens on, three rounds of three
- * games, which no pace sets.
+ * it seats by itself, listed after him, and the short Zapping it opens on.
  */
 const PUBLIC_WITH_BOTS: Room = {
 	public: true,
 	people: [...PEOPLE.filter(({ id }) => id === BETO), ...BOTS],
-	selected: {
-		id: 'shuffle',
-		options: { stages: 3, games: ['quiz', 'tutti_frutti', 'impostor'], doubleLast: true },
-	},
+	selected: SHORT_ZAPPING,
 	bots: { max: 4, seats: BOTS.length, humansOnly: [] },
 };
 /** A lobby's chip open, by its choices' group, not the ways elsewhere a language's chip holds. */
@@ -256,6 +258,22 @@ const MOVING_ROOM: Room = {
 	...PUBLIC_ROOM,
 	move: { people: 6, until: 10 * 60_000, stay: [CARO] },
 };
+
+/**
+ * The same public room counting down to start its short Zapping by itself: its time far enough
+ * ahead that its seconds still count while the check walks it.
+ */
+const COUNTING_ROOM: Room = { ...PUBLIC_ROOM, selected: SHORT_ZAPPING, startAt: 60_000 };
+/**
+ * The same before Dani arrived, whose arrival puts its start later, as the server gives each
+ * newcomer time to look around.
+ */
+const BEFORE_DANI: Room = { ...COUNTING_ROOM, people: PEOPLE.filter(({ id }) => id !== DANI) };
+const DANI_ARRIVED: Step = { send: changeTo({ ...COUNTING_ROOM, startAt: 80_000 }) };
+/** A device whose player sat at a table before, so that the first-time tip over Play is gone. */
+const TIP_SEEN = { 'partydita.playTip': 'seen' };
+/** The countdown over Play, in the plaza. */
+const PLAZA_COUNT = '.over .countdown .count';
 
 /** The same public room at the Impostor's podium, Beto seated in the game. */
 const PUBLIC_PODIUM: Room = {
@@ -781,6 +799,26 @@ const ROOM: readonly State[] = [
 		room: MOVING_ROOM,
 		steps: [SIT],
 	}),
+	// The public room counting down to start its Zapping by itself, as a player who sat at a table
+	// before finds it in the plaza: over Play, the game and its seconds.
+	stateOf('room/public/countdown', PLAZA_COUNT, { room: COUNTING_ROOM, storage: TIP_SEEN }),
+	// The same, the first time on the device: the countdown in the place of the first-time tip, which
+	// doesn't show.
+	stateOf('room/public/countdown/first-time', `.controls:not(:has(.tip)) ${PLAZA_COUNT}`, {
+		room: COUNTING_ROOM,
+	}),
+	// Its last seconds, big over the plaza: the room's clock opens three seconds before its start, and
+	// "Go!" stays once they're gone, since the faked server never starts the game.
+	stateOf('room/public/countdown/last-seconds', '.last .big', {
+		room: { ...COUNTING_ROOM, clock: 57_000 },
+		storage: TIP_SEEN,
+	}),
+	// Dani arrives, and the countdown goes later: "Dani arrived" over it, for a few seconds.
+	stateOf('room/public/countdown/arrived', named('kit.arrived', 'text', { name: 'Dani' }), {
+		room: BEFORE_DANI,
+		storage: TIP_SEEN,
+		steps: [DANI_ARRIVED],
+	}),
 	// The podium of a public room's game Beto played: the card that asks whether he plays with his
 	// family, after the podium's actions, "Play again" the main one.
 	stateOf('room/public/family', named('family.invite', 'button'), {
@@ -1105,6 +1143,12 @@ const ROOM: readonly State[] = [
 	stateOf('table/lobby-public-countdown', named('kit.startNow', 'button'), {
 		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} }, startAt: 60_000 },
 		steps: [SIT],
+	}),
+	// The same at the table: Dani arrives, and the countdown goes later, which the lobby's foot says over
+	// its seconds, for a few seconds.
+	stateOf('table/lobby-public-arrived', named('kit.arrived', 'text', { name: 'Dani' }), {
+		room: BEFORE_DANI,
+		steps: [SIT, DANI_ARRIVED],
 	}),
 	// A public room just opened, Beto alone with the bots it seats by itself: its short Zapping as
 	// a choice of its own, "Custom" with its three rounds and three games, the line that he plays
