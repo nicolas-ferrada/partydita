@@ -5,9 +5,12 @@
 	// chip names them, the globe before it, and at its end how many play in public rooms in it now,
 	// the people's icon and the number, which screen readers hear in full, in the language on screen;
 	// none while that isn't known. Then, where home is the player's own room, that room, a lock
-	// before it. A press looks for its room, the row busy meanwhile, and goes at once; why none came
-	// shows under the row pressed, whose press goes again. The counts are asked as the ways by
-	// language show, and again every so often while they stay.
+	// before it. In a private room, out of an Activity and of streamer mode, "Public rooms" in its
+	// place, over the same rows for a public room in each language the build offers, the one on
+	// screen first. A press looks for its room, the row busy meanwhile, and goes at once, or from a
+	// private room someone else is in, after the question; why none came shows under the row
+	// pressed, whose press goes again. The counts are asked as the ways by language show, and again
+	// every so often while they stay.
 	import { localeGoTo, localeTag } from '@partydita/core';
 	import { Chip, Icon, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
@@ -23,7 +26,7 @@
 		home,
 	}: {
 		i18n: I18n;
-		/** The ways out of a public room, and a press on one. */
+		/** The ways out of a public room, or from a private room to one, and a press on one. */
 		ways: Pick<PublicWays, 'subscribe' | 'state' | 'go'>;
 		/** How many play in public rooms in each language, asked while the ways by language show. */
 		people: PeopleWatch;
@@ -34,17 +37,27 @@
 	const id = $props.id();
 	const waysState = $derived(fromStore(ways));
 	const counts = $derived(fromStore(people));
-	const shown = $derived(panelWays(waysState.current, i18n.offered, home, counts.current));
-	// In a public room, out of streamer mode, whatever the counts say, which they're asked for.
-	const counting = $derived(waysState.current.room !== undefined && !waysState.current.streaming);
+	const shown = $derived(
+		panelWays(waysState.current, i18n.offered, home, counts.current, i18n.locale),
+	);
+	// In a public room, or a private room that has ways, out of streamer mode, whatever the counts
+	// say, which they're asked for.
+	const counting = $derived(
+		(waysState.current.room !== undefined || waysState.current.privateRoom === true) &&
+			!waysState.current.streaming,
+	);
 	$effect(() => (counting ? people.watch() : undefined));
+	// What the rows are: a public room's other rooms, or from a private room, public rooms.
+	const heading = $derived(
+		waysState.current.room === undefined ? 'room.publicRooms' : 'room.otherRooms',
+	);
 	const number = $derived(new Intl.NumberFormat(i18n.locale));
 	const go = (to: Destination) => void ways.go('panel', to);
 </script>
 
 {#if shown && (shown.languages.length > 0 || shown.mine)}
 	<section class="other" aria-labelledby="{id}-title">
-		<h3 id="{id}-title">{i18n.t('room.otherRooms')}</h3>
+		<h3 id="{id}-title">{i18n.t(heading)}</h3>
 		<ul class="ways">
 			{#each shown.languages as way (way.to)}
 				<li>

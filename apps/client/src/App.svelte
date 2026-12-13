@@ -72,7 +72,8 @@
 	// that covers everything as the settings menu does, and offers watching from the audience instead,
 	// and takes the player home, Friends closing behind it; "Join with a code", whose room takes the
 	// player there in one step, Friends closing behind it too, asking first in a dialog that covers
-	// everything the same way where someone else is in the room they'd leave; a member's menu, from their
+	// everything the same way where someone else is in the room they'd leave, as a private room's ways
+	// to a public room ask too; a member's menu, from their
 	// row, with their card, its code coming with the room's panel; and the host's list of the room's
 	// audience, from its count, its code coming once the player hosts a room; which cover everything
 	// the same way, Friends included.
@@ -798,8 +799,8 @@
 	);
 	const roomParts = $derived(roomCode.module);
 	const fetchRoomParts = roomCode.fetch;
-	// The question before going to another room, from a code typed in the room's panel, whose code
-	// it comes in: only from a room.
+	// The question before going to another room, from a code typed in the room's panel, or a private
+	// room's way there to a public room, whose code it comes in: only from a room.
 	const moveState = $derived(fromStore(inRoom.move));
 	const moveAsking = $derived(
 		moveState.current.kind === 'asking' && roomsNow.kind === 'room' && roomParts !== undefined,

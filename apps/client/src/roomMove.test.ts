@@ -268,3 +268,55 @@ describe('a code typed in a room', () => {
 		expect(asking.move.state).toEqual({ kind: 'asking', room: THERE });
 	});
 });
+
+describe('another way out of the room, as a private room’s to a public room', () => {
+	it('asks the question, and its "Go" goes that way, nothing moved by the question itself', () => {
+		const { move, done } = setUp(room({ watching: 1 }));
+		const went: string[] = [];
+		move.ask(() => went.push('public'));
+		expect(move.state).toMatchObject({ kind: 'asking' });
+		expect(went).toEqual([]);
+		move.go();
+		expect(went).toEqual(['public']);
+		expect(move.state).toEqual({ kind: 'idle' });
+		// The way moves the player itself, and closes what showed the room.
+		expect(done).toEqual([]);
+	});
+
+	it('keeps the player where they are on "Stay", Escape or B', () => {
+		const { move } = setUp(room({ watching: 1 }));
+		const went: string[] = [];
+		move.ask(() => went.push('public'));
+		expect(move.back()).toBe(true);
+		move.go();
+		expect(went).toEqual([]);
+	});
+
+	it('asks nothing while a code’s room is on its way or the question asks, nor out of a room', async () => {
+		let answer: (found: Found) => void = () => {};
+		const { move, set } = setUp(room(), new Promise<Found>((resolve) => (answer = resolve)));
+		const went: string[] = [];
+		const joining = move.join('zqwd');
+		move.ask(() => went.push('finding'));
+		expect(move.state).toEqual({ kind: 'finding' });
+		answer({ failure: 'room.notFound' });
+		await joining;
+		move.ask(() => went.push('first'));
+		move.ask(() => went.push('second'));
+		move.go();
+		expect(went).toEqual(['first']);
+		set({ kind: 'failed', failure: 'room.serversFull' });
+		move.ask(() => went.push('out'));
+		expect(move.state).toEqual({ kind: 'idle' });
+	});
+
+	it('closes the question as the stay ends', () => {
+		const { move, set } = setUp(room({ watching: 1 }));
+		const went: string[] = [];
+		move.ask(() => went.push('public'));
+		set({ kind: 'failed', failure: 'room.blocked' });
+		expect(move.state).toEqual({ kind: 'idle' });
+		move.go();
+		expect(went).toEqual([]);
+	});
+});

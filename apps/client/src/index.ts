@@ -506,11 +506,24 @@ const host = createGameHost({
 	family,
 	version,
 });
+// A code typed in the room's panel takes the player to its room in one step, Friends closing as the
+// room it shows is left, or asks first where someone else is in it. Why a code took them nowhere
+// goes as Friends closes.
+const move = createRoomMove({
+	rooms,
+	onMove: () => friends.setOpen(false),
+	onMaintenance: (step) => maintenance.report(step),
+});
+friends.subscribe((open) => {
+	if (!open) move.clear();
+});
 // From a public room, which keeps its language, the ways out: to one in another language, the app's
 // language switched to it, from the lobby's language chip, the settings and the room's panel, never
 // in streamer mode; and to the player's own room, from the panel, where home is it. Each goes at
 // once, the settings and Friends closing behind it, as the room they showed is left. The panel shows
-// how many play in public rooms in each language beside its ways.
+// how many play in public rooms in each language beside its ways. From a private room, out of an
+// Activity, the panel's ways to a public room in each language, which ask first, as a code does,
+// where someone else is in the room.
 const publicWays = createPublicWays({
 	rooms,
 	views,
@@ -521,6 +534,7 @@ const publicWays = createPublicWays({
 		friends.setOpen(false);
 	},
 	onMaintenance: (step) => maintenance.report(step),
+	ask: (then) => move.ask(then),
 });
 const publicPeople = createPeopleWatch({ session, timers: window });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
@@ -588,17 +602,6 @@ standUpWhenStayEnds(rooms, views);
 openFriendsWhenNeeded(rooms, friends);
 views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
-});
-// A code typed in the room's panel takes the player to its room in one step, Friends closing as the
-// room it shows is left, or asks first where someone else is in it. Why a code took them nowhere
-// goes as Friends closes.
-const move = createRoomMove({
-	rooms,
-	onMove: () => friends.setOpen(false),
-	onMaintenance: (step) => maintenance.report(step),
-});
-friends.subscribe((open) => {
-	if (!open) move.clear();
 });
 // Play sits the player at their room's table from anywhere in the plaza, at once while the room is
 // on its way, and its tip shows until the player first sits on the device.

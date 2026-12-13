@@ -14,35 +14,47 @@ import {
 import type { Found, Home, Rooms, RoomsState } from './rooms';
 
 const LUNA = 'p-5b0f3c2e';
+const SOL = 'p-9d2a7e41';
 const ROOM: RoomRef = { roomId: 'a3f9'.repeat(16), code: 'KMRT' };
 const SPANISH: RoomRef = { roomId: 'd9e8'.repeat(16), code: 'ESPA' };
 const MINE: RoomRef = { roomId: 'b7c1'.repeat(16), code: 'HOME' };
 const GAME: GameState = { id: 'quiz', phase: 'question', deadline: null, view: {} };
 const OFFERED: readonly ContentLocale[] = ['es', 'en', 'pt'];
 
-/** Luna's room, public and in English unless said otherwise, in its lobby unless a game runs. */
+/**
+ * Luna's room, public and in English unless said otherwise, in its lobby unless a game runs, with
+ * Sol in it here now where `withSol`, and `watching` in its audience.
+ */
 function room({
 	isPublic = true,
 	locale = 'en',
 	game = null,
-}: { isPublic?: boolean; locale?: ContentLocale; game?: GameState | null } = {}): RoomSnapshot {
+	withSol = false,
+	watching = 0,
+}: {
+	isPublic?: boolean;
+	locale?: ContentLocale;
+	game?: GameState | null;
+	withSol?: boolean;
+	watching?: number;
+} = {}): RoomSnapshot {
+	const person = (id: string, name: string) =>
+		({
+			id,
+			name,
+			role: 'player',
+			platform: 'web',
+			avatar: null,
+			character: null,
+			level: 1,
+		}) as const;
 	const view: RoomView = {
 		id: ROOM.roomId,
 		code: ROOM.code,
 		seq: 1,
 		step: 0,
 		hostId: isPublic ? null : LUNA,
-		players: [
-			{
-				id: LUNA,
-				name: 'Luna',
-				role: 'player',
-				platform: 'web',
-				avatar: null,
-				character: null,
-				level: 1,
-			},
-		],
+		players: withSol ? [person(LUNA, 'Luna'), person(SOL, 'Sol')] : [person(LUNA, 'Luna')],
 		contentLocale: locale,
 		...(isPublic ? { public: true } : {}),
 		selectedGame: null,
@@ -54,16 +66,17 @@ function room({
 			last: null,
 			invite: null,
 			first: false,
-			count: 0,
+			count: watching,
 			hands: [],
 			seats: 0,
 			hostPicks: false,
 		},
 	};
-	return { you: LUNA, seq: 1, view, private: null, online: [LUNA] };
+	return { you: LUNA, seq: 1, view, private: null, online: withSol ? [LUNA, SOL] : [LUNA] };
 }
 
 const IN_ENGLISH: WaysState = { room: 'en', streaming: false };
+const IN_PRIVATE: WaysState = { privateRoom: true, streaming: false };
 
 /** A stay whose connection tells what the test sets, as a real one does on every change. */
 function fakeStay(state: RoomConnectionState = { phase: 'in', room: room() }) {
@@ -74,6 +87,9 @@ function fakeStay(state: RoomConnectionState = { phase: 'in', room: room() }) {
 			runs.add(run);
 			run(now);
 			return () => runs.delete(run);
+		},
+		get state() {
+			return now;
 		},
 	} as unknown as RoomConnection;
 	return {
@@ -149,6 +165,8 @@ function setUp({
 	};
 	const picked: Locale[] = [];
 	const steps: Step[] = [];
+	// Each question asked, by what its "Go" runs.
+	const asked: (() => void)[] = [];
 	const ways = createPublicWays({
 		rooms,
 		views: { back: () => void order.push('back') },
@@ -156,6 +174,7 @@ function setUp({
 		setLocale: (locale) => void picked.push(locale),
 		onMove: () => void order.push('closed'),
 		onMaintenance: (step) => void steps.push(step),
+		ask: (then) => void asked.push(then),
 	});
 	const seen: WaysState[] = [];
 	ways.subscribe((now) => seen.push(now));
@@ -172,6 +191,7 @@ function setUp({
 		moves,
 		picked,
 		steps,
+		asked,
 		seen,
 		stream(now: boolean) {
 			on = now;
@@ -253,6 +273,34 @@ describe('panelWays', () => {
 		expect(panelWays(IN_ENGLISH, ['es', 'en'], 'mine', { es: 1, en: 4, pt: 3 })?.languages).toEqual(
 			[{ to: 'es', finding: false, people: 1 }],
 		);
+	});
+
+	it('from a private room, offers a public room in each language, the one on screen first, and no own room', () => {
+		expect(panelWays(IN_PRIVATE, OFFERED, 'mine', undefined, 'pt')).toEqual({
+			languages: [
+				{ to: 'pt', finding: false },
+				{ to: 'es', finding: false },
+				{ to: 'en', finding: false },
+			],
+		});
+		// The counts as in a public room: a language they leave out has no way.
+		expect(panelWays(IN_PRIVATE, OFFERED, 'mine', { es: 12, en: 0 }, 'en')?.languages).toEqual([
+			{ to: 'en', finding: false, people: 0 },
+			{ to: 'es', finding: false, people: 12 },
+		]);
+	});
+
+	it('offers no language from a private room in streamer mode, and nothing from one with no ways', () => {
+		expect(panelWays({ ...IN_PRIVATE, streaming: true }, OFFERED, 'mine', undefined, 'en')).toEqual(
+			{ languages: [] },
+		);
+		// As inside an Activity, which the stay's state says.
+		expect(panelWays({ streaming: false }, OFFERED, 'activity', undefined, 'en')).toBeUndefined();
+	});
+
+	it('keeps a public room’s ways in the build’s order, whatever the language on screen', () => {
+		const shown = panelWays(IN_ENGLISH, OFFERED, 'mine', undefined, 'pt');
+		expect(shown?.languages.map(({ to }) => to)).toEqual(['es', 'pt']);
 	});
 
 	it('says why the way pressed went nowhere, under that one alone', () => {
@@ -394,6 +442,88 @@ describe('createPublicWays', () => {
 		stay.set({ phase: 'in', room: room({ isPublic: false }) });
 		await ways.go('panel', 'es');
 		expect(looks).toEqual([]);
+	});
+
+	it('follows a private room where home is the player’s own, and none inside an Activity', () => {
+		const { ways, stay } = setUp();
+		stay.set({ phase: 'in', room: room({ isPublic: false }) });
+		expect(ways.state).toEqual(IN_PRIVATE);
+		const activity = setUp({ home: 'activity' });
+		activity.stay.set({ phase: 'in', room: room({ isPublic: false }) });
+		expect(activity.ways.state).toEqual({ streaming: false });
+	});
+
+	it('from a private room, alone, goes to a public room at once, the language switched', async () => {
+		const { ways, stay, looks, order, moves, picked, asked } = setUp();
+		stay.set({ phase: 'in', room: room({ isPublic: false }) });
+		await ways.go('panel', 'es');
+		expect(asked).toEqual([]);
+		expect(looks).toEqual(['es']);
+		expect(picked).toEqual(['es']);
+		expect(order).toEqual(['closed', 'back', 'move']);
+		expect(moves).toEqual([[SPANISH, 'public']]);
+	});
+
+	it('from a private room someone else is in, here or in its audience, asks first, and its "Go" goes', async () => {
+		for (const others of [{ withSol: true }, { watching: 1 }]) {
+			const { ways, stay, looks, order, moves, picked, asked } = setUp();
+			stay.set({ phase: 'in', room: room({ isPublic: false, ...others }) });
+			await expect(ways.go('panel', 'es')).resolves.toBeUndefined();
+			// Nothing switched, looked for or left until the player says to go: "Stay" never does.
+			expect(asked).toHaveLength(1);
+			expect(looks).toEqual([]);
+			expect(picked).toEqual([]);
+			expect(ways.state).not.toHaveProperty('look');
+			asked[0]?.();
+			expect(ways.state.look).toEqual({ place: 'panel', to: 'es', finding: true });
+			await settled();
+			expect(looks).toEqual(['es']);
+			expect(picked).toEqual(['es']);
+			expect(order).toEqual(['closed', 'back', 'move']);
+			expect(moves).toEqual([[SPANISH, 'public']]);
+		}
+	});
+
+	it('from a private room, says why none came under the way, which goes again, and the maintenance screen’s try asks nothing again', async () => {
+		let answer: Found = { failure: 'room.serversFull' };
+		const { ways, stay, looks, steps, asked, moves } = setUp({
+			found: () => Promise.resolve(answer),
+		});
+		stay.set({ phase: 'in', room: room({ isPublic: false, withSol: true }) });
+		void ways.go('panel', 'es');
+		asked[0]?.();
+		await settled();
+		expect(ways.state.look).toEqual({
+			place: 'panel',
+			to: 'es',
+			finding: false,
+			failure: 'room.serversFull',
+		});
+		answer = { maintenance: true };
+		void ways.go('panel', 'es');
+		asked[1]?.();
+		await settled();
+		expect(steps).toHaveLength(1);
+		answer = { room: SPANISH };
+		await steps[0]?.();
+		expect(asked).toHaveLength(2);
+		expect(looks).toEqual(['es', 'es', 'es']);
+		expect(moves).toEqual([[SPANISH, 'public']]);
+	});
+
+	it('from a private room, goes nowhere in streamer mode, inside an Activity, to the own room, or but from the panel', async () => {
+		const { ways, stay, looks, asked, stream } = setUp();
+		stay.set({ phase: 'in', room: room({ isPublic: false, withSol: true }) });
+		await ways.go('settings', 'es');
+		await ways.go('chip', 'es');
+		await ways.go('panel', 'mine');
+		stream(true);
+		await ways.go('panel', 'es');
+		const activity = setUp({ home: 'activity' });
+		activity.stay.set({ phase: 'in', room: room({ isPublic: false }) });
+		await activity.ways.go('panel', 'es');
+		expect([...looks, ...activity.looks]).toEqual([]);
+		expect([...asked, ...activity.asked]).toEqual([]);
 	});
 
 	it('offers the chip’s ways out of streamer mode alone', () => {
