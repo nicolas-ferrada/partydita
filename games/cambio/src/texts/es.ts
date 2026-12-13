@@ -18,6 +18,8 @@ export const es: GameTranslation<typeof en> = {
 	'verb.infla': '¡Infla!',
 	'verb.estaciona': '¡Frena!',
 	'verb.cuerda': '¡Salta!',
+	'verb.carril': '¡Esquiva!',
+	'verb.apila': '¡Suelta!',
 	'control.tap': 'Toca',
 	'control.hold': 'Mantén y suelta',
 	stage: 'El juego: presiona en cualquier parte, o la barra espaciadora',
