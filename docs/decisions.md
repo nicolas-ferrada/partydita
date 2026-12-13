@@ -3541,6 +3541,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The ways at the panel's foot, after who's in the room:** out of sight on a phone with four or more in it.
   - **Asking before moving mid-game:** a second press for what the first already says; the founder's call is to go at once, as "Leave" does.
 
+## 2026-12-13 · A public room's countdown in the plaza [D]
+
+- **Decision:** the founder's call, on the team's research. A public room's countdown (above, "A public room's lobby counts down, and the podium plays again") showed only at the table, in its lobby. A player arriving lands in the plaza, where their entrance takes a few seconds, and at the end the app took them to the table without warning, the game already under way, so a newcomer saw nothing of it coming. Now, in the plaza (`architecture.md` § 3.6):
+  - **While the room counts down, the plaza says it over Play,** naming the game picked: "Zapping in 15 s" / "Zapping en 15 s" / "Zapping em 15 s". The first time on the device, it takes the place of the "Start here" tip.
+  - **Its last 3 s show big,** before the player is taken to the table.
+  - **As someone arrives while the room counts down,** a short line says who: "Beto arrived" / "Llegó Beto" / "Beto chegou". As of this date, the server gives each newcomer time to look around, so a room's start (`startAt`) can move later as someone comes, up to a longest wait; the app reads it from every view.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The words:** the founder's short form, the game's name as the strip names it, then its seconds; a game this app doesn't have falls back to the lobby's "Next game starts in 15 s". The last seconds end on "Go!" / "¡Ya!" / "Já!", which stays until the room starts the game, so that the disc never empties before the player is taken. Neutral Latin American Spanish throughout.
+  - **A chip over the plaza, not the tip's bubble:** the surface tone, lifted, a finger's height, the clock's icon and the words in the primary, as the lobby's foot writes its countdown, a step over Play, where the tip's arrow ends. It's news rather than a tip, and the primary ties it to Play, the way to the table, and to the lobby's line. Its seconds keep one width, so that nothing moves as they count. On a phone, its words wrap within the bar's middle, clear of Emotes and "Hit it!" over the bar's ends; on a computer, one line, its right edge on Play's. Unlike the tip, it shows at any height, since it says when the player is taken away.
+  - **Who arrived is a smaller chip over the countdown,** for 4 s, out of the controls' flow, so that nothing under it moves. The app tells it from the room's view alone, by who's in it rather than by the countdown, which stops going later at its longest though people still come: someone in a counting view the last one didn't have, neither a bot, which the room seats by itself, nor the player; the last of them where several came at once. Whoever reloads or comes back from away is in the last view already, so isn't told. People a move brings are told the same way, since the view doesn't say they came by one. It's never told as the player comes in, and it goes as the countdown stops.
+  - **The same line at the table:** one follower of the stay tells the plaza and the lobby alike, so the lobby's foot says "Beto arrived" over its countdown for the same seconds, in the same status, its card growing up by that line meanwhile, so that "Start now" stays under the thumb.
+  - **The last seconds in a disc,** 128 px, the seconds in the primary on the surface tone, centered across the screen and a little over its middle: big enough to read at a glance on the founder's phone, about 339×660, and covering the plaza for those 3 s alone. Each second pops in from bigger and clear, and changes in place with less motion. It takes no press, and shows only where the bar does: never at a table, where the lobby counts, and hidden with a phone's bar under a sheet.
+  - **Screen readers hear it once:** a timer inside a polite status that's always there, as the lobby's foot holds its countdown, so that the countdown is heard as it comes and who arrived as they do, never each second. The big seconds are for the eyes alone, since the status said when. Play isn't described by the countdown, as it is by the tip: a description that changes every second would be read stale.
+- **Why:** a newcomer should see what's about to happen to them, and have the time to look around the plaza first, rather than be taken to a game already playing.
+- **Rejected alternatives:**
+  - **The countdown in the tip's pink bubble:** it would read as a tip to close, and the tip's color is for tips and the urgent timer.
+  - **A notice among the notices at the top:** far from Play, where the player is taken, and stacked with the others.
+  - **Telling who arrived by the countdown going later:** at its longest it stays, though people still come.
+  - **"Beto arrived" in the countdown's own line,** "Beto arrived · Zapping in 20 s": the line would change its width, and on a phone its lines, as the name comes and goes.
+  - **A bigger countdown, for longer, or over the whole screen:** it would hide the plaza the newcomer is meant to look around.
+  - **Each of the last seconds spoken:** three announcements a second apart, over whatever else is said.
+  - **Nothing at the table:** the lobby shows the new face and the jump, but not why; with the follower already there, saying it costs the foot one line.
+
 ## Open
 
 - **The final license,** when the repo opens.
