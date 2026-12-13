@@ -283,10 +283,45 @@ export type StartGameErrorCode = (typeof START_GAME_ERROR_CODES)[number];
 
 /**
  * Starts the game picked, seating the players who are connected and the bots that play it. The rest
- * watch.
+ * watch. While a public room counts down to start it by itself (`RoomView.startAt`), it starts it
+ * now.
  */
 export function startGame(): Action<StartGameErrorCode> {
 	return { type: 'room.start', errors: START_GAME_ERROR_CODES };
+}
+
+/**
+ * - `no_game`: too late, the podium ended first.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
+ *   the game, but a bot.
+ * - `spectator`: one who only watched the game.
+ * - `wrong_phase`: only on a game's podium (`GAME_OVER_PHASE`).
+ * - `no_game_selected`, `unknown_game`, `not_enough_players` and `too_many_players`: as starting it
+ *   would be refused (`START_GAME_ERROR_CODES`).
+ * - `servers_full`: no room for the game on the servers now.
+ */
+export const AGAIN_ERROR_CODES = [
+	'no_game',
+	'not_host',
+	'spectator',
+	'wrong_phase',
+	'no_game_selected',
+	'unknown_game',
+	'not_enough_players',
+	'too_many_players',
+	'servers_full',
+] as const;
+
+export type AgainErrorCode = (typeof AGAIN_ERROR_CODES)[number];
+
+/**
+ * "Play again", from a game's podium: the room starts the same game again at once, with the same
+ * options, with no lobby between, its `game_ended` and then its `game_started` in one `state`. On
+ * the night's final (`RoomSession.final`), it opens the awards instead. A refused one changes
+ * nothing, and the podium goes on.
+ */
+export function playAgain(): Action<AgainErrorCode> {
+	return { type: 'room.again', errors: AGAIN_ERROR_CODES };
 }
 
 /**

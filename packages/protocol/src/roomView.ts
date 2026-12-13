@@ -180,6 +180,12 @@ export interface RoomView {
 	 */
 	readonly move?: RoomMove;
 	/**
+	 * Only in a public room's lobby, while it counts down to start the game picked by itself: when
+	 * it starts it, on the server's clock in ms. Anyone seated may start it sooner (`startGame`).
+	 * Never during a move (`move`), nor in a private room, nor while a game runs.
+	 */
+	readonly startAt?: number;
+	/**
 	 * Its members in the order they arrived, players and spectators, connected or not, but in a
 	 * public room, whose bots always come last. Of two sitting in the same seat, the earlier one
 	 * keeps it.
@@ -259,6 +265,7 @@ export const roomView: Reader<RoomView> = object((view) => ({
 	contentLocale: view.required('contentLocale', oneOf(CONTENT_LOCALES)),
 	...view.optional('public', oneOf([true])),
 	...view.optional('move', roomMove),
+	...view.optional('startAt', number),
 	players: view.required('players', arrayOf(roomPlayer)),
 	selectedGame: view.required('selectedGame', nullable(selectedGame)),
 	game: view.required('game', nullable(gameState)),
