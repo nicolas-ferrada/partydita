@@ -3421,6 +3421,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Counting only who is in the Activity's room,** without Discord's list: the way back to the call's room needs to know that a friend opened the Activity while the player is in a public room, which only Discord's list tells.
   - **Asking before sign-in, and again once the account opens:** the SDK never sends a second subscription for an event whose first it keeps, so the count would never follow changes.
 
+## 2026-12-12 · After a public game, a card invites the family [D]
+
+- **Decision:** the founder's call. After a game's podium in a public room, a card asks "¿Juegas con tu familia?" / "Play with your family?" / "Jogar com a sua família?". Its button takes the player to their own room, never the public one, where the family would land among strangers and bots, and opens the platform's share for that room's link; its close puts it away (`architecture.md` § 3.6). A player who comes alone often has people around them who'd play, as a family at a holiday dinner, and the way to them was Leave, then Invite.
+- **How,** the main agent's calls within it, which the founder may still change:
+  - **At most once a day on the device,** on its own calendar, and once per page where the device can't keep the day. Once a session would show it again on every visit of the same evening; once a day reaches the player at the gathering, after their first game, and leaves every later one alone. Showing spends it, whatever the player does, so that it's never seen twice in a day, even dismissed by a game starting.
+  - **After the podium, never on it nor mid-game:** once the room is back in its lobby, and once the card after a game, with what the game gave the player, has closed, so that the two never stack. It goes as the next game starts. Only for a player who had a seat in the game, and never after the night's awards, which end with no podium.
+  - **The own room is asked for as the card comes,** while the player stays, so that the press shares its link at once: a browser shares or copies only right after a press, and asked on the press, the answer would come too late on some, as Safari. The server gives that room back while it's still the player's, so it's the one Leave would take them to. A room that doesn't come shows nothing, and the next podium tries again.
+  - **One press does both:** the invite, the platform's own way, as the bar's Invite, with the note of how it went, and the move to the own room, standing up from the table into the plaza, where that note shows and the family arrives. Closing the share sheet still leaves the player there, with Invite in the bar.
+  - **Not inside a Discord Activity:** home there is the call's room, not the player's own, and Discord's invite brings friends into the call's Activity rather than sending a link; the way back to the call's room is already the Activity's own (2026-12-12, the offer and the way back).
+  - **The offer's card's shape,** people in their disc, the question, a round close, "Not now", and the button as wide as the card, with the share's icon: the two cards that ask the player something between games read alike.
+- **Why:** the button ends where the family can play: the player's room, its link on its way to them. A public room's code would seat them with strangers and the room's bots.
+- **Rejected alternatives:**
+  - **Asking for the own room on the press, then sharing:** the share would be refused where the browser no longer counts the press.
+  - **Leave, then a second press on Invite:** two steps where one does, and nothing between them says why the player is alone in a new room.
+  - **Moving only once the share is done:** the share sheet can take a while, and a game starting meanwhile in the public room would take the player out of it mid-game.
+  - **A card on the podium itself:** it would crowd every game's end, which `game-kit` draws for every game, and ask during the result.
+
 ## Open
 
 - **The final license,** when the repo opens.
