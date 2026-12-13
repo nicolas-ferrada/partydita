@@ -12,6 +12,8 @@ export const CONTROLS: { readonly [Id in MicrogameId]: Control } = {
 	infla: 'hold',
 	estaciona: 'tap',
 	cuerda: 'tap',
+	carril: 'tap',
+	apila: 'tap',
 };
 
 /** Each microgame's verb, its order's one word, by its texts' key. */
@@ -19,4 +21,6 @@ export const VERBS = {
 	infla: 'verb.infla',
 	estaciona: 'verb.estaciona',
 	cuerda: 'verb.cuerda',
+	carril: 'verb.carril',
+	apila: 'verb.apila',
 } as const satisfies { readonly [Id in MicrogameId]: `verb.${Id}` };

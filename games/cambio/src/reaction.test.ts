@@ -27,6 +27,8 @@ describe('poseOf', () => {
 			grey: false,
 		});
 		expect(poseOf('calm', 'estaciona').face).toBe('happy');
+		expect(poseOf('calm', 'carril').face).toBe('happy');
+		expect(poseOf('calm', 'apila').face).toBe('happy');
 		expect(poseOf('calm', 'cuerda').face).toBe('joy');
 	});
 

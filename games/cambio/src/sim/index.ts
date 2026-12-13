@@ -9,7 +9,10 @@
 //   - randomness is SplitMix32 from the seed (rng.ts), never the engine's own;
 //   - nothing in this folder imports anything from outside it.
 // The test vectors (vectors.json) say what each log gives: any copy of this folder must give the
-// same. A change to any rule here is a new SIM_VERSION, and new vectors.
+// same. A change to any rule here is a new SIM_VERSION, and new vectors. A new microgame changes no
+// other's rules, so it keeps the version: a copy without it can't play that one, and says so.
+import { apila, type ApilaState } from './apila.ts';
+import { carril, type CarrilState } from './carril.ts';
 import { cuerda, type CuerdaState } from './cuerda.ts';
 import { estaciona, type EstacionaState } from './estaciona.ts';
 import { infla, type InflaState } from './infla.ts';
@@ -30,8 +33,10 @@ export { div, scale } from './math.ts';
 export * from './infla.ts';
 export * from './estaciona.ts';
 export * from './cuerda.ts';
+export * from './carril.ts';
+export * from './apila.ts';
 
-/** The rules' version: a change to any of them bumps it, and the vectors are made again. */
+/** The rules' version: a change to any of them bumps it, and the vectors are made again (not a new microgame). */
 export const SIM_VERSION = 1;
 
 export const TICKS_PER_SECOND = 60;
@@ -47,12 +52,16 @@ export interface States {
 	infla: InflaState;
 	estaciona: EstacionaState;
 	cuerda: CuerdaState;
+	carril: CarrilState;
+	apila: ApilaState;
 }
 
 export const MICROGAME: { readonly [K in MicrogameId]: Microgame<States[K]> } = {
 	infla,
 	estaciona,
 	cuerda,
+	carril,
+	apila,
 };
 
 /** [ticks] as whole milliseconds, rounded down. */
@@ -166,5 +175,9 @@ export function run(id: MicrogameId, seed: number, level: Level, speed: number, 
 			return resultOf(estaciona, seed, level, speed, log);
 		case 'cuerda':
 			return resultOf(cuerda, seed, level, speed, log);
+		case 'carril':
+			return resultOf(carril, seed, level, speed, log);
+		case 'apila':
+			return resultOf(apila, seed, level, speed, log);
 	}
 }

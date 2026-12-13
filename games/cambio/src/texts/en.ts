@@ -23,6 +23,8 @@ export const en = {
 	'verb.infla': 'Pump!',
 	'verb.estaciona': 'Brake!',
 	'verb.cuerda': 'Jump!',
+	'verb.carril': 'Dodge!',
+	'verb.apila': 'Drop!',
 	// Its control's icon, as a screen reader says it.
 	'control.tap': 'Tap',
 	'control.hold': 'Hold, then let go',

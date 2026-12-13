@@ -44,7 +44,7 @@ describe('readCambioGame', () => {
 	});
 
 	it('keeps a microgame this app doesn’t know as its id', () => {
-		const view = { ...VIEW, list: ['infla', 'apila', 'cuerda', 'infla'] };
+		const view = { ...VIEW, list: ['infla', 'a_newer_one', 'cuerda', 'infla'] };
 		expect(readCambioGame({ phase: 'playing', view })?.view.list).toEqual(view.list);
 	});
 
