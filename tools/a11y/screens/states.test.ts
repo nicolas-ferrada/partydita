@@ -16,6 +16,7 @@ import {
 	readServerMessage,
 	readSessionClaims,
 	refreshSession,
+	signInWithDiscordActivity,
 	startDaily,
 	type ApiRequest,
 } from '@partydita/protocol';
@@ -38,6 +39,7 @@ import {
 // Every call the faked server answers, as the app makes it.
 const CALLS: readonly ApiRequest<unknown, string>[] = [
 	refreshSession(),
+	signInWithDiscordActivity('a11y-code'),
 	acceptConsent(),
 	getMe(),
 	getMyProfile(),
