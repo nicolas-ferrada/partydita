@@ -15,7 +15,8 @@
 	//   nobody there has a way to either. Where bots wouldn't play the game, or would make it
 	//   practice, it says so under how many are in the room: in a public room, that the player plays
 	//   with bots while people arrive. While a public room counts down to start the game by itself,
-	//   the foot says when, on the server's clock, and "Start" starts it now.
+	//   the foot says when, on the server's clock, and "Start" starts it now; and for a few seconds,
+	//   who arrived while it counts, as the app tells it.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
 	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
 	// game picks from: the name takes the width there. "How to play" is a round "?" there; on a short phone, the name is a
@@ -235,6 +236,7 @@
 				{lead}
 				above={listed ? list : adding ? adds : undefined}
 				{next}
+				arrived={lobby.arrived}
 			/>
 		</div>
 		{#if shown !== null}

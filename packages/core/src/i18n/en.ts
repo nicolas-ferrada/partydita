@@ -683,6 +683,10 @@ export const en = {
 	'bar.profile': 'Profile',
 	'bar.playTip': 'Start here',
 	'bar.playTipClose': 'Close the tip',
+	// In a public room counting down to start the game picked by itself, in the tip's place over Play:
+	// which game, and in how many seconds; and its last seconds, big, then this as the room starts it.
+	'bar.startsIn': '{game} in {seconds} s',
+	'bar.go': 'Go!',
 	// On a computer, the key that presses Play beside its word, while the keyboard is in use, and a
 	// controller's button, while one is.
 	'bar.keyEnter': 'Enter',
@@ -801,6 +805,9 @@ export const en = {
 	// and Start for whoever may, which starts it sooner.
 	'kit.nextIn': 'Next game starts in {seconds} s',
 	'kit.startNow': 'Start now',
+	// For a few seconds, as someone arrives while a public room counts down, by the name the room
+	// gives them: over the lobby's countdown, and over the plaza's.
+	'kit.arrived': '{name} arrived',
 	'kit.waitHost': 'Waiting for {name} to start',
 	// For everyone in a public room's audience, where any player there may start the game.
 	'kit.waitPlayer': 'Waiting for a player to start',

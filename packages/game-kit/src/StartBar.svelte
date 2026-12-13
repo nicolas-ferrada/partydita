@@ -13,8 +13,9 @@
 	// While a public room counts down to start the game by itself, the card says so for everyone at
 	// its top, the seconds on the server's clock, in digits of one width, so that nothing moves as
 	// they change; "Start" says "Start now", and nobody else reads who they wait for, since nobody
-	// is. Screen readers hear the countdown once, as it comes: its seconds are a timer, which they
-	// read only when they reach it.
+	// is. Over it, for a few seconds, who arrived while it counts, as the lobby tells it. Screen readers
+	// hear the countdown once, as it comes, and who arrived as they do: its seconds are a timer,
+	// which they read only when they reach it.
 	import type { Snippet } from 'svelte';
 	import { steadySeconds } from './countdown';
 	import { keepFocusClear } from './focusClear';
@@ -34,6 +35,7 @@
 		lead,
 		above,
 		next,
+		arrived,
 	}: {
 		kit: KitTranslate;
 		/** The player may start the game: the host, or in a public room, anyone seated in it. */
@@ -59,6 +61,8 @@
 		 * it counts down to it, as a public room does.
 		 */
 		next?: number | undefined;
+		/** Who arrived while it counts, by the name the room gives them, while the lobby says it. */
+		arrived?: string | undefined;
 	} = $props();
 
 	// Only while "Start" shows and can be pressed.
@@ -74,6 +78,9 @@
 		<!-- There while it counts nothing, so that a screen reader hears the countdown as it comes. -->
 		<div class={['next', { counting: next !== undefined }]} role="status">
 			{#if next !== undefined}
+				{#if arrived !== undefined}
+					<p class="arrived">{kit('kit.arrived', { name: arrived })}</p>
+				{/if}
 				<p class="count" role="timer">
 					<Icon icon={ICONS.timer} size={18} />
 					<span>{kit('kit.nextIn', { seconds: steadySeconds(next) })}</span>
@@ -151,6 +158,15 @@
 		color: var(--ui-primary);
 		font: var(--ui-text-subheading);
 		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+
+	/* Who arrived, over the countdown, in the words' color, smaller: the card grows up by its line
+	   for those few seconds, so that "Start" stays under the thumb. */
+	.arrived {
+		margin: 0 0 var(--ui-space-1);
+		color: var(--ui-text);
+		font: var(--ui-text-chip);
 		text-align: center;
 	}
 
