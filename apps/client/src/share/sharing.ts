@@ -13,8 +13,8 @@ export interface Sharing {
 	/** Shows `shared`, in place of any that showed, opened in `stay`, the room's connection. */
 	open(shared: SharedGame, stay: unknown): void;
 	close(): void;
-	/** A game ended, the player now in `stay`, or none: closes it unless it opened in that stay. */
-	ended(stay: unknown): void;
+	/** The stay the player is in now, or none, as it changes or a game ends: closes it unless it opened in that stay. */
+	seeStay(stay: unknown): void;
 	/** Back (Escape, B): closes it, if it shows, and says whether it did. */
 	back(): boolean;
 }
@@ -32,7 +32,7 @@ export function createSharing(): Sharing {
 			store.set(shared);
 		},
 		close: () => store.set(null),
-		ended(stay) {
+		seeStay(stay) {
 			if (store.state !== null && (stay === undefined || stay !== openedIn)) store.set(null);
 		},
 		back() {

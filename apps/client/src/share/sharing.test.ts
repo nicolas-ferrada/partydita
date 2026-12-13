@@ -39,24 +39,24 @@ describe('createSharing', () => {
 	it('stays as its game ends in the stay it opened in, back in the lobby', () => {
 		const sharing = createSharing();
 		sharing.open(IMPOSTOR, STAY);
-		sharing.ended(STAY);
+		sharing.seeStay(STAY);
 		expect(sharing.state).toBe(IMPOSTOR);
 	});
 
 	it('closes as the stay it opened in ends, or another one takes its place', () => {
 		const sharing = createSharing();
 		sharing.open(IMPOSTOR, STAY);
-		sharing.ended(undefined);
+		sharing.seeStay(undefined);
 		expect(sharing.state).toBeNull();
 		sharing.open(NIGHT, STAY);
-		sharing.ended({ another: 'stay' });
+		sharing.seeStay({ another: 'stay' });
 		expect(sharing.state).toBeNull();
 	});
 
 	it('closes as a game ends where it opened in no stay', () => {
 		const sharing = createSharing();
 		sharing.open(IMPOSTOR, undefined);
-		sharing.ended(undefined);
+		sharing.seeStay(undefined);
 		expect(sharing.state).toBeNull();
 	});
 });
