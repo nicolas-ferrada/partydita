@@ -20,7 +20,7 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { fakeCard } from './fakeCard';
-import { lobbyBack, lobbyLauncher, lobbySnapshot, lobbyStart } from './lobby';
+import { lobbyBack, lobbyLauncher, lobbySnapshot, lobbyStart, type LobbyElsewhere } from './lobby';
 import { listedGames, type GameRegistry, type ListedGame } from './registry';
 
 const SOL = 'p-sol';
@@ -165,6 +165,8 @@ function setUp({
 	newer = false,
 	picture,
 	invite,
+	elsewhere,
+	room,
 }: {
 	failing?: boolean;
 	loads?: (module: GameModule) => Promise<GameModule>;
@@ -172,13 +174,15 @@ function setUp({
 	newer?: boolean;
 	picture?: (game: ListedGame, target: HTMLElement) => () => void;
 	invite?: () => Promise<string>;
+	elsewhere?: LobbyElsewhere;
+	room?: RoomSnapshot;
 } = {}) {
 	const quiz = fakeQuiz({ failing });
 	let locale: Locale = 'en';
 	const reported: unknown[] = [];
 	const registry = registryWith(() => loads(quiz.module));
 	const [game] = listedGames(registry) as [ListedGame];
-	const stay = fakeStay();
+	const stay = fakeStay(room);
 	const back = lobbyBack();
 	const start = lobbyStart();
 	const launch = lobbyLauncher({
@@ -193,6 +197,7 @@ function setUp({
 		start,
 		...(picture && { picture }),
 		...(invite && { invite }),
+		...(elsewhere && { elsewhere }),
 	});
 	return {
 		quiz,
@@ -247,6 +252,17 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 	it('keeps a public room’s language, which nobody picks, and any other room’s open to the host', () => {
 		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT).localeFixed).toBe(true);
 		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT)).not.toHaveProperty('localeFixed');
+	});
+
+	it('offers a public room’s way to one in another language where it’s given, and no other room’s', () => {
+		const go = (): void => {};
+		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT, go).goToLocale).toBe(go);
+		const audience = { ...roomWith({ public: true }), you: 'p-sky', audience: { points: 0 } };
+		expect(lobbySnapshot(audience, 'quiz', CONTENT, go).goToLocale).toBe(go);
+		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT, go)).not.toHaveProperty('goToLocale');
+		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT)).not.toHaveProperty(
+			'goToLocale',
+		);
 	});
 
 	it('lets the host alone start, and in a public room, which it says, anyone seated too', () => {
@@ -476,5 +492,59 @@ describe('inviting friends from the lobby', () => {
 		launched.attach(target());
 		await settled();
 		expect(quiz.lobbies[0]?.context.invite).toBeUndefined();
+	});
+});
+
+describe('the way to a public room in another language from the lobby', () => {
+	/** Whether it's offered, which the test switches, and where it took the player. */
+	function fakeElsewhere(offered: boolean) {
+		const runs = new Set<(offered: boolean) => void>();
+		const went: string[] = [];
+		const elsewhere: LobbyElsewhere = {
+			offered: {
+				subscribe(run) {
+					runs.add(run);
+					run(offered);
+					return () => void runs.delete(run);
+				},
+			},
+			go: (locale) => void went.push(locale),
+		};
+		return {
+			elsewhere,
+			went,
+			runs,
+			set(now: boolean) {
+				offered = now;
+				for (const run of [...runs]) run(offered);
+			},
+		};
+	}
+
+	it('follows whether it’s offered, as streamer mode turns, while the lobby shows', async () => {
+		const way = fakeElsewhere(true);
+		const { quiz, launched } = setUp({
+			elsewhere: way.elsewhere,
+			room: roomWith({ public: true }),
+		});
+		const detach = launched.attach(target());
+		await settled();
+		const seen = () => quiz.lobbies[0]?.seen.map((lobby) => lobby.goToLocale !== undefined);
+		expect(seen()).toEqual([true]);
+		quiz.lobbies[0]?.seen[0]?.goToLocale?.('es');
+		expect(way.went).toEqual(['es']);
+		way.set(false);
+		way.set(true);
+		expect(seen()).toEqual([true, false, true]);
+		detach();
+		expect(way.runs.size).toBe(0);
+	});
+
+	it('is none in a room that isn’t public, offered or not', async () => {
+		const way = fakeElsewhere(true);
+		const { quiz, launched } = setUp({ elsewhere: way.elsewhere });
+		launched.attach(target());
+		await settled();
+		expect(quiz.lobbies[0]?.seen.at(-1)).not.toHaveProperty('goToLocale');
 	});
 });

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { translator } from './dictionaries';
 import { es } from './es';
 import { LOCALES } from './locale';
-import { localeName, localeShortName } from './names/names';
+import { localeGoTo, localeName, localeShortName } from './names/names';
 import { es as esNames } from './names/es';
+import { pt as ptNames } from './names/pt';
 import { fillText, translatorOf } from './translate';
 
 // The Spanish expectations are read from the Spanish locale files, so Spanish text stays in them.
@@ -88,6 +89,17 @@ describe('localeShortName', () => {
 		for (const locale of LOCALES) {
 			const short = localeShortName(locale).toLowerCase();
 			expect(localeName(locale).toLowerCase().startsWith(short), locale).toBe(true);
+		}
+	});
+});
+
+describe('localeGoTo', () => {
+	it('says the way to a room in each locale in its own language, naming it', () => {
+		expect(localeGoTo('en')).toBe('Go to a room in English');
+		expect(localeGoTo('es')).toBe(esNames.goTo);
+		expect(localeGoTo('pt')).toBe(ptNames.goTo);
+		for (const locale of LOCALES) {
+			expect(localeGoTo(locale).toLowerCase(), locale).toContain(localeName(locale).toLowerCase());
 		}
 	});
 });

@@ -6,8 +6,10 @@
 	// decides. Or the chip opens what the game draws in its place, as a few games to turn on and off,
 	// which stays open until the chip is pressed again. Where the host can't change it either, as a
 	// public room's language, the chip shows a lock, and a press opens why in a few words, in the
-	// choices' place, closed as they close. For everyone else, the same chip with nothing to press.
-	// The choices open in place rather than over the screen, so that they need no Back.
+	// choices' place, closed as they close; where it offers ways elsewhere instead, as a room in
+	// another language, they open under why, the focus on the first, and a press on one closes them
+	// and takes it. For everyone else, the same chip with nothing to press. The choices open in place
+	// rather than over the screen, so that they need no Back.
 	import { getContext, tick, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS, type IconShape } from './icons';
@@ -25,6 +27,7 @@
 		onpick,
 		panel,
 		locked,
+		ways = [],
 	}: {
 		icon: IconShape;
 		/** The option's name. */
@@ -47,6 +50,15 @@
 		panel?: Snippet | undefined;
 		/** Why the host can't change it either, where they can't: the chip shows a lock, and opens it. */
 		locked?: string | undefined;
+		/**
+		 * Where it's `locked`, the ways elsewhere it offers instead, each a button under why, in its
+		 * own words and their language: the chip opens them rather than say it's unavailable.
+		 */
+		ways?: readonly {
+			readonly label: string;
+			readonly lang?: string | undefined;
+			readonly go: () => void;
+		}[];
 	} = $props();
 
 	const id = $props.id();
@@ -55,6 +67,8 @@
 	let alone = $state(false);
 	const open = $derived(row ? row.open === id : alone);
 	const pressable = $derived(onpick !== undefined || panel !== undefined || locked !== undefined);
+	// Locked, with ways elsewhere: the chip opens them, and says nothing is unavailable.
+	const elsewhere = $derived(locked !== undefined && ways.length > 0);
 
 	let chip = $state<HTMLElement>();
 	let area = $state<HTMLElement>();
@@ -68,7 +82,7 @@
 		// A locked chip's note takes no focus, so nothing scrolls it into sight as the focus does the
 		// choices: it's scrolled there itself, clear of a foot that sticks over what scrolls, as a
 		// lobby's Start bar, which pads that foot (`keepFocusClear`). The focus stays on the chip.
-		if (to && locked !== undefined) {
+		if (to && locked !== undefined && !elsewhere) {
 			note?.scrollIntoView({ block: 'nearest' });
 			return;
 		}
@@ -84,6 +98,11 @@
 	const pick = (choice: Value): void => {
 		void show(false);
 		onpick?.(choice);
+	};
+
+	const take = (way: { readonly go: () => void }): void => {
+		void show(false);
+		way.go();
 	};
 </script>
 
@@ -103,8 +122,12 @@
 			class={{ chip: true, open }}
 			aria-expanded={open}
 			aria-controls="{id}-choices"
-			aria-disabled={locked === undefined ? undefined : 'true'}
-			aria-describedby={locked === undefined ? undefined : `${id}-choices`}
+			aria-disabled={locked === undefined || elsewhere ? undefined : 'true'}
+			aria-describedby={locked === undefined
+				? undefined
+				: elsewhere
+					? `${id}-why`
+					: `${id}-choices`}
 			onclick={() => show(!open)}
 			bind:this={chip}
 		>
@@ -116,7 +139,24 @@
 	{:else}
 		<div class="chip still">{@render face()}</div>
 	{/if}
-	{#if locked !== undefined}
+	{#if elsewhere}
+		<!-- There closed too, unseen, why as the chip's description, as a locked chip's alone is. -->
+		<div
+			id="{id}-choices"
+			class="choices ways"
+			role="group"
+			aria-label={label}
+			hidden={!open}
+			bind:this={area}
+		>
+			<p id="{id}-why" class="why">{locked}</p>
+			{#each ways as way, i (i)}
+				<button type="button" class="choice" lang={way.lang} onclick={() => take(way)}>
+					{way.label}
+				</button>
+			{/each}
+		</div>
+	{:else if locked !== undefined}
 		<!-- There closed too, unseen, as the chip's description: a screen reader says why as it reaches
 		     the chip, before any press. -->
 		<p id="{id}-choices" class="choices why" hidden={!open} bind:this={note}>{locked}</p>
@@ -253,8 +293,14 @@
 		font: var(--ui-text-body);
 	}
 
-	.why[hidden] {
+	.why[hidden],
+	.ways[hidden] {
 		display: none;
+	}
+
+	/* Why on a line of its own, and the ways under it, each a pill. */
+	.ways .why {
+		flex-basis: 100%;
 	}
 
 	.choice {

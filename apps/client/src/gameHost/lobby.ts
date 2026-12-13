@@ -3,9 +3,10 @@
 // the room's actions, its texts and game-kit's, the server's clock, what the game keeps on the
 // device, Back while a layer of its own shows, Enter and a controller's A for its Start, the game's
 // picture, its name and its card's line, and the other games by name, until the place lets it go.
-// The room's lobby is the room's view and who's online, as the stay keeps them. A module that failed
-// to load, or a lobby to mount, says so, and loads or mounts again on "Try again"; a module a newer
-// build took away, once the version watch has answered, says a new version is ready instead.
+// The room's lobby is the room's view and who's online, as the stay keeps them, and in a public
+// room, the way to one in another language while the app offers it. A module that failed to load,
+// or a lobby to mount, says so, and loads or mounts again on "Try again"; a module a newer build
+// took away, once the version watch has answered, says a new version is ready instead.
 import {
 	fetchChunk,
 	type Locale,
@@ -34,12 +35,14 @@ import { gameTranslator } from './texts';
 
 /**
  * The room's lobby, as the lobby of the game the room names by `game` draws it, its words in one of
- * `contentLocales` for the host to pick, the languages the build offers.
+ * `contentLocales` for the host to pick, the languages the build offers, and in a public room, the
+ * way to a room in another of them, `goToLocale`, where the app offers it now.
  */
 export function lobbySnapshot(
 	room: RoomSnapshot,
 	game: string,
 	contentLocales: readonly ContentLocale[],
+	goToLocale?: (locale: ContentLocale) => void,
 ): LobbySnapshot {
 	const { view } = room;
 	const members = membersOf(room);
@@ -49,8 +52,9 @@ export function lobbySnapshot(
 		contentLocale: view.contentLocale,
 		contentLocales,
 		// A public room says so, and keeps the language it opened in, which the server refuses to
-		// change.
+		// change: the way out is to a public room in another.
 		...(view.public === true ? { localeFixed: true, public: true } : {}),
+		...(view.public === true && goToLocale ? { goToLocale } : {}),
 		// While the room counts down to start the game by itself, as only a public room does.
 		...(view.startAt !== undefined ? { startAt: view.startAt } : {}),
 		mayStart: mayLead(room),
@@ -169,6 +173,19 @@ export interface LobbyLauncherOptions {
 	 * (the lobby's `invite`). A lobby offers no invite when left out.
 	 */
 	readonly invite?: () => Promise<string>;
+	/**
+	 * The way from a public room to one in another language (the lobby's `goToLocale`), where it's
+	 * offered now, and on every change. A public room's lobby offers none when left out.
+	 */
+	readonly elsewhere?: LobbyElsewhere;
+}
+
+/** The way from a public room to one in another language, as a lobby's language chip offers it. */
+export interface LobbyElsewhere {
+	/** A store's subscribe: calls `run` with whether it's offered, now and on every change. */
+	readonly offered: { subscribe(run: (offered: boolean) => void): () => void };
+	/** Takes the player to a public room in `locale`. */
+	readonly go: (locale: ContentLocale) => void;
 }
 
 const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>
@@ -186,6 +203,7 @@ export function lobbyLauncher({
 	start = lobbyStart(),
 	picture,
 	invite,
+	elsewhere,
 }: LobbyLauncherOptions): LobbyLauncher {
 	const games = otherGames(registry, locale);
 	const launch = (
@@ -237,15 +255,33 @@ export function lobbyLauncher({
 			}
 		};
 
+		// Whether the way to a public room in another language is offered now.
+		let offered = false;
+
+		const read = (room: RoomSnapshot): void => {
+			const next = lobbySnapshot(
+				room,
+				game.id,
+				contentLocales,
+				offered ? elsewhere?.go : undefined,
+			);
+			if (lobby) lobby.set(next);
+			else lobby = createStore(next);
+			mount();
+		};
+
 		const follow = (now: RoomConnectionState): void => {
 			const room = roomOf(now);
 			// While the room opens again, its lobby is as it last was.
 			if (room === undefined || room === seen) return;
 			seen = room;
-			const next = lobbySnapshot(room, game.id, contentLocales);
-			if (lobby) lobby.set(next);
-			else lobby = createStore(next);
-			mount();
+			read(room);
+		};
+
+		const offer = (now: boolean): void => {
+			if (now === offered) return;
+			offered = now;
+			if (seen) read(seen);
 		};
 
 		const load = (): void => {
@@ -269,10 +305,12 @@ export function lobbyLauncher({
 			},
 			attach(element) {
 				target = element;
+				const stopOffer = elsewhere?.offered.subscribe(offer);
 				const stop = connection.subscribe(follow);
 				if (!module && !loading) load();
 				mount();
 				return () => {
+					stopOffer?.();
 					stop();
 					if (target === element) target = undefined;
 					const gone = mounted;

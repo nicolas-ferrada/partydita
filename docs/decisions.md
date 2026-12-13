@@ -3253,7 +3253,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The chip stays a button that says it's locked:** `aria-disabled`, so that a screen reader says it's unavailable and still lets it be pressed, and the line as its description, there unseen until the press shows it, so that the reason is said as the chip is reached.
   - **It lives in game-kit** (`OptionChip`'s `locked`, which `LocaleChip` gives), so every game's lobby has it without a change of its own.
 - **What it amends:** 2026-11-20's "A public room keeps its language" ("A player who arrives alone enters a public room"), where the chip was there to read, for the host too: the founder, hosting a public room, pressed it, nothing happened, and nothing said why.
-- **How a player changes the language:** they leave to a room of their own, from the room's name at the top, then "Leave", and pick it there. The line doesn't say so: the founder wants it very short.
+- **How a player changes the language:** they leave to a room of their own, from the room's name at the top, then "Leave", and pick it there. The line doesn't say so: the founder wants it very short. (Amended on 2026-12-13: the chip offers a public room in each other language under the line, and a change in the settings asks to go to one, "From a public room, a way to one in another language".)
 - **Why:** a control that does nothing when pressed reads as broken. A lock says it can't change before the press, and the line says why after it.
 - **What it costs:** the entry grows by 0.03 to 0.04 KB brotli, 242.76 to 242.79 and 242.80 KB, with the line in the Spanish texts it counts; the chunk the games share grows 0.12 KB, the chip's lock, its line and their style, and the icons' chunk 0.07 KB, the lock [M: one run of `npm run check:size` on `dev` at 8162c595, two on the branch].
 - **Rejected alternatives:**
@@ -3471,6 +3471,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Back to the lobby" kept the primary, "Play again" secondary:** the safer press, but the slower one, and the one that loses the group between games.
   - **The countdown as a notice over the lobby,** as the move's: it covers the game's options, which anyone seated may still change before it starts.
   - **The countdown on the Start button itself** ("Start now · 8"): only whoever may start it would see it, and a label that changes every second is read again and again where the button has the focus.
+
+## 2026-12-13 · From a public room, a way to one in another language [D]
+
+- **Decision:** the founder's call. A public room keeps its language, and a player who landed in one in the wrong language, as when their browser or Discord is in English but they want to play in Spanish, now has a visible way out, a public room in the language they want, with the app's language switched to it (`architecture.md` § 3.2, § 3.6):
+  - **In a public room's lobby, the language chip offers it:** a press opens "Public rooms keep their language." and, under it, a way to a room in each other language the build offers. A press on one switches the app's language and moves the player to a public room in it, looked for while they stay, as the Activity's offer and the Daily Trivia's end look for one.
+  - **In the settings, changing the language while in a public room** changes it at once, as before, and then asks on a card, "Go to a room in English?" / "¿Ir a una sala en español?" / "Ir para uma sala em português?", with "Stay" and "Go". A change made while a game runs waits for the room's lobby: nobody moves mid-game.
+  - **Never in streamer mode,** as the start and the Daily Trivia's end keep streamers at home. Where no public room comes, the player stays where they are: a refusal says why on the card, which offers going again, and the server's maintenance shows its screen.
+  - **In the Discord Activity,** a public room reached from the Activity's keeps the Activity's room as home, from one public room to the next too.
+- **How,** the main agent's calls within it, which the founder may still change:
+  - **For anyone in the public room, seated or in its audience:** moving takes nobody else anywhere, unlike the room's language, which was only ever the host's to pick.
+  - **Each way names its language in that language, in full,** "Ir a una sala en español", "Go to a room in English", "Ir para uma sala em português", with its `lang`, as the language picker names each language by its own name: a player in the wrong language may not read the one on screen. Like the languages' own names, these live beside them in `core` (`localeGoTo`), since only the texts of the language on screen are fetched.
+  - **The chip keeps its lock** where it offers the ways, since the room's language still never changes, but is no longer said to be unavailable (`aria-disabled`), since its press does something now; why stays its description. With streamer mode on, it's as before: the lock and why for whoever leads the lobby, and the chip to read for everyone else.
+  - **The settings' card is one card among the notices,** in the plaza and over the table's panel, as the Activity's offer, rather than a line inside the settings: a change made mid-game is asked about once the lobby comes back, when the settings are long closed. It names the language on screen, and shows only while that's the one asked for, so it waits for that language's texts.
+  - **The chip's way goes with no card while it looks,** since the press already said what to do, and asks for the room in the language picked rather than wait for its texts (`findPublic`'s language). Where no room comes, the card shows why.
+  - **A change of the language in a room that isn't public, or before getting into one, asks nothing:** the language then picks the room as it always did. A public room the player came to by a friend's link in another language isn't asked about either, unless they change the language there.
+  - **The card goes with the stay,** "Stay" and a change back to the room's language: one more change in a public room asks again.
+- **What it amends:** 2026-12-07's "A public room's language chip shows its lock, and says why", whose line was a dead end, and its "How a player changes the language", which was to leave to their own room and pick it there. The settings changed only the interface's words, with the room and its games still in the other language, until the app was closed and opened again.
+- **Why:** strangers in a public room meet in its language, which the server never changes, so the way to play in another is to go where it's spoken. The player who needs it most may not read the language on screen.
+- **Rejected alternatives:**
+  - **Each way in the language on screen,** "Go to a room in Spanish": consistent with the line above it, but harder to find for the player who doesn't read it.
+  - **Moving at once on a change in the settings:** the settings change what the player sees, and a move takes them away from the people they're with; the card asks first.
+  - **The card inside the settings' language step:** the settings are closed by the time a game ends, and a second place would say the same.
+  - **The ways for whoever leads the lobby alone,** as the lock was: moving is the player's own, and the audience lands in the wrong language as easily.
 
 ## 2026-12-13 · The family card moves to the podium [D]
 

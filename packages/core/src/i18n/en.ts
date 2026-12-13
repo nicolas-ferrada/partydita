@@ -375,6 +375,10 @@ export const en = {
 	'room.publicMove': 'We’re moving to a room with {count} people',
 	'room.publicMoveOne': 'We’re moving to a room with 1 person',
 	'room.publicMoveIn': 'In {seconds} s',
+	// In a public room in another language than the one the player just switched to, which a public
+	// room never changes: a room in the language on screen, which the card only asks in, so each
+	// language's text names itself; "Stay" (`room.stay`) and "Go" (`room.go`) under it.
+	'room.languageAsk': 'Go to a room in English?',
 	// Inside an Activity, to a player who has been alone in its room for a while: a public room to
 	// play in meanwhile, the nickname they'd play there under, with "Change", which opens the account
 	// screen; and the card's close.

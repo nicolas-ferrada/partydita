@@ -111,7 +111,9 @@
 	// Once the plaza shows, 3D or 2D, the characters' portraits render, in 3D where the 3D plaza drew
 	// on the graphics card, and flat elsewhere. After a game, a card at the top says for a few
 	// seconds what it gave the player and who else went up a level, over everything but the menus,
-	// the dialogs and the maintenance screen.
+	// the dialogs and the maintenance screen. In a public room in another language than the one the
+	// player switches to, a card among the notices, and over the table's panel at a table, offers a
+	// room in the language on screen, once the room is in its lobby.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	// A game's "Share" opens the dialog that shares its result as an image, over the game, which covers
@@ -212,6 +214,8 @@
 	import MoveNotice from './MoveNotice.svelte';
 	import { moveFor, moveText } from './publicMove';
 	import PlatformFailed from './PlatformFailed.svelte';
+	import type { PublicLanguage } from './publicLanguage';
+	import PublicLanguageCard from './PublicLanguageCard.svelte';
 	import type { PublicOffer } from './publicOffer';
 	import PublicOfferCard from './PublicOfferCard.svelte';
 	import type { PageLayout } from './pageLayout';
@@ -328,6 +332,7 @@
 		liveNote,
 		hostNote,
 		activity,
+		publicLanguage,
 		teamEntrance,
 		liveEnd,
 		leaving,
@@ -465,6 +470,11 @@
 		 * and the way back to its room from a public room, while its notice counts down.
 		 */
 		activity: { readonly offer: PublicOffer; readonly back: CallReturn };
+		/**
+		 * In a public room in another language than the one on screen, the card that offers a room in
+		 * it, while it shows, which hears the language on screen as it changes.
+		 */
+		publicLanguage: PublicLanguage;
 		/** One of Partydita's team coming into the room, while its notice shows. */
 		teamEntrance: TeamEntrances;
 		/** What the room's stream ending brings the player to, while its notice shows. */
@@ -1027,6 +1037,16 @@
 		if (goingBack !== undefined) return i18n.t('activity.returnTitle');
 		return offer ? i18n.t('activity.offerTitle') : '';
 	});
+	// In a public room in another language than the one on screen, the card that offers a room in
+	// it: among the notices in the plaza, and over the table's panel at a table, where the room's
+	// lobby is. Screen readers hear it from the page's own status at a table, as the offer above.
+	const languageState = $derived(fromStore(publicLanguage));
+	const languageCard = $derived(
+		languageState.current.kind === 'hidden' ? undefined : languageState.current,
+	);
+	const languageText = $derived(languageCard && atTable ? i18n.t('room.languageAsk') : '');
+	// The card hears the language on screen, which a change in a public room in another asks of.
+	$effect(() => publicLanguage.shown(i18n.locale));
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
@@ -1588,6 +1608,7 @@
 	{/if}
 	{#if !atTable}
 		{@render activityNotices()}
+		{@render languageNotice()}
 	{/if}
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
@@ -1617,6 +1638,8 @@
 <p class="spoken" role="status">{roomMoveText}</p>
 <!-- And for the offer of a public room in an Activity, and the way back from one, at a table. -->
 <p class="spoken" role="status">{activityText}</p>
+<!-- And for the card that offers a room in the language on screen, at a table. -->
+<p class="spoken" role="status">{languageText}</p>
 
 {#if flat}
 	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
@@ -1748,7 +1771,7 @@
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 				moments={momentsButton}
-				notice={missingGame || roomMove || offer || goingBack !== undefined
+				notice={missingGame || roomMove || offer || goingBack !== undefined || languageCard
 					? atTableNotices
 					: undefined}
 			/>
@@ -1781,6 +1804,20 @@
 		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
 	{/if}
 	{@render activityNotices()}
+	{@render languageNotice()}
+{/snippet}
+
+<!-- In a public room in another language than the one on screen: a room in it, with "Stay" and
+     "Go". -->
+{#snippet languageNotice()}
+	{#if languageCard}
+		<PublicLanguageCard
+			{i18n}
+			card={languageCard}
+			onGo={() => void publicLanguage.go()}
+			onStay={publicLanguage.stay}
+		/>
+	{/if}
 {/snippet}
 
 <!-- Inside an Activity: the offer of a public room, with the nickname the player would play under,

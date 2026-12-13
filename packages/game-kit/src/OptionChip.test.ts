@@ -154,6 +154,49 @@ describe('LocaleChip', () => {
 		}
 	});
 
+	it('gives anyone in a public room a way to a room in each other language, where the app offers it', () => {
+		const went: string[] = [];
+		const lobby = {
+			contentLocale: 'en',
+			contentLocales: ['es', 'en', 'pt'],
+			localeFixed: true,
+			goToLocale: (locale: string) => went.push(locale),
+		};
+		// Seated or watching alike: moving takes nobody else anywhere.
+		for (const onpick of [() => {}, undefined]) {
+			const closed = draw(LocaleChip, { kit, lobby, onpick });
+			const chip = chipOf(closed);
+			// The lock, but nothing unavailable: the press opens the ways.
+			expect(chip).toMatch(/^<button[^>]*aria-expanded="false"/);
+			expect(chip).toContain(ICONS.lock.d);
+			expect(chip).not.toContain('aria-disabled');
+			// Why, as the chip's description, there unseen with the ways until it's pressed.
+			const why = /aria-describedby="([^"]+)"/.exec(chip)?.[1];
+			expect(why).toMatch(/-why$/);
+			expect(closed).toContain(`<p id="${why}" class="why svelte-`);
+			expect(closed).toMatch(/<div id="[^"]+-choices" class="choices ways[^"]*"[^>]*hidden=""/);
+
+			const open = drawOpen(LocaleChip, { kit, lobby, onpick });
+			expect(open).not.toMatch(/class="choices ways[^"]*"[^>]*hidden/);
+			expect(open).toContain(WHY);
+			// Each language's own words, in its language, and never the room's.
+			expect(open).toContain('lang="es">Ir a una sala en español</button>');
+			expect(open).toContain('lang="pt-BR">Ir para uma sala em português</button>');
+			expect(open).not.toContain('Go to a room in English');
+			// Ways, not the room's choices: nothing is pressed.
+			expect(open).not.toContain('aria-pressed');
+		}
+		expect(went).toEqual([]);
+	});
+
+	it('gives no way elsewhere where the room may change its language', () => {
+		const lobby = { contentLocale: 'en', contentLocales: ['es', 'en'], goToLocale() {} };
+		const open = drawOpen(LocaleChip, { kit, lobby, onpick() {} });
+		expect(open).not.toContain('Ir a una sala');
+		expect(open).not.toContain(ICONS.lock.d);
+		expect(open.match(/<button[^>]*class="choice\b[^"]*"[^>]*aria-pressed/g)).toHaveLength(2);
+	});
+
 	it('names Portuguese in itself, as Brazil’s, where the room holds it', () => {
 		const lobby = { contentLocale: 'pt', contentLocales: ['es', 'en', 'pt'] };
 		const html = draw(LocaleChip, { kit, lobby, onpick() {} });
