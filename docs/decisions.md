@@ -3454,6 +3454,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The kind line whenever a public room has bots,** with two or three people too: it would say "until more people arrive" where the game already counts, and practice is what the line replaces.
   - **The short Zapping named as a pace of its own:** a fourth pace for one room's options, which any change turns into "Custom" anyway.
 
+## 2026-12-13 · A public room's lobby counts down, and the podium plays again [D]
+
+- **Decision:** the founder's call. From the server's side of this date, as the contract says, a public room's lobby counts down ten seconds to start the game picked by itself (`RoomView.startAt`), and any game's podium can start the same game again with the same options (`room.again`): the host's in a room of the player's own, anyone seated's in a public room, never the night's final's, whose end opens the awards. The app follows it (`architecture.md` § 3.2):
+  - **The countdown on the lobby's foot,** for everyone: "Next game starts in 8 s" / "La próxima empieza en 8 s" / "A próxima começa em 8 s", on the server's clock, never a start of the app's own. Whoever may start the game reads "Start now" / "Empezar ya" / "Começar agora" on the same button, which sends the same `room.start`.
+  - **"Play again" on the podium,** beside "Back to the lobby", for the same people: "Play again" / "Jugar otra" / "Jogar de novo". It sends `room.again`, and a refusal says why in the lobby's words.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **"Play again" is the podium's one primary where it shows,** and "Back to the lobby" and "Share" the secondary: the point of both changes is getting the group playing again soonest, and the lobby is one press away still. On a phone it takes the whole row under them, nearest the thumb. Where it doesn't show, the way back stays the primary, as before.
+  - **The countdown is a line at the top of the foot,** centered, in the primary color, with the timer's icon, rather than a notice over the lobby: the foot is always in sight, so the line shows wherever the player scrolled, and it sits over "Start now", which it explains. Its seconds take one width (`steadySeconds`), so nothing moves as they count; the foot grows upwards as it comes, so "Start now" stays under the thumb.
+  - **A screen reader hears it once, as it comes:** a timer inside a status that's always there, as the room's move notice counts. Hearing every second would drown everything else in ten seconds.
+  - **While it counts, nobody reads who they wait for:** the line on who starts it ("Waiting for a player to start") would contradict a game that starts by itself.
+  - **The same game started again is a new game for the app:** mounted anew, its podium's exit out of sight, the player taken to its table again, its end counted as any game's. Games need no change but handing the frame what the app gives them.
+  - **The family card needs no change:** it shows only once the room is back in its lobby, so "Play again" never shows it, and it goes as the next game starts, as a countdown starts it. **The share dialog needs none either:** it stays open through the game's end in the same stay, as before, and a game started again doesn't change the stay.
+- **Why:** between two games, a public room waited for someone to press Start, and strangers wait for each other; a private room's host had to go back to the lobby and press Start again for the same game.
+- **Rejected alternatives:**
+  - **"Back to the lobby" kept the primary, "Play again" secondary:** the safer press, but the slower one, and the one that loses the group between games.
+  - **The countdown as a notice over the lobby,** as the move's: it covers the game's options, which anyone seated may still change before it starts.
+  - **The countdown on the Start button itself** ("Start now · 8"): only whoever may start it would see it, and a label that changes every second is read again and again where the button has the focus.
+
 ## Open
 
 - **The final license,** when the repo opens.
