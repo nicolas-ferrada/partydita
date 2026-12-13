@@ -332,13 +332,19 @@ export function openAwards(): Action<OpenAwardsErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
- *   it too, but a bot.
+ * - `public_room`: a public room (`RoomView.public`) seats its bots by itself, so nobody may.
+ * - `not_host`: only the host may.
  * - `in_game`: only in the lobby.
  * - `room_full`: no place for one more.
  * - `too_many_bots`: the room has all its bots (`RoomBots.max`).
  */
-export const ADD_BOT_ERROR_CODES = ['not_host', 'in_game', 'room_full', 'too_many_bots'] as const;
+export const ADD_BOT_ERROR_CODES = [
+	'public_room',
+	'not_host',
+	'in_game',
+	'room_full',
+	'too_many_bots',
+] as const;
 
 export type AddBotErrorCode = (typeof ADD_BOT_ERROR_CODES)[number];
 
@@ -348,12 +354,12 @@ export function addBot(): Action<AddBotErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
- *   it too, but a bot.
+ * - `public_room`: a public room (`RoomView.public`) takes its bots out by itself, so nobody may.
+ * - `not_host`: only the host may.
  * - `in_game`: only in the lobby.
  * - `bad_target`: not one of the room's bots.
  */
-export const REMOVE_BOT_ERROR_CODES = ['not_host', 'in_game', 'bad_target'] as const;
+export const REMOVE_BOT_ERROR_CODES = ['public_room', 'not_host', 'in_game', 'bad_target'] as const;
 
 export type RemoveBotErrorCode = (typeof REMOVE_BOT_ERROR_CODES)[number];
 

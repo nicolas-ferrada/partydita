@@ -88,7 +88,10 @@ export interface LastResult {
 	readonly names?: Readonly<Record<string, string>>;
 }
 
-/** The room's bots, which the host seats in the lobby to play alone or fill the table. */
+/**
+ * The room's bots, which the host seats in the lobby to play alone or fill the table, and which a
+ * public room seats by itself (`RoomView.public`).
+ */
 export interface RoomBots {
 	/** How many bots the room may have. */
 	readonly max: number;
@@ -162,10 +165,12 @@ export interface RoomView {
 	readonly contentLocale: ContentLocale;
 	/**
 	 * A public room, where strangers meet, which a screen shows. It has no host: any member seated in
-	 * it, but a bot, picks the game and starts it (`selectGame`, `startGame`), adds and removes the
-	 * bots, opens the awards, and moves a game on past what's already over, and nobody does the rest
-	 * of what a host does (`public_room`). It never changes while the room lives. Every other room
-	 * leaves it out: a view without it is a private room's.
+	 * it, but a bot, picks the game and starts it (`selectGame`, `startGame`), opens the awards, and
+	 * moves a game on past what's already over, and nobody does the rest of what a host does
+	 * (`public_room`). Its bots are its own: it seats them by itself while it has few people, and
+	 * takes them out as more come, in its lobby alone, so nobody adds or removes them (`public_room`).
+	 * It never changes while the room lives. Every other room leaves it out: a view without it is a
+	 * private room's.
 	 */
 	readonly public?: true;
 	/**
@@ -175,8 +180,9 @@ export interface RoomView {
 	 */
 	readonly move?: RoomMove;
 	/**
-	 * Its members in the order they arrived, players and spectators, connected or not. Of two sitting
-	 * in the same seat, the earlier one keeps it.
+	 * Its members in the order they arrived, players and spectators, connected or not, but in a
+	 * public room, whose bots always come last. Of two sitting in the same seat, the earlier one
+	 * keeps it.
 	 */
 	readonly players: readonly RoomPlayer[];
 	readonly selectedGame: SelectedGame | null;

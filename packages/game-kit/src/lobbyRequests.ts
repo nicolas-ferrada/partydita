@@ -49,7 +49,8 @@ const REFUSALS: Readonly<Record<string, LobbyRefusal>> = {
 	no_awards_yet: 'lobby.noAwardsYet',
 	// A public room moving its people to a fuller one: a start waits until they're gone.
 	moving: 'lobby.moving',
-	// The room's language, which a public room keeps, as a game's refusal says it.
+	// The room's language, which a public room keeps, and its bots, which it seats by itself, as a
+	// game's refusal says it.
 	public_room: 'kit.refused.publicRoom',
 	rate_limited: 'failure.wait',
 };

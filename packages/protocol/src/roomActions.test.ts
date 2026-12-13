@@ -142,8 +142,19 @@ describe('the room’s actions for games', () => {
 			'bad_locale',
 		]);
 		expect(endGame().errors).toEqual(['public_room', 'not_host', 'no_game']);
-		expect(addBot().errors).toEqual(['not_host', 'in_game', 'room_full', 'too_many_bots']);
-		expect(removeBot('@bot:1').errors).toEqual(['not_host', 'in_game', 'bad_target']);
+		expect(addBot().errors).toEqual([
+			'public_room',
+			'not_host',
+			'in_game',
+			'room_full',
+			'too_many_bots',
+		]);
+		expect(removeBot('@bot:1').errors).toEqual([
+			'public_room',
+			'not_host',
+			'in_game',
+			'bad_target',
+		]);
 		const code: StartGameErrorCode = 'too_many_players';
 		// @ts-expect-error: starting never answers it.
 		const other: StartGameErrorCode = 'bad_options';
