@@ -14,7 +14,8 @@
 	//   it, a player. A public room's bots are its own, seated and taken out by the room itself, so
 	//   nobody there has a way to either. Where bots wouldn't play the game, or would make it
 	//   practice, it says so under how many are in the room: in a public room, that the player plays
-	//   with bots while people arrive.
+	//   with bots while people arrive. While a public room counts down to start the game by itself,
+	//   the foot says when, on the server's clock, and "Start" starts it now.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
 	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
 	// game picks from: the name takes the width there. "How to play" is a round "?" there; on a short phone, the name is a
@@ -24,6 +25,7 @@
 	// send.
 	import { inertWhile, MemberFace, zoomOf } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
+	import { secondsLeft } from './countdown';
 	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
 	import { ICONS } from './icons';
@@ -35,6 +37,7 @@
 	import { returnFocus } from './returnFocus.svelte';
 	import { STAR } from './starIcon';
 	import RulesDialog from './RulesDialog.svelte';
+	import { serverNow } from './serverNow.svelte';
 	import StartBar from './StartBar.svelte';
 	import Theme from './Theme.svelte';
 
@@ -55,11 +58,12 @@
 	}: {
 		/**
 		 * What the lobby's context gives its layout: game-kit's texts, Back, Start's keys, the picture,
-		 * whether the place shows it over the lobby already, the name and the line.
+		 * whether the place shows it over the lobby already, the name and the line, the invite, and
+		 * the server's clock.
 		 */
 		context: Pick<
 			LobbyContext,
-			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'strip' | 'heading' | 'invite'
+			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'strip' | 'heading' | 'invite' | 'clock'
 		>;
 		/** The room's lobby as it is now. */
 		lobby: LobbySnapshot;
@@ -105,6 +109,12 @@
 	const faces = $derived(lobby.members.slice(0, FACES));
 	const watch = $derived(lobby.bots?.watch === true && lobby.members.some((member) => member.bot));
 	const practice = $derived(practiceLine(lobby));
+	// The seconds left until a public room starts the game by itself, on the server's clock, which
+	// is read only while it counts down.
+	const time = serverNow({ now: () => context.clock?.now() ?? null });
+	const next = $derived(
+		lobby.startAt === undefined ? undefined : (secondsLeft(lobby.startAt, time.now) ?? undefined),
+	);
 	// The room's bots are the player's to add and take out where they lead the lobby (`mayStart`) of
 	// a room that isn't public: its host. A public room seats its own and takes them out itself.
 	const keepsBots = $derived(lobby.mayStart && lobby.public !== true);
@@ -224,6 +234,7 @@
 				{claimStart}
 				{lead}
 				above={listed ? list : adding ? adds : undefined}
+				{next}
 			/>
 		</div>
 		{#if shown !== null}
