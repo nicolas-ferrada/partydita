@@ -1621,7 +1621,8 @@ const IMPOSTOR_GUESSING = {
 
 // ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
 // as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
-// the hearts, and at a full table of twelve, whose strip of hearts takes two lines.
+// the hearts, at a full table of twelve, whose strip of hearts takes two lines, and with Carril or
+// Apila first instead of La cuerda.
 const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
@@ -1648,6 +1649,14 @@ const CAMBIO_MORE = [
 		clock: cambio.NOW,
 		variant: 'twelve',
 	}),
+	...(['carril', 'apila'] as const).map((first) =>
+		phase('cambio', 'playing', {
+			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'estaciona', 'infla'] },
+			people: cambio.SEATS,
+			clock: cambio.NOW,
+			variant: first,
+		}),
+	),
 ];
 
 const GAMES: readonly State[] = [

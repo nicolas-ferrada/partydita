@@ -1,17 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import {
+	APILA_BASE,
+	APILA_GROUND,
+	apilaLook,
 	balloonAt,
+	BIKE_FRONT,
+	BOX_HEIGHT,
 	bowOf,
+	boxTop,
+	carrilLook,
 	cuerdaLook,
 	estacionaLook,
 	HANDS,
+	HANG_TOP,
 	inflaLook,
+	LANE_Y,
 	MOUTH,
 	roadX,
 	squashAt,
 	turnAt,
 } from './looks';
-import { CUERDA_PASSED, ESTACIONA, MICROGAME } from './sim';
+import {
+	APILA,
+	APILA_FELL,
+	apilaHanging,
+	CARRIL_CRASHED,
+	CUERDA_PASSED,
+	ESTACIONA,
+	MICROGAME,
+} from './sim';
 
 describe('the looks', () => {
 	it('grow the balloon up and out from its mouth, between two steps', () => {
@@ -89,5 +106,72 @@ describe('the looks', () => {
 			lift: 0,
 			squash: { x: 1, y: 1 },
 		});
+	});
+
+	it("bring each obstacle to the bike's front as it reaches it, in its lane", () => {
+		const start = MICROGAME.carril.init(1, 1, 10);
+		const first = start.at[0] ?? 0;
+		const at = { ...start, tick: first };
+		const look = carrilLook(at, at, 0);
+		expect(look).toMatchObject({ y: LANE_Y[0], lane: 0, riding: true, cleared: 0 });
+		expect(look.count).toBe(start.at.length);
+		expect(look.obstacles[0]).toMatchObject({ k: 0, x: BIKE_FRONT, lane: 0, hit: false });
+		// Half a step earlier, it's a little ahead; none is drawn off the stage.
+		expect(carrilLook(start, at, 0.5).obstacles[0]?.x).toBeGreaterThan(BIKE_FRONT);
+		for (const { x } of carrilLook(start, start, 0).obstacles) expect(x).toBeLessThanOrEqual(360);
+	});
+
+	it('swerve the bike to the other lane over a few steps, and tip what it crashes into', () => {
+		const start = MICROGAME.carril.init(1, 1, 10);
+		const moved = MICROGAME.carril.step(start, ['down']);
+		const swerving = carrilLook(start, moved, 0.5).y;
+		expect(swerving).toBeLessThan(LANE_Y[0]);
+		expect(swerving).toBeGreaterThan(LANE_Y[1]);
+		const later = { ...moved, tick: moved.tick + 10 };
+		expect(carrilLook(later, later, 0)).toMatchObject({ y: LANE_Y[1], lane: 1 });
+		let state = start;
+		while (!MICROGAME.carril.done(state)) state = MICROGAME.carril.step(state, []);
+		expect(state.status).toBe(CARRIL_CRASHED);
+		const crashed = carrilLook(state, state, 0);
+		expect(crashed).toMatchObject({ crashed: true, riding: false });
+		expect(crashed.obstacles.find((o) => o.hit)?.k).toBe(0);
+	});
+
+	it('hang the crate at the top as it comes in, then drop it from where it was let go', () => {
+		const start = MICROGAME.apila.init(1, 1, 10);
+		const look = apilaLook(start, start, 0);
+		expect(look.box).toEqual({ x: look.trolley, y: HANG_TOP });
+		expect(look.trolley).toBeCloseTo((start.side === 0 ? APILA.left : APILA.right) * 0.00036);
+		expect(look).toMatchObject({ tower: [], fell: null, pressed: false, placed: 0, count: 3 });
+		expect(look.width).toBeCloseTo(APILA.half * 2 * 0.00036);
+		const dropped = MICROGAME.apila.step(start, ['down']);
+		const falling = apilaLook(dropped, dropped, 0);
+		expect(falling.pressed).toBe(true);
+		expect(falling.box?.x).toBe(look.trolley);
+		expect(falling.box?.y).toBeGreaterThan(HANG_TOP);
+		expect(falling.box?.y).toBeLessThan(boxTop(1));
+	});
+
+	it('stack a crate let go over the base, and tumble one let go far off it', () => {
+		const start = MICROGAME.apila.init(1, 1, 10);
+		// Wait until the crate hangs over the base, then let it go.
+		let state = start;
+		while (Math.abs(apilaHanging(state, 0, 0, state.tick) - APILA.base) >= state.v) {
+			state = MICROGAME.apila.step(state, []);
+		}
+		state = MICROGAME.apila.step(state, ['down']);
+		while (state.falling > 0) state = MICROGAME.apila.step(state, []);
+		const landed = apilaLook(state, state, 0);
+		expect(landed.placed).toBe(1);
+		expect(Math.abs((landed.tower[0] ?? 0) - APILA_BASE)).toBeLessThan(2);
+		expect(landed.box).toBeNull();
+		// Let go at once instead, far off the base: it falls off.
+		let off = MICROGAME.apila.step(start, ['down']);
+		while (!MICROGAME.apila.done(off)) off = MICROGAME.apila.step(off, []);
+		expect(off.status).toBe(APILA_FELL);
+		const fell = apilaLook(off, off, 0).fell;
+		expect(fell?.y).toBe(boxTop(1));
+		expect(fell?.side).toBe(start.side === 0 ? -1 : 1);
+		expect(boxTop(1) + BOX_HEIGHT).toBeLessThan(APILA_GROUND);
 	});
 });

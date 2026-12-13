@@ -39,6 +39,8 @@ const CALM: Readonly<Record<MicrogameId, Pose['face']>> = {
 	infla: 'happy',
 	estaciona: 'happy',
 	cuerda: 'joy',
+	carril: 'happy',
+	apila: 'happy',
 };
 
 export function poseOf(reaction: Reaction, id: MicrogameId): Pose {
