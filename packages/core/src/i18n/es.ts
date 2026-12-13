@@ -284,6 +284,7 @@ export const es: Messages = {
 	'room.publicMove': 'Nos vamos a una sala con {count} personas',
 	'room.publicMoveOne': 'Nos vamos a una sala con 1 persona',
 	'room.publicMoveIn': 'En {seconds} s',
+	'room.languageAsk': '¿Ir a una sala en español?',
 	'activity.offerTitle': '¿Juegas con gente mientras llegan tus amigos?',
 	'activity.offerAs': 'Vas a jugar como {name}',
 	'activity.offerChange': 'Cambiar',

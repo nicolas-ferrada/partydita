@@ -87,6 +87,24 @@ const OPEN_SETTINGS = press('settings.title');
 const openSetting = (which: 'language' | 'sound' | 'graphics' | 'size' | 'streamer'): Step => ({
 	press: `[role="dialog"] [id$="-${which}"]`,
 });
+/**
+ * Among the settings' languages, the first one that isn't on screen, nor English, the faked rooms'
+ * language: every look switches to another than both.
+ */
+const OTHER_LANGUAGE =
+	'[role="dialog"] [role="radiogroup"] label:has(input:not(:checked)):not(:has([lang="en"]))';
+/**
+ * The settings closed from a setting's step: its round Back, then the settings' Close in its place,
+ * by their place, as a switch of language changes their names.
+ */
+const CLOSE_SETTINGS: readonly Step[] = [
+	{ press: '[role="dialog"] .head > button.round' },
+	{ press: '[role="dialog"] .head > button.round' },
+];
+/** The card that offers a room in the language on screen, by its shape, as its words follow it. */
+const LANGUAGE_CARD = 'section.language';
+/** A public room's language chip that offers a room in another, by the why it's described by. */
+const LANGUAGE_CHIP = '.lobby .chips > .option > button[aria-describedby$="-why"]';
 /** Profile, by its mark: its name goes on with the player's level and coins. */
 const OPEN_PROFILE: Step = { press: 'button.tab.profile' };
 // The gestures and quick phrases, from Emotes: in the bar or the dock, and among a table's buttons.
@@ -225,8 +243,8 @@ const PUBLIC_WITH_BOTS: Room = {
 	},
 	bots: { max: 4, seats: BOTS.length, humansOnly: [] },
 };
-/** A lobby's chip open, by its choices' group. */
-const ROUNDS_OPEN = '.lobby .choices[role="group"]';
+/** A lobby's chip open, by its choices' group, not the ways elsewhere a language's chip holds. */
+const ROUNDS_OPEN = '.lobby .choices[role="group"]:not(.ways)';
 
 /**
  * The same, about to take its people to a fuller public room of six, Caro staying: its time far
@@ -775,6 +793,22 @@ const ROOM: readonly State[] = [
 		answers: [FAMILY_ROOM],
 		steps: [PODIUM_ENDS, press('table.back')],
 	}),
+	// In the public room, in English, the language switched in the settings to another, the first
+	// not on screen, so that each look switches: the card that offers a room in it, among the notices
+	// in the plaza, in its words, once the settings close.
+	stateOf('room/public/language', LANGUAGE_CARD, {
+		room: PUBLIC_ROOM,
+		steps: [OPEN_SETTINGS, openSetting('language'), { press: OTHER_LANGUAGE }, ...CLOSE_SETTINGS],
+	}),
+	// At the table, the lobby's chip pressed and its first way, a room in Spanish, refused as asked
+	// too often lately: the card says why over the table's panel, with "Go" to go again.
+	stateOf('room/public/language/refused', `${LANGUAGE_CARD} > [role="alert"]`, {
+		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
+		answers: [
+			{ method: 'POST', path: '/api/rooms', status: 429, body: { error: 'too_many_rooms' } },
+		],
+		steps: [SIT, { press: LANGUAGE_CHIP }, { press: '.lobby .choices.ways > button' }],
+	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
 	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at
 	// the table.
@@ -1022,10 +1056,17 @@ const ROOM: readonly State[] = [
 		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
-	// The same lobby, the language's chip pressed: its lock, and why, in the place where its choices
-	// would open. Pressed with a controller's A: Playwright's own press waits for a chip that says
-	// it's locked (`aria-disabled`) to be enabled, which it never is.
+	// The same lobby, the language's chip pressed: its lock, why, and under it a room in each other
+	// language, each in its own words.
+	stateOf('table/lobby-public-languages', '.lobby .choices.ways:not([hidden])', {
+		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
+		steps: [SIT, { press: LANGUAGE_CHIP }],
+	}),
+	// With streamer mode on, which keeps the player where they are: its lock, and why alone. Pressed
+	// with a controller's A: Playwright's own press waits for a chip that says it's locked
+	// (`aria-disabled`) to be enabled, which it never is.
 	stateOf('table/lobby-public-locked', '.lobby .choices.why:not([hidden])', {
+		storage: { 'partydita.streamerMode': 'on' },
 		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT, { pad: '.lobby .chips > .option > button[aria-disabled="true"]' }],
 	}),
@@ -1045,8 +1086,8 @@ const ROOM: readonly State[] = [
 		steps: [SIT],
 	}),
 	// Its rounds' chip open, the three it holds picked among the others, in their place, read to
-	// the lobby's end, as a chip's choices are. Its language's chip holds its locked note, hidden, in
-	// the same place a chip's choices open, so the choices are found by their group.
+	// the lobby's end, as a chip's choices are. Its language's chip holds its ways to a room in
+	// another language, hidden, as a group in the same place, so the choices are found by theirs.
 	stateOf('table/lobby-public-bots/rounds', ROUNDS_OPEN, {
 		room: PUBLIC_WITH_BOTS,
 		steps: [

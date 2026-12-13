@@ -3,7 +3,8 @@
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, where a page whose link finds
 // another room leaves the one they were last in, and the move to another room by a code
-// typed in the room's panel, the plaza following it, what
+// typed in the room's panel, or from a public room to one in another language, the plaza following
+// it, what
 // the room's panel needs and what follows the stay as it goes, Friends, which holds the room's
 // panel, or where home couldn't come the ways in, and opens by itself where they say something, Play and its first-time tip, the
 // game running there, the graphics
@@ -104,6 +105,7 @@ import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { createPublicLanguage } from './publicLanguage';
 import { createPublicOffer } from './publicOffer';
 import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
@@ -480,10 +482,20 @@ const { invite, copyLink, linkTo } = roomInvites(
 	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
 	i18n,
 );
+// From a public room, which keeps its language, the way to one in another: the lobby's language
+// chip goes at once, the app's language switched to it, and a change of the language on screen there
+// asks on a card once the room is in its lobby. Never in streamer mode.
+const publicLanguage = createPublicLanguage({
+	rooms,
+	streamer: streamerMode,
+	setLocale: (locale) => i18n.setLocale(locale),
+	onMaintenance: (step) => maintenance.report(step),
+});
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
 // Start Enter and A, its picture, its card's scene whole, and its invite, to the room the player is
-// in, saying how it went where the platform doesn't. Where the game's module didn't come, the
-// version watch checks at once, for the lobby to say whether a new version is ready.
+// in, saying how it went where the platform doesn't, and in a public room, the way to one in another
+// language. Where the game's module didn't come, the version watch checks at once, for the lobby to
+// say whether a new version is ready.
 const lobbyLayers = lobbyBack();
 const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
@@ -507,6 +519,7 @@ const launchLobby = lobbyLauncher({
 			return invite(code).then((outcome) => inviteWords(i18n, outcome, code));
 		},
 	}),
+	elsewhere: { offered: publicLanguage.offered, go: (locale) => publicLanguage.goTo(locale) },
 });
 seatAtGames(rooms, games, views);
 // Every game's module, loaded ahead once the plaza has come in a room, where the browser hasn't been
@@ -911,6 +924,7 @@ void i18n.ready.then(() => {
 			liveNote,
 			hostNote,
 			activity: { offer: publicOffer, back: callReturn },
+			publicLanguage,
 			family,
 			teamEntrance,
 			liveEnd,
