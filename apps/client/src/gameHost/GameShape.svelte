@@ -10,7 +10,9 @@
 	// faces of who's in the room and Start; on a phone, no picture where the place shows it over the
 	// lobby already, "How to play" a round "?", the description two lines and the options one row; on
 	// a computer, the picture at the right of the rest, staying in sight as the lobby's does, and
-	// Start at the card's end. Each game draws its own in its place, coming in as its phases do.
+	// Start at the card's end. A public room's lobby is the game's short card alone: its name, its
+	// line and its picture, over the foot. Each game draws its own in its place, coming in as its
+	// phases do.
 	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import { Skeleton } from '@partydita/ui';
 
@@ -20,9 +22,12 @@
 		recommended = false,
 		pickedBy = false,
 		strip = false,
+		brief = false,
 	}: {
 		/** A game's lobby's shape, rather than a game's screen's. */
 		lobby?: boolean;
+		/** The lobby is the game's short card alone, as a public room's. */
+		brief?: boolean;
 		/** How many are in the room, whom a lobby lists, or a few where no room has said. */
 		members?: number | undefined;
 		/** The lobby's game is the one the table recommends, which it marks over the game's name. */
@@ -48,7 +53,7 @@
 <div class={{ frame: true, lobby, strip }} style:--column="var(--kit-column, {COLUMN_WIDTH}px)">
 	{#if lobby}
 		<div class="title">
-			{#if recommended}
+			{#if recommended && !brief}
 				<span class="mark"><Skeleton text="chip" width="7.5em" /></span>
 			{/if}
 			{#if pickedBy}
@@ -58,23 +63,25 @@
 			<Skeleton text="subheading" width="60%" />
 		</div>
 		<div class="picture"><Skeleton surface height="100%" radius="tile" /></div>
-		<span class="how"><Skeleton round width="var(--ui-size-round)" /></span>
-		<div class="about">
-			<Skeleton text="body" width="95%" />
-			<Skeleton text="body" width="70%" />
-			<span class="rules">
-				<Skeleton width="45%" height="var(--ui-size-control-small)" radius="buttonSmall" />
-			</span>
-		</div>
-		<div class="options">
-			<span class="setting">
-				<Skeleton text="label" width="20%" />
-				<Skeleton height="var(--ui-size-control)" radius="segmented" />
-			</span>
-			<span class="chips">
-				<Skeleton height="var(--ui-size-option-chip)" radius="buttonSmall" />
-			</span>
-		</div>
+		{#if !brief}
+			<span class="how"><Skeleton round width="var(--ui-size-round)" /></span>
+			<div class="about">
+				<Skeleton text="body" width="95%" />
+				<Skeleton text="body" width="70%" />
+				<span class="rules">
+					<Skeleton width="45%" height="var(--ui-size-control-small)" radius="buttonSmall" />
+				</span>
+			</div>
+			<div class="options">
+				<span class="setting">
+					<Skeleton text="label" width="20%" />
+					<Skeleton height="var(--ui-size-control)" radius="segmented" />
+				</span>
+				<span class="chips">
+					<Skeleton height="var(--ui-size-option-chip)" radius="buttonSmall" />
+				</span>
+			</div>
+		{/if}
 		<div class="foot">
 			<div class="card">
 				<div class="who">

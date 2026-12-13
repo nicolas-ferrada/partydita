@@ -2,7 +2,8 @@
 // which the page's layout lays out. It holds the game's name and line where the app gives them, and
 // who picked it for everyone but the host; the game's picture where the app draws one; its words
 // with "How to play"; what the game puts in it; what an ask says; and its foot, with who's in the
-// room by their faces and how many, the host's "Add a bot", and the start, or who starts it. Which of
+// room by their faces and how many, the host's "Add a bot", and the start, or who starts it; and in a
+// public room, the game's short card alone, with the line on its bots under it. Which of
 // it a layout shows, and the list of who's in the room as it opens, take a browser's: the tests
 // check it's all there to lay out.
 import { translator } from '@partydita/core';
@@ -123,6 +124,39 @@ describe('LobbyLayout', () => {
 		for (const you of ['p-sol', 'p-luna', 'p-sky']) {
 			expect(draw({ lobby: publicLobbyOf(you) })).not.toContain('Picked by');
 		}
+	});
+
+	it('is in a public room its game’s short card alone: its name, its line and its picture, for anyone in it', () => {
+		for (const you of ['p-sol', 'p-luna', 'p-sky']) {
+			const html = draw({
+				context: context({
+					heading: { ...HEADING, recommended: true },
+					picture: () => () => {},
+				}),
+				lobby: publicLobbyOf(you),
+			});
+			expect(html, you).toMatch(/<div class="lobby brief svelte-[^"]*"/);
+			expect(html, you).toMatch(
+				/<div class="title[^"]*"><h3 class="name[^"]*">Fake game<\/h3><p class="line[^"]*">A line on its card<\/p><\/div><div class="picture[^"]*"><\/div><div class="bar/,
+			);
+			// None of the rest: what it plays is the room's, at its defaults, and it lasts seconds.
+			expect(html, you).not.toContain('Recommended');
+			expect(html, you).not.toContain('A game in a line.');
+			expect(html, you).not.toContain(kit('kit.rules'));
+			expect(html, you).not.toContain('The options');
+		}
+		// A room of the player's own keeps all of it.
+		const own = draw({ context: context({ heading: { ...HEADING, recommended: true } }) });
+		expect(own).toMatch(/<div class="lobby svelte-[^"]*"/);
+		for (const piece of ['Recommended', 'A game in a line.', kit('kit.rules'), 'The options']) {
+			expect(own).toContain(piece);
+		}
+	});
+
+	it('says nothing in a public room of bots that would watch the game, keeping the foot one row', () => {
+		const html = draw({ lobby: { ...publicLobbyOf('p-sol'), bots: { more: false, watch: true } } });
+		expect(html).not.toContain(kit('lobby.botsWatch'));
+		expect(whoIn(html)).not.toMatch(/class="who noted/);
 	});
 
 	it('gives Start to anyone seated in a public room, which has no host, but no bot to add', () => {
@@ -348,13 +382,19 @@ describe('LobbyLayout', () => {
 		expect(draw({})).not.toContain(kit('lobby.botsPractice'));
 	});
 
-	it('says kindly to one person in a public room that they play with its bots while people arrive', () => {
+	it('says kindly to one person in a public room, under its card, that they play with its bots while people arrive', () => {
 		const lobby = publicLobbyOf('p-sol');
 		const alone = { ...lobby, members: lobby.members.filter((each) => each.id !== 'p-luna') };
-		const html = draw({ lobby: alone });
-		const line = html.match(/<span class="aside[^"]*">(.*?)<\/span>/)?.[1] ?? '';
-		expect(line).toContain(kit('lobby.botsMeanwhile'));
-		expect(line).toMatch(/<svg[^>]*aria-hidden="true"/);
+		const html = draw({ context: context({ heading: HEADING }), lobby: alone });
+		// Under the name and the line, before the foot, beside a bot's icon.
+		expect(html).toMatch(
+			new RegExp(
+				`<p class="line[^"]*">A line on its card</p></div><p class="bots[^"]*"><svg[^>]*aria-hidden="true"[\\s\\S]*?</svg>${kit('lobby.botsMeanwhile')}</p><div class="bar`,
+			),
+		);
+		// The foot's row keeps who's in the room and Start alone.
+		expect(whoIn(html)).not.toMatch(/class="who noted/);
+		expect(html).not.toMatch(/class="aside/);
 		expect(html).not.toContain(kit('lobby.botsPractice'));
 		expect(draw({ lobby })).not.toContain(kit('lobby.botsMeanwhile'));
 	});

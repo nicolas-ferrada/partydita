@@ -109,8 +109,6 @@ const SETTINGS_WAY = '[role="dialog"] .public > button';
 const OTHER_ROOMS = '[role="dialog"] section.other';
 /** How many play in public rooms in a language, at the end of its way in the panel. */
 const PEOPLE_COUNT = `${OTHER_ROOMS} .way .chip`;
-/** A public room's language chip that offers a room in another, by the why it's described by. */
-const LANGUAGE_CHIP = '.lobby .chips > .option > button[aria-describedby$="-why"]';
 /** Profile, by its mark: its name goes on with the player's level and coins. */
 const OPEN_PROFILE: Step = { press: 'button.tab.profile' };
 // The gestures and quick phrases, from Emotes: in the bar or the dock, and among a table's buttons.
@@ -295,27 +293,8 @@ const FAMILY_ROOM: Answer = {
 	status: 200,
 	body: HOME_ROOM,
 };
-/**
- * The player's own room, as a public room's catalog takes them there: the room the server gives,
- * the family card's, and its socket's ticket.
- */
-const TO_HOME: readonly Answer[] = [
-	FAMILY_ROOM,
-	{
-		method: 'POST',
-		path: `/api/rooms/${HOME_ROOM.roomId}/ticket`,
-		status: 200,
-		body: { ticket: 'a11y-home-ticket' },
-	},
-];
-/** That room, Beto alone in it and hosting it, with no game picked yet. */
-const HOME: Room = { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO), at: HOME_ROOM };
-/** Why a locked chip in a lobby is, as a press on it opens it. */
-const LOCKED_WHY = '.lobby .choices.why:not([hidden])';
 /** The public room's lobby, with the Zapping it plays. */
 const PUBLIC_LOBBY: Room = { ...PUBLIC_ROOM, selected: PUBLIC_ZAPPING };
-/** The Impostor's tile in a public room's catalog, the strip's second, after the Zapping, a mode. */
-const CATALOG_IMPOSTOR: Step = { press: '.tray .strip > li:nth-child(2) > button' };
 
 /** The room of the Discord Activity the page opens in, Beto alone in it, as his own would be. */
 const ACTIVITY_ALONE: Room = { ...OWN_ROOM, at: ACTIVITY_ROOM };
@@ -1141,60 +1120,15 @@ const ROOM: readonly State[] = [
 		steps: [SIT],
 	}),
 	// A public room's lobby as someone seated in it reads it: it has no host, and always plays the
-	// Zapping, so the strip over it is a catalog of the games, which picks nothing, its options show
-	// their locks, Start is theirs, and nobody is named as who picked it.
+	// Zapping at its defaults, so it shows the Zapping's short card alone, with no strip over it, no
+	// options and nothing over its name; Start is theirs, and nobody is named as who picked it.
 	stateOf('table/lobby-public', LOBBY, { room: PUBLIC_LOBBY, steps: [SIT] }),
-	// A game pressed in the catalog: under the strip, the offer to play it in the player's private
-	// room, with its name and line, the focus on the way there, and Cancel.
-	stateOf('table/lobby-public-offer', named('table.playPrivate', 'button'), {
-		room: PUBLIC_LOBBY,
-		steps: [SIT, CATALOG_IMPOSTOR],
-	}),
-	// The offer taken: the player at the table of their own room, which they host, as its strip to
-	// change the game says, over the lobby of the game they carried, once the room holds it, as the
-	// server answers their app's pick of it.
-	stateOf('table/lobby-public-offer/taken', named('table.change', 'list'), {
-		room: PUBLIC_LOBBY,
-		rooms: [HOME],
-		answers: TO_HOME,
-		steps: [
-			SIT,
-			CATALOG_IMPOSTOR,
-			press('table.playPrivate'),
-			{ send: changeTo({ ...HOME, selected: { id: 'impostor', options: {} } }) },
-		],
-	}),
-	// The same lobby, the language's chip pressed: its lock, why, and under it a room in each other
-	// language, each in its own words.
-	stateOf('table/lobby-public-languages', '.lobby .choices.ways:not([hidden])', {
-		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
-		steps: [SIT, { press: LANGUAGE_CHIP }],
-	}),
-	// Its first way, a room in Spanish, refused as asked too often lately: the chip opens again by
-	// itself, why over the ways, which go again, the language switched to Spanish.
-	stateOf(
-		'table/lobby-public-languages/refused',
-		'.lobby .choices.ways:not([hidden]) [role="alert"]',
-		{
-			room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
-			answers: [ROOM_REFUSED],
-			steps: [SIT, { press: LANGUAGE_CHIP }, { press: '.lobby .choices.ways > button' }],
-		},
-	),
-	// With streamer mode on, which keeps the player where they are: its lock, and why alone. Pressed
-	// with a controller's A: Playwright's own press waits for a chip that says it's locked
-	// (`aria-disabled`) to be enabled, which it never is.
-	stateOf('table/lobby-public-locked', '.lobby .choices.why:not([hidden])', {
-		storage: { 'partydita.streamerMode': 'on' },
-		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
-		steps: [SIT, { pad: '.lobby .chips > .option > button[aria-disabled="true"]' }],
-	}),
 	// The same lobby counting down to start the game by itself, as someone seated in it reads it:
-	// the line with its seconds over "Start now", theirs to start it sooner. Its time far enough
-	// ahead that its seconds still count while the check walks it, two digits wide as the server's
-	// ten are.
+	// the line with its seconds over "Start now", theirs to start it sooner, in one row with who's in
+	// the room. Its time far enough ahead that its seconds still count while the check walks it, two
+	// digits wide as the server's ten are.
 	stateOf('table/lobby-public-countdown', named('kit.startNow', 'button'), {
-		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} }, startAt: 60_000 },
+		room: COUNTING_ROOM,
 		steps: [SIT],
 	}),
 	// The same at the table: Dani arrives, and the countdown goes later, which the lobby's foot says over
@@ -1203,22 +1137,18 @@ const ROOM: readonly State[] = [
 		room: BEFORE_DANI,
 		steps: [SIT, DANI_ARRIVED],
 	}),
-	// A public room just opened, Beto alone with the bots it seats by itself: its Zapping, the line
-	// that he plays with bots while people arrive, and no way to add a bot, the room's own.
+	// A public room just opened, Beto alone with the bots it seats by itself: its Zapping's card, and
+	// under it the line that he plays with bots while people arrive, with no way to add a bot, the
+	// room's own.
 	stateOf('table/lobby-public-bots', named('lobby.botsMeanwhile', 'text'), {
 		room: PUBLIC_WITH_BOTS,
 		steps: [SIT],
 	}),
-	// Its rounds' chip pressed, which shows its lock, as every option's there: why nobody changes
-	// them, in their place, read to the lobby's end. Pressed with a controller's A, as Playwright's
-	// own press waits for a chip that says it's locked to be enabled.
-	stateOf('table/lobby-public-bots/locked', LOCKED_WHY, {
-		room: PUBLIC_WITH_BOTS,
-		steps: [
-			SIT,
-			{ pad: '.lobby .chips > .option:nth-child(3) > button[aria-disabled="true"]' },
-			{ scrollEnd: LOCKED_WHY },
-		],
+	// The same counting down, as the room starts its Zapping by itself even with bots alone: the line
+	// on its bots stays on the card, and the foot keeps one row under the countdown.
+	stateOf('table/lobby-public-bots/countdown', named('kit.startNow', 'button'), {
+		room: { ...PUBLIC_WITH_BOTS, startAt: 60_000 },
+		steps: [SIT],
 	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {

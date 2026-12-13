@@ -1,15 +1,13 @@
 <script lang="ts">
 	// The Zapping's lobby, wherever it's launched from, before a game, laid out as the game's world:
 	// its four options that matter most as chips, its pace, the games' language, the rounds, with the
-	// count the room holds among them where no pace sets it, as a public room's short match, and the
+	// count the room holds among them where no pace sets it, and the
 	// games that can come up, turned on and off by name, every one on where the room holds none, a
 	// press that would leave fewer than the API takes dimmed, which whoever may start the game picks
 	// (the lobby's `mayStart`), and everyone else reads. For them, closed until opened, the rest:
-	// whether the last round counts double. In a public room, which always plays the normal Zapping
-	// at its defaults, nobody changes them: whoever leads it reads each chip locked, and a press says
-	// why, as its language's does, with nothing more under them. Their "Start" stays at the foot, and
-	// everyone else reads who starts it. Every choice is an action the room decides on: what shows is
-	// the room's lobby, and a refusal says why, with "Try again" for one that got no answer.
+	// whether the last round counts double. Their "Start" stays at the foot, and everyone else reads
+	// who starts it. Every choice is an action the room decides on: what shows is the room's lobby,
+	// and a refusal says why, with "Try again" for one that got no answer.
 	import {
 		createLobbyRequests,
 		FilterChip,
@@ -69,10 +67,6 @@
 	const options = $derived(shuffleOptionsOf(lobby.current));
 	const picked = $derived(lobby.current.selected?.id === SHUFFLE);
 	const mayStart = $derived(lobby.current.mayStart);
-	// Whether whoever leads the lobby may change the options too, which the room refuses in a public
-	// room; and why not, for the locks they read there.
-	const mayChange = $derived(mayStart && lobby.current.public !== true);
-	const locked = $derived(mayStart && !mayChange ? t('option.fixed') : undefined);
 	const pace = $derived(options && paceOf(options, offered));
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
 	const asked = fromStore(requests);
@@ -167,8 +161,7 @@
 				{kit}
 				minutes={PACE_MINUTES}
 				current={picked ? (pace ?? null) : undefined}
-				onpick={mayChange ? pickPace : undefined}
-				{locked}
+				onpick={mayStart ? pickPace : undefined}
 			/>
 			<LocaleChip {kit} lobby={lobby.current} onpick={mayStart ? changeLocale : undefined} />
 			{#if options}
@@ -178,21 +171,19 @@
 					value={String(options.stages)}
 					choices={stageChoices(options.stages)}
 					current={options.stages}
-					onpick={mayChange ? (stages) => change({ stages }) : undefined}
-					{locked}
+					onpick={mayStart ? (stages) => change({ stages }) : undefined}
 				/>
 				{#if chips.length >= FEWEST_GAMES}
 					<OptionChip
 						icon={ICONS.star}
 						label={t('option.gamesShort')}
 						value={gamesSaid(options.games)}
-						panel={mayChange ? games : undefined}
-						{locked}
+						panel={mayStart ? games : undefined}
 					/>
 				{/if}
 			{/if}
 		</OptionChips>
-		{#if mayChange && options}
+		{#if mayStart && options}
 			<div class="more">
 				<Fold title={kit('kit.moreSettings')}>
 					<Advanced {t} {options} onchange={change} />

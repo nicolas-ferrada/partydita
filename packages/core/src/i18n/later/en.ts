@@ -288,11 +288,6 @@ export const enLater = {
 	'table.nightSoonOne': 'Opens in 1 more game',
 	'table.nightPlayed': '{count} games played',
 	'table.nightPlayedOne': '1 game played',
-	// A public room's strip, which picks nothing there, named for screen readers as the games it
-	// shows, and its offer, under it, as one of them is pressed: to play that game in the player's
-	// private room, which takes them there with it.
-	'table.games': 'Games',
-	'table.playPrivate': 'Play it in your private room',
 
 	// To someone in the room's audience, in the plaza while a game runs: the way to it, which they
 	// watch with no seat at its table.

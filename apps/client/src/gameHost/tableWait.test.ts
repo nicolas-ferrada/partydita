@@ -99,12 +99,13 @@ describe('the table’s one wait', () => {
 });
 
 describe('the table’s shape', () => {
-	/** A lobby's shape: how many it lists, and what it says over its game's name. */
-	const lobby = (members: number | undefined, recommended = false, pickedBy = false) => ({
-		members,
-		recommended,
-		pickedBy,
-	});
+	/** A lobby's shape: how many it lists, what it says over its game's name, and whether it's brief. */
+	const lobby = (
+		members: number | undefined,
+		recommended = false,
+		pickedBy = false,
+		brief = false,
+	) => ({ members, recommended, pickedBy, brief });
 
 	it('is the host’s strip over the lobby for a room the player creates, the recommended game’s square larger, and the player alone in it', () => {
 		expect(tableShape(GAMES, undefined, true)).toEqual({
@@ -149,17 +150,16 @@ describe('the table’s shape', () => {
 		expect(tableShape(GAMES, mix, false).lobby).toEqual(lobby(2, true, true));
 	});
 
-	it('is the strip over the lobby for anyone seated in a public room, under nobody’s name', () => {
+	it('is a public room’s short card alone, which has no host, for anyone in it: no strip, and nothing over its name', () => {
 		const mix = room({ id: 'shuffle', options: {} }, SOL);
-		const open: TableRoom = { ...mix, view: { ...mix.view, public: true } };
+		const open: TableRoom = { ...mix, view: { ...mix.view, hostId: null, public: true } };
 		expect(tableShape(GAMES, open, false)).toEqual({
-			strip: { picked: MIX },
-			lobby: lobby(2, true),
+			strip: null,
+			lobby: lobby(2, false, false, true),
 		});
-		// Its audience picks nothing, and reads nobody's name either.
 		expect(tableShape(GAMES, { ...open, you: 'p-sky', audience: { points: 0 } }, false)).toEqual({
 			strip: null,
-			lobby: lobby(2, true),
+			lobby: lobby(2, false, false, true),
 		});
 	});
 

@@ -7,15 +7,13 @@
 	// fades in once, where the shape stood. While one of its games runs, it says the game would appear
 	// there, and while another runs, nothing. Otherwise, a lone game's own lobby, which loads with the
 	// game, or for a lone game that's locked, that it is, and its lobby never loads; and among
-	// several, the room's pick and its lobby, and the game a public room's catalog carries to the
-	// player's private room, from one stay to the next. Its code is a chunk of its own, which the
-	// place fetches, showing the table's shape meanwhile: where it did, the same shape carries on. The
-	// place knows nothing of the games, and the games nothing of the place.
+	// several, the room's pick and its lobby. Its code is a chunk of its own, which the place fetches,
+	// showing the table's shape meanwhile: where it did, the same shape carries on. The place knows
+	// nothing of the games, and the games nothing of the place.
 	import type { Platform, RoomConnection, RoomSnapshot, WaitLook } from '@partydita/core';
 	import { fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import type { PrivateWay } from './carry';
 	import GameChoice from './GameChoice.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
@@ -32,7 +30,6 @@
 		creating,
 		shaped = false,
 		relaunch,
-		privateWay,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, one at least. */
@@ -50,8 +47,6 @@
 		shaped?: boolean;
 		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
 		relaunch: Platform['relaunch'];
-		/** The app's ways to the player's private room, which a public room's catalog offers. */
-		privateWay?: PrivateWay | undefined;
 	} = $props();
 
 	const stay = $derived(connection && fromStore(connection));
@@ -97,9 +92,6 @@
 	const report = (coming: boolean): void => {
 		under = coming;
 	};
-	// The game a public room's catalog carries to the player's private room, by its id, kept here,
-	// where the stay it was taken in ends and the next one begins.
-	let carried = $state<string>();
 </script>
 
 {#if only && !only.entry.available}
@@ -140,6 +132,7 @@
 						{launch}
 						members={room.view.players.length}
 						pickedBy={waitsForHost(room)}
+						brief={room.view.public === true}
 						covered={held}
 						onComing={report}
 						{relaunch}
@@ -155,9 +148,6 @@
 						covered={held}
 						onComing={report}
 						{relaunch}
-						{privateWay}
-						{carried}
-						onCarry={(game) => (carried = game)}
 					/>
 				{/if}
 			{/key}

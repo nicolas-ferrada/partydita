@@ -3,7 +3,7 @@
 // table will lay them out, so that what comes fades in once, where its shape stood.
 import type { RoomView } from '@partydita/protocol';
 import { choiceComing, pickAmong, recommendedOf } from './choice';
-import { mayLead, waitsForHost, type LeadRoom } from './mayLead';
+import { waitsForHost, type LeadRoom } from './mayLead';
 import type { ListedGame } from './registry';
 
 /**
@@ -45,13 +45,15 @@ export interface LobbyShape {
 	 * the host alone picks.
 	 */
 	readonly pickedBy: boolean;
+	/** The lobby is its game's short card alone, as a public room's, which marks nothing. */
+	readonly brief: boolean;
 }
 
 /** The table's shape, laid out as the table will be. */
 export interface TableShape {
 	/**
-	 * The strip of the games over the lobby, for whoever may pick, the square of the game the room
-	 * will hold larger, if any; or none.
+	 * The strip of the games over the lobby, for the host, the square of the game the room will hold
+	 * larger, if any; or none.
 	 */
 	readonly strip: { readonly picked: ListedGame | undefined } | null;
 	readonly lobby: LobbyShape;
@@ -59,10 +61,11 @@ export interface TableShape {
 
 /**
  * The table's shape: the lobby's, under the strip where several games are launched from the table
- * and the player may pick the game (`mayLead`), or will host the room, as the player who creates
- * it. The lobby's game, the strip's larger square, is the room's pick, or where the room holds none,
- * the recommended game the host's app picks by itself; a lone game's place has its own. A room the
- * player creates has the player alone in it until it says otherwise.
+ * and the player hosts the room, or will, as the player who creates it: a public room has no host,
+ * so no strip, and its lobby is its game's short card. The lobby's game, the strip's larger square,
+ * is the room's pick, or where the room holds none, the recommended game the host's app picks by
+ * itself; a lone game's place has its own. A room the player creates has the player alone in it
+ * until it says otherwise.
  */
 export function tableShape(
 	games: readonly ListedGame[],
@@ -70,17 +73,18 @@ export function tableShape(
 	creating: boolean,
 ): TableShape {
 	const hosting = room === undefined ? creating : room.view.hostId === room.you;
-	const picking = room === undefined ? creating : mayLead(room);
 	const selected = room?.view.selectedGame ?? null;
 	const several = games.length > 1;
 	const picked = selected === null ? recommendedOf(games) : pickAmong(games, selected);
 	const game = several ? (selected !== null || hosting ? picked : undefined) : games[0];
+	const brief = room?.view.public === true;
 	return {
-		strip: several && picking ? { picked: game } : null,
+		strip: several && hosting ? { picked: game } : null,
 		lobby: {
 			members: room === undefined ? (creating ? 1 : undefined) : room.view.players.length,
-			recommended: game?.entry.recommended === true,
+			recommended: !brief && game?.entry.recommended === true,
 			pickedBy: room === undefined ? !creating : waitsForHost(room),
+			brief,
 		},
 	};
 }

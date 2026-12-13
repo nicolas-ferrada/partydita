@@ -218,8 +218,6 @@ export const ptLater: LaterMessages = {
 	'table.nightSoonOne': 'Abre em mais 1 partida',
 	'table.nightPlayed': '{count} partidas jogadas',
 	'table.nightPlayedOne': '1 partida jogada',
-	'table.games': 'Jogos',
-	'table.playPrivate': 'Jogue na sua sala privada',
 
 	'audienceGame.watch': 'Ver a partida',
 

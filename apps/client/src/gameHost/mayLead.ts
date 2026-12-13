@@ -5,7 +5,7 @@
 // already over, as its podium's way back to the lobby: what keeps a public room, where strangers
 // arrive one by one, from waiting on anyone. Picking the game and changing its options, and adding
 // the bots and taking them out, are the host's too, but a public room always plays the normal
-// Zapping at its defaults and seats its own bots, so there they're nobody's (catalog.ts).
+// Zapping at its defaults and seats its own bots, so there they're nobody's.
 // What a host does to the others, as removing someone, ending a game or cutting a turn short, stays
 // the host's, and in a public room nobody's. The room decides all the same: this only offers the
 // controls where the room would take what they send.

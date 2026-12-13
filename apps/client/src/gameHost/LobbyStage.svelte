@@ -22,6 +22,7 @@
 		members,
 		pickedBy = false,
 		strip = false,
+		brief = false,
 		covered = false,
 		onComing,
 		relaunch,
@@ -37,6 +38,8 @@
 		pickedBy?: boolean;
 		/** The place shows the games' pictures over the lobby, the game's among them, as a strip. */
 		strip?: boolean;
+		/** The lobby is its game's short card alone, as a public room's (game-kit's LobbyLayout). */
+		brief?: boolean;
 		/** Whether the place's shape stands for the lobby's, which comes in with the place. */
 		covered?: boolean;
 		/** Whether the lobby is still on its way, its module loading, each time that may change. */
@@ -74,7 +77,14 @@
 
 <Wait waiting={loading && !covered} label={i18n.t('game.loading')} onLook={reveal}>
 	{#snippet shape()}
-		<GameShape lobby {members} recommended={game.entry.recommended === true} {pickedBy} {strip} />
+		<GameShape
+			lobby
+			{members}
+			recommended={game.entry.recommended === true}
+			{pickedBy}
+			{strip}
+			{brief}
+		/>
 	{/snippet}
 </Wait>
 <!-- Once the place shows it, so that screen readers hear it as it comes. -->

@@ -13,10 +13,13 @@
 	//   everyone else who they wait for: the host, or in a public room, where anyone seated may start
 	//   it, a player. A public room's bots are its own, seated and taken out by the room itself, so
 	//   nobody there has a way to either. Where bots wouldn't play the game, or would make it
-	//   practice, it says so under how many are in the room: in a public room, that the player plays
-	//   with bots while people arrive. While a public room counts down to start the game by itself,
-	//   the foot says when, on the server's clock, and "Start" starts it now; and for a few seconds,
-	//   who arrived while it counts, as the app tells it.
+	//   practice, it says so under how many are in the room. While a public room counts down to start
+	//   the game by itself, the foot says when, on the server's clock, and "Start" starts it now; and
+	//   for a few seconds, who arrived while it counts, as the app tells it.
+	// A public room's lobby, which lasts seconds and always plays the same game at its defaults, is
+	// the game's short card alone: its name, its line and its picture, and under them, where its bots
+	// would play, that the player plays with them while people arrive, which leaves the foot one row;
+	// no "Recommended", description, "How to play" or options.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
 	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
 	// game picks from: the name takes the width there. "How to play" is a round "?" there; on a short phone, the name is a
@@ -108,8 +111,15 @@
 	});
 	const count = $derived(lobby.members.length);
 	const faces = $derived(lobby.members.slice(0, FACES));
-	const watch = $derived(lobby.bots?.watch === true && lobby.members.some((member) => member.bot));
+	// A public room's lobby is its game's short card alone, which says it where its bots would play,
+	// rather than the foot under how many are in the room.
+	const brief = $derived(lobby.public === true);
 	const practice = $derived(practiceLine(lobby));
+	const watch = $derived(
+		!brief && lobby.bots?.watch === true && lobby.members.some((member) => member.bot),
+	);
+	// What the foot says under how many are in the room, where its card doesn't.
+	const footPractice = $derived(brief ? undefined : practice);
 	// The seconds left until a public room starts the game by itself, on the server's clock, which
 	// is read only while it counts down.
 	const time = serverNow({ now: () => context.clock?.now() ?? null });
@@ -188,12 +198,12 @@
 	<div class="place" {@attach hold}>
 		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
 		<div
-			class={['lobby', { strip: context.strip }]}
+			class={['lobby', { strip: context.strip, brief }]}
 			aria-busy={busy}
 			{@attach inertWhile(shown !== null)}
 		>
 			<div class="title">
-				{#if heading?.recommended}
+				{#if heading?.recommended && !brief}
 					<span class="recommended"><Icon icon={STAR} size={14} />{kit('lobby.recommended')}</span>
 				{/if}
 				{#if picker}
@@ -207,14 +217,18 @@
 			{#if context.picture}
 				<div class="picture" {@attach context.picture}></div>
 			{/if}
-			<div class="about">
-				<p class="description">{description}</p>
-				<button type="button" class="how" aria-haspopup="dialog" onclick={openRules}>
-					<Icon icon={ICONS.help} size={18} />
-					<span>{kit('kit.rules')}</span>
-				</button>
-			</div>
-			<div class="options">{@render settings()}</div>
+			{#if !brief}
+				<div class="about">
+					<p class="description">{description}</p>
+					<button type="button" class="how" aria-haspopup="dialog" onclick={openRules}>
+						<Icon icon={ICONS.help} size={18} />
+						<span>{kit('kit.rules')}</span>
+					</button>
+				</div>
+				<div class="options">{@render settings()}</div>
+			{:else if practice}
+				<p class="bots"><Icon icon={ICONS.smartToy} size={18} />{kit(practice)}</p>
+			{/if}
 			{#if note || invited}
 				<div class="asked">
 					{#if note}
@@ -254,7 +268,7 @@
 {#snippet lead()}
 	<button
 		type="button"
-		class={['who', { noted: practice !== undefined || watch }]}
+		class={['who', { noted: footPractice !== undefined || watch }]}
 		aria-expanded={listed}
 		aria-controls="{id}-list"
 		onclick={() => {
@@ -272,8 +286,8 @@
 		</span>
 		<span class="count">
 			<span>{count === 1 ? kit('lobby.countOne') : kit('lobby.count', { count })}</span>
-			{#if practice}
-				<span class="aside"><Icon icon={ICONS.smartToy} size={14} />{kit(practice)}</span>
+			{#if footPractice}
+				<span class="aside"><Icon icon={ICONS.smartToy} size={14} />{kit(footPractice)}</span>
 			{:else if watch}
 				<span class="aside">{kit('lobby.botsWatch')}</span>
 			{/if}
@@ -436,6 +450,28 @@
 
 	.lobby > :global(.bar) {
 		grid-area: foot;
+	}
+
+	/* A public room's short card: the name and the picture side by side, and under them, across the
+	   column, the line on its bots, with nothing else over the foot. */
+	.brief {
+		grid-template-rows: auto auto auto 1fr auto;
+		grid-template-areas:
+			'title picture'
+			'bots bots'
+			'asked asked'
+			'. .'
+			'foot foot';
+	}
+
+	.bots {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
+		grid-area: bots;
+		margin-top: var(--ui-space-4);
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
 	}
 
 	/* "How to play", the faces that open who's in the room, and what the (+) adds: in the world's
@@ -675,6 +711,7 @@
 
 	:global(html:not([data-layout='computer'])[data-short~='700']) .description,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .options,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .bots,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .asked {
 		margin-top: var(--ui-space-3);
 	}
@@ -691,6 +728,15 @@
 			'. picture'
 			'foot foot';
 		column-gap: var(--ui-space-7);
+	}
+
+	:global(html[data-layout='computer']) .brief {
+		grid-template-areas:
+			'title picture'
+			'bots picture'
+			'asked picture'
+			'. picture'
+			'foot foot';
 	}
 
 	/* It stays in sight as long options scroll the words past it. */
