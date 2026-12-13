@@ -2996,6 +2996,7 @@ The entry had 0.06 KB to spare, 249.94 KB brotli on `dev` at c12212cc, and two b
 
 - **Which texts the first screen shows:** those whose keys the entry's built code names, each as a whole string, 339 of the 791. Each of the other 452 is named by a chunk fetched after the first screen, or by none: the achievements', which their chunk names by a template, and one no code shows. Split there, a language's first part is Spanish's 5.12 KB, Portuguese's 5.09 and English's 4.59, and its rest 6.33, 6.38 and 5.69 KB; Spanish's texts were 10.68 KB whole.
 - **The entry:** 249.98 KB before, with the build's number pinned, and 244.79 KB after, 5.21 KB to spare; its module, 100.24 to 100.61 KB, holds the code that fetches the rest of the texts and waits for them.
+- **The commit the entry names still moves it from one commit to the next,** as the build's number did, its chunks' names following their contents: the commit after the change, which changed only the docs, measured 244.66 KB, 0.13 KB less, every chunk's code the same. So the same checkout weighs the same, to the byte, and two commits may differ by a tenth of a KB.
 - **Not measured:** the time a screen first fetched waits for the rest of the texts beside its code, which come in one more request, at the same time, the first time only; Discord on any device; the reference devices.
 
 ## 8. Accessibility
