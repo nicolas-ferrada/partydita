@@ -710,8 +710,9 @@ export const en = {
 	'audienceGame.watch': 'Watch the game',
 
 	// Every game's lobby, from game-kit: who's in the room, the host's bots, and that a game alone
-	// with bots is practice. Then why the room refused one of the lobby's actions. Each game says the
-	// rest of its lobby in its own texts.
+	// with bots is practice, or in a public room, whose bots are its own, that bots play with the
+	// player while people arrive. Then why the room refused one of the lobby's actions. Each game
+	// says the rest of its lobby in its own texts.
 	'lobby.players': 'Players ({count})',
 	'lobby.addBot': 'Add a bot',
 	'lobby.invite': 'Invite friends',
@@ -721,6 +722,7 @@ export const en = {
 	'lobby.countOne': '1 player',
 	'lobby.botsWatch': 'Bots don’t play this game: they watch.',
 	'lobby.botsPractice': 'Playing alone with bots: it’s practice, no XP or coins',
+	'lobby.botsMeanwhile': 'You play with bots until more people arrive',
 	'lobby.notHost': 'Only the host can do that.',
 	'lobby.inGame': 'A game is already on.',
 	'lobby.unknownGame': 'This game can’t be played right now.',
@@ -787,16 +789,21 @@ export const en = {
 	'kit.less': 'Fewer',
 	'kit.more': 'More',
 	'kit.start': 'Start',
+	// A public room's lobby while it counts down to start the game by itself: when, for everyone,
+	// and Start for whoever may, which starts it sooner.
+	'kit.nextIn': 'Next game starts in {seconds} s',
+	'kit.startNow': 'Start now',
 	'kit.waitHost': 'Waiting for {name} to start',
 	// For everyone in a public room's audience, where any player there may start the game.
 	'kit.waitPlayer': 'Waiting for a player to start',
 	// Every game's end: the host's, asked first, going back to the lobby, by the phase's deadline or
-	// at the host's press, and a game that ended for too few players.
+	// at the host's press, the same game again at once, and a game that ended for too few players.
 	'kit.endGame': 'End game',
 	'kit.endAsk': 'End the game for everyone?',
 	'kit.cancel': 'Cancel',
 	'kit.lobbyIn': 'Back to the lobby in {seconds} s',
 	'kit.toLobby': 'Back to the lobby',
+	'kit.again': 'Play again',
 	'kit.notEnough': 'Too few players left',
 	// A game's action the room never answered, which may or may not have gone through.
 	'kit.unanswered': 'The room didn’t answer, so it may not have gone through.',

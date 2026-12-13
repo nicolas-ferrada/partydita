@@ -26,6 +26,8 @@ import { listedGames, type GameRegistry, type ListedGame } from './registry';
 const SOL = 'p-sol';
 const LUNA = 'p-luna';
 const BOT = '@bot:1';
+// The server's time, as the stay's clock says it.
+const NOW = 1_793_551_000_000;
 
 const player = (id: string, name: string, platform = 'web'): RoomPlayer => ({
 	id,
@@ -127,7 +129,8 @@ function fakeStay(room: RoomSnapshot = roomWith()) {
 	const runs = new Set<(state: RoomConnectionState) => void>();
 	const acted: Action<string>[] = [];
 	const done: ActionOutcome = { ok: true, answer: { t: 'ack', cid: 'cid-1' } };
-	const connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'> = {
+	const connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act' | 'clock'> = {
+		clock: { now: () => NOW },
 		subscribe(run) {
 			const entry = (now: RoomConnectionState): void => run(now);
 			runs.add(entry);
@@ -237,6 +240,15 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 		expect(lobbySnapshot({ ...roomWith(), view: during }, 'quiz', CONTENT).bots).toBeNull();
 	});
 
+	it('says when a public room starts the game by itself, while it counts down, and nothing otherwise', () => {
+		const counting = roomWith({ public: true, hostId: null, startAt: NOW + 8_000 });
+		expect(lobbySnapshot(counting, 'quiz', CONTENT).startAt).toBe(NOW + 8_000);
+		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT)).not.toHaveProperty(
+			'startAt',
+		);
+		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT)).not.toHaveProperty('startAt');
+	});
+
 	it('keeps a public room’s language, which nobody picks, and any other room’s open to the host', () => {
 		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT).localeFixed).toBe(true);
 		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT)).not.toHaveProperty('localeFixed');
@@ -327,6 +339,13 @@ describe('a game’s lobby where it’s launched from', () => {
 		const pick = selectGame('quiz');
 		await expect(quiz.lobbies[0]?.context.act(pick)).resolves.toBe(stay.done);
 		expect(stay.acted).toEqual([pick]);
+	});
+
+	it('gives it the stay’s clock, the server’s, which its countdown to a public room’s start runs on', async () => {
+		const { quiz, launched } = setUp();
+		launched.attach(target());
+		await settled();
+		expect(quiz.lobbies[0]?.context.clock?.now()).toBe(NOW);
 	});
 
 	it('follows the room, and keeps it as it last was while the room opens again', async () => {

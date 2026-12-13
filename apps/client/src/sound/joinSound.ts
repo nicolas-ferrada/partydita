@@ -1,11 +1,14 @@
 // The pluck as someone joins the room, as the production client plays it: as the room's view gains a
-// member other than the player, a bot included, while no game runs there, at the player's volume.
-// Each `welcome` starts over from the members it gives, so that neither the player's own arrival nor
-// those the room had as it opened again play it. The file is fetched as the room welcomes the player.
+// member other than the player, a bot the host added included, while no game runs there, at the
+// player's volume. A public room seats its own bots as people leave, so a bot arriving there is
+// nobody joining, and plays nothing. Each `welcome` starts over from the members it gives, so that
+// neither the player's own arrival nor those the room had as it opened again play it. The file is
+// fetched as the room welcomes the player.
 import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 import type { GameSound } from '@partydita/game-kit';
 import type { RoomPlayer, ServerMessage } from '@partydita/protocol';
 import { followStay } from '../followStay';
+import { BOT } from '../roomMembers';
 import type { Rooms } from '../rooms';
 
 /** The pluck's file. */
@@ -13,12 +16,15 @@ export const JOIN_SOUND = new URL('./join.mp3', import.meta.url).href;
 
 /**
  * Whether `room` has someone other than the player whom `before`, its members as last seen, didn't
- * have, while no game runs there.
+ * have, while no game runs there: in a public room, a person.
  */
 export function someoneJoined(before: readonly RoomPlayer[], room: RoomSnapshot): boolean {
 	if (room.view.game !== null) return false;
 	const known = new Set(before.map(({ id }) => id));
-	return room.view.players.some(({ id }) => id !== room.you && !known.has(id));
+	const seatsOwnBots = room.view.public === true;
+	return room.view.players.some(
+		({ id, platform }) => id !== room.you && !known.has(id) && !(seatsOwnBots && platform === BOT),
+	);
 }
 
 export interface JoinSoundOptions {

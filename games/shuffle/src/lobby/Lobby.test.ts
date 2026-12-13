@@ -162,6 +162,26 @@ describe('the Zapping’s lobby', () => {
 		}
 	});
 
+	it('shows the short match a public room opens on as a choice of its own, for anyone seated', () => {
+		const short = { stages: 3, games: ['quiz', 'tutti_frutti', 'impostor'], doubleLast: true };
+		const html = draw(
+			lobbyOf('p-luna', {
+				selected: { id: SHUFFLE, options: short },
+				mayStart: true,
+				public: true,
+				localeFixed: true,
+			}),
+		);
+		expect(chipsOf(html)).toEqual([
+			CUSTOM,
+			CHIPS[1],
+			`${t('option.stages')} 3`,
+			someGames(3, SHUFFLE_WHEEL.length),
+		]);
+		// Its chips still open, for any choice.
+		expect(html.match(/<button[^>]*class="chip[^"]*"[^>]*aria-expanded="false"/g)).toHaveLength(4);
+	});
+
 	it('says how many of the games of the wheel the app has the room holds on', () => {
 		const three = holding({ games: ['rate', 'quiz', 'dilemma'] });
 		expect(chipsOf(draw(three))[3]).toBe(someGames(3, SHUFFLE_WHEEL.length));
@@ -204,7 +224,7 @@ describe('the Zapping’s lobby', () => {
 		expect(html).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
 	});
 
-	it('lets anyone seated in a public room, which has no host, set its chips, start it and add a bot', () => {
+	it('lets anyone seated in a public room, which has no host, set its chips and start it, but add no bot', () => {
 		for (const you of ['p-sol', 'p-luna']) {
 			const html = draw(lobbyOf(you, { mayStart: true, public: true, localeFixed: true }));
 			expect(chipsOf(html)).toEqual(CHIPS);
@@ -215,7 +235,7 @@ describe('the Zapping’s lobby', () => {
 			expect(html).toContain(kit('kit.moreSettings'));
 			expect(html).not.toContain(kit('kit.waitPlayer'));
 			expect(html).not.toContain(kit('lobby.pickedBy', { name: 'Sol' }));
-			expect(html).toContain(kit('lobby.addBot'));
+			expect(html).not.toContain(kit('lobby.addBot'));
 			// The language stays the room's: its chip shows a lock, and a press says why.
 			expect(html.match(/<button[^>]*class="chip[^"]*"[^>]*aria-disabled="true"/g)).toHaveLength(1);
 			expect(html).toContain(ICONS.lock.d);

@@ -1,6 +1,12 @@
 import type { RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
-import type { GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
+import {
+	GAME_OVER_PHASE,
+	type GameState,
+	type PlayerRole,
+	type RoomPlayer,
+	type RoomRef,
+} from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { RoomsState } from '../rooms';
 import type { View } from '../views';
@@ -200,6 +206,17 @@ describe('seatAtGames', () => {
 		expect(seated).toEqual(['games 1', 'games 1', 'games 1']);
 	});
 
+	it('seats the player again as the room starts the same game again from its podium', () => {
+		const { seated, enter, back } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		back();
+		stay.in(roomWith({ game: { ...IMPOSTOR, phase: GAME_OVER_PHASE } }));
+		expect(seated).toEqual(['games 1']);
+		stay.in(roomWith());
+		expect(seated).toEqual(['games 1', 'games 1']);
+	});
+
 	it('seats nobody for a game this app doesn’t have, nor in the room’s audience', () => {
 		const { seated, watched, enter } = setUp();
 		enter().in(roomWith({ game: { ...IMPOSTOR, id: 'quiz' } }));
@@ -233,6 +250,15 @@ describe('seatAtGames, from the room’s audience', () => {
 		stay.reconnecting(roomWith({ audience: true }));
 		stay.in(roomWith({ audience: true }));
 		expect(watched).toEqual(['games']);
+	});
+
+	it('takes them to watch again as the room starts the same game again from its podium', () => {
+		const { watched, enter, back } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ audience: true, game: { ...IMPOSTOR, phase: GAME_OVER_PHASE } }));
+		back();
+		stay.in(roomWith({ audience: true }));
+		expect(watched).toEqual(['games', 'games']);
 	});
 
 	it('takes a member who moves to the audience mid-game to watch it', () => {
