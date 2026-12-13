@@ -88,6 +88,11 @@ export function lastSecond(seconds: number | null): number | 'go' | undefined {
 	return seconds > 0 ? seconds : 'go';
 }
 
+/** What the big disc says for one of the last seconds: the second, or "Go!" in the language on screen. */
+export function lastSecondText(i18n: Pick<I18n, 't'>, last: number | 'go'): string | number {
+	return last === 'go' ? i18n.t('bar.go') : last;
+}
+
 const sameCountdown = (a: PublicCountdown | null, b: PublicCountdown | null): boolean =>
 	a === b ||
 	(a !== null &&

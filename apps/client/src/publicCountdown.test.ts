@@ -21,6 +21,7 @@ import {
 	followCountdown,
 	LAST_SECONDS,
 	lastSecond,
+	lastSecondText,
 } from './publicCountdown';
 import type { RoomsState } from './rooms';
 
@@ -345,5 +346,11 @@ describe('what the countdown’s last seconds show big', () => {
 
 	it('shows nothing before the server’s clock is known', () => {
 		expect(lastSecond(null)).toBeUndefined();
+	});
+
+	it('says each second, then “Go!” in the language on screen', () => {
+		expect(lastSecondText({ t: translator('en') }, 3)).toBe(3);
+		expect(lastSecondText({ t: translator('en') }, 'go')).toBe('Go!');
+		expect(lastSecondText({ t: translator('es') }, 'go')).toBe('¡Ya!');
 	});
 });
