@@ -10,6 +10,13 @@ describe('toRoomWalk', () => {
 		expect(toRoomWalk({ kind: 'standing', at: AT })).toEqual({ pos: [1.234, -5.678] });
 	});
 
+	it('sends which way the player faces where they stand, in the same degrees', () => {
+		expect(toRoomWalk({ kind: 'standing', at: AT, facing: 271.6 })).toEqual({
+			pos: [1.234, -5.678],
+			face: 271.6,
+		});
+	});
+
 	it('sends where a tap walks them to', () => {
 		expect(toRoomWalk({ kind: 'walking', at: AT, to: { x: 3, z: 4 } })).toEqual({
 			pos: [1.234, -5.678],
@@ -35,6 +42,7 @@ describe('toRoomWalk', () => {
 	it('gives a walk the room takes, once built', () => {
 		const walks: Walk[] = [
 			{ kind: 'standing', at: AT },
+			{ kind: 'standing', at: AT, facing: 359.7 },
 			{ kind: 'walking', at: AT, to: { x: 3, z: 4 } },
 			{ kind: 'steered', at: AT, heading: 359.7 },
 			{ kind: 'sitting', at: AT, seat: { table: 'games', seat: 0 } },
@@ -46,6 +54,11 @@ describe('toRoomWalk', () => {
 describe('fromRoomWalk', () => {
 	it('reads a member standing, walking, steered or sitting', () => {
 		expect(fromRoomWalk({ pos: [1, 2] })).toEqual({ kind: 'standing', at: { x: 1, z: 2 } });
+		expect(fromRoomWalk({ pos: [1, 2], face: 180 })).toEqual({
+			kind: 'standing',
+			at: { x: 1, z: 2 },
+			facing: 180,
+		});
 		expect(fromRoomWalk({ pos: [1, 2], to: [3, 4] })).toEqual({
 			kind: 'walking',
 			at: { x: 1, z: 2 },
@@ -82,7 +95,10 @@ describe('fromRoomWalk', () => {
 	});
 
 	it('reads back what it sent', () => {
-		const walk: Walk = { kind: 'sitting', at: AT, seat: { table: 'games', seat: 2 } };
-		expect(fromRoomWalk(toRoomWalk(walk))).toEqual(walk);
+		const walks: Walk[] = [
+			{ kind: 'sitting', at: AT, seat: { table: 'games', seat: 2 } },
+			{ kind: 'standing', at: AT, facing: 45 },
+		];
+		for (const walk of walks) expect(fromRoomWalk(toRoomWalk(walk))).toEqual(walk);
 	});
 });

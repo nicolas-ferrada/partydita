@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { centimetres, WALK_INTERVAL_MS } from '@partydita/protocol';
 import { PLAYER_START } from './avatars/avatars';
 import { createCrowd, PERSONAL_SPACE, type AvatarView, type Crowd } from './avatars/crowd';
+import { wrapAngle } from './blend';
 import { PLAYER } from './avatars/design';
 import { PLAYER_GAIT } from './avatars/gait';
 import { stopWhenHidden } from './hidden';
@@ -20,14 +21,17 @@ const INTERVAL = WALK_INTERVAL_MS / 1000;
 const TICK = 1 / 720;
 /** How close two screens draw the same character once all stand still: the walks' centimetre. */
 const SAME = 0.01;
+/** How close two screens turn the same one who stands, in radians: the walks' half a degree. */
+const SAME_WAY = (0.5 * Math.PI) / 180 + 1e-6;
 
 const onWire = (p: Place): Place => ({ x: centimetres(p.x), z: centimetres(p.z) });
 
-/** A walk as the room passes it on: each place to the centimetre. */
+/** A walk as the room passes it on: each place to the centimetre, and a way to face to the degree. */
 function wired(walk: Walk): Walk {
-	return walk.kind === 'walking'
-		? { ...walk, at: onWire(walk.at), to: onWire(walk.to) }
-		: { ...walk, at: onWire(walk.at) };
+	if (walk.kind === 'walking') return { ...walk, at: onWire(walk.at), to: onWire(walk.to) };
+	if (walk.kind === 'standing' && walk.facing !== undefined)
+		return { ...walk, at: onWire(walk.at), facing: Math.round(walk.facing) % 360 };
+	return { ...walk, at: onWire(walk.at) };
 }
 
 /** A page whose visibility a test turns. */
@@ -194,6 +198,16 @@ function room(players: readonly Player[], bots: readonly string[] = [], botsFirs
 		return most;
 	};
 
+	/** The furthest apart two screens turn the same one in the room, in radians. */
+	const turnedApart = (): number => {
+		let most = 0;
+		for (const id of order) {
+			const ways = screens.map((s) => drawn(s, id).facing.value);
+			for (const a of ways) for (const b of ways) most = Math.max(most, Math.abs(wrapAngle(a - b)));
+		}
+		return most;
+	};
+
 	/** The closest two in the room stand on any screen. */
 	const closest = (): number => {
 		let least = Infinity;
@@ -209,7 +223,7 @@ function room(players: readonly Player[], bots: readonly string[] = [], botsFirs
 		return least;
 	};
 
-	return { screen, drawn, run, walkBot, setHidden, apart, closest };
+	return { screen, drawn, run, walkBot, setHidden, apart, turnedApart, closest };
 }
 
 /** Whether nobody in the room moves on any of `screens`. */
@@ -274,6 +288,37 @@ describe('two screens fed the same walks', () => {
 		r.screen('beto').crowd.steer(0, 0, 0);
 		r.run(3);
 		expect(r.apart()).toBeLessThan(SAME);
+	});
+
+	it('draw a player who stands facing the way they face on their own screen', () => {
+		const r = room([
+			{ id: 'ana', at: { x: 4, z: -2 }, dt: 1 / 60 },
+			{ id: 'beto', at: { x: 7, z: -2.5 }, dt: 1 / 30 },
+		]);
+		r.run(0.5);
+		expect(r.turnedApart()).toBeLessThan(SAME_WAY);
+		// Steered, then let go into a slide, which the others end with a step to where it ended.
+		const beto = r.screen('beto');
+		beto.crowd.steer(0, -1, 0.4);
+		r.run(1);
+		beto.crowd.steer(0, 0, 0);
+		r.run(3);
+		expect(r.apart()).toBeLessThan(SAME);
+		expect(r.turnedApart()).toBeLessThan(SAME_WAY);
+		// Turned where they stand, as to the camera or to kick the ball, once each.
+		const told = beto.sent.length;
+		beto.crowd.face(0, 2.6);
+		r.run(1);
+		expect(r.turnedApart()).toBeLessThan(SAME_WAY);
+		beto.crowd.face(0, -1);
+		r.run(1);
+		expect(r.turnedApart()).toBeLessThan(SAME_WAY);
+		expect(beto.sent.length).toBe(told + 2);
+		// A tap's walk, stopping where it ends.
+		r.screen('ana').crowd.walkTo(0, 5, 0.5);
+		r.run(5);
+		expect(r.apart()).toBeLessThan(SAME);
+		expect(r.turnedApart()).toBeLessThan(SAME_WAY);
 	});
 
 	it('draw a player whose page hid mid-walk where they stopped, told as it hid', () => {

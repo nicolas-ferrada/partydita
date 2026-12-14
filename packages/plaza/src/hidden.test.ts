@@ -7,7 +7,7 @@ import { stopWhenHidden } from './hidden';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
 import { TABLES } from './tables';
-import type { Walk } from './walk';
+import { headingOfFacing, type Walk } from './walk';
 import { createWalkReport } from './walkReport';
 
 const DT = 1 / 60;
@@ -55,7 +55,12 @@ describe('stopWhenHidden', () => {
 		hide();
 		expect(player.steer).toBeNull();
 		expect(told).toHaveLength(steered + 1);
-		expect(told.at(-1)).toEqual({ kind: 'standing', at: { x: 4, z: centimetres(at.z) } });
+		// Facing the way they were steered, along +z.
+		expect(told.at(-1)).toEqual({
+			kind: 'standing',
+			at: { x: 4, z: centimetres(at.z) },
+			facing: headingOfFacing(0),
+		});
 	});
 
 	it('tells where a player let go stopped, as the page hides mid-slide, not where it was foreseen', () => {
@@ -72,7 +77,7 @@ describe('stopWhenHidden', () => {
 		expect(foreseen?.at).not.toEqual(at);
 		hide();
 		expect(told).toHaveLength(stopped + 1);
-		expect(told.at(-1)).toEqual({ kind: 'standing', at });
+		expect(told.at(-1)).toEqual({ kind: 'standing', at, facing: headingOfFacing(0) });
 	});
 
 	it('does the same as the page is left', () => {

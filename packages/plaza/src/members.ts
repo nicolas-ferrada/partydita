@@ -14,7 +14,7 @@ import { pathLength, pointAlong } from './nav/along';
 import type { NavGrid, Point } from './nav/grid';
 import { standPlace } from './seatPlaces';
 import type { Table } from './tables';
-import { headingWay, type Place, type SeatRef, type Walk } from './walk';
+import { facingOfHeading, headingWay, type Place, type SeatRef, type Walk } from './walk';
 
 /** A member of the room, as the plaza shows them. */
 export interface PlazaMember {
@@ -188,6 +188,11 @@ interface Record {
 	catching: CatchingUp | null;
 	/** The steered walk from which the member's pace is next measured. */
 	sample: { readonly at: Place; readonly time: number } | null;
+	/**
+	 * The way their standing walk has them face, in the crowd's radians, which they turn to once they
+	 * stand still, or null.
+	 */
+	facing: number | null;
 }
 
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -198,6 +203,7 @@ function finite(walk: Walk): boolean {
 	if (!place(walk.at)) return false;
 	if (walk.kind === 'walking') return place(walk.to);
 	if (walk.kind === 'steered') return Number.isFinite(walk.heading);
+	if (walk.kind === 'standing' && walk.facing !== undefined) return Number.isFinite(walk.facing);
 	return true;
 }
 
@@ -275,6 +281,10 @@ export function createMembers(options: MembersOptions): Members {
 		r.catching = null;
 		crowd.setPace(r.avatar, 1);
 		if (walk.kind !== 'steered') r.sample = null;
+		// Standing, they face the way they said once they stand still, whichever way their last step
+		// there went: on their own screen, they never took it. Not said, they face as they do.
+		r.facing =
+			walk.kind === 'standing' && walk.facing !== undefined ? facingOfHeading(walk.facing) : null;
 		const { at } = walk;
 		switch (walk.kind) {
 			case 'standing':
@@ -383,6 +393,13 @@ export function createMembers(options: MembersOptions): Members {
 		crowd.steer(r.avatar, vx / share, vz / share);
 	};
 
+	/** Turns the member the way their standing walk has them face, once they stand still. */
+	const faceOnceStill = (r: Record, a: AvatarView): void => {
+		if (r.facing === null || a.path.length > 0 || a.pending !== null || a.steer !== null) return;
+		crowd.face(r.avatar, r.facing);
+		r.facing = null;
+	};
+
 	/** Back to the usual pace once the hurried member is no longer behind where the walk puts them. */
 	const catchUp = (r: Record, a: AvatarView, dt: number): void => {
 		const c = r.catching;
@@ -414,6 +431,7 @@ export function createMembers(options: MembersOptions): Members {
 					steering: null,
 					catching: null,
 					sample: null,
+					facing: null,
 				};
 				records.set(id, added);
 				rank(id, added);
@@ -485,6 +503,7 @@ export function createMembers(options: MembersOptions): Members {
 				} else if (word) play(r, a, word, false, dt);
 				else if (r.steering) steer(r, a, dt);
 				else if (r.catching) catchUp(r, a, dt);
+				faceOnceStill(r, a);
 			}
 		},
 	};
