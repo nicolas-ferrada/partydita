@@ -6,7 +6,8 @@
 	// next one comes. The hearts go in the stage's slot. Where the player watches, each microgame shows
 	// still at its start, and nothing they press goes out, while everyone else's verdicts show over
 	// their faces as they come. A screen reader hears each order and how each play ended, or as it
-	// watches, how each other player's did. As the room comes back, what it hasn't answered goes out again.
+	// watches, how each other player's did. As the room comes back, what it hasn't answered goes out
+	// again. A beat follows the blocks' speed, and a jingle plays between them.
 	import {
 		namesList,
 		type GameSeat,
@@ -15,10 +16,11 @@
 		type ServerClock,
 	} from '@partydita/game-kit';
 	import ActionStage from '@partydita/game-kit/ActionStage';
-	import { localSoundsOf } from '@partydita/game-kit/sound';
+	import { localSoundsOf, SOUND_FILES } from '@partydita/game-kit/sound';
 	import { startStepLoop } from '@partydita/game-kit/stepLoop';
 	import type { CambioPrivateView, CambioView, Character } from '@partydita/protocol';
 	import { untrack } from 'svelte';
+	import { BEAT_GAIN, BEAT_SOUND, followBeat, JINGLE_SOUND } from '../beat';
 	import { castOf } from '../cast';
 	import { stripOf } from '../hearts';
 	import { marksOf } from '../marks';
@@ -60,10 +62,13 @@
 		onresult: (result: Result) => void;
 	} = $props();
 
-	const sounds = localSoundsOf(
-		untrack(() => sound),
-		['tap', 'correct', 'wrong'],
-	);
+	const audio = untrack(() => sound);
+	const sounds = localSoundsOf(audio, ['tap', 'correct', 'wrong', BEAT_SOUND, JINGLE_SOUND]);
+	// The beat and the jingle, at once or not at all, as the device's own play is.
+	const beat = followBeat({
+		beat: () => audio.playNow?.(SOUND_FILES[BEAT_SOUND], BEAT_GAIN),
+		jingle: (rate) => audio.playNow?.(SOUND_FILES[JINGLE_SOUND], undefined, rate),
+	});
 	const runner = createRunner({ send: (result) => onresult(result), sound: sounds.play });
 
 	// The views as they come, and as it mounts, so that its first frame already draws the block.
@@ -92,6 +97,9 @@
 				const time = clock.now();
 				now = time;
 				shown = time === null ? null : runner.shown(time);
+				if (time !== null && shown !== null) {
+					beat({ view: shown.view, moment: shown.moment.kind }, time);
+				}
 			},
 		});
 		return () => steps.stop();
