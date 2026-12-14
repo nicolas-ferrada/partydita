@@ -5,15 +5,13 @@
 import {
 	APILA,
 	APILA_FELL,
-	APILA_PASSED,
 	APILA_PLAYING,
 	apilaHanging,
 	apilaSway,
 	apilaTop,
 	CARRIL_CRASHED,
-	CARRIL_PASSED,
 	CARRIL_RIDING,
-	CUERDA_PASSED,
+	CUERDA_CLEARED,
 	CUERDA_TANGLED,
 	INFLA,
 	INFLA_POPPED,
@@ -65,7 +63,7 @@ export interface InflaLook {
 	readonly popped: boolean;
 	/** Let go short: it goes flat. */
 	readonly flat: boolean;
-	/** The balloons done, and how many there are: two at level 3. */
+	/** The balloons done, and how many there are: more than fit in the time. */
 	readonly done: number;
 	readonly count: number;
 }
@@ -122,10 +120,8 @@ export interface CuerdaLook {
 	/** How the jumper's squashed, from its feet. */
 	readonly squash: Squash;
 	readonly tangled: boolean;
-	readonly passed: boolean;
-	/** The passes cleared, and how many there are. */
-	readonly cleared: number;
-	readonly count: number;
+	/** Every pass cleared, the one past the goal too: it lands at once, to jump for joy. */
+	readonly finished: boolean;
 }
 
 /** How far through its turn the rope is at step `tick`, from the passes under the feet. */
@@ -166,21 +162,19 @@ export function cuerdaLook(before: CuerdaState, state: CuerdaState, alpha: numbe
 	const tick = lerp(before.tick, state.tick, alpha);
 	const turn = turnAt(state.passes, tick);
 	const bow = bowOf(turn);
-	// Cleared, it lands at once to jump for joy, never hanging where its last jump left it.
-	const passed = state.status === CUERDA_PASSED;
+	// Every pass cleared, it lands at once to jump for joy, never hanging where its last jump left it.
+	const finished = state.status === CUERDA_CLEARED;
 	return {
 		turn,
 		bow,
 		controlY: HANDS.y + 2 * SAG * bow,
 		front: bow >= 0,
-		lift: passed
+		lift: finished
 			? 0
 			: lerp(liftOf(before.up, state.airTicks), liftOf(state.up, state.airTicks), alpha),
-		squash: passed ? { x: 1, y: 1 } : squashAt(state, tick),
+		squash: finished ? { x: 1, y: 1 } : squashAt(state, tick),
 		tangled: state.status === CUERDA_TANGLED,
-		passed,
-		cleared: state.next,
-		count: state.passes.length,
+		finished,
 	};
 }
 
@@ -218,10 +212,6 @@ export interface CarrilLook {
 	readonly road: number;
 	readonly riding: boolean;
 	readonly crashed: boolean;
-	readonly passed: boolean;
-	/** The obstacles past, and how many there are. */
-	readonly cleared: number;
-	readonly count: number;
 }
 
 export function carrilLook(before: CarrilState, state: CarrilState, alpha: number): CarrilLook {
@@ -244,9 +234,6 @@ export function carrilLook(before: CarrilState, state: CarrilState, alpha: numbe
 		road: tick * perStep,
 		riding: state.status === CARRIL_RIDING,
 		crashed,
-		passed: state.status === CARRIL_PASSED,
-		cleared: state.next,
-		count: state.at.length,
 	};
 }
 
@@ -279,10 +266,6 @@ export interface ApilaLook {
 	readonly fell: { readonly x: number; readonly y: number; readonly side: 1 | -1 } | null;
 	/** The remote's button, down while a box falls. */
 	readonly pressed: boolean;
-	readonly passed: boolean;
-	/** The boxes landed, and how many make the tower. */
-	readonly placed: number;
-	readonly count: number;
 }
 
 export function apilaLook(before: ApilaState, state: ApilaState, alpha: number): ApilaLook {
@@ -327,8 +310,5 @@ export function apilaLook(before: ApilaState, state: ApilaState, alpha: number):
 					}
 				: null,
 		pressed: playing && state.falling > 0,
-		passed: state.status === APILA_PASSED,
-		placed: k,
-		count: APILA.boxes,
 	};
 }

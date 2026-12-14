@@ -1760,7 +1760,8 @@ const IMPOSTOR_GUESSING = {
 // ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
 // as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
 // the hearts, at a full table of twelve, whose strip of hearts takes two lines, out and watching
-// the others' verdicts, and with Carril or Apila first instead of La cuerda.
+// the others' verdicts, with Carril or Apila first instead of La cuerda, and the block played out,
+// everyone's points in its last microgame side by side, alone and in a game of 2 with their score.
 const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
@@ -1779,8 +1780,10 @@ const CAMBIO_MORE = [
 			in: TWELVE,
 			hearts: eachOfTwelve((k) => 4 - (k % 4)),
 			results: eachOfTwelve(() => [null, null, null, null]),
+			extra: eachOfTwelve(() => [null, null, null, null]),
 			out: {},
 			passed: eachOfTwelve(() => 4),
+			points: eachOfTwelve(() => 0),
 			last: null,
 		},
 		people: impostor.TWELVE_SEATS,
@@ -1793,6 +1796,18 @@ const CAMBIO_MORE = [
 		people: cambio.SEATS,
 		clock: cambio.NOW,
 		variant: 'fell',
+	}),
+	phase('cambio', 'playing', {
+		view: cambio.PLAYED,
+		people: cambio.SEATS,
+		clock: cambio.NOW,
+		variant: 'played',
+	}),
+	phase('cambio', 'playing', {
+		view: cambio.DUO_PLAYED,
+		people: cambio.SEATS,
+		clock: cambio.NOW,
+		variant: 'played-duo',
 	}),
 	...(['carril', 'apila'] as const).map((first) =>
 		phase('cambio', 'playing', {

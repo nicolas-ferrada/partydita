@@ -1,26 +1,35 @@
 // ¡Cambio!'s screen drawn to HTML, as its first frame: the header in every phase; the block's
-// countdown with what changed and who fell; a microgame's order; the strip of hearts in both modes;
-// the podium with its record; and what it says where it can't play the block, or watches it.
+// countdown with what changed and who fell; a microgame's order, with its goal's mark; the strip of
+// hearts in both modes, with everyone's points once a microgame ends, and the pair's score; the
+// podium with how far each one got and its record; what it says where it can't play the block, or
+// watches it; and a scene whose run ended on a miss past its goal.
 import type { GameSnapshot } from '@partydita/game-kit';
+import { readCambioGame } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import cambio from '.';
+import { seedAt } from './block';
 import {
 	ANA,
 	BETO,
 	contextOf,
 	DANI,
+	DUO_PLAYED,
 	DUO_VIEWS,
 	FELL,
 	NEXT_BLOCK,
 	NOW,
+	PLAYED,
 	snapshotOf,
 	translatorOf,
 	VIEWS,
 	ZOE,
 } from './fixtures';
 import Game from './Game.svelte';
-import { msOf, schedule } from './sim';
+import Scene from './parts/Scene.svelte';
+import { runOf } from './run';
+import type { Shown } from './runner';
+import { INFLA_SHORT, MICROGAME, MICROGAMES, msOf, schedule } from './sim';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -47,6 +56,13 @@ const heartsOf = (html: string): string[] => {
 /** Every aria-label, in order. */
 const labelsOf = (html: string): string[] =>
 	[...html.matchAll(/aria-label="([^"]*)"/g)].map(([, label]) => label ?? '');
+
+/** How many of the elements of class `name` there are, by their first class. */
+const countOf = (html: string, name: string): number =>
+	html.match(new RegExp(`class="${name}[ "]`, 'g'))?.length ?? 0;
+
+/** What a screen reader hears beside the stage as it changes. */
+const saidOf = (html: string): string => /<p aria-live="polite">([^<]*)<\/p>/.exec(html)?.[1] ?? '';
 
 describe('the module', () => {
 	it('is ¡Cambio!, with its texts in every language', () => {
@@ -91,6 +107,20 @@ describe('Game', () => {
 		expect(html).toContain(t('verb.cuerda'));
 		expect(labelsOf(html)).toContain(t('stage'));
 		expect(html).toContain('role="button"');
+	});
+
+	it('draws each microgame’s goal as its mark, a dot for each moment it asks for', () => {
+		for (const id of MICROGAMES) {
+			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
+			const html = draw(snapshotOf('playing', { view }), view.startsAt + 100);
+			// The fixture's block is at level 1. A microgame's state is the one its id names: the union
+			// of them can't say so.
+			const game = MICROGAME[id];
+			const { goal } = game.tally(game.init(seedAt(view, 0), 1, view.speed) as never);
+			expect(goal, id).toBeGreaterThan(0);
+			expect(countOf(html, 'dot'), id).toBe(goal);
+			expect(countOf(html, 'flag'), id).toBe(1);
+		}
 	});
 
 	it('shows the play with its time left once the order is over', () => {
@@ -139,7 +169,7 @@ describe('Game', () => {
 	});
 
 	it('takes the player’s own heart as soon as their private view says they failed', () => {
-		const own = { block: 2, results: [{ ok: false, precision: 0 }, null, null, null] };
+		const own = { block: 2, results: [{ ok: false, precision: 0, extra: 0 }, null, null, null] };
 		expect(heartsOf(draw(snapshotOf('playing', { own })))).toContain(
 			t('hearts.of', { name: 'Beto', hearts: 2, max: 4 }),
 		);
@@ -148,6 +178,7 @@ describe('Game', () => {
 	it('gives the pair their shared hearts', () => {
 		expect(heartsOf(draw(snapshotOf('playing', { view: DUO_VIEWS.playing })))).toEqual([
 			t('hearts.pair', { hearts: 3, max: 4 }),
+			t('pair.score', { score: 6 }),
 		]);
 	});
 
@@ -175,6 +206,56 @@ describe('Game', () => {
 		expect(playing).not.toContain('class="mark');
 	});
 
+	it('shows everyone’s points in a microgame by their faces once it ends, and says them', () => {
+		const [cuerda] = schedule(['cuerda'], 1, VIEWS.playing.speed);
+		const payoff = VIEWS.playing.startsAt + msOf((cuerda?.play ?? 0) + (cuerda?.ticks ?? 0)) + 50;
+		const own = { block: 2, results: [{ ok: true, precision: 800, extra: 1 }, null, null, null] };
+		const html = draw(snapshotOf('playing', { own }), payoff);
+		expect(countOf(html, 'extra')).toBe(2);
+		expect(html).toContain(`data-words="${t('extra', { count: 2 })}"`);
+		expect(html).toContain(`data-words="${t('extra', { count: 1 })}"`);
+		expect(saidOf(html)).toBe(
+			[
+				t('passed'),
+				t('extra.of', { name: 'Ana', count: 2 }),
+				t('extra.of', { name: 'Beto', count: 1 }),
+			].join('. '),
+		);
+		// While the next one plays, none.
+		expect(
+			countOf(draw(snapshotOf('playing', { own }), VIEWS.playing.startsAt + 1500), 'extra'),
+		).toBe(0);
+	});
+
+	it('lays the last microgame’s points side by side as the block is played out', () => {
+		const html = draw(snapshotOf('playing', { view: PLAYED }));
+		expect(countOf(html, 'extra')).toBe(3);
+		for (const count of [0, 1, 2]) {
+			expect(html).toContain(`data-words="${t('extra', { count })}"`);
+		}
+		expect(saidOf(html)).toBe(
+			[
+				t('extra.of', { name: 'Ana', count: 1 }),
+				t('extra.of', { name: 'Beto', count: 2 }),
+				t('extra.of', { name: 'Caro', count: 0 }),
+				t('waiting'),
+			].join('. '),
+		);
+	});
+
+	it('gives the pair their points side by side, and their score beside their hearts', () => {
+		const html = draw(snapshotOf('playing', { view: DUO_PLAYED }));
+		expect(countOf(html, 'extra')).toBe(2);
+		expect(countOf(html, 'pair-score')).toBe(1);
+		expect(html).toContain(`data-words="${DUO_PLAYED.pairScore}"`);
+		expect(heartsOf(html)).toEqual([
+			t('hearts.pair', { hearts: 3, max: 4 }),
+			t('pair.score', { score: 6 }),
+		]);
+		// With 3 or more, no pair's score.
+		expect(countOf(draw(snapshotOf('playing', { view: PLAYED })), 'pair-score')).toBe(0);
+	});
+
 	it('refuses to play another version of the rules, or a microgame it doesn’t have', () => {
 		const outdated = draw(snapshotOf('playing', { view: { ...VIEWS.playing, sim: 99 } }));
 		expect(outdated).toContain(t('outdated'));
@@ -191,11 +272,16 @@ describe('Game', () => {
 		const html = draw(snapshotOf('game_over'));
 		expect(html).toContain(t('over.wins', { names: 'Ana' }));
 		expect(html).toContain(t('reached', { count: 21 }));
+		// The microgame each one reached, never their score, and their points in the game under it.
+		expect(html).toContain(t('reached', { count: 19 }));
+		expect(html).not.toContain(t('reached', { count: 19_004 }));
+		expect(html).toContain('kit.points 4');
 	});
 
-	it('celebrates the pair’s new record on the podium', () => {
+	it('celebrates the pair’s new record on the podium, with their score', () => {
 		const html = draw(snapshotOf('game_over', { view: DUO_VIEWS.game_over }));
-		expect(html).toContain(t('over.together', { count: 12 }));
+		expect(html).toContain(t('over.together', { count: 21 }));
+		expect(html).toContain(t('reached', { count: 13 }));
 		expect(html).toContain(t('newRecord'));
 	});
 
@@ -206,5 +292,53 @@ describe('Game', () => {
 	it('gives the host “End game”, and nobody else', () => {
 		expect(draw(snapshotOf('playing', { you: ANA }))).toContain('kit.endGame');
 		expect(draw(snapshotOf('playing', { you: BETO }))).not.toContain('kit.endGame');
+	});
+});
+
+describe('the scene', () => {
+	const game = readCambioGame({ phase: 'playing', view: VIEWS.playing });
+	if (game === null) throw new Error('unreadable');
+
+	/** Infla's scene with its goal's balloon done and the next one let go short, ended there. */
+	const scene = {
+		id: 'infla',
+		state: { ...MICROGAME.infla.init(1, 1, 10), n: 1, status: INFLA_SHORT },
+		before: MICROGAME.infla.init(1, 1, 10),
+	} as const;
+	const shown = {
+		view: game.view,
+		plays: 'play',
+		moment: { kind: 'play', i: 0, tick: 120 },
+		scene,
+		alpha: 0,
+		left: 0.5,
+		orderMs: 500,
+		passed: true,
+		run: runOf(scene),
+	} as const satisfies Shown;
+	const drawScene = (passed: boolean): string =>
+		render(Scene, {
+			props: {
+				shown: { ...shown, passed },
+				t,
+				side: 360,
+				star: null,
+				out: false,
+				turners: [null, null],
+			},
+		}).body;
+
+	it('says a miss past the goal lost no heart, its verdict a pass, its goal met', () => {
+		const html = drawScene(true);
+		expect(html).toContain(`data-words="${t('kept')}"`);
+		expect(html).toMatch(/class="verdict passed[ "]/);
+		expect(countOf(html, 'tally met')).toBe(1);
+		expect(html).toMatch(/class="dot done[ "]/);
+	});
+
+	it('says nothing of the kind for a failure', () => {
+		const html = drawScene(false);
+		expect(html).not.toContain(t('kept'));
+		expect(html).toMatch(/class="verdict failed[ "]/);
 	});
 });

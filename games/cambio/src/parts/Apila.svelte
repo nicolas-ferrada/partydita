@@ -3,9 +3,8 @@
 	// a base on the ground, and the star below holds the crane's remote. A tap presses its button: the
 	// crate falls straight down, faster and faster, onto the base or the crate on top of the tower.
 	// Landed, it stays, and the trolley goes back for the next one at the other end. One that lands
-	// too far off tumbles down beside the tower. At level 3 the tower sways, more at the top. A dot
-	// for each crate, filled as it lands. With less motion asked for, the crate that fell off is
-	// simply on the ground, tipped over.
+	// too far off tumbles down beside the tower. At level 3 the tower sways, more at the top. With
+	// less motion asked for, the crate that fell off is simply on the ground, tipped over.
 	import type { Character } from '@partydita/protocol';
 	import {
 		APILA_BASE,
@@ -92,15 +91,6 @@
 				look.width * 0.35} {HANG_TOP}"
 		/>
 	{/if}
-	{#each { length: look.count }, k (k)}
-		<circle
-			class={['pip', 'ink', k < look.placed && 'done']}
-			cx={180 - (look.count - 1) * 14.4 + k * 28.8}
-			cy="-4"
-			r="9.4"
-			stroke-width="4"
-		/>
-	{/each}
 	<rect
 		class="ink base"
 		x={APILA_BASE - look.width / 2 - 8}
@@ -218,14 +208,6 @@
 	.button.pressed {
 		fill: var(--kit-yellow);
 		transform: translateY(1.5px);
-	}
-
-	.pip {
-		fill: var(--ui-prop-cream);
-	}
-
-	.done {
-		fill: var(--kit-mint);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

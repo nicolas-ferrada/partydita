@@ -63,6 +63,21 @@ function framesThrough(runner: ReturnType<typeof createRunner>, from: number, to
 const ran = (view: CambioView, i: number, log: readonly Entry[]) =>
 	run(LIST[i] ?? 'infla', seedAt(view, i), view.level, view.speed, log);
 
+/**
+ * The first step at which letting go of Infla's balloon, held since step `held`, after `log`, passes
+ * the microgame with `extra` points past its goal.
+ */
+function letGoAt(view: CambioView, log: readonly Entry[], held: number, extra: number): number {
+	for (let tick = held + 1; tick < (SLOTS[0]?.ticks ?? 0); tick += 1) {
+		const result = ran(view, 0, [...log, [held, 'down'], [tick, 'up']]);
+		if (result.passed && result.extra === extra) return tick;
+	}
+	throw new Error('No step lets it go in the zone.');
+}
+
+/** The server's time of Infla's play's step `tick`. */
+const stepAt = (tick: number): number => playAt(0, msOf(tick) + 1);
+
 describe('the runner', () => {
 	it('logs each press and release at its step on the server’s clock, not the frame’s', () => {
 		const { runner, sent, view } = setUp();
@@ -159,7 +174,10 @@ describe('the runner', () => {
 	});
 
 	it('plays again none the room already decided, and shows its verdict', () => {
-		const own: CambioPrivateView = { block: 1, results: [{ ok: true, precision: 900 }] };
+		const own: CambioPrivateView = {
+			block: 1,
+			results: [{ ok: true, precision: 900, extra: 1 }],
+		};
 		const { runner, sent } = setUp(viewOf(), own);
 		framesThrough(runner, START, endAt(0) + 50);
 		expect(sent).toEqual([]);
@@ -181,7 +199,7 @@ describe('the runner', () => {
 		runner.see(
 			view,
 			'play',
-			{ block: 1, results: [{ ok: false, precision: 0 }, null] },
+			{ block: 1, results: [{ ok: false, precision: 0, extra: 0 }, null] },
 			true,
 			endAt(1) + 50,
 		);
@@ -199,6 +217,64 @@ describe('the runner', () => {
 			[1, 0],
 			[2, 0],
 		]);
+	});
+
+	it('plays on past the goal until the play ends, and sends the result then', () => {
+		const { runner, sent, sounds, view } = setUp();
+		const goal = letGoAt(view, [], 0, 0);
+		framesThrough(runner, START, playAt(0, -10));
+		runner.input(press(playAt(0, 1)));
+		framesThrough(runner, playAt(0, -10), stepAt(goal - 2));
+		runner.input(release(stepAt(goal)));
+		framesThrough(runner, stepAt(goal - 2), stepAt(goal + 6));
+		// The goal met: the microgame passed, its heart safe, and its play goes on.
+		expect(sounds).toEqual(['tap', 'correct']);
+		expect(sent).toEqual([]);
+		expect(runner.shown(stepAt(goal + 6))).toMatchObject({
+			moment: { kind: 'play', i: 0 },
+			passed: null,
+			run: { goal: 1, cleared: 1, extra: 0, met: true, missed: false },
+		});
+		// Past the goal, the next balloon blown up and let go in its zone is a point.
+		runner.input(press(stepAt(goal + 6)));
+		const log: Entry[] = [
+			[0, 'down'],
+			[goal, 'up'],
+		];
+		const point = letGoAt(view, log, goal + 6, 1);
+		framesThrough(runner, stepAt(goal + 6), stepAt(point - 2));
+		runner.input(release(stepAt(point)));
+		framesThrough(runner, stepAt(point - 2), stepAt(point + 2));
+		expect(sounds).toEqual(['tap', 'correct', 'tap', 'pop']);
+		expect(runner.shown(stepAt(point + 2))?.run).toMatchObject({ cleared: 2, extra: 1 });
+		expect(sent).toEqual([]);
+		framesThrough(runner, stepAt(point + 2), endAt(0) + 50);
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.saw).toBe(true);
+		expect(ran(view, 0, sent[0]?.log ?? [])).toMatchObject({ passed: true, extra: 1 });
+	});
+
+	it('ends the run on a miss past the goal at once, passed, with no failure', () => {
+		const { runner, sent, sounds, view } = setUp();
+		const goal = letGoAt(view, [], 0, 0);
+		framesThrough(runner, START, playAt(0, -10));
+		runner.input(press(playAt(0, 1)));
+		framesThrough(runner, playAt(0, -10), stepAt(goal - 2));
+		runner.input(release(stepAt(goal)));
+		// The next balloon let go at once, short of its outline: it goes flat, and the run ends.
+		runner.input(press(stepAt(goal + 6)));
+		runner.input(release(stepAt(goal + 8)));
+		framesThrough(runner, stepAt(goal - 2), stepAt(goal + 12));
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.saw).toBe(true);
+		expect(ran(view, 0, sent[0]?.log ?? [])).toMatchObject({ passed: true, extra: 0 });
+		// Both presses sound as they come; the goal, as the board steps through it; and no miss.
+		expect(sounds).toEqual(['tap', 'tap', 'correct']);
+		expect(runner.shown(stepAt(goal + 12))).toMatchObject({
+			moment: { kind: 'play', i: 0 },
+			passed: true,
+			run: { met: true, missed: true },
+		});
 	});
 
 	it('plays sounds at once: the press, and how the play ended', () => {

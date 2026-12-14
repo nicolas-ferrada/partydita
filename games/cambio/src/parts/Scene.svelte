@@ -1,31 +1,35 @@
 <script lang="ts">
 	// One microgame on the square: its drawing from the simulation's state, its star reacting to how
-	// it goes, and over it, through its order, its verb and its control's icon, a finger for a tap
-	// and a finger in a ring for a hold; through its play, the time left as a bar along the square's
-	// foot; and once it ended, a check or a cross in the corner, by its shape and not only its color.
-	// It comes in as a TV changing channel, a single sweep of lines that fades within its order, and
-	// not at all with less motion asked for.
+	// it goes, and over it, its goal's mark, with the points past it as they come; through its order,
+	// its verb and its control's icon, a finger for a tap and a finger in a ring for a hold; through
+	// its play, the time left as a bar along the square's foot; and once it ended, a check or a cross
+	// in the corner, by its shape and not only its color, and where the run ended on a miss past the
+	// goal, that no heart was lost. It comes in as a TV changing channel, a single sweep of lines that
+	// fades within its order, and not at all with less motion asked for.
+	import type { GameTranslate } from '@partydita/game-kit';
 	import type { Character } from '@partydita/protocol';
 	import { FINGER } from '../icons';
-	import { CONTROLS } from '../microgames';
+	import { CONTROLS, VERBS } from '../microgames';
 	import { poseOf, reactionOf } from '../reaction';
+	import type { Run } from '../run';
 	import type { Shown } from '../runner';
+	import type { en } from '../texts/en';
 	import Apila from './Apila.svelte';
 	import Carril from './Carril.svelte';
 	import Cuerda from './Cuerda.svelte';
 	import Infla from './Infla.svelte';
+	import Tally from './Tally.svelte';
 
 	let {
 		shown,
-		verb,
+		t,
 		side,
 		star,
 		out,
 		turners,
 	}: {
-		shown: Shown & { readonly scene: NonNullable<Shown['scene']> };
-		/** The microgame's one word. */
-		verb: string;
+		shown: Shown & { readonly scene: NonNullable<Shown['scene']>; readonly run: Run };
+		t: GameTranslate<typeof en>;
 		/** The square's side, in CSS pixels. */
 		side: number;
 		/** What the star wears, or null where no one's drawn. */
@@ -37,10 +41,16 @@
 	} = $props();
 
 	const scene = $derived(shown.scene);
+	const run = $derived(shown.run);
 	const control = $derived(CONTROLS[scene.id]);
 	// Holding the button strains only where it blows up a balloon.
 	const held = $derived(scene.id === 'infla' && scene.state.held);
-	const pose = $derived(poseOf(reactionOf({ out, passed: shown.passed, held }), scene.id));
+	const pose = $derived(
+		poseOf(reactionOf({ out, passed: shown.passed, missed: run.missed, held }), scene.id),
+	);
+	const points = $derived(run.extra > 0 ? t('extra', { count: run.extra }) : null);
+	// A miss past the goal ends the run alone: the microgame is passed, and no heart is lost.
+	const kept = $derived(shown.passed === true && run.missed);
 
 	/** The channel's sweep, in milliseconds, or the order's whole time where that's shorter. */
 	const CHANNEL_MS = 280;
@@ -60,7 +70,8 @@
 {#if shown.moment.kind === 'order'}
 	<div class="order" aria-hidden="true">
 		<!-- Drawn, not written: any text on the stage would be part of its one button's. -->
-		<span class="verb" style:font-size="{Math.round(side * 0.14)}px" data-words={verb}></span>
+		<span class="verb" style:font-size="{Math.round(side * 0.14)}px" data-words={t(VERBS[scene.id])}
+		></span>
 		<svg class={['control', control]} viewBox="0 0 24 24">
 			{#if control === 'hold'}
 				<circle class="ring" cx="12" cy="6" r="5.5" />
@@ -72,6 +83,13 @@
 	<div class="time" aria-hidden="true">
 		<div class="left" style:transform="scaleX({shown.left})"></div>
 	</div>
+{/if}
+
+<!-- Over the order too: the order is when the goal is first seen. -->
+<Tally {run} {side} {points} />
+
+{#if kept}
+	<p class="kept" aria-hidden="true" data-words={t('kept')}></p>
 {/if}
 
 {#if shown.passed !== null}
@@ -139,6 +157,23 @@
 		height: 100%;
 		background: var(--kit-yellow);
 		transform-origin: left;
+	}
+
+	.kept {
+		position: absolute;
+		inset: auto 6% 20%;
+		margin: 0;
+		padding: var(--ui-space-1) var(--ui-space-2);
+		border-radius: var(--ui-radius-notice);
+		background: rgb(var(--kit-ink-rgb) / 70%);
+		color: var(--ui-prop-cream);
+		font: var(--ui-text-subheading);
+		text-align: center;
+		pointer-events: none;
+	}
+
+	.kept::before {
+		content: attr(data-words);
 	}
 
 	.verdict {
