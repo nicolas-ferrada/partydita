@@ -277,7 +277,7 @@ export const ptLater: LaterMessages = {
 	'kit.less': 'Menos',
 	'kit.more': 'Mais',
 	'kit.start': 'Começar',
-	'kit.startNow': 'Começar agora',
+	'kit.startNow': 'Começar já',
 	'kit.waitHost': 'Esperando {name} começar',
 	'kit.waitPlayer': 'Esperando um jogador começar',
 	'kit.endGame': 'Encerrar jogo',
