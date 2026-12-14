@@ -3733,6 +3733,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The pair's score only at the payoff:** the pair plays for it all along.
 - [M: unit tests: the version 3 vectors whole and untouched, each microgame's goal and points from its `tally`, a microgame played past its goal and a miss past it ending the run alone, the result sent only when the play or the run ends, the sounds in order, the goal mark per microgame, the kept heart and its line, everyone's points from the payoff through the next order, the pair's score, and the podium's thousands. `npm run check:a11y`'s `cambio` states, two new ones for the points after a block, alone and in a pair. Not tested on Discord, on a real phone, against the test build's server, or by ear: how the goal and the points sound is the founder's to judge.]
 
+## 2026-12-14 · ¡Cambio!'s fifth rules: the tower that is cut, the bridge and the charged jump
+
+- **Decision:** the founder asked for ¡Cambio!'s next release to bring viral one-touch mechanics. ¡Cambio! takes the rules' fifth version (`sim` 5), with the fourth's changes in it, which the app never carried alone: Apila's tower is cut where each crate overhangs the one under it, and two new microgames, El puente ("¡Cruza!"), held to grow a stick and let go to drop it across a gap, and El salto ("¡Brinca!"), held to charge a jump and let go to jump (`architecture.md` § 3.30). The view doesn't change: everything the screen draws comes from the state it already replays. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **The cut piece falls in sight and stays:** it drops from where it was cut to the ground beside the tower, behind it, and lies there until the microgame ends. The base is the first crate's width, with no lip, so that the first cut shows against it.
+  - **A perfect glows and sings,** in Apila and El salto: the top crate, or the post landed on, glows yellow behind it while the streak lasts, and an eighth note rises over it, drawn higher with each perfect in a row up to the fifth. Its sound is the point's `pop` played faster, so higher, up a major scale, an octave at the eighth in a row, in place of the point's `pop`; the goal met still plays `correct`.
+  - **El salto marks each post's middle** in mint, as wide as a perfect's reach; El puente marks none, since its rules have no perfect.
+  - **Both scroll a world to the right,** the star always a quarter of the way across, on ¡Cambio!'s own cliffs and posts, in its colors. Held, the star strains, as in Infla; in El salto it also squashes, flatter as it charges, which is the charge's only gauge. One who falls drops behind the cliffs into the gap, or into the water with a splash.
+  - **The verbs:** "Cross!" and "Leap!" in English, "¡Cruza!" and "¡Brinca!" in Spanish, as the ticket names them, and "Atravessa!" and "Salta!" in Portuguese.
+  - **game-kit's one button names the controller's events** (`PAD_PRESS`, `PAD_RELEASE`, `ui`'s), which a game can't import from `ui`, so that a game's tests play a hold with the controller's A as they play one by touch, the mouse and the keyboard.
+- **Why:**
+  - **A cut seen teaches the rule:** a piece that vanished wouldn't say why the next crate is narrower.
+  - **A rising note rewards a streak by ear,** with a sound every game already has, as the beat does with the rate.
+  - **A middle that shows is one to aim for:** a perfect's reach is a small part of a post.
+  - **A squash is a gauge on the star itself,** as Infla's balloon is its own, read from the screen with nothing to explain.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 3.06 KB, 20.55 to 23.61 KB brotli, and its style by 0.34 KB, 2.6 to 2.94 KB: two scenes, the note, the cut tower and the rules' new parts. The entry stays where `dev` has it, 245.25 KB of the 250 KB budget, 245.26 KB on `dev`'s last CI run [M: a production build's chunk at brotli's highest quality, and `npm run check:size`, on the branch].
+- **Rejected alternatives:**
+  - **A sound file of its own for the note:** one more file to make and license, where a rate on one the game has does it.
+  - **A cut piece that vanishes, or one that falls in front of the tower:** vanishing hides why the next crate is narrower; in front, it would hide the crate landing.
+  - **A charge meter for El salto:** a gauge to read, where the squash shows the charge on the star.
+  - **A middle mark on El puente's cliffs:** its rules judge only whether the stick reaches, so the mark would promise something that isn't there.
+- [M: unit tests: the version 5 vectors whole and untouched; Apila's cut, its piece on the ground past the tower and the perfect's glow and note, from the replayed state; El puente's stick standing, falling, laid across a gap and short or long, the star walking and falling; El salto's squash, arc, landing, hop in place, perfect zone and fall; both microgames' verb, hold ring, goal mark and points, with the player's own character; a hold let go by touch, the mouse, the keyboard and a controller's A, each passing the simulation; the note's scale and its place among the sounds. `npm run check:a11y`'s `cambio` states, two new ones for El puente and El salto. Headless Chromium on the scenes drawn to HTML, for the eye. Not tested on Discord, on a real phone, against the test build's server, or by ear: how the note sounds is the founder's to judge.]
+
 ## Open
 
 - **The final license,** when the repo opens.
