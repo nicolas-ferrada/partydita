@@ -96,6 +96,19 @@ export const VIEWS = {
 	},
 } as const satisfies { readonly [Phase in CambioPhase]: object };
 
+/**
+ * The second block as Beto watches it, out in the first one with Dani: Ana already made its first
+ * microgame, and Caro missed it.
+ */
+export const FELL = {
+	...playing,
+	in: [ANA, CARO],
+	hearts: { [ANA]: 4, [BETO]: 0, [CARO]: 1, [DANI]: 0 },
+	results: { [ANA]: [1, null, null, null], [CARO]: [0, null, null, null] },
+	out: { [BETO]: 4, [DANI]: 3 },
+	last: { block: 1, lost: { [BETO]: 4, [CARO]: 2, [DANI]: 4 }, out: [DANI, BETO] },
+};
+
 /** The second block about to start, after the first one: Dani fell, and it goes faster. */
 export const NEXT_BLOCK = {
 	...playing,

@@ -4,8 +4,9 @@
 	// button where the player plays, each result sent as its play ends; after the last one, a wait for
 	// the others. The block before stays until its last result has had its payoff, however soon the
 	// next one comes. The hearts go in the stage's slot. Where the player watches, each microgame shows
-	// still at its start, and nothing they press goes out. A screen reader hears each order and how
-	// each play ended. As the room comes back, what it hasn't answered goes out again.
+	// still at its start, and nothing they press goes out, while everyone else's verdicts show over
+	// their faces as they come. A screen reader hears each order and how each play ended, or as it
+	// watches, how each other player's did. As the room comes back, what it hasn't answered goes out again.
 	import {
 		namesList,
 		type GameSeat,
@@ -20,6 +21,7 @@
 	import { untrack } from 'svelte';
 	import { castOf } from '../cast';
 	import { stripOf } from '../hearts';
+	import { marksOf } from '../marks';
 	import { CONTROLS, VERBS } from '../microgames';
 	import { followNews } from '../news';
 	import type { Plays } from '../plays';
@@ -136,7 +138,8 @@
 	);
 
 	// What a screen reader hears as it changes, since whatever the stage writes is part of its one
-	// button: what's coming before the block, each order, how each play ended, and the wait after.
+	// button: what's coming before the block, each order, how each play ended, or as it watches, how
+	// each other player's did, and the wait after.
 	const said = $derived.by(() => {
 		if (now === null) return t('syncing');
 		if (moment === 'before')
@@ -148,9 +151,22 @@
 			const control = CONTROLS[shown.scene.id];
 			return `${verbOf(shown.scene)} ${t(control === 'hold' ? 'control.hold' : 'control.tap')}`;
 		}
+		if (playsOnScreen === 'watch') return markLine;
 		if (shown.passed === null) return '';
 		return t(shown.passed ? 'passed' : 'failed');
 	});
+
+	// Where the screen watches, each player's verdict on the microgame on screen, as the room gives it.
+	const marks = $derived(
+		playsOnScreen === 'watch' && shown !== null && 'i' in shown.moment
+			? marksOf(onScreen, shown.moment.i)
+			: {},
+	);
+	const markLine = $derived(
+		Object.entries(marks)
+			.map(([id, mark]) => t(mark === 1 ? 'mark.passed' : 'mark.failed', { name: nameOf(id) }))
+			.join('. '),
+	);
 
 	// The player's own failure shakes the square, once: never with less motion asked for.
 	const shake = $derived(
@@ -215,7 +231,7 @@
 			{/if}
 		{/snippet}
 		{#snippet side(at)}
-			<Hearts {strip} {at} {seatOf} />
+			<Hearts {strip} {at} {marks} {seatOf} />
 		{/snippet}
 	</ActionStage>
 	<div class="said">

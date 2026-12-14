@@ -11,6 +11,7 @@ import {
 	contextOf,
 	DANI,
 	DUO_VIEWS,
+	FELL,
 	NEXT_BLOCK,
 	NOW,
 	snapshotOf,
@@ -159,6 +160,19 @@ describe('Game', () => {
 			VIEWS.playing.startsAt + 2000,
 		);
 		expect(guest).toContain(t('watching'));
+	});
+
+	it('shows one who fell the others’ verdicts over their faces, live, and says them', () => {
+		const html = draw(snapshotOf('playing', { view: FELL }), FELL.startsAt + 2000);
+		expect(html).toContain(t('out'));
+		expect(html.match(/class="mark passed[ "]/g)).toHaveLength(1);
+		expect(html.match(/class="mark failed[ "]/g)).toHaveLength(1);
+		expect(html).toContain(
+			`${t('mark.passed', { name: 'Ana' })}. ${t('mark.failed', { name: 'Caro' })}`,
+		);
+		// One who plays sees none.
+		const playing = draw(snapshotOf('playing', { view: FELL, you: ANA }), FELL.startsAt + 2000);
+		expect(playing).not.toContain('class="mark');
 	});
 
 	it('refuses to play another version of the rules, or a microgame it doesn’t have', () => {

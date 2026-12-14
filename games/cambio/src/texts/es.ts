@@ -25,6 +25,8 @@ export const es: GameTranslation<typeof en> = {
 	watchStage: 'El juego, mientras miras',
 	passed: '¡Lo lograste!',
 	failed: '¡Fallaste!',
+	'mark.passed': '{name} lo logró',
+	'mark.failed': '{name} falló',
 	'news.start': '¡Prepárate!',
 	'news.faster': '¡Más rápido!',
 	'news.harder': '¡Más difícil!',

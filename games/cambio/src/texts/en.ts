@@ -33,6 +33,9 @@ export const en = {
 	// How a microgame ended, as a screen reader hears it: the stage draws it.
 	passed: 'Made it!',
 	failed: 'Missed!',
+	// How each other player's went, as a screen that watches shows it over their face.
+	'mark.passed': '{name} made it',
+	'mark.failed': '{name} missed',
 	// As a block comes: the countdown's words, and what changed.
 	'news.start': 'Get ready!',
 	'news.faster': 'Faster!',
