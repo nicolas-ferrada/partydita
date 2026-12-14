@@ -3,7 +3,6 @@ import type { ContentLocale, GameState, RoomRef, RoomView } from '@partydita/pro
 import { describe, expect, it } from 'vitest';
 import type { Step } from './maintenance';
 import {
-	chipFailure,
 	createPublicWays,
 	panelWays,
 	settingsWay,
@@ -314,16 +313,6 @@ describe('panelWays', () => {
 	});
 });
 
-describe('chipFailure', () => {
-	it('says a look’s own reasons in game-kit’s words, and anything else as unexpected', () => {
-		expect(chipFailure(undefined)).toBeUndefined();
-		expect(chipFailure('room.serversFull')).toBe('room.serversFull');
-		expect(chipFailure('failure.wait')).toBe('failure.wait');
-		expect(chipFailure('failure.offline')).toBe('failure.offline');
-		expect(chipFailure('room.notFound')).toBe('failure.unexpected');
-	});
-});
-
 describe('createPublicWays', () => {
 	it('follows the public room’s language and streamer mode, telling only what changes', () => {
 		const { ways, stay, seen, stream } = setUp();
@@ -355,14 +344,6 @@ describe('createPublicWays', () => {
 		expect(picked).toEqual([]);
 		expect(order).toEqual(['closed', 'back', 'move']);
 		expect(moves).toEqual([[MINE, 'mine']]);
-	});
-
-	it('from the chip, switches the language and moves the player at the table, standing nobody up', async () => {
-		const { ways, order, moves, picked } = setUp();
-		await ways.go('chip', 'es');
-		expect(picked).toEqual(['es']);
-		expect(order).toEqual(['closed', 'move']);
-		expect(moves).toEqual([[SPANISH, 'public']]);
 	});
 
 	it('is busy while it looks, takes one look at a time, and says why none came, where it was pressed', async () => {
@@ -515,7 +496,6 @@ describe('createPublicWays', () => {
 		const { ways, stay, looks, asked, stream } = setUp();
 		stay.set({ phase: 'in', room: room({ isPublic: false, withSol: true }) });
 		await ways.go('settings', 'es');
-		await ways.go('chip', 'es');
 		await ways.go('panel', 'mine');
 		stream(true);
 		await ways.go('panel', 'es');
@@ -524,14 +504,5 @@ describe('createPublicWays', () => {
 		await activity.ways.go('panel', 'es');
 		expect([...looks, ...activity.looks]).toEqual([]);
 		expect([...asked, ...activity.asked]).toEqual([]);
-	});
-
-	it('offers the chip’s ways out of streamer mode alone', () => {
-		const { ways, stream } = setUp();
-		const offered: boolean[] = [];
-		ways.offered.subscribe((now) => offered.push(now));
-		stream(true);
-		stream(false);
-		expect(offered).toEqual([true, false, true]);
 	});
 });
