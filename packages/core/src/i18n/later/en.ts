@@ -95,6 +95,9 @@ export const enLater = {
 	'profile.played': '{count} played',
 	'profile.playedOne': '1 played',
 	'profile.best': 'best {points}',
+	// A game's best where its score says how far the player got, as ¡Cambio!'s: the microgame they
+	// reached.
+	'profile.bestReached': 'best: microgame {count}',
 	'profile.anotherGame': 'Another game',
 	// "Your profile": the way to the account screen; how far the player is from being a founder, and
 	// the beta's notice, while the server still makes founders; what playing as a guest means; with
@@ -133,9 +136,11 @@ export const enLater = {
 	// many play in public rooms in it now, said in full to screen readers, and the player's own room.
 	'room.otherRooms': 'Other rooms',
 	'room.mine': 'Create a private room',
-	// In a private room's panel, out of an Activity, over the same ways to a public room in each
-	// language, with how many play in each.
+	// In a private room's panel, over the same ways to a public room in each language, with how many
+	// play in each; and inside an Activity, the question before one goes, which names the nickname
+	// the player would play under, as the public offer's card does.
 	'room.publicRooms': 'Public rooms',
+	'room.publicConfirm': 'Go to a public room?',
 	// On the podium of a game in a public room, at most once a day: whether the player plays with
 	// their family; the button that takes them to their own room and invites to it, and the card's
 	// close.

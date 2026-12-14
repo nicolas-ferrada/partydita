@@ -17,6 +17,7 @@ export const SHUFFLE_WHEEL = [
 	'hidden_word',
 	'quiz',
 	'twenty_one',
+	'cambio',
 ] as const satisfies readonly SelectableGameId[];
 
 export type ShuffleWheelGame = (typeof SHUFFLE_WHEEL)[number];

@@ -3316,7 +3316,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** the founder's call. Production's plaza has 6 local walkers, as the test build does (`VITE_PLAZA_WALKERS`, `apps/client/.env.production`; `architecture.md` § 3.4), and the first six wear the looks of the characters in Partydita's videos, in a fixed order, held as character keys in the walkers' cast (`walkerDesigns`). As the room fills, the walkers give way: one leaves the plaza for each member besides the player, so that walkers and members stay at seven until the room has seven, and then no walker is left; they come back as members leave. No walker wears the look of anyone in the room: one whose look the player or a member wears is skipped, the next design taking its place. These are the main agent's calls within it, which the founder may still change:
   - **The plaza works it out itself,** from the members it draws and the player's look, which the client already gives it: no new call, and the plaza still knows nothing of rooms. Two looks are the same when the color, every piece and the accent are, whatever the mood or the gaze.
   - **The last walker in the cast's order leaves first,** so the videos' looks are the last to go.
-  - **One who leaves shrinks away where it is,** and is taken out of the crowd, as a member who leaves is; **one who comes back grows in at a free spot,** off the seats. The plaza keeps one design to spare, for a walker whose look the player wears: a member in a walker's look has already taken a walker's place.
+  - **One who leaves shrinks away where it is,** and is taken out of the crowd, as a member who leaves is; **one who comes back grows in at a free spot,** off the seats (amended on 2026-12-14: where its stroll has it, "Walkers stroll in step on every screen"). The plaza keeps one design to spare, for a walker whose look the player wears: a member in a walker's look has already taken a walker's place.
   - **The rest of the cast follows the videos' looks,** reordered so that the first 18, which the performance check strolls, wear every accessory but the bow, which the cast never had, the player's own until they choose, and every face, neck and pattern. Two of them gained a piece for it: the one in cat's ears a bandana, and the one in a graduation cap a clown's nose.
   - **The performance check asks for 29 walkers,** so that its room's 11 others leave 18 strolling: the same 30 avatars as before.
 - **What it amends:** 2026-12-04's "A few walkers in production's plaza", which turned 6 down because they'd crowd the room's members once a room fills: now they give way to them. That entry gets a note.
@@ -3621,6 +3621,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **From the panel alone:** the settings line and the lobby's language chip are unchanged in a private room, where the chip still changes the room's language for whoever may.
 - **Why:** the founder asked for a way from a private room to a public room; without it, a player who once went private, or followed a friend's link, couldn't meet strangers again without opening the app afresh.
 - **What it costs:** the entry carries the ways' few new lines and the question's second kind; the rows and their heading come in the room's panel's chunk. How much the entry grows is still to be measured (`npm run check:size`).
+- **Amended on 2026-12-14,** by "Inside a Discord Activity, a private room's panel offers public rooms too", below: the founder's call is the same way on every platform, so a private room inside an Activity has the ways too, a press there always asking first and naming the nickname the player would play under.
 - **Rejected alternatives:**
   - **Looking for the room first, then asking, as a code does:** the language would switch for a room the player may still turn down, or the switch would wait for an answer, and a public room is never missing the way a code's room can be.
   - **Going at once, as a public room's ways do:** a stray press would take a player away from their friends' game night.
@@ -3732,6 +3733,149 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A dot for every moment, the goal's and past it:** Infla's 12 balloons and Apila's boxes without end don't fit.
   - **The pair's score only at the payoff:** the pair plays for it all along.
 - [M: unit tests: the version 3 vectors whole and untouched, each microgame's goal and points from its `tally`, a microgame played past its goal and a miss past it ending the run alone, the result sent only when the play or the run ends, the sounds in order, the goal mark per microgame, the kept heart and its line, everyone's points from the payoff through the next order, the pair's score, and the podium's thousands. `npm run check:a11y`'s `cambio` states, two new ones for the points after a block, alone and in a pair. Not tested on Discord, on a real phone, against the test build's server, or by ear: how the goal and the points sound is the founder's to judge.]
+
+## 2026-12-14 · ¡Cambio!'s fifth rules: the tower that is cut, the bridge and the charged jump
+
+- **Decision:** the founder asked for ¡Cambio!'s next release to bring viral one-touch mechanics. ¡Cambio! takes the rules' fifth version (`sim` 5), with the fourth's changes in it, which the app never carried alone: Apila's tower is cut where each crate overhangs the one under it, and two new microgames, El puente ("¡Cruza!"), held to grow a stick and let go to drop it across a gap, and El salto ("¡Brinca!"), held to charge a jump and let go to jump (`architecture.md` § 3.30). The view doesn't change: everything the screen draws comes from the state it already replays. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **The cut piece falls in sight and stays:** it drops from where it was cut to the ground beside the tower, behind it, and lies there until the microgame ends. The base is the first crate's width, with no lip, so that the first cut shows against it.
+  - **A perfect glows and sings,** in Apila and El salto: the top crate, or the post landed on, glows yellow behind it while the streak lasts, and an eighth note rises over it, drawn higher with each perfect in a row up to the fifth. Its sound is the point's `pop` played faster, so higher, up a major scale, an octave at the eighth in a row, in place of the point's `pop`; the goal met still plays `correct`.
+  - **El salto marks each post's middle** in mint, as wide as a perfect's reach; El puente marks none, since its rules have no perfect.
+  - **Both scroll a world to the right,** the star always a quarter of the way across, on ¡Cambio!'s own cliffs and posts, in its colors. Held, the star strains, as in Infla; in El salto it also squashes, flatter as it charges, which is the charge's only gauge. One who falls drops behind the cliffs into the gap, or into the water with a splash.
+  - **The verbs:** "Cross!" and "Leap!" in English, "¡Cruza!" and "¡Brinca!" in Spanish, as the ticket names them, and "Atravessa!" and "Salta!" in Portuguese.
+  - **game-kit's one button names the controller's events** (`PAD_PRESS`, `PAD_RELEASE`, `ui`'s), which a game can't import from `ui`, so that a game's tests play a hold with the controller's A as they play one by touch, the mouse and the keyboard.
+- **Why:**
+  - **A cut seen teaches the rule:** a piece that vanished wouldn't say why the next crate is narrower.
+  - **A rising note rewards a streak by ear,** with a sound every game already has, as the beat does with the rate.
+  - **A middle that shows is one to aim for:** a perfect's reach is a small part of a post.
+  - **A squash is a gauge on the star itself,** as Infla's balloon is its own, read from the screen with nothing to explain.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 3.06 KB, 20.55 to 23.61 KB brotli, and its style by 0.34 KB, 2.6 to 2.94 KB: two scenes, the note, the cut tower and the rules' new parts. The entry stays where `dev` has it, 245.25 KB of the 250 KB budget, 245.26 KB on `dev`'s last CI run [M: a production build's chunk at brotli's highest quality, and `npm run check:size`, on the branch].
+- **Rejected alternatives:**
+  - **A sound file of its own for the note:** one more file to make and license, where a rate on one the game has does it.
+  - **A cut piece that vanishes, or one that falls in front of the tower:** vanishing hides why the next crate is narrower; in front, it would hide the crate landing.
+  - **A charge meter for El salto:** a gauge to read, where the squash shows the charge on the star.
+  - **A middle mark on El puente's cliffs:** its rules judge only whether the stick reaches, so the mark would promise something that isn't there.
+- [M: unit tests: the version 5 vectors whole and untouched; Apila's cut, its piece on the ground past the tower and the perfect's glow and note, from the replayed state; El puente's stick standing, falling, laid across a gap and short or long, the star walking and falling; El salto's squash, arc, landing, hop in place, perfect zone and fall; both microgames' verb, hold ring, goal mark and points, with the player's own character; a hold let go by touch, the mouse, the keyboard and a controller's A, each passing the simulation; the note's scale and its place among the sounds. `npm run check:a11y`'s `cambio` states, two new ones for El puente and El salto. Headless Chromium on the scenes drawn to HTML, for the eye. Not tested on Discord, on a real phone, against the test build's server, or by ear: how the note sounds is the founder's to judge.]
+
+## 2026-12-14 · A stopped room pauses under a layer over the whole screen [D]
+
+- **Decision:** the founder's call, as the server allows each account one device in a room, and closes the old device's socket as `replaced` without it coming back by itself: a stay that stopped pauses the room under a layer over the whole screen (`architecture.md` § 3.6, "The pause"), with the room as it last was frozen and dimmed behind it. Another device's says "You opened this room on another device" / "Abriste esta sala en otro dispositivo" / "Você abriu esta sala em outro dispositivo", over "It's paused here." / "Aquí quedó en pausa." / "Aqui ficou em pausa.", with "Play here" / "Jugar aquí" / "Jogar aqui", which opens the room here, so the other device shows the same; every other stop, the room with no place, the servers full, the door's time out, the connection lost or failed, says what it said before, with its "Try again". Under the primary, "Leave" / "Salir" / "Sair". Nothing opens the room again by itself, and Escape and B don't close it, as the maintenance screen.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **"Leave" never opens this room again, nor sends `room.leave`:** where leaving goes somewhere else (`leaveGoesSomewhere`), a public room, others in the room or a home this page found elsewhere, it goes home without asking, as the leaving dialog's "Leave" does after it; where it would land in this same room, the player's own room alone or the Activity's, the platform closes the app quietly if it can, which only Discord can, its Activity closed with the normal code so that it shows no message (`Platform.close`); on the web and in the Android app, which can't close the tab or the app the player opened, there's no "Leave" there, and the primary is the one way on.
+  - **The layer stays while the room opens again,** the primary saying "Joining…" / "Entrando…" / "Entrando…" and busy, until the player is in or it stops anew, so the room under it never shows as playable before it is.
+  - **The plaza, the table and a game keep the room as it last was** under it, the player seated where they were: standing them up, as before, would move them for a stop they didn't choose, and the layer already covers it all.
+  - **One place says why:** the room's panel's note and Friends opening by itself for a stop go, since the layer says it over everything.
+  - **Its texts:** "Play here", "Try again", "Leave" and "Joining…" are the keys the app already had; the title takes `room.replaced`'s key, whose old line "You’re playing in this room on another tab or device." it replaces, and the body is new (`room.pausedHere`).
+- **Why:** a socket closed as `replaced` that came back by itself would take the room back from the other device, and the two would fight over it; and a note in a panel the player may not have open leaves a plaza that looks alive but isn't. A layer over the whole screen says where the stay stands, and leaves the choice to the player.
+- **What it amends:** 2026-11-12's "Friends opens by itself", where a stay that stopped no longer opens it.
+- **Rejected alternatives:**
+  - **"Leave" opening the same room again, or telling it the player left:** the room the player just left on another device would take them back, or the other device would lose its place there.
+  - **Escape or B putting the layer away:** behind it, nothing works until the room opens again, so the plaza would only look alive.
+- [M: unit tests: the stops and their texts, the pause over the last room, busy while it tries and stopped anew, "Leave" going home, closing or absent, and never opening the room again nor leaving it; the plaza, the table and a game kept under it; Discord's `close` with its normal code. `npm run check:a11y`'s `room/paused/replaced`, `room/paused/servers-full` and `room/paused/table`. Not tested in Discord or on a real phone.]
+
+## 2026-12-14 · Inside a Discord Activity, a private room's panel offers public rooms too [D]
+
+- **Decision:** the founder's call, after playing inside the Activity on a computer with other people in it and finding no way to a public room: the only one there was the public offer's card, which shows only after 20 seconds with nobody else in the Activity. The way to public rooms is now the same on every platform, with friends in the call too (`architecture.md` § 3.6):
+  - **Inside an Activity, the call's room, and any private room, shows "Public rooms" in its panel as the web does:** the same rows, counts and order, with friends in the call or alone, never in streamer mode.
+  - **A press goes as on the web:** the language switched, the public room looked for while the player stays, then the move.
+  - **But it always asks first, alone too, and the question names the nickname the player would play under:** Discord asks that a player confirm before their Discord name shows to people from other servers. "Go" is that confirmation, as going is on the offer's card; "Stay" changes nothing, the language included.
+  - **The public offer's card stays as it is,** and so does the way back to the call's room once someone new opens the Activity.
+  - **Each player goes on their own:** taking the whole call to a public room together isn't part of it.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The question is the one "Join with a code" and the web's ways ask, in a second kind** (`MoveRoom.svelte`, held by `roomMove.ts`'s `ask`, which now says what the question says, `Asking`): "Go to a public room?" / "¿Ir a una sala pública?" / "Ir pra uma sala pública?", and under it the offer card's own line, "You'll play as Beto" / "Vas a jugar como Beto" / "Você vai jogar como Beto" (`activity.offerAs`), with the session's nickname, as the card names it. "Stay" keeps the focus first, and Back, Escape and B close it, as before.
+  - **One question for one press:** where someone else is in the room, a person here now or anyone in its audience (`othersHere`), "You'll leave this one." / "Vas a salir de esta." comes over the nickname's line in the same question, rather than a second question after the first.
+  - **"Go to a public room?" rather than "Go to the other room?":** alone, there's no other room in sight, and it says where the nickname will show.
+  - **No "Change" in the question:** naming the nickname, with "Go" as the confirmation, is what Discord asks. A player who'd rather play under another name stays, and changes it on the account screen. A "Change" there would close the question to open that screen, a second path for a rare wish.
+  - **The Activity is still told apart by where home is** (`Rooms.home`, the call's room there), with no platform check, as the way to the own room is.
+- **Why:** with friends in the call, the offer's card never shows, so a player in the Activity had no way to strangers at all, while on the web the panel always offers one.
+- **What it amends:** 2026-12-13's "From a private room, a way to a public room", whose "never inside a Discord Activity" and "a private room inside an Activity, a friend's by its code too, has no ways" go: its other calls stand.
+- **What it costs:** one text in each language, in the part that comes with the room's panel, and a few lines in the entry for the question's second kind: the entry is 245.39 KB brotli of its 250 KB [M: `npm run check:size` on the branch].
+- **Rejected alternatives:**
+  - **Going at once alone, as on the web:** Discord asks for the confirmation before the name shows to other servers, alone too.
+  - **The offer's card as the question:** a card among the notices, away from the press in the panel, which Friends would cover.
+  - **A platform check for Discord:** where home is already says it, and only `platform/` may ask which platform it runs on.
+
+## 2026-12-14 · ¡Cambio!'s sixth rules: the log and the tower that turn
+
+- **Decision:** the last two of the viral one-touch microgames the founder chose for ¡Cambio!'s release. ¡Cambio! takes the rules' sixth version (`sim` 6), with two new microgames, each played for 5 s at ×1.0 so that there's room for points past the goal: Clavar en el tronco ("¡Clava!"), a tap to throw each knife into a turning log, and Bajar rompiendo ("¡Rompe!"), held to smash down through a turning tower of rings, let go before a black ring and pressed again when its gap comes round (`architecture.md` § 3.30). The view doesn't change: everything the screen draws comes from the state it already replays. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **The star throws from under the log,** straight up, so that the angle under the throw is the log's bottom, and a knife sticks where it lands there and turns with the log, which jolts. The knives the log came with have ink handles, the player's own sky ones.
+  - **The next knife grows into the star's hand** while it comes, from the handle up, and is gone again on a tap too early.
+  - **Arrows beside the log** show which way it turns, and turn around with it at level 3, where each knife that sticks reverses it.
+  - **The knives left stand on the ground** beside the star, the one in hand not among them.
+  - **A bounce is a spark where the knife hit,** and the knife falling, spinning, to the ground beside the star, which takes the blow.
+  - **In Bajar rompiendo, the star is the ball:** it stands on the tower and smashes down feet first, the rules' ball where its feet are. Winding up, it crouches, flatter as the wind-up goes; smashing, it stretches, with speed lines over its head. A break knocks it back up onto the black ring, in a red burst.
+  - **The tower is seen a little from above,** the top ring's face drawn all round, so that a black ring's gap shows wherever it is, behind the pole too, and lights up while it's under the star. Seams down its front and across its top turn with it, so that rings of one color still show it turning.
+  - **Each ring broken flies off in pieces** of its color, and the tower goes up past the star, which stays where it stands on the screen.
+  - **The verbs:** "¡Clava!" and "¡Rompe!" in Spanish, as the ticket names them, and "Throw!" and "Smash!" in English, "Crava!" and "Quebra!" in Portuguese.
+- **Why:**
+  - **A knife that grows into the hand shows the wait between throws:** mashing visibly sends it back, read from the screen with nothing to explain.
+  - **Handles by who threw them** tell the player's knives, the ones that count, from those the log came with.
+  - **From above, the gap is never out of sight:** seen straight from the side, it would be behind the tower half of each turn.
+  - **The star as the ball** keeps the player's own character the one who plays, as in every microgame.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 4.03 KB, 23.66 to 27.69 KB brotli, and its style by 0.36 KB, 2.94 to 3.30 KB: two scenes, their looks and the rules' two new microgames. The entry doesn't grow: 246.05 KB of the 250 KB budget, against 246.12 KB on `dev`'s CI run just before [M: `npm run check:size` on the branch, and on `dev`'s CI].
+- **Rejected alternatives:**
+  - **A ball apart from the star:** the player's character would only stand by and watch.
+  - **The tower straight from the side:** its gaps would hide behind it half the time.
+  - **A gauge for the knife's wait or the wind-up:** something more to read, where the hand and the crouch show it on the star.
+  - **Every knife drawn alike:** the player couldn't tell which ones they threw.
+- [M: unit tests: the version 6 vectors whole and untouched; the log's knives turning with it, the knife in hand growing and sent back, one thrown, stuck and bounced, the arrows turning around at level 3, from the replayed state; the tower's rings, black parts and gaps where the rules put them over its turn, the gap lit under the star, the crouch and stretch, the rings scrolling as they break, and the star knocked out on a black part; both microgames' verb, control's icon, goal mark and points, with the player's own character; a tap and a hold by touch, the mouse, the keyboard and a controller's A, each passing the simulation. `npm run check:a11y`'s `cambio` states, two new ones for the log and the tower. Headless Chromium on the scenes drawn to HTML, for the eye. Not tested on Discord, on a real phone, or against the test build's server.]
+
+## 2026-12-14 · ¡Cambio! for everyone: in production, on the Zapping's wheel and as a round of it
+
+- **Decision:** ¡Cambio! leaves the games a build lists only where it offers them. Every build lists it now, production's too, last in the lobby before the night's awards. It has no quick-pace pick, since it has no options. It joins the Zapping's wheel with its line and its card, and plays as a round of the Zapping in the view's third mode, `zapping`, which the server sends (`architecture.md` § 3.30). A profile says its best as how far the player got. These are the agent's calls within the ticket, which the founder may still change:
+  - **The wheel's line:** "Up to 3 microgames, one button: pass them all!" / "Hasta 3 microjuegos, un botón: ¡pásalos todos!" / "Até 3 microjogos, um botão: passe todos!". It says what a round is, and the one button tells it apart from the other games.
+  - **The round keeps the game's own screen, with what a round changes:**
+    - no title over the stage, since the banner names it;
+    - the speed still shows;
+    - the rules say that each microgame made counts, that extras break ties, and that there are no hearts;
+    - the countdown says how many microgames come, "3 microgames: make them all!";
+    - nobody is out.
+  - **The microgames are listed as a count and a pip each, not by name:** the countdown's count, and a pip per microgame in everyone's tally. The order still names each one as it comes, as in the other modes.
+  - **A tally in the hearts' place:** each player's face and a pip per microgame. A ring is one still to come, a dot one made and a cross one missed. The player's own row comes first, from their private verdict. Everyone sees who is making it, as hearts show who is still in. A screen reader hears "Ana: 2 of 3 made".
+  - **The profile's best:** "best: microgame 21" / "mejor: microjuego 21" / "recorde: microjogo 21". It's the score's thousands, as the podium's "Got to 21" reads it. The colon keeps it from reading as the best microgame.
+  - **Teal for the wheel's eighth slice:** the card's six colors, then lilac, then teal. A wheel of all eight then has no two slices of one color side by side, the last and the first included.
+  - **Its table, `tv`:** every game the lobby lists wears a look of its own at the plaza's table, so ¡Cambio! gets one. It's an orange cloth, an old TV set in the middle, as its card draws it, and a remote with one red button at each seat. The TV stands toward the open side, as Rate Them's big 10 does, so that it covers no face.
+  - **The way for extra games stays, empty:** `EXTRA_GAMES` and `VITE_EXTRA_GAMES` stay for the next game that wants the dev environment first. No build names one, and the accessibility check no longer adds ¡Cambio!.
+  - **How far a score got lives in the protocol** (`cambioReachedOf`), read by the podium and the profile alike, since the client doesn't import a game's own code.
+- **Why:** the founder chose ¡Cambio!, with its viral microgames, for the next release. A public room plays only the Zapping, with all its games, so the wheel is where most players will meet it.
+- **What it amends:** 2026-12-09's "¡Cambio!'s prototype, offered per build and drawn on its one button", whose "Offered per build" goes. Its other calls stand.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 0.12–0.16 KB brotli, 27.69 to 27.81–27.85 KB, and its style by 0.04 KB, 3.32 to 3.36 KB.
+  - The entry stays about where it was with its line on the wheel and its registry line: 246.03–246.18 KB of its 250 KB, against 246.04 KB on `dev`. The commit it names moves it by a tenth of a KB (`architecture.md` § 7.49).
+  - The TV is a dressing chunk of its own, 0.63–0.64 KB. [M: `npm run check:size` on the `dev` this starts from and three times on the branch.]
+- **Rejected alternatives:**
+  - **Hearts in a round, as in mode `last`:** a round has none, since everyone plays every microgame. Hearts would show something that never changes.
+  - **The microgames by name before the block:** the other modes never name what comes, and each order names its microgame as it comes.
+  - **A podium of its own before the standings:** no round game shows its own, and the standings already rank the round.
+  - **The best as points:** a score of 21,004 reads as points nobody scored.
+  - **A pick of its own:** there's nothing to pick, so the room's defaults are the game.
+  - **The plain table for it:** the table would look as it does for the Zapping, and wouldn't say which game it's set for.
+  - **Removing the way for extra games:** the next game that wants the dev environment first would need it back.
+- [M: unit tests: the registry's order in every build, production's too, the pick at the room's defaults, the wheel's line in every language and its rounds, the eight slices' colors, the round's tally, made, missed and to come, the private verdict first, those who left, the audience, no hearts and nobody out, the standings after a round of it, and the profile's best in every language. `npm run check:a11y`'s `cambio/ready/zapping`, `cambio/playing/zapping` and `shuffle/round/cambio` states. Headless Chromium on the test build, the room faked, the 3D plaza on the GPU: the table in `tv` during a game of it. Not tested on Discord, on a real phone, or against the test build's server.]
+
+## 2026-12-14 · Walkers stroll in step on every screen
+
+- **Decision:** the plaza's walkers stroll the stroll the room's bots do (`strollAt`), on the server's clock in a room, so that everyone there sees each walker where everyone else does (`avatars/walkerStroll.ts`; `architecture.md` § 3.4). Each screen used to stroll its own at random, so two players in one room saw them in different places. The agent's calls within the ticket, which the founder may still change:
+  - **A walker's seed is its place in the cast,** `walker 0` to `walker 5` in production (`walkerSeed`): the same on every screen, and never a member's id, a player's UUID or a bot's `@bot:1`, neither of which has a space.
+  - **The plaza is given its clock** (`sharedNow`): the client passes the room connection's, the server's, and where it gives nothing, outside a room or before the room's first welcome, the plaza takes the device's (`Date.now()`). A walker whose stroll moves it more than a metre in a frame, as when that clock turns from the device's to the server's, grows in at its new place rather than walk there: a jump at most once as the player comes into a room, and once as they leave it.
+  - **At the walkers' pace:** the stroll is timed for the members' pace, 2.6 m/s, and a walker walks at 1.15 m/s, so it plays its stroll on that clock slowed by as much, about 2.3 times: each wait and walk lasts that much longer, each walk still ends before the next sets off, and its legs keep the pace the walk is timed for.
+  - **A walker passes through people,** walking or standing, and nobody steps aside for one: anything a walker did for the player, whose place is each screen's own, would set it apart on that screen, and anyone stepping aside for a walker would make a walk only that screen saw. The walkers' own wandering, stepping off whoever isn't a walker, and giving up a walk when stuck go.
+  - **Standing, walkers step aside for one another,** the later in the cast for the earlier, as every screen works out alike: with 6 walkers, two of them stood within half a metre of each other 2.4 % of the time, for up to 31 s [M: 4 hours of their strolls].
+  - **With less motion,** a walker stands where its stroll has it as it comes, as before it stood where it was placed.
+  - **The 2D plaza** draws no walkers, so it has nothing to change.
+- **Why:** the plaza is where a room meets, and a walker one player points at has to be there on the others' screens. The room's bots already stroll in step on the server's clock with nothing sent for it, so the walkers reuse what the bots do.
+- **What it amends:** 2026-12-11's "Six walkers in production, in the videos' looks, giving way to the room": one who comes back grows in where its stroll has it, not at a free spot. That entry gets a note.
+- **What it costs:**
+  - Nothing on the network: the client reads the clock its room connection already keeps.
+  - A walker walks through whoever is in its way, the player included, rather than step off them.
+  - A walker searches its path once a walk, about every 36 s, and each frame reads how far along it is; placing 29 walkers as the plaza is built took 9.3 ms on the PC of `architecture.md` § 7.2 in a unit-test run, 4.6 ms warmed.
+- **Rejected alternatives:**
+  - **The server placing the walkers:** as 2026-12-04 found, it would hold fake players in every room for a plaza's looks; this adds nothing the server sees.
+  - **A stroll of the walkers' own, at their pace:** a second copy of the bots' stroll with other lengths, where slowing its clock keeps one.
+  - **Walkers at the members' pace:** they'd hurry about as players do, rather than amble.
+  - **Walkers that step off people, or go round them:** each screen's player stands somewhere of their own, so each screen would set its walkers apart from the others'.
+- [M: unit tests: two screens' plazas, one built 40 s after the other, drew each walker within 1e-9 m of the other for 2 minutes; a screen built mid-walk put the walker where the other had it; per walker, 30 minutes of its stroll never faster than its pace nor off free ground, 10 minutes off the seats, each walk ended before the next set off, and one path search a walk; walkers led by the crowd, passing through people and stepping aside for one another only. Not tested on real devices, on Discord, or with two phones in one room.]
 
 ## Open
 

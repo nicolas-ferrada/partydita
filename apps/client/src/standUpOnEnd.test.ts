@@ -105,13 +105,20 @@ describe('a stay that ends without the player leaving', () => {
 		expect(views.state.view).toEqual({ kind: 'plaza' });
 	});
 
+	it('brings a player at a table back to the plaza as the server’s maintenance ends the stay', () => {
+		const { stay, views } = seated();
+		stay.set({ phase: 'out', exit: { why: 'failed', failure: { kind: 'maintenance' } } });
+		expect(views.state.view).toEqual({ kind: 'plaza' });
+	});
+
 	it.each<RoomExit>([
 		{ why: 'closed', reason: 'replaced', code: 4009 },
 		{ why: 'failed', failure: { kind: 'note', text: 'failure.unexpected', retry: true } },
-	])('brings a player at a table back to the room’s panel, which says why: %o', (exit) => {
+	])('leaves a player at a table where the stay stopped, paused as it was: %o', (exit) => {
 		const { stay, views } = seated();
 		stay.set({ phase: 'out', exit });
-		expect(views.state.view).toEqual({ kind: 'plaza' });
+		stay.set({ phase: 'connecting' });
+		expect(views.state.view.kind).toBe('table');
 	});
 
 	it('leaves the player at the table while the stay goes on, or opens the room again', () => {

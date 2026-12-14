@@ -3,8 +3,7 @@
 	// holds "Leave" (Friends.svelte). Where the platform can invite, "Invite", the panel's main
 	// action, and the room's QR code beside it; between them on a computer, where the platform
 	// invites by the room's link, "Copy link", which copies it alone. Under them, the ways to other
-	// rooms: in a public room, and in a private room, out of an Activity, to public rooms
-	// (OtherRooms.svelte). While a game runs, which one,
+	// rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). While a game runs, which one,
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
 	// as its podium named them; and for everyone, the audience too, the night's standing, once anyone
@@ -30,8 +29,8 @@
 	// door of a room where someone streams, it asks first, with "Join" and "Go back", which leaves at
 	// once. A room that put them in its audience shows who's in it with nothing to open, and over
 	// them, the audience's card; while a game runs, "Watch the game". A stay that's over, and won't
-	// open the room again by itself, says why, with "Play here" where another tab or device took
-	// over, or "Try again", and the room as it last was. An invite, or a copy of the link alone, says
+	// open the room again by itself, shows the room as it last was, under the pause over the whole
+	// screen, which says why (roomPause.ts). An invite, or a copy of the link alone, says
 	// when it copied, and shows the code to tell when it couldn't. A nickname or avatar the room
 	// didn't take says so, with "Try again" where that can work. A screen reader reads each of them
 	// as it changes.
@@ -84,7 +83,7 @@
 	import type { RoomMove } from './roomMove';
 	import RoomShape from './RoomShape.svelte';
 	import type { Roster } from './roster';
-	import { stayEnd, type Home } from './rooms';
+	import type { Home } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
 
 	let {
@@ -183,11 +182,6 @@
 	// Once the stay is over, and while it opens again, the room as it last was, so that the panel
 	// doesn't empty under what it says.
 	const snapshot = $derived('room' in stay.current ? stay.current.room : lastRoom.of(connection));
-	// Why the stay is over, where the panel says it, with the press that opens the room again.
-	const stopped = $derived.by(() => {
-		const outcome = stay.current.phase === 'out' ? stayEnd(stay.current.exit) : undefined;
-		return outcome?.kind === 'stopped' ? outcome : undefined;
-	});
 	// The room put the player in its audience, as when it's full: they're not one of its members, and
 	// see who is with nothing to open. While the stay has the room, its card.
 	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
@@ -365,14 +359,6 @@
 		{/if}
 		{#if onWatch}
 			<Button wide icon="eye" onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
-		{/if}
-		{#if stopped}
-			<div class="note" role="alert">
-				<p>{i18n.t(stopped.text)}</p>
-				<Button variant="secondary" small onclick={() => connection.retry()}>
-					{i18n.t(stopped.again)}
-				</Button>
-			</div>
 		{/if}
 		{#if inAudience}
 			<AudiencePlace {i18n} {connection} room={inAudience} {version} {relaunch} />

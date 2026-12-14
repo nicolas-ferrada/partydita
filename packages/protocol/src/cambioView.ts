@@ -26,9 +26,10 @@ export type CambioPhase = (typeof CAMBIO_PHASES)[number];
 
 /**
  * How the game is played: with 3 or more, each their own hearts, and the last one standing wins
- * (`last`); with 2, the pair's shared hearts and its record of the night (`duo`).
+ * (`last`); with 2, the pair's shared hearts and its record of the night (`duo`); and as a round of
+ * the Zapping, at any table, one block with no hearts, which everyone plays whole (`zapping`).
  */
-export const CAMBIO_MODES = ['last', 'duo'] as const;
+export const CAMBIO_MODES = ['last', 'duo', 'zapping'] as const;
 
 export type CambioMode = (typeof CAMBIO_MODES)[number];
 
@@ -41,7 +42,16 @@ export type CambioEndReason = (typeof CAMBIO_END_REASONS)[number];
  * The microgames the API's contract documents, by id. A block's list may name one this app doesn't
  * know, as a newer server's: that one can't be played here.
  */
-export const CAMBIO_MICROGAMES = ['infla', 'cuerda', 'carril', 'apila'] as const;
+export const CAMBIO_MICROGAMES = [
+	'infla',
+	'cuerda',
+	'carril',
+	'apila',
+	'puente',
+	'salto',
+	'tronco',
+	'bajar',
+] as const;
 
 export type CambioMicrogame = (typeof CAMBIO_MICROGAMES)[number];
 
@@ -78,7 +88,7 @@ export interface CambioView {
 	readonly mode: CambioMode;
 	/** Everyone seated at the start, the eliminated too; one who leaves the room drops out. */
 	readonly players: readonly string[];
-	/** Hearts at the start: each one's, or the pair's. */
+	/** Hearts at the start: each one's, or the pair's; 0 in mode `zapping`, which has none. */
 	readonly maxHearts: number;
 	/** The block shown or played, from 1. An "¡Otra!" is a block too. */
 	readonly block: number;
@@ -99,9 +109,12 @@ export interface CambioView {
 	readonly startsAt: number;
 	/** Who plays this block: everyone standing, or those tied in an "¡Otra!". */
 	readonly in: readonly string[];
-	/** Each player's hearts now, this block's failures included; 0 once out. Mode `last` only. */
+	/**
+	 * Each player's hearts now, this block's failures included; 0 once out. Mode `last` only: 0 for
+	 * everyone in mode `zapping`.
+	 */
 	readonly hearts: Readonly<Record<string, number>>;
-	/** The pair's hearts now, in mode `duo`; null in mode `last`. */
+	/** The pair's hearts now, in mode `duo`; null in the others. */
 	readonly shared: number | null;
 	/**
 	 * This block's verdicts so far, by player in `in` and microgame. It may lag a moment behind the
@@ -134,7 +147,9 @@ export interface CambioView {
 	readonly last: CambioLast | null;
 	/**
 	 * On the podium (else empty): how far each player got, the number of the microgame they reached,
-	 * times 1000, plus the points of those who fell, which order them among those who fell with them.
+	 * times 1000, plus the points of those who fell, which order them among those who fell with them
+	 * (`cambioReachedOf`); in mode `zapping`, the microgames passed, times 1000, plus the points.
+	 * Those who left keep theirs.
 	 */
 	readonly scores: Readonly<Record<string, number>>;
 	/** On the podium (else empty). */
@@ -156,6 +171,16 @@ export type CambioGame = {
 		readonly view: CambioPhaseViews[Phase];
 	};
 }[CambioPhase];
+
+/** A score's unit: how far a player got is its thousands, their points under them. */
+const REACHED_UNIT = 1000;
+
+/**
+ * How far a player got, the number of the microgame they reached, from one of the game's scores, as
+ * on its podium or as a profile's best of it: the score's thousands, as the API's contract reads
+ * them.
+ */
+export const cambioReachedOf = (score: number): number => Math.floor(score / REACHED_UNIT);
 
 const ids = arrayOf(string);
 

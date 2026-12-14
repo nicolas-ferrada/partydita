@@ -1,10 +1,11 @@
-// "Sigue hasta el cambio" (research/32 §6.6, #684): how every microgame is passed and scored.
+// "Sigue hasta el cambio": how every microgame is passed and scored.
 //
-// A microgame is a run of moments of the same kind: balloons, jumps, obstacles, boxes. Its goal is
-// the first few, and the screen shows it as a mark. Clearing them passes the microgame, which saves
-// the heart; then it goes on, the same way, until its time is up, so playing well opens more play
-// instead of a wait. Each moment cleared past the goal is a point, and a miss past it only ends the
-// run: it never costs a heart, so the points are never a gamble.
+// A microgame is a run of moments of the same kind: balloons, jumps, obstacles, boxes, gaps crossed,
+// platforms reached, knives stuck, black rings broken through. Its goal is the first few, and the
+// screen shows it as a mark. Clearing them passes the microgame, which saves the heart; then it goes
+// on, the same way, until its time is up, so playing well opens more play instead of a wait. Each
+// moment cleared past the goal is a point, and a miss past it only ends the run: it never costs a
+// heart, so the points are never a gamble.
 //
 // A microgame follows the pattern with:
 //   - its moments counted as they are cleared, and its `goal`, both in its state (`tally`);

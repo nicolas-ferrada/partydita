@@ -1,7 +1,8 @@
 // A game's screen drawn to HTML: the room's LIVE mark after the way back while anyone in the room
 // streams, wherever the plaza is beside it, with its words for screen readers, in every language the
 // app ships; and none while nobody does. And how many are in the room's audience, before the sound's
-// button, while anyone is. And the way back, the sound and the plaza's eye named by their words, the
+// button, while anyone is. And the night's final's mark, which beside the plaza's band goes by the
+// way back, off the plaza. And the way back, the sound and the plaza's eye named by their words, the
 // eye crossed out to hide the plaza and open to show it; and where they go, as the plaza beside the
 // game says. And a game whose module didn't come: why, with "Try again", or, where a newer build
 // took it away, that a new version is ready, with the platform's relaunch. Whether a computer shows
@@ -34,6 +35,7 @@ function screenIn(
 		live = false,
 		strip = 'wide' as Strip,
 		audience = 0,
+		final = false,
 		plazaHidden = false,
 		muted = false,
 		kind = 'playing' as 'playing' | 'failed' | 'outdated',
@@ -51,6 +53,7 @@ function screenIn(
 			plazaHidden,
 			live,
 			audience,
+			final,
 			muted,
 			soundOpen: false,
 			onBack() {},
@@ -160,6 +163,47 @@ describe('a game’s screen with an audience', () => {
 
 	it('shows nothing of it, nor of the room’s mark, while nobody is in it', () => {
 		for (const strip of STRIPS) expect(screenIn('en', { strip })).not.toContain('class="chips');
+	});
+});
+
+/** The final's mark's classes, or undefined where it doesn't show. */
+const finalOf = (html: string): string | undefined =>
+	/<span class="(final[^"]*?)(?: svelte-[^"]*)?">/.exec(html)?.[1];
+
+describe('a game’s screen at the night’s final', () => {
+	it.each(LOCALES)('marks it and says it counts double, wherever the plaza is, in %s', (locale) => {
+		const t = translator(locale);
+		for (const strip of STRIPS) {
+			const chips = chipsOf(screenIn(locale, { final: true, strip }));
+			expect(chips, `${strip}`).toContain(`aria-hidden="true">${t('night.final')}</span>`);
+			expect(chips, `${strip}`).toContain(`>${t('night.finalLabel')}</span>`);
+		}
+	});
+
+	it('hangs it under the way back beside the band, off the plaza', () => {
+		expect(finalOf(screenIn('en', { final: true, strip: 'band' }))).toBe('final under');
+		expect(finalOf(screenIn('en', { final: true, strip: 'band', audience: 3 }))).toBe(
+			'final under',
+		);
+	});
+
+	it('puts it over the way back beside the band while the live mark hangs under it', () => {
+		expect(finalOf(screenIn('en', { final: true, strip: 'band', live: true }))).toBe('final above');
+	});
+
+	it('says it to screen readers alone beside the band while both the live mark and the audience’s counter are there', () => {
+		const html = screenIn('en', { final: true, strip: 'band', live: true, audience: 3 });
+		expect(finalOf(html)).toBe('final unseen');
+		expect(chipsOf(html)).toContain(`>${translator('en')('night.finalLabel')}</span>`);
+	});
+
+	it('leaves it among the room’s chips elsewhere', () => {
+		for (const strip of ['wide', 'column', null] as const)
+			expect(finalOf(screenIn('en', { final: true, strip, live: true })), `${strip}`).toBe('final');
+	});
+
+	it('shows nothing of it at any other game', () => {
+		for (const strip of STRIPS) expect(finalOf(screenIn('en', { strip }))).toBeUndefined();
 	});
 });
 

@@ -255,7 +255,16 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 			stage: 1,
 			stages: 5,
 			double: false,
-			pool: ['impostor', 'tutti_frutti', 'rate', 'dilemma', 'hidden_word', 'quiz', 'twenty_one'],
+			pool: [
+				'impostor',
+				'tutti_frutti',
+				'rate',
+				'dilemma',
+				'hidden_word',
+				'quiz',
+				'twenty_one',
+				'cambio',
+			],
 			players,
 			scores: each(players, () => 0),
 			wins: each(players, () => 0),
@@ -295,7 +304,7 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 		deadline: now + MINUTE,
 		// Half a second into the block's first microgame's order, which every device plays on its own.
 		view: {
-			sim: 3,
+			sim: 6,
 			mode: 'last',
 			players,
 			maxHearts: 4,

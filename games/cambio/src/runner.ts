@@ -40,6 +40,8 @@ export interface RunnerHooks {
 	 * each point past it, and as they fail one.
 	 */
 	sound(effect: SoundEffect): void;
+	/** Plays a perfect's note at once, the `streak`-th in a row, in place of a point's effect. */
+	note(streak: number): void;
 }
 
 /** A microgame's scene: its state, and before its last step, which a frame draws between. */
@@ -261,12 +263,15 @@ export function createRunner(hooks: RunnerHooks): Runner {
 					board.start(held);
 					board.advanceTo(moment.tick);
 				}
-				const { goal, cleared } = runOf(sceneOf(board));
+				const { goal, cleared, streak } = runOf(sceneOf(board));
 				const before = heard.get(i) ?? 0;
 				if (cleared > before) {
 					heard.set(i, cleared);
-					if (before < goal && cleared >= goal) hooks.sound('correct');
-					else if (cleared > goal) hooks.sound('pop');
+					const met = before < goal && cleared >= goal;
+					if (met) hooks.sound('correct');
+					// A perfect, the moment just cleared, sings its note; any other point pops.
+					if (streak > 0) hooks.note(streak);
+					else if (!met && cleared > goal) hooks.sound('pop');
 				}
 				if (!board.over || results.has(i)) continue;
 				const { passed } = board.outcome();

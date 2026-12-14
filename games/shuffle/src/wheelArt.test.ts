@@ -1,4 +1,5 @@
 import { PALETTE } from '@partydita/game-kit/palette';
+import { SHUFFLE_WHEEL } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { card } from './card';
 import { ARCS, POINTER, SLICE_COLORS, slicesOf, STAND, WHEEL_RADIUS } from './wheelArt';
@@ -34,12 +35,28 @@ describe('the wheel’s slices', () => {
 		);
 	});
 
-	it('take the card’s colors round the wheel, then lilac for a seventh, in the palette', () => {
-		expect(SLICE_COLORS).toEqual(['pink', 'yellow', 'mint', 'sky', 'orange', 'coral', 'lilac']);
-		expect(slicesOf(7).map(({ fill }) => fill)).toEqual(
+	it('take the card’s colors round the wheel, then lilac for a seventh and teal for an eighth, in the palette', () => {
+		expect(SLICE_COLORS).toEqual([
+			'pink',
+			'yellow',
+			'mint',
+			'sky',
+			'orange',
+			'coral',
+			'lilac',
+			'teal',
+		]);
+		expect(slicesOf(8).map(({ fill }) => fill)).toEqual(
 			SLICE_COLORS.map((color) => PALETTE[color]),
 		);
-		expect(slicesOf(8).at(-1)?.fill).toBe(PALETTE.pink);
+		expect(slicesOf(9).at(-1)?.fill).toBe(PALETTE.pink);
+	});
+
+	it('never put two slices of a color side by side on a wheel of every game, round its end too', () => {
+		const fills = slicesOf(SHUFFLE_WHEEL.length).map(({ fill }) => fill);
+		fills.forEach((fill, at) => {
+			expect(fill, String(at)).not.toBe(fills[(at + 1) % fills.length]);
+		});
 	});
 });
 

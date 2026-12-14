@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { runOf } from './run';
 import type { Scene } from './runner';
-import { APILA, apilaHanging, CUERDA_TANGLED, MICROGAME, type ApilaState, type Kind } from './sim';
+import {
+	APILA,
+	apilaHanging,
+	BAJAR_BROKE,
+	CUERDA_TANGLED,
+	MICROGAME,
+	PUENTE_SHORT,
+	SALTO_FELL,
+	TRONCO_HIT,
+	type ApilaState,
+	type BajarState,
+	type Kind,
+	type PuenteState,
+	type SaltoState,
+	type TroncoState,
+} from './sim';
 
 /** Apila from its start, each box let go as it hangs over the tower's top, `boxes` of them. */
 function stack(boxes: number): ApilaState {
@@ -30,6 +45,7 @@ describe('runOf', () => {
 			extra: 0,
 			met: false,
 			missed: false,
+			streak: 0,
 		});
 		const infla = MICROGAME.infla.init(1, 3, 10);
 		expect(runOf({ id: 'infla', state: infla, before: infla }).goal).toBe(2);
@@ -70,5 +86,70 @@ describe('runOf', () => {
 		});
 		const tangled = { ...MICROGAME.cuerda.init(1, 1, 10), status: CUERDA_TANGLED };
 		expect(runOf({ id: 'cuerda', state: tangled, before: tangled }).missed).toBe(true);
+	});
+
+	it('counts the perfects in a row where the microgame does, and none elsewhere', () => {
+		// Each crate let go right over the tower's top is perfect.
+		expect(runOf(apila(stack(2))).streak).toBe(2);
+		const cuerda = MICROGAME.cuerda.init(1, 1, 10);
+		expect(runOf({ id: 'cuerda', state: cuerda, before: cuerda }).streak).toBe(0);
+		const salto: SaltoState = { ...MICROGAME.salto.init(1, 1, 10), n: 1, streak: 3 };
+		expect(runOf({ id: 'salto', state: salto, before: salto })).toMatchObject({
+			goal: 1,
+			cleared: 1,
+			met: true,
+			streak: 3,
+		});
+	});
+
+	it('counts the gaps crossed and the posts reached, a stick short or a fall a miss', () => {
+		const start = MICROGAME.puente.init(1, 1, 10);
+		const crossed: PuenteState = { ...start, n: 3 };
+		expect(runOf({ id: 'puente', state: crossed, before: crossed })).toMatchObject({
+			goal: 1,
+			extra: 2,
+			missed: false,
+		});
+		// A tap is a stick shorter than any gap.
+		let short = MICROGAME.puente.step(start, ['down', 'up']);
+		while (!MICROGAME.puente.done(short)) short = MICROGAME.puente.step(short, []);
+		expect(short.status).toBe(PUENTE_SHORT);
+		expect(runOf({ id: 'puente', state: short, before: short })).toMatchObject({
+			met: false,
+			missed: true,
+		});
+		const fell: SaltoState = { ...MICROGAME.salto.init(1, 1, 10), status: SALTO_FELL };
+		expect(runOf({ id: 'salto', state: fell, before: fell }).missed).toBe(true);
+	});
+
+	it('counts the knives stuck and the black rings broken through, a bounce or a break a miss', () => {
+		const tronco: TroncoState = { ...MICROGAME.tronco.init(1, 1, 10), n: 3 };
+		expect(runOf({ id: 'tronco', state: tronco, before: tronco })).toMatchObject({
+			goal: 2,
+			cleared: 3,
+			extra: 1,
+			met: true,
+			missed: false,
+			streak: 0,
+		});
+		const bounced: TroncoState = { ...tronco, n: 1, status: TRONCO_HIT };
+		expect(runOf({ id: 'tronco', state: bounced, before: bounced })).toMatchObject({
+			met: false,
+			missed: true,
+		});
+		const bajar: BajarState = { ...MICROGAME.bajar.init(1, 1, 10), n: 2 };
+		expect(runOf({ id: 'bajar', state: bajar, before: bajar })).toMatchObject({
+			goal: 2,
+			extra: 0,
+			met: true,
+			missed: false,
+		});
+		// Broken past the goal: the run ends, the goal still met.
+		const broke: BajarState = { ...bajar, n: 4, status: BAJAR_BROKE };
+		expect(runOf({ id: 'bajar', state: broke, before: broke })).toMatchObject({
+			extra: 2,
+			met: true,
+			missed: true,
+		});
 	});
 });

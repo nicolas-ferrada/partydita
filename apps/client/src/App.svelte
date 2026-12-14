@@ -108,7 +108,11 @@
 	// to the whole screen and back, pushing the game's panel out of its way, or shows as a card.
 	// While the server is in maintenance, its screen covers everything. Where the platform couldn't
 	// get ready, as a Discord Activity whose handshake never came, its error covers everything, the
-	// maintenance screen too, with the platform's way out.
+	// maintenance screen too, with the platform's way out. Where the stay in a room stopped and won't
+	// open it again by itself, as where the player opened the room on another device, a pause covers
+	// everything but those two, the room still behind it as it last was, the plaza's members and the
+	// table's state, with why, the press that opens the room again, and "Leave" where it goes
+	// anywhere; Back doesn't put it away.
 	// Once the plaza shows, 3D or 2D, the characters' portraits render, in 3D where the 3D plaza drew
 	// on the graphics card, and flat elsewhere. After a game, a card at the top says for a few
 	// seconds what it gave the player and who else went up a level, over everything but the menus,
@@ -201,6 +205,7 @@
 	import { isLive, streamsHere } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
+	import PauseLayer from './PauseLayer.svelte';
 	import type { CommunityCards } from './communityCards';
 	import type { CommunityLinks } from './communityLinks';
 	import type { ActivityInstance } from './daily/activityInstance';
@@ -257,6 +262,7 @@
 	import RoomQr from './RoomQr.svelte';
 	import type { RoomMove } from './roomMove';
 	import type { RoomProfile } from './roomProfile';
+	import type { RoomPause } from './roomPause';
 	import type { Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
 	import type { SecretGames } from './secretGames';
@@ -319,6 +325,7 @@
 		maintenance,
 		platformFailure,
 		onLeaveFailed,
+		pause,
 		showSplash,
 		version,
 		session,
@@ -430,6 +437,8 @@
 		platformFailure: Readable<boolean>;
 		/** Takes the platform's way out of its error. */
 		onLeaveFailed: () => void;
+		/** Where the stay in a room stopped, the pause, which then covers everything else. */
+		pause: RoomPause;
 		/** Shows the page's splash under the first screen, as its look, or hides it. */
 		showSplash: (shown: boolean) => void;
 		/** Whether a newer version of the app is out. */
@@ -590,8 +599,11 @@
 	const down = $derived(maintenanceState.current.shown);
 	const failureState = $derived(fromStore(platformFailure));
 	const failed = $derived(failureState.current);
-	// The maintenance screen or the platform's error covers everything: the menus wait behind it.
-	const halted = $derived(down || failed);
+	const pauseState = $derived(fromStore(pause));
+	const paused = $derived(pauseState.current);
+	// The maintenance screen, the platform's error or the pause covers everything: the menus wait
+	// behind it.
+	const halted = $derived(down || failed || paused !== null);
 	const blockedLinkState = $derived(fromStore(blockedLink));
 	const blockedAddress = $derived(blockedLinkState.current);
 	// Copying that address, where the platform copies.
@@ -707,8 +719,9 @@
 	const rosterState = $derived(fromStore(plazaRoom));
 	// The stay in the room, for the game running there, which the 2D plaza names over its list.
 	const stayState = $derived(roomsNow.kind === 'room' ? fromStore(roomsNow.connection) : undefined);
+	// As the stay last had it under the pause, so that nothing behind it empties or waits.
 	const stayRoom = $derived(
-		stayState && 'room' in stayState.current ? stayState.current.room : undefined,
+		stayState && 'room' in stayState.current ? stayState.current.room : paused?.room,
 	);
 	const game = $derived(stayRoom && runningGame(stayRoom, games));
 	// Whether anyone in the room streams, which the game's screen marks, and whether the player does,
@@ -805,6 +818,12 @@
 	const moveAsking = $derived(
 		moveState.current.kind === 'asking' && roomsNow.kind === 'room' && roomParts !== undefined,
 	);
+	// What it says besides asking: that the player leaves someone, and inside an Activity, before a
+	// public room, the nickname they'd play under, which going confirms. A code's says the first.
+	const moveSays = $derived.by(() => {
+		const now = moveState.current;
+		return now.kind === 'asking' && 'then' in now ? now : { leaving: true, named: false };
+	});
 	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
 	// state, so that what follows it isn't run again on every change the room tells.
 	const inARoom = $derived(roomsNow.kind === 'room');
@@ -1026,6 +1045,12 @@
 	const leaveRoom = () => {
 		friends.setOpen(false);
 		rooms.leave();
+	};
+	// The pause's "Leave", from the plaza, as Leave goes from there.
+	const leavePaused = () => {
+		friends.setOpen(false);
+		if (atTable) views.back();
+		pause.leave();
 	};
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
@@ -1768,6 +1793,7 @@
 				games={listedGames(games)}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
+				kept={paused?.room}
 				{creating}
 				launch={launchLobby}
 				lobby={GameLobby}
@@ -2101,7 +2127,13 @@
 {/if}
 
 {#if moveAsking && !halted && roomParts}
-	<roomParts.MoveRoom {i18n} onGo={inRoom.move.go} onStay={() => inRoom.move.back()} />
+	<roomParts.MoveRoom
+		{i18n}
+		name={moveSays.named ? player?.name : undefined}
+		leaving={moveSays.leaving}
+		onGo={inRoom.move.go}
+		onStay={() => inRoom.move.back()}
+	/>
 {/if}
 
 {#if qrOpen && !halted && roomsNow.kind === 'room'}
@@ -2353,6 +2385,8 @@
 		trying={maintenanceState.current.trying}
 		onRetry={() => void maintenance.retry()}
 	/>
+{:else if paused && !failed}
+	<PauseLayer {i18n} {paused} onAgain={pause.again} onLeave={leavePaused} />
 {/if}
 
 {#if failed && platform.lifecycle.available}

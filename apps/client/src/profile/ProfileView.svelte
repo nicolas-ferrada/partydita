@@ -363,7 +363,7 @@
 						<span class="dot" style:background={color && PALETTE[color]}></span>
 						<span class="words">
 							<span class="title">{gameTitle(i18n, games, totals.game)}</span>
-							<span class="line">{gameLine(i18n, totals)}</span>
+							<span class="line">{gameLine(i18n, games, totals)}</span>
 						</span>
 					</li>
 				{/each}

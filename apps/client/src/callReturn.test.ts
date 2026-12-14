@@ -292,6 +292,27 @@ describe('the way back to the Activity’s room', () => {
 		expect(rooms.leaves()).toBe(0);
 	});
 
+	it('counts none of the friends who had it open as the player left, only someone new', () => {
+		const rooms = fakeRooms();
+		const people = fakePeople();
+		const clock = fakeClock();
+		const back = followCallReturn({
+			rooms: rooms.rooms,
+			people: people.people,
+			timers: clock.timers,
+			now: clock.now,
+		});
+		rooms.home();
+		// Ana and Sol were in the call's room too as the player left it for a public room.
+		people.tell(3);
+		rooms.away(fakeStay(LOBBY).connection);
+		expect(back.state).toEqual({ kind: 'none' });
+		clock.advance(RETURN_MS);
+		expect(rooms.leaves()).toBe(0);
+		people.tell(4);
+		expect(back.state.kind).toBe('counting');
+	});
+
 	it('counts someone who opens it after another closed it, while the player was away', () => {
 		const rooms = fakeRooms();
 		const people = fakePeople();

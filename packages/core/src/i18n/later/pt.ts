@@ -79,6 +79,7 @@ export const ptLater: LaterMessages = {
 	'profile.played': '{count} partidas',
 	'profile.playedOne': '1 partida',
 	'profile.best': 'recorde {points}',
+	'profile.bestReached': 'recorde: microjogo {count}',
 	'profile.anotherGame': 'Outro jogo',
 
 	'profile.edit': 'Editar sua conta',
@@ -108,6 +109,7 @@ export const ptLater: LaterMessages = {
 	'room.otherRooms': 'Outras salas',
 	'room.mine': 'Criar sala privada',
 	'room.publicRooms': 'Salas públicas',
+	'room.publicConfirm': 'Ir pra uma sala pública?',
 	'family.title': 'Jogar com a sua família?',
 	'family.invite': 'Convidar sua família',
 	'family.close': 'Agora não',

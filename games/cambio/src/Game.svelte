@@ -2,9 +2,11 @@
 	// ¡Cambio!'s screen, as the production client's: in its frame, under a header that says which
 	// block, or the one more microgame for those who fell together, and its speed, with the rules and
 	// the host's "End game", asked first. Through the blocks, the stage, which stays as they come; on
-	// the game's end, the podium. Where this app can't play the block, as when the room plays another
-	// version of the rules, it says so and sends nothing. While the room opens again, a banner says so,
-	// and results wait for it. The game asks for the screen's height until its end.
+	// the game's end, the podium. As a round of the Zapping, its one block with no title, whose
+	// banner names the round, and rules with no hearts; the match goes on to its standings, so the
+	// round has no podium. Where this app can't play the block, as when the room plays another version
+	// of the rules, it says so and sends nothing. While the room opens again, a banner says so, and
+	// results wait for it. The game asks for the screen's height until its end.
 	import {
 		ActionNote,
 		createAsks,
@@ -69,11 +71,20 @@
 	const playing = $derived(game !== null && game.phase !== 'game_over');
 	$effect(() => (playing ? given.claimHeight() : undefined));
 
-	const title = $derived.by((): string => {
+	// As a round of the Zapping, whose banner names the round, there's no title, and no hearts in its
+	// rules.
+	const zapping = $derived(game?.view.mode === 'zapping');
+	const title = $derived.by((): string | null => {
 		if (game === null) return '';
 		if (game.phase === 'game_over') return t('title.over');
+		if (zapping) return null;
 		return game.view.otra > 0 ? t('title.otra') : t('title.block', { block: game.view.block });
 	});
+	const rules = $derived(
+		zapping
+			? [t('rule1'), t('zapping.rule2'), t('zapping.rule3')]
+			: [t('rule1'), t('rule2'), t('rule3')],
+	);
 	const speed = $derived(
 		game === null || game.phase === 'game_over'
 			? undefined
@@ -135,7 +146,7 @@
 			{#if layer === 'rules'}
 				<RulesDialog
 					{kit}
-					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					{rules}
 					claimBack={(onBack) => given.claimBack(onBack)}
 					onclose={close}
 				/>

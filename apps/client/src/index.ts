@@ -118,6 +118,7 @@ import { roomInvites, roomLinker } from './roomLinks';
 import { isMember } from './roomMembers';
 import { roomMemory } from './roomMemory';
 import { createRoomMove } from './roomMove';
+import { followRoomPause } from './roomPause';
 import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
@@ -521,9 +522,9 @@ friends.subscribe((open) => {
 // language switched to it, from the settings and the room's panel, never in streamer mode; and to
 // the player's own room, from the panel, where home is it. Each goes at once, the settings and
 // Friends closing behind it, as the room they showed is left. The panel shows how many play in
-// public rooms in each language beside its ways. From a private room, out of an Activity, the
-// panel's ways to a public room in each language, which ask first, as a code does, where someone
-// else is in the room.
+// public rooms in each language beside its ways. From a private room, the panel's ways to a public
+// room in each language, which ask first, as a code does, where someone else is in the room, and
+// inside an Activity always, naming the nickname the player would play under.
 const publicWays = createPublicWays({
 	rooms,
 	views,
@@ -534,7 +535,7 @@ const publicWays = createPublicWays({
 		friends.setOpen(false);
 	},
 	onMaintenance: (step) => maintenance.report(step),
-	ask: (then) => move.ask(then),
+	ask: (then, asking) => move.ask(then, asking),
 });
 const publicPeople = createPeopleWatch({ session, timers: window });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
@@ -592,8 +593,8 @@ rooms.subscribe((state) => {
 // Taken out of the room at a table, the player stands up, for the panel to say why.
 standUpWhenStayEnds(rooms, views);
 // Friends opens by itself where the room's panel or the ways in say what the player has to see: why
-// home couldn't come, why the player was taken home, a stay that stopped, and a live room's door.
-// At a table, where the game takes the screen, it closes.
+// home couldn't come, why the player was taken home, and a live room's door. At a table, where the
+// game takes the screen, it closes.
 openFriendsWhenNeeded(rooms, friends);
 views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
@@ -604,6 +605,15 @@ const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
 const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.
 const lastRoom = keepLastRoom(rooms);
+// A stay that stopped and won't open the room again by itself pauses it, under a layer over the
+// whole screen that says why, with the press that opens it again and "Leave" where it goes
+// anywhere: home, or the app closed where the platform can.
+const { close } = platform;
+const pause = followRoomPause({
+	rooms,
+	lastRoom,
+	close: close.available ? () => close.run() : undefined,
+});
 // Back in the foreground, the stay checks its socket, which the page may have slept through.
 checkStayOnForeground(document, rooms);
 // A room that takes more than a moment to reconnect says so under the bar.
@@ -735,6 +745,7 @@ function plazaCovered(): boolean {
 		platformFailure.state ||
 		maintenance.state.shown ||
 		blockedLink.shown !== undefined ||
+		pause.state !== null ||
 		menu.open ||
 		soundMenu.open ||
 		friends.open ||
@@ -770,13 +781,14 @@ function plazaCovered(): boolean {
 // before the table does, as a layer of a game's lobby does; with no control focused there, A and
 // Enter press Start in the game's lobby, unless one of the layers above covers it, as
 // Play's do in the plaza. Over the maintenance screen, B and Escape do nothing, and A and Enter try
-// again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
-// the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
+// again; over the pause of a stay that stopped, B and Escape do nothing, and A and Enter open the
+// room again; over the platform's error, B and Escape do nothing, and A and Enter take its way
+// out. Over the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
 // link's address that a controller pressed comes over all of these, and B and Escape close it first;
 // then the question before streamer mode goes off, over its switch in the settings or the camera's
 // sheet, which they cancel.
 const back = (): void => {
-	if (platformFailure.state || maintenance.state.shown) return;
+	if (platformFailure.state || maintenance.state.shown || pause.state) return;
 	if (
 		blockedLink.back() ||
 		liveOff.back() ||
@@ -804,6 +816,7 @@ const back = (): void => {
 const action = (): void => {
 	if (platformFailure.state) leaveFailed();
 	else if (maintenance.state.shown) void maintenance.retry();
+	else if (pause.state) pause.again();
 	else if (host.skipMoment()) return;
 	else if (views.state.view.kind !== 'table') {
 		if (plazaPinata.state.near && !plazaCovered()) plazaPinata.swing();
@@ -884,6 +897,9 @@ void i18n.ready.then(() => {
 				// The views' move, which the plaza moves its picture on, as the page moves what goes along.
 				move: { ms: MOVE_MS, easing: MOVE_EASE },
 				walkers: walkerCount(import.meta.env.VITE_PLAZA_WALKERS),
+				// The server's clock in a room, which the walkers stroll on, so that every screen there
+				// draws them alike, as it does the room's bots.
+				sharedNow: () => stayNow()?.clock.now() ?? null,
 				testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 				device,
 				// The day and hour the plaza dresses for the season by. Known as the client builds, so a
@@ -928,6 +944,7 @@ void i18n.ready.then(() => {
 			maintenance,
 			platformFailure,
 			onLeaveFailed: leaveFailed,
+			pause,
 			showSplash: splash ? splashShow(splash, window, MOTION.fade) : () => {},
 			version,
 			session,

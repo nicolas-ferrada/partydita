@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.68.0
+
+- **Public rooms from Discord too.** Inside the Discord activity, your room's Friends panel lists the public rooms in each language, with how many people are playing in each, as on the web, with friends in the call or alone. Before you go, it asks, and tells you the nickname you'll play under.
+
 ## 0.67.0
 
 - **Public rooms always play Shuffle,** every game a bit at a time. Their lobby shows it as a turning wheel with every game on it: each round, the wheel picks one, five rounds, the last one counts double. Nobody there picks another game; to choose one, play it in your private room.

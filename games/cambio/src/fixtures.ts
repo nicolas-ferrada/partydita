@@ -1,8 +1,8 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests and the
 // app's checks: never imported by the game itself. Ana hosts, Beto plays on this screen, Caro and
 // Dani play, and Zoe watches. With 4, it's a game of the last one standing; the same game with 2,
-// Ana and Beto sharing their hearts and chasing their record. The server's clock reads `NOW` as the
-// page opens.
+// Ana and Beto sharing their hearts and chasing their record; and the four of them in a round of the
+// Zapping, with no hearts. The server's clock reads `NOW` as the page opens.
 import {
 	FORGETFUL,
 	type GameContext,
@@ -29,7 +29,7 @@ const each = <T>(ids: readonly string[], value: T): Record<string, T> =>
 
 /** The first block, 3 s before it starts. */
 const ready = {
-	sim: 3,
+	sim: 6,
 	mode: 'last',
 	players: FOUR,
 	maxHearts: 4,
@@ -242,6 +242,54 @@ export const DUO_PLAYED = {
 	startsAt: NOW - 60_000,
 	results: { [ANA]: [1, 1, 1, 1], [BETO]: [1, 1, 0, 1] },
 	extra: { [ANA]: [1, 0, 2, 1], [BETO]: [0, 1, 0, 2] },
+};
+
+/** A round of the Zapping's one block, 3 s before it starts: three microgames, with no hearts. */
+const zappingReady = {
+	...ready,
+	mode: 'zapping',
+	maxHearts: 0,
+	list: ['cuerda', 'tronco', 'salto'],
+	speed: 11,
+	hearts: each(FOUR, 0),
+	results: each(FOUR, [null, null, null]),
+	extra: each(FOUR, [null, null, null]),
+};
+
+/**
+ * Each phase's public view in a round of the Zapping, as the server sends it: there's no podium,
+ * since the match goes on to its standings. Playing, a second into its first microgame's play: Ana
+ * made it already, two past its goal, and Dani missed it.
+ */
+export const ZAPPING_VIEWS = {
+	ready: zappingReady,
+	playing: {
+		...zappingReady,
+		startsAt: NOW - 1700,
+		results: { ...each(FOUR, [null, null, null]), [ANA]: [1, null, null], [DANI]: [0, null, null] },
+		extra: { ...each(FOUR, [null, null, null]), [ANA]: [2, null, null], [DANI]: [0, null, null] },
+	},
+} as const satisfies { readonly [Phase in Exclude<CambioPhase, 'game_over'>]: object };
+
+/**
+ * The round of the Zapping played out on Beto's screen, the room about to close it: everyone's
+ * tally, and their points in its last microgame side by side.
+ */
+export const ZAPPING_PLAYED = {
+	...ZAPPING_VIEWS.playing,
+	startsAt: NOW - 60_000,
+	results: {
+		[ANA]: [1, 1, 0],
+		[BETO]: [1, 0, 1],
+		[CARO]: [0, 0, 0],
+		[DANI]: [0, 1, 1],
+	},
+	extra: {
+		[ANA]: [2, 1, 0],
+		[BETO]: [1, 0, 2],
+		[CARO]: [0, 0, 0],
+		[DANI]: [0, 3, 1],
+	},
 };
 
 const seat = (id: string, name: string, character: Character): GameSeat => ({
