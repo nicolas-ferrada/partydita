@@ -29,7 +29,7 @@ const each = <T>(ids: readonly string[], value: T): Record<string, T> =>
 
 /** The first block, 3 s before it starts. */
 const ready = {
-	sim: 3,
+	sim: 5,
 	mode: 'last',
 	players: FOUR,
 	maxHearts: 4,

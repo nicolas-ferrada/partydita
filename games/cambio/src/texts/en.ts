@@ -25,6 +25,8 @@ export const en = {
 	'verb.cuerda': 'Jump!',
 	'verb.carril': 'Dodge!',
 	'verb.apila': 'Drop!',
+	'verb.puente': 'Cross!',
+	'verb.salto': 'Leap!',
 	// Its control's icon, as a screen reader says it.
 	'control.tap': 'Tap',
 	'control.hold': 'Hold, then let go',

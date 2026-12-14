@@ -4,7 +4,7 @@ import { ProtocolError } from './parse';
 
 /** The API contract's own example of a block being played. */
 const VIEW = {
-	sim: 3,
+	sim: 5,
 	mode: 'last',
 	players: ['u1', 'u2', '@bot:1'],
 	maxHearts: 4,
