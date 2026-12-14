@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.68.3
+
+- **The night's final no longer covers the plaza on a phone.** While a game takes the whole screen and the plaza shrinks to a thin strip at the top, the "Final · ×2" mark no longer sits over the players at the table. The night's card still says when the final is next.
+
 ## 0.68.1
 
 - **The plaza looks the same on every screen in a room.** The people strolling around the plaza walk the same way for everyone, so you all see each of them in the same place. And when someone stops, they face the same way on every screen.
