@@ -258,6 +258,11 @@ function fakeConnection(serverNow: () => number) {
 			room = undefined;
 			set({ phase: 'out', exit: { why: 'gone' } });
 		},
+		/** The stay stopped, as another device took the room over, and its pause opens it again. */
+		stop() {
+			set({ phase: 'out', exit: { why: 'closed', reason: 'replaced', code: 4009 } });
+			set({ phase: 'connecting' });
+		},
 		/** Passes each walk the player sends to `to`. */
 		relayTo(to: (walk: RoomWalk) => void) {
 			relay = to;
@@ -720,6 +725,34 @@ describe('createPlazaRoom: the room changing or ending', () => {
 			{ kind: 'walking', at: { x: 0, z: 0 }, to: { x: 5, z: 0 } },
 			0,
 		]);
+	});
+});
+
+describe('createPlazaRoom: a stay that stopped', () => {
+	it('keeps the members where they were under the pause, and the room’s new welcome after it', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ walks: { ana: timed(walking(5), 0) } }));
+		const roster = plazaRoom.roster;
+		plaza.take();
+		room.stop();
+		expect(plaza.take()).toEqual([]);
+		expect(plazaRoom.roster).toBe(roster);
+		room.receive(welcome({ walks: { cata: timed(walking(6), 0) } }));
+		expect(plaza.take()).toEqual([
+			['move', 'cata', { kind: 'walking', at: { x: 0, z: 0 }, to: { x: 6, z: 0 } }, 0],
+		]);
+	});
+
+	it('stops the bots where they are under the pause', () => {
+		const { ana, advance } = botsRoom();
+		advance(1_000);
+		ana.room.stop();
+		const calls = ana.plaza.calls.length;
+		advance(60_000);
+		expect(ana.plaza.calls.length).toBe(calls);
 	});
 });
 
