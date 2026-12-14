@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { minutesAndSeconds, msLeft, secondsLeft } from './countdown';
+import { minutesAndSeconds, msLeft, secondsLeft, steadySeconds } from './countdown';
 
 describe('secondsLeft', () => {
 	it('counts whole seconds up to the deadline, rounded up, and 0 past it', () => {
@@ -31,5 +31,21 @@ describe('minutesAndSeconds', () => {
 		expect(minutesAndSeconds(65)).toBe('1:05');
 		expect(minutesAndSeconds(120)).toBe('2:00');
 		expect(minutesAndSeconds(0)).toBe('0:00');
+	});
+});
+
+describe('steadySeconds', () => {
+	it('pads the seconds to two digits’ width with figure spaces, so a line keeps its width', () => {
+		expect(steadySeconds(10)).toBe('10');
+		expect(steadySeconds(9)).toBe(' 9');
+		expect(steadySeconds(0)).toBe(' 0');
+		expect(steadySeconds(9).length).toBe(steadySeconds(10).length);
+	});
+
+	it('writes more digits as they are, and never a part of a second nor below 0', () => {
+		expect(steadySeconds(120)).toBe('120');
+		expect(steadySeconds(4.6)).toBe(' 4');
+		expect(steadySeconds(-1)).toBe(' 0');
+		expect(steadySeconds(7, 3)).toBe('  7');
 	});
 });

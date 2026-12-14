@@ -4,12 +4,14 @@
 // player's level on its chip and their coins by a coin, as each language writes them, on a phone and
 // a computer alike; its name, its word, which a phone's bar leaves to screen readers, then the level
 // and the coins in words; the place the coins hold before they come; and each time it's drawn, the
-// numbers it's given then.
+// numbers it's given then. A public room's countdown over Play, in the first-time tip's place: the
+// game picked and its seconds, who arrived while it counts, and its last seconds big, for the eyes.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ICONS, type Layout } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import PlazaBar from './PlazaBar.svelte';
+import type { PublicCountdown } from './publicCountdown';
 
 const LUNA = { id: 'p-luna', name: 'Luna', avatar: null, level: 7 };
 
@@ -25,6 +27,9 @@ interface Drawn {
 	 */
 	readonly first?: 'invite' | 'waiting' | 'none';
 	readonly canPlay?: boolean;
+	/** Whether the first-time tip shows: not unless told. */
+	readonly tip?: boolean;
+	readonly countdown?: PublicCountdown;
 }
 
 function draw(drawn: Drawn = {}): string {
@@ -38,7 +43,8 @@ function draw(drawn: Drawn = {}): string {
 			coins,
 			canPlay: drawn.canPlay ?? true,
 			busy: false,
-			tip: false,
+			tip: drawn.tip ?? false,
+			...(drawn.countdown && { countdown: drawn.countdown }),
 			invite: first === 'invite' ? () => {} : undefined,
 			inviteWaits: first === 'waiting',
 			profileOpen: false,
@@ -201,5 +207,72 @@ describe('the bar’s Profile', () => {
 	it('draws the numbers it’s given each time, as a game gives XP or coins', () => {
 		expect(shownIn(profileOf(draw({ level: 7, coins: 245 })))).toBe('Lv 7 245');
 		expect(shownIn(profileOf(draw({ level: 8, coins: 263 })))).toBe('Lv 8 263');
+	});
+});
+
+describe('a public room’s countdown over Play', () => {
+	// The server's time as the bar is drawn.
+	const NOW = 1_793_551_000_000;
+	const SHUFFLE = { en: 'Shuffle', es: 'Zapping', pt: 'Zapping' };
+	const inMs = (ms: number, extra: Partial<PublicCountdown> = {}): PublicCountdown => ({
+		startAt: NOW + ms,
+		clock: { now: () => NOW },
+		game: SHUFFLE,
+		...extra,
+	});
+	/** The countdown's status, as drawn, or '' where there's none. */
+	const statusOf = (html: string): string =>
+		/<div class="countdown[^"]*" role="status">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
+	/** The opening tag of Play. */
+	const playOf = (html: string): string => /<button[^>]*class="play[^>]*>/.exec(html)?.[0] ?? '';
+	/** Its last seconds, big, as drawn, or '' where they don't show. */
+	const bigOf = (html: string): string =>
+		/<div class="last[^"]*"[^>]*>[\s\S]*?<\/div>/.exec(html)?.[0] ?? '';
+
+	it.each(LOCALES)(
+		'names the game picked and its seconds, a timer in a status, in %s',
+		(locale) => {
+			const status = statusOf(draw({ locale, countdown: inMs(14_200) }));
+			expect(status).toMatch(/<p class="count[^"]*" role="timer"><svg[^>]*aria-hidden="true"/);
+			expect(wordsOf(status)).toBe(
+				translator(locale)('bar.startsIn', { game: SHUFFLE[locale], seconds: '15' }),
+			);
+		},
+	);
+
+	it('takes the first-time tip’s place, Play described by nothing meanwhile', () => {
+		const html = draw({ tip: true, countdown: inMs(15_000) });
+		expect(html).not.toContain(translator('en')('bar.playTip'));
+		expect(playOf(html)).not.toContain('aria-describedby');
+		const tip = draw({ tip: true });
+		expect(tip).toContain(translator('en')('bar.playTip'));
+		expect(playOf(tip)).toMatch(/aria-describedby="[^"]*-tip"/);
+	});
+
+	it('keeps an empty status in its place otherwise, for a screen reader to hear it as it comes', () => {
+		for (const layout of ['phone', 'computer'] as const) {
+			const html = draw({ layout });
+			expect(html).toMatch(/<div class="countdown[^"]*" role="status"><\/div>/);
+			expect(bigOf(html)).toBe('');
+		}
+	});
+
+	it('says who arrived while it counts, over it, in the same status', () => {
+		const status = statusOf(draw({ countdown: inMs(20_000, { arrived: 'Beto' }) }));
+		expect(status).toMatch(/^<p class="arrived[^"]*">Beto arrived<\/p>\s*<p class="count/);
+	});
+
+	it('leaves its last seconds to a chunk of their own, out of the first screen, the chip counting on', () => {
+		const html = draw({ countdown: inMs(2_500) });
+		expect(bigOf(html)).toBe('');
+		expect(wordsOf(statusOf(html))).toBe(
+			translator('en')('bar.startsIn', { game: SHUFFLE.en, seconds: '3' }),
+		);
+	});
+
+	it('shows nothing of it before the server’s clock is known', () => {
+		const html = draw({ countdown: inMs(2_000, { clock: { now: () => null } }) });
+		expect(statusOf(html)).toBe('');
+		expect(bigOf(html)).toBe('');
 	});
 });

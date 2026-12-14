@@ -1,6 +1,7 @@
 // Each language's name in its own language, apart from its texts: a switch names every language,
 // so that a player finds theirs whatever the current one is, while only the texts of the one on
-// screen have come.
+// screen have come. So does the way to a room in it, which a player who doesn't read the language on
+// screen must find too.
 import type { Locale } from '../locale';
 import { en } from './en';
 import { es } from './es';
@@ -12,6 +13,11 @@ export interface LocaleNames {
 	readonly name: string;
 	/** Shortly, as a small switch shows it, at the start of its full name. */
 	readonly short: string;
+	/**
+	 * The way to a public room in it, as the room's panel and the settings offer it: "Go to a room in
+	 * English".
+	 */
+	readonly goTo: string;
 }
 
 const NAMES: Readonly<Record<Locale, LocaleNames>> = { en, es, pt };
@@ -24,4 +30,12 @@ export function localeName(locale: Locale): string {
 /** A locale's short name in its own language, as a small language switch shows it. */
 export function localeShortName(locale: Locale): string {
 	return NAMES[locale].short;
+}
+
+/**
+ * The way to a public room in a locale, in its own language, as the room's panel and the settings
+ * offer it.
+ */
+export function localeGoTo(locale: Locale): string {
+	return NAMES[locale].goTo;
 }

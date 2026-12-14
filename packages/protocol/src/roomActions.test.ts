@@ -7,6 +7,7 @@ import {
 	endGame,
 	leaveRoom,
 	openAwards,
+	playAgain,
 	removeBot,
 	removePlayer,
 	renameInRoom,
@@ -20,6 +21,7 @@ import {
 	startGame,
 	stayInRoom,
 	transferHost,
+	type AgainErrorCode,
 	type OpenAwardsErrorCode,
 	type RemovePlayerErrorCode,
 	type ReportReason,
@@ -110,6 +112,7 @@ describe('the room’s actions for games', () => {
 		expect(startGame()).toMatchObject({ type: 'room.start' });
 		expect(endGame()).toMatchObject({ type: 'room.end_game' });
 		expect(openAwards()).toMatchObject({ type: 'room.awards' });
+		expect(playAgain()).toMatchObject({ type: 'room.again' });
 		expect(addBot()).toMatchObject({ type: 'room.add_bot' });
 		expect(removeBot('@bot:2')).toMatchObject({
 			type: 'room.remove_bot',
@@ -124,12 +127,13 @@ describe('the room’s actions for games', () => {
 	});
 
 	it('send no payload where the action takes none', () => {
-		for (const action of [startGame(), endGame(), addBot(), openAwards()])
+		for (const action of [startGame(), endGame(), addBot(), openAwards(), playAgain()])
 			expect('payload' in action).toBe(false);
 	});
 
 	it('list the codes each may be refused with', () => {
 		expect(selectGame('quiz').errors).toEqual([
+			'public_room',
 			'not_host',
 			'in_game',
 			'unknown_game',
@@ -142,8 +146,19 @@ describe('the room’s actions for games', () => {
 			'bad_locale',
 		]);
 		expect(endGame().errors).toEqual(['public_room', 'not_host', 'no_game']);
-		expect(addBot().errors).toEqual(['not_host', 'in_game', 'room_full', 'too_many_bots']);
-		expect(removeBot('@bot:1').errors).toEqual(['not_host', 'in_game', 'bad_target']);
+		expect(addBot().errors).toEqual([
+			'public_room',
+			'not_host',
+			'in_game',
+			'room_full',
+			'too_many_bots',
+		]);
+		expect(removeBot('@bot:1').errors).toEqual([
+			'public_room',
+			'not_host',
+			'in_game',
+			'bad_target',
+		]);
 		const code: StartGameErrorCode = 'too_many_players';
 		// @ts-expect-error: starting never answers it.
 		const other: StartGameErrorCode = 'bad_options';
@@ -163,5 +178,21 @@ describe('the room’s actions for games', () => {
 		const unpicked: OpenAwardsErrorCode = 'no_game_selected';
 		expect(openAwards().errors).toContain(early);
 		expect(openAwards().errors).not.toContain(unpicked);
+		expect(playAgain().errors).toEqual([
+			'no_game',
+			'not_host',
+			'spectator',
+			'wrong_phase',
+			'no_game_selected',
+			'unknown_game',
+			'not_enough_players',
+			'too_many_players',
+			'servers_full',
+		]);
+		const full: AgainErrorCode = 'servers_full';
+		// @ts-expect-error: playing again starts from the podium, never from the lobby.
+		const lobby: AgainErrorCode = 'in_game';
+		expect(playAgain().errors).toContain(full);
+		expect(playAgain().errors).not.toContain(lobby);
 	});
 });

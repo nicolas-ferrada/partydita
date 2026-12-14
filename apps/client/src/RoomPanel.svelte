@@ -2,7 +2,9 @@
 	// The room the player is in, in Friends' sheet, under its head, which says the room's code and
 	// holds "Leave" (Friends.svelte). Where the platform can invite, "Invite", the panel's main
 	// action, and the room's QR code beside it; between them on a computer, where the platform
-	// invites by the room's link, "Copy link", which copies it alone. While a game runs, which one,
+	// invites by the room's link, "Copy link", which copies it alone. Under them, the ways to other
+	// rooms: in a public room, and in a private room, out of an Activity, to public rooms
+	// (OtherRooms.svelte). While a game runs, which one,
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
 	// as its podium named them; and for everyone, the audience too, the night's standing, once anyone
@@ -70,6 +72,9 @@
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
 	import NightLine from './NightLine.svelte';
+	import OtherRooms from './OtherRooms.svelte';
+	import type { PeopleWatch } from './publicPeople';
+	import type { PublicWays } from './publicWays';
 	import { nightStandingOf } from './nightStanding';
 	import type { LastRoom } from './lastRoom';
 	import LiveDoor from './LiveDoor.svelte';
@@ -79,7 +84,7 @@
 	import type { RoomMove } from './roomMove';
 	import RoomShape from './RoomShape.svelte';
 	import type { Roster } from './roster';
-	import { stayEnd } from './rooms';
+	import { stayEnd, type Home } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
 
 	let {
@@ -95,6 +100,7 @@
 		daily,
 		roster,
 		move,
+		elsewhere,
 		onMember,
 		onProfile,
 		onAudience,
@@ -136,6 +142,15 @@
 		roster: Roster;
 		/** A code typed for another room, which moves the player there, and where that stands. */
 		move: Pick<RoomMove, 'subscribe' | 'state' | 'join'>;
+		/**
+		 * The ways to other rooms, from a public room or from a private room to public rooms, how many
+		 * play in public rooms in each language, and where the player goes home.
+		 */
+		elsewhere: {
+			readonly ways: Pick<PublicWays, 'subscribe' | 'state' | 'go'>;
+			readonly people: PeopleWatch;
+			readonly home: Home;
+		};
 		/** Opens the card of the member with that id. */
 		onMember: (id: string) => void;
 		/** Opens the player's own profile, from their own row. */
@@ -190,9 +205,10 @@
 	const night = $derived(nightStandingOf(snapshot));
 	const host = $derived(members.find((member) => member.host));
 	// Whoever leads the room takes bots out in the lobby, where the room tells its bots, while the
-	// stay is on: the host, or in a public room, anyone seated in it.
+	// stay is on: the host. A public room, which has no host, takes its own out.
 	const dropsBots = $derived(
 		snapshot !== undefined &&
+			snapshot.view.public !== true &&
 			mayLead(snapshot) &&
 			stay.current.phase === 'in' &&
 			snapshot.view.bots !== undefined,
@@ -317,6 +333,9 @@
 			</div>
 		{/if}
 		<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
+		{#if !door}
+			<OtherRooms {i18n} ways={elsewhere.ways} people={elsewhere.people} home={elsewhere.home} />
+		{/if}
 		<div class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
 			{#if game || last}
 				<div class="game">

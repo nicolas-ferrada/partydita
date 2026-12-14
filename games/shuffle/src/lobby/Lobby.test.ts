@@ -1,12 +1,14 @@
 // The Zapping's lobby drawn to HTML from fake snapshots of the room's lobby, laid out as the game's
 // world: the host sets its four options that matter most from chips, the games' one opening the
 // games to turn on and off, with the double last round closed under "More settings", and starts it
-// from the foot; everyone else reads the same chips and waits for the host; everyone sees who's in
-// the room.
+// from the foot; everyone else reads the same chips and waits for the host; a public room, which
+// always plays it at its defaults, shows none of them, but the wheel of the games its match may
+// bring, with how the match plays under it, and anyone seated starts it; everyone sees who's in the
+// room.
 import {
 	FORGETFUL,
-	ICONS,
 	localeName,
+	namesList,
 	type LobbyContext,
 	type LobbyMember,
 	type LobbySnapshot,
@@ -204,37 +206,85 @@ describe('the Zapping’s lobby', () => {
 		expect(html).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
 	});
 
-	it('lets anyone seated in a public room, which has no host, set its chips, start it and add a bot', () => {
+	it('shows a public room, which always plays it at its defaults, none of its options, and lets anyone seated start it, but add no bot', () => {
 		for (const you of ['p-sol', 'p-luna']) {
-			const html = draw(lobbyOf(you, { mayStart: true, public: true, localeFixed: true }));
-			expect(chipsOf(html)).toEqual(CHIPS);
-			expect(html.match(/<button[^>]*class="chip[^"]*"[^>]*aria-expanded="false"/g)).toHaveLength(
-				4,
-			);
+			const html = draw(lobbyOf(you, { mayStart: true, public: true }));
+			expect(chipsOf(html)).toEqual([]);
+			expect(html).not.toContain(kit('kit.moreSettings'));
+			expect(html).not.toContain(t('description'));
+			expect(html).not.toContain(`>${kit('kit.rules')}<`);
 			expect(html).toContain(kit('kit.start'));
-			expect(html).toContain(kit('kit.moreSettings'));
 			expect(html).not.toContain(kit('kit.waitPlayer'));
 			expect(html).not.toContain(kit('lobby.pickedBy', { name: 'Sol' }));
-			expect(html).toContain(kit('lobby.addBot'));
-			// The language stays the room's: its chip shows a lock, and a press says why.
-			expect(html.match(/<button[^>]*class="chip[^"]*"[^>]*aria-disabled="true"/g)).toHaveLength(1);
-			expect(html).toContain(ICONS.lock.d);
-			expect(html).toContain(`hidden="">${kit('kit.gameLanguageFixed')}</p>`);
+			expect(html).not.toContain(kit('lobby.addBot'));
 		}
-		// In a room of their own, the host picks it as ever.
-		const own = draw(lobbyOf('p-sol'));
-		expect(own).not.toContain(ICONS.lock.d);
-		expect(own).not.toContain(kit('kit.gameLanguageFixed'));
 	});
-	it('gives the audience of a public room the chips to read, and nothing to press', () => {
-		const html = draw(lobbyOf('p-sky', { mayStart: false, public: true, localeFixed: true }));
-		expect(chipsOf(html)).toEqual(CHIPS);
-		expect(html).not.toMatch(/<button[^>]*class="chip/);
+
+	it('shows the audience of a public room none of its options either, and that they wait for a player', () => {
+		const html = draw(lobbyOf('p-sky', { mayStart: false, public: true }));
+		expect(chipsOf(html)).toEqual([]);
 		expect(html).toContain(kit('kit.waitPlayer'));
 		expect(html).not.toContain(kit('kit.start'));
 		expect(html).not.toContain(kit('lobby.addBot'));
-		expect(html).not.toContain(ICONS.lock.d);
-		expect(html).not.toContain(kit('kit.gameLanguageFixed'));
+	});
+
+	describe('in a public room, the wheel', () => {
+		/** The room's lobby in a public room, holding the Zapping with `options` over the normal pace's. */
+		const publicLobby = (you: string, options: Partial<ShuffleOptions> = {}): LobbySnapshot =>
+			lobbyOf(you, {
+				mayStart: you !== 'p-sky',
+				public: true,
+				selected: { id: SHUFFLE, options: { ...HELD, ...options } },
+			});
+
+		/** The games whose pictures the wheel carries, in its order. */
+		const onWheel = (html: string): string[] =>
+			[...html.matchAll(/data-game="([^"]+)"/g)].map(([, id]) => id ?? '');
+
+		/** The wheel, as screen readers hear it. */
+		const wheelOf = (html: string): string | undefined =>
+			html.match(/<div class="wheel[^"]*" role="img" aria-label="([^"]*)"/)?.[1];
+
+		it('carries every game its match may bring, each with its picture, for anyone in it', () => {
+			for (const you of ['p-sol', 'p-luna', 'p-sky']) {
+				expect(onWheel(draw(publicLobby(you))), you).toEqual([...SHUFFLE_WHEEL]);
+			}
+		});
+
+		it('is heard once, as the games it holds, in the language on screen', () => {
+			const names = (locale: 'en' | 'es') =>
+				SHUFFLE_WHEEL.map((id) => gamesOf(locale).name(id) ?? id);
+			expect(wheelOf(draw(publicLobby('p-luna')))).toBe(
+				t('lobby.wheelGames', { games: namesList(names('en'), t('and')) }),
+			);
+			const spanish = translatorOf(es);
+			expect(wheelOf(draw(publicLobby('p-luna'), spanish, gamesOf('es')))).toBe(
+				spanish('lobby.wheelGames', { games: namesList(names('es'), spanish('and')) }),
+			);
+		});
+
+		it('carries only the games the room holds, in the wheel’s order', () => {
+			const html = draw(publicLobby('p-luna', { games: ['quiz', 'rate'] }));
+			expect(onWheel(html)).toEqual(['rate', 'quiz']);
+		});
+
+		it('says under it how the match plays, from the options the room holds', () => {
+			expect(draw(publicLobby('p-luna'))).toContain(`>${t('lobby.wheelDouble', { count: 5 })}<`);
+			const short = draw(publicLobby('p-luna', { stages: 3, doubleLast: false }));
+			expect(short).toContain(`>${t('lobby.wheel', { count: 3 })}<`);
+			expect(short).not.toContain(t('lobby.wheelDouble', { count: 3 }));
+			expect(draw(publicLobby('p-luna'), translatorOf(es))).toContain(
+				`>${translatorOf(es)('lobby.wheelDouble', { count: 5 })}<`,
+			);
+		});
+
+		it('shows nowhere else: not in a room of the player’s own, nor where the app hands it no other games', () => {
+			for (const html of [draw(lobbyOf('p-sol')), draw(lobbyOf('p-luna'))]) {
+				expect(wheelOf(html)).toBeUndefined();
+				expect(html).not.toContain(t('lobby.wheelDouble', { count: 5 }));
+			}
+			expect(wheelOf(draw(publicLobby('p-luna'), t, null))).toBeUndefined();
+		});
 	});
 
 	it('shows everyone else the same four chips, with nothing to press, and that they wait for the host', () => {

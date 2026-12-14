@@ -39,6 +39,7 @@ import { statusAfter, type DailyCard } from './daily/dailyStatus';
 import { HALFWAY, RESULT, TODAY } from './daily/fixtures';
 import { GAMES } from './gameHost/registry';
 import { DISCORD_SYMBOL } from './marks/marks';
+import type { WaysState } from './publicWays';
 import type { MoveState } from './roomMove';
 import RoomPanel from './RoomPanel.svelte';
 import type { Roster } from './roster';
@@ -116,6 +117,9 @@ const holding = <Value>(value: Value) => ({
 	},
 });
 
+/** Where the ways out of a public room stand, as the panel's own tests have it: in none. */
+const NO_WAYS: WaysState = { streaming: false };
+
 /** The panel as HTML, with the stay where `state` says, and no comments. */
 function panelIn(
 	locale: Locale,
@@ -168,6 +172,12 @@ function panelIn(
 			},
 			roster,
 			move: { ...holding(move), state: move, join: async () => {} },
+			// The ways out of a public room have their own tests (OtherRooms.test.ts).
+			elsewhere: {
+				ways: { ...holding(NO_WAYS), state: NO_WAYS, go: () => Promise.resolve(undefined) },
+				people: { ...holding(undefined), state: undefined, watch: () => () => {} },
+				home: 'mine',
+			},
 			onMember() {},
 			onProfile() {},
 			onAudience() {},
@@ -1026,9 +1036,11 @@ describe('the room’s panel and its bots', () => {
 		expect(lobbyOf({ ...room(), you: SOL })).not.toContain(takesOut);
 	});
 
-	it('lets anyone seated in a public room, which has no host, take a bot out, but not its audience', () => {
-		expect(lobbyOf(open(LUNA))).toContain(takesOut);
-		expect(lobbyOf(open(SOL))).toContain(takesOut);
+	it('lets nobody take a bot out of a public room, which seats its own, seated or not', () => {
+		expect(lobbyOf(open(LUNA))).not.toContain(takesOut);
+		expect(lobbyOf(open(SOL))).not.toContain(takesOut);
 		expect(lobbyOf({ ...open(BETO), audience: { points: 0 } })).not.toContain(takesOut);
+		// The bot is still listed there, as a bot.
+		expect(lobbyOf(open(LUNA))).toContain('Pixel');
 	});
 });

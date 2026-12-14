@@ -45,8 +45,10 @@ import {
 	dailyPlayed,
 	FRIENDS_CODE,
 	FRIENDS_ID,
+	HOME_ROOM,
 	OWN_ROOM,
 	PEOPLE,
+	PUBLIC_PEOPLE,
 	ROOM_ID,
 	sessionAnswers,
 	SHOP,
@@ -87,6 +89,26 @@ const OPEN_SETTINGS = press('settings.title');
 const openSetting = (which: 'language' | 'sound' | 'graphics' | 'size' | 'streamer'): Step => ({
 	press: `[role="dialog"] [id$="-${which}"]`,
 });
+/**
+ * Among the settings' languages, the first one that isn't on screen, nor English, the faked rooms'
+ * language: every look switches to another than both.
+ */
+const OTHER_LANGUAGE =
+	'[role="dialog"] [role="radiogroup"] label:has(input:not(:checked)):not(:has([lang="en"]))';
+/**
+ * A setting's step's round Back, in Close's place, by its place too, as its name follows the language
+ * just picked.
+ */
+const BACK_TO_SETTINGS: Step = { press: '[role="dialog"] .head button.round' };
+/** The settings' way to a public room in the language picked, by its place, as its words follow it. */
+const SETTINGS_WAY = '[role="dialog"] .public > button';
+/**
+ * A room's panel's ways to other rooms, a public room's or a private room's to public rooms, by
+ * their place, as their words follow the language.
+ */
+const OTHER_ROOMS = '[role="dialog"] section.other';
+/** How many play in public rooms in a language, at the end of its way in the panel. */
+const PEOPLE_COUNT = `${OTHER_ROOMS} .way .chip`;
 /** Profile, by its mark: its name goes on with the player's level and coins. */
 const OPEN_PROFILE: Step = { press: 'button.tab.profile' };
 // The gestures and quick phrases, from Emotes: in the bar or the dock, and among a table's buttons.
@@ -202,6 +224,35 @@ const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, han
 /** The same lobby in a public room, where strangers meet: it has no host. */
 const PUBLIC_ROOM: Room = { ...LOBBY_ROOM, public: true };
 
+/** The room's bots, as the API names them, each a member who is a bot. */
+const BOTS: readonly Person[] = ['Pixel', 'Nova', 'Turbo'].map((name, index) => ({
+	id: `@bot:${index + 1}`,
+	name,
+	avatar: null,
+	bot: true,
+	away: false,
+}));
+
+/**
+ * The Zapping a public room always plays, as the API's contract says: the normal one, at its
+ * defaults, every game, five rounds and the last one double.
+ */
+const PUBLIC_ZAPPING: NonNullable<Room['selected']> = {
+	id: 'shuffle',
+	options: { stages: 5, games: [], doubleLast: true },
+};
+
+/**
+ * A public room just opened, as the API's contract gives it: Beto alone in it with the three bots
+ * it seats by itself, listed after him, and the Zapping it plays.
+ */
+const PUBLIC_WITH_BOTS: Room = {
+	public: true,
+	people: [...PEOPLE.filter(({ id }) => id === BETO), ...BOTS],
+	selected: PUBLIC_ZAPPING,
+	bots: { max: 4, seats: BOTS.length, humansOnly: [] },
+};
+
 /**
  * The same, about to take its people to a fuller public room of six, Caro staying: its time far
  * enough ahead that its seconds still count while the check walks it.
@@ -211,23 +262,39 @@ const MOVING_ROOM: Room = {
 	move: { people: 6, until: 10 * 60_000, stay: [CARO] },
 };
 
+/**
+ * The same public room counting down to start its Zapping by itself: its time far enough ahead that
+ * its seconds still count while the check walks it.
+ */
+const COUNTING_ROOM: Room = { ...PUBLIC_ROOM, selected: PUBLIC_ZAPPING, startAt: 60_000 };
+/**
+ * The same before Dani arrived, whose arrival puts its start later, as the server gives each
+ * newcomer time to look around.
+ */
+const BEFORE_DANI: Room = { ...COUNTING_ROOM, people: PEOPLE.filter(({ id }) => id !== DANI) };
+const DANI_ARRIVED: Step = { send: changeTo({ ...COUNTING_ROOM, startAt: 80_000 }) };
+/** A device whose player sat at a table before, so that the first-time tip over Play is gone. */
+const TIP_SEEN = { 'partydita.playTip': 'seen' };
+/** The countdown over Play, in the plaza. */
+const PLAZA_COUNT = '.over .countdown .count';
+
 /** The same public room at the Impostor's podium, Beto seated in the game. */
 const PUBLIC_PODIUM: Room = {
 	...PUBLIC_ROOM,
 	game: { id: 'impostor', phase: 'game_over', deadline: 60_000, view: impostor.VIEWS.game_over },
 };
 /**
- * The player's own room, as the server gives it once the podium ends, for the card that invites the
+ * The player's own room, as the server gives it as the podium comes, for the card that invites the
  * family: the page opens the public room by its link, so this is the one room it asks for.
  */
 const FAMILY_ROOM: Answer = {
 	method: 'POST',
 	path: '/api/rooms',
 	status: 200,
-	body: { roomId: 'f4a1'.repeat(16), code: 'HOME' },
+	body: HOME_ROOM,
 };
-/** The game over: the public room back in its lobby, with the game's result, Beto's points in it. */
-const PODIUM_ENDS: Step = { send: changeTo(PUBLIC_ROOM) };
+/** The public room's lobby, with the Zapping it plays. */
+const PUBLIC_LOBBY: Room = { ...PUBLIC_ROOM, selected: PUBLIC_ZAPPING };
 
 /** The room of the Discord Activity the page opens in, Beto alone in it, as his own would be. */
 const ACTIVITY_ALONE: Room = { ...OWN_ROOM, at: ACTIVITY_ROOM };
@@ -332,7 +399,8 @@ const ROOM_LATER: Answer = {
 
 /**
  * The public room refused as the page asks for it, and then the player's own, which the page asks
- * for next, and again as Play or "Try again" does: too many rooms lately.
+ * for next, and again as Play or "Try again" does: too many rooms lately. Where the page opens a
+ * room by its link, the way from it to a public room or to the player's own is refused the same.
  */
 const ROOM_REFUSED: Answer = {
 	method: 'POST',
@@ -736,18 +804,79 @@ const ROOM: readonly State[] = [
 		room: MOVING_ROOM,
 		steps: [SIT],
 	}),
-	// The public room back in its lobby from the podium of a game Beto played: the card that asks
-	// whether he plays with his family, over the table's panel, where the game's end leaves him; and
-	// among the notices in the plaza, once he stands up.
-	stateOf('room/public/family-table', named('family.invite', 'button'), {
-		room: PUBLIC_PODIUM,
-		answers: [FAMILY_ROOM],
-		steps: [PODIUM_ENDS],
+	// The public room counting down to start its Zapping by itself, as a player who sat at a table
+	// before finds it in the plaza: over Play, the game and its seconds.
+	stateOf('room/public/countdown', PLAZA_COUNT, { room: COUNTING_ROOM, storage: TIP_SEEN }),
+	// The same, the first time on the device: the countdown in the place of the first-time tip, which
+	// doesn't show.
+	stateOf('room/public/countdown/first-time', `.controls:not(:has(.tip)) ${PLAZA_COUNT}`, {
+		room: COUNTING_ROOM,
 	}),
+	// Its last seconds, big over the plaza: the room's clock opens three seconds before its start, and
+	// "Go!" stays once they're gone, since the faked server never starts the game.
+	stateOf('room/public/countdown/last-seconds', '.last .big', {
+		room: { ...COUNTING_ROOM, clock: 57_000 },
+		storage: TIP_SEEN,
+	}),
+	// Dani arrives, and the countdown goes later: "Dani arrived" over it, for a few seconds.
+	stateOf('room/public/countdown/arrived', named('kit.arrived', 'text', { name: 'Dani' }), {
+		room: BEFORE_DANI,
+		storage: TIP_SEEN,
+		steps: [DANI_ARRIVED],
+	}),
+	// The podium of a public room's game Beto played: the card that asks whether he plays with his
+	// family, after the podium's actions, "Play again" the main one.
 	stateOf('room/public/family', named('family.invite', 'button'), {
 		room: PUBLIC_PODIUM,
 		answers: [FAMILY_ROOM],
-		steps: [PODIUM_ENDS, press('table.back')],
+	}),
+	// In the public room, in English, the language switched in the settings to another, the first
+	// not on screen, so that each look switches: under the choices, the room's language, and the way
+	// to a public room in the one picked, in its words. Back to the settings and into the language
+	// again, so that Escape goes back to its row, as from the step alone.
+	stateOf('room/public/settings-way', SETTINGS_WAY, {
+		room: PUBLIC_ROOM,
+		steps: [
+			OPEN_SETTINGS,
+			openSetting('language'),
+			{ press: OTHER_LANGUAGE },
+			BACK_TO_SETTINGS,
+			openSetting('language'),
+		],
+	}),
+	// The public room's panel: under Invite, "Other rooms", a room in Spanish with how many play in
+	// it now, the server's count, which leaves Portuguese out, as a server that doesn't offer it does,
+	// and the player's own room.
+	stateOf('room/public/ways', PEOPLE_COUNT, {
+		room: PUBLIC_ROOM,
+		answers: [PUBLIC_PEOPLE],
+		steps: [OPEN_ROOM],
+	}),
+	// The same where the count doesn't come, as from a server without it: a room in each other
+	// language the build offers, Portuguese too, with no count, and the own room.
+	stateOf('room/public/ways/no-counts', `${OTHER_ROOMS} [lang="pt-BR"]`, {
+		room: PUBLIC_ROOM,
+		answers: [
+			{ method: 'GET', path: '/api/public-rooms', status: 404, body: { error: 'not_found' } },
+		],
+		steps: [OPEN_ROOM],
+	}),
+	// The own room's way pressed, and refused as asked too often lately: why, under it, its press
+	// going again.
+	stateOf('room/public/ways/refused', `${OTHER_ROOMS} [role="alert"]`, {
+		room: PUBLIC_ROOM,
+		answers: [ROOM_REFUSED],
+		steps: [OPEN_ROOM, press('room.mine')],
+		opener: 'button.chip.room',
+	}),
+	// A private room's panel: under Invite, "Public rooms", a public room in each language the
+	// server counts, the one on screen first, with how many play in it now.
+	stateOf('room/ways', PEOPLE_COUNT, { room: LOBBY_ROOM, steps: [OPEN_ROOM] }),
+	// One of them pressed, with others in the room: the question "Join with a code" asks, its focus
+	// on "Stay". Pressed once its count came, so that the row stays as the question closes.
+	stateOf('room/ways/ask', named('room.moveConfirm', 'alertdialog'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_ROOM, { press: `${OTHER_ROOMS} .way:has(.chip)` }],
 	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
 	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at
@@ -990,27 +1119,36 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
-	// A public room's pick's lobby as someone seated in it reads it: it has no host, so the strip to
-	// change the game, its options and Start are theirs, and nobody is named as who picked it.
-	stateOf('table/lobby-public', LOBBY, {
-		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
+	// A public room's lobby as someone seated in it reads it: it has no host, and always plays the
+	// Zapping at its defaults, so it shows the Zapping's short card alone, with no strip over it, no
+	// options and nothing over its name; Start is theirs, and nobody is named as who picked it.
+	stateOf('table/lobby-public', LOBBY, { room: PUBLIC_LOBBY, steps: [SIT] }),
+	// The same lobby counting down to start the game by itself, as someone seated in it reads it:
+	// the line with its seconds over "Start now", theirs to start it sooner, in one row with who's in
+	// the room. Its time far enough ahead that its seconds still count while the check walks it, two
+	// digits wide as the server's ten are.
+	stateOf('table/lobby-public-countdown', named('kit.startNow', 'button'), {
+		room: COUNTING_ROOM,
 		steps: [SIT],
 	}),
-	// The same lobby, the language's chip pressed: its lock, and why, in the place where its choices
-	// would open. Pressed with a controller's A: Playwright's own press waits for a chip that says
-	// it's locked (`aria-disabled`) to be enabled, which it never is.
-	stateOf('table/lobby-public-locked', '.lobby .choices.why:not([hidden])', {
-		room: { ...PUBLIC_ROOM, selected: { id: 'impostor', options: {} } },
-		steps: [SIT, { pad: '.lobby .chips > .option > button[aria-disabled="true"]' }],
+	// The same at the table: Dani arrives, and the countdown goes later, which the lobby's foot says over
+	// its seconds, for a few seconds.
+	stateOf('table/lobby-public-arrived', named('kit.arrived', 'text', { name: 'Dani' }), {
+		room: BEFORE_DANI,
+		steps: [SIT, DANI_ARRIVED],
 	}),
-	// Its (+) open, with room for a bot: the bots are anyone's seated there too.
-	stateOf('table/lobby-public-add', '.lobby .adds', {
-		room: {
-			...PUBLIC_ROOM,
-			selected: { id: 'impostor', options: {} },
-			bots: { max: 4, seats: 0, humansOnly: [] },
-		},
-		steps: [SIT, press('lobby.addPlayers')],
+	// A public room just opened, Beto alone with the bots it seats by itself: its Zapping's card, and
+	// under it the line that he plays with bots while people arrive, with no way to add a bot, the
+	// room's own.
+	stateOf('table/lobby-public-bots', named('lobby.botsMeanwhile', 'text'), {
+		room: PUBLIC_WITH_BOTS,
+		steps: [SIT],
+	}),
+	// The same counting down, as the room starts its Zapping by itself even with bots alone: the line
+	// on its bots stays on the card, and the foot keeps one row under the countdown.
+	stateOf('table/lobby-public-bots/countdown', named('kit.startNow', 'button'), {
+		room: { ...PUBLIC_WITH_BOTS, startAt: 60_000 },
+		steps: [SIT],
 	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
@@ -1700,13 +1838,14 @@ const GAMES: readonly State[] = [
 	chipLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
 	...IMPOSTOR_TWELVE,
-	// The game's end in a public room, which has no host: "Back to the lobby" is anyone's seated in
-	// it, and "End game" nobody's.
-	phase('impostor', 'game_over', {
-		view: viewOf(impostor.VIEWS, 'game_over'),
-		public: true,
-		variant: 'public',
-	}),
+	// The game's end in a public room, which has no host: "Back to the lobby" and "Play again" are
+	// anyone's seated in it, and "End game" nobody's.
+	phase(
+		'impostor',
+		'game_over',
+		{ view: viewOf(impostor.VIEWS, 'game_over'), public: true, variant: 'public' },
+		{ shows: named('kit.again', 'button') },
+	),
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
 		own: impostor.PRIVATE.impostor(),
@@ -1753,9 +1892,21 @@ const GAMES: readonly State[] = [
 		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'sound' },
 		{ steps: [press('sound.title')], shows: named('sound.title', 'dialog') },
 	),
-	// The game's end as its host sees it, the way back to the lobby beside "Share"; and a game that
-	// ended for too few players, Beto alone left, on the one step of the podium.
-	phase('impostor', 'game_over', { view: impostor.VIEWS.game_over, host: true, variant: 'host' }),
+	// The game's end as its host sees it, "Play again" beside the way back to the lobby and "Share";
+	// the night's final's, whose end opens the awards, with no "Play again"; and a game that ended for
+	// too few players, Beto alone left, on the one step of the podium.
+	phase(
+		'impostor',
+		'game_over',
+		{ view: impostor.VIEWS.game_over, host: true, variant: 'host' },
+		{ shows: named('kit.again', 'button') },
+	),
+	phase(
+		'impostor',
+		'game_over',
+		{ view: impostor.VIEWS.game_over, host: true, session: NIGHT_FINAL_NEXT, variant: 'final' },
+		{ shows: named('kit.toLobby', 'button') },
+	),
 	phase('quiz', 'game_over', {
 		view: {
 			...quiz.VIEWS.game_over,

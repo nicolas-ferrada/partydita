@@ -3,21 +3,24 @@
 // mounted in the stage under the strip, given the room as far as it needs it, and Back while a
 // layer of its own shows. It stays mounted through the room's changes and its reconnections, and
 // is mounted anew as the player moves to the audience; it's taken away, once its exit has played,
-// when the game ends or the stay does. Someone in the audience has no seat at the table, and their
-// game never has the strip. The cues the game asks of the strip are kept, and drawn while the
-// strip shows, and the end-of-round moment it asks for plays over its screen while the player
-// looks at it, until the phase moves on. The screen is told while it says it needs the screen's
-// height, until it lets go or ends. Its sounds play through the page's, until it ends, it keeps
-// what it needs on the device, and it's told the other games by name. Whether it started while the
-// player was in the room, the room's news says, and the game is told, as it's told whether the
-// player's streamer mode is on and they keep its secrets in the card, as they switch either. A
-// game this app doesn't have is only said to be missing, and the room goes on. The game the
-// registry marks as playing rounds of the others, and it alone, is given the way to play one inside
-// its own screen: each round is given what a game is, for the round alone, its layers taking Back
-// first and its asks for the height counting with the game's, and all of it goes as the round does,
-// or as the match ends. The game running is offered sharing its result as an image, while it runs,
-// and a round of it never is. A module that didn't come is told apart once the version watch has
-// answered: a newer build took it away, or the device couldn't connect, and fetching it again may.
+// when the game ends or the stay does. The same game started again from its podium is a new game,
+// mounted anew in the place of the one it ends, which goes at once, out of sight while its exit
+// plays. Someone in the audience has no seat at the table, and their game never has the strip. The
+// cues the game asks of the strip are kept, and drawn while the strip shows, and the end-of-round
+// moment it asks for plays over its screen while the player looks at it, until the phase moves on.
+// The screen is told while it says it needs the screen's height, until it lets go or ends. Its
+// sounds play through the page's, until it ends, it keeps what it needs on the device, and it's told
+// the other games by name. Whether it started while the player was in the room, the room's news
+// says, and the game is told, as it's told whether the player's streamer mode is on and they keep
+// its secrets in the card, as they switch either. A game this app doesn't have is only said to be
+// missing, and the room goes on. The game the registry marks as playing rounds of the others, and it
+// alone, is given the way to play one inside its own screen: each round is given what a game is, for
+// the round alone, its layers taking Back first and its asks for the height counting with the
+// game's, and all of it goes as the round does, or as the match ends. The game running is offered
+// sharing its result as an image, while it runs, playing it again from its podium, where the room
+// takes it, and the app's family card, which its podium draws while the app shows it, and a round
+// of it never is. A module that didn't come is told apart once the version watch has answered: a
+// newer build took it away, or the device couldn't connect, and fetching it again may.
 import {
 	fetchChunk,
 	type Locale,
@@ -27,6 +30,7 @@ import {
 	type VersionCheck,
 } from '@partydita/core';
 import type {
+	FamilyCard,
 	GameContext,
 	GameLocales,
 	GameMemory,
@@ -44,12 +48,14 @@ import type {
 import { FORGETFUL } from '@partydita/game-kit/memory';
 import type { Plaza, StripCues, TableId } from '@partydita/plaza';
 import {
+	playAgain,
 	readRoomEvent,
 	type RoomEvent,
 	type RoomView,
 	type ServerMessage,
 } from '@partydita/protocol';
 import { followStay } from '../followStay';
+import { offersAgain, playedAgain } from './again';
 import type { Rooms } from '../rooms';
 import { EVERY_SECRET_HIDDEN, type SecretGames } from '../secretGames';
 import type { StreamerMode } from '../streamerMode';
@@ -195,6 +201,11 @@ export interface GameHostOptions {
 	 * is offered sharing it while it runs. No game is when left out.
 	 */
 	readonly share?: (shared: SharedGame) => void;
+	/**
+	 * The card that asks whether the player plays with their family, which the game running is
+	 * offered, for its podium to draw while it shows. No game is when left out.
+	 */
+	readonly family?: FamilyCard;
 }
 
 /** A game's result to share, and which game it is. */
@@ -286,6 +297,7 @@ export function createGameHost({
 	roundNotes = NO_NOTES,
 	onMissingRound = () => {},
 	share,
+	family,
 	version,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
@@ -442,15 +454,24 @@ export function createGameHost({
 		const scope = scopeFor(hosted, hosted.id, loaded.module.texts, hosted.room);
 		hosted.scope = scope;
 		// Sharing goes to the game running, and to none of its rounds: what one shares once it ended
-		// goes nowhere.
-		const own: GameContext = share
-			? {
-					...scope.context,
-					share: (result) => {
-						if (current === hosted) share({ game: hosted.id, result });
-					},
-				}
-			: scope.context;
+		// goes nowhere. So does playing it again, where the room takes it from the game's podium, sent
+		// on the step the player pressed it on, and the family card.
+		const again = offersAgain(hosted.entry, hosted.view);
+		const own: GameContext =
+			share || again || family
+				? {
+						...scope.context,
+						...(share && {
+							share: (result: SharedResult) => {
+								if (current === hosted) share({ game: hosted.id, result });
+							},
+						}),
+						...(again && {
+							again: () => hosted.connection.act(playAgain(), { atStep: hosted.room.state.step }),
+						}),
+						...(family && { family }),
+					}
+				: scope.context;
 		try {
 			if (loaded.playsRounds) {
 				// The way to play a round goes to the game marked as playing them, and to no other.
@@ -575,7 +596,10 @@ export function createGameHost({
 		// The same game in the same stay, which the player may now play from the audience.
 		const same =
 			current && current.id === id && current.connection === connection ? current : undefined;
-		if (same && same.audience === audience) {
+		// The same game started again from its podium, a new game: the one at its podium never sees
+		// it, and gives it its place at once, its exit out of sight.
+		const again = same !== undefined && playedAgain(same.room.state.phase, snapshot.phase);
+		if (same && same.audience === audience && !again) {
 			// Before the game sees the phase that follows, and may ask for a moment of its own; and what
 			// a moment over in its time left playing, as a launch's run back, is done with it.
 			if (snapshot.step !== momentStep) {
@@ -587,9 +611,10 @@ export function createGameHost({
 			same.strip.set(stripOf(same));
 			return;
 		}
-		end(same !== undefined);
-		// Mounted anew for the audience, it started when it did.
-		const started = heardStart === id || same?.started === true;
+		if (again && same.mounted) same.mounted.target.hidden = true;
+		end(same !== undefined && !again);
+		// Mounted anew for the audience, it started when it did; started again, it did so here.
+		const started = again || heardStart === id || same?.started === true;
 		heardStart = undefined;
 		const hosted: Hosted = {
 			id,

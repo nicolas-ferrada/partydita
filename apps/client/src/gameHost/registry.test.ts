@@ -26,6 +26,7 @@ import {
 	GAMES,
 	listedGames,
 	loadGame,
+	loadingWithTexts,
 	namesMissingGame,
 	offeredGames,
 	roundEntry,
@@ -289,6 +290,41 @@ describe('the registry', () => {
 			expect(names({ game: null, selectedGame: picked(id) }), id).toBe(true);
 			expect(names({ game: game('quiz'), selectedGame: picked(id) }), id).toBe(true);
 		}
+	});
+});
+
+describe('loadingWithTexts', () => {
+	const game: GameModule = {
+		id: 'quiz',
+		texts: { en: {}, es: {}, pt: {} },
+		mountLobby: () => ({ unmount() {} }),
+		mount: () => ({ unmount: () => Promise.resolve() }),
+	};
+	const quiz: GameEntry = {
+		name: { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' },
+		card: fakeCard(),
+		load: () => Promise.resolve(game),
+		available: true,
+		dressing: 'quizShow',
+	};
+	const shuffle: GameEntry = {
+		...quiz,
+		playsRounds: true,
+		load: () => Promise.resolve({ ...game, id: 'shuffle' }),
+	};
+
+	it('fetches each game with the texts that come after the first screen, its line otherwise the same', async () => {
+		let waited = 0;
+		const registry = loadingWithTexts({ quiz, shuffle }, (load) => async () => {
+			waited += 1;
+			return load();
+		});
+		expect(Object.keys(registry)).toEqual(['quiz', 'shuffle']);
+		await expect(loadGame(registry.quiz!)).resolves.toEqual({ playsRounds: false, module: game });
+		await expect(loadGame(registry.shuffle!)).resolves.toMatchObject({ playsRounds: true });
+		expect(waited).toBe(2);
+		expect({ ...registry.quiz, load: undefined }).toEqual({ ...quiz, load: undefined });
+		expect({ ...registry.shuffle, load: undefined }).toEqual({ ...shuffle, load: undefined });
 	});
 });
 

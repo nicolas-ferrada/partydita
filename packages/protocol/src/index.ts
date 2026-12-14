@@ -611,6 +611,7 @@ export {
 	addBot,
 	ADVANCE_ERROR_CODES,
 	advanceRoom,
+	AGAIN_ERROR_CODES,
 	blockPlayer,
 	END_GAME_ERROR_CODES,
 	endGame,
@@ -618,6 +619,7 @@ export {
 	LIVE_ERROR_CODES,
 	OPEN_AWARDS_ERROR_CODES,
 	openAwards,
+	playAgain,
 	REMOVE_BOT_ERROR_CODES,
 	REMOVE_PLAYER_ERROR_CODES,
 	removeBot,
@@ -646,6 +648,7 @@ export {
 	type ActionErrorCode,
 	type AddBotErrorCode,
 	type AdvanceErrorCode,
+	type AgainErrorCode,
 	type EndGameErrorCode,
 	type LiveErrorCode,
 	type OpenAwardsErrorCode,
@@ -696,6 +699,7 @@ export {
 	type RoomView,
 	type SelectedGame,
 } from './roomView';
+export { getPublicPeople, parsePublicPeople, type PublicPeople } from './publicPeople';
 export {
 	ACTIVITY_ROOM_ERROR_CODES,
 	CREATE_ROOM_ERROR_CODES,

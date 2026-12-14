@@ -2,12 +2,14 @@
 // first place's trophy, the game's headline and the line under it, or game-kit's words for a game that
 // ended early, everyone ranked on a card with what the game adds to each row, what the game adds
 // under them, "Share" where the app offers it and there's something to share, the host's way back
-// now, as the screen's main action, and when the room goes back to the lobby.
+// now, as the screen's main action, when the room goes back to the lobby, and the app's family card
+// after all of them.
 import { translator } from '@partydita/core';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { GameSeat } from './context';
+import type { FamilyCard } from './family';
 import GameEnd from './GameEnd.svelte';
 import ShareFixture from './Share.fixture.svelte';
 import type { SharedResult } from './share';
@@ -290,5 +292,126 @@ describe('GameEnd’s “Share”', () => {
 		const html = drawUnder(true, { shared: () => night, shareLabel: 'Send it all' });
 		expect(html).toMatch(/<button[^>]*class="button primary[^"]*"[^>]*>[\s\S]*?Send it all/);
 		expect(html).not.toContain(kit('share.share'));
+	});
+});
+
+describe('GameEnd’s “Play again”', () => {
+	const again = () => Promise.resolve({ ok: true, answer: { t: 'ack', cid: 'cid-1' } } as const);
+
+	/** The end under a frame that offers playing again, and sharing, or doesn't. */
+	const drawUnder = (offered: boolean, extra: object = {}, shared = false): string =>
+		render(ShareFixture, {
+			props: {
+				share: shared ? () => {} : undefined,
+				again: offered ? again : undefined,
+				end: propsOf(extra),
+			},
+		}).body.replace(/<!--.*?-->/g, '');
+
+	/** A button, in the look `look`, saying `words`. */
+	const buttonIn = (look: string, words: string): RegExp =>
+		new RegExp(`<button[^>]*class="button ${look}[^"]*"[^>]*>[\\s\\S]*?${words}\\s*</button>`);
+
+	it('stands for whoever leads the room’s flow with a seat, the screen’s main action, beside the way back', () => {
+		const html = drawUnder(true, { leading: true });
+		expect(html).toMatch(buttonIn('primary', kit('kit.again')));
+		expect(html).toMatch(buttonIn('secondary', kit('kit.toLobby')));
+		expect(html.match(/class="button primary/g)).toHaveLength(1);
+	});
+
+	it('stands last, after “Share” and the way back, both the lesser actions', () => {
+		const html = drawUnder(true, { leading: true }, true);
+		expect(html).toMatch(buttonIn('secondary', kit('share.share')));
+		expect(html.match(/class="button primary/g)).toHaveLength(1);
+		const at = orderOf(html, [kit('share.share'), kit('kit.toLobby'), kit('kit.again')]);
+		expect(at).toEqual(sorted(at));
+	});
+
+	it('stands for no one who only watches, nor anyone who doesn’t lead, as everyone but the host', () => {
+		for (const extra of [{}, { watching: true }, { leading: true, watching: true }]) {
+			expect(drawUnder(true, extra)).not.toContain(kit('kit.again'));
+		}
+	});
+
+	it('stands nowhere the app doesn’t offer it, the way back the main action there', () => {
+		const html = drawUnder(false, { leading: true });
+		expect(html).not.toContain(kit('kit.again'));
+		expect(html).toMatch(buttonIn('primary', kit('kit.toLobby')));
+		expect(draw({ leading: true })).not.toContain(kit('kit.again'));
+	});
+
+	it('stands nowhere after a game that ended for too few players', () => {
+		expect(drawUnder(true, { leading: true, early: true })).not.toContain(kit('kit.again'));
+	});
+
+	it('is off while the way back is, as while the room opens again', () => {
+		expect(drawUnder(true, { leading: true, disabled: true })).toMatch(
+			new RegExp(`<button[^>]*disabled[^>]*>\\s*${kit('kit.again')}`),
+		);
+	});
+});
+
+describe('GameEnd’s family card', () => {
+	const again = () => Promise.resolve({ ok: true, answer: { t: 'ack', cid: 'cid-1' } } as const);
+
+	/** The app's family card, showing or not. */
+	const cardOf = (shown: boolean): FamilyCard => ({
+		subscribe(run) {
+			run(shown);
+			return () => {};
+		},
+		state: shown,
+		go() {},
+		close() {},
+	});
+
+	/** The end of a public room's game, under a frame that offers sharing, playing again and the card. */
+	const drawUnder = (family: FamilyCard | undefined, extra: object = {}): string =>
+		render(ShareFixture, {
+			props: { share: () => {}, again, family, end: propsOf({ leading: true, ...extra }) },
+		}).body.replace(/<!--.*?-->/g, '');
+
+	it('stands right after the actions, before when the room goes back, while the app shows it', () => {
+		const html = drawUnder(cardOf(true));
+		expect(html).toContain(kit('family.invite'));
+		const at = orderOf(html, [
+			kit('share.share'),
+			kit('kit.toLobby'),
+			kit('kit.again'),
+			kit('family.invite'),
+			'class="lobby',
+		]);
+		expect(at).toEqual(sorted(at));
+	});
+
+	it('leaves “Play again” the screen’s one main action', () => {
+		const html = drawUnder(cardOf(true));
+		expect(html.match(/class="button primary/g)).toHaveLength(1);
+		expect(html).toMatch(
+			new RegExp(
+				`<button[^>]*class="button primary[^"]*"[^>]*>\\s*${kit('kit.again')}\\s*</button>`,
+			),
+		);
+	});
+
+	it('stands nowhere while the app hides it, nor where it offers none', () => {
+		expect(drawUnder(cardOf(false))).not.toContain(kit('family.invite'));
+		expect(drawUnder(undefined)).not.toContain(kit('family.invite'));
+		expect(draw({ leading: true })).not.toContain(kit('family.invite'));
+	});
+
+	it('stands for one with nothing else at the foot, as with no deadline and no action of theirs', () => {
+		const html = render(ShareFixture, {
+			props: { share: undefined, family: cardOf(true), end: propsOf({ deadline: null }) },
+		}).body;
+		expect(html).toContain(kit('family.invite'));
+	});
+
+	it('says its question to screen readers from a status there before it, wherever the app offers it', () => {
+		const status = (html: string) =>
+			/<p class="heard[^"]*" role="status">([^<]*)<\/p>/.exec(html)?.[1];
+		expect(status(drawUnder(cardOf(true)))).toBe(kit('family.title'));
+		expect(status(drawUnder(cardOf(false)))).toBe('');
+		expect(status(drawUnder(undefined))).toBeUndefined();
 	});
 });

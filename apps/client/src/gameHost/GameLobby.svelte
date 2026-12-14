@@ -132,6 +132,7 @@
 						{launch}
 						members={room.view.players.length}
 						pickedBy={waitsForHost(room)}
+						brief={room.view.public === true}
 						covered={held}
 						onComing={report}
 						{relaunch}

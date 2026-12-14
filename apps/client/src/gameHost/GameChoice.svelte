@@ -1,9 +1,10 @@
 <script lang="ts">
 	// The games where they're launched from, as the plaza's table where every game is played: the
-	// room's pick's lobby, and over it, for whoever may pick the game (`mayLead`: the host, or in a
-	// public room, anyone seated in it), a strip of every game's picture and name, the modes first,
-	// the pick larger and ringed, which scrolls sideways where they don't all fit, with arrows at its
-	// ends there, and whose press picks a game through the room, which holds the pick for everyone.
+	// room's pick's lobby, and over it, for the host, a strip of every game's picture and name, the
+	// modes first, the pick larger and ringed, which scrolls sideways where they don't all fit, with
+	// arrows at its ends there, and whose press picks a game through the room, which holds the pick
+	// for everyone. A public room has no host and always plays the normal Zapping: nobody picks there,
+	// so it has no strip, and its lobby is the Zapping's alone.
 	// Where the room holds none, as a new room, the host's app picks the game the table recommends at
 	// once, once, as a press on it would; a refusal says why, and the strip still picks. Where the
 	// host alone picks, everyone else reads, on a card with the host's face, that the host picks.
@@ -35,7 +36,7 @@
 	import GameStrip from './GameStrip.svelte';
 	import GameStripTile from './GameStripTile.svelte';
 	import type { LobbyLauncher } from './lobby';
-	import { mayLead, waitsForHost } from './mayLead';
+	import { waitsForHost } from './mayLead';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
 	import StripArrows from './StripArrows.svelte';
@@ -70,8 +71,8 @@
 		relaunch: Platform['relaunch'];
 	} = $props();
 
+	// The host alone picks the game, and a public room has none.
 	const hosting = $derived(room.view.hostId === room.you);
-	const picking = $derived(mayLead(room));
 	// Where the host alone picks, everyone else reads that the host picks, by name.
 	const hostPicks = $derived(waitsForHost(room));
 	const host = $derived(room.view.players.find((player) => player.id === room.view.hostId));
@@ -133,7 +134,7 @@
 
 <TableStage>
 	{#snippet head()}
-		{#if picking}
+		{#if hosting}
 			<!-- Every game's picture and name, the modes first, with arrows where it scrolls. -->
 			<GameStrip
 				items={order}
@@ -192,13 +193,14 @@
 				{launch}
 				members={room.view.players.length}
 				pickedBy={hostPicks}
-				strip={picking}
+				strip={hosting}
+				brief={room.view.public === true}
 				{covered}
 				onComing={(lobby) => (lobbyComing = lobby)}
 				{relaunch}
 			/>
 		{/key}
-	{:else if picking && !covered}
+	{:else if hosting && !covered}
 		<!-- The lobby's shape while the player's next pick is on its way, as after one the room refused:
 		     the table's stood for the first. -->
 		<Wait {waiting} shown label={i18n.t('game.loading')}>

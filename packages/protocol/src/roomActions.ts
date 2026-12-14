@@ -221,13 +221,15 @@ export function advanceRoom(): Action<AdvanceErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
- *   it too, but a bot.
+ * - `public_room`: a public room (`RoomView.public`) always plays the normal Zapping at its
+ *   defaults, so nobody may pick another game or other options there.
+ * - `not_host`: only the host may.
  * - `in_game`: only in the lobby.
  * - `unknown_game`: no such game, or one that can't be picked.
  * - `bad_options`: an option out of its range.
  */
 export const SELECT_GAME_ERROR_CODES = [
+	'public_room',
 	'not_host',
 	'in_game',
 	'unknown_game',
@@ -283,10 +285,45 @@ export type StartGameErrorCode = (typeof START_GAME_ERROR_CODES)[number];
 
 /**
  * Starts the game picked, seating the players who are connected and the bots that play it. The rest
- * watch.
+ * watch. While a public room counts down to start it by itself (`RoomView.startAt`), it starts it
+ * now.
  */
 export function startGame(): Action<StartGameErrorCode> {
 	return { type: 'room.start', errors: START_GAME_ERROR_CODES };
+}
+
+/**
+ * - `no_game`: too late, the podium ended first.
+ * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
+ *   the game, but a bot.
+ * - `spectator`: one who only watched the game.
+ * - `wrong_phase`: only on a game's podium (`GAME_OVER_PHASE`).
+ * - `no_game_selected`, `unknown_game`, `not_enough_players` and `too_many_players`: as starting it
+ *   would be refused (`START_GAME_ERROR_CODES`).
+ * - `servers_full`: no room for the game on the servers now.
+ */
+export const AGAIN_ERROR_CODES = [
+	'no_game',
+	'not_host',
+	'spectator',
+	'wrong_phase',
+	'no_game_selected',
+	'unknown_game',
+	'not_enough_players',
+	'too_many_players',
+	'servers_full',
+] as const;
+
+export type AgainErrorCode = (typeof AGAIN_ERROR_CODES)[number];
+
+/**
+ * "Play again", from a game's podium: the room starts the same game again at once, with the same
+ * options, with no lobby between, its `game_ended` and then its `game_started` in one `state`. On
+ * the night's final (`RoomSession.final`), it opens the awards instead. A refused one changes
+ * nothing, and the podium goes on.
+ */
+export function playAgain(): Action<AgainErrorCode> {
+	return { type: 'room.again', errors: AGAIN_ERROR_CODES };
 }
 
 /**
@@ -332,13 +369,19 @@ export function openAwards(): Action<OpenAwardsErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
- *   it too, but a bot.
+ * - `public_room`: a public room (`RoomView.public`) seats its bots by itself, so nobody may.
+ * - `not_host`: only the host may.
  * - `in_game`: only in the lobby.
  * - `room_full`: no place for one more.
  * - `too_many_bots`: the room has all its bots (`RoomBots.max`).
  */
-export const ADD_BOT_ERROR_CODES = ['not_host', 'in_game', 'room_full', 'too_many_bots'] as const;
+export const ADD_BOT_ERROR_CODES = [
+	'public_room',
+	'not_host',
+	'in_game',
+	'room_full',
+	'too_many_bots',
+] as const;
 
 export type AddBotErrorCode = (typeof ADD_BOT_ERROR_CODES)[number];
 
@@ -348,12 +391,12 @@ export function addBot(): Action<AddBotErrorCode> {
 }
 
 /**
- * - `not_host`: only the host may, and in a public room (`RoomView.public`), any member seated in
- *   it too, but a bot.
+ * - `public_room`: a public room (`RoomView.public`) takes its bots out by itself, so nobody may.
+ * - `not_host`: only the host may.
  * - `in_game`: only in the lobby.
  * - `bad_target`: not one of the room's bots.
  */
-export const REMOVE_BOT_ERROR_CODES = ['not_host', 'in_game', 'bad_target'] as const;
+export const REMOVE_BOT_ERROR_CODES = ['public_room', 'not_host', 'in_game', 'bad_target'] as const;
 
 export type RemoveBotErrorCode = (typeof REMOVE_BOT_ERROR_CODES)[number];
 

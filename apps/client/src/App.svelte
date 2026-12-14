@@ -72,7 +72,8 @@
 	// that covers everything as the settings menu does, and offers watching from the audience instead,
 	// and takes the player home, Friends closing behind it; "Join with a code", whose room takes the
 	// player there in one step, Friends closing behind it too, asking first in a dialog that covers
-	// everything the same way where someone else is in the room they'd leave; a member's menu, from their
+	// everything the same way where someone else is in the room they'd leave, as a private room's ways
+	// to a public room ask too; a member's menu, from their
 	// row, with their card, its code coming with the room's panel; and the host's list of the room's
 	// audience, from its count, its code coming once the player hosts a room; which cover everything
 	// the same way, Friends included.
@@ -111,9 +112,9 @@
 	// Once the plaza shows, 3D or 2D, the characters' portraits render, in 3D where the 3D plaza drew
 	// on the graphics card, and flat elsewhere. After a game, a card at the top says for a few
 	// seconds what it gave the player and who else went up a level, over everything but the menus,
-	// the dialogs and the maintenance screen. After a game in a public room, once that card closes, at
-	// most once a day, a card among the notices, and over the table's panel at a table, asks whether
-	// the player plays with their family: its button invites to their own room and takes them there.
+	// the dialogs and the maintenance screen. In a public room, the settings offer a public room in the
+	// language picked, under the picker, while it isn't the room's, and the room's panel a public room
+	// in each other language and the player's own room.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	// A game's "Share" opens the dialog that shares its result as an image, over the game, which covers
@@ -145,6 +146,7 @@
 		Wait,
 		type I18n,
 		type SheetBox,
+		type WithLaterTexts,
 	} from '@partydita/ui';
 	import { tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -165,8 +167,6 @@
 	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
 	import { hasEntry, invitedRoom, showsEntry } from './entry';
-	import type { FamilyInvite } from './familyInvite';
-	import FamilyInviteCard from './FamilyInviteCard.svelte';
 	import Friends from './Friends.svelte';
 	// The app's own Roboto, the page's type below and every game's.
 	import './fonts/roboto.css';
@@ -216,6 +216,8 @@
 	import MoveNotice from './MoveNotice.svelte';
 	import { moveFor, moveText } from './publicMove';
 	import PlatformFailed from './PlatformFailed.svelte';
+	import type { PeopleWatch } from './publicPeople';
+	import type { PublicWays } from './publicWays';
 	import type { PublicOffer } from './publicOffer';
 	import PublicOfferCard from './PublicOfferCard.svelte';
 	import type { PageLayout } from './pageLayout';
@@ -229,6 +231,7 @@
 	import type { PlazaRoom } from './plazaRoom';
 	import type { Play } from './play';
 	import type { PlayTip } from './playTip';
+	import type { PublicCountdown } from './publicCountdown';
 	import { dressPlayer } from './playerLook';
 	import type { PagePortraits } from './portraits';
 	import type { AfterGame } from './profile/afterGame';
@@ -293,6 +296,7 @@
 	let {
 		platform,
 		i18n,
+		withLaterTexts,
 		build,
 		plazaLoader,
 		readout,
@@ -332,7 +336,7 @@
 		liveNote,
 		hostNote,
 		activity,
-		family,
+		publicWays,
 		teamEntrance,
 		liveEnd,
 		leaving,
@@ -340,6 +344,7 @@
 		friends,
 		play,
 		playTip,
+		countdown,
 		inRoom,
 		afterGame,
 		games,
@@ -353,6 +358,11 @@
 	}: {
 		platform: Platform;
 		i18n: I18n;
+		/**
+		 * Makes a chunk's fetch wait for the texts that come after the first screen too: every chunk of
+		 * the app's code fetched from here, and from the screens the entry carries, that shows one.
+		 */
+		withLaterTexts: WithLaterTexts;
 		/** What the build says it is: the app's version and the commit it was made from. */
 		build: { readonly version: string; readonly commit: string };
 		/** Fetches the plaza and creates it, with the build's options. */
@@ -471,10 +481,10 @@
 		 */
 		activity: { readonly offer: PublicOffer; readonly back: CallReturn };
 		/**
-		 * After a game in a public room, the card that asks whether the player plays with their family,
-		 * while it shows, with the player's own room its button invites to.
+		 * In a public room, the ways out of it, which the settings and the room's panel offer, and how
+		 * many play in public rooms in each language, which the panel shows beside its ways.
 		 */
-		family: FamilyInvite;
+		publicWays: { readonly ways: PublicWays; readonly people: PeopleWatch };
 		/** One of Partydita's team coming into the room, while its notice shows. */
 		teamEntrance: TeamEntrances;
 		/** What the room's stream ending brings the player to, while its notice shows. */
@@ -495,6 +505,8 @@
 		play: Play;
 		/** Whether the first-time tip over Play shows. */
 		playTip: PlayTip;
+		/** A public room's countdown to start the game by itself, which takes the tip's place. */
+		countdown: Readable<PublicCountdown | null>;
 		/** What the room's panel and the bar's Invite need besides the stay. */
 		inRoom: {
 			/** Whether a member's menu is open. */
@@ -623,8 +635,13 @@
 	// is ready, or the device couldn't connect. Each chunk asks the page's version watch, which lives
 	// as long as the page.
 	const versionCheck: VersionCheck = { checkNow: () => version.checkNow() };
+	// And each waits for the texts that come after the first screen too, which it shows.
+	const withTexts: WithLaterTexts = (load) => () => withLaterTexts(load)();
 	const profileCode = createChunk(
-		(): Promise<{ default: typeof ProfileScreenType }> => import('./profile/ProfileScreen.svelte'),
+		withTexts(
+			(): Promise<{ default: typeof ProfileScreenType }> =>
+				import('./profile/ProfileScreen.svelte'),
+		),
 		versionCheck,
 	);
 	const ProfileScreen = $derived(profileCode.module?.default);
@@ -717,7 +734,7 @@
 		createMemberCard<typeof PlayerCard>({
 			member: id,
 			session,
-			loadView: async () => (await import('./profile/PlayerCard.svelte')).default,
+			loadView: withTexts(async () => (await import('./profile/PlayerCard.svelte')).default),
 			version,
 			onMaintenance: (step) => maintenance.report(step),
 		});
@@ -754,7 +771,7 @@
 	// failed to come. Meanwhile, its frame shows the Shop's shape, or says why it didn't come; and
 	// where that shape showed, the Shop takes it on at once, so that it shows one shape throughout.
 	const shopCode = createChunk(
-		(): Promise<{ default: typeof ShopStepType }> => import('./profile/ShopStep.svelte'),
+		withTexts((): Promise<{ default: typeof ShopStepType }> => import('./profile/ShopStep.svelte')),
 		versionCheck,
 	);
 	const ShopStep = $derived(shopCode.module?.default);
@@ -777,13 +794,13 @@
 	// again" after it failed to come. Meanwhile, Friends says the room is on its way, or why it didn't
 	// come.
 	const roomCode = createChunk(
-		(): Promise<typeof RoomParts> => import('./roomParts'),
+		withTexts((): Promise<typeof RoomParts> => import('./roomParts')),
 		versionCheck,
 	);
 	const roomParts = $derived(roomCode.module);
 	const fetchRoomParts = roomCode.fetch;
-	// The question before going to another room, from a code typed in the room's panel, whose code
-	// it comes in: only from a room.
+	// The question before going to another room, from a code typed in the room's panel, or a private
+	// room's way there to a public room, whose code it comes in: only from a room.
 	const moveState = $derived(fromStore(inRoom.move));
 	const moveAsking = $derived(
 		moveState.current.kind === 'asking' && roomsNow.kind === 'room' && roomParts !== undefined,
@@ -807,7 +824,7 @@
 	// come.
 	const hosting = $derived(stayRoom !== undefined && stayRoom.view.hostId === stayRoom.you);
 	const audienceCode = createChunk(
-		(): Promise<{ default: typeof AudienceListType }> => import('./AudienceList.svelte'),
+		withTexts((): Promise<{ default: typeof AudienceListType }> => import('./AudienceList.svelte')),
 		versionCheck,
 	);
 	const AudienceList = $derived(audienceCode.module?.default);
@@ -830,7 +847,9 @@
 	const sharingState = $derived(fromStore(sharing));
 	const shared = $derived(sharingState.current);
 	const shareCode = createChunk(
-		(): Promise<{ default: typeof ShareImageType }> => import('./share/ShareImage.svelte'),
+		withTexts(
+			(): Promise<{ default: typeof ShareImageType }> => import('./share/ShareImage.svelte'),
+		),
 		versionCheck,
 	);
 	const ShareImage = $derived(shareCode.module?.default);
@@ -992,6 +1011,7 @@
 			: roomsNow.kind === 'failed' && rooms.home === 'mine',
 	);
 	const tipState = $derived(fromStore(playTip));
+	const countdownState = $derived(fromStore(countdown));
 	// The room's chip: its code, and who's in it once the stay has the room, and whether it's public,
 	// with the online dot while the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
 	// chip's markup is a phone's and a computer's alike, but a phone, which shows no faces, mounts
@@ -1037,12 +1057,6 @@
 		if (goingBack !== undefined) return i18n.t('activity.returnTitle');
 		return offer ? i18n.t('activity.offerTitle') : '';
 	});
-	// After a game in a public room, the card that asks whether the player plays with their family:
-	// among the notices in the plaza, and over the table's panel at a table, where the room's lobby is.
-	// Screen readers hear it from the page's own status at a table, as the offer above.
-	const familyState = $derived(fromStore(family));
-	const familyShown = $derived(familyState.current.kind === 'shown');
-	const familyText = $derived(familyShown && atTable ? i18n.t('family.title') : '');
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
@@ -1301,7 +1315,9 @@
 	// there as the panel first paints, and again as the table opens or on "Try again" after it failed
 	// to come. Meanwhile, the panel shows the table's shape, or why it didn't come.
 	const lobbyCode = createChunk(
-		(): Promise<{ default: typeof GameLobbyType }> => import('./gameHost/GameLobby.svelte'),
+		withTexts(
+			(): Promise<{ default: typeof GameLobbyType }> => import('./gameHost/GameLobby.svelte'),
+		),
 		versionCheck,
 	);
 	const GameLobby = $derived(lobbyCode.module?.default);
@@ -1604,7 +1620,6 @@
 	{/if}
 	{#if !atTable}
 		{@render activityNotices()}
-		{@render familyNotice()}
 	{/if}
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
@@ -1634,8 +1649,6 @@
 <p class="spoken" role="status">{roomMoveText}</p>
 <!-- And for the offer of a public room in an Activity, and the way back from one, at a table. -->
 <p class="spoken" role="status">{activityText}</p>
-<!-- And for the card that asks whether the player plays with their family, at a table. -->
-<p class="spoken" role="status">{familyText}</p>
 
 {#if flat}
 	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
@@ -1686,6 +1699,7 @@
 				canPlay={roomsNow.kind !== 'waiting'}
 				busy={playing}
 				tip={tipState.current}
+				countdown={countdownState.current ?? undefined}
 				invite={inviteFromBar}
 				{inviteWaits}
 				{profileOpen}
@@ -1767,7 +1781,7 @@
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 				moments={momentsButton}
-				notice={missingGame || roomMove || offer || goingBack !== undefined || familyShown
+				notice={missingGame || roomMove || offer || goingBack !== undefined
 					? atTableNotices
 					: undefined}
 			/>
@@ -1800,15 +1814,6 @@
 		<MoveNotice {i18n} move={roomMove} clock={roomsNow.connection.clock} onStay={stayHere} />
 	{/if}
 	{@render activityNotices()}
-	{@render familyNotice()}
-{/snippet}
-
-<!-- After a game in a public room: whether the player plays with their family, whose button invites
-     to their own room straight from the press and takes them there. -->
-{#snippet familyNotice()}
-	{#if familyShown}
-		<FamilyInviteCard {i18n} onInvite={family.go} onClose={family.close} />
-	{/if}
 {/snippet}
 
 <!-- Inside an Activity: the offer of a public room, with the nickname the player would play under,
@@ -1876,6 +1881,7 @@
      computer's table, at the screen's left foot, clear of the table's strip and controls. -->
 <AfterGameLayer
 	{i18n}
+	{withLaterTexts}
 	{afterGame}
 	guest={player?.kind === 'guest' && signInWith !== undefined}
 	{covered}
@@ -1915,6 +1921,7 @@
 					daily={daily.status}
 					roster={rosterState.current}
 					move={inRoom.move}
+					elsewhere={{ ways: publicWays.ways, people: publicWays.people, home: rooms.home }}
 					onDaily={() => daily.screen.setOpen(true)}
 					onMember={(id) => {
 						member = id;
@@ -1975,6 +1982,7 @@
 					}}
 			community={community.links}
 			{openPage}
+			ways={publicWays.ways}
 			claimBack={menu.claimBack}
 			onClose={() => menu.setOpen(false)}
 		/>
@@ -2234,6 +2242,7 @@
 	<div {@attach inertWhile(halted)}>
 		<DailyFrame
 			{i18n}
+			{withLaterTexts}
 			{session}
 			shop={moments.shop}
 			status={daily.status}
@@ -2307,6 +2316,7 @@
 	<div {@attach inertWhile(halted || blockedAddress !== undefined)}>
 		<AccountScreen
 			{i18n}
+			{withLaterTexts}
 			{session}
 			entry={hasEntry(platform.identity)}
 			fromProfile={profileOpen}

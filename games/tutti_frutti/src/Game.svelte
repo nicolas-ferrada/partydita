@@ -272,6 +272,8 @@
 		live={screen.live}
 		crowd={screen.crowd}
 		share={given.share}
+		again={given.again}
+		family={given.family}
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}

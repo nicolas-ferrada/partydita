@@ -1,8 +1,8 @@
 // What a game's lobby gets from the app wherever the game is launched from: the room's lobby as far
-// as the lobby needs it, the room's actions, its texts and game-kit's, what the game keeps on the
-// device, Back while a layer of its own shows, and the other games by name. All of it is injected:
+// as the lobby needs it, the room's actions, its texts and game-kit's, the server's clock, what the
+// game keeps on the device, Back while a layer of its own shows, and the other games by name. All of it is injected:
 // a lobby looks nothing up, and never knows where it shows, a table in the plaza or anywhere else.
-import type { ActionOutcome } from '@partydita/core';
+import type { ActionOutcome, ServerClock } from '@partydita/core';
 import type { Action, ContentLocale } from '@partydita/protocol';
 import type { Readable } from './context';
 import type { GameMemory } from './memory';
@@ -18,8 +18,8 @@ export interface LobbyMember {
 	readonly avatar: string | null;
 	/**
 	 * They host the room, which a public room never has: its language is theirs, and the game, its
-	 * options, its start and its bots too, which in a public room anyone seated in it leads
-	 * (`mayStart`).
+	 * options, its start and its bots too. In a public room, anyone seated in it starts the game
+	 * (`mayStart`), which the room always plays at its defaults, and the room seats its bots itself.
 	 */
 	readonly host: boolean;
 	/** Not connected now. A bot never is. */
@@ -35,7 +35,10 @@ export interface LobbyMember {
 
 /** The room's bots, as it tells them in the lobby. */
 export interface LobbyBots {
-	/** The room has fewer bots than it may: whoever leads the lobby (`mayStart`) may add one more. */
+	/**
+	 * The room has fewer bots than it may: whoever leads the lobby (`mayStart`) may add one more, but
+	 * in a public room, which seats its own.
+	 */
 	readonly more: boolean;
 	/** Bots don't play this game: they'd watch it. */
 	readonly watch: boolean;
@@ -55,19 +58,33 @@ export interface LobbySnapshot {
 	readonly contentLocale: ContentLocale;
 	/** The languages of the games' words the host may pick from, as the build offers them. */
 	readonly contentLocales: readonly ContentLocale[];
-	/** The room's language never changes, as a public room's: nobody picks it, the host neither. */
-	readonly localeFixed?: true;
 	/**
 	 * The player leads the lobby, as the room lets them (the app's rule, `mayLead`): its host may, and
-	 * in a public room, which has none, anyone seated in it. They pick the game, change its options
-	 * and start it, and add the room's bots and take them out. The room decides all the same.
+	 * in a public room, which has none, anyone seated in it. They start the game, and outside a
+	 * public room, they pick it, change its options, and add the room's bots and take them out. A
+	 * public room always plays the normal Zapping at its defaults, so nobody changes its options
+	 * there, and its lobby shows none. The room decides all the same.
 	 */
 	readonly mayStart: boolean;
 	/**
-	 * A public room, which has no host, where anyone seated picks the game and starts it: who picked
-	 * it, and who starts it, go unnamed.
+	 * A public room, which has no host, where anyone seated starts the game, always the normal
+	 * Zapping at its defaults, whose options nobody changes: who picked it, and who starts it, go
+	 * unnamed, and its lobby is the game's short card alone. Its bots are its own, seated and taken
+	 * out by the room itself while people come and go, so nobody adds or takes one out.
 	 */
 	readonly public?: true;
+	/**
+	 * When a public room starts the game picked by itself, on the server's clock, while it counts
+	 * down to it, which can go later as people arrive: Start starts it sooner. Left out while it
+	 * doesn't, as always outside a public room.
+	 */
+	readonly startAt?: number;
+	/**
+	 * While it counts down, who arrived meanwhile, by the name the room gives them,
+	 * for a few seconds: the room gives each newcomer time to look around. The app tells it, and when
+	 * it goes. Left out otherwise.
+	 */
+	readonly arrived?: string;
 	/**
 	 * Who's in the room, in its order, bots included. Who hosts it, where anyone does, is one of
 	 * them.
@@ -98,6 +115,11 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	readonly t: GameTranslate<English>;
 	/** The texts of game-kit's own pieces, such as the lobby's, for the game to hand to them. */
 	readonly kit: KitTranslate;
+	/**
+	 * The server's clock, which the lobby's countdown to a public room's start runs on, never the
+	 * device's. The app always gives it.
+	 */
+	readonly clock?: ServerClock;
 	/** What the game keeps on this device, the same as while it runs, such as the pace last set. */
 	readonly memory: GameMemory;
 	/**

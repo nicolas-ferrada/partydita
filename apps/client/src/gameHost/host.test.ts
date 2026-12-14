@@ -7,6 +7,7 @@ import {
 	type Timers,
 } from '@partydita/core';
 import type {
+	FamilyCard,
 	GameContext,
 	GameModule,
 	GameName,
@@ -18,6 +19,9 @@ import type {
 import type { TableId } from '@partydita/plaza';
 import {
 	AUDIENCE_SEAT,
+	GAME_OVER_PHASE,
+	openAwards,
+	playAgain,
 	type Action,
 	type GameId,
 	type GameState,
@@ -72,6 +76,8 @@ interface RoomOptions {
 	readonly step?: number;
 	/** The player is in the room's audience, rather than one of its members. */
 	readonly audience?: true;
+	/** The room's night so far, as at its start when left out. */
+	readonly session?: RoomSnapshot['view']['session'];
 }
 
 /** The room as the connection keeps it: Ana, Beto (the player) and Cata, with `game` running. */
@@ -81,6 +87,7 @@ function roomWith({
 	private: own = { role: 'civilian' },
 	step = 3,
 	audience,
+	session = { played: 0, since: null, awardsFrom: 5 },
 }: RoomOptions = {}): RoomSnapshot {
 	return {
 		you: 'beto',
@@ -96,7 +103,7 @@ function roomWith({
 			selectedGame: null,
 			game,
 			lastResult: null,
-			session: { played: 0, since: null, awardsFrom: 5 },
+			session,
 			audience: {
 				top: [],
 				last: null,
@@ -198,6 +205,7 @@ function fakeRooms() {
 interface FakeElement {
 	className: string;
 	removed: boolean;
+	hidden?: boolean;
 	parent?: FakeStage;
 	readonly ownerDocument: {
 		readonly defaultView: { matchMedia(query: string): { matches: boolean } };
@@ -354,6 +362,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	let newer = false;
 	// What the app was asked to share, in order.
 	const shared: SharedGame[] = [];
+	// The app's family card, as it offers it.
+	const family: FamilyCard = Object.assign(createStore(false), { go() {}, close() {} });
 	const streamerMode = createStreamerMode(storage);
 	const secretGames = createSecretGames(storage);
 	const host = createGameHost({
@@ -390,6 +400,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		},
 		onMissingRound: () => void (missingRounds += 1),
 		share: (game) => void shared.push(game),
+		family,
 		version: { checkNow: () => Promise.resolve(newer) },
 	});
 	const states: HostState[] = [];
@@ -427,6 +438,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		secretGames,
 		missingRounds: () => missingRounds,
 		shared,
+		family,
 		ends: () => ends,
 		setLocale: (next: Locale) => void (locale = next),
 		setReducedMotion: (on: boolean) => void (reduced = on),
@@ -637,6 +649,47 @@ describe('createGameHost: from the room’s audience', () => {
 		});
 		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 		// The game didn't end: no version check.
+		expect(ends()).toBe(0);
+	});
+
+	it('mounts the same game anew as the room starts it again from its podium, the one there going at once, out of sight', async () => {
+		const { host, game, stage, enter, loaded, ends } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		stay.in(roomWith({ game: { ...IMPOSTOR, phase: GAME_OVER_PHASE }, step: 6 }));
+		const podium = mountedOf({ game });
+		expect(game.mounts).toHaveLength(1);
+		stay.in(roomWith({ step: 7 }));
+		expect(game.unmounted()).toBe(1);
+		expect(podium.target.hidden).toBe(true);
+		// Its module is in already.
+		expect(game.mounts).toHaveLength(2);
+		const again = mountedOf({ game });
+		expect(again.context).not.toBe(podium.context);
+		expect(again.target.hidden).toBeUndefined();
+		expect(again.context.room.state).toMatchObject({
+			phase: 'role_reveal',
+			step: 7,
+			started: true,
+		});
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
+		// The game at its podium ended.
+		expect(ends()).toBe(1);
+		game.exit();
+		await settled();
+		expect(podium.target.removed).toBe(true);
+		expect(stage.children).toEqual([again.target]);
+	});
+
+	it('keeps the game at its podium mounted as the room changes there', async () => {
+		const { game, enter, loaded, ends } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ game: { ...IMPOSTOR, phase: GAME_OVER_PHASE } }));
+		await loaded();
+		stay.in(roomWith({ game: { ...IMPOSTOR, phase: GAME_OVER_PHASE }, step: 4 }));
+		expect(game.mounts).toHaveLength(1);
+		expect(game.unmounted()).toBe(0);
 		expect(ends()).toBe(0);
 	});
 });
@@ -1456,6 +1509,43 @@ describe('createGameHost: the game’s start and its memory', () => {
 		expect(shared).toHaveLength(1);
 	});
 
+	it('offers the game playing it again from its podium, on the step the player pressed it on', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { again } = mountedOf({ game }).context;
+		stay.in(roomWith({ game: { ...IMPOSTOR, phase: GAME_OVER_PHASE }, step: 6 }));
+		await expect(again?.()).resolves.toMatchObject({ ok: true });
+		expect(stay.acted).toEqual([[playAgain(), { atStep: 6 }]]);
+	});
+
+	it('offers the game the app’s family card, for its podium to draw', async () => {
+		const { game, enter, loaded, family } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		expect(mountedOf({ game }).context.family).toBe(family);
+	});
+
+	it('offers playing again neither in the night’s final, whose end opens the awards, nor in a game the room starts on its own', async () => {
+		const final = setUp();
+		final.enter().in(roomWith({ session: { played: 5, since: null, awardsFrom: 5, final: true } }));
+		await final.loaded();
+		expect(mountedOf(final).context.again).toBeUndefined();
+		const opened = setUp(({ module }) => ({
+			impostor: {
+				name: NAME,
+				card: fakeCard(),
+				load: () => Promise.resolve(module),
+				available: true,
+				opens: { action: openAwards, waitsForNight: true },
+			},
+		}));
+		opened.enter().in(roomWith());
+		await settled();
+		expect(mountedOf(opened).context.again).toBeUndefined();
+	});
+
 	it('tells the game the player’s streamer mode, as it’s on and at once as they switch it', async () => {
 		const { game, enter, loaded, streamerMode } = setUp();
 		streamerMode.set(true);
@@ -1598,6 +1688,13 @@ describe('createGameHost: rounds of other games', () => {
 		expect(shared).toEqual([{ game: 'shuffle', result }]);
 		await play('quiz');
 		expect('share' in roundOf(quiz).context).toBe(false);
+	});
+
+	it('offers the match the family card, and a round never', async () => {
+		const { context, quiz, play, family } = await aMatch();
+		expect(context.family).toBe(family);
+		await play('quiz');
+		expect('family' in roundOf(quiz).context).toBe(false);
 	});
 
 	it('plays a round for someone in the audience with the audience’s room the match hands in, and sends their moves', async () => {

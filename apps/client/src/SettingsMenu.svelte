@@ -11,8 +11,9 @@
 	// the picked one taking the focus as the step shows, and streamer mode's step takes it on the
 	// mode's switch. A language picked stays unpicked until its texts come, and says so under the
 	// choices if they can't, with "Try again", or that a new version is ready, with the platform's
-	// relaunch, where a newer build took them away. A tap outside closes the whole sheet, and the focus
-	// goes back to what had it.
+	// relaunch, where a newer build took them away; and in a public room in another language than the
+	// one picked, the way to a public room in it (PublicWayLine.svelte). A tap outside closes the whole
+	// sheet, and the focus goes back to what had it.
 	import { localeName, localeTag, type Platform } from '@partydita/core';
 	import { ChoiceRows, LanguageFailure, Row, Rows, Sheet, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
@@ -25,6 +26,8 @@
 	import type { InterfaceSizeSetting } from './interfaceSizeSetting.svelte';
 	import LegalLinks from './LegalLinks.svelte';
 	import DiscordSymbol from './marks/DiscordSymbol.svelte';
+	import type { PublicWays } from './publicWays';
+	import PublicWayLine from './PublicWayLine.svelte';
 	import type { SecretGames } from './secretGames';
 	import type { OpenPage } from './siteLinks';
 	import { VOLUME_NAMES, VOLUMES } from './sound/volume';
@@ -42,6 +45,7 @@
 		streamer,
 		community,
 		openPage,
+		ways,
 		claimBack,
 		onClose,
 	}: {
@@ -72,6 +76,8 @@
 		community: Pick<CommunityLinks, 'invite' | 'open'>;
 		/** Opens the terms' pages outside the app, where a plain link can't. */
 		openPage: OpenPage | undefined;
+		/** The ways out of a public room, as the settings' way to one in the language picked. */
+		ways: Pick<PublicWays, 'subscribe' | 'state' | 'go'>;
 		/** Lets a setting's step take Back while it shows, which goes back to the settings. */
 		claimBack: (onBack: () => void) => () => void;
 		onClose: () => void;
@@ -137,6 +143,7 @@
 				onchange={(locale) => i18n.setLocale(locale)}
 			/>
 			<LanguageFailure {i18n} {relaunch} />
+			<PublicWayLine {i18n} {ways} />
 			<p class="small">{i18n.t('settings.languageHint')}</p>
 		</div>
 	{:else if step === 'sound'}

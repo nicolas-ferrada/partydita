@@ -100,6 +100,10 @@ export function apiAnswer(pathname: string, now: number, as = 0): unknown {
 			return { roomId: ROOM_ID, code: CODE };
 		case `/api/rooms/${ROOM_ID}/ticket`:
 			return { ticket: 'perf-ticket' };
+		// How many play in public rooms in each language, which the room's panel shows beside its
+		// ways to them, from a private room too.
+		case '/api/public-rooms':
+			return { people: { es: 12, en: 3 } };
 		case '/api/me':
 			return { user, avatar: { choice: user.avatar, photos: [] }, accounts: [] };
 		case '/api/profile':

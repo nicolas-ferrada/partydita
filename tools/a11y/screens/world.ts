@@ -16,6 +16,7 @@ import {
 	type Me,
 	type MyProfile,
 	type ProfileCard,
+	type PublicPeople,
 	type PublicUser,
 	type RoomAudience,
 	type RoomBots,
@@ -65,6 +66,8 @@ export const FRIENDS_CODE = 'ZQWD';
 export const FRIENDS_ID = 'f00d'.repeat(16);
 /** The room of the Discord Activity a page opens in, which the server finds by its instance. */
 export const ACTIVITY_ROOM: RoomRef = { roomId: 'ca11'.repeat(16), code: 'CALL' };
+/** The player's own room, as the server gives it to a way there from a public room. */
+export const HOME_ROOM: RoomRef = { roomId: 'f4a1'.repeat(16), code: 'HOME' };
 
 /** The API's answers on the way into the Activity's room: finding it, and its socket's ticket. */
 export const ACTIVITY_ANSWERS: readonly Answer[] = [
@@ -355,10 +358,23 @@ export function sessionAnswers(
 }
 
 /**
+ * How many play in public rooms in each language now, as the server answers it where it doesn't
+ * offer Portuguese, as production today: its way then shows in no room's panel.
+ */
+export const PUBLIC_PEOPLE: Answer = {
+	method: 'GET',
+	path: '/api/public-rooms',
+	status: 200,
+	body: { people: { es: 12, en: 3 } } satisfies PublicPeople,
+};
+
+/**
  * The API's answers on the way into the room: finding it by its code, giving it as a public room or
- * as the player's own, which the page asks for alike, and its socket's ticket.
+ * as the player's own, which the page asks for alike, and its socket's ticket; and how many
+ * play in public rooms in each language, which the room's panel asks for.
  */
 const ROOM_ANSWERS: readonly Answer[] = [
+	PUBLIC_PEOPLE,
 	{
 		method: 'POST',
 		path: '/api/rooms',
@@ -432,6 +448,8 @@ export interface Room {
 	readonly public?: boolean;
 	/** A public room's move to a fuller one, while its notice runs. */
 	readonly move?: RoomMove;
+	/** When a public room's lobby starts its game by itself, on the server's clock, while it counts. */
+	readonly startAt?: number;
 	/** What the night's session adds to two games played, as its points and its final. */
 	readonly session?: Partial<RoomSession>;
 	/** Which room it is, where it isn't the one at `ROOM_ID` and `CODE`. */
@@ -473,6 +491,7 @@ function viewOf(room: Room, seq: number): RoomView {
 		contentLocale: 'en',
 		...(room.public ? { public: true } : {}),
 		...(room.move ? { move: room.move } : {}),
+		...(room.startAt !== undefined ? { startAt: room.startAt } : {}),
 		players,
 		selectedGame: room.selected ?? null,
 		game: room.game ?? null,

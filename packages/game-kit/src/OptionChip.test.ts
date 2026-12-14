@@ -39,9 +39,6 @@ const drawOpen = (component: unknown, props: Record<string, unknown>): string =>
 const chipOf = (html: string): string =>
 	/<(button|div)[^>]*class="chip\b.*?<\/\1>/s.exec(html)?.[0] ?? '';
 
-/** The words that say why a public room's language never changes. */
-const WHY = 'Public rooms keep their language.';
-
 /** A chip's words, as they read: its name, then what the room holds. */
 const words = (html: string): string =>
 	html
@@ -107,51 +104,20 @@ describe('LocaleChip', () => {
 		expect(html).toContain('<button');
 	});
 
-	it('gives the host a lock where the room’s language never changes, and why as it’s pressed', () => {
-		const lobby = { contentLocale: 'en', contentLocales: ['es', 'en'], localeFixed: true };
-		const closed = draw(LocaleChip, { kit, lobby, onpick() {} });
-		const chip = chipOf(closed);
-		expect(chip).toMatch(/^<button[^>]*aria-expanded="false"[^>]*aria-disabled="true"/);
-		expect(chip).toContain(ICONS.lock.d);
-		expect(words(chip)).toBe('Game language English');
-		// Why, there unseen as the chip's description until it's pressed.
-		const why = /aria-describedby="([^"]+)"/.exec(chip)?.[1];
-		expect(why).toMatch(/-choices$/);
-		expect(closed).toContain(`<p id="${why}" class="choices why svelte-`);
-		expect(closed).toMatch(/<p [^>]*hidden="">Public rooms keep their language\.<\/p>/);
-
-		const open = drawOpen(LocaleChip, { kit, lobby, onpick() {} });
-		expect(chipOf(open)).toContain('aria-expanded="true"');
-		expect(open).toMatch(
-			/<p id="[^"]+-choices" class="[^"]*">Public rooms keep their language\.<\/p>/,
-		);
-		// No language to pick, so nothing asks the room for one.
-		expect(open).not.toMatch(/class="choice\b/);
-		expect(open).not.toContain('aria-pressed');
-	});
-
-	it('gives the host the languages to pick, and no lock, where the room may change it', () => {
+	it('gives the host the languages to pick', () => {
 		const lobby = { contentLocale: 'en', contentLocales: ['es', 'en'] };
 		const closed = draw(LocaleChip, { kit, lobby, onpick() {} });
 		expect(chipOf(closed)).toMatch(/^<button[^>]*aria-expanded="false"/);
-		expect(closed).not.toContain(ICONS.lock.d);
-		expect(closed).not.toContain('aria-disabled');
-		expect(closed).not.toContain(WHY);
 
 		const open = drawOpen(LocaleChip, { kit, lobby, onpick() {} });
 		expect(open.match(/<button[^>]*class="choice\b[^"]*"[^>]*aria-pressed/g)).toHaveLength(2);
-		expect(open).not.toContain(WHY);
 	});
 
-	it('gives everyone else the language to read, with no lock, in a public room too', () => {
-		for (const localeFixed of [undefined, true]) {
-			const lobby = { contentLocale: 'en', contentLocales: ['es', 'en'], localeFixed };
-			const html = draw(LocaleChip, { kit, lobby });
-			expect(html).not.toContain('<button');
-			expect(html).not.toContain(ICONS.lock.d);
-			expect(html).not.toContain(WHY);
-			expect(words(html)).toBe('Game language English');
-		}
+	it('gives everyone else the language to read', () => {
+		const lobby = { contentLocale: 'en', contentLocales: ['es', 'en'] };
+		const html = draw(LocaleChip, { kit, lobby });
+		expect(html).not.toContain('<button');
+		expect(words(html)).toBe('Game language English');
 	});
 
 	it('names Portuguese in itself, as Brazil’s, where the room holds it', () => {

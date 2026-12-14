@@ -31,6 +31,19 @@ export const PACE_MINUTES: Readonly<Record<Pace, number>> = SHUFFLE_PRESET_MINUT
 /** The rounds the advanced options offer, as the production client's lobby does, within the API's range. */
 export const STAGE_CHOICES = [2, 5, 8, 10, 12] as const;
 
+const OFFERED_STAGES: readonly number[] = STAGE_CHOICES;
+
+/**
+ * The rounds the chip offers with the room holding `held`: `STAGE_CHOICES`, and where the room holds
+ * another count, as a public room's short match, that one too, in its place among them, so that what
+ * the room holds always shows picked as a choice of its own.
+ */
+export function stageChoices(held: number): readonly number[] {
+	return OFFERED_STAGES.includes(held)
+		? OFFERED_STAGES
+		: [...OFFERED_STAGES, held].sort((a, b) => a - b);
+}
+
 /** The fewest games a list may name, as the API takes them. */
 export const FEWEST_GAMES = SHUFFLE_RANGES.games.min;
 

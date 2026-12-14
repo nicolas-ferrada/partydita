@@ -7,12 +7,22 @@
 	// control. Where the lobby lets it, Enter and a controller's A press "Start"
 	// too with nothing focused, as Play's do in the plaza, and on a computer it shows their hint
 	// while the keyboard or a controller is in use. On a phone, "Start" sits in one row with what
-	// leads it, as on a computer, and goes under it, across the card, only where what leads it can't
-	// fit beside it whole, as with a long line under who's in the room; on a computer, it sits at the
-	// card's end, as wide as a column beside the main one.
+	// leads it, as on a computer, its words on one line, and goes under it, across the card, only
+	// where what leads it can't fit beside them whole, as with a long line under who's in the room; on
+	// a computer, it sits at the card's end, as wide as a column beside the main one.
+	// While a public room counts down to start the game by itself, the card says so for everyone at
+	// its top, the seconds on the server's clock, in digits of one width, so that nothing moves as
+	// they change; "Start" says "Start now", closer to its sides, so that its longer words still fit
+	// beside who's in the room on a narrow phone, and nobody else reads who they wait for, since nobody
+	// is. Over it, for a few seconds, who arrived while it counts, as the lobby tells it. Screen readers
+	// hear the countdown once, as it comes, and who arrived as they do: its seconds are a timer,
+	// which they read only when they reach it.
 	import type { Snippet } from 'svelte';
+	import { steadySeconds } from './countdown';
 	import { keepFocusClear } from './focusClear';
 	import GameButton from './GameButton.svelte';
+	import Icon from './Icon.svelte';
+	import { ICONS } from './icons';
 	import type { KitTranslate } from './texts';
 
 	let {
@@ -25,6 +35,8 @@
 		claimStart,
 		lead,
 		above,
+		next,
+		arrived,
 	}: {
 		kit: KitTranslate;
 		/** The player may start the game: the host, or in a public room, anyone seated in it. */
@@ -45,6 +57,13 @@
 		lead?: Snippet | undefined;
 		/** What the lobby opens in the card, over the rest, as the list of who's in the room. */
 		above?: Snippet | undefined;
+		/**
+		 * The whole seconds left until the room starts the game by itself, on the server's clock, while
+		 * it counts down to it, as a public room does.
+		 */
+		next?: number | undefined;
+		/** Who arrived while it counts, by the name the room gives them, while the lobby says it. */
+		arrived?: string | undefined;
 	} = $props();
 
 	// Only while "Start" shows and can be pressed.
@@ -57,14 +76,26 @@
 <div class="bar" {@attach keepFocusClear}>
 	<div class="card">
 		{@render above?.()}
-		<div class={['row', { waits: !mayStart }]}>
+		<!-- There while it counts nothing, so that a screen reader hears the countdown as it comes. -->
+		<div class={['next', { counting: next !== undefined }]} role="status">
+			{#if next !== undefined}
+				{#if arrived !== undefined}
+					<p class="arrived">{kit('kit.arrived', { name: arrived })}</p>
+				{/if}
+				<p class="count" role="timer">
+					<Icon icon={ICONS.timer} size={18} />
+					<span>{kit('kit.nextIn', { seconds: steadySeconds(next) })}</span>
+				</p>
+			{/if}
+		</div>
+		<div class={['row', { waits: !mayStart, counting: next !== undefined }]}>
 			{#if lead}
 				<div class="lead">{@render lead()}</div>
 			{/if}
 			<div class="column">
 				{#if mayStart}
 					<GameButton {disabled} onclick={onstart}>
-						{kit('kit.start')}
+						{kit(next === undefined ? 'kit.start' : 'kit.startNow')}
 						{#if claimStart}
 							<!-- For the eyes: a press, or Enter or A with nothing focused, start it alike. -->
 							<span class="keys" aria-hidden="true">
@@ -74,7 +105,7 @@
 						{/if}
 					</GameButton>
 					{@render reason?.()}
-				{:else if waiting !== undefined}
+				{:else if waiting !== undefined && next === undefined}
 					<p class="waiting">{waiting}</p>
 				{/if}
 			</div>
@@ -112,9 +143,37 @@
 		pointer-events: auto;
 	}
 
+	/* Empty, it takes back the gap after it, so that the card lays out as if it weren't there. */
+	.next:not(.counting) {
+		margin-top: calc(-1 * var(--ui-space-3));
+	}
+
+	/* The countdown, across the card, in the primary, in digits of one width: its words wrap within
+	   the card, as zoomed in, and never change their lines as the seconds change. */
+	.count {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-2);
+		margin: 0;
+		color: var(--ui-primary);
+		font: var(--ui-text-subheading);
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+
+	/* Who arrived, over the countdown, in the words' color, smaller: the card grows up by its line
+	   for those few seconds, so that "Start" stays under the thumb. */
+	.arrived {
+		margin: 0 0 var(--ui-space-1);
+		color: var(--ui-text);
+		font: var(--ui-text-chip);
+		text-align: center;
+	}
+
 	/* What leads it and "Start" in one row, which breaks in two only where what leads it, as wide as
-	   it is, doesn't fit beside "Start" at its narrowest, as its longest word: "Start" then spans the
-	   card under it. In the row, what's left over goes half to each, so that what leads it shows
+	   it is, doesn't fit beside "Start" at its narrowest, its words on one line: "Start" then spans
+	   the card under it. In the row, what's left over goes half to each, so that what leads it shows
 	   more of itself, as more faces, and a wider phone's "Start" is wider too. */
 	.row {
 		display: flex;
@@ -142,6 +201,18 @@
 		display: flex;
 		flex: 1 1 0;
 		flex-direction: column;
+	}
+
+	/* On a phone, "Start"'s words never break onto a second line, which would only make it taller
+	   beside what leads it: where they don't fit beside it, "Start" goes under it, across the card.
+	   While it counts, its longer words come closer to its sides, so that a narrow phone still fits
+	   them beside who's in the room. */
+	:global(html:not([data-layout='computer'])) .column > :global(.button) {
+		white-space: nowrap;
+	}
+
+	:global(html:not([data-layout='computer'])) .counting .column > :global(.button) {
+		padding-inline: var(--ui-space-3);
 	}
 
 	/* Who they wait for takes all that's left over, for its words to wrap in as few lines as they

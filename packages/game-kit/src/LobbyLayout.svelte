@@ -7,13 +7,22 @@
 	//   description, in the game's own words, with "How to play", which opens its rules over it.
 	// - The game's options, as the game draws them, and why an ask didn't go through.
 	// - Its foot, always in sight (StartBar): who's in the room, by their faces and how many, which
-	//   opens the list of them over it, where whoever leads the lobby, its host, or in a public room
-	//   anyone seated in it, takes a bot out; its (+), which invites friends where the app can, or adds
-	//   a bot for whoever leads, or with both, opens the choice over it, and
+	//   opens the list of them over it, where the host takes a bot out; its (+), which invites friends
+	//   where the app can, or adds a bot for the host, or with both, opens the choice over it, and
 	//   says under the options how an invite went; and "Start" for whoever may start the game, or for
 	//   everyone else who they wait for: the host, or in a public room, where anyone seated may start
-	//   it, a player. Where bots wouldn't play the game, or
-	//   would make it practice, it says so under how many are in the room.
+	//   it, a player. A public room's bots are its own, seated and taken out by the room itself, so
+	//   nobody there has a way to either. Where bots wouldn't play the game, or would make it
+	//   practice, it says so under how many are in the room. While a public room counts down to start
+	//   the game by itself, the foot says when, on the server's clock, and "Start" starts it now; and
+	//   for a few seconds, who arrived while it counts, as the app tells it.
+	// A public room's lobby, which lasts seconds and always plays the same game at its defaults, is
+	// the game's short card alone: its name, its line and its picture, and under them, where its bots
+	// would play, that the player plays with them while people arrive, which leaves the foot one row;
+	// no "Recommended", description, "How to play" or options. Where the game draws a picture of its
+	// own for it, as the Zapping's wheel of its games, that takes the still picture's place, with the
+	// game's line on how it plays under it, over the line on bots: on a phone under the name, across
+	// the column, as big as what the card leaves over its foot; on a computer in the picture's square.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
 	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
 	// game picks from: the name takes the width there. "How to play" is a round "?" there; on a short phone, the name is a
@@ -23,17 +32,19 @@
 	// send.
 	import { inertWhile, MemberFace, zoomOf } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
+	import { secondsLeft } from './countdown';
 	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
 	import { ICONS } from './icons';
 	import type { LobbyContext, LobbySnapshot } from './lobby';
 	import LobbyPlayers from './LobbyPlayers.svelte';
 	import type { LobbyNote } from './lobbyRequests';
-	import { wouldBePractice } from './practice';
+	import { practiceLine } from './practice';
 	import RequestNote from './RequestNote.svelte';
 	import { returnFocus } from './returnFocus.svelte';
 	import { STAR } from './starIcon';
 	import RulesDialog from './RulesDialog.svelte';
+	import { serverNow } from './serverNow.svelte';
 	import StartBar from './StartBar.svelte';
 	import Theme from './Theme.svelte';
 
@@ -51,14 +62,17 @@
 		onstart,
 		settings,
 		reason,
+		briefPicture,
+		briefLine,
 	}: {
 		/**
 		 * What the lobby's context gives its layout: game-kit's texts, Back, Start's keys, the picture,
-		 * whether the place shows it over the lobby already, the name and the line.
+		 * whether the place shows it over the lobby already, the name and the line, the invite, and
+		 * the server's clock.
 		 */
 		context: Pick<
 			LobbyContext,
-			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'strip' | 'heading' | 'invite'
+			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'strip' | 'heading' | 'invite' | 'clock'
 		>;
 		/** The room's lobby as it is now. */
 		lobby: LobbySnapshot;
@@ -83,6 +97,14 @@
 		settings: Snippet;
 		/** Why the room didn't start, under Start. */
 		reason?: Snippet | undefined;
+		/**
+		 * In a public room's short card, the game's own picture in its still picture's place, as the
+		 * Zapping's wheel of its games: it fills the box it's given, which takes none of the card's
+		 * height of its own.
+		 */
+		briefPicture?: Snippet | undefined;
+		/** In a public room's short card, the game's line on how it plays, under its own picture. */
+		briefLine?: string | undefined;
 	} = $props();
 
 	/** How many faces the foot shows before it counts the rest. */
@@ -102,17 +124,35 @@
 	});
 	const count = $derived(lobby.members.length);
 	const faces = $derived(lobby.members.slice(0, FACES));
-	const watch = $derived(lobby.bots?.watch === true && lobby.members.some((member) => member.bot));
-	const practice = $derived(wouldBePractice(lobby.members, lobby.bots));
+	// A public room's lobby is its game's short card alone, which says it where its bots would play,
+	// rather than the foot under how many are in the room.
+	const brief = $derived(lobby.public === true);
+	// The short card shows the game's own picture where the game draws one.
+	const staged = $derived(brief && briefPicture !== undefined);
+	const practice = $derived(practiceLine(lobby));
+	const watch = $derived(
+		!brief && lobby.bots?.watch === true && lobby.members.some((member) => member.bot),
+	);
+	// What the foot says under how many are in the room, where its card doesn't.
+	const footPractice = $derived(brief ? undefined : practice);
+	// The seconds left until a public room starts the game by itself, on the server's clock, which
+	// is read only while it counts down.
+	const time = serverNow({ now: () => context.clock?.now() ?? null });
+	const next = $derived(
+		lobby.startAt === undefined ? undefined : (secondsLeft(lobby.startAt, time.now) ?? undefined),
+	);
+	// The room's bots are the player's to add and take out where they lead the lobby (`mayStart`) of
+	// a room that isn't public: its host. A public room seats its own and takes them out itself.
+	const keepsBots = $derived(lobby.mayStart && lobby.public !== true);
 	// The list of who's in the room, opened in the foot over the rest.
 	let listed = $state(false);
 
 	// What the (+) adds: friends, by an invite, for whoever is in the room where the app can invite,
-	// and a bot, for whoever leads the lobby (`mayStart`) while the room takes one more. With both,
-	// the choice opens in the foot over the rest, as the list does, its first choice taking the
-	// focus, and Back closing it; as it closes, the focus goes back to the (+).
+	// and a bot, for whoever keeps the bots, while the room takes one more. With both, the choice
+	// opens in the foot over the rest, as the list does, its first choice taking the focus, and Back
+	// closing it; as it closes, the focus goes back to the (+).
 	const invites = $derived(context.invite !== undefined && lobby.members.some((each) => each.you));
-	const bots = $derived(lobby.mayStart && lobby.bots?.more === true);
+	const bots = $derived(keepsBots && lobby.bots?.more === true);
 	let adding = $state(false);
 	// How the last invite went, until the next press of the (+).
 	let invited = $state('');
@@ -173,12 +213,12 @@
 	<div class="place" {@attach hold}>
 		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
 		<div
-			class={['lobby', { strip: context.strip }]}
+			class={['lobby', { strip: context.strip, brief, staged }]}
 			aria-busy={busy}
 			{@attach inertWhile(shown !== null)}
 		>
 			<div class="title">
-				{#if heading?.recommended}
+				{#if heading?.recommended && !brief}
 					<span class="recommended"><Icon icon={STAR} size={14} />{kit('lobby.recommended')}</span>
 				{/if}
 				{#if picker}
@@ -189,17 +229,28 @@
 					<p class="line">{heading.line}</p>
 				{/if}
 			</div>
-			{#if context.picture}
+			{#if brief && briefPicture}
+				<div class="stage"><div class="fill">{@render briefPicture()}</div></div>
+			{:else if context.picture}
 				<div class="picture" {@attach context.picture}></div>
 			{/if}
-			<div class="about">
-				<p class="description">{description}</p>
-				<button type="button" class="how" aria-haspopup="dialog" onclick={openRules}>
-					<Icon icon={ICONS.help} size={18} />
-					<span>{kit('kit.rules')}</span>
-				</button>
-			</div>
-			<div class="options">{@render settings()}</div>
+			{#if !brief}
+				<div class="about">
+					<p class="description">{description}</p>
+					<button type="button" class="how" aria-haspopup="dialog" onclick={openRules}>
+						<Icon icon={ICONS.help} size={18} />
+						<span>{kit('kit.rules')}</span>
+					</button>
+				</div>
+				<div class="options">{@render settings()}</div>
+			{:else}
+				{#if briefLine}
+					<p class="pitch">{briefLine}</p>
+				{/if}
+				{#if practice}
+					<p class="bots"><Icon icon={ICONS.smartToy} size={18} />{kit(practice)}</p>
+				{/if}
+			{/if}
 			{#if note || invited}
 				<div class="asked">
 					{#if note}
@@ -220,6 +271,8 @@
 				{claimStart}
 				{lead}
 				above={listed ? list : adding ? adds : undefined}
+				{next}
+				arrived={lobby.arrived}
 			/>
 		</div>
 		{#if shown !== null}
@@ -237,7 +290,7 @@
 {#snippet lead()}
 	<button
 		type="button"
-		class={['who', { noted: practice || watch }]}
+		class={['who', { noted: footPractice !== undefined || watch }]}
 		aria-expanded={listed}
 		aria-controls="{id}-list"
 		onclick={() => {
@@ -255,10 +308,8 @@
 		</span>
 		<span class="count">
 			<span>{count === 1 ? kit('lobby.countOne') : kit('lobby.count', { count })}</span>
-			{#if practice}
-				<span class="aside"
-					><Icon icon={ICONS.smartToy} size={14} />{kit('lobby.botsPractice')}</span
-				>
+			{#if footPractice}
+				<span class="aside"><Icon icon={ICONS.smartToy} size={14} />{kit(footPractice)}</span>
 			{:else if watch}
 				<span class="aside">{kit('lobby.botsWatch')}</span>
 			{/if}
@@ -298,13 +349,7 @@
 
 {#snippet list()}
 	<div id="{id}-list" class="list">
-		<LobbyPlayers
-			{kit}
-			members={lobby.members}
-			bots={lobby.bots}
-			leading={lobby.mayStart}
-			{onRemoveBot}
-		/>
+		<LobbyPlayers {kit} members={lobby.members} bots={lobby.bots} {keepsBots} {onRemoveBot} />
 	</div>
 {/snippet}
 
@@ -427,6 +472,66 @@
 
 	.lobby > :global(.bar) {
 		grid-area: foot;
+	}
+
+	/* A public room's short card: the name and the picture side by side, and under them, across the
+	   column, the line on its bots, with nothing else over the foot. */
+	.brief {
+		grid-template-rows: auto auto auto 1fr auto;
+		grid-template-areas:
+			'title picture'
+			'bots bots'
+			'asked asked'
+			'. .'
+			'foot foot';
+	}
+
+	.bots {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
+		grid-area: bots;
+		margin-top: var(--ui-space-4);
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
+	}
+
+	/* With the game's own picture: on a phone, the name across the column, the picture under it
+	   taking what the card leaves over its foot, never less than the still picture's side, and
+	   under it the game's line on how it plays, then the line on bots, close to it. */
+	.staged {
+		grid-template-rows: auto 1fr auto auto auto auto;
+		grid-template-areas:
+			'title title'
+			'stage stage'
+			'pitch pitch'
+			'bots bots'
+			'asked asked'
+			'foot foot';
+	}
+
+	.stage {
+		position: relative;
+		grid-area: stage;
+		min-height: var(--picture);
+		margin-top: var(--ui-space-4);
+	}
+
+	/* What the game draws fills it, and takes none of the card's height of its own, so that the
+	   card's foot stays where it is. */
+	.fill {
+		position: absolute;
+		inset: 0;
+	}
+
+	.pitch {
+		grid-area: pitch;
+		margin-top: var(--ui-space-4);
+		font: var(--ui-text-label);
+	}
+
+	.pitch + .bots {
+		margin-top: var(--ui-space-2);
 	}
 
 	/* "How to play", the faces that open who's in the room, and what the (+) adds: in the world's
@@ -666,8 +771,15 @@
 
 	:global(html:not([data-layout='computer'])[data-short~='700']) .description,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .options,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .bots,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .stage,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .pitch,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .asked {
 		margin-top: var(--ui-space-3);
+	}
+
+	:global(html:not([data-layout='computer'])[data-short~='700']) .pitch + .bots {
+		margin-top: var(--ui-space-2);
 	}
 
 	/* On a computer, the picture takes the world's right, beside the head and the options, and the
@@ -682,6 +794,35 @@
 			'. picture'
 			'foot foot';
 		column-gap: var(--ui-space-7);
+	}
+
+	:global(html[data-layout='computer']) .brief {
+		grid-template-areas:
+			'title picture'
+			'bots picture'
+			'asked picture'
+			'. picture'
+			'foot foot';
+	}
+
+	/* The game's own picture in the still picture's square, and its line on how it plays with the
+	   rest of the words. */
+	:global(html[data-layout='computer']) .staged {
+		grid-template-rows: auto auto auto auto 1fr auto;
+		grid-template-areas:
+			'title stage'
+			'pitch stage'
+			'bots stage'
+			'asked stage'
+			'. stage'
+			'foot foot';
+	}
+
+	:global(html[data-layout='computer']) .stage {
+		align-self: start;
+		min-height: 0;
+		margin-top: 0;
+		aspect-ratio: 1 / 1;
 	}
 
 	/* It stays in sight as long options scroll the words past it. */

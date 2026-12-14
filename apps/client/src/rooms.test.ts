@@ -1214,6 +1214,34 @@ describe('a public room asked for from the Activity’s room', () => {
 		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
 		expect(rooms.state).toMatchObject({ kind: 'room', room: CALL, way: 'activity' });
 	});
+
+	it('is looked for in another language where one is named, as the way to a room in it asks', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, { status: 200, body: CALL });
+		server.answer(ROOMS, { status: 200, body: PUBLIC });
+		const { rooms, sockets } = setUp({ server, activity: INSTANCE });
+		await welcomed(rooms, sockets);
+		await expect(rooms.findPublic('en')).resolves.toEqual({ room: PUBLIC });
+		expect(server.calls.at(-1)).toMatchObject({ body: { public: true, locale: 'en' } });
+	});
+
+	it('keeps the Activity’s room as home from one public room to another, as in another language', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, { status: 200, body: CALL }, { status: 200, body: CALL });
+		const { rooms, sockets } = setUp({ server, activity: INSTANCE });
+		await welcomed(rooms, sockets);
+		rooms.move(PUBLIC, 'public');
+		const first = await welcomed(rooms, sockets);
+		const other: RoomRef = { roomId: 'f1e2'.repeat(16), code: 'OTRA' };
+		rooms.move(other, 'public');
+		expect(sentOn(first.socket).at(-1)).toEqual({ t: 'act', type: 'room.leave' });
+		expect(rooms.state).toMatchObject({ room: other, way: 'public', homeElsewhere: true });
+		await welcomed(rooms, sockets);
+		rooms.leave();
+		await settle();
+		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: CALL, way: 'activity' });
+	});
 });
 
 describe('the player’s own room asked for from a public room', () => {

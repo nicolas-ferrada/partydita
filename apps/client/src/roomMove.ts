@@ -3,6 +3,7 @@
 // room they leave told first (rooms.ts). Only where someone else is in the room they'd leave, a
 // person here now or anyone in its audience, they're asked first, and "Stay" keeps them. A code
 // that isn't one, is the room's own, or finds no room says so under the field, and nothing moves.
+// The same question asks before a private room's way to a public room goes (publicWays.ts).
 import type { MessageKey } from '@partydita/core';
 import { roomCode, type RoomRef } from '@partydita/protocol';
 import type { Step } from './maintenance';
@@ -20,7 +21,9 @@ export type MoveState =
 	/** Why the code took the player nowhere. */
 	| { readonly kind: 'failed'; readonly failure: CodeNote }
 	/** The question, before moving to `room`. */
-	| { readonly kind: 'asking'; readonly room: RoomRef };
+	| { readonly kind: 'asking'; readonly room: RoomRef }
+	/** The question, before another way out of the room goes: `then`. */
+	| { readonly kind: 'asking'; readonly then: () => void };
 
 export interface RoomMove {
 	/** A store's subscribe: calls `run` with the state now and whenever it changes. */
@@ -31,7 +34,13 @@ export interface RoomMove {
 	 * is looked for, and the player moved, is asked first, or is told why not. Never rejects.
 	 */
 	join(typed: string): Promise<void>;
-	/** The question's "Go": moves the player to the room it asks about. */
+	/**
+	 * The question before another way out of the room goes, as a private room's to a public room,
+	 * whose "Go" runs `then`. Only in a room, while no code's room is on its way nor the question
+	 * asks.
+	 */
+	ask(then: () => void): void;
+	/** The question's "Go": moves the player to the room it asks about, or goes its way. */
 	go(): void;
 	/**
 	 * The question's "Stay", a tap outside, Escape or B: the player stays where they are. Says
@@ -119,8 +128,16 @@ export function createRoomMove({ rooms, onMove, onMaintenance }: RoomMoveOptions
 			if ('room' in stay && othersHere(stay.room)) set({ kind: 'asking', room: found.room });
 			else moveTo(found.room);
 		},
+		ask(then) {
+			const busy = state.kind === 'finding' || state.kind === 'asking';
+			if (rooms.state.kind === 'room' && !busy) set({ kind: 'asking', then });
+		},
 		go() {
-			if (state.kind === 'asking') moveTo(state.room);
+			if (state.kind !== 'asking') return;
+			if ('room' in state) return moveTo(state.room);
+			const { then } = state;
+			set(IDLE);
+			then();
 		},
 		back() {
 			if (state.kind !== 'asking') return false;

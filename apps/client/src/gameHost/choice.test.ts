@@ -305,7 +305,7 @@ describe('the host’s pick', () => {
 		expect(pickGame(SECRET)).toEqual({
 			type: 'room.select_game',
 			payload: { gameId: 'hidden_word' },
-			errors: ['not_host', 'in_game', 'unknown_game', 'bad_options'],
+			errors: ['public_room', 'not_host', 'in_game', 'unknown_game', 'bad_options'],
 		});
 	});
 

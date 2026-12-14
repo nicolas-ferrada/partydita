@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { translator } from './dictionaries';
+import { MESSAGES, translator } from './dictionaries';
 import { es } from './es';
 import { LOCALES } from './locale';
-import { localeName, localeShortName } from './names/names';
+import { localeGoTo, localeName, localeShortName } from './names/names';
 import { es as esNames } from './names/es';
+import { pt as ptNames } from './names/pt';
 import { fillText, translatorOf } from './translate';
 
 // The Spanish expectations are read from the Spanish locale files, so Spanish text stays in them.
@@ -18,7 +19,7 @@ describe('translator', () => {
 			'Connecting to Discord…',
 		);
 		expect(translator('es')('profile.founderProgress', { level: 'X', goal: 'Y' })).toBe(
-			es['profile.founderProgress'].replace('{level}', 'X').replace('{goal}', 'Y'),
+			MESSAGES.es['profile.founderProgress'].replace('{level}', 'X').replace('{goal}', 'Y'),
 		);
 	});
 
@@ -56,6 +57,12 @@ describe('translatorOf', () => {
 			es['status.loading'].replace('{platform}', '12,345.5'),
 		);
 	});
+
+	it('gives an empty text for a key whose text isn’t there yet, one that comes after the first screen', () => {
+		const t = translatorOf('es', es);
+		expect(t('profile.edit')).toBe('');
+		expect(translatorOf('es', MESSAGES.es)('profile.edit')).toBe(MESSAGES.es['profile.edit']);
+	});
 });
 
 describe('fillText', () => {
@@ -88,6 +95,17 @@ describe('localeShortName', () => {
 		for (const locale of LOCALES) {
 			const short = localeShortName(locale).toLowerCase();
 			expect(localeName(locale).toLowerCase().startsWith(short), locale).toBe(true);
+		}
+	});
+});
+
+describe('localeGoTo', () => {
+	it('says the way to a room in each locale in its own language, naming it', () => {
+		expect(localeGoTo('en')).toBe('Go to a room in English');
+		expect(localeGoTo('es')).toBe(esNames.goTo);
+		expect(localeGoTo('pt')).toBe(ptNames.goTo);
+		for (const locale of LOCALES) {
+			expect(localeGoTo(locale).toLowerCase(), locale).toContain(localeName(locale).toLowerCase());
 		}
 	});
 });

@@ -2,6 +2,18 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.67.0
+
+- **Public rooms always play Shuffle,** every game a bit at a time. Their lobby shows it as a turning wheel with every game on it: each round, the wheel picks one, five rounds, the last one counts double. Nobody there picks another game; to choose one, play it in your private room.
+- **Public rooms fill their own table with bots** while people arrive, up to four at the table, and people take the bots' seats between games. There are no bot buttons there.
+- **The next game in a public room starts by itself.** The lobby counts down, and so does the plaza, over Play, so you're never taken to the table without warning. Each newcomer gets at least 20 seconds, and "Start now" goes sooner. "Play again" on the podium starts the same game at once in your room, and Shuffle again in a public room.
+- **Go from one room to another in Friends.** A public room lists the public rooms in other languages, with how many people are playing in each, and "Create a private room". Your private room lists the public rooms, yours first, and asks before you leave friends behind. In the settings, picking another language in a public room offers a room in that language.
+- **Back after more than five minutes** to a public game everyone left, you land in the lobby instead of the frozen game.
+- **A public room's lobby is lighter on a phone:** one card, and Start on one line beside who's at the table.
+- **When a public room says no,** it tells you its rule and what you can do, instead of "Nobody can do that".
+- **Shuffle's wheel shows its middle and its whole pointer** as it spins.
+- **Behind the scenes:** the first screen waits for fewer texts, and the rest come with the screen that shows them.
+
 ## 0.66.0
 
 - **Public rooms have no host.** Strangers meet there, so nobody can remove or block anyone. Anyone playing in the room picks the game, starts it, adds bots and moves on when something is over.

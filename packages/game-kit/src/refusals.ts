@@ -11,7 +11,7 @@ const SHARED = {
 	spectator: 'kit.refused.watching',
 	no_game: 'kit.refused.noGame',
 	// The room's "End game", and a game's action that cuts someone short, from a view that offered
-	// it late: a public room has no host.
+	// it late: a public room has no host, and its game moves on by its own clock, which the text says.
 	public_room: 'kit.refused.publicRoom',
 } as const satisfies Readonly<Record<string, KitKey>>;
 

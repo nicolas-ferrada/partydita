@@ -25,7 +25,9 @@ export type LobbyRefusal = Extract<
 	| 'lobby.botGone'
 	| 'lobby.noAwardsYet'
 	| 'lobby.moving'
-	| 'kit.refused.publicRoom'
+	| 'lobby.publicRoom'
+	| 'kit.refused.watching'
+	| 'room.serversFull'
 	| 'failure.wait'
 	| 'failure.unexpected'
 >;
@@ -49,8 +51,14 @@ const REFUSALS: Readonly<Record<string, LobbyRefusal>> = {
 	no_awards_yet: 'lobby.noAwardsYet',
 	// A public room moving its people to a fuller one: a start waits until they're gone.
 	moving: 'lobby.moving',
-	// The room's language, which a public room keeps, as a game's refusal says it.
-	public_room: 'kit.refused.publicRoom',
+	// A public room, which always plays the Zapping at its defaults, keeps its language and seats its
+	// own bots: nobody picks there, and the press that met it rarely shows, as from a view a moment
+	// old. It says the rule, and the way to pick: the player's private room.
+	public_room: 'lobby.publicRoom',
+	// Playing a game again from its podium, which one who only watched it may not, and which the
+	// servers may have no room for, as a room's way in says it.
+	spectator: 'kit.refused.watching',
+	servers_full: 'room.serversFull',
 	rate_limited: 'failure.wait',
 };
 

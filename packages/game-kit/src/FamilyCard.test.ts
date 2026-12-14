@@ -1,17 +1,14 @@
 // The card that asks a player in a public room whether they play with their family, drawn to HTML:
-// the question as its heading, "Invite your family" and its close.
+// the question as its heading, "Invite your family" in the secondary look, and its close.
 import { LOCALES, translator, type Locale } from '@partydita/core';
-import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import FamilyInviteCard from './FamilyInviteCard.svelte';
+import FamilyCard from './FamilyCard.svelte';
 
 function cardIn(locale: Locale): string {
-	const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
-	return render(FamilyInviteCard, { props: { i18n, onInvite() {}, onClose() {} } }).body.replace(
-		/<!--.*?-->/g,
-		'',
-	);
+	return render(FamilyCard, {
+		props: { kit: translator(locale), onInvite() {}, onClose() {} },
+	}).body.replace(/<!--.*?-->/g, '');
 }
 
 describe('the card that invites the family', () => {
@@ -19,7 +16,7 @@ describe('the card that invites the family', () => {
 		const t = translator(locale);
 		const html = cardIn(locale);
 		expect(html).toMatch(new RegExp(`<h2[^>]*>${escaped(t('family.title'))}</h2>`));
-		expect(html).toMatch(buttonSaying(t('family.invite')));
+		expect(html).toMatch(buttonSaying('secondary', t('family.invite')));
 		expect(html).toContain(`aria-label="${t('family.close')}"`);
 	});
 
@@ -29,9 +26,20 @@ describe('the card that invites the family', () => {
 		expect(labelled).toBeDefined();
 		expect(html).toContain(`<h2 id="${labelled}"`);
 	});
+
+	it('has no primary of its own, and its button before its close', () => {
+		const html = cardIn('en');
+		expect(html).not.toContain('button primary');
+		const t = translator('en');
+		expect(html.indexOf(t('family.invite'))).toBeLessThan(
+			html.indexOf(`aria-label="${t('family.close')}"`),
+		);
+	});
 });
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const buttonSaying = (text: string) =>
-	new RegExp(`<button[^>]*>[\\s\\S]*${escaped(text)}[\\s\\S]*</button>`);
+const buttonSaying = (look: string, text: string) =>
+	new RegExp(
+		`<button[^>]*class="button ${look}[^"]*"[^>]*>[\\s\\S]*?${escaped(text)}[\\s\\S]*?</button>`,
+	);

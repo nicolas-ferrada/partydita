@@ -24,6 +24,7 @@ import type {
 } from '@partydita/game-kit';
 import type { GameCard } from '@partydita/game-kit/card';
 import type { DressingId } from '@partydita/plaza';
+import type { WithLaterTexts } from '@partydita/ui';
 import { card as hiddenWordCard } from '@partydita/hidden_word/card';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
 import { wheelLine as hiddenWordWheel } from '@partydita/hidden_word/wheelLine';
@@ -308,6 +309,24 @@ export function offeredGames(offer: string | undefined, extra = EXTRA_GAMES): Ga
 		...GAMES,
 		...Object.fromEntries(Object.entries(extra).filter(([id]) => named.has(id))),
 	};
+}
+
+/**
+ * The games `registry` lists, each fetched with the texts that come after the first screen too,
+ * which game-kit's pieces show (`withLaterTexts`), so that a game never shows one before it's there.
+ */
+export function loadingWithTexts(
+	registry: GameRegistry,
+	withLaterTexts: WithLaterTexts,
+): GameRegistry {
+	return Object.fromEntries(
+		Object.entries(registry).map(([id, entry]): [string, GameEntry] => [
+			id,
+			entry.playsRounds
+				? { ...entry, load: withLaterTexts(entry.load) }
+				: { ...entry, load: withLaterTexts(entry.load) },
+		]),
+	);
 }
 
 /** A game this app has, by the id the room names it by. */

@@ -5,8 +5,9 @@ export const KB = 1000;
 
 /**
  * The entry: every file the browser loads before the app is interactive, without the plaza, the
- * fonts its first screen draws in, which come as it draws, and the texts of the larger language,
- * which it waits for. A font's subset that only a rare character fetches counts too.
+ * fonts its first screen draws in, which come as it draws, and the texts of the larger language that
+ * it waits for, those its first screen shows: the rest come after it. A font's subset that only a
+ * rare character fetches counts too.
  */
 export const ENTRY_BUDGET = 250 * KB;
 

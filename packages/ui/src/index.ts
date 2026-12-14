@@ -33,7 +33,13 @@ export {
 	type GamepadNavigationOptions,
 	type PadButton,
 } from './gamepad/navigation';
-export { createI18n, type I18n, type I18nOptions, type StartedI18n } from './i18n.svelte';
+export {
+	createI18n,
+	type I18n,
+	type I18nOptions,
+	type StartedI18n,
+	type WithLaterTexts,
+} from './i18n.svelte';
 export { default as Icon } from './Icon.svelte';
 export { default as IconButton } from './IconButton.svelte';
 export { ICONS, type IconName } from './icons';

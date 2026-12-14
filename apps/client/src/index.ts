@@ -3,7 +3,8 @@
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, where a page whose link finds
 // another room leaves the one they were last in, and the move to another room by a code
-// typed in the room's panel, the plaza following it, what
+// typed in the room's panel, or from a public room to one in another language or the player's own, the plaza following
+// it, what
 // the room's panel needs and what follows the stay as it goes, Friends, which holds the room's
 // panel, or where home couldn't come the ways in, and opens by itself where they say something, Play and its first-time tip, the
 // game running there, the graphics
@@ -22,6 +23,7 @@ import {
 	createApiClient,
 	createRoomConnection,
 	createSession,
+	loadLaterMessages,
 	loadMessages,
 	offeredLocales,
 	preferenceStorage,
@@ -71,7 +73,7 @@ import { gameMemories, kitMemory } from './gameHost/memory';
 import GameArt from './gameHost/GameArt.svelte';
 import { lobbyBack, lobbyLauncher, lobbyStart } from './gameHost/lobby';
 import { createPreload } from './gameHost/preload';
-import { offeredGames } from './gameHost/registry';
+import { loadingWithTexts, offeredGames } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
@@ -104,6 +106,9 @@ import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { followCountdown } from './publicCountdown';
+import { createPeopleWatch } from './publicPeople';
+import { createPublicWays } from './publicWays';
 import { createPublicOffer } from './publicOffer';
 import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
@@ -162,22 +167,24 @@ const version = createVersionWatch({
 	timers: window,
 	now: () => performance.now(),
 });
-// The games this build lists: every game, and those only the dev environment's server plays yet
-// where the build's setting names them, so that production never lists one its server doesn't have.
-const games = offeredGames(import.meta.env.VITE_EXTRA_GAMES);
-
-// The texts of the player's language are asked for now, so that they come while the rest starts,
-// and the first screen waits for them. Some web views list no languages and only name one. The
-// build's setting names the languages it offers besides Spanish and English: known as the client
-// builds, so a player is never offered one the server of its environment doesn't play.
+// The texts of the player's language that the first screen shows are asked for now, so that they
+// come while the rest starts, and the first screen waits for them; the rest come with the first
+// chunk that shows one. Some web views list no languages and only name one. The build's setting
+// names the languages it offers besides Spanish and English: known as the client builds, so a
+// player is never offered one the server of its environment doesn't play.
 const i18n = createI18n({
 	platform,
 	languages: [...navigator.languages, navigator.language],
 	offered: offeredLocales(import.meta.env.VITE_EXTRA_LOCALES),
 	load: loadMessages,
+	loadLater: loadLaterMessages,
 	version,
 	timers: window,
 });
+// The games this build lists: every game, and those only the dev environment's server plays yet
+// where the build's setting names them, so that production never lists one its server doesn't have.
+// Each comes with the texts that come after the first screen, which game-kit's pieces show.
+const games = loadingWithTexts(offeredGames(import.meta.env.VITE_EXTRA_GAMES), i18n.withLaterTexts);
 const session = createSession({
 	api: hearOutdated(
 		createApiClient((path, request) => window.fetch(path, request)),
@@ -393,6 +400,9 @@ const plazaRoom = createPlazaRoom({
 // One of Partydita's team coming into the room the player is in: a notice for a few seconds, and
 // their entrance in the 3D plaza whenever one is drawn.
 const teamEntrance = followTeamEntrances({ rooms, timers: window });
+// A public room's countdown to start its game by itself, which the plaza shows over Play, with who
+// arrived meanwhile, which the plaza and the lobby say for a few seconds.
+const countdown = followCountdown({ rooms, registry: games, timers: window });
 // The gestures and quick phrases of the room the player is in, and their sheet, from their button in
 // the bar, the dock or at a table, which closes once the player may make none, as out of the room.
 // The account's shop, whose coins the bar's Profile shows and whose gestures the sheet marks, comes
@@ -427,6 +437,28 @@ const reportGame = (error: unknown): void =>
 	queueMicrotask(() => {
 		throw error;
 	});
+// Friends are invited the platform's own way, where it has one, with the site's link to the room
+// and the line that says what it is, in the language on screen as the player invites. The room's QR
+// code carries the same link, which a platform that invites by it copies alone too.
+const { invite, copyLink, linkTo } = roomInvites(
+	platform.invite,
+	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
+	i18n,
+);
+// How an invite went, from the bar's Invite or the family card, for a few seconds among the notices.
+const invited = createInviteNotes(window);
+// On the podium of a public room's game, at most once a day on the device: a card asks whether the
+// player plays with their family, its button inviting to their own room, which is asked for as the
+// podium comes, and taking them there, the invite's note saying how it went. The game's podium
+// draws it.
+const family = createFamilyInvite({
+	rooms,
+	invite,
+	invited,
+	views,
+	storage: platform.storage,
+	now: () => Date.now(),
+});
 // The game running in the room, while it's one this app has: its module loads as it starts, and it
 // plays under the strip until it ends, when the version watch checks for a newer build. As it
 // starts, the player sits at its table, in their seat there, or from the room's audience, watches it
@@ -439,7 +471,8 @@ const reportGame = (error: unknown): void =>
 // version doesn't have, the version watch checks for a newer build at once, and the card there
 // offers the platform's way to one. A game's module, or a round's, that didn't come has the version
 // watch check at once too, and says a new version is ready where a newer build took it away. Its
-// "Share" opens the dialog that shares its result, which closes as its stay ends.
+// "Share" opens the dialog that shares its result, which closes as its stay ends, and its podium
+// draws the family card while it shows.
 const memory = gameMemories(platform.storage);
 const stayNow = () => (rooms.state.kind === 'room' ? rooms.state.connection : undefined);
 // The share dialog closes as the stay it opened in ends, whether a game ends with it or ended before.
@@ -470,16 +503,40 @@ const host = createGameHost({
 	},
 	onMissingRound: () => version.checkNow(),
 	share: (shared) => sharing.open(shared, stayNow()),
+	family,
 	version,
 });
-// Friends are invited the platform's own way, where it has one, with the site's link to the room
-// and the line that says what it is, in the language on screen as the player invites. The room's QR
-// code carries the same link, which a platform that invites by it copies alone too.
-const { invite, copyLink, linkTo } = roomInvites(
-	platform.invite,
-	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
-	i18n,
-);
+// A code typed in the room's panel takes the player to its room in one step, Friends closing as the
+// room it shows is left, or asks first where someone else is in it. Why a code took them nowhere
+// goes as Friends closes.
+const move = createRoomMove({
+	rooms,
+	onMove: () => friends.setOpen(false),
+	onMaintenance: (step) => maintenance.report(step),
+});
+friends.subscribe((open) => {
+	if (!open) move.clear();
+});
+// From a public room, which keeps its language, the ways out: to one in another language, the app's
+// language switched to it, from the settings and the room's panel, never in streamer mode; and to
+// the player's own room, from the panel, where home is it. Each goes at once, the settings and
+// Friends closing behind it, as the room they showed is left. The panel shows how many play in
+// public rooms in each language beside its ways. From a private room, out of an Activity, the
+// panel's ways to a public room in each language, which ask first, as a code does, where someone
+// else is in the room.
+const publicWays = createPublicWays({
+	rooms,
+	views,
+	streamer: streamerMode,
+	setLocale: (locale) => i18n.setLocale(locale),
+	onMove: () => {
+		menu.setOpen(false);
+		friends.setOpen(false);
+	},
+	onMaintenance: (step) => maintenance.report(step),
+	ask: (then) => move.ask(then),
+});
+const publicPeople = createPeopleWatch({ session, timers: window });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
 // Start Enter and A, its picture, its card's scene whole, and its invite, to the room the player is
 // in, saying how it went where the platform doesn't. Where the game's module didn't come, the
@@ -492,6 +549,7 @@ const launchLobby = lobbyLauncher({
 	contentLocales: i18n.offered,
 	kit: i18n.t,
 	report: reportGame,
+	arrivals: countdown,
 	memory,
 	back: lobbyLayers,
 	start: lobbyStarts,
@@ -539,17 +597,6 @@ standUpWhenStayEnds(rooms, views);
 openFriendsWhenNeeded(rooms, friends);
 views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
-});
-// A code typed in the room's panel takes the player to its room in one step, Friends closing as the
-// room it shows is left, or asks first where someone else is in it. Why a code took them nowhere
-// goes as Friends closes.
-const move = createRoomMove({
-	rooms,
-	onMove: () => friends.setOpen(false),
-	onMaintenance: (step) => maintenance.report(step),
-});
-friends.subscribe((open) => {
-	if (!open) move.clear();
 });
 // Play sits the player at their room's table from anywhere in the plaza, at once while the room is
 // on its way, and its tip shows until the player first sits on the device.
@@ -649,20 +696,6 @@ const profile = followProfile({ session, rooms });
 // What a game gave the player and who else went up a level, on a card for a few seconds, the
 // session renewed after a level up, which it carries, and the shop asked for again after coins.
 const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
-// How an invite from the bar's Invite went, for a few seconds among the notices.
-const invited = createInviteNotes(window);
-// After a game in a public room, once the card after it closes, at most once a day on the device: a
-// card asks whether the player plays with their family, its button inviting to their own room, which
-// is asked for as it comes, and taking them there, the invite's note saying how it went.
-const family = createFamilyInvite({
-	rooms,
-	invite,
-	invited,
-	views,
-	afterGame,
-	storage: platform.storage,
-	now: () => Date.now(),
-});
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
 // good on the device, each shown in one room per page.
@@ -842,6 +875,7 @@ void i18n.ready.then(() => {
 		props: {
 			platform,
 			i18n,
+			withLaterTexts: i18n.withLaterTexts,
 			// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
 			// (tools/csp/build.ts).
 			build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
@@ -911,7 +945,7 @@ void i18n.ready.then(() => {
 			liveNote,
 			hostNote,
 			activity: { offer: publicOffer, back: callReturn },
-			family,
+			publicWays: { ways: publicWays, people: publicPeople },
 			teamEntrance,
 			liveEnd,
 			leaving,
@@ -919,6 +953,7 @@ void i18n.ready.then(() => {
 			friends,
 			play,
 			playTip,
+			countdown,
 			inRoom: {
 				members,
 				audience,

@@ -1,7 +1,8 @@
 // A game's lobby where it's launched from, with a second game, fake, that the client knows only
 // through the registry: its own lobby mounts with the room's lobby, its own texts and game-kit's,
-// sends the room's actions, follows the room, takes Back and Start's keys, gets its picture drawn
-// where the place draws one, and goes as the place lets it go.
+// sends the room's actions, follows the room, and who arrived while a public room counts down,
+// takes Back and Start's keys, gets its picture drawn where the place draws one, and goes as the
+// place lets it go.
 import {
 	translator,
 	type ActionOutcome,
@@ -20,12 +21,20 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { fakeCard } from './fakeCard';
-import { lobbyBack, lobbyLauncher, lobbySnapshot, lobbyStart } from './lobby';
+import {
+	lobbyBack,
+	lobbyLauncher,
+	lobbySnapshot,
+	lobbyStart,
+	type LobbyLauncherOptions,
+} from './lobby';
 import { listedGames, type GameRegistry, type ListedGame } from './registry';
 
 const SOL = 'p-sol';
 const LUNA = 'p-luna';
 const BOT = '@bot:1';
+// The server's time, as the stay's clock says it.
+const NOW = 1_793_551_000_000;
 
 const player = (id: string, name: string, platform = 'web'): RoomPlayer => ({
 	id,
@@ -127,7 +136,8 @@ function fakeStay(room: RoomSnapshot = roomWith()) {
 	const runs = new Set<(state: RoomConnectionState) => void>();
 	const acted: Action<string>[] = [];
 	const done: ActionOutcome = { ok: true, answer: { t: 'ack', cid: 'cid-1' } };
-	const connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'> = {
+	const connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act' | 'clock'> = {
+		clock: { now: () => NOW },
 		subscribe(run) {
 			const entry = (now: RoomConnectionState): void => run(now);
 			runs.add(entry);
@@ -162,6 +172,8 @@ function setUp({
 	newer = false,
 	picture,
 	invite,
+	arrivals,
+	room,
 }: {
 	failing?: boolean;
 	loads?: (module: GameModule) => Promise<GameModule>;
@@ -169,13 +181,15 @@ function setUp({
 	newer?: boolean;
 	picture?: (game: ListedGame, target: HTMLElement) => () => void;
 	invite?: () => Promise<string>;
+	arrivals?: LobbyLauncherOptions['arrivals'];
+	room?: RoomSnapshot;
 } = {}) {
 	const quiz = fakeQuiz({ failing });
 	let locale: Locale = 'en';
 	const reported: unknown[] = [];
 	const registry = registryWith(() => loads(quiz.module));
 	const [game] = listedGames(registry) as [ListedGame];
-	const stay = fakeStay();
+	const stay = fakeStay(room);
 	const back = lobbyBack();
 	const start = lobbyStart();
 	const launch = lobbyLauncher({
@@ -190,6 +204,7 @@ function setUp({
 		start,
 		...(picture && { picture }),
 		...(invite && { invite }),
+		...(arrivals && { arrivals }),
 	});
 	return {
 		quiz,
@@ -232,9 +247,21 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 		expect(lobbySnapshot({ ...roomWith(), view: during }, 'quiz', CONTENT).bots).toBeNull();
 	});
 
-	it('keeps a public room’s language, which nobody picks, and any other room’s open to the host', () => {
-		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT).localeFixed).toBe(true);
-		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT)).not.toHaveProperty('localeFixed');
+	it('says when a public room starts the game by itself, while it counts down, and nothing otherwise', () => {
+		const counting = roomWith({ public: true, hostId: null, startAt: NOW + 8_000 });
+		expect(lobbySnapshot(counting, 'quiz', CONTENT).startAt).toBe(NOW + 8_000);
+		expect(lobbySnapshot(roomWith({ public: true }), 'quiz', CONTENT)).not.toHaveProperty(
+			'startAt',
+		);
+		expect(lobbySnapshot(roomWith(), 'quiz', CONTENT)).not.toHaveProperty('startAt');
+	});
+
+	it('says who arrived while its countdown runs, where it’s told, only while it counts down', () => {
+		const counting = roomWith({ public: true, hostId: null, startAt: NOW + 20_000 });
+		expect(lobbySnapshot(counting, 'quiz', CONTENT, 'Beto').arrived).toBe('Beto');
+		expect(lobbySnapshot(counting, 'quiz', CONTENT)).not.toHaveProperty('arrived');
+		const started = roomWith({ public: true, hostId: null });
+		expect(lobbySnapshot(started, 'quiz', CONTENT, 'Beto')).not.toHaveProperty('arrived');
 	});
 
 	it('lets the host alone start, and in a public room, which it says, anyone seated too', () => {
@@ -311,6 +338,13 @@ describe('a game’s lobby where it’s launched from', () => {
 		const pick = selectGame('quiz');
 		await expect(quiz.lobbies[0]?.context.act(pick)).resolves.toBe(stay.done);
 		expect(stay.acted).toEqual([pick]);
+	});
+
+	it('gives it the stay’s clock, the server’s, which its countdown to a public room’s start runs on', async () => {
+		const { quiz, launched } = setUp();
+		launched.attach(target());
+		await settled();
+		expect(quiz.lobbies[0]?.context.clock?.now()).toBe(NOW);
 	});
 
 	it('follows the room, and keeps it as it last was while the room opens again', async () => {
@@ -457,5 +491,43 @@ describe('inviting friends from the lobby', () => {
 		launched.attach(target());
 		await settled();
 		expect(quiz.lobbies[0]?.context.invite).toBeUndefined();
+	});
+});
+
+describe('who arrived while a public room counts down, in the lobby', () => {
+	/** Who arrived, as the app says it, which the test changes. */
+	function fakeArrivals() {
+		const runs = new Set<(now: { readonly arrived?: string } | null) => void>();
+		return {
+			arrivals: {
+				subscribe(run: (now: { readonly arrived?: string } | null) => void) {
+					runs.add(run);
+					run(null);
+					return () => void runs.delete(run);
+				},
+			},
+			runs,
+			set(now: { readonly arrived?: string } | null) {
+				for (const run of [...runs]) run(now);
+			},
+		};
+	}
+
+	it('follows who the app says arrived, while the lobby shows', async () => {
+		const told = fakeArrivals();
+		const { quiz, launched } = setUp({
+			arrivals: told.arrivals,
+			room: roomWith({ public: true, hostId: null, startAt: NOW + 20_000 }),
+		});
+		const detach = launched.attach(target());
+		await settled();
+		const seen = () => quiz.lobbies[0]?.seen.map((lobby) => lobby.arrived);
+		expect(seen()).toEqual([undefined]);
+		told.set({ arrived: 'Beto' });
+		told.set({ arrived: 'Beto' });
+		told.set({});
+		expect(seen()).toEqual([undefined, 'Beto', undefined]);
+		detach();
+		expect(told.runs.size).toBe(0);
 	});
 });

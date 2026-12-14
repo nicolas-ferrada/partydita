@@ -113,6 +113,8 @@
 		live={screen.live}
 		crowd={screen.crowd}
 		share={given.share}
+		again={given.again}
+		family={given.family}
 		enter={enterOf(game)}
 		startLine={room.current.started ? t('startLine') : null}
 		covered={layer !== null}

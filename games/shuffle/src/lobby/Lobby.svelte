@@ -1,12 +1,16 @@
 <script lang="ts">
 	// The Zapping's lobby, wherever it's launched from, before a game, laid out as the game's world:
-	// its four options that matter most as chips, its pace, the games' language, the rounds and the
+	// its four options that matter most as chips, its pace, the games' language, the rounds, with the
+	// count the room holds among them where no pace sets it, and the
 	// games that can come up, turned on and off by name, every one on where the room holds none, a
 	// press that would leave fewer than the API takes dimmed, which whoever may start the game picks
 	// (the lobby's `mayStart`), and everyone else reads. For them, closed until opened, the rest:
 	// whether the last round counts double. Their "Start" stays at the foot, and everyone else reads
 	// who starts it. Every choice is an action the room decides on: what shows is the room's lobby,
-	// and a refusal says why, with "Try again" for one that got no answer.
+	// and a refusal says why, with "Try again" for one that got no answer. A public room's short card
+	// shows, in its picture's place, the wheel of the games its match may bring, and under it, how the
+	// match plays: a game each round, its rounds and whether the last counts double, as the room holds
+	// them.
 	import {
 		createLobbyRequests,
 		FilterChip,
@@ -14,6 +18,7 @@
 		ICONS,
 		LobbyLayout,
 		LocaleChip,
+		namesList,
 		OptionChip,
 		OptionChips,
 		PaceChip,
@@ -32,6 +37,7 @@
 	import { fromStore } from 'svelte/store';
 	import type { en } from '../texts/en';
 	import Advanced from './Advanced.svelte';
+	import LobbyWheel from './LobbyWheel.svelte';
 	import {
 		changeShuffle,
 		chosenGames,
@@ -43,7 +49,7 @@
 		setPace,
 		SHUFFLE,
 		shuffleOptionsOf,
-		STAGE_CHOICES,
+		stageChoices,
 		withGame,
 	} from './options';
 
@@ -124,6 +130,25 @@
 			? t('option.allGames')
 			: t('option.someGames', { count: chosen, total: offered.length });
 	};
+
+	// A public room's wheel: the games the room's match may bring, of those this app can play, and
+	// how it plays, from the options the room holds.
+	const wheelGames = $derived.by(() => {
+		const held = chosenGames(options?.games ?? [], offered);
+		return chips.filter((game) => held.includes(game.id));
+	});
+	const wheelLabel = $derived(
+		t('lobby.wheelGames', {
+			games: namesList(
+				wheelGames.map((game) => game.name()),
+				t('and'),
+			),
+		}),
+	);
+	const wheelLine = $derived(
+		options &&
+			t(options.doubleLast ? 'lobby.wheelDouble' : 'lobby.wheel', { count: options.stages }),
+	);
 </script>
 
 <LobbyLayout
@@ -138,6 +163,8 @@
 	onRemoveBot={(bot) => requests.send('bots', () => removeBot(bot))}
 	startDisabled={!picked || starting}
 	onstart={start}
+	briefPicture={wheelGames.length > 0 ? wheel : undefined}
+	briefLine={wheelLine}
 >
 	{#snippet settings()}
 		{#snippet games()}
@@ -168,7 +195,7 @@
 					icon={ICONS.lightbulb}
 					label={t('option.stages')}
 					value={String(options.stages)}
-					choices={STAGE_CHOICES}
+					choices={stageChoices(options.stages)}
 					current={options.stages}
 					onpick={mayStart ? (stages) => change({ stages }) : undefined}
 				/>
@@ -196,6 +223,10 @@
 		{/if}
 	{/snippet}
 </LobbyLayout>
+
+{#snippet wheel()}
+	<LobbyWheel games={wheelGames} label={wheelLabel} />
+{/snippet}
 
 <style>
 	p {

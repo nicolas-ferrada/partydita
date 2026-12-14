@@ -10,7 +10,10 @@
 	// faces of who's in the room and Start; on a phone, no picture where the place shows it over the
 	// lobby already, "How to play" a round "?", the description two lines and the options one row; on
 	// a computer, the picture at the right of the rest, staying in sight as the lobby's does, and
-	// Start at the card's end. Each game draws its own in its place, coming in as its phases do.
+	// Start at the card's end. A public room's lobby is the game's short card alone, as the Zapping
+	// draws it there: its name and its line, its wheel of games in the picture's place, under them on
+	// a phone, and its line on how it plays, over the foot. Each game draws its own in its place,
+	// coming in as its phases do.
 	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import { Skeleton } from '@partydita/ui';
 
@@ -20,9 +23,12 @@
 		recommended = false,
 		pickedBy = false,
 		strip = false,
+		brief = false,
 	}: {
 		/** A game's lobby's shape, rather than a game's screen's. */
 		lobby?: boolean;
+		/** The lobby is the game's short card alone, as a public room's. */
+		brief?: boolean;
 		/** How many are in the room, whom a lobby lists, or a few where no room has said. */
 		members?: number | undefined;
 		/** The lobby's game is the one the table recommends, which it marks over the game's name. */
@@ -45,10 +51,13 @@
 	const chip = 'var(--ui-size-chip)';
 </script>
 
-<div class={{ frame: true, lobby, strip }} style:--column="var(--kit-column, {COLUMN_WIDTH}px)">
+<div
+	class={{ frame: true, lobby, strip, brief: lobby && brief }}
+	style:--column="var(--kit-column, {COLUMN_WIDTH}px)"
+>
 	{#if lobby}
 		<div class="title">
-			{#if recommended}
+			{#if recommended && !brief}
 				<span class="mark"><Skeleton text="chip" width="7.5em" /></span>
 			{/if}
 			{#if pickedBy}
@@ -57,24 +66,34 @@
 			<Skeleton text="display" width="80%" />
 			<Skeleton text="subheading" width="60%" />
 		</div>
-		<div class="picture"><Skeleton surface height="100%" radius="tile" /></div>
-		<span class="how"><Skeleton round width="var(--ui-size-round)" /></span>
-		<div class="about">
-			<Skeleton text="body" width="95%" />
-			<Skeleton text="body" width="70%" />
-			<span class="rules">
-				<Skeleton width="45%" height="var(--ui-size-control-small)" radius="buttonSmall" />
-			</span>
-		</div>
-		<div class="options">
-			<span class="setting">
-				<Skeleton text="label" width="20%" />
-				<Skeleton height="var(--ui-size-control)" radius="segmented" />
-			</span>
-			<span class="chips">
-				<Skeleton height="var(--ui-size-option-chip)" radius="buttonSmall" />
-			</span>
-		</div>
+		{#if brief}
+			<div class="stage"><span class="disc"><Skeleton round width="100%" /></span></div>
+			<div class="pitch">
+				<Skeleton text="label" width="95%" />
+				<Skeleton text="label" width="55%" />
+			</div>
+		{:else}
+			<div class="picture"><Skeleton surface height="100%" radius="tile" /></div>
+		{/if}
+		{#if !brief}
+			<span class="how"><Skeleton round width="var(--ui-size-round)" /></span>
+			<div class="about">
+				<Skeleton text="body" width="95%" />
+				<Skeleton text="body" width="70%" />
+				<span class="rules">
+					<Skeleton width="45%" height="var(--ui-size-control-small)" radius="buttonSmall" />
+				</span>
+			</div>
+			<div class="options">
+				<span class="setting">
+					<Skeleton text="label" width="20%" />
+					<Skeleton height="var(--ui-size-control)" radius="segmented" />
+				</span>
+				<span class="chips">
+					<Skeleton height="var(--ui-size-option-chip)" radius="buttonSmall" />
+				</span>
+			</div>
+		{/if}
 		<div class="foot">
 			<div class="card">
 				<div class="who">
@@ -194,6 +213,40 @@
 		grid-area: picture;
 		width: var(--picture);
 		aspect-ratio: 1 / 1;
+	}
+
+	/* A public room's short card, as the Zapping draws it: the name across the column, its wheel
+	   under it in what the card leaves over the foot, a disc about as big as the wheel, and its line
+	   on how it plays under it. */
+	.brief {
+		grid-template-rows: auto 1fr auto auto;
+		grid-template-areas:
+			'title title'
+			'stage stage'
+			'pitch pitch'
+			'foot foot';
+	}
+
+	.stage {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		grid-area: stage;
+		min-height: var(--picture);
+		margin-top: var(--ui-space-4);
+	}
+
+	.disc {
+		display: block;
+		width: min(90%, calc(2 * var(--picture)));
+		aspect-ratio: 1 / 1;
+	}
+
+	.pitch {
+		display: flex;
+		flex-direction: column;
+		grid-area: pitch;
+		margin-top: var(--ui-space-4);
 	}
 
 	/* Each layout's own pieces: a computer's "How to play" and its options' label over its control,
@@ -334,6 +387,27 @@
 		position: sticky;
 		top: var(--ui-space-6);
 		width: 100%;
+	}
+
+	/* A public room's: the wheel in the picture's square, its line with the name. */
+	:global(html[data-layout='computer']) .brief {
+		grid-template-rows: auto auto 1fr auto;
+		grid-template-areas:
+			'title stage'
+			'pitch stage'
+			'. stage'
+			'foot foot';
+	}
+
+	:global(html[data-layout='computer']) .stage {
+		align-self: start;
+		min-height: 0;
+		margin-top: 0;
+		aspect-ratio: 1 / 1;
+	}
+
+	:global(html[data-layout='computer']) .disc {
+		width: 77%;
 	}
 
 	:global(html[data-layout='computer']) .about {
