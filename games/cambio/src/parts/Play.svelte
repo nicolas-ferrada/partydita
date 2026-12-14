@@ -2,7 +2,8 @@
 	// The block on the stage, on the server's clock, 60 steps a second: before it, what changed and
 	// its countdown, with who fell in the last one; then each microgame in turn, played from the one
 	// button where the player plays, each result sent as its play ends; after the last one, a wait for
-	// the others. The hearts go in the stage's slot. Where the player watches, each microgame shows
+	// the others. The block before stays until its last result has had its payoff, however soon the
+	// next one comes. The hearts go in the stage's slot. Where the player watches, each microgame shows
 	// still at its start, and nothing they press goes out. A screen reader hears each order and how
 	// each play ended. As the room comes back, what it hasn't answered goes out again.
 	import {
@@ -64,7 +65,7 @@
 	const runner = createRunner({ send: (result) => onresult(result), sound: sounds.play });
 
 	// The views as they come, and as it mounts, so that its first frame already draws the block.
-	const see = (): void => runner.see(view, plays, own, open);
+	const see = (): void => runner.see(view, plays, own, open, clock.now());
 	untrack(see);
 	$effect.pre(see);
 
@@ -99,8 +100,12 @@
 	const strip = $derived(stripOf(view, own, you));
 	const lines = $derived(view.mode === 'last' && view.players.length > 6 ? 2 : 1);
 
+	// The block on screen, and how this device took it: the one before, while its last result shows.
+	const onScreen = $derived(shown?.view ?? view);
+	const playsOnScreen = $derived(shown?.plays ?? plays);
+
 	// Who the microgames draw, as each one's seat says what they wear.
-	const cast = $derived(castOf(view, you, plays, (id) => seatOf(id) !== undefined));
+	const cast = $derived(castOf(onScreen, you, playsOnScreen, (id) => seatOf(id) !== undefined));
 	const wearOf = (id: string | null): Character | null =>
 		id === null ? null : (seatOf(id)?.character ?? null);
 	const star = $derived(wearOf(cast.star));
@@ -149,8 +154,8 @@
 
 	// The player's own failure shakes the square, once: never with less motion asked for.
 	const shake = $derived(
-		plays === 'play' && shown?.passed === false && shown.moment.kind !== 'before'
-			? `${view.block}:${'i' in shown.moment ? shown.moment.i : ''}`
+		playsOnScreen === 'play' && shown?.passed === false && shown.moment.kind !== 'before'
+			? `${onScreen.block}:${'i' in shown.moment ? shown.moment.i : ''}`
 			: null,
 	);
 
@@ -176,7 +181,7 @@
 		{#snippet children(side)}
 			<div class="panel"></div>
 			{#if shown?.scene && 'i' in shown.moment}
-				{#key `${view.block}:${shown.moment.i}`}
+				{#key `${onScreen.block}:${shown.moment.i}`}
 					<Scene
 						shown={{ ...shown, scene: shown.scene }}
 						verb={verbOf(shown.scene)}

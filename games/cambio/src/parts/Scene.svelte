@@ -3,8 +3,8 @@
 	// it goes, and over it, through its order, its verb and its control's icon, a finger for a tap
 	// and a finger in a ring for a hold; through its play, the time left as a bar along the square's
 	// foot; and once it ended, a check or a cross in the corner, by its shape and not only its color.
-	// It comes in as a TV changing channel, a single sweep of lines that fades, and not at all with
-	// less motion asked for.
+	// It comes in as a TV changing channel, a single sweep of lines that fades within its order, and
+	// not at all with less motion asked for.
 	import type { Character } from '@partydita/protocol';
 	import { FINGER } from '../icons';
 	import { CONTROLS } from '../microgames';
@@ -41,6 +41,10 @@
 	// Holding the button strains only where it blows up a balloon.
 	const held = $derived(scene.id === 'infla' && scene.state.held);
 	const pose = $derived(poseOf(reactionOf({ out, passed: shown.passed, held }), scene.id));
+
+	/** The channel's sweep, in milliseconds, or the order's whole time where that's shorter. */
+	const CHANNEL_MS = 280;
+	const channel = $derived(Math.min(CHANNEL_MS, shown.orderMs));
 </script>
 
 {#if scene.id === 'infla'}
@@ -85,7 +89,7 @@
 	</svg>
 {/if}
 
-<div class="channel" aria-hidden="true"></div>
+<div class="channel" style:--channel="{channel}ms" aria-hidden="true"></div>
 
 <style>
 	.order {
@@ -180,7 +184,7 @@
 
 	@media (prefers-reduced-motion: no-preference) {
 		.channel {
-			animation: channel 0.28s ease-out;
+			animation: channel var(--channel) ease-out;
 		}
 	}
 

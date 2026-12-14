@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { momentAt, playEndOf, playStartOf, seedAt, slotsOf, tickAt } from './block';
+import { endsAt, momentAt, playEndOf, playStartOf, seedAt, slotsOf, tickAt } from './block';
 import { msOf, schedule, seedOf } from './sim';
 
 const STARTS = 1_765_300_012_345;
@@ -57,6 +57,30 @@ describe('tickAt', () => {
 		expect(tickAt(slot, STARTS, start + 16.6)).toBe(0);
 		expect(tickAt(slot, STARTS, start + 16.7)).toBe(1);
 		expect(tickAt(slot, STARTS, start - 1)).toBe(-1);
+	});
+});
+
+describe('endsAt', () => {
+	const slots = slotsOf(VIEW) ?? [];
+	const [first] = slots;
+	if (!first) throw new Error('A block of four.');
+	const end = STARTS + msOf(first.end);
+
+	it('keeps the microgame on screen as the next block comes until its payoff ends', () => {
+		expect(endsAt(slots, STARTS, end + 1500, playEndOf(first, STARTS) + 10)).toBe(end);
+		expect(endsAt(slots, STARTS, end + 1500, playStartOf(first, STARTS) + 10)).toBe(end);
+	});
+
+	it('never keeps it past the next block’s start', () => {
+		expect(endsAt(slots, STARTS, end - 100, playEndOf(first, STARTS))).toBe(end - 100);
+		expect(endsAt(slots, STARTS, end - 100, end - 100)).toBeNull();
+	});
+
+	it('keeps none where the block showed no microgame, or only its order', () => {
+		expect(endsAt(slots, STARTS, end + 1500, STARTS - 10)).toBeNull();
+		expect(endsAt(slots, STARTS, end + 1500, STARTS + 10)).toBeNull();
+		const last = slots[slots.length - 1];
+		expect(endsAt(slots, STARTS, end + 60_000, STARTS + msOf(last?.end ?? 0))).toBeNull();
 	});
 });
 

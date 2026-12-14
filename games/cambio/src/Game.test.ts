@@ -102,6 +102,28 @@ describe('Game', () => {
 		expect(html).toMatch(/class="time[ "]/);
 	});
 
+	it('sweeps each microgame in within its order, the shortest at ×2.0 too', () => {
+		const fast = { ...VIEWS.playing, speed: 20 };
+		const [cuerda] = schedule(['cuerda'], 1, 20);
+		const order = msOf(cuerda?.play ?? 0) - msOf(cuerda?.at ?? 0);
+		expect(order).toBeLessThan(280);
+		const html = draw(snapshotOf('playing', { view: fast }), fast.startsAt + 10);
+		expect(html).toContain(t('verb.cuerda'));
+		expect(html).toContain(`--channel: ${order}ms`);
+		const slow = draw(snapshotOf('playing'), VIEWS.playing.startsAt + 10);
+		expect(slow).toContain('--channel: 280ms');
+	});
+
+	it('ends the match on screen at once on a game over in the middle of a block', () => {
+		const [cuerda] = schedule(['cuerda'], 1, VIEWS.game_over.speed);
+		const mid = VIEWS.game_over.startsAt + msOf(cuerda?.play ?? 0) + 500;
+		const html = draw(snapshotOf('game_over'), mid);
+		expect(titleOf(html)).toBe(t('title.over'));
+		expect(html).toContain(t('over.wins', { names: 'Ana' }));
+		expect(html).not.toContain('role="button"');
+		expect(html).not.toMatch(/class="time[ "]/);
+	});
+
 	it('says when it waits for the others after the block', () => {
 		expect(draw(snapshotOf('playing'), VIEWS.playing.startsAt + 60_000)).toContain(t('waiting'));
 	});
