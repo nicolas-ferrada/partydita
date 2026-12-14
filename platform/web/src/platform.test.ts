@@ -67,4 +67,8 @@ describe('the web platform', () => {
 	it('has no lifecycle to wait for', () => {
 		expect(createWebPlatform().lifecycle).toEqual({ available: false });
 	});
+
+	it('can’t close the tab the player opened', () => {
+		expect(createWebPlatform().close).toEqual({ available: false });
+	});
 });

@@ -9,7 +9,8 @@
 	// start, and nothing they press goes out, while everyone else's verdicts show over their faces as
 	// they come. A screen reader hears each order, the goal met, how each play ended and everyone's
 	// points, or as it watches, how each other player's did. As the room comes back, what it hasn't
-	// answered goes out again. A beat follows the blocks' speed, and a jingle plays between them.
+	// answered goes out again. A beat follows the blocks' speed, a jingle plays between them, and a
+	// perfect's note rises with its streak.
 	import {
 		namesList,
 		type GameSeat,
@@ -18,7 +19,7 @@
 		type ServerClock,
 	} from '@partydita/game-kit';
 	import ActionStage from '@partydita/game-kit/ActionStage';
-	import { localSoundsOf, SOUND_FILES } from '@partydita/game-kit/sound';
+	import { localSoundsOf, SOUND_FILES, SOUND_GAINS } from '@partydita/game-kit/sound';
 	import { startStepLoop } from '@partydita/game-kit/stepLoop';
 	import type { CambioPrivateView, CambioView, Character } from '@partydita/protocol';
 	import { untrack } from 'svelte';
@@ -29,6 +30,7 @@
 	import { marksOf } from '../marks';
 	import { CONTROLS, VERBS } from '../microgames';
 	import { followNews } from '../news';
+	import { NOTE_SOUND, noteRateOf } from '../note';
 	import type { Plays } from '../plays';
 	import { createRunner, type Result, type Shown } from '../runner';
 	import type { en } from '../texts/en';
@@ -66,13 +68,27 @@
 	} = $props();
 
 	const audio = untrack(() => sound);
-	const sounds = localSoundsOf(audio, ['tap', 'correct', 'pop', 'wrong', BEAT_SOUND, JINGLE_SOUND]);
+	const sounds = localSoundsOf(audio, [
+		'tap',
+		'correct',
+		'pop',
+		'wrong',
+		NOTE_SOUND,
+		BEAT_SOUND,
+		JINGLE_SOUND,
+	]);
 	// The beat and the jingle, at once or not at all, as the device's own play is.
 	const beat = followBeat({
 		beat: () => audio.playNow?.(SOUND_FILES[BEAT_SOUND], BEAT_GAIN),
 		jingle: (rate) => audio.playNow?.(SOUND_FILES[JINGLE_SOUND], undefined, rate),
 	});
-	const runner = createRunner({ send: (result) => onresult(result), sound: sounds.play });
+	const runner = createRunner({
+		send: (result) => onresult(result),
+		sound: sounds.play,
+		// A perfect's note, higher with each one in a row, at once or not at all as the rest.
+		note: (streak) =>
+			audio.playNow?.(SOUND_FILES[NOTE_SOUND], SOUND_GAINS[NOTE_SOUND], noteRateOf(streak)),
+	});
 
 	// The views as they come, and as it mounts, so that its first frame already draws the block.
 	const see = (): void => runner.see(view, plays, own, open, clock.now());

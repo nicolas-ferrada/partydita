@@ -88,6 +88,12 @@ export interface OneButtonOptions {
 	readonly now?: () => number;
 }
 
+/**
+ * The events a controller's buttons come to the stage as, the button's name their detail (`'a'`),
+ * which a game's tests send to play it as a controller does: a game can't import them from `ui`.
+ */
+export { PAD_PRESS, PAD_RELEASE };
+
 // The keys that are the button while the stage has the focus, as a button's are.
 const BUTTON_KEYS = new Set([' ', 'Enter']);
 

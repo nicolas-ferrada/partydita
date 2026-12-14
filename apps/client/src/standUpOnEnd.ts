@@ -1,7 +1,9 @@
-// A stay that ends without the player leaving, as when the host takes them out or another tab takes
-// over, brings them back to the plaza from a table too: the panel that says why, and offers the way
-// back, waits for them to stand up, and a table out of the room has no game to play.
+// A stay that ends without the player leaving, as when the host takes them out, brings them back to
+// the plaza from a table too: the panel that says why waits for them to stand up, and a table out of
+// the room has no game to play. One that stopped, as where another tab took over, leaves them where
+// they were: the pause over the whole screen says why, the room paused behind it as it was.
 import { followStay } from './followStay';
+import { stopOf } from './roomPause';
 import type { Rooms } from './rooms';
 import type { Views } from './views';
 
@@ -22,7 +24,7 @@ export function standUpWhenStayEnds(
 		if (ended) views.back();
 	});
 	const stopOver = followStay(rooms, (state) => {
-		if (state?.phase === 'out') views.back();
+		if (state?.phase === 'out' && stopOf(state) === undefined) views.back();
 	});
 	return () => {
 		stopHome();

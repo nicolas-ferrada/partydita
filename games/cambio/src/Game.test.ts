@@ -2,7 +2,8 @@
 // countdown with what changed and who fell; a microgame's order, with its goal's mark; the strip of
 // hearts in both modes, with everyone's points once a microgame ends, and the pair's score; the
 // podium with how far each one got and its record; what it says where it can't play the block, or
-// watches it; and a scene whose run ended on a miss past its goal.
+// watches it; a scene whose run ended on a miss past its goal; the points past a goal as they come;
+// and Apila's tower, cut where a crate overhung, glowing on a perfect.
 import type { GameSnapshot } from '@partydita/game-kit';
 import { readCambioGame } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -20,6 +21,7 @@ import {
 	NEXT_BLOCK,
 	NOW,
 	PLAYED,
+	SEATS,
 	snapshotOf,
 	translatorOf,
 	VIEWS,
@@ -29,7 +31,15 @@ import Game from './Game.svelte';
 import Scene from './parts/Scene.svelte';
 import { runOf } from './run';
 import type { Shown } from './runner';
-import { INFLA_SHORT, MICROGAME, MICROGAMES, msOf, schedule } from './sim';
+import {
+	INFLA_SHORT,
+	MICROGAME,
+	MICROGAMES,
+	msOf,
+	saltoMid,
+	schedule,
+	type ApilaState,
+} from './sim';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -120,6 +130,31 @@ describe('Game', () => {
 			expect(goal, id).toBeGreaterThan(0);
 			expect(countOf(html, 'dot'), id).toBe(goal);
 			expect(countOf(html, 'flag'), id).toBe(1);
+		}
+	});
+
+	it('orders the bridge and the jump with their verb and a hold’s ring, in every language', () => {
+		for (const id of ['puente', 'salto'] as const) {
+			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
+			for (const words of Object.values(LANGUAGES)) {
+				const html = draw(snapshotOf('playing', { view }), view.startsAt + 100, words);
+				expect(html, id).toContain(`data-words="${words(`verb.${id}`)}"`);
+				expect(html, id).toMatch(/class="control hold[ "]/);
+				expect(saidOf(html), id).toBe(`${words(`verb.${id}`)} ${words('control.hold')}`);
+			}
+		}
+	});
+
+	it('plays the bridge and the jump with the player’s own character, on their cliffs and posts', () => {
+		for (const [id, platform] of [
+			['puente', 'ink cliff'],
+			['salto', 'ink post'],
+		] as const) {
+			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
+			const html = draw(snapshotOf('playing', { view }), view.startsAt + 1500);
+			expect(html, id).toMatch(/class="time[ "]/);
+			expect(countOf(html, platform), id).toBeGreaterThanOrEqual(2);
+			expect(countOf(html, 'star'), id).toBe(1);
 		}
 	});
 
@@ -340,5 +375,55 @@ describe('the scene', () => {
 		const html = drawScene(false);
 		expect(html).not.toContain(t('kept'));
 		expect(html).toMatch(/class="verdict failed[ "]/);
+	});
+
+	/** A scene in play, played by Beto's character. */
+	const drawPlaying = (scene: NonNullable<Shown['scene']>): string =>
+		render(Scene, {
+			props: {
+				shown: { ...shown, scene, passed: null, run: runOf(scene) },
+				t,
+				side: 360,
+				star: SEATS[1]?.character ?? null,
+				out: false,
+				turners: [null, null],
+			},
+		}).body;
+
+	/** Apila's scene in play with `changes` to its start. */
+	const drawApila = (changes: Partial<ApilaState>): string => {
+		const state = { ...MICROGAME.apila.init(1, 1, 10), tick: 40, from: 60, ...changes };
+		return drawPlaying({ id: 'apila', state, before: state });
+	};
+
+	it('counts the gaps crossed and the posts reached past their goal as points, its goal met', () => {
+		const puente = { ...MICROGAME.puente.init(1, 1, 10), n: 3 };
+		const start = MICROGAME.salto.init(1, 1, 10);
+		const salto = { ...start, n: 2, x: saltoMid(start, 2), to: saltoMid(start, 2) };
+		for (const [html, count] of [
+			[drawPlaying({ id: 'puente', state: puente, before: puente }), 2],
+			[drawPlaying({ id: 'salto', state: salto, before: salto }), 1],
+		] as const) {
+			expect(countOf(html, 'tally met')).toBe(1);
+			expect(html).toContain(`data-words="${t('extra', { count })}"`);
+		}
+	});
+
+	it('drops what Apila’s landing cut off beside the tower, and narrows the tower', () => {
+		// The first crate landed 70,000 millionths right of the base's middle: its right end cut off.
+		const html = drawApila({ placed: [535_000], widths: [200_000], dropX: 535_000, cut: 70_000 });
+		expect(countOf(html, 'cut')).toBe(1);
+		expect(html).toMatch(/--drop: \d/);
+		expect(countOf(html, 'glow')).toBe(0);
+		expect(countOf(html, 'ink crate')).toBe(2);
+		expect(html).toContain(`width="${200_000 * (360 / 1_000_000)}"`);
+	});
+
+	it('glows Apila’s perfect crate on top of the tower, a note over it', () => {
+		const html = drawApila({ placed: [500_000], widths: [270_000], dropX: 500_000, streak: 2 });
+		expect(countOf(html, 'glow')).toBe(1);
+		expect(countOf(html, 'note')).toBe(1);
+		expect(countOf(html, 'cut')).toBe(0);
+		expect(html).toMatch(/class="star[ "]/);
 	});
 });

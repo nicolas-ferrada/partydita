@@ -62,18 +62,22 @@ interface SdkModule {
 	readonly DiscordSDK: new (clientId: string, options?: SdkOptions) => Sdk;
 	/**
 	 * The codes an Activity closes with. With the normal one, Discord shows the player no message,
-	 * so the platform closes with another.
+	 * so the platform closes with another where it has one to show.
 	 */
-	readonly RPCCloseCodes: { readonly CLOSE_UNSUPPORTED: number };
+	readonly RPCCloseCodes: { readonly CLOSE_NORMAL: number; readonly CLOSE_UNSUPPORTED: number };
 }
 
 type LoadSdk = () => Promise<SdkModule>;
 
-/** The SDK, created for the Discord app's client id, and the code it closes the Activity with. */
+/**
+ * The SDK, created for the Discord app's client id, and the codes it closes the Activity with: one
+ * that has Discord show its message, and the normal one, which shows none.
+ */
 interface Created {
 	readonly sdk: Sdk;
 	readonly clientId: string;
 	readonly closeCode: number;
+	readonly quietCode: number;
 }
 
 /** What the platform asks of Discord, once the SDK is ready. */
@@ -180,6 +184,10 @@ export function createDiscordPlatform({
 	 */
 	const close = (message: string): void => {
 		created.then(({ sdk, closeCode }) => sdk.close(closeCode, message)).catch(() => {});
+	};
+	/** Closes the Activity with no message, as the player would: they chose to go. */
+	const closeQuietly = (): void => {
+		created.then(({ sdk, quietCode }) => sdk.close(quietCode, '')).catch(() => {});
 	};
 	const device = deviceIn(query);
 	// Discord's share of an image to its chat (`openShareMomentDialog`) runs in its app on a computer
@@ -303,6 +311,8 @@ export function createDiscordPlatform({
 			missingGame: 'newVersion.missingGameReopen',
 			run: (t) => close(t('newVersion.openAgain')),
 		},
+		// The player opens it again from Discord.
+		close: { available: true, run: closeQuietly },
 		keyboard: UNAVAILABLE,
 		// Discord's mobile app reports it. Elsewhere it stays unknown, which lowers nothing.
 		thermal: { available: true, subscribe: thermal.subscribe },
@@ -322,7 +332,12 @@ async function create(clientId: string | undefined, loadSdk: LoadSdk): Promise<C
 	// device instead, so nothing the app ever logs can leave it that way.
 	const sdk = new DiscordSDK(clientId, { disableConsoleLogOverride: true });
 	// Any code but the normal one has Discord show the player the message it closes with.
-	return { sdk, clientId, closeCode: RPCCloseCodes.CLOSE_UNSUPPORTED };
+	return {
+		sdk,
+		clientId,
+		closeCode: RPCCloseCodes.CLOSE_UNSUPPORTED,
+		quietCode: RPCCloseCodes.CLOSE_NORMAL,
+	};
 }
 
 /**

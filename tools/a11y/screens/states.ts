@@ -958,10 +958,21 @@ const ROOM: readonly State[] = [
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
 	}),
-	// The room's first entry refused, the servers full: Friends opens by itself on the room's panel,
-	// which says so, with "Try again".
-	stateOf('room/servers-full', named('room.serversFull', 'text'), {
+	// The room's first entry refused, the servers full: the pause over the whole screen says so, with
+	// "Try again", nothing of the room behind it, and no "Leave", which would find no room elsewhere.
+	stateOf('room/paused/servers-full', named('room.serversFull', 'text'), {
 		room: { ...LOBBY_ROOM, refused: 'servers_full' },
+	}),
+	// Another device took the room over: the pause, the room as it last was behind it, with "Play
+	// here", and "Leave", which goes home, since others are in the room.
+	stateOf('room/paused/replaced', named('room.replaced'), {
+		room: LOBBY_ROOM,
+		steps: [{ close: { code: 4009, reason: 'replaced' } }],
+	}),
+	// At the table, the room with no place for the player now: the pause over the lobby as it was.
+	stateOf('room/paused/table', named('room.noPlace', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [SIT, { close: { code: 4003, reason: 'too_many_connections' } }],
 	}),
 	// A member's card, from their row: who they are, their card, and "Report".
 	stateOf('room/member-menu', '[role="dialog"] h2.name', {
@@ -1760,8 +1771,9 @@ const IMPOSTOR_GUESSING = {
 // ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
 // as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
 // the hearts, at a full table of twelve, whose strip of hearts takes two lines, out and watching
-// the others' verdicts, with Carril or Apila first instead of La cuerda, and the block played out,
-// everyone's points in its last microgame side by side, alone and in a game of 2 with their score.
+// the others' verdicts, with Carril, Apila, El puente or El salto first instead of La cuerda, and the
+// block played out, everyone's points in its last microgame side by side, alone and in a game of 2
+// with their score.
 const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
@@ -1809,7 +1821,7 @@ const CAMBIO_MORE = [
 		clock: cambio.NOW,
 		variant: 'played-duo',
 	}),
-	...(['carril', 'apila'] as const).map((first) =>
+	...(['carril', 'apila', 'puente', 'salto'] as const).map((first) =>
 		phase('cambio', 'playing', {
 			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'cuerda', 'infla'] },
 			people: cambio.SEATS,

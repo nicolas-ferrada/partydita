@@ -9,7 +9,8 @@
 // walks, are walked by every screen alike, seated or strolling, on the server's clock, and so is a
 // member away at a running game's table, seated where the game gives them. The room is followed
 // with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn later. A
-// player the room put in its audience isn't in it: their plaza is their own.
+// player the room put in its audience isn't in it: their plaza is their own. A stay that stopped
+// keeps the room as it last was under the pause, its bots where they are, until it's in again.
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
 import { sameCharacter } from '@partydita/plaza/characters';
@@ -19,6 +20,7 @@ import { flatSit, flatSitIn, flatStand, flatStandBy } from './flatSeat';
 import { gameSeat, gameTable } from './gameHost/seating';
 import type { GameRegistry } from './gameHost/registry';
 import { isMember, membersOf } from './roomMembers';
+import { holdsRoom } from './roomPause';
 import type { Rooms } from './rooms';
 import { rosterOf, sameRoster, type Roster } from './roster';
 import { sameSeat, seatOf, yieldsSeat } from './seats';
@@ -371,8 +373,12 @@ export function createPlazaRoom({
 		// The connection tells its new state before the message that brought it, so a `welcome`'s
 		// members are drawn by the time its walks come.
 		const stopState = next.subscribe((state) => {
-			const now = 'room' in state ? state.room : undefined;
-			see(now !== undefined && isMember(now) ? now : undefined);
+			if ('room' in state) see(isMember(state.room) ? state.room : undefined);
+			else if (!holdsRoom(state)) see(undefined);
+			else if (strolling !== undefined) {
+				timers.clearTimeout(strolling);
+				strolling = undefined;
+			}
 		});
 		const stopMessages = next.onMessage(hear);
 		unfollow = () => {

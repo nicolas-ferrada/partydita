@@ -189,6 +189,12 @@ export interface Relaunch {
 	run(t: Translate): void;
 }
 
+/** Closing the app itself, as the player would. */
+export interface AppClose {
+	/** Closes it, with nothing said to the player, who chose to go. */
+	run(): void;
+}
+
 /**
  * What the platform the app runs on offers. Code asks whether a capability is available, never
  * which platform this is.
@@ -256,6 +262,12 @@ export interface Platform {
 	readonly lifecycle: Capability<Lifecycle>;
 	/** Leaving this version for a newer one, where the platform has a way. */
 	readonly relaunch: Capability<Relaunch>;
+	/**
+	 * Closing the app itself, where the platform can, as Discord's Activity, which the player opens
+	 * again from Discord. Unavailable where the page can't close itself, as a browser's tab, which
+	 * only the player closes.
+	 */
+	readonly close: Capability<AppClose>;
 	/** An on-screen keyboard, for a controller with no keys. */
 	readonly keyboard: Unavailable;
 	/** The device's thermal state, to lower the quality when it runs hot. */

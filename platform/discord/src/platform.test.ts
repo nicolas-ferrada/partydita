@@ -1271,3 +1271,46 @@ describe('the Discord platform’s relaunch', () => {
 		await settle();
 	});
 });
+
+describe('the Discord platform’s close', () => {
+	function closeOf(platform: Platform) {
+		if (!platform.close.available) throw new Error('the Discord close should be available');
+		return platform.close;
+	}
+
+	// The player chose to go, as from a room they play in on another device: nothing to tell them.
+	it('closes the Activity with the normal code, which shows the player no message', async () => {
+		const sdk = fakeSdk(() => Promise.resolve());
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
+		closeOf(platform).run();
+		await settle();
+		expect(sdk.closed).toEqual([[CLOSE_CODES.CLOSE_NORMAL, '']]);
+	});
+
+	it('closes it at once, before Discord says it’s ready', async () => {
+		const sdk = fakeSdk(() => new Promise(() => {}));
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
+		closeOf(platform).run();
+		await settle();
+		expect(sdk.closed).toEqual([[CLOSE_CODES.CLOSE_NORMAL, '']]);
+	});
+
+	// Vitest fails the whole run on an unhandled rejection, which this would be.
+	it('does nothing, and throws nothing, where the SDK never started', async () => {
+		const close = closeOf(
+			createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY }),
+		);
+		expect(() => close.run()).not.toThrow();
+		await settle();
+	});
+});
