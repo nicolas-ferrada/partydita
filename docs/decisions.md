@@ -3316,7 +3316,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** the founder's call. Production's plaza has 6 local walkers, as the test build does (`VITE_PLAZA_WALKERS`, `apps/client/.env.production`; `architecture.md` § 3.4), and the first six wear the looks of the characters in Partydita's videos, in a fixed order, held as character keys in the walkers' cast (`walkerDesigns`). As the room fills, the walkers give way: one leaves the plaza for each member besides the player, so that walkers and members stay at seven until the room has seven, and then no walker is left; they come back as members leave. No walker wears the look of anyone in the room: one whose look the player or a member wears is skipped, the next design taking its place. These are the main agent's calls within it, which the founder may still change:
   - **The plaza works it out itself,** from the members it draws and the player's look, which the client already gives it: no new call, and the plaza still knows nothing of rooms. Two looks are the same when the color, every piece and the accent are, whatever the mood or the gaze.
   - **The last walker in the cast's order leaves first,** so the videos' looks are the last to go.
-  - **One who leaves shrinks away where it is,** and is taken out of the crowd, as a member who leaves is; **one who comes back grows in at a free spot,** off the seats. The plaza keeps one design to spare, for a walker whose look the player wears: a member in a walker's look has already taken a walker's place.
+  - **One who leaves shrinks away where it is,** and is taken out of the crowd, as a member who leaves is; **one who comes back grows in at a free spot,** off the seats (amended on 2026-12-14: where its stroll has it, "Walkers stroll in step on every screen"). The plaza keeps one design to spare, for a walker whose look the player wears: a member in a walker's look has already taken a walker's place.
   - **The rest of the cast follows the videos' looks,** reordered so that the first 18, which the performance check strolls, wear every accessory but the bow, which the cast never had, the player's own until they choose, and every face, neck and pattern. Two of them gained a piece for it: the one in cat's ears a bandana, and the one in a graduation cap a clown's nose.
   - **The performance check asks for 29 walkers,** so that its room's 11 others leave 18 strolling: the same 30 avatars as before.
 - **What it amends:** 2026-12-04's "A few walkers in production's plaza", which turned 6 down because they'd crowd the room's members once a room fills: now they give way to them. That entry gets a note.
@@ -3710,6 +3710,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Going at once alone, as on the web:** Discord asks for the confirmation before the name shows to other servers, alone too.
   - **The offer's card as the question:** a card among the notices, away from the press in the panel, which Friends would cover.
   - **A platform check for Discord:** where home is already says it, and only `platform/` may ask which platform it runs on.
+
+## 2026-12-14 · Walkers stroll in step on every screen
+
+- **Decision:** the plaza's walkers stroll the stroll the room's bots do (`strollAt`), on the server's clock in a room, so that everyone there sees each walker where everyone else does (`avatars/walkerStroll.ts`; `architecture.md` § 3.4). Each screen used to stroll its own at random, so two players in one room saw them in different places. The agent's calls within the ticket, which the founder may still change:
+  - **A walker's seed is its place in the cast,** `walker 0` to `walker 5` in production (`walkerSeed`): the same on every screen, and never a member's id, a player's UUID or a bot's `@bot:1`, neither of which has a space.
+  - **The plaza is given its clock** (`sharedNow`): the client passes the room connection's, the server's, and where it gives nothing, outside a room or before the room's first welcome, the plaza takes the device's (`Date.now()`). A walker whose stroll moves it more than a metre in a frame, as when that clock turns from the device's to the server's, grows in at its new place rather than walk there: a jump at most once as the player comes into a room, and once as they leave it.
+  - **At the walkers' pace:** the stroll is timed for the members' pace, 2.6 m/s, and a walker walks at 1.15 m/s, so it plays its stroll on that clock slowed by as much, about 2.3 times: each wait and walk lasts that much longer, each walk still ends before the next sets off, and its legs keep the pace the walk is timed for.
+  - **A walker passes through people,** walking or standing, and nobody steps aside for one: anything a walker did for the player, whose place is each screen's own, would set it apart on that screen, and anyone stepping aside for a walker would make a walk only that screen saw. The walkers' own wandering, stepping off whoever isn't a walker, and giving up a walk when stuck go.
+  - **Standing, walkers step aside for one another,** the later in the cast for the earlier, as every screen works out alike: with 6 walkers, two of them stood within half a metre of each other 2.4 % of the time, for up to 31 s [M: 4 hours of their strolls].
+  - **With less motion,** a walker stands where its stroll has it as it comes, as before it stood where it was placed.
+  - **The 2D plaza** draws no walkers, so it has nothing to change.
+- **Why:** the plaza is where a room meets, and a walker one player points at has to be there on the others' screens. The room's bots already stroll in step on the server's clock with nothing sent for it, so the walkers reuse what the bots do.
+- **What it amends:** 2026-12-11's "Six walkers in production, in the videos' looks, giving way to the room": one who comes back grows in where its stroll has it, not at a free spot. That entry gets a note.
+- **What it costs:**
+  - Nothing on the network: the client reads the clock its room connection already keeps.
+  - A walker walks through whoever is in its way, the player included, rather than step off them.
+  - A walker searches its path once a walk, about every 36 s, and each frame reads how far along it is; placing 29 walkers as the plaza is built took 9.3 ms on the PC of `architecture.md` § 7.2 in a unit-test run, 4.6 ms warmed.
+- **Rejected alternatives:**
+  - **The server placing the walkers:** as 2026-12-04 found, it would hold fake players in every room for a plaza's looks; this adds nothing the server sees.
+  - **A stroll of the walkers' own, at their pace:** a second copy of the bots' stroll with other lengths, where slowing its clock keeps one.
+  - **Walkers at the members' pace:** they'd hurry about as players do, rather than amble.
+  - **Walkers that step off people, or go round them:** each screen's player stands somewhere of their own, so each screen would set its walkers apart from the others'.
+- [M: unit tests: two screens' plazas, one built 40 s after the other, drew each walker within 1e-9 m of the other for 2 minutes; a screen built mid-walk put the walker where the other had it; per walker, 30 minutes of its stroll never faster than its pace nor off free ground, 10 minutes off the seats, each walk ended before the next set off, and one path search a walk; walkers led by the crowd, passing through people and stepping aside for one another only. Not tested on real devices, on Discord, or with two phones in one room.]
 
 ## Open
 
