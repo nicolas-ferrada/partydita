@@ -1,11 +1,11 @@
 // The plaza's avatars: the local player's, the room's members' and the walkers, who give way to the
 // members, from their designs to the meshes on screen, moved on with every frame.
 import type * as THREE from 'three';
-import { blendAt, stepBlend, type Blend } from '../blend';
+import { blendAt, facing as facingToward, stepBlend, type Blend } from '../blend';
 import { TABLE } from '../layout';
 import type { NavGrid, Obstacle, Point } from '../nav/grid';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
-import { between, createRandom, type Random } from '../random';
+import { createRandom } from '../random';
 import type { SceneKit } from '../sceneKit';
 import { BODY_RADIUS } from './body';
 import { createCrowd, type AvatarView, type Crowd, type Member } from './crowd';
@@ -16,6 +16,7 @@ import { GESTURE_SECONDS, gestureMood, gesturePose, type GestureName } from './g
 import { strolling, walkerPool } from './giveWay';
 import { createAvatarMeshes } from './meshes';
 import { poseAt, restPose, type Pose } from './pose';
+import { createWalkerStroll, walkerSeed, type WalkerStroll } from './walkerStroll';
 
 /** The local player's avatar: always the crowd's first. */
 export const LOCAL_PLAYER = 0;
@@ -26,14 +27,24 @@ export const LOCAL_PLAYER = 0;
  */
 export const PLAYER_START = { x: TABLE.centre.x, z: 3.2, facing: 0 } as const;
 
-/** Any fixed number: the walkers' looks, places and strolls replay the same in every plaza. */
+/**
+ * Any fixed number: the looks of the walkers past the cast's own come from it, the same in every
+ * plaza, and so do when each avatar blinks and how it sways, which a screen's frames soon set apart
+ * from another's. Where the walkers are doesn't: each strolls where its place in the cast and the
+ * clock every screen shares put it (walkerStroll.ts).
+ */
 const SEED = 37;
 
 /** How much of the idle life stays when the player asked for less motion. */
 const REDUCED_IDLE = 0.35;
 
-/** Walkers start this far apart at least, in metres, so none has to step aside at first. */
-const START_SPACING = 0.8;
+/**
+ * Further on than this from where its stroll had it on the frame before, in metres, a walker
+ * appears where it has it now rather than move there: as the plaza draws again after standing still,
+ * hidden, or as the clock it strolls on becomes the room's. Within it, as after a frame that took
+ * long, it's moved on as far.
+ */
+const JUMP = 1;
 
 /**
  * How quickly an avatar grows in as it appears, or shrinks away as it leaves, per second: see
@@ -158,30 +169,30 @@ interface Entry {
 const sameLook = (a: Design, b: Design): boolean =>
 	sameWear(a, b) && a.mood === b.mood && a.look === b.look;
 
-/** A free spot for a walker, apart from those `taken`, or failing that any free one. */
-function startSpot(grid: NavGrid, random: Random, taken: readonly Point[]): Point {
-	const { x0, x1, z0, z1 } = grid.bounds;
-	let free: Point | null = null;
-	for (let tries = 0; tries < 50; tries++) {
-		const spot = { x: between(random, x0, x1), z: between(random, z0, z1) };
-		if (!grid.isFree(spot.x, spot.z)) continue;
-		free ??= spot;
-		if (taken.every((t) => Math.hypot(t.x - spot.x, t.z - spot.z) >= START_SPACING)) return spot;
-	}
-	return free ?? grid.nearestFree((x0 + x1) / 2, (z0 + z1) / 2);
+/** A walker strolling the plaza: how it's drawn, its stroll, and where that had it last. */
+interface Walker {
+	readonly entry: Entry;
+	readonly stroll: WalkerStroll;
+	was: Point;
 }
 
 /**
- * Builds the avatars into `parent`: the local player, and `walkers` strolling about, none of them on
- * `ground` either, besides the plaza's own obstacles, as a season's pieces take it. One walker gives
- * way to each member who joins, and comes back as they leave, and none wears what the player or a
- * member wears (giveWay.ts): one who gives way shrinks away where it is, and one who comes back
- * grows in at a free spot.
+ * Builds the avatars into `parent`: the local player, and `walkers` strolling about, each on its
+ * stroll (walkerStroll.ts) on `now`, a clock in milliseconds that every screen in the room shares,
+ * so that each draws them in the same place; none of them on `ground` either, besides the plaza's
+ * own obstacles, as a season's pieces take it. They pass through whoever is in their way, nobody
+ * steps aside for them, and standing, they step aside only for one another, so that nothing a
+ * screen holds of its own moves them; with less motion, each stands where its stroll had it as it
+ * came. One walker gives way to each member who
+ * joins, and comes back as they leave, and none wears what the player or a member wears
+ * (giveWay.ts): one who gives way shrinks away where it is, and one who comes back grows in where
+ * its stroll has it.
  */
 export function buildAvatars(
 	kit: Pick<SceneKit, 'materials' | 'outline' | 'onFrame' | 'reducedMotion'>,
 	parent: THREE.Object3D,
 	walkers: number,
+	now: () => number,
 	ground: readonly Obstacle[] = [],
 ): Avatars {
 	const random = createRandom(SEED);
@@ -195,13 +206,7 @@ export function buildAvatars(
 		gait: PLAYER_GAIT,
 		stays: true,
 	};
-	const crowd = createCrowd({
-		members: [player],
-		grid,
-		ground: groundHeight,
-		random,
-		wander: !kit.reducedMotion,
-	});
+	const crowd = createCrowd({ members: [player], grid, ground: groundHeight, random });
 	const meshes = createAvatarMeshes(kit, 'far');
 	parent.add(meshes.group);
 
@@ -224,8 +229,8 @@ export function buildAvatars(
 		const after = order.findIndex((o) => o.rank > e.rank);
 		order.splice(after < 0 ? order.length : after, 0, e);
 	};
-	/** The entry of each walker of the cast while it strolls the plaza, by its place in the cast. */
-	const strollers = new Map<number, Entry>();
+	/** Each walker of the cast while it strolls the plaza, by its place in the cast. */
+	const strollers = new Map<number, Walker>();
 	let poses: Pose[] = [];
 	let limit = Number.POSITIVE_INFINITY;
 	/**
@@ -280,19 +285,46 @@ export function buildAvatars(
 			if (strolls[i] === (was !== undefined)) return;
 			if (was) {
 				strollers.delete(i);
-				send(was);
+				send(was.entry);
 				return;
 			}
-			const spot = startSpot(grid.strolling, random, crowd.avatars);
-			const facing = between(random, -Math.PI, Math.PI);
-			const avatar = crowd.add({ design, ...spot, facing, wanders: true, gait: WALKER_GAIT });
+			const stroll = createWalkerStroll(walkerSeed(i), grid.strolling);
+			const { at, way } = stroll.where(now());
+			const avatar = crowd.add({
+				design,
+				...at,
+				facing: way ? facingToward(0, 0, way.x, way.z) : 0,
+				wanders: true,
+				gait: WALKER_GAIT,
+			});
+			// Of two walkers standing too close, the later in the cast steps aside, on every screen.
+			crowd.rank(avatar.id, i);
 			const walker = entryOf(avatar, RANK.walker + i);
 			if (!atOnce) grow(walker);
 			insert(walker);
-			strollers.set(i, walker);
+			strollers.set(i, { entry: walker, stroll, was: at });
 			came = true;
 		});
 		return came;
+	};
+	/**
+	 * Leads each walker on its stroll to where it has it now: putting it there at once, and growing it
+	 * in, where that's further on than a walker goes in a frame.
+	 */
+	const leadWalkers = (): void => {
+		if (strollers.size === 0) return;
+		const time = now();
+		for (const walker of strollers.values()) {
+			const along = walker.stroll.where(time);
+			const { at } = along;
+			const { id } = walker.entry.avatar;
+			if (Math.hypot(at.x - walker.was.x, at.z - walker.was.z) > JUMP) {
+				crowd.place(id, at.x, at.z);
+				grow(walker.entry);
+			}
+			walker.was = at;
+			crowd.lead(id, along);
+		}
 	};
 
 	const idle = kit.reducedMotion ? REDUCED_IDLE : 1;
@@ -346,8 +378,10 @@ export function buildAvatars(
 	giveWay(true);
 	reassign();
 	place(0);
-	// Not only for show: it moves the player too, so it runs whatever the motion preference.
+	// Not only for show: it moves the player too, so it runs whatever the motion preference. The
+	// walkers' strolls are only for show: with less motion, they stand still.
 	kit.onFrame((dt, time) => {
+		if (!kit.reducedMotion) leadWalkers();
 		crowd.step(dt, time);
 		pop(dt);
 		place(time);

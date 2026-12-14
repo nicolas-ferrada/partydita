@@ -19,7 +19,6 @@ function setUp(walks = true) {
 		grid: createPlazaGrid(),
 		ground: groundHeight,
 		random: createRandom(1),
-		wander: false,
 	});
 	const told: Walk[] = [];
 	const report = createWalkReport(crowd, 0, TABLES, (walk) => told.push(walk));

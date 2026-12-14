@@ -41,7 +41,6 @@ function setUp() {
 		grid,
 		ground: groundHeight,
 		random: createRandom(1),
-		wander: false,
 	});
 	const appeared: number[] = [];
 	const left: number[] = [];
