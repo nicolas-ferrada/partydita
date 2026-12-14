@@ -26,9 +26,10 @@ export function webAudio(page: {
 		},
 		suspend: () => context.suspend(),
 		decode: (data) => context.decodeAudioData(data),
-		start(buffer, gain) {
+		start(buffer, gain, rate) {
 			const source = context.createBufferSource();
 			source.buffer = buffer;
+			source.playbackRate.value = rate;
 			const level = context.createGain();
 			level.gain.value = gain;
 			source.connect(level);
