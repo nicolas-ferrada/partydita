@@ -29,7 +29,7 @@ const each = <T>(ids: readonly string[], value: T): Record<string, T> =>
 
 /** The first block, 3 s before it starts. */
 const ready = {
-	sim: 2,
+	sim: 5,
 	mode: 'last',
 	players: FOUR,
 	maxHearts: 4,
@@ -46,9 +46,12 @@ const ready = {
 	hearts: each(FOUR, 4),
 	shared: null,
 	results: each(FOUR, [null, null, null, null]),
+	extra: each(FOUR, [null, null, null, null]),
 	out: {},
 	passed: each(FOUR, 0),
+	points: each(FOUR, 0),
 	together: 0,
+	pairScore: 0,
 	record: 0,
 	newRecord: false,
 	last: null,
@@ -58,8 +61,8 @@ const ready = {
 };
 
 /**
- * The second block, a second into its first microgame's play: Ana passed it already, and Dani,
- * out in the first block, watches.
+ * The second block, a second into its first microgame's play: Ana passed it already, two past its
+ * goal, and Dani, out in the first block, watches.
  */
 const playing = {
 	...ready,
@@ -75,9 +78,25 @@ const playing = {
 		[BETO]: [null, null, null, null],
 		[CARO]: [null, null, null, null],
 	},
+	extra: {
+		[ANA]: [2, null, null, null],
+		[BETO]: [null, null, null, null],
+		[CARO]: [null, null, null, null],
+	},
 	out: { [DANI]: 3 },
 	passed: { [ANA]: 4, [BETO]: 3, [CARO]: 2, [DANI]: 1 },
-	last: { block: 1, lost: { [BETO]: 1, [CARO]: 2, [DANI]: 4 }, out: [DANI] },
+	points: { [ANA]: 4, [BETO]: 2, [CARO]: 1, [DANI]: 0 },
+	last: {
+		block: 1,
+		lost: { [BETO]: 1, [CARO]: 2, [DANI]: 4 },
+		out: [DANI],
+		extra: {
+			[ANA]: [1, 1, 1, 1],
+			[BETO]: [1, 0, 1, 0],
+			[CARO]: [0, 1, 0, 0],
+			[DANI]: [0, 0, 0, null],
+		},
+	},
 };
 
 /** Each phase's public view in a game of 4, as the server sends it. */
@@ -90,7 +109,10 @@ export const VIEWS = {
 		hearts: { [ANA]: 1, [BETO]: 0, [CARO]: 0, [DANI]: 0 },
 		in: [ANA],
 		out: { [BETO]: 19, [CARO]: 14, [DANI]: 3 },
-		scores: { [ANA]: 21, [BETO]: 19, [CARO]: 14, [DANI]: 3 },
+		points: { [ANA]: 9, [BETO]: 4, [CARO]: 2, [DANI]: 0 },
+		// How far each got, in thousands: the winner past the last microgame played, the others with
+		// their points under it.
+		scores: { [ANA]: 21_000, [BETO]: 19_004, [CARO]: 14_002, [DANI]: 3_000 },
 		winners: [ANA],
 		endReason: 'completed',
 	},
@@ -105,8 +127,19 @@ export const FELL = {
 	in: [ANA, CARO],
 	hearts: { [ANA]: 4, [BETO]: 0, [CARO]: 1, [DANI]: 0 },
 	results: { [ANA]: [1, null, null, null], [CARO]: [0, null, null, null] },
+	extra: { [ANA]: [2, null, null, null], [CARO]: [0, null, null, null] },
 	out: { [BETO]: 4, [DANI]: 3 },
-	last: { block: 1, lost: { [BETO]: 4, [CARO]: 2, [DANI]: 4 }, out: [DANI, BETO] },
+	last: {
+		block: 1,
+		lost: { [BETO]: 4, [CARO]: 2, [DANI]: 4 },
+		out: [DANI, BETO],
+		extra: {
+			[ANA]: [1, 1, 1, 1],
+			[BETO]: [1, 0, 1, null],
+			[CARO]: [0, 1, 0, 0],
+			[DANI]: [0, 0, 0, null],
+		},
+	},
 };
 
 /** The second block about to start, after the first one: Dani fell, and it goes faster. */
@@ -114,6 +147,27 @@ export const NEXT_BLOCK = {
 	...playing,
 	startsAt: NOW + 3000,
 	results: each([ANA, BETO, CARO], [null, null, null, null]),
+	extra: each([ANA, BETO, CARO], [null, null, null, null]),
+};
+
+/**
+ * The second block played out on Beto's screen, the room about to close it: everyone's points in
+ * its last microgame show side by side, Beto's two past the goal the most.
+ */
+export const PLAYED = {
+	...playing,
+	startsAt: NOW - 60_000,
+	hearts: { [ANA]: 3, [BETO]: 2, [CARO]: 2, [DANI]: 0 },
+	results: {
+		[ANA]: [1, 1, 0, 1],
+		[BETO]: [1, 0, 1, 1],
+		[CARO]: [1, 1, 1, 1],
+	},
+	extra: {
+		[ANA]: [2, 1, 0, 1],
+		[BETO]: [1, 0, 1, 2],
+		[CARO]: [0, 1, 1, 0],
+	},
 };
 
 const PAIR = [ANA, BETO];
@@ -128,7 +182,9 @@ export const DUO_VIEWS = {
 		hearts: {},
 		shared: 4,
 		results: each(PAIR, [null, null, null, null]),
+		extra: each(PAIR, [null, null, null, null]),
 		passed: each(PAIR, 0),
+		points: each(PAIR, 0),
 		record: 9,
 	},
 	playing: {
@@ -139,11 +195,19 @@ export const DUO_VIEWS = {
 		hearts: {},
 		shared: 3,
 		results: { [ANA]: [1, null, null, null], [BETO]: [null, null, null, null] },
+		extra: { [ANA]: [1, null, null, null], [BETO]: [null, null, null, null] },
 		out: {},
 		passed: each(PAIR, 3),
+		points: { [ANA]: 2, [BETO]: 1 },
 		together: 3,
+		pairScore: 6,
 		record: 9,
-		last: { block: 1, lost: { [BETO]: 1 }, out: [] },
+		last: {
+			block: 1,
+			lost: { [BETO]: 1 },
+			out: [],
+			extra: { [ANA]: [1, 0, 1, 0], [BETO]: [0, 1, 0, 0] },
+		},
 	},
 	game_over: {
 		...playing,
@@ -154,17 +218,31 @@ export const DUO_VIEWS = {
 		hearts: {},
 		shared: 0,
 		results: each(PAIR, [0, null, null, null]),
+		extra: each(PAIR, [0, null, null, null]),
 		out: {},
 		passed: { [ANA]: 13, [BETO]: 12 },
+		points: { [ANA]: 5, [BETO]: 4 },
 		together: 12,
+		pairScore: 21,
 		record: 9,
 		newRecord: true,
 		last: null,
-		scores: { [ANA]: 13, [BETO]: 13 },
+		scores: { [ANA]: 13_000, [BETO]: 13_000 },
 		winners: PAIR,
 		endReason: 'completed',
 	},
 } as const satisfies { readonly [Phase in CambioPhase]: object };
+
+/**
+ * The pair's second block played out on Beto's screen, the room about to close it: their points in
+ * its last microgame side by side, by their faces, and their score beside their hearts.
+ */
+export const DUO_PLAYED = {
+	...DUO_VIEWS.playing,
+	startsAt: NOW - 60_000,
+	results: { [ANA]: [1, 1, 1, 1], [BETO]: [1, 1, 0, 1] },
+	extra: { [ANA]: [1, 0, 2, 1], [BETO]: [0, 1, 0, 2] },
+};
 
 const seat = (id: string, name: string, character: Character): GameSeat => ({
 	id,

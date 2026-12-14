@@ -2,20 +2,23 @@
 //
 // Each phone plays its own board with this code, from the block's seed, and sends what the player
 // did (a log of inputs by tick); the server replays the log with the same code to decide whether
-// the microgame was passed. So the two must agree to the last integer:
+// the microgame was passed, and its points. So the two must agree to the last integer:
 //   - every number a state holds is an integer; the only division is `div` (rounded down);
 //   - no trigonometric, exponential, power or root function, nor any float literal: JavaScript
 //     engines may differ in their last digits;
 //   - randomness is SplitMix32 from the seed (rng.ts), never the engine's own;
 //   - nothing in this folder imports anything from outside it.
 // The test vectors (vectors.json) say what each log gives: any copy of this folder must give the
-// same. A change to any rule here is a new SIM_VERSION, and new vectors. A new microgame changes no
-// other's rules, so it keeps the version: a copy without it can't play that one, and says so.
+// same. A change to any rule here is a new SIM_VERSION, and new vectors; so is a new microgame, so
+// that a copy without it says so before a game starts, not in the middle of one. Every microgame is
+// played as goal.ts says: a goal that passes it, then points until its time is up.
 import { apila, type ApilaState } from './apila.ts';
 import { carril, type CarrilState } from './carril.ts';
 import { cuerda, type CuerdaState } from './cuerda.ts';
 import { infla, type InflaState } from './infla.ts';
 import { div, scale } from './math.ts';
+import { puente, type PuenteState } from './puente.ts';
+import { salto, type SaltoState } from './salto.ts';
 import {
 	KINDS,
 	type Entry,
@@ -27,22 +30,34 @@ import {
 } from './types.ts';
 
 export * from './types.ts';
+export * from './goal.ts';
 export { seedOf, splitmix32 } from './rng.ts';
 export { div, roomy, scale } from './math.ts';
 export * from './infla.ts';
 export * from './cuerda.ts';
 export * from './carril.ts';
 export * from './apila.ts';
+export * from './puente.ts';
+export * from './salto.ts';
 
 /**
- * The rules' version: a change to any of them bumps it, and the vectors are made again (not a new microgame).
- * 2 (#682): no Estaciona; a level adds events in the same seconds; a shorter order and payoff; speeds up to ×2.0.
+ * The rules' version: a change to any of them bumps it, and so does a new microgame; the vectors are made again.
+ * 2: no Estaciona; a level adds events in the same seconds; a shorter order and payoff; speeds up to ×2.0.
+ * 3: each microgame goes on past its goal until its time is up, and each moment cleared past it is a point
+ * (`extra`, `tally`); La cuerda's and Carril's last moment is past the goal.
+ * 4: Apila is the tower that is cut: what overhangs falls, the next box is as wide as what was kept, a perfect drop is
+ * not cut and from the second in a row gives width back, and what would be narrower than `least` falls whole.
+ * 5: two new microgames, held and let go: El puente (a stick that falls across the gap) and El salto cargado (a charged
+ * jump to the next platform). The others' rules are as in 4.
  */
-export const SIM_VERSION = 2;
+export const SIM_VERSION = 5;
 
 export const TICKS_PER_SECOND = 60;
 
-/** The most inputs one microgame's log may have. */
+/**
+ * The most inputs one microgame's log may have. A microgame played to the end, every moment past the goal too, takes
+ * fewer than half of them; a phone stops listening past them, so its log is never refused for its length.
+ */
 export const MAX_EVENTS = 64;
 
 /** Before each microgame, its order ("¡Infla!"), and after it, its payoff: ticks at ×1.0 (0.5 s and 0.4 s). */
@@ -54,6 +69,8 @@ export interface States {
 	cuerda: CuerdaState;
 	carril: CarrilState;
 	apila: ApilaState;
+	puente: PuenteState;
+	salto: SaltoState;
 }
 
 export const MICROGAME: { readonly [K in MicrogameId]: Microgame<States[K]> } = {
@@ -61,6 +78,8 @@ export const MICROGAME: { readonly [K in MicrogameId]: Microgame<States[K]> } = 
 	cuerda,
 	carril,
 	apila,
+	puente,
+	salto,
 };
 
 /** [ticks] as whole milliseconds, rounded down. */
@@ -152,17 +171,18 @@ export function hashOf(fields: readonly number[]): number {
 	return h >>> 0;
 }
 
-/** What a log gives: passed or not, the precision (0 to 1000) and the hash of the final state. */
+/** What a log gives: passed or not, the precision (0 to 1000), the points past the goal and the hash of the final state. */
 export interface Result {
 	readonly passed: boolean;
 	readonly precision: number;
+	readonly extra: number;
 	readonly hash: number;
 }
 
-function resultOf<S>(game: Microgame<S>, seed: number, level: Level, speed: number, log: Log) {
+function resultOf<S>(game: Microgame<S>, seed: number, level: Level, speed: number, log: Log): Result {
 	const state = simulate(game, seed, level, speed, log);
-	const { passed, precision } = game.outcome(state);
-	return { passed, precision, hash: hashOf(game.fields(state)) };
+	const { passed, precision, extra } = game.outcome(state);
+	return { passed, precision, extra, hash: hashOf(game.fields(state)) };
 }
 
 /** Microgame [id] played from [seed] at [level] and [speed] with [log] (a valid one). */
@@ -176,5 +196,9 @@ export function run(id: MicrogameId, seed: number, level: Level, speed: number, 
 			return resultOf(carril, seed, level, speed, log);
 		case 'apila':
 			return resultOf(apila, seed, level, speed, log);
+		case 'puente':
+			return resultOf(puente, seed, level, speed, log);
+		case 'salto':
+			return resultOf(salto, seed, level, speed, log);
 	}
 }

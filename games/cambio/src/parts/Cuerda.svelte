@@ -2,8 +2,8 @@
 	// ¡Salta!: the game's other players turn a rope, up to two, a post holding its end where there's
 	// no one, and the star jumps in the middle as it comes under their feet, stretching as it rises
 	// and squashing as it lands. The rope swings behind them over the top of its turn and in front of
-	// them under it; tangled, it wraps around their legs. A dot for each pass, filled as it's
-	// cleared. With less motion asked for, the star jumps without stretching or squashing.
+	// them under it; tangled, it wraps around their legs. With less motion asked for, the star jumps
+	// without stretching or squashing.
 	import CharacterFigure from '@partydita/game-kit/CharacterFigure';
 	import type { Character } from '@partydita/protocol';
 	import { cuerdaLook, HANDS, STAGE_VIEW } from '../looks';
@@ -57,7 +57,7 @@
 	{#if star !== null}
 		<g transform="translate(132 144) scale({JUMPER})">
 			<g
-				class={['lift', look.passed && 'landing']}
+				class={['lift', look.finished && 'landing']}
 				style:transform="translateY({-look.lift / JUMPER}px)"
 			>
 				<g class="jumper" style:transform="scale({look.squash.x}, {look.squash.y})">
@@ -78,15 +78,6 @@
 		<ellipse class="rope" cx="180" cy="240" rx="34" ry="7" />
 		<ellipse class="rope" cx="180" cy="228" rx="30" ry="6" />
 	{/if}
-	{#each { length: look.count }, k (k)}
-		<circle
-			class={['pip', 'ink', k < look.cleared && 'done']}
-			cx={180 - (look.count - 1) * 14.4 + k * 28.8}
-			cy="-4"
-			r="9.4"
-			stroke-width="4"
-		/>
-	{/each}
 </svg>
 
 <style>
@@ -130,14 +121,6 @@
 	.jumper {
 		transform-box: fill-box;
 		transform-origin: 50% 100%;
-	}
-
-	.pip {
-		fill: var(--ui-prop-cream);
-	}
-
-	.done {
-		fill: var(--kit-mint);
 	}
 
 	/* Cleared in the air, it comes down to jump for joy. */

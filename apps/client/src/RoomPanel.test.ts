@@ -512,14 +512,15 @@ describe('the room’s panel at the door of a room where someone streams', () =>
 		expect(html).not.toContain(t('door.body'));
 	});
 
-	it.each(LOCALES)('says the door’s time ran out, with "Try again", in %s', (locale) => {
+	// The pause over the whole screen says why, with "Try again": the panel only shows the room.
+	it.each(LOCALES)('leaves a door whose time ran out to the pause, in %s', (locale) => {
 		const t = translator(locale);
 		const html = panelIn(locale, {
 			phase: 'out',
 			exit: { why: 'closed', reason: 'live_timeout', code: 4011 },
 		});
-		expect(html).toContain(`>${t('door.timedOut')}</p>`);
-		expect(html).toMatch(buttonSaying(t('failure.retry')));
+		expect(html).not.toContain(t('door.timedOut'));
+		expect(html).not.toMatch(buttonSaying(t('failure.retry')));
 		expect(html).not.toContain(t('door.body'));
 	});
 });

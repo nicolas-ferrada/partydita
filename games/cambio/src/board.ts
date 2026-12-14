@@ -30,7 +30,10 @@ export interface Board<Id extends MicrogameId = MicrogameId> {
 	readonly log: readonly Entry[];
 	/** Its play has started: the button's state then is in the log. */
 	readonly started: boolean;
-	/** Decided, or its time is up: nothing changes it any more. */
+	/**
+	 * Its run ended, on a miss or with every moment there was cleared, or its time is up: nothing
+	 * changes it any more. Its goal met isn't its end: it plays on.
+	 */
 	readonly over: boolean;
 	/**
 	 * Starts its play, with the button held down already, as through the order, or not: held, the
@@ -39,11 +42,11 @@ export interface Board<Id extends MicrogameId = MicrogameId> {
 	start(held: boolean): void;
 	/** Takes an input at step `tick` of the play, as the server's clock placed it. */
 	input(kind: Kind, tick: number): void;
-	/** Steps the simulation on to step `tick`, or to its play's end, or until it's decided. */
+	/** Steps the simulation on to step `tick`, or to its play's end, or until its run ends. */
 	advanceTo(tick: number): void;
 	/** Steps it to its play's end, as time ran out: nothing more can come. */
 	finish(): void;
-	/** How it ended, or would end now: passed or not, and how well. */
+	/** How it ended, or would end now: passed or not, how well, and its points past the goal. */
 	outcome(): Outcome;
 }
 
@@ -67,8 +70,8 @@ export function createBoard<Id extends MicrogameId>(
 	// The log's inputs the simulation hasn't taken yet: from this index on.
 	let next = 0;
 
-	const decided = (): boolean => game.done(state);
-	const over = (): boolean => decided() || tick >= ticks;
+	const ended = (): boolean => game.done(state);
+	const over = (): boolean => ended() || tick >= ticks;
 
 	const board: Board<Id> = {
 		id,
@@ -103,7 +106,7 @@ export function createBoard<Id extends MicrogameId>(
 			log.push([placed, kind]);
 		},
 		advanceTo(target) {
-			while (tick < Math.min(target, ticks) && !decided()) {
+			while (tick < Math.min(target, ticks) && !ended()) {
 				const inputs: Kind[] = [];
 				for (let entry = log[next]; entry !== undefined && entry[0] === tick; entry = log[++next]) {
 					inputs.push(entry[1]);

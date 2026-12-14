@@ -1,12 +1,16 @@
 // Carril ("¡Esquiva!"): you ride a bike down a road of two lanes, and obstacles come at you, one
 // after the other, each in one lane. A tap moves you to the other lane: be in the other lane from
-// the moment one reaches you until it's past, or you crash into it. The first one always comes in
-// your lane, and at least one later one comes in the other, so doing nothing, or moving once and
-// staying, never passes; nor does mashing, since an obstacle takes longer to pass than a mash
-// stays in a lane. Level 1: 3 obstacles. Level 2: 4, closer together. Level 3: 4, each in the other
-// lane than the one before, so each asks for a move. They come faster at higher speeds.
+// the moment one reaches you until it's past, or you crash into it. The obstacles come as long as
+// the play lasts: the goal is every one but the last, and the last one, past the goal, is a point
+// (goal.ts); it always comes in the other lane than the one before, so it asks for a move. The first
+// one always comes in your lane, and at least one other of the goal's in the other, so doing
+// nothing, or moving once and staying, never passes; nor does mashing, since an obstacle takes
+// longer to pass than a mash stays in a lane. Level 1: 3 obstacles, the goal 2. Level 2: 4, closer
+// together, the goal 3. Level 3: 4, each in the other lane than the one before, so each asks for a
+// move. They come faster at higher speeds.
 //
 // Times are in ticks: when each obstacle reaches you, and how long it takes to go past you.
+import { goalScore, outcomeOf } from './goal.ts';
 import { abs, div, scale } from './math.ts';
 import { between, splitmix32 } from './rng.ts';
 import type { Kind, Level, Microgame } from './types.ts';
@@ -17,7 +21,7 @@ export const CARRIL = {
 	/** The ticks between one obstacle and the next at ×1.0, from `gapMin` to `gapMax`, by level. */
 	gapMin: [60, 52, 52],
 	gapMax: [78, 58, 56],
-	/** How many obstacles come, by level. */
+	/** How many obstacles come, by level: as many as fit in the play. The goal is all but the last. */
 	count: [3, 4, 4],
 	/** The ticks an obstacle takes to go past you at ×1.0: in its lane all along, you crash. */
 	span: 15,
@@ -27,7 +31,7 @@ export const CARRIL = {
 
 /** Still riding; every obstacle dodged; crashed into one. */
 export const CARRIL_RIDING: number = 0;
-export const CARRIL_PASSED: number = 1;
+export const CARRIL_CLEARED: number = 1;
 export const CARRIL_CRASHED: number = 2;
 
 export interface CarrilState {
@@ -35,15 +39,17 @@ export interface CarrilState {
 	/** When each obstacle reaches you, in order, and its lane (0: the one you start in, 1: the other). */
 	readonly at: readonly number[];
 	readonly lanes: readonly number[];
+	/** The obstacles the goal asks for: all but the last. */
+	readonly goal: number;
 	/** The ticks an obstacle takes to go past you, at this speed. */
 	readonly span: number;
 	/** Your lane, and the tick you last moved to it (-1: not yet). */
 	readonly lane: number;
 	readonly movedAt: number;
-	/** The next obstacle not yet past you (an index of `at`). */
+	/** The next obstacle not yet past you (an index of `at`): those dodged so far. */
 	readonly next: number;
 	readonly status: number;
-	/** The precision of each move an obstacle asked for, added up. */
+	/** The precision of each move the goal's obstacles asked for, added up. */
 	readonly score: number;
 }
 
@@ -73,6 +79,7 @@ export const carril: Microgame<CarrilState> = {
 	init(seed: number, level: Level, speed: number): CarrilState {
 		const next = splitmix32(seed);
 		const count = CARRIL.count[level - 1] ?? 3;
+		const goal = count - 1;
 		const at: number[] = [];
 		const lanes: number[] = [];
 		let when = CARRIL.first;
@@ -81,8 +88,10 @@ export const carril: Microgame<CarrilState> = {
 		for (let k = 0; k < count; k++) {
 			if (k > 0) {
 				when += between(next, CARRIL.gapMin[level - 1] ?? 60, CARRIL.gapMax[level - 1] ?? 78);
-				// Level 3: each in the other lane. Before it, two in three, and the last one if none did.
-				const other = level === 3 || between(next, 0, 2) > 0 || (k === count - 1 && !moved);
+				// Level 3 and past the goal: each in the other lane. Before, the goal's last one if none
+				// did, and else two in three.
+				const other =
+					level === 3 || k >= goal || (k === goal - 1 && !moved) || between(next, 0, 2) > 0;
 				if (other) {
 					lane = 1 - lane;
 					moved = true;
@@ -95,6 +104,7 @@ export const carril: Microgame<CarrilState> = {
 			tick: 0,
 			at,
 			lanes,
+			goal,
 			span: scale(CARRIL.span, speed),
 			lane: 0,
 			movedAt: -1,
@@ -118,11 +128,11 @@ export const carril: Microgame<CarrilState> = {
 			} else {
 				if (s.tick === at && carrilForced(s, next)) {
 					const { lo, hi } = carrilWindow(s, next);
-					score += carrilPrecision(movedAt, lo, hi);
+					score = goalScore(score, next, s.goal, carrilPrecision(movedAt, lo, hi));
 				}
 				if (s.tick === at + s.span - 1) {
 					next += 1;
-					if (next >= s.at.length) status = CARRIL_PASSED;
+					if (next >= s.at.length) status = CARRIL_CLEARED;
 				}
 			}
 		}
@@ -132,14 +142,16 @@ export const carril: Microgame<CarrilState> = {
 	done: (s) => s.status !== CARRIL_RIDING,
 
 	outcome(s) {
-		const passed = s.status === CARRIL_PASSED;
 		let moves = 0;
-		for (let k = 0; k < s.at.length; k++) if (carrilForced(s, k)) moves += 1;
-		return { passed, precision: passed ? div(s.score, moves) : 0 };
+		for (let k = 0; k < s.goal; k++) if (carrilForced(s, k)) moves += 1;
+		return outcomeOf(carril.tally(s), div(s.score, moves));
 	},
+
+	tally: (s) => ({ goal: s.goal, cleared: s.next }),
 
 	fields: (s) => [
 		s.tick,
+		s.goal,
 		s.span,
 		s.lane,
 		s.movedAt,

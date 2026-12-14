@@ -63,6 +63,8 @@ export function createWebPlatform(): Platform {
 			missingGame: 'newVersion.missingGame',
 			run: () => window.location.reload(),
 		},
+		// A page can't close the tab the player opened.
+		close: UNAVAILABLE,
 		keyboard: UNAVAILABLE,
 		thermal: UNAVAILABLE,
 		// A browser has no call the players share.

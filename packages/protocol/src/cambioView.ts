@@ -41,7 +41,7 @@ export type CambioEndReason = (typeof CAMBIO_END_REASONS)[number];
  * The microgames the API's contract documents, by id. A block's list may name one this app doesn't
  * know, as a newer server's: that one can't be played here.
  */
-export const CAMBIO_MICROGAMES = ['infla', 'cuerda', 'carril', 'apila'] as const;
+export const CAMBIO_MICROGAMES = ['infla', 'cuerda', 'carril', 'apila', 'puente', 'salto'] as const;
 
 export type CambioMicrogame = (typeof CAMBIO_MICROGAMES)[number];
 
@@ -51,11 +51,21 @@ export type CambioLevel = 1 | 2 | 3;
 /** A player's verdict on one microgame of the block: 1 passed, 0 failed, null not yet. */
 export type CambioVerdict = 1 | 0 | null;
 
-/** What the last block did, for its result: hearts lost by player, and who fell in it. */
+/**
+ * Each player's points in each of a block's microgames, by id and microgame: what they cleared past
+ * its goal, 0 for a failure or nothing past it, null not known.
+ */
+export type CambioExtras = Readonly<Record<string, readonly (number | null)[]>>;
+
+/**
+ * What the last block did, for its result: hearts lost by player, who fell in it, and each one's
+ * points in its microgames (null where they had fallen already, or it wasn't played).
+ */
 export interface CambioLast {
 	readonly block: number;
 	readonly lost: Readonly<Record<string, number>>;
 	readonly out: readonly string[];
+	readonly extra: CambioExtras;
 }
 
 /**
@@ -98,19 +108,34 @@ export interface CambioView {
 	 * player's own private view, which comes first.
 	 */
 	readonly results: Readonly<Record<string, readonly CambioVerdict[]>>;
+	/**
+	 * This block's points so far, by player in `in` and microgame, each with its verdict in
+	 * `results`. Its last microgame's come once the block closed: read those in `last.extra`.
+	 */
+	readonly extra: CambioExtras;
 	/** Those out, by the number of the microgame they fell in. */
 	readonly out: Readonly<Record<string, number>>;
 	/** Microgames passed in the game, by player, the blocks over. */
 	readonly passed: Readonly<Record<string, number>>;
-	/** Mode `duo`: the microgames both passed, the pair's score. 0 in mode `last`. */
+	/** Points in the game, by player, the blocks over: what each cleared past the goals. */
+	readonly points: Readonly<Record<string, number>>;
+	/** Mode `duo`: the microgames both passed, the blocks over. 0 in mode `last`. */
 	readonly together: number;
-	/** Mode `duo`: the pair's best tonight before this game, or 0. 0 in mode `last`. */
+	/**
+	 * Mode `duo`: the pair's score, the blocks over: `together` and both players' `points`. 0 in
+	 * mode `last`.
+	 */
+	readonly pairScore: number;
+	/** Mode `duo`: the pair's best score tonight before this game, or 0. 0 in mode `last`. */
 	readonly record: number;
-	/** On the podium, mode `duo`: `together` beat `record`. */
+	/** On the podium, mode `duo`: `pairScore` beat `record`. */
 	readonly newRecord: boolean;
 	/** What the last block did, or null before the first one ends. */
 	readonly last: CambioLast | null;
-	/** On the podium (else empty): how far each player got. */
+	/**
+	 * On the podium (else empty): how far each player got, the number of the microgame they reached,
+	 * times 1000, plus the points of those who fell, which order them among those who fell with them.
+	 */
 	readonly scores: Readonly<Record<string, number>>;
 	/** On the podium (else empty). */
 	readonly winners: readonly string[];
@@ -146,10 +171,13 @@ const verdict: Reader<CambioVerdict> = (value, at) => {
 
 const boolean = oneOf([true, false]);
 
+const extras: Reader<CambioExtras> = recordOf(arrayOf(nullable(number)));
+
 const last: Reader<CambioLast> = object((fields) => ({
 	block: fields.required('block', number),
 	lost: fields.required('lost', recordOf(number)),
 	out: fields.required('out', ids),
+	extra: fields.required('extra', extras),
 }));
 
 const cambioView: Reader<CambioView> = object((view) => ({
@@ -170,9 +198,12 @@ const cambioView: Reader<CambioView> = object((view) => ({
 	hearts: view.required('hearts', recordOf(number)),
 	shared: view.required('shared', nullable(number)),
 	results: view.required('results', recordOf(arrayOf(verdict))),
+	extra: view.required('extra', extras),
 	out: view.required('out', recordOf(number)),
 	passed: view.required('passed', recordOf(number)),
+	points: view.required('points', recordOf(number)),
 	together: view.required('together', number),
+	pairScore: view.required('pairScore', number),
 	record: view.required('record', number),
 	newRecord: view.required('newRecord', boolean),
 	last: view.required('last', nullable(last)),

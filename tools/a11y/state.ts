@@ -35,6 +35,12 @@ export type Step =
 	| { readonly send: unknown }
 	/** The room's socket closes, and every one after it closes as it opens, as with no connection. */
 	| { readonly drop: true }
+	/**
+	 * The room's socket closes as the server closes it, with its code and reason, once the room has
+	 * welcomed the player in, as where another device took the room over: one opened after it
+	 * opens as before.
+	 */
+	| { readonly close: { readonly code: number; readonly reason: string } }
 	/** The page's clock runs on by this many milliseconds at once, firing its timers on the way. */
 	| { readonly later: number }
 	/** Discord says this many have the Activity open now, the player among them. */

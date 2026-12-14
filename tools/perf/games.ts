@@ -295,7 +295,7 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 		deadline: now + MINUTE,
 		// Half a second into the block's first microgame's order, which every device plays on its own.
 		view: {
-			sim: 2,
+			sim: 5,
 			mode: 'last',
 			players,
 			maxHearts: 4,
@@ -312,9 +312,12 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 			hearts: each(players, (index) => 4 - (index % 4)),
 			shared: null,
 			results: each(players, () => [null, null, null, null]),
+			extra: each(players, () => [null, null, null, null]),
 			out: {},
 			passed: each(players, () => 4),
+			points: each(players, () => 0),
 			together: 0,
+			pairScore: 0,
 			record: 0,
 			newRecord: false,
 			last: null,

@@ -14,7 +14,8 @@ export const en = {
 	startLine: 'One button, faster and faster!',
 	description: 'One-button microgames, one after another, faster and faster. Keep your hearts!',
 	rule1: 'Each microgame says one word: do it with one button, a tap, or a hold you let go.',
-	rule2: 'Fail one and you lose a heart. Every four microgames it gets faster.',
+	rule2:
+		'Miss a microgame’s goal and you lose a heart; past it, every extra is a point. Every four microgames it gets faster.',
 	rule3:
 		'With 3 or more, the last one standing wins. With 2, you share the hearts and chase your record.',
 	// Under Start in the lobby, while another game is picked.
@@ -24,6 +25,8 @@ export const en = {
 	'verb.cuerda': 'Jump!',
 	'verb.carril': 'Dodge!',
 	'verb.apila': 'Drop!',
+	'verb.puente': 'Cross!',
+	'verb.salto': 'Leap!',
 	// Its control's icon, as a screen reader says it.
 	'control.tap': 'Tap',
 	'control.hold': 'Hold, then let go',
@@ -33,6 +36,14 @@ export const en = {
 	// How a microgame ended, as a screen reader hears it: the stage draws it.
 	passed: 'Made it!',
 	failed: 'Missed!',
+	// The goal met while the microgame goes on, as a screen reader hears it: the goal's mark shows it.
+	goal: 'Made it! Keep going for points',
+	// A miss past the goal, which costs no heart: drawn on the stage, and heard.
+	kept: 'Missed, but no heart lost!',
+	// Points past a microgame's goal, drawn by its mark and by each face, and each one's as a screen
+	// reader hears them.
+	extra: '+{count}',
+	'extra.of': '{name}: {count} extra',
 	// How each other player's went, as a screen that watches shows it over their face.
 	'mark.passed': '{name} made it',
 	'mark.failed': '{name} missed',
@@ -64,6 +75,8 @@ export const en = {
 	'hearts.of': '{name}: {hearts} of {max} hearts',
 	'hearts.out': '{name}: out',
 	'hearts.pair': 'The pair’s hearts: {hearts} of {max}',
+	// With 2, the pair's score beside their hearts, as a screen reader says it.
+	'pair.score': 'The pair’s score: {score}',
 	// The game's end: how far each one got, who won, or how far the pair got.
 	reached: 'Got to {count}',
 	'over.wins': '{names} wins!',

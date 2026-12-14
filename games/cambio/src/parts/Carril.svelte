@@ -3,8 +3,8 @@
 	// riding a bike in one of them, its lane lit, speed lines trailing it. Cones and boxes come at it
 	// from ahead, each in one lane: those in the far lane pass behind the bike, and those in the near
 	// one in front of it. A tap swerves it to the other lane. Hit, the bike tips onto its front wheel
-	// against what it hit, which tips over in a burst. A dot for each obstacle, filled as it's past.
-	// With less motion asked for, the road's dashes keep still.
+	// against what it hit, which tips over in a burst. With less motion asked for, the road's dashes
+	// keep still.
 	import type { Character } from '@partydita/protocol';
 	import { carrilLook, LANE_Y, laneY, STAGE_VIEW, type Obstacle } from '../looks';
 	import type { Pose } from '../reaction';
@@ -107,15 +107,6 @@
 	{#each near as o (o.k)}
 		{@render obstacle(o)}
 	{/each}
-	{#each { length: look.count }, k (k)}
-		<circle
-			class={['pip', 'ink', k < look.cleared && 'done']}
-			cx={180 - (look.count - 1) * 14.4 + k * 28.8}
-			cy="-4"
-			r="9.4"
-			stroke-width="4"
-		/>
-	{/each}
 </svg>
 
 <style>
@@ -214,14 +205,6 @@
 
 	.crash {
 		fill: var(--kit-yellow);
-	}
-
-	.pip {
-		fill: var(--ui-prop-cream);
-	}
-
-	.done {
-		fill: var(--kit-mint);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

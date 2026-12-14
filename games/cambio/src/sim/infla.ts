@@ -1,17 +1,20 @@
 // Infla ("¡Infla!"): hold to blow up the balloon and let go when it fills the dotted outline. Past
 // it, the balloon pops while you hold; let go short of it, and it goes flat. Each balloon is one
 // hold: letting go decides it. It grows faster and faster while held, and faster at higher speeds.
-// Level 2: the outline changes size with each balloon. Level 3: two balloons, one after the other,
-// each coming half blown up, so both fit in the same seconds.
+// The goal is one balloon (two at level 3); then another comes, half blown up, and another, until
+// the time is up: each one let go in its outline is a point (goal.ts). Level 2: the outline changes
+// size with each balloon. Level 3: every balloon comes half blown up, so the goal's two fit in the
+// same seconds.
 //
 // Sizes are in millionths of the stage. The good zone is the outline's size give or take `band`,
 // which widens past ×1.5 (`roomy`).
+import { goalScore, outcomeOf } from './goal.ts';
 import { abs, div, fasterSquared, faster, roomy, scale } from './math.ts';
 import { between, splitmix32 } from './rng.ts';
 import type { Kind, Level, Microgame } from './types.ts';
 
 export const INFLA = {
-	/** A balloon's size before it is blown up, and level 3's, which come half blown up. */
+	/** A balloon's size before it is blown up; half blown up, level 3's and every one past the goal. */
 	start: 200_000,
 	startHalf: 400_000,
 	/** The good zone: the outline's size, give or take this much (up to ×1.5). */
@@ -29,13 +32,17 @@ export const INFLA = {
 	/** At level 3, each balloon's outline is `halfMin` + a multiple of `targetStep`. */
 	halfMin: 600_000,
 	halfSteps: 10,
+	/** The balloons the goal asks for, by level. */
+	goal: [1, 1, 2],
+	/** The balloons there are: more than fit in the time. */
+	most: 12,
 	/** Play time in ticks at ×1.0, at every level: 4 s. */
 	ticks: 240,
 } as const;
 
-/** Still being played; the last balloon passed; one popped; one was let go short of the outline. */
+/** Still being played; every balloon there was let go in its outline; one popped; one was let go short of it. */
 export const INFLA_PLAYING: number = 0;
-export const INFLA_PASSED: number = 1;
+export const INFLA_CLEARED: number = 1;
 export const INFLA_POPPED: number = 2;
 export const INFLA_SHORT: number = 3;
 
@@ -46,22 +53,29 @@ export interface InflaState {
 	readonly targets: readonly number[];
 	/** The good zone's half, at this speed. */
 	readonly band: number;
-	/** A balloon's size before it is blown up. */
+	/** The size of the goal's balloons before they are blown up. */
 	readonly from: number;
-	/** The balloon being played (from 0). */
+	/** The balloons the goal asks for. */
+	readonly goal: number;
+	/** The balloon being played (from 0): those let go in their outline so far. */
 	readonly n: number;
 	readonly size: number;
 	/** What it grows the next tick held. */
 	readonly vel: number;
 	readonly held: boolean;
 	readonly status: number;
-	/** The precision of the balloons passed, added up. */
+	/** The precision of the goal's balloons, added up. */
 	readonly score: number;
 }
 
 /** How close to the outline a balloon was let go: 1000 right on it, 0 at the zone's edge. */
 export function inflaPrecision(size: number, target: number, band: number): number {
 	return 1000 - div(abs(size - target) * 1000, band);
+}
+
+/** Balloon [n]'s size before it is blown up: the goal's, or half blown up past it. */
+export function inflaStart(s: InflaState, n: number): number {
+	return n < s.goal ? s.from : INFLA.startHalf;
 }
 
 export const infla: Microgame<InflaState> = {
@@ -72,7 +86,7 @@ export const infla: Microgame<InflaState> = {
 	init(seed: number, level: Level, speed: number): InflaState {
 		const next = splitmix32(seed);
 		const targets: number[] = [];
-		for (let k = 0; k < (level === 3 ? 2 : 1); k++) {
+		for (let k = 0; k < INFLA.most; k++) {
 			targets.push(
 				level === 1
 					? INFLA.target
@@ -88,6 +102,7 @@ export const infla: Microgame<InflaState> = {
 			targets,
 			band: roomy(INFLA.band, speed),
 			from,
+			goal: INFLA.goal[level - 1] ?? 1,
 			n: 0,
 			size: from,
 			vel: 0,
@@ -106,16 +121,16 @@ export const infla: Microgame<InflaState> = {
 				held = true;
 				vel = faster(INFLA.v0, s.speed);
 			} else if (kind === 'up' && held) {
-				// Letting go decides the balloon: in the zone it passes, short of it it goes flat.
+				// Letting go decides the balloon: in the zone it counts, short of it it goes flat.
 				held = false;
 				const target = s.targets[n] ?? 0;
 				if (size < target - s.band) {
 					status = INFLA_SHORT;
 				} else {
-					score += inflaPrecision(size, target, s.band);
+					score = goalScore(score, n, s.goal, inflaPrecision(size, target, s.band));
 					n += 1;
-					if (n >= s.targets.length) status = INFLA_PASSED;
-					else size = s.from;
+					if (n >= s.targets.length) status = INFLA_CLEARED;
+					else size = inflaStart(s, n);
 				}
 			}
 		}
@@ -129,15 +144,15 @@ export const infla: Microgame<InflaState> = {
 
 	done: (s) => s.status !== INFLA_PLAYING,
 
-	outcome(s) {
-		const passed = s.status === INFLA_PASSED;
-		return { passed, precision: passed ? div(s.score, s.targets.length) : 0 };
-	},
+	outcome: (s) => outcomeOf(infla.tally(s), div(s.score, s.goal)),
+
+	tally: (s) => ({ goal: s.goal, cleared: s.n }),
 
 	fields: (s) => [
 		s.tick,
 		s.band,
 		s.from,
+		s.goal,
 		s.n,
 		s.size,
 		s.vel,

@@ -3,6 +3,7 @@
 import {
 	acceptConsent,
 	answerDaily,
+	CLOSE_CODES,
 	buyItem,
 	findRoomByCode,
 	getActivityRoom,
@@ -20,6 +21,7 @@ import {
 	signInWithDiscordActivity,
 	startDaily,
 	type ApiRequest,
+	type CloseCode,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { STATES } from './states.ts';
@@ -106,6 +108,17 @@ describe('the screen states', () => {
 			];
 			for (const message of sent) {
 				expect(readServerMessage(JSON.stringify(message)), state.name).not.toBeNull();
+			}
+		}
+	});
+
+	it("close their rooms' sockets with a code and a reason the server closes them with", () => {
+		for (const state of STATES) {
+			for (const step of state.steps) {
+				if (!('close' in step)) continue;
+				const { code, reason } = step.close;
+				const reasons: readonly string[] = CLOSE_CODES[code as CloseCode]?.reasons ?? [];
+				expect(reasons, state.name).toContain(reason);
 			}
 		}
 	});

@@ -6,7 +6,7 @@ export const SAME_ON_PURPOSE: Readonly<Record<string, readonly string[]>> = {
 	'packages/core/src/i18n/pt.ts': ['profile.rank.bronze', 'member.host', 'night.final'],
 	'packages/core/src/i18n/later/pt.ts': ['achievements.basta.name', 'daily.percent'],
 	'games/awards/src/texts/pt.ts': ['quote'],
-	'games/cambio/src/texts/pt.ts': ['speed'],
+	'games/cambio/src/texts/pt.ts': ['speed', 'extra'],
 	'games/hidden_word/src/texts/pt.ts': ['triedWord'],
 	'games/impostor/src/texts/pt.ts': ['region.pe'],
 	'games/rate/src/texts/pt.ts': ['result.quote'],
