@@ -9,6 +9,7 @@ import {
 	openAwards,
 	QUIZ_PRESETS,
 	RATE_PRESETS,
+	selectGame,
 	SHUFFLE_PRESETS,
 	SHUFFLE_WHEEL,
 	TUTTI_FRUTTI_PRESETS,
@@ -51,8 +52,31 @@ describe('GAMES', () => {
 			'hidden_word',
 			'quiz',
 			'twenty_one',
+			'cambio',
 			'awards',
 		]);
+	});
+
+	it('lists ¡Cambio! in every build, production’s too, last before the night’s awards', () => {
+		for (const offer of [undefined, '', 'cambio']) {
+			const ids = listedGames(offeredGames(offer)).map(({ id }) => id);
+			expect(ids.slice(-2), String(offer)).toEqual(['cambio', 'awards']);
+		}
+		const cambio = gameEntry(GAMES, 'cambio');
+		expect(cambio?.available).toBe(true);
+		expect(cambio?.opens).toBeUndefined();
+	});
+
+	it('picks ¡Cambio!, which has no options, at the room’s defaults, with no pick of its own', () => {
+		const cambio = gameEntry(GAMES, 'cambio');
+		expect(cambio?.pick).toBeUndefined();
+		expect(cambio && pickGame({ id: 'cambio', entry: cambio })).toEqual(selectGame('cambio'));
+	});
+
+	it('says ¡Cambio!’s best on a profile as how far the player got, and every other game’s as points', () => {
+		for (const [id, entry] of Object.entries(ALL_GAMES)) {
+			expect(entry.best, id).toBe(id === 'cambio' ? 'reached' : undefined);
+		}
 	});
 
 	it('offers Trivia at the table, where it can be picked and started', () => {
@@ -87,7 +111,9 @@ describe('GAMES', () => {
 			quiz: QUIZ_PRESETS.quick,
 			twenty_one: TWENTY_ONE_PRESETS.quick,
 		};
-		const picked = listedGames(GAMES).filter(({ entry }) => entry.opens === undefined);
+		const picked = listedGames(GAMES).filter(
+			({ id, entry }) => entry.opens === undefined && id !== 'cambio',
+		);
 		expect(picked.map(({ id }) => id).sort()).toEqual(Object.keys(quick).sort());
 		for (const game of picked) {
 			expect(pickGame(game), game.id).toMatchObject({
@@ -208,36 +234,30 @@ describe('GAMES', () => {
 });
 
 describe('the extra games', () => {
-	it('are only ¡Cambio!, a prototype the dev environment’s server alone plays', () => {
-		expect(Object.keys(EXTRA_GAMES)).toEqual(['cambio']);
-		for (const id of Object.keys(EXTRA_GAMES))
-			expect(GAMES[id as keyof typeof GAMES], id).toBeUndefined();
+	it('are none today: ¡Cambio!, the first, is one of every build’s games now', () => {
+		expect(EXTRA_GAMES).toEqual({});
+		expect(ALL_GAMES).toEqual(GAMES);
 	});
 
 	it('are listed by no build whose setting names none, as production’s', () => {
-		for (const offer of [undefined, '', ' ', 'a_newer_game', 'constructor']) {
+		for (const offer of [undefined, '', ' ', 'a_newer_game', 'constructor', 'cambio']) {
 			expect(offeredGames(offer), String(offer)).toEqual(GAMES);
 		}
 	});
 
-	it('are listed where the build names them, in the lobby’s order, before the night’s awards', () => {
-		const offered = offeredGames('cambio');
-		const others = listedGames(GAMES).map(({ id }) => id);
-		expect(others.at(-1)).toBe('awards');
-		expect(listedGames(offered).map(({ id }) => id)).toEqual([
-			...others.slice(0, -1),
-			'cambio',
-			'awards',
-		]);
-		expect(offeredGames(' cambio ,pt')).toEqual(offered);
-	});
-
-	it('list ¡Cambio! with no pick of its own and no line on the wheel, to be picked and started', () => {
-		const cambio = gameEntry(ALL_GAMES, 'cambio');
-		expect(cambio?.available).toBe(true);
-		expect(cambio?.pick).toBeUndefined();
-		expect(cambio?.wheel).toBeUndefined();
-		expect(cambio?.opens).toBeUndefined();
+	it('are listed where the build names them, by their ids, in the lobby’s order', () => {
+		const extra: GameEntry = {
+			name: { en: 'New', es: '[es] New', pt: '[pt] New' },
+			card: fakeCard(),
+			load: () => new Promise(() => {}),
+			available: true,
+		};
+		const offered = offeredGames(' cambio ,pt', { cambio: extra });
+		expect(offered.cambio).toBe(extra);
+		expect(listedGames(offered).map(({ id }) => id)).toEqual(
+			listedGames(GAMES).map(({ id }) => id),
+		);
+		expect(offeredGames('', { cambio: extra })).toEqual(GAMES);
 	});
 });
 

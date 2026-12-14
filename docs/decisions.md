@@ -3821,6 +3821,39 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Every knife drawn alike:** the player couldn't tell which ones they threw.
 - [M: unit tests: the version 6 vectors whole and untouched; the log's knives turning with it, the knife in hand growing and sent back, one thrown, stuck and bounced, the arrows turning around at level 3, from the replayed state; the tower's rings, black parts and gaps where the rules put them over its turn, the gap lit under the star, the crouch and stretch, the rings scrolling as they break, and the star knocked out on a black part; both microgames' verb, control's icon, goal mark and points, with the player's own character; a tap and a hold by touch, the mouse, the keyboard and a controller's A, each passing the simulation. `npm run check:a11y`'s `cambio` states, two new ones for the log and the tower. Headless Chromium on the scenes drawn to HTML, for the eye. Not tested on Discord, on a real phone, or against the test build's server.]
 
+## 2026-12-14 · ¡Cambio! for everyone: in production, on the Zapping's wheel and as a round of it
+
+- **Decision:** ¡Cambio! leaves the games a build lists only where it offers them. Every build lists it now, production's too, last in the lobby before the night's awards. It has no quick-pace pick, since it has no options. It joins the Zapping's wheel with its line and its card, and plays as a round of the Zapping in the view's third mode, `zapping`, which the server sends (`architecture.md` § 3.30). A profile says its best as how far the player got. These are the agent's calls within the ticket, which the founder may still change:
+  - **The wheel's line:** "Up to 3 microgames, one button: pass them all!" / "Hasta 3 microjuegos, un botón: ¡pásalos todos!" / "Até 3 microjogos, um botão: passe todos!". It says what a round is, and the one button tells it apart from the other games.
+  - **The round keeps the game's own screen, with what a round changes:**
+    - no title over the stage, since the banner names it;
+    - the speed still shows;
+    - the rules say that each microgame made counts, that extras break ties, and that there are no hearts;
+    - the countdown says how many microgames come, "3 microgames: make them all!";
+    - nobody is out.
+  - **The microgames are listed as a count and a pip each, not by name:** the countdown's count, and a pip per microgame in everyone's tally. The order still names each one as it comes, as in the other modes.
+  - **A tally in the hearts' place:** each player's face and a pip per microgame. A ring is one still to come, a dot one made and a cross one missed. The player's own row comes first, from their private verdict. Everyone sees who is making it, as hearts show who is still in. A screen reader hears "Ana: 2 of 3 made".
+  - **The profile's best:** "best: microgame 21" / "mejor: microjuego 21" / "recorde: microjogo 21". It's the score's thousands, as the podium's "Got to 21" reads it. The colon keeps it from reading as the best microgame.
+  - **Teal for the wheel's eighth slice:** the card's six colors, then lilac, then teal. A wheel of all eight then has no two slices of one color side by side, the last and the first included.
+  - **Its table, `tv`:** every game the lobby lists wears a look of its own at the plaza's table, so ¡Cambio! gets one. It's an orange cloth, an old TV set in the middle, as its card draws it, and a remote with one red button at each seat. The TV stands toward the open side, as Rate Them's big 10 does, so that it covers no face.
+  - **The way for extra games stays, empty:** `EXTRA_GAMES` and `VITE_EXTRA_GAMES` stay for the next game that wants the dev environment first. No build names one, and the accessibility check no longer adds ¡Cambio!.
+  - **How far a score got lives in the protocol** (`cambioReachedOf`), read by the podium and the profile alike, since the client doesn't import a game's own code.
+- **Why:** the founder chose ¡Cambio!, with its viral microgames, for the next release. A public room plays only the Zapping, with all its games, so the wheel is where most players will meet it.
+- **What it amends:** 2026-12-09's "¡Cambio!'s prototype, offered per build and drawn on its one button", whose "Offered per build" goes. Its other calls stand.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 0.12–0.16 KB brotli, 27.69 to 27.81–27.85 KB, and its style by 0.04 KB, 3.32 to 3.36 KB.
+  - The entry stays about where it was with its line on the wheel and its registry line: 246.03–246.18 KB of its 250 KB, against 246.04 KB on `dev`. The commit it names moves it by a tenth of a KB (`architecture.md` § 7.49).
+  - The TV is a dressing chunk of its own, 0.63–0.64 KB. [M: `npm run check:size` on the `dev` this starts from and three times on the branch.]
+- **Rejected alternatives:**
+  - **Hearts in a round, as in mode `last`:** a round has none, since everyone plays every microgame. Hearts would show something that never changes.
+  - **The microgames by name before the block:** the other modes never name what comes, and each order names its microgame as it comes.
+  - **A podium of its own before the standings:** no round game shows its own, and the standings already rank the round.
+  - **The best as points:** a score of 21,004 reads as points nobody scored.
+  - **A pick of its own:** there's nothing to pick, so the room's defaults are the game.
+  - **The plain table for it:** the table would look as it does for the Zapping, and wouldn't say which game it's set for.
+  - **Removing the way for extra games:** the next game that wants the dev environment first would need it back.
+- [M: unit tests: the registry's order in every build, production's too, the pick at the room's defaults, the wheel's line in every language and its rounds, the eight slices' colors, the round's tally, made, missed and to come, the private verdict first, those who left, the audience, no hearts and nobody out, the standings after a round of it, and the profile's best in every language. `npm run check:a11y`'s `cambio/ready/zapping`, `cambio/playing/zapping` and `shuffle/round/cambio` states. Headless Chromium on the test build, the room faked, the 3D plaza on the GPU: the table in `tv` during a game of it. Not tested on Discord, on a real phone, or against the test build's server.]
+
 ## Open
 
 - **The final license,** when the repo opens.

@@ -21,6 +21,8 @@ export const DRESSINGS = {
 	numbers: () => dressing(import('./numbers')),
 	/** Letter tiles at each seat, and a balloon tied to the table. */
 	tiles: () => dressing(import('./tiles')),
+	/** An old TV set in the middle, and a remote with one button at each seat. */
+	tv: () => dressing(import('./tv')),
 	/** The stage's lights, turned on the table, and the plaza a little darker. */
 	stage: () => dressing(import('./stage')),
 } as const satisfies Record<string, () => Promise<Dressing>>;
