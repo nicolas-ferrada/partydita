@@ -521,9 +521,9 @@ friends.subscribe((open) => {
 // language switched to it, from the settings and the room's panel, never in streamer mode; and to
 // the player's own room, from the panel, where home is it. Each goes at once, the settings and
 // Friends closing behind it, as the room they showed is left. The panel shows how many play in
-// public rooms in each language beside its ways. From a private room, out of an Activity, the
-// panel's ways to a public room in each language, which ask first, as a code does, where someone
-// else is in the room.
+// public rooms in each language beside its ways. From a private room, the panel's ways to a public
+// room in each language, which ask first, as a code does, where someone else is in the room, and
+// inside an Activity always, naming the nickname the player would play under.
 const publicWays = createPublicWays({
 	rooms,
 	views,
@@ -534,7 +534,7 @@ const publicWays = createPublicWays({
 		friends.setOpen(false);
 	},
 	onMaintenance: (step) => maintenance.report(step),
-	ask: (then) => move.ask(then),
+	ask: (then, asking) => move.ask(then, asking),
 });
 const publicPeople = createPeopleWatch({ session, timers: window });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its

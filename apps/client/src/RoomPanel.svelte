@@ -3,8 +3,7 @@
 	// holds "Leave" (Friends.svelte). Where the platform can invite, "Invite", the panel's main
 	// action, and the room's QR code beside it; between them on a computer, where the platform
 	// invites by the room's link, "Copy link", which copies it alone. Under them, the ways to other
-	// rooms: in a public room, and in a private room, out of an Activity, to public rooms
-	// (OtherRooms.svelte). While a game runs, which one,
+	// rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). While a game runs, which one,
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
 	// as its podium named them; and for everyone, the audience too, the night's standing, once anyone
