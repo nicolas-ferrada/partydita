@@ -3795,6 +3795,32 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The offer's card as the question:** a card among the notices, away from the press in the panel, which Friends would cover.
   - **A platform check for Discord:** where home is already says it, and only `platform/` may ask which platform it runs on.
 
+## 2026-12-14 · ¡Cambio!'s sixth rules: the log and the tower that turn
+
+- **Decision:** the last two of the viral one-touch microgames the founder chose for ¡Cambio!'s release. ¡Cambio! takes the rules' sixth version (`sim` 6), with two new microgames, each played for 5 s at ×1.0 so that there's room for points past the goal: Clavar en el tronco ("¡Clava!"), a tap to throw each knife into a turning log, and Bajar rompiendo ("¡Rompe!"), held to smash down through a turning tower of rings, let go before a black ring and pressed again when its gap comes round (`architecture.md` § 3.30). The view doesn't change: everything the screen draws comes from the state it already replays. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **The star throws from under the log,** straight up, so that the angle under the throw is the log's bottom, and a knife sticks where it lands there and turns with the log, which jolts. The knives the log came with have ink handles, the player's own sky ones.
+  - **The next knife grows into the star's hand** while it comes, from the handle up, and is gone again on a tap too early.
+  - **Arrows beside the log** show which way it turns, and turn around with it at level 3, where each knife that sticks reverses it.
+  - **The knives left stand on the ground** beside the star, the one in hand not among them.
+  - **A bounce is a spark where the knife hit,** and the knife falling, spinning, to the ground beside the star, which takes the blow.
+  - **In Bajar rompiendo, the star is the ball:** it stands on the tower and smashes down feet first, the rules' ball where its feet are. Winding up, it crouches, flatter as the wind-up goes; smashing, it stretches, with speed lines over its head. A break knocks it back up onto the black ring, in a red burst.
+  - **The tower is seen a little from above,** the top ring's face drawn all round, so that a black ring's gap shows wherever it is, behind the pole too, and lights up while it's under the star. Seams down its front and across its top turn with it, so that rings of one color still show it turning.
+  - **Each ring broken flies off in pieces** of its color, and the tower goes up past the star, which stays where it stands on the screen.
+  - **The verbs:** "¡Clava!" and "¡Rompe!" in Spanish, as the ticket names them, and "Throw!" and "Smash!" in English, "Crava!" and "Quebra!" in Portuguese.
+- **Why:**
+  - **A knife that grows into the hand shows the wait between throws:** mashing visibly sends it back, read from the screen with nothing to explain.
+  - **Handles by who threw them** tell the player's knives, the ones that count, from those the log came with.
+  - **From above, the gap is never out of sight:** seen straight from the side, it would be behind the tower half of each turn.
+  - **The star as the ball** keeps the player's own character the one who plays, as in every microgame.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 4.03 KB, 23.66 to 27.69 KB brotli, and its style by 0.36 KB, 2.94 to 3.30 KB: two scenes, their looks and the rules' two new microgames. The entry doesn't grow: 246.05 KB of the 250 KB budget, against 246.12 KB on `dev`'s CI run just before [M: `npm run check:size` on the branch, and on `dev`'s CI].
+- **Rejected alternatives:**
+  - **A ball apart from the star:** the player's character would only stand by and watch.
+  - **The tower straight from the side:** its gaps would hide behind it half the time.
+  - **A gauge for the knife's wait or the wind-up:** something more to read, where the hand and the crouch show it on the star.
+  - **Every knife drawn alike:** the player couldn't tell which ones they threw.
+- [M: unit tests: the version 6 vectors whole and untouched; the log's knives turning with it, the knife in hand growing and sent back, one thrown, stuck and bounced, the arrows turning around at level 3, from the replayed state; the tower's rings, black parts and gaps where the rules put them over its turn, the gap lit under the star, the crouch and stretch, the rings scrolling as they break, and the star knocked out on a black part; both microgames' verb, control's icon, goal mark and points, with the player's own character; a tap and a hold by touch, the mouse, the keyboard and a controller's A, each passing the simulation. `npm run check:a11y`'s `cambio` states, two new ones for the log and the tower. Headless Chromium on the scenes drawn to HTML, for the eye. Not tested on Discord, on a real phone, or against the test build's server.]
+
 ## Open
 
 - **The final license,** when the repo opens.
