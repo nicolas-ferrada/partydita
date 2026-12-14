@@ -5,10 +5,10 @@
 	// chip names them, the globe before it, and at its end how many play in public rooms in it now,
 	// the people's icon and the number, which screen readers hear in full, in the language on screen;
 	// none while that isn't known. Then, where home is the player's own room, that room, a lock
-	// before it. In a private room, out of an Activity and of streamer mode, "Public rooms" in its
-	// place, over the same rows for a public room in each language the build offers, the one on
-	// screen first. A press looks for its room, the row busy meanwhile, and goes at once, or from a
-	// private room someone else is in, after the question; why none came shows under the row
+	// before it. In a private room, out of streamer mode, "Public rooms" in its place, over the same
+	// rows for a public room in each language the build offers, the one on screen first. A press
+	// looks for its room, the row busy meanwhile, and goes at once, or from a private room someone
+	// else is in, or any inside an Activity, after the question; why none came shows under the row
 	// pressed, whose press goes again. The counts are asked as the ways by language show, and again
 	// every so often while they stay.
 	import { localeGoTo, localeTag } from '@partydita/core';

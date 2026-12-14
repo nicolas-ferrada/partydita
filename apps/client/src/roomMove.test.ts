@@ -2,7 +2,7 @@ import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 import type { RoomPlayer, RoomRef, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Step } from './maintenance';
-import { createRoomMove, type MoveState } from './roomMove';
+import { createRoomMove, type Asking, type MoveState } from './roomMove';
 import type { Found, RoomsState } from './rooms';
 
 const LUNA = 'p-luna';
@@ -270,11 +270,14 @@ describe('a code typed in a room', () => {
 });
 
 describe('another way out of the room, as a private room’s to a public room', () => {
+	/** What the question says on the web, where it asks only with someone else in the room. */
+	const LEAVING: Asking = { leaving: true, named: false };
+
 	it('asks the question, and its "Go" goes that way, nothing moved by the question itself', () => {
 		const { move, done } = setUp(room({ watching: 1 }));
 		const went: string[] = [];
-		move.ask(() => went.push('public'));
-		expect(move.state).toMatchObject({ kind: 'asking' });
+		move.ask(() => went.push('public'), LEAVING);
+		expect(move.state).toMatchObject({ kind: 'asking', leaving: true, named: false });
 		expect(went).toEqual([]);
 		move.go();
 		expect(went).toEqual(['public']);
@@ -286,7 +289,7 @@ describe('another way out of the room, as a private room’s to a public room', 
 	it('keeps the player where they are on "Stay", Escape or B', () => {
 		const { move } = setUp(room({ watching: 1 }));
 		const went: string[] = [];
-		move.ask(() => went.push('public'));
+		move.ask(() => went.push('public'), LEAVING);
 		expect(move.back()).toBe(true);
 		move.go();
 		expect(went).toEqual([]);
@@ -297,23 +300,32 @@ describe('another way out of the room, as a private room’s to a public room', 
 		const { move, set } = setUp(room(), new Promise<Found>((resolve) => (answer = resolve)));
 		const went: string[] = [];
 		const joining = move.join('zqwd');
-		move.ask(() => went.push('finding'));
+		move.ask(() => went.push('finding'), LEAVING);
 		expect(move.state).toEqual({ kind: 'finding' });
 		answer({ failure: 'room.notFound' });
 		await joining;
-		move.ask(() => went.push('first'));
-		move.ask(() => went.push('second'));
+		move.ask(() => went.push('first'), LEAVING);
+		move.ask(() => went.push('second'), LEAVING);
 		move.go();
 		expect(went).toEqual(['first']);
 		set({ kind: 'failed', failure: 'room.serversFull' });
-		move.ask(() => went.push('out'));
+		move.ask(() => went.push('out'), LEAVING);
 		expect(move.state).toEqual({ kind: 'idle' });
+	});
+
+	it('says what the way asks it to: inside an Activity, the nickname, alone too', () => {
+		const { move } = setUp(room());
+		const went: string[] = [];
+		move.ask(() => went.push('public'), { leaving: false, named: true });
+		expect(move.state).toMatchObject({ kind: 'asking', leaving: false, named: true });
+		move.go();
+		expect(went).toEqual(['public']);
 	});
 
 	it('closes the question as the stay ends', () => {
 		const { move, set } = setUp(room({ watching: 1 }));
 		const went: string[] = [];
-		move.ask(() => went.push('public'));
+		move.ask(() => went.push('public'), LEAVING);
 		set({ kind: 'failed', failure: 'room.blocked' });
 		expect(move.state).toEqual({ kind: 'idle' });
 		move.go();

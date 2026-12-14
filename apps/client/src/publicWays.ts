@@ -4,15 +4,16 @@
 // room in each other language the build offers, the server too once it says how many play in each,
 // and, where home is the player's own room, that room. From a private room, the panel alone offers a
 // public room in each language the build offers, the one on screen first, and asks first where
-// someone else is in the room, as a code does. A press looks for its room while the player stays,
-// one look at a time, and moves them there at once, in any phase, standing them up from the table
-// first, and the room they leave told first, as Leave tells it. Where none comes, why is said where
-// the press was, whose way goes again, and the server's maintenance shows its screen. The ways by
-// language never show in streamer mode, as the start keeps streamers at home; the way to the own
+// someone else is in the room, as a code does, and inside an Activity always, naming the nickname
+// the player would play under: Discord asks that a player confirm before their name shows to people
+// from other servers, and "Go" is that confirmation. A press looks for its room while the player
+// stays, one look at a time, and moves them there at once, in any phase, standing them up from the
+// table first, and the room they leave told first, as Leave tells it. Where none comes, why is said
+// where the press was, whose way goes again, and the server's maintenance shows its screen. The ways
+// by language never show in streamer mode, as the start keeps streamers at home; the way to the own
 // room does. Moving is the player's alone, so they're anyone's in the room, seated or in its
 // audience. Inside an Activity, home is the call's room, which has its own way back, so there's no
-// way to an own room; and a private room there has no ways, as the public offer's card is the way to
-// strangers there.
+// way to an own room.
 import type { Locale, RoomConnection, RoomConnectionState } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import type { ContentLocale } from '@partydita/protocol';
@@ -21,6 +22,7 @@ import { createStore } from './gameHost/store';
 import type { Step } from './maintenance';
 import { moveAway } from './moveAway';
 import type { PeopleCounts } from './publicPeople';
+import type { Asking } from './roomMove';
 import { othersHere, type Found, type Home, type RoomFailure, type Rooms } from './rooms';
 import type { StreamerMode } from './streamerMode';
 import type { Views } from './views';
@@ -47,10 +49,7 @@ export interface Look extends ShownWay {
 export interface WaysState {
 	/** The language of the public room the player is in, as the stay last had it: none out of one. */
 	readonly room?: ContentLocale;
-	/**
-	 * In a private room, as the stay last had it, where it has ways to public rooms: never inside an
-	 * Activity, whose home is the call's room.
-	 */
+	/** In a private room, as the stay last had it, which has ways to public rooms. */
 	readonly privateRoom?: true;
 	/** Streamer mode, which keeps the ways by language away. */
 	readonly streaming: boolean;
@@ -143,10 +142,10 @@ export interface PublicWays extends Readable<WaysState> {
 	/**
 	 * A press at `place` on the way to `to`: a language's switches the app's language to it. Looks
 	 * for its room while the player stays, and moves them there; settles with why none came, where
-	 * none did. From a private room with someone else in it, it asks first, and settles at once.
-	 * Does nothing out of a room, while a look is on its way, for a language in streamer mode or the
-	 * room's own, for an own room that isn't home, or from a private room, but from the panel to a
-	 * public room where home is the player's own room. Never rejects.
+	 * none did. From a private room with someone else in it, or any inside an Activity, it asks
+	 * first, and settles at once. Does nothing out of a room, while a look is on its way, for a
+	 * language in streamer mode or the room's own, for an own room that isn't home, or from a private
+	 * room, but from the panel to a public room. Never rejects.
 	 */
 	go(place: Place, to: Destination): Promise<RoomFailure | undefined>;
 }
@@ -163,8 +162,11 @@ export interface PublicWaysOptions {
 	readonly onMove: () => void;
 	/** A look met the server's maintenance: its screen's "Try again" runs `step`. */
 	readonly onMaintenance: (step: Step) => void;
-	/** Asks before leaving a private room someone else is in: the question's "Go" runs `then`. */
-	readonly ask: (then: () => void) => void;
+	/**
+	 * Asks before leaving a private room someone else is in, or any inside an Activity, saying what
+	 * `asking` says: the question's "Go" runs `then`.
+	 */
+	readonly ask: (then: () => void, asking: Asking) => void;
 }
 
 /** For as long as the page lives. */
@@ -215,7 +217,7 @@ export function createPublicWays({
 		if (state !== undefined && 'room' in state) {
 			const { view } = state.room;
 			room = view.public === true ? view.contentLocale : undefined;
-			privateRoom = room === undefined && rooms.home === 'mine';
+			privateRoom = room === undefined;
 		}
 		tell();
 	});
@@ -243,8 +245,12 @@ export function createPublicWays({
 			if (!privateRoom || place !== 'panel' || to === 'mine' || streaming) return undefined;
 			// As a code typed there does: friends, or an audience, aren't left at a stray press.
 			const now = stay?.state;
-			if (now === undefined || !('room' in now) || !othersHere(now.room)) return leave(place, to);
-			ask(() => void leave(place, to));
+			const leaving = now !== undefined && 'room' in now && othersHere(now.room);
+			// Where home is the call's room, the player is inside an Activity: going shows their name to
+			// people from other servers, which Discord asks them to confirm first, alone too.
+			const named = rooms.home === 'activity';
+			if (!leaving && !named) return leave(place, to);
+			ask(() => void leave(place, to), { leaving, named });
 			return undefined;
 		},
 	};
