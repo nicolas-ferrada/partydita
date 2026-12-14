@@ -113,6 +113,7 @@ export {
 	CAMBIO_MICROGAMES,
 	CAMBIO_MODES,
 	CAMBIO_PHASES,
+	cambioReachedOf,
 	readCambioGame,
 	type CambioEndReason,
 	type CambioExtras,

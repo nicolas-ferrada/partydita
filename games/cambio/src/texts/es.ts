@@ -15,6 +15,9 @@ export const es: GameTranslation<typeof en> = {
 		'Si no llegas a la meta de un microjuego, pierdes un corazón; pasándola, cada extra es un punto. Cada cuatro microjuegos va más rápido.',
 	rule3:
 		'Con 3 o más, gana el último en pie. Con 2, comparten los corazones y persiguen su récord.',
+	'zapping.rule2':
+		'Cada microjuego que logras suma; pasando su meta, cada extra es un punto que desempata.',
+	'zapping.rule3': 'En esta ronda no hay corazones: todos juegan todos los microjuegos.',
 	'lobby.pickGame': 'Elige un juego',
 	'verb.infla': '¡Infla!',
 	'verb.cuerda': '¡Salta!',
@@ -42,6 +45,8 @@ export const es: GameTranslation<typeof en> = {
 	'news.sudden': '¡Muerte súbita!',
 	'news.otra': '¡Otra!',
 	'news.ready': 'Prepárate',
+	'zapping.one': 'Un microjuego: ¡lógralo!',
+	'zapping.many': '{count} microjuegos: ¡lógralos todos!',
 	'fell.one': '{names} quedó fuera',
 	'fell.many': '{names} quedaron fuera',
 	record: 'Récord: {record}',
@@ -57,6 +62,7 @@ export const es: GameTranslation<typeof en> = {
 	'hearts.of': '{name}: {hearts} de {max} corazones',
 	'hearts.out': '{name}: fuera',
 	'hearts.pair': 'Corazones de la pareja: {hearts} de {max}',
+	'tally.of': '{name}: {made} de {count} logrados',
 	'pair.score': 'Puntaje de la pareja: {score}',
 	reached: 'Llegó al {count}',
 	'over.wins': '¡{names} gana!',

@@ -54,8 +54,8 @@ interface ImportMetaEnv {
 	readonly VITE_EXTRA_LOCALES?: string;
 	/**
 	 * The games this app has that only the dev environment's server plays yet, offered besides the
-	 * rest by their ids split by commas, as `cambio`: the test build and the dev server set it, and
-	 * production leaves it empty, so that it never lists a game its server doesn't have.
+	 * rest by their ids split by commas: the test build and the dev server name them, none today,
+	 * and production leaves it empty, so that it never lists a game its server doesn't have.
 	 */
 	readonly VITE_EXTRA_GAMES?: string;
 	/** The error tracker project's public key. Without it, no error is reported. */

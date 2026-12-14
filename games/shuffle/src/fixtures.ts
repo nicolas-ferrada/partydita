@@ -179,6 +179,7 @@ const NAMES: Readonly<Record<string, string>> = {
 	hidden_word: 'Word balloon',
 	quiz: 'Trivia night',
 	twenty_one: 'Cards to 21',
+	cambio: 'Switch it',
 };
 
 /** A fake name, in `locale`. */

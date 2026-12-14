@@ -17,9 +17,9 @@
 		type KitTranslate,
 		type ServerClock,
 	} from '@partydita/game-kit';
-	import type { CambioPhaseViews } from '@partydita/protocol';
+	import { cambioReachedOf, type CambioPhaseViews } from '@partydita/protocol';
 	import { onMount, untrack } from 'svelte';
-	import { endingOf, reachedOf } from '../ending';
+	import { endingOf } from '../ending';
 	import type { en } from '../texts/en';
 
 	let {
@@ -58,7 +58,7 @@
 
 	const ending = $derived(endingOf(view));
 	const standings = $derived(standingsOf(view.scores, view.players, view.winners));
-	const points = (score: number): string => t('reached', { count: reachedOf(score) });
+	const points = (score: number): string => t('reached', { count: cambioReachedOf(score) });
 	const detailOf = (id: string): string => pointsOf(kit, view.points[id] ?? 0);
 
 	const headline = $derived.by((): string | null => {

@@ -5,7 +5,8 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./card": "./src/card/index.ts",
-		"./name": "./src/name/index.ts"
+		"./name": "./src/name/index.ts",
+		"./wheelLine": "./src/wheelLine/index.ts"
 	},
 	"scripts": {
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"

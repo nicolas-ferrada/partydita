@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readCambioGame, type CambioView } from './cambioView';
+import { cambioReachedOf, readCambioGame, type CambioView } from './cambioView';
 import { ProtocolError } from './parse';
 
 /** The API contract's own example of a block being played. */
@@ -79,6 +79,37 @@ describe('readCambioGame', () => {
 			pairScore: 14,
 			record: 9,
 		});
+	});
+
+	it('reads a round of the Zapping: one block of 1 to 3 microgames, at the first level, with no hearts', () => {
+		const view = {
+			...VIEW,
+			mode: 'zapping',
+			players: ['u1', 'u2'],
+			in: ['u1', 'u2'],
+			maxHearts: 0,
+			block: 1,
+			first: 1,
+			list: ['apila', 'tronco', 'salto'],
+			speed: 12,
+			hearts: { u1: 0, u2: 0 },
+			results: { u1: [1, 0, null], u2: [null, null, null] },
+			extra: { u1: [3, 0, null], u2: [null, null, null] },
+			passed: { u1: 0, u2: 0 },
+			points: { u1: 0, u2: 0 },
+			last: null,
+		};
+		expect(readCambioGame({ phase: 'playing', view })?.view).toMatchObject({
+			mode: 'zapping',
+			maxHearts: 0,
+			hearts: { u1: 0, u2: 0 },
+			shared: null,
+			list: ['apila', 'tronco', 'salto'],
+		});
+	});
+
+	it('reads how far a player got from a score, its thousands, as the contract does', () => {
+		expect([17_000, 9_003, 999, 0, 33_000].map(cambioReachedOf)).toEqual([17, 9, 0, 0, 33]);
 	});
 
 	it('reads the podium, which always says why it ended', () => {

@@ -4,8 +4,9 @@
 	// button where the player plays, on past its goal until its play ends, each result sent as its
 	// play or the run ends; after the last one, a wait for the others. The block before stays until its
 	// last result has had its payoff, however soon the next one comes. The hearts go in the stage's
-	// slot, and once a microgame ends, everyone's points in it, side by side, by their faces, with 2
-	// the pair's score beside their hearts. Where the player watches, each microgame shows still at its
+	// slot, or as a round of the Zapping, which has none, each one's tally of its microgames, whose
+	// countdown says how many it has; and once a microgame ends, everyone's points in it, side by side,
+	// by their faces, with 2 the pair's score beside their hearts. Where the player watches, each microgame shows still at its
 	// start, and nothing they press goes out, while everyone else's verdicts show over their faces as
 	// they come. A screen reader hears each order, the goal met, how each play ended and everyone's
 	// points, or as it watches, how each other player's did. As the room comes back, what it hasn't
@@ -26,7 +27,7 @@
 	import { BEAT_GAIN, BEAT_SOUND, followBeat, JINGLE_SOUND } from '../beat';
 	import { castOf } from '../cast';
 	import { endedAt, extrasOf } from '../extras';
-	import { stripOf } from '../hearts';
+	import { madeOf, stripOf } from '../hearts';
 	import { marksOf } from '../marks';
 	import { CONTROLS, VERBS } from '../microgames';
 	import { followNews } from '../news';
@@ -127,7 +128,7 @@
 	const hear = followNews();
 	const news = $derived(hear(view));
 	const strip = $derived(stripOf(view, own, you));
-	const lines = $derived(view.mode === 'last' && view.players.length > 6 ? 2 : 1);
+	const lines = $derived(view.mode !== 'duo' && view.players.length > 6 ? 2 : 1);
 
 	// The block on screen, and how this device took it: the one before, while its last result shows.
 	const onScreen = $derived(shown?.view ?? view);
@@ -163,6 +164,12 @@
 			? t('record', { record: view.record })
 			: null,
 	);
+	// As a round of the Zapping, how many microgames its one block has.
+	const round = $derived.by(() => {
+		if (view.mode !== 'zapping') return null;
+		const count = view.list.length;
+		return count === 1 ? t('zapping.one') : t('zapping.many', { count });
+	});
 
 	// What a screen reader hears as it changes, since whatever the stage writes is part of its one
 	// button: what's coming before the block, each order, the goal met, how each play ended, or as it
@@ -170,7 +177,7 @@
 	const said = $derived.by(() => {
 		if (now === null) return t('syncing');
 		if (moment === 'before')
-			return [newsLine, record, fell].filter((line) => line !== null).join('. ');
+			return [newsLine, round, record, fell].filter((line) => line !== null).join('. ');
 		if (moment === 'after') return [extrasLine, t('waiting')].filter(Boolean).join('. ');
 		if (shown === null || shown.scene === null) return '';
 		const { kind } = shown.moment;
@@ -223,13 +230,19 @@
 			: null,
 	);
 
-	// The strip of hearts as a screen reader reads it, beside the stage: each one's, or the pair's.
+	// The strip of hearts as a screen reader reads it, beside the stage: each one's, or the pair's,
+	// or as a round of the Zapping, each one's tally.
 	const heartLines = $derived.by((): string[] => {
 		if (strip.mode === 'duo') {
 			return [
 				t('hearts.pair', { hearts: strip.hearts, max: strip.max }),
 				t('pair.score', { score: view.pairScore }),
 			];
+		}
+		if (strip.mode === 'zapping') {
+			return strip.rows.map((row) =>
+				t('tally.of', { name: nameOf(row.id), made: madeOf(row), count: row.verdicts.length }),
+			);
 		}
 		return strip.rows.map(({ id, hearts, out }) =>
 			out
@@ -269,6 +282,9 @@
 				<div class="status" aria-hidden="true">
 					<p class="news" data-words={newsLine}></p>
 					<p class="count" data-words={seconds}></p>
+					{#if round !== null}
+						<p class="line" data-words={round}></p>
+					{/if}
 					{#if record !== null}
 						<p class="line" data-words={record}></p>
 					{/if}

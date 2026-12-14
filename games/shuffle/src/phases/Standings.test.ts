@@ -104,6 +104,35 @@ describe('the standings', () => {
 		}
 	});
 
+	it('come after a round of ¡Cambio!, which has no podium of its own: its places and points as the view gives them', () => {
+		// Its scores were each one's microgames made, then their points: Beto made the most, Ana and
+		// Caro as many as each other with as many points, and Dani none, which places nowhere.
+		const cambio = {
+			game: 'cambio',
+			places: { [ANA]: 2, [BETO]: 1, [CARO]: 2, [DANI]: null },
+			points: { [ANA]: 7, [BETO]: 10, [CARO]: 7, [DANI]: 0 },
+			double: false,
+		};
+		const view = {
+			scores: { [ANA]: 17, [BETO]: 17, [CARO]: 7, [DANI]: 0 },
+			history: [VIEWS.standings.history[0], cambio],
+		};
+		for (const language of ['en', 'es'] as const) {
+			const texts = LANGUAGES[language];
+			const html = standings(view, language);
+			expect(titleOf(html), language).toBe(
+				texts('roundResult', { n: 2, game: gamesOf(language).name('cambio') ?? '' }),
+			);
+			expect(rowsOf(html), language).toEqual([
+				// Each total from where it stood before the round, which counts up to the view's.
+				`${texts('place', { n: 2 })} Ana ${won(7)} ${texts('points', { count: 10 })}`,
+				`${texts('place', { n: 1 })} ${you('Beto')} ${won(10)} ${texts('points', { count: 7 })}`,
+				`${texts('place', { n: 2 })} Caro ${won(7)} ${texts('points', { count: 0 })}`,
+				`Dani ${texts('noPoints')} ${texts('points', { count: 0 })}`,
+			]);
+		}
+	});
+
 	it('name a round of a game this version doesn’t have “a game”, in each language', () => {
 		const history = [VIEWS.standings.history[0], { ...ROUND, game: 'a_newer_game' }];
 		for (const language of ['en', 'es'] as const) {

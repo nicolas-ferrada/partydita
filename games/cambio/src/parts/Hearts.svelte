@@ -5,8 +5,11 @@
 	// player's verdict on the microgame on screen shows over their face as soon as the room has it, a
 	// check or a cross by its shape and not only its color. Once a microgame ends, each player's points
 	// in it show under their face, side by side; with 2, the pair's score shows beside their hearts.
-	// It lines up along the square, in a row under it or a column beside it. It's drawn for the eye
-	// alone: the stage, whose one button holds it, says it in words beside itself.
+	// As a round of the Zapping, which has no hearts, each face is over its tally instead: a mark for
+	// each of the round's microgames, a ring until the room decides it, then a dot where it was made or
+	// a cross where it was missed, by shape and not only color. It lines up along the square, in a row
+	// under it or a column beside it. It's drawn for the eye alone: the stage, whose one button holds
+	// it, says it in words beside itself.
 	import { Face, ICONS, type GameSeat } from '@partydita/game-kit';
 	import { untrack } from 'svelte';
 	import { heartsBy, heartsLost, type HeartStrip } from '../hearts';
@@ -82,9 +85,9 @@
 	{/if}
 {/snippet}
 
-{#snippet hearts(id: string, count: number, size: number)}
+{#snippet hearts(id: string, count: number, max: number, size: number)}
 	<span class="hearts">
-		{#each { length: strip.max }, k (k)}
+		{#each { length: max }, k (k)}
 			{@const lost = k >= count && k < count + (broken[id] ?? 0)}
 			<svg
 				class={['heart', k < count && 'full', lost && 'lost']}
@@ -111,7 +114,7 @@
 					</span>
 				{/each}
 			</span>
-			{@render hearts('pair', strip.hearts, 16)}
+			{@render hearts('pair', strip.hearts, strip.max, 16)}
 			{#if score !== null}
 				<span class="pair-score">
 					<svg viewBox="0 0 24 24" width="14" height="14"><path d={ICONS.star.d} /></svg>
@@ -119,6 +122,32 @@
 				</span>
 			{/if}
 		</li>
+	{:else if strip.mode === 'zapping'}
+		{#each strip.rows as row (row.id)}
+			<li class={['chip', row.you && 'you']}>
+				<span class="face">
+					<Face seat={seatOf(row.id)} id={row.id} size={24} />
+					{@render mark(row.id)}
+					{@render extra(row.id)}
+				</span>
+				<span class="verdicts">
+					{#each row.verdicts as verdict, k (k)}
+						<svg
+							class={['pip', verdict === 1 ? 'made' : verdict === 0 ? 'missed' : 'open']}
+							viewBox="0 0 10 10"
+							width="7"
+							height="7"
+						>
+							{#if verdict === 0}
+								<path d="M2,2 L8,8 M8,2 L2,8" />
+							{:else}
+								<circle cx="5" cy="5" r="3.6" />
+							{/if}
+						</svg>
+					{/each}
+				</span>
+			</li>
+		{/each}
 	{:else}
 		{#each strip.rows as row (row.id)}
 			<li class={['chip', row.out && 'out', row.you && 'you']}>
@@ -132,7 +161,7 @@
 					{@render mark(row.id)}
 					{@render extra(row.id)}
 				</span>
-				{@render hearts(row.id, row.hearts, 7)}
+				{@render hearts(row.id, row.hearts, strip.max, 7)}
 			</li>
 		{/each}
 	{/if}
@@ -282,6 +311,36 @@
 
 	.lost {
 		fill: var(--kit-red);
+	}
+
+	/* A round's tally under each face: a ring for each microgame not decided yet, then a dot made or
+	   a cross missed. */
+	.verdicts {
+		display: flex;
+		gap: 2px;
+	}
+
+	.pip {
+		display: block;
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+
+	.open {
+		fill: none;
+		stroke: rgb(var(--kit-ink-rgb) / 35%);
+	}
+
+	.made {
+		fill: var(--kit-mint);
+		stroke: var(--ui-prop-ink);
+		stroke-width: 1.2;
+	}
+
+	.missed {
+		fill: none;
+		stroke: var(--kit-red);
+		stroke-width: 2.4;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

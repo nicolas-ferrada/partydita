@@ -2,14 +2,8 @@
 // won as the room names them, or nobody; with 2, the pair's score, against its record of the night,
 // which it beat or not, as the room says. Each one's score says how far they got: the microgame they
 // reached, in its thousands, the points of those who fell under them, which only order those who fell
-// in the same microgame.
+// in the same microgame (the protocol's `cambioReachedOf`).
 import type { CambioPhaseViews } from '@partydita/protocol';
-
-/** The scores' unit: how far a player got is its thousands, their points under it. */
-const REACHED_UNIT = 1000;
-
-/** The number of the microgame a player reached, from their score, as the podium says it. */
-export const reachedOf = (score: number): number => Math.floor(score / REACHED_UNIT);
 
 export type Ending =
 	| { readonly kind: 'early' }

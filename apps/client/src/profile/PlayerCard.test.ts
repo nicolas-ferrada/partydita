@@ -115,7 +115,7 @@ describe.each(LOCALES)('a player’s card, in %s', (locale) => {
 		expect(rowsOf(html)).toEqual(
 			CARD.games.map((totals) => ({
 				game: gameTitle(i18n, GAMES, totals.game),
-				line: gameLine(i18n, totals),
+				line: gameLine(i18n, GAMES, totals),
 			})),
 		);
 		expect(rowsOf(html)[1]?.game).toBe(t('profile.anotherGame'));

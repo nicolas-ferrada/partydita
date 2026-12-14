@@ -1,9 +1,9 @@
 // A profile's numbers as the screens say them, each as the server sent it, in the language on screen
 // and its number format: how many games and wins, how many coins, the favorite game and a game's own
-// line. A game is
-// named by the registry, and one this app doesn't have is "Another game"; its color is its tile's.
+// line, its best as the registry says that game's best reads. A game is named by the registry, and
+// one this app doesn't have is "Another game"; its color is its tile's.
 import type { PaletteColor } from '@partydita/game-kit/palette';
-import type { GameTotals } from '@partydita/protocol';
+import { cambioReachedOf, type GameTotals } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { gameEntry, gameNameOf, type GameRegistry } from '../gameHost/registry';
 
@@ -42,16 +42,24 @@ export function favoriteLine(
 		: i18n.t('profile.favorite', { game: gameTitle(i18n, games, favorite) });
 }
 
-/** A game's line: "3 played · 1 won · best 2,710". */
+/**
+ * A game's line: "3 played · 1 won · best 2,710", or for a game whose best says how far the player
+ * got, as ¡Cambio!'s, "best: microgame 21".
+ */
 export function gameLine(
 	i18n: Pick<I18n, 't'>,
-	totals: Pick<GameTotals, 'played' | 'won' | 'best'>,
+	games: GameRegistry,
+	totals: Pick<GameTotals, 'game' | 'played' | 'won' | 'best'>,
 ): string {
 	const played =
 		totals.played === 1
 			? i18n.t('profile.playedOne')
 			: i18n.t('profile.played', { count: totals.played });
-	return `${played} · ${wonOf(i18n, totals.won)} · ${i18n.t('profile.best', { points: totals.best })}`;
+	const best =
+		gameEntry(games, totals.game)?.best === 'reached'
+			? i18n.t('profile.bestReached', { count: cambioReachedOf(totals.best) })
+			: i18n.t('profile.best', { points: totals.best });
+	return `${played} · ${wonOf(i18n, totals.won)} · ${best}`;
 }
 
 /** "3 won". */
