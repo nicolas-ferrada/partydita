@@ -72,7 +72,7 @@
 		{/each}
 		<circle r={WHEEL_RADIUS} fill="none" stroke={PALETTE.ink} stroke-width="4" />
 	</svg>
-	<svg viewBox={VIEW} focusable="false">
+	<svg class="over" viewBox={VIEW} focusable="false">
 		<!-- The hub, lit from its top left, stays as the wheel turns under it. -->
 		<circle r="7" fill={PALETTE.ink} />
 		<circle class="light" cx="-2" cy="-2" r="2.2" />
@@ -102,6 +102,13 @@
 		grid-area: 1 / 1;
 		width: 100%;
 		height: 100%;
+	}
+
+	/* The turning wheel, which always carries its turn, paints over the boxes that aren't positioned,
+	   whatever their order: the hub and the pointer are lifted over it. */
+	.over {
+		position: relative;
+		z-index: 1;
 	}
 
 	/* Its arcs and the hub's light, in the theme's white. */

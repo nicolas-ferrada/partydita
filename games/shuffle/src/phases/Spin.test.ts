@@ -1,10 +1,13 @@
+/// <reference types="vite/client" />
 // The spin drawn to HTML, in English and Spanish, as the server's clock finds it: turning, landed,
 // with less motion, in the last round, after a skip, and landing on a game this version doesn't have.
 import type { OtherGames, Sounds } from '@partydita/game-kit';
 import type { ShufflePhaseViews } from '@partydita/protocol';
+import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { ARCS } from '../wheelArt';
+import wheelSource from '../parts/Wheel.svelte?raw';
+import { ARCS, POINTER } from '../wheelArt';
 import { gamesOf, translatorOf, VIEWS } from '../fixtures';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
@@ -171,5 +174,22 @@ describe('the spin’s wheel', () => {
 		expect(draw({ elapsed: TURNING })).toContain(turning);
 		expect(draw()).not.toContain(turning);
 		expect(draw({ elapsed: TURNING, still: true })).not.toContain(turning);
+	});
+
+	it('keeps the hub and the pointer over the turning wheel, as it turns, landed and with less motion', () => {
+		// The turning wheel always carries its turn, so it paints over the boxes after it that aren't
+		// positioned. How they paint takes a browser's: the test checks what lifts them over it.
+		const css = compile(wheelSource, { filename: 'Wheel.svelte', css: 'external' }).css?.code ?? '';
+		expect(css).toMatch(/\.over\.svelte-[\w-]+\s*\{[^}]*position: relative;[^}]*z-index: 1;/);
+		for (const html of [
+			draw({ elapsed: TURNING }),
+			draw(),
+			draw({ elapsed: TURNING, still: true }),
+		]) {
+			const top = html
+				.match(/<svg[\s\S]*?<\/svg>/g)
+				?.find((layer) => layer.includes(`d="${POINTER}"`));
+			expect(top).toMatch(/^<svg class="over[\s"]/);
+		}
 	});
 });
