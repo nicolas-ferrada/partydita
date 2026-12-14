@@ -20,7 +20,7 @@ import { createRandom } from './random';
 import { distanceTo, REACH } from './reach';
 import { tableOf } from './tables';
 import { TABLES, type TableId } from './tables';
-import type { Place, Walk } from './walk';
+import { facingOfHeading, type Place, type Walk } from './walk';
 
 const DT = 1 / 60;
 const CRUISE = PLAYER_GAIT.speed;
@@ -31,6 +31,7 @@ const EAST: Place = { x: 6, z: -1 };
 const FURTHER_EAST: Place = { x: 10, z: -1 };
 
 const standing = (at: Place): Walk => ({ kind: 'standing', at });
+const facingWay = (at: Place, facing: number): Walk => ({ kind: 'standing', at, facing });
 const walking = (at: Place, to: Place): Walk => ({ kind: 'walking', at, to });
 const steered = (at: Place, heading: number): Walk => ({ kind: 'steered', at, heading });
 
@@ -148,6 +149,10 @@ function expectNoSnap(poses: readonly Pose[], speed: number): void {
 }
 
 const distance = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** How far, in radians, `a` is turned from facing along `heading`. */
+const turnedFrom = (a: AvatarView, heading: number): number =>
+	Math.abs(wrapAngle(a.facing.value - facingOfHeading(heading)));
 
 /** How near `at` comes to any seat's footprint: 0 on one. */
 const toSeats = (at: Place): number =>
@@ -677,6 +682,70 @@ describe('createMembers', () => {
 		expect(distance(avatarOf('ana'), EAST)).toBeLessThan(0.1);
 		run(4);
 		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.05);
+	});
+
+	it('turns a member who stands the way their walk says, once they stand there, with no jump', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		// A metre east of where they're drawn, facing back west: the step there goes east.
+		const there = { x: EAST.x + 1, z: EAST.z };
+		members.move('ana', facingWay(there, 180));
+		const poses = run(3, 'ana');
+		expectNoSnap(poses, CRUISE);
+		expect(distance(avatarOf('ana'), there)).toBeLessThan(0.05);
+		expect(turnedFrom(avatarOf('ana'), 180)).toBeLessThan(0.01);
+		// Told to face another way where they stand, they turn there.
+		members.move('ana', facingWay(there, 90));
+		run(1, 'ana', poses);
+		expectNoSnap(poses, CRUISE);
+		expect(distance(avatarOf('ana'), there)).toBeLessThan(0.05);
+		expect(turnedFrom(avatarOf('ana'), 90)).toBeLessThan(0.01);
+	});
+
+	it('turns a member who stands the way their walk says only after a walk under way ends', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		members.move('ana', walking(EAST, FURTHER_EAST));
+		run(0.5);
+		// Already stopped on their own screen, where the room says they face south, toward -z.
+		members.move('ana', facingWay(FURTHER_EAST, 270));
+		run(0.5);
+		// Still on their way, they face where they go.
+		expect(avatarOf('ana').path.length).toBeGreaterThan(0);
+		expect(turnedFrom(avatarOf('ana'), 0)).toBeLessThan(0.1);
+		run(4);
+		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.05);
+		expect(turnedFrom(avatarOf('ana'), 270)).toBeLessThan(0.01);
+	});
+
+	it('leaves a member whose standing walk says no way to face as their step there left them', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		// As an older app's member, and every bot, stands.
+		members.move('ana', standing({ x: EAST.x + 1, z: EAST.z }));
+		run(3);
+		expect(turnedFrom(avatarOf('ana'), 0)).toBeLessThan(0.1);
+		members.move('ana', standing({ x: EAST.x + 1, z: EAST.z }));
+		run(1);
+		expect(turnedFrom(avatarOf('ana'), 0)).toBeLessThan(0.1);
+	});
+
+	it('places a member first facing the way their standing walk says, as a late screen does', () => {
+		const { members, run, avatarOf } = setUp();
+		members.set('ana', { name: 'Ana', away: false, character: null });
+		members.move('ana', facingWay(EAST, 200), 30);
+		run(1);
+		expect(avatarOf('ana')).toMatchObject(EAST);
+		expect(turnedFrom(avatarOf('ana'), 200)).toBeLessThan(0.01);
+	});
+
+	it('ignores a standing walk facing a way that is no number', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		members.move('ana', facingWay({ x: EAST.x + 1, z: EAST.z }, Number.NaN));
+		run(1);
+		expect(distance(avatarOf('ana'), EAST)).toBeLessThan(0.01);
+		expect(Number.isFinite(avatarOf('ana').facing.value)).toBe(true);
 	});
 
 	it('plays only the latest of the walks that came between two frames', () => {

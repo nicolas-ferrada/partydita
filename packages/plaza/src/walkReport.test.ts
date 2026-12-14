@@ -1,16 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { centimetres } from '@partydita/protocol';
 import { PLAYER_GAIT } from './avatars/gait';
-import { createCrowd, PERSONAL_SPACE } from './avatars/crowd';
+import { createCrowd, NO_CUE, PERSONAL_SPACE, type AvatarView } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
+import { facing as facingToward, wrapAngle } from './blend';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
 import { TABLES, tableOf } from './tables';
-import { headingOf, headingWay, type Place, type Walk } from './walk';
+import {
+	facingOfHeading,
+	headingOf,
+	headingOfFacing,
+	headingWay,
+	type Place,
+	type Walk,
+} from './walk';
 import { createWalkReport, STEERED_EVERY } from './walkReport';
 
 const DT = 1 / 60;
 const START = { x: 3.5, z: 1.8 };
+
+/** Which way the player faces of their own accord, as a walk's heading. */
+const facingOf = (a: AvatarView): number => headingOfFacing(a.turned ?? a.facing.goal);
+
+/** Half a degree, in radians, and a hair: how far a way to face may turn as the room rounds it. */
+const HALF_DEGREE = (0.5 * Math.PI) / 180 + 1e-9;
 
 /** Whether `at` is within a frame's step of `place`. */
 const near = (at: Place | undefined, place: Place): boolean =>
@@ -56,10 +70,34 @@ describe('headingOf and headingWay', () => {
 	});
 });
 
+describe('headingOfFacing and facingOfHeading', () => {
+	it('turn the way the crowd faces, in radians from +z, into a heading and back', () => {
+		// Facing +z, toward the plaza view's camera, is a heading of 90, and facing +x, of 0.
+		expect(headingOfFacing(0)).toBeCloseTo(90);
+		expect(headingOfFacing(Math.PI / 2)).toBeCloseTo(0);
+		expect(headingOfFacing(Math.PI)).toBeCloseTo(270);
+		expect(headingOfFacing(-Math.PI / 2)).toBeCloseTo(180);
+		expect(facingOfHeading(90)).toBeCloseTo(0);
+		expect(facingOfHeading(0)).toBeCloseTo(Math.PI / 2);
+		for (let facing = -7; facing <= 7; facing += 0.37) {
+			const heading = headingOfFacing(facing);
+			expect(heading).toBeGreaterThanOrEqual(0);
+			expect(heading).toBeLessThanOrEqual(360);
+			// Along the heading's own way.
+			const way = headingWay(heading);
+			expect(wrapAngle(facingToward(0, 0, way.x, way.z) - facing)).toBeCloseTo(0, 9);
+			expect(wrapAngle(facingOfHeading(heading) - facing)).toBeCloseTo(0, 9);
+			// Sent as the room takes it, a whole degree, it's drawn within half a degree of it.
+			const sent = Math.round(heading) % 360;
+			expect(Math.abs(wrapAngle(facingOfHeading(sent) - facing))).toBeLessThan(HALF_DEGREE);
+		}
+	});
+});
+
 describe('createWalkReport', () => {
 	it('tells where the player stands now, and nothing while they stand still', () => {
 		const { report, told, run } = setUp();
-		expect(report.now()).toEqual({ kind: 'standing', at: START });
+		expect(report.now()).toEqual({ kind: 'standing', at: START, facing: headingOfFacing(0) });
 		run(3);
 		expect(told).toEqual([]);
 	});
@@ -74,7 +112,11 @@ describe('createWalkReport', () => {
 		run(3);
 		expect(player.path).toHaveLength(0);
 		expect(told).toHaveLength(2);
-		expect(told[1]).toEqual({ kind: 'standing', at: { x: player.x, z: player.z } });
+		expect(told[1]).toEqual({
+			kind: 'standing',
+			at: { x: player.x, z: player.z },
+			facing: facingOf(player),
+		});
 	});
 
 	it('tells a new heading, but not a tremble, and where a steered player is every second', () => {
@@ -124,7 +166,13 @@ describe('createWalkReport', () => {
 		// Where they did come to rest, to the centimetre, told once more where it isn't as foreseen.
 		expect(told.length - stopped).toBeLessThanOrEqual(1);
 		const rest = told.at(-1);
-		expect(rest).toEqual({ kind: 'standing', at: { x: player.x, z: player.z } });
+		expect(rest).toEqual({
+			kind: 'standing',
+			at: { x: player.x, z: player.z },
+			facing: facingOf(player),
+		});
+		// Facing the way they were steered.
+		expect(facingOf(player)).toBeCloseTo(90);
 		expect(player.x).toBe(centimetres(player.x));
 		expect(player.z).toBe(centimetres(player.z));
 		expect(Math.hypot((stop?.at.x ?? 0) - player.x, (stop?.at.z ?? 0) - player.z)).toBeLessThan(
@@ -149,7 +197,11 @@ describe('createWalkReport', () => {
 		crowd.rank(other.id, 0);
 		run(2);
 		expect(told).toHaveLength(1);
-		expect(told[0]).toEqual({ kind: 'standing', at: { x: player.x, z: player.z } });
+		expect(told[0]).toEqual({
+			kind: 'standing',
+			at: { x: player.x, z: player.z },
+			facing: facingOf(player),
+		});
 		expect(Math.hypot(player.x - START.x, player.z - START.z)).toBeCloseTo(PERSONAL_SPACE, 2);
 		// Once they're gone, the player stays where they stepped aside to, and says nothing more.
 		crowd.remove(other.id);
@@ -172,6 +224,7 @@ describe('createWalkReport', () => {
 		expect(told.at(-1)).toEqual({
 			kind: 'standing',
 			at: { x: centimetres(player.x), z: centimetres(player.z) },
+			facing: facingOf(player),
 		});
 		// Nothing more where nothing changed.
 		report.tellNow();
@@ -191,6 +244,40 @@ describe('createWalkReport', () => {
 		crowd.rank(other.id, 1);
 		run(3);
 		expect(told).toEqual([]);
+	});
+
+	it('tells which way the player turns where they stand, once, but not less than a degree', () => {
+		const { crowd, told, run } = setUp();
+		// To the camera, as their profile turns them, or to the ball they kick.
+		crowd.face(0, 2.6);
+		run(DT);
+		expect(told).toEqual([{ kind: 'standing', at: START, facing: headingOfFacing(2.6) }]);
+		// Once, and not again on each frame of the turn.
+		run(1);
+		expect(told).toHaveLength(1);
+		crowd.face(0, 2.6 + HALF_DEGREE);
+		run(1);
+		expect(told).toHaveLength(1);
+		crowd.face(0, -1);
+		run(DT);
+		expect(told).toHaveLength(2);
+		expect(told[1]).toEqual({ kind: 'standing', at: START, facing: headingOfFacing(-1) });
+	});
+
+	it('tells the way the player faces of their own accord, never a cue’s turn', () => {
+		const { crowd, told, run, player } = setUp();
+		// A game's cue has them stand out, turned to a spot, which every screen shows anyway.
+		crowd.cue(0, { ...NO_CUE, standOut: { x: START.x + 3, z: START.z - 2 } });
+		run(1);
+		expect(told).toEqual([]);
+		// Turned meanwhile, that's the way they face once it ends.
+		crowd.face(0, -2);
+		run(DT);
+		expect(told).toEqual([{ kind: 'standing', at: START, facing: headingOfFacing(-2) }]);
+		crowd.cue(0, NO_CUE);
+		run(1);
+		expect(told).toHaveLength(1);
+		expect(wrapAngle(player.facing.value + 2)).toBeCloseTo(0, 2);
 	});
 
 	it('tells sitting at a seat, with the table and the seat, and standing up', () => {

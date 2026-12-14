@@ -829,4 +829,24 @@ describe('cues', () => {
 		expect(poses.at(-1)?.arms[1]).toBeCloseTo(ARM.seated, 2);
 		expect(wrapAngle(poses.at(-1)?.facing ?? 1)).toBeCloseTo(0, 2);
 	});
+
+	it('turns, once no cue turns it, the way it was told to face meanwhile', () => {
+		const crowd = crowdOf([member(1, 8), member(3, 8)]);
+		const clock = { time: 0 };
+		const [me, other] = crowd.avatars;
+		if (!me || !other) throw new Error('no avatars');
+		crowd.cue(0, { ...NO_CUE, pointAt: 1 });
+		film(crowd, 60, clock);
+		// Told to face away meanwhile, it points from there, part of the way, as from any way.
+		crowd.face(0, Math.PI);
+		const poses = film(crowd, 90, clock);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) - aimAt(me, Math.PI, other).facing)).toBeCloseTo(
+			0,
+			2,
+		);
+		crowd.cue(0, NO_CUE);
+		film(crowd, 120, clock, poses);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) - Math.PI)).toBeCloseTo(0, 2);
+		expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
+	});
 });
