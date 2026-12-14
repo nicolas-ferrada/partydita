@@ -3,7 +3,8 @@
 // room they leave told first (rooms.ts). Only where someone else is in the room they'd leave, a
 // person here now or anyone in its audience, they're asked first, and "Stay" keeps them. A code
 // that isn't one, is the room's own, or finds no room says so under the field, and nothing moves.
-// The same question asks before a private room's way to a public room goes (publicWays.ts).
+// The same question asks before a private room's way to a public room goes (publicWays.ts), which
+// inside an Activity names the nickname the player would play under, alone too.
 import type { MessageKey } from '@partydita/core';
 import { roomCode, type RoomRef } from '@partydita/protocol';
 import type { Step } from './maintenance';
@@ -11,6 +12,17 @@ import { othersHere, type RoomFailure, type Rooms } from './rooms';
 
 /** Why a code typed in a room took the player nowhere, as the field says it. */
 export type CodeNote = RoomFailure | Extract<MessageKey, 'room.here'>;
+
+/** What the question before another way out of the room says, besides asking whether to go. */
+export interface Asking {
+	/** Someone else is in the room the player would leave: it says they'd leave it. */
+	readonly leaving: boolean;
+	/**
+	 * The way goes to people from other servers inside an Activity: it asks about a public room, and
+	 * names the nickname the player would play under, which "Go" confirms.
+	 */
+	readonly named: boolean;
+}
 
 /** Where the move stands: a snapshot, replaced whole by the next one. */
 export type MoveState =
@@ -23,7 +35,7 @@ export type MoveState =
 	/** The question, before moving to `room`. */
 	| { readonly kind: 'asking'; readonly room: RoomRef }
 	/** The question, before another way out of the room goes: `then`. */
-	| { readonly kind: 'asking'; readonly then: () => void };
+	| ({ readonly kind: 'asking'; readonly then: () => void } & Asking);
 
 export interface RoomMove {
 	/** A store's subscribe: calls `run` with the state now and whenever it changes. */
@@ -36,10 +48,10 @@ export interface RoomMove {
 	join(typed: string): Promise<void>;
 	/**
 	 * The question before another way out of the room goes, as a private room's to a public room,
-	 * whose "Go" runs `then`. Only in a room, while no code's room is on its way nor the question
-	 * asks.
+	 * saying what `asking` says, whose "Go" runs `then`. Only in a room, while no code's room is on
+	 * its way nor the question asks.
 	 */
-	ask(then: () => void): void;
+	ask(then: () => void, asking: Asking): void;
 	/** The question's "Go": moves the player to the room it asks about, or goes its way. */
 	go(): void;
 	/**
@@ -128,9 +140,9 @@ export function createRoomMove({ rooms, onMove, onMaintenance }: RoomMoveOptions
 			if ('room' in stay && othersHere(stay.room)) set({ kind: 'asking', room: found.room });
 			else moveTo(found.room);
 		},
-		ask(then) {
+		ask(then, { leaving, named }) {
 			const busy = state.kind === 'finding' || state.kind === 'asking';
-			if (rooms.state.kind === 'room' && !busy) set({ kind: 'asking', then });
+			if (rooms.state.kind === 'room' && !busy) set({ kind: 'asking', then, leaving, named });
 		},
 		go() {
 			if (state.kind !== 'asking') return;
