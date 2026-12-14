@@ -4,14 +4,18 @@ import type { Scene } from './runner';
 import {
 	APILA,
 	apilaHanging,
+	BAJAR_BROKE,
 	CUERDA_TANGLED,
 	MICROGAME,
 	PUENTE_SHORT,
 	SALTO_FELL,
+	TRONCO_HIT,
 	type ApilaState,
+	type BajarState,
 	type Kind,
 	type PuenteState,
 	type SaltoState,
+	type TroncoState,
 } from './sim';
 
 /** Apila from its start, each box let go as it hangs over the tower's top, `boxes` of them. */
@@ -116,5 +120,36 @@ describe('runOf', () => {
 		});
 		const fell: SaltoState = { ...MICROGAME.salto.init(1, 1, 10), status: SALTO_FELL };
 		expect(runOf({ id: 'salto', state: fell, before: fell }).missed).toBe(true);
+	});
+
+	it('counts the knives stuck and the black rings broken through, a bounce or a break a miss', () => {
+		const tronco: TroncoState = { ...MICROGAME.tronco.init(1, 1, 10), n: 3 };
+		expect(runOf({ id: 'tronco', state: tronco, before: tronco })).toMatchObject({
+			goal: 2,
+			cleared: 3,
+			extra: 1,
+			met: true,
+			missed: false,
+			streak: 0,
+		});
+		const bounced: TroncoState = { ...tronco, n: 1, status: TRONCO_HIT };
+		expect(runOf({ id: 'tronco', state: bounced, before: bounced })).toMatchObject({
+			met: false,
+			missed: true,
+		});
+		const bajar: BajarState = { ...MICROGAME.bajar.init(1, 1, 10), n: 2 };
+		expect(runOf({ id: 'bajar', state: bajar, before: bajar })).toMatchObject({
+			goal: 2,
+			extra: 0,
+			met: true,
+			missed: false,
+		});
+		// Broken past the goal: the run ends, the goal still met.
+		const broke: BajarState = { ...bajar, n: 4, status: BAJAR_BROKE };
+		expect(runOf({ id: 'bajar', state: broke, before: broke })).toMatchObject({
+			extra: 2,
+			met: true,
+			missed: true,
+		});
 	});
 });

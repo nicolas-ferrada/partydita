@@ -4,8 +4,8 @@
 	// for being too slow, over the stage the host mounts the game in. While anyone in the room streams,
 	// the room's mark says it's live after the way back, and while anyone is in the room's audience,
 	// the audience's counter says how many are in it before the sound's button, and while the game is
-	// the night's final, its mark, "Final · ×2", in the primary's yellow, after the room's. For one of
-	// the room's
+	// the night's final, its mark, "Final · ×2", in the primary's yellow, after the room's, and beside
+	// the strip's slim band, by the way back, off the plaza's faces. For one of the room's
 	// members, the gestures and quick phrases' button comes before the sound's, but beside the strip's
 	// slim band, which has room for two buttons on a side, and which shows while the game needs the
 	// screen's height or the player types: there it waits for the strip to grow back. Where the buttons go
@@ -112,6 +112,14 @@
 	// Over the plaza, the round buttons are lifted, as everything over it is.
 	const over = $derived(strip === 'wide' || strip === 'column');
 
+	// Beside the band, the final's mark stays off the plaza, whose players' faces fill the band's
+	// middle: on the way back's side, which has room for one mark under the button and one over it.
+	// Under it, unless the room's live mark is there; then over it, unless the audience's counter is;
+	// and with both, it's said to screen readers alone.
+	const finalAt = $derived(
+		strip !== 'band' ? undefined : !live ? 'under' : audience === 0 ? 'above' : 'unseen',
+	);
+
 	// Whether the player types in the game, and whether the screen is cramped meanwhile, as game-kit
 	// tells it for the game's own frame, whatever game it is.
 	const watch = (element: HTMLElement): (() => void) =>
@@ -192,7 +200,7 @@
 					</span>
 				{/if}
 				{#if final}
-					<span class="final">
+					<span class={['final', finalAt]}>
 						<Chip
 							text={i18n.t('night.final')}
 							label={i18n.t('night.finalLabel')}
@@ -507,13 +515,28 @@
 		left: var(--ui-space-1);
 	}
 
-	/* The final's mark, beside the band, at its foot in the middle, over the plaza's band and clear of
-	   the buttons on both sides of it. */
+	/* The final's mark, beside the band, on the way back's side, off the plaza's faces (above): under
+	   the way back, as the room's mark hangs, or over it, as the audience's counter goes; its words
+	   reach a few pixels past the side, over the band's edge, where no face is. */
 	.band .final {
 		position: absolute;
-		bottom: var(--ui-space-1);
-		left: 50%;
-		transform: translateX(-50%);
+		left: var(--ui-space-1);
+	}
+
+	.band .under {
+		top: calc(50% + var(--ui-size-round) / 2 + var(--ui-space-1));
+	}
+
+	.band .above {
+		top: var(--ui-space-1);
+	}
+
+	.band .unseen {
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 
 	.band .crowd {

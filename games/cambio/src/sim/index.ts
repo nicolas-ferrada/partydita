@@ -13,12 +13,14 @@
 // that a copy without it says so before a game starts, not in the middle of one. Every microgame is
 // played as goal.ts says: a goal that passes it, then points until its time is up.
 import { apila, type ApilaState } from './apila.ts';
+import { bajar, type BajarState } from './bajar.ts';
 import { carril, type CarrilState } from './carril.ts';
 import { cuerda, type CuerdaState } from './cuerda.ts';
 import { infla, type InflaState } from './infla.ts';
 import { div, scale } from './math.ts';
 import { puente, type PuenteState } from './puente.ts';
 import { salto, type SaltoState } from './salto.ts';
+import { tronco, type TroncoState } from './tronco.ts';
 import {
 	KINDS,
 	type Entry,
@@ -39,6 +41,8 @@ export * from './carril.ts';
 export * from './apila.ts';
 export * from './puente.ts';
 export * from './salto.ts';
+export * from './tronco.ts';
+export * from './bajar.ts';
 
 /**
  * The rules' version: a change to any of them bumps it, and so does a new microgame; the vectors are made again.
@@ -49,8 +53,11 @@ export * from './salto.ts';
  * not cut and from the second in a row gives width back, and what would be narrower than `least` falls whole.
  * 5: two new microgames, held and let go: El puente (a stick that falls across the gap) and El salto cargado (a charged
  * jump to the next platform). The others' rules are as in 4.
+ * 6: two more: Clavar en el tronco (a tap throws a knife at a turning log, and one that hits a knife already stuck
+ * bounces off) and Bajar rompiendo (hold to smash down a turning tower of rings, through the gaps of the black ones).
+ * The others' rules are as in 5.
  */
-export const SIM_VERSION = 5;
+export const SIM_VERSION = 6;
 
 export const TICKS_PER_SECOND = 60;
 
@@ -71,6 +78,8 @@ export interface States {
 	apila: ApilaState;
 	puente: PuenteState;
 	salto: SaltoState;
+	tronco: TroncoState;
+	bajar: BajarState;
 }
 
 export const MICROGAME: { readonly [K in MicrogameId]: Microgame<States[K]> } = {
@@ -80,6 +89,8 @@ export const MICROGAME: { readonly [K in MicrogameId]: Microgame<States[K]> } = 
 	apila,
 	puente,
 	salto,
+	tronco,
+	bajar,
 };
 
 /** [ticks] as whole milliseconds, rounded down. */
@@ -200,5 +211,9 @@ export function run(id: MicrogameId, seed: number, level: Level, speed: number, 
 			return resultOf(puente, seed, level, speed, log);
 		case 'salto':
 			return resultOf(salto, seed, level, speed, log);
+		case 'tronco':
+			return resultOf(tronco, seed, level, speed, log);
+		case 'bajar':
+			return resultOf(bajar, seed, level, speed, log);
 	}
 }

@@ -878,6 +878,15 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [OPEN_ROOM, { press: `${OTHER_ROOMS} .way:has(.chip)` }],
 	}),
+	// Inside a Discord Activity, with friends in the call's room: the same rows, and one pressed asks
+	// first, as it would alone, naming the nickname Beto would play under, since going shows it to
+	// people from other servers, and in the same question, that he'd leave the room.
+	stateOf('activity/ways/ask', named('room.publicConfirm', 'alertdialog'), {
+		room: { ...LOBBY_ROOM, at: ACTIVITY_ROOM, mine: true },
+		answers: ACTIVITY_ANSWERS,
+		discord: { people: 3 },
+		steps: [OPEN_ROOM, { press: `${OTHER_ROOMS} .way:has(.chip)` }],
+	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
 	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at
 	// the table.
@@ -1771,9 +1780,9 @@ const IMPOSTOR_GUESSING = {
 // ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
 // as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
 // the hearts, at a full table of twelve, whose strip of hearts takes two lines, out and watching
-// the others' verdicts, with Carril, Apila, El puente or El salto first instead of La cuerda, and the
-// block played out, everyone's points in its last microgame side by side, alone and in a game of 2
-// with their score.
+// the others' verdicts, with Carril, Apila, El puente, El salto, Clavar en el tronco or Bajar
+// rompiendo first instead of La cuerda, and the block played out, everyone's points in its last
+// microgame side by side, alone and in a game of 2 with their score.
 const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
@@ -1821,7 +1830,7 @@ const CAMBIO_MORE = [
 		clock: cambio.NOW,
 		variant: 'played-duo',
 	}),
-	...(['carril', 'apila', 'puente', 'salto'] as const).map((first) =>
+	...(['carril', 'apila', 'puente', 'salto', 'tronco', 'bajar'] as const).map((first) =>
 		phase('cambio', 'playing', {
 			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'cuerda', 'infla'] },
 			people: cambio.SEATS,
@@ -2004,8 +2013,8 @@ const GAMES: readonly State[] = [
 	),
 	...TUTTI_FRUTTI,
 	...RATE,
-	// The night's final where a phone's strip shrinks to its band: its mark at the band's foot, in its
-	// middle, clear of the buttons on both sides.
+	// The night's final in a phase that needs the screen's height, where a phone's strip shrinks to its
+	// band: its mark under the way back, off the plaza's faces, where the 3D plaza draws.
 	phase('rate', 'rating', {
 		view: viewOf(rate.VIEWS, 'rating'),
 		own: RATE_OWN.rating,

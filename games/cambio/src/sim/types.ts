@@ -17,7 +17,7 @@ export type Log = readonly Entry[];
 export type Level = 1 | 2 | 3;
 
 /** The microgames there are, by id. */
-export const MICROGAMES = ['infla', 'cuerda', 'carril', 'apila', 'puente', 'salto'] as const;
+export const MICROGAMES = ['infla', 'cuerda', 'carril', 'apila', 'puente', 'salto', 'tronco', 'bajar'] as const;
 export type MicrogameId = (typeof MICROGAMES)[number];
 
 /**
@@ -33,8 +33,8 @@ export interface Outcome {
 
 /**
  * How far a player got in a microgame: the moments its goal asks for (balloons, jumps, obstacles,
- * boxes, gaps crossed, platforms reached), and those cleared so far. The goal is the mark a screen shows; each moment cleared past
- * it is a point.
+ * boxes, gaps crossed, platforms reached, knives stuck, black rings broken through), and those
+ * cleared so far. The goal is the mark a screen shows; each moment cleared past it is a point.
  */
 export interface Tally {
 	readonly goal: number;
