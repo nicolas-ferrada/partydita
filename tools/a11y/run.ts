@@ -260,6 +260,7 @@ async function play(
 ): Promise<ElementHandle | undefined> {
 	if ('send' in step) return void (await server.send(step.send));
 	if ('drop' in step) return void (await server.drop());
+	if ('close' in step) return void (await server.close(step.close.code, step.close.reason));
 	if ('later' in step) return void (await page.clock.fastForward(step.later));
 	if ('people' in step) return void (await tellPeople(page, step.people, STEP_TIMEOUT_MS));
 	if ('pad' in step) return void (await padPress(page, look, devtools, step.pad));

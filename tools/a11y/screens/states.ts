@@ -967,10 +967,21 @@ const ROOM: readonly State[] = [
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
 	}),
-	// The room's first entry refused, the servers full: Friends opens by itself on the room's panel,
-	// which says so, with "Try again".
-	stateOf('room/servers-full', named('room.serversFull', 'text'), {
+	// The room's first entry refused, the servers full: the pause over the whole screen says so, with
+	// "Try again", nothing of the room behind it, and no "Leave", which would find no room elsewhere.
+	stateOf('room/paused/servers-full', named('room.serversFull', 'text'), {
 		room: { ...LOBBY_ROOM, refused: 'servers_full' },
+	}),
+	// Another device took the room over: the pause, the room as it last was behind it, with "Play
+	// here", and "Leave", which goes home, since others are in the room.
+	stateOf('room/paused/replaced', named('room.replaced'), {
+		room: LOBBY_ROOM,
+		steps: [{ close: { code: 4009, reason: 'replaced' } }],
+	}),
+	// At the table, the room with no place for the player now: the pause over the lobby as it was.
+	stateOf('room/paused/table', named('room.noPlace', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [SIT, { close: { code: 4003, reason: 'too_many_connections' } }],
 	}),
 	// A member's card, from their row: who they are, their card, and "Report".
 	stateOf('room/member-menu', '[role="dialog"] h2.name', {

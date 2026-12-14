@@ -32,6 +32,8 @@ export interface FakedSocket {
 	send(message: unknown): Promise<void>;
 	/** Closes every socket, and every one opened after it at once, as with no connection. */
 	drop(): Promise<void>;
+	/** Closes every socket with `code` and `reason`, as the server would. */
+	close(code: number, reason: string): Promise<void>;
 }
 
 /** What went wrong on the server's side while the state played: none, where it played as faked. */
@@ -176,6 +178,11 @@ export async function fakeServer(
 			await inRoom();
 			dropped = true;
 			for (const socket of sockets.keys()) void socket.close({ code: DROPPED, reason: 'silent' });
+			sockets.clear();
+		},
+		async close(code, reason) {
+			await inRoom();
+			for (const socket of sockets.keys()) void socket.close({ code, reason });
 			sockets.clear();
 		},
 	};
