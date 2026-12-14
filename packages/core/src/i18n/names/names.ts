@@ -14,8 +14,8 @@ export interface LocaleNames {
 	/** Shortly, as a small switch shows it, at the start of its full name. */
 	readonly short: string;
 	/**
-	 * The way to a public room in it, as a public room's lobby, whose language never changes, offers
-	 * it: "Go to a room in English".
+	 * The way to a public room in it, as the room's panel and the settings offer it: "Go to a room in
+	 * English".
 	 */
 	readonly goTo: string;
 }
@@ -32,7 +32,10 @@ export function localeShortName(locale: Locale): string {
 	return NAMES[locale].short;
 }
 
-/** The way to a public room in a locale, in its own language, as a public room's lobby offers it. */
+/**
+ * The way to a public room in a locale, in its own language, as the room's panel and the settings
+ * offer it.
+ */
 export function localeGoTo(locale: Locale): string {
 	return NAMES[locale].goTo;
 }

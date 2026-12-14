@@ -54,7 +54,6 @@ const publicLobbyOf = (you: string): LobbySnapshot => {
 	const lobby = lobbyOf(you);
 	return {
 		...lobby,
-		localeFixed: true,
 		public: true,
 		mayStart: you !== 'p-sky',
 		members: lobby.members.map((member) => ({ ...member, host: false })),
