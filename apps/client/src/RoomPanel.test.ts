@@ -8,7 +8,8 @@
 // Partydita to a server after a game, at the panel's foot, and the community's cards, one at a
 // time, by the room's moment, never closed ones nor in another room than the first, and none in the
 // audience or while a game runs. And "Invite", with the room's QR code's round button after it,
-// wherever the platform invites, which opens a dialog. And the Daily Trivia's card while the room
+// wherever the platform invites, which opens a dialog; alone where it goes to the player's own room
+// from a public room, out of reach while that room comes. And the Daily Trivia's card while the room
 // waits for players, in the community's place until today's play is finished, and once it is, only
 // where the community's doesn't show; never in the audience, while a game runs, or where the server
 // has none. And "Join with a code", the field for another room's code with "Join", over the
@@ -39,6 +40,7 @@ import { statusAfter, type DailyCard } from './daily/dailyStatus';
 import { HALFWAY, RESULT, TODAY } from './daily/fixtures';
 import { GAMES } from './gameHost/registry';
 import { DISCORD_SYMBOL } from './marks/marks';
+import type { InviteWay } from './publicInvite';
 import type { WaysState } from './publicWays';
 import type { MoveState } from './roomMove';
 import RoomPanel from './RoomPanel.svelte';
@@ -133,6 +135,7 @@ function panelIn(
 		daily = { kind: 'unknown' },
 		roster = [],
 		move = { kind: 'idle' },
+		toMine = { kind: 'here' },
 	}: {
 		readonly onWatch?: (() => void) | undefined;
 		readonly cards?: CommunityCards;
@@ -147,6 +150,8 @@ function panelIn(
 		readonly roster?: Roster;
 		/** Where a code typed for another room stands. */
 		readonly move?: MoveState;
+		/** How "Invite" goes from the room: to it, unless a public room's goes to the own room. */
+		readonly toMine?: InviteWay;
 	} = {},
 ): string {
 	const clock = { now: () => NOW };
@@ -160,6 +165,7 @@ function panelIn(
 			games: GAMES,
 			invite,
 			copyLink,
+			publicInvite: { ...holding(toMine), state: toMine, go: () => {} },
 			profile: { ...holding(undefined), note: undefined },
 			lastRoom: { of: () => undefined },
 			community: {
@@ -678,6 +684,39 @@ describe('the room’s panel’s "Invite" and QR code', () => {
 		expect(html).toMatch(buttonSaying(translator('en')('room.invite')));
 		expect(html).not.toMatch(buttonSaying(translator('en')('room.copyLink')));
 		expect(html).not.toContain('class="copy');
+	});
+
+	// The public room's own link, copied or in its QR code, would bring friends among strangers.
+	it.each(LOCALES)(
+		'shows "Invite" alone where it goes to the player’s own room, from a public room, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = panelIn(
+				locale,
+				{ phase: 'in', room: room() },
+				{
+					invite: async () => 'shared',
+					copyLink: async () => true,
+					toMine: { kind: 'mine', room: { roomId: 'room-0wn', code: 'HOME' } },
+				},
+			);
+			const line = /<div class="invite[^"]*">(.*?)<\/div>/s.exec(html)?.[1] ?? '';
+			expect(line).toMatch(buttonSaying(t('room.invite')));
+			expect(line).not.toMatch(/disabled/);
+			expect(html).not.toMatch(buttonOf(locale));
+			expect(html).not.toMatch(buttonSaying(t('room.copyLink')));
+		},
+	);
+
+	it('keeps "Invite" out of reach while the player’s own room comes, from a public room', () => {
+		const html = panelIn(
+			'en',
+			{ phase: 'in', room: room() },
+			{ invite: async () => 'shared', toMine: { kind: 'coming' } },
+		);
+		const line = /<div class="invite[^"]*">(.*?)<\/div>/s.exec(html)?.[1] ?? '';
+		expect(line).toMatch(/<button[^>]*disabled/);
+		expect(html).not.toMatch(buttonOf('en'));
 	});
 });
 

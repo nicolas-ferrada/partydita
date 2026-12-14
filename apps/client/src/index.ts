@@ -63,6 +63,7 @@ import type { DailyShareWays } from './daily/dailySharing';
 import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
 import { openFriendsWhenNeeded } from './friendsOpens';
+import { createFriendsStart } from './friendsStart';
 import { showsEntry } from './entry';
 import { createFamilyInvite } from './familyInvite';
 import { checkStayOnForeground } from './foreground';
@@ -107,6 +108,7 @@ import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
 import { followCountdown } from './publicCountdown';
+import { createPublicInvite } from './publicInvite';
 import { createPeopleWatch } from './publicPeople';
 import { createPublicWays } from './publicWays';
 import { createPublicOffer } from './publicOffer';
@@ -341,13 +343,15 @@ checkConsentAfterStart({
 // language, else home: the Activity's room, where the app runs in one, or else the player's own,
 // which leaving a room goes back to too. A page opened for the Daily Trivia starts at home, where a
 // game a stranger starts never closes its screen, until its play is done, and so does a streamer,
-// who'd put strangers on their stream. The room whose audience the player is in is kept on the
+// who'd put strangers on their stream, and a player who got in by the entry's way with friends,
+// for whom Friends opens there, on Invite. The room whose audience the player is in is kept on the
 // device, by its id alone, so that after a reload its first socket goes back to the audience rather
 // than take a free place by surprise. The room the player is in is kept in the tab and on the
 // device, so that a page whose link finds another room leaves the one they were last in, on a stay
 // of its own, which says nothing of the player's streamer mode: they're only leaving. It's called
 // off as the player goes back into that room.
 const ready = createReadyToPlay({ session, signIn, webSignIn });
+const friendsStart = createFriendsStart(friends);
 const startsPublic = (): boolean => !streamerMode.on;
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
@@ -375,7 +379,8 @@ const rooms = createRooms({
 	// it.
 	locale: () => i18n.locale,
 	linked,
-	startPublic: () => !dailyLinked && startsPublic(),
+	// The entry's choice first, which the start spends whatever else keeps it at home.
+	startPublic: () => friendsStart.startsPublic() && !dailyLinked && startsPublic(),
 	last: lastRoomKept.last(),
 	leaveBehind: (room) =>
 		leaveBehind(
@@ -387,6 +392,7 @@ const rooms = createRooms({
 });
 audienceRoom.follow(rooms);
 lastRoomKept.follow(rooms, session);
+friendsStart.follow(rooms);
 // A pluck as someone else joins the room while no game runs there.
 playOnJoin({ rooms, sound });
 // The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
@@ -459,6 +465,27 @@ const family = createFamilyInvite({
 	views,
 	storage: platform.storage,
 	now: () => Date.now(),
+});
+// From a public room, the bar's Invite and the room's panel's invite to the player's own room, which
+// is asked for as the public room has them, and the press takes them there, Friends closing behind
+// it for the notices, or once the game running ends. The own room is asked for again as Invite
+// comes back within reach: back in the plaza from a table, as Friends opens, and as the page comes
+// back to the foreground, so that the room shared is still theirs.
+const publicInvite = createPublicInvite({
+	rooms,
+	invite,
+	invited,
+	views,
+	onGo: () => friends.setOpen(false),
+});
+views.subscribe(({ view }) => {
+	if (view.kind === 'plaza') publicInvite.refresh();
+});
+friends.subscribe((open) => {
+	if (open) publicInvite.refresh();
+});
+document.addEventListener('visibilitychange', () => {
+	if (document.visibilityState === 'visible') publicInvite.refresh();
 });
 // The game running in the room, while it's one this app has: its module loads as it starts, and it
 // plays under the strip until it ends, when the version watch checks for a newer build. As it
@@ -968,6 +995,7 @@ void i18n.ready.then(() => {
 			leaving,
 			blockedLink,
 			friends,
+			friendsStart,
 			play,
 			playTip,
 			countdown,
@@ -982,6 +1010,7 @@ void i18n.ready.then(() => {
 				profile,
 				lastRoom,
 				move,
+				publicInvite,
 			},
 			afterGame,
 			games,

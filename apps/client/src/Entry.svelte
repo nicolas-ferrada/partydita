@@ -7,18 +7,22 @@
 	// field's end writes another; the field keeps its limit, and says it once the nickname reaches
 	// it. "Play" creates a guest with
 	// that nickname in the same press, as Enter in the field does, and the consent under it says
-	// what that accepts: nothing is sent before it. A nickname the server refuses says why under the
-	// field, which takes the focus back; any other failure shows under the button, or as the
-	// maintenance screen. Where the platform signs in with a provider by redirect, a button for each,
-	// under it, as that provider's rules draw it, sends the whole page there, and says so while it
-	// goes. Why one couldn't, or why the sign-in that came back failed, shows under them, with "Try
-	// again" where picking up its session may still work. Where the page goes on to the account
-	// screen once the player is in, a line over the buttons says so, and their sign-in comes back to
-	// it. After the player deleted their account, a line under the heading says it's done. The
-	// language's small switch sits at its top's end; a language whose texts couldn't come says so
-	// under the heading, with "Try again", or that a new version is ready, with the platform's
-	// relaunch, where a newer build took them away. It opens with the focus on the field, the
-	// nickname selected, and keeps "Play" in view under it while a phone's keyboard is open.
+	// what that accepts: nothing is sent before it. Under "Play", where the entry wasn't opened from
+	// a room's link, "Create a room with friends" gets the player in the same way, but takes them to
+	// their own room rather than a public one, its Invite one press away (friendsStart.ts), and the
+	// consent names both. A nickname the server refuses says why under the field, which takes the
+	// focus back; any other failure shows under the buttons, or as the maintenance screen, and its
+	// "Try again" presses the same way again. Where the platform signs in with a provider by
+	// redirect, a button for each, under them, as that provider's rules draw it, sends the whole
+	// page there, and says so while it goes. Why one couldn't, or why the sign-in that came back
+	// failed, shows under them, with "Try again" where picking up its session may still work. Where
+	// the page goes on to the account screen once the player is in, a line over the buttons says so,
+	// and their sign-in comes back to it. After the player deleted their account, a line under the
+	// heading says it's done. The language's small switch sits at its top's end; a language whose
+	// texts couldn't come says so under the heading, with "Try again", or that a new version is
+	// ready, with the platform's relaunch, where a newer build took them away. It opens with the
+	// focus on the field, the nickname selected, and keeps "Play" in view under it while a phone's
+	// keyboard is open.
 	//
 	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
 	// atop it, with the plaza alive at its right, and its language switch pinned at the screen's top
@@ -65,6 +69,7 @@
 		onMaintenance,
 		onOutdated,
 		relaunch,
+		chooseStart,
 	}: {
 		i18n: I18n;
 		/** Keeps the guest's session once the server answers it. */
@@ -95,6 +100,11 @@
 		onOutdated: () => void;
 		/** The platform's way to leave this version for the newer one, where a language's texts are gone. */
 		relaunch: Platform['relaunch'];
+		/**
+		 * Says which way the start goes as a press gets the player in: to their own room, with
+		 * friends, or as "Play"'s. None, no way with friends.
+		 */
+		chooseStart?: ((withFriends: boolean) => void) | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -107,7 +117,12 @@
 	// What screen readers hear of the field as it changes: the dice's nickname, or the limit once
 	// the player reaches it, which the field's hint shows.
 	let said = $state('');
-	let busy = $state(false);
+	// The press on its way, with friends or not, and the last one's way, which "Try again" takes.
+	let pressed = $state<boolean>();
+	let withFriends = false;
+	const busy = $derived(pressed !== undefined);
+	// The way with friends, where the entry wasn't opened from a room's link, which goes to its room.
+	const friendsWay = $derived(chooseStart !== undefined && invited === undefined);
 	let refused = $state<Refusal>();
 	let failure = $state.raw<Exclude<GuestEntry, { kind: 'in' | 'maintenance' | 'refused' }>>();
 	let field = $state<HTMLInputElement>();
@@ -135,14 +150,16 @@
 			: undefined,
 	);
 
-	const enter = async (): Promise<void> => {
+	const enter = async (friends = withFriends): Promise<void> => {
 		if (busy || signIn.leaving) return;
-		busy = true;
+		withFriends = friends;
+		pressed = friends;
 		refused = undefined;
 		failure = undefined;
+		chooseStart?.(friends);
 		const entered = await enterAsGuest(session, nickname);
-		busy = false;
-		if (entered.kind === 'maintenance') onMaintenance(enter);
+		pressed = undefined;
+		if (entered.kind === 'maintenance') onMaintenance(() => enter(friends));
 		else if (entered.kind === 'refused') {
 			refused = entered.text;
 			field?.focus();
@@ -201,7 +218,7 @@
 		// Done with the nickname: Enter enters, as "Play" does.
 		if (event.key !== 'Enter' || event.isComposing) return;
 		event.preventDefault();
-		void enter();
+		void enter(false);
 	};
 </script>
 
@@ -257,10 +274,39 @@
 			{@attach fieldShown}
 		/>
 		<div class="accept" {@attach keepPlayInView}>
-			<Button wide icon="play" {busy} describedby="{id}-accepting" onclick={() => void enter()}>
-				{i18n.t(busy ? 'entry.entering' : 'entry.play')}
+			<Button
+				wide
+				icon="play"
+				busy={pressed === false}
+				describedby="{id}-accepting"
+				onclick={() => void enter(false)}
+			>
+				{i18n.t(pressed === false ? 'entry.entering' : 'entry.play')}
 			</Button>
-			<Consent {i18n} id="{id}-accepting" action={i18n.t('entry.play')} {openPage} centered />
+			{#if friendsWay}
+				<Button
+					variant="secondary"
+					wide
+					icon="friends"
+					busy={pressed === true}
+					describedby="{id}-accepting"
+					onclick={() => void enter(true)}
+				>
+					{i18n.t(pressed === true ? 'entry.entering' : 'entry.withFriends')}
+				</Button>
+			{/if}
+			<Consent
+				{i18n}
+				id="{id}-accepting"
+				action={friendsWay
+					? i18n.t('entry.playOrFriends', {
+							play: i18n.t('entry.play'),
+							friends: i18n.t('entry.withFriends'),
+						})
+					: i18n.t('entry.play')}
+				{openPage}
+				centered
+			/>
 			{#if failure?.kind === 'note'}
 				<FailureNote {i18n} note={failure} onRetry={() => void enter()} />
 			{:else if failure?.kind === 'outdated'}
