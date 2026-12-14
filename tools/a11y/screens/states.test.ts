@@ -18,6 +18,7 @@ import {
 	readServerMessage,
 	readSessionClaims,
 	refreshSession,
+	signInAsGuest,
 	signInWithDiscordActivity,
 	startDaily,
 	type ApiRequest,
@@ -43,6 +44,8 @@ import {
 const CALLS: readonly ApiRequest<unknown, string>[] = [
 	refreshSession(),
 	signInWithDiscordActivity('a11y-code'),
+	// The entry's guest, whichever nickname it comes in with.
+	signInAsGuest('Beto'),
 	acceptConsent(),
 	getMe(),
 	getMyProfile(),

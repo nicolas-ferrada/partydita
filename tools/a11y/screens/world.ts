@@ -327,6 +327,19 @@ export const DAILY_QUESTION: DailyQuestion = {
 };
 
 /**
+ * The entry's press, which gets Beto in as a guest with the current terms, and his session's
+ * answers from then on.
+ */
+export function guestEntryAnswers(): Answer[] {
+	const user = userOf(BETO, 'guest');
+	const entered: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
+	return [
+		{ method: 'POST', path: '/api/auth/guest', status: 200, body: entered },
+		...sessionAnswers(BETO, 'guest'),
+	];
+}
+
+/**
  * The API's answers to the device's session: its renewal, the sign-in by code inside an Activity,
  * which also hands Discord's token, the account screen, the profiles and today's Daily Trivia. Its
  * player wears `character`, by its key, or none they chose, and the account's shop has `coins`.
