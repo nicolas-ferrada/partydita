@@ -220,11 +220,14 @@ describe('the extra games', () => {
 		}
 	});
 
-	it('are listed where the build names them, after the others, in the lobby’s order', () => {
+	it('are listed where the build names them, in the lobby’s order, before the night’s awards', () => {
 		const offered = offeredGames('cambio');
+		const others = listedGames(GAMES).map(({ id }) => id);
+		expect(others.at(-1)).toBe('awards');
 		expect(listedGames(offered).map(({ id }) => id)).toEqual([
-			...listedGames(GAMES).map(({ id }) => id),
+			...others.slice(0, -1),
 			'cambio',
+			'awards',
 		]);
 		expect(offeredGames(' cambio ,pt')).toEqual(offered);
 	});

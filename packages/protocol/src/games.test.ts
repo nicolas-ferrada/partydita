@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { isErrorCode } from './errors';
 import { GAME_IDS, GAME_MIN_PLAYERS, readGameId, STALE_ERROR_CODES, type GameId } from './games';
 
+describe('GAME_IDS', () => {
+	it('ends with the night’s awards, which close the night after every game it plays', () => {
+		expect(GAME_IDS.at(-1)).toBe('awards');
+	});
+});
+
 describe('readGameId', () => {
 	it('reads each game’s id', () => {
 		for (const id of GAME_IDS) expect(readGameId(id)).toBe(id);
