@@ -4,9 +4,9 @@
 // quick pace, whether it can be played here, whether it's a mode of the others, the mark of the game
 // that plays rounds of the others, how the room starts one it never picks, the mark of one whose end
 // names no winners, the mark of one with secrets for the secret card in streamer mode, the mark of
-// the one that closes the night, the mark of the one the table recommends to start with, and the
-// dressing the plaza's table wears for it. Every one is launched from and played at the plaza's one
-// table, so that a game joins it with its one line.
+// the one that closes the night, the mark of the one the table recommends to start with, the
+// dressing the plaza's table wears for it, and how a profile says the best game of it. Every one is
+// launched from and played at the plaza's one table, so that a game joins it with its one line.
 import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
 import { card as cambioCard } from '@partydita/cambio/card';
@@ -139,6 +139,12 @@ interface Listing {
 	 * Left out, the table stays as it is at the choice.
 	 */
 	readonly dressing?: DressingId;
+	/**
+	 * How a profile says the player's best game of it, for a game whose score isn't points: as how
+	 * far they got (`reached`), the score's thousands, as ¡Cambio!'s scores count it. Left out, as
+	 * its points.
+	 */
+	readonly best?: 'reached';
 }
 
 /** How the room starts a game it never picks, as the night's awards. */
@@ -276,6 +282,7 @@ export const GAMES: GameRegistry = {
 		wheel: cambioWheel,
 		load: async () => (await import('@partydita/cambio')).default,
 		available: true,
+		best: 'reached',
 	},
 	awards: {
 		name: awardsName,

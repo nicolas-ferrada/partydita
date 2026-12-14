@@ -99,7 +99,7 @@
 				{#each card.games as totals, index (index)}
 					<li class="totals">
 						<span class="game">{gameTitle(i18n, games, totals.game)}</span>
-						<span class="line">{gameLine(i18n, totals)}</span>
+						<span class="line">{gameLine(i18n, games, totals)}</span>
 					</li>
 				{/each}
 			</ul>

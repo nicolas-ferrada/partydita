@@ -73,6 +73,12 @@ describe('GAMES', () => {
 		expect(cambio && pickGame({ id: 'cambio', entry: cambio })).toEqual(selectGame('cambio'));
 	});
 
+	it('says ¡Cambio!’s best on a profile as how far the player got, and every other game’s as points', () => {
+		for (const [id, entry] of Object.entries(ALL_GAMES)) {
+			expect(entry.best, id).toBe(id === 'cambio' ? 'reached' : undefined);
+		}
+	});
+
 	it('offers Trivia at the table, where it can be picked and started', () => {
 		expect(gameEntry(GAMES, 'quiz')?.available).toBe(true);
 	});
