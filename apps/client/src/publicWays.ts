@@ -1,21 +1,20 @@
 // The ways out of a public room, which keeps its language: to a public room in another language,
-// the app's language switched to it, and to the player's own room. The lobby's language chip offers
-// a room in each other language; the settings, under the language picker, a room in the one picked,
-// while it isn't the room's; and the room's panel, a room in each other language the build offers,
-// the server too once it says how many play in each, and, where home is the player's own room, that
-// room. From a private room, the panel alone offers a public room in each language the build offers,
-// the one on screen first, and asks first where someone else is in the room, as a code does. A press
-// looks for its room while the player stays, one look at a time, and moves them there at once, in
-// any phase, the room they leave told first, as Leave tells it: from the settings and the panel,
-// standing up from the table first, and from the chip, at its table, where the next room's lobby
-// shows. Where none comes, why is said where the press was, whose way goes again, and the server's
-// maintenance shows its screen. The ways by language never show in streamer mode, as the start
-// keeps streamers at home; the way to the own room does. Moving is the player's alone, so they're
-// anyone's in the room, seated or in its audience. Inside an Activity, home is the call's room,
-// which has its own way back, so there's no way to an own room; and a private room there has no
-// ways, as the public offer's card is the way to strangers there.
+// the app's language switched to it, and to the player's own room. The settings offer, under the
+// language picker, a room in the one picked, while it isn't the room's; and the room's panel, a
+// room in each other language the build offers, the server too once it says how many play in each,
+// and, where home is the player's own room, that room. From a private room, the panel alone offers a
+// public room in each language the build offers, the one on screen first, and asks first where
+// someone else is in the room, as a code does. A press looks for its room while the player stays,
+// one look at a time, and moves them there at once, in any phase, standing them up from the table
+// first, and the room they leave told first, as Leave tells it. Where none comes, why is said where
+// the press was, whose way goes again, and the server's maintenance shows its screen. The ways by
+// language never show in streamer mode, as the start keeps streamers at home; the way to the own
+// room does. Moving is the player's alone, so they're anyone's in the room, seated or in its
+// audience. Inside an Activity, home is the call's room, which has its own way back, so there's no
+// way to an own room; and a private room there has no ways, as the public offer's card is the way to
+// strangers there.
 import type { Locale, RoomConnection, RoomConnectionState } from '@partydita/core';
-import type { GoToFailure, Readable } from '@partydita/game-kit';
+import type { Readable } from '@partydita/game-kit';
 import type { ContentLocale } from '@partydita/protocol';
 import { followStay } from './followStay';
 import { createStore } from './gameHost/store';
@@ -27,7 +26,7 @@ import type { StreamerMode } from './streamerMode';
 import type { Views } from './views';
 
 /** Where a way was pressed, where why it went nowhere is said. */
-export type Place = 'chip' | 'settings' | 'panel';
+export type Place = 'settings' | 'panel';
 
 /** Where a way goes: a public room in a language, or the player's own room. */
 export type Destination = ContentLocale | 'mine';
@@ -140,23 +139,7 @@ export function panelWays(
 		: { languages };
 }
 
-/** The reasons a look for a public room gives, as game-kit's chip says them. */
-const GO_TO_FAILURES: readonly GoToFailure[] = [
-	'failure.offline',
-	'failure.wait',
-	'room.serversFull',
-	'failure.unexpected',
-];
-
-/** Why the chip's way went nowhere, in game-kit's words: anything else a look can't say, unexpected. */
-export function chipFailure(failure: RoomFailure | undefined): GoToFailure | undefined {
-	if (failure === undefined) return undefined;
-	return GO_TO_FAILURES.find((known) => known === failure) ?? 'failure.unexpected';
-}
-
 export interface PublicWays extends Readable<WaysState> {
-	/** A store's subscribe: whether the lobby's chip offers its ways, never in streamer mode. */
-	readonly offered: { subscribe(run: (offered: boolean) => void): () => void };
 	/**
 	 * A press at `place` on the way to `to`: a language's switches the app's language to it. Looks
 	 * for its room while the player stays, and moves them there; settles with why none came, where
@@ -251,9 +234,6 @@ export function createPublicWays({
 		get state() {
 			return store.state;
 		},
-		offered: {
-			subscribe: (run) => streamer.subscribe((on) => run(!on)),
-		},
 		async go(place, to) {
 			if (look?.finding === true) return undefined;
 			if (room !== undefined) {
@@ -285,10 +265,7 @@ export function createPublicWays({
 			// Streamer mode, gone on while it looked, keeps the player where they are.
 			if (to !== 'mine' && streaming) return undefined;
 			onMove();
-			const way = to === 'mine' ? 'mine' : 'public';
-			// The chip's lobby is at the table, where the next room's lobby then shows.
-			if (place === 'chip') rooms.move(found.room, way);
-			else moveAway(rooms, views, found.room, way);
+			moveAway(rooms, views, found.room, to === 'mine' ? 'mine' : 'public');
 			return undefined;
 		}
 		if ('maintenance' in found) {

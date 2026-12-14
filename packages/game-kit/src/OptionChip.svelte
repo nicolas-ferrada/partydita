@@ -4,13 +4,8 @@
 	// across its row of chips under it (OptionChips.svelte), the focus on the one the room holds; a
 	// press on one asks for it, closes them and gives the focus back to the chip, and the room
 	// decides. Or the chip opens what the game draws in its place, as a few games to turn on and off,
-	// which stays open until the chip is pressed again. Where the host can't change it either, as a
-	// public room's language, the chip shows a lock, and a press opens why in a few words, in the
-	// choices' place, closed as they close; where it offers ways elsewhere instead, as a room in
-	// another language, they open under why, the focus on the first, and a press on one closes them
-	// and takes it; where it went nowhere, the chip opens again by itself to say why, over the ways,
-	// which go again, the focus left where it is. For everyone else, the same chip with nothing to
-	// press. The choices open in place rather than over the screen, so that they need no Back.
+	// which stays open until the chip is pressed again. For everyone else, the same chip with nothing
+	// to press. The choices open in place rather than over the screen, so that they need no Back.
 	import { getContext, tick, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS, type IconShape } from './icons';
@@ -27,9 +22,6 @@
 		item,
 		onpick,
 		panel,
-		locked,
-		ways = [],
-		failure,
 	}: {
 		icon: IconShape;
 		/** The option's name. */
@@ -50,20 +42,6 @@
 		onpick?: ((choice: Value) => void) | undefined;
 		/** What the chip opens in place of a list of choices, as a few things to turn on and off. */
 		panel?: Snippet | undefined;
-		/** Why the host can't change it either, where they can't: the chip shows a lock, and opens it. */
-		locked?: string | undefined;
-		/**
-		 * Where it's `locked`, the ways elsewhere it offers instead, each a button under why, in its
-		 * own words and their language: the chip opens them rather than say it's unavailable. A way
-		 * may settle with whether it went nowhere, which opens them again to say why (`failure`).
-		 */
-		ways?: readonly {
-			readonly label: string;
-			readonly lang?: string | undefined;
-			readonly go: () => void | Promise<boolean>;
-		}[];
-		/** Where it offers ways elsewhere, why the way last taken went nowhere, where one did. */
-		failure?: string | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -71,26 +49,16 @@
 	const row = getContext<OpenChip | undefined>(OPEN_CHIP);
 	let alone = $state(false);
 	const open = $derived(row ? row.open === id : alone);
-	const pressable = $derived(onpick !== undefined || panel !== undefined || locked !== undefined);
-	// Locked, with ways elsewhere: the chip opens them, and says nothing is unavailable.
-	const elsewhere = $derived(locked !== undefined && ways.length > 0);
+	const pressable = $derived(onpick !== undefined || panel !== undefined);
 
 	let chip = $state<HTMLElement>();
 	let area = $state<HTMLElement>();
-	let note = $state<HTMLElement>();
 
 	/** Opens or closes the choices, the focus on the one the room holds as they open, and back on the chip. */
 	const show = async (to: boolean): Promise<void> => {
 		if (row) row.open = to ? id : row.open === id ? null : row.open;
 		else alone = to;
 		await tick();
-		// A locked chip's note takes no focus, so nothing scrolls it into sight as the focus does the
-		// choices: it's scrolled there itself, clear of a foot that sticks over what scrolls, as a
-		// lobby's Start bar, which pads that foot (`keepFocusClear`). The focus stays on the chip.
-		if (to && locked !== undefined && !elsewhere) {
-			note?.scrollIntoView({ block: 'nearest' });
-			return;
-		}
 		const target = to
 			? (area?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
 				area?.querySelector<HTMLElement>('button, [tabindex="0"]'))
@@ -103,15 +71,6 @@
 	const pick = (choice: Value): void => {
 		void show(false);
 		onpick?.(choice);
-	};
-
-	const take = async (way: { readonly go: () => void | Promise<boolean> }): Promise<void> => {
-		void show(false);
-		// Where it went nowhere, the ways open again to say why, where the press was, the focus left on
-		// the chip the press gave it back to.
-		if ((await way.go()) !== true) return;
-		if (row) row.open = id;
-		else alone = true;
 	};
 </script>
 
@@ -131,49 +90,15 @@
 			class={{ chip: true, open }}
 			aria-expanded={open}
 			aria-controls="{id}-choices"
-			aria-disabled={locked === undefined || elsewhere ? undefined : 'true'}
-			aria-describedby={locked === undefined
-				? undefined
-				: elsewhere
-					? `${id}-why`
-					: `${id}-choices`}
 			onclick={() => show(!open)}
 			bind:this={chip}
 		>
 			{@render face()}
-			{#if locked !== undefined}
-				<span class="lock"><Icon icon={ICONS.lock} size={18} /></span>
-			{/if}
 		</button>
 	{:else}
 		<div class="chip still">{@render face()}</div>
 	{/if}
-	{#if elsewhere}
-		<!-- There closed too, unseen, why as the chip's description, as a locked chip's alone is. -->
-		<div
-			id="{id}-choices"
-			class="choices ways"
-			role="group"
-			aria-label={label}
-			hidden={!open}
-			bind:this={area}
-		>
-			<p id="{id}-why" class="why">{locked}</p>
-			<!-- Only while open, so that it's said as it shows. -->
-			{#if failure !== undefined && open}
-				<p class="why failure" role="alert">{failure}</p>
-			{/if}
-			{#each ways as way, i (i)}
-				<button type="button" class="choice" lang={way.lang} onclick={() => void take(way)}>
-					{way.label}
-				</button>
-			{/each}
-		</div>
-	{:else if locked !== undefined}
-		<!-- There closed too, unseen, as the chip's description: a screen reader says why as it reaches
-		     the chip, before any press. -->
-		<p id="{id}-choices" class="choices why" hidden={!open} bind:this={note}>{locked}</p>
-	{:else if open}
+	{#if open}
 		<div id="{id}-choices" class="choices" role="group" aria-label={label} bind:this={area}>
 			{#if panel}
 				{@render panel()}
@@ -247,17 +172,6 @@
 		color: var(--ui-ink);
 	}
 
-	/* At the chip's end, where a list's chevron would be, in the name's muted color. */
-	.lock {
-		display: inline-flex;
-		flex: none;
-		color: var(--ui-muted);
-	}
-
-	.open .lock {
-		color: var(--ui-ink);
-	}
-
 	.words {
 		display: flex;
 		flex: 1;
@@ -298,27 +212,6 @@
 		border-radius: var(--ui-radius-card);
 		background: var(--ui-sheet);
 		box-shadow: var(--ui-lift-2);
-	}
-
-	.why {
-		margin: 0;
-		color: var(--ui-text);
-		font: var(--ui-text-body);
-	}
-
-	.why[hidden],
-	.ways[hidden] {
-		display: none;
-	}
-
-	/* Why on a line of its own, why the last way went nowhere under it, in its smaller words, and the
-	   ways under them, each a pill. */
-	.ways .why {
-		flex-basis: 100%;
-	}
-
-	.ways .failure {
-		font: var(--ui-text-small);
 	}
 
 	.choice {

@@ -108,7 +108,7 @@ import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
 import { followCountdown } from './publicCountdown';
 import { createPeopleWatch } from './publicPeople';
-import { chipFailure, createPublicWays } from './publicWays';
+import { createPublicWays } from './publicWays';
 import { createPublicOffer } from './publicOffer';
 import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
@@ -518,12 +518,12 @@ friends.subscribe((open) => {
 	if (!open) move.clear();
 });
 // From a public room, which keeps its language, the ways out: to one in another language, the app's
-// language switched to it, from the lobby's language chip, the settings and the room's panel, never
-// in streamer mode; and to the player's own room, from the panel, where home is it. Each goes at
-// once, the settings and Friends closing behind it, as the room they showed is left. The panel shows
-// how many play in public rooms in each language beside its ways. From a private room, out of an
-// Activity, the panel's ways to a public room in each language, which ask first, as a code does,
-// where someone else is in the room.
+// language switched to it, from the settings and the room's panel, never in streamer mode; and to
+// the player's own room, from the panel, where home is it. Each goes at once, the settings and
+// Friends closing behind it, as the room they showed is left. The panel shows how many play in
+// public rooms in each language beside its ways. From a private room, out of an Activity, the
+// panel's ways to a public room in each language, which ask first, as a code does, where someone
+// else is in the room.
 const publicWays = createPublicWays({
 	rooms,
 	views,
@@ -539,9 +539,8 @@ const publicWays = createPublicWays({
 const publicPeople = createPeopleWatch({ session, timers: window });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
 // Start Enter and A, its picture, its card's scene whole, and its invite, to the room the player is
-// in, saying how it went where the platform doesn't, and in a public room, the way to one in another
-// language. Where the game's module didn't come, the version watch checks at once, for the lobby to
-// say whether a new version is ready.
+// in, saying how it went where the platform doesn't. Where the game's module didn't come, the
+// version watch checks at once, for the lobby to say whether a new version is ready.
 const lobbyLayers = lobbyBack();
 const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
@@ -566,10 +565,6 @@ const launchLobby = lobbyLauncher({
 			return invite(code).then((outcome) => inviteWords(i18n, outcome, code));
 		},
 	}),
-	elsewhere: {
-		offered: publicWays.offered,
-		go: (locale) => publicWays.go('chip', locale).then(chipFailure),
-	},
 });
 seatAtGames(rooms, games, views);
 // Every game's module, loaded ahead once the plaza has come in a room, where the browser hasn't been

@@ -7,17 +7,7 @@ import type { Action, ContentLocale } from '@partydita/protocol';
 import type { Readable } from './context';
 import type { GameMemory } from './memory';
 import type { OtherGames } from './otherGames';
-import type { GameTexts, GameTranslate, KitKey, KitTranslate } from './texts';
-
-/**
- * Why a way to a public room in another language went nowhere, in game-kit's words: a public room
- * that doesn't come says only that the player is offline, asked too often, the servers are full, or
- * something else went wrong.
- */
-export type GoToFailure = Extract<
-	KitKey,
-	'failure.offline' | 'failure.wait' | 'room.serversFull' | 'failure.unexpected'
->;
+import type { GameTexts, GameTranslate, KitTranslate } from './texts';
 
 /** One of the room's members, as a lobby lists them. */
 export interface LobbyMember {
@@ -68,15 +58,6 @@ export interface LobbySnapshot {
 	readonly contentLocale: ContentLocale;
 	/** The languages of the games' words the host may pick from, as the build offers them. */
 	readonly contentLocales: readonly ContentLocale[];
-	/** The room's language never changes, as a public room's: nobody picks it, the host neither. */
-	readonly localeFixed?: true;
-	/**
-	 * Where the room's language never changes, the way to a public room in another of
-	 * `contentLocales`, for the player alone, seated or watching, where the app offers it: the app's
-	 * language switches to it, and the player moves to a room in it. It settles with why none came,
-	 * where none did, and never rejects. None where it doesn't.
-	 */
-	readonly goToLocale?: (locale: ContentLocale) => Promise<GoToFailure | undefined>;
 	/**
 	 * The player leads the lobby, as the room lets them (the app's rule, `mayLead`): its host may, and
 	 * in a public room, which has none, anyone seated in it. They start the game, and outside a

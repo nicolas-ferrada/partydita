@@ -87,7 +87,6 @@ export { default as Icon } from './Icon.svelte';
 export { default as IconButton } from './IconButton.svelte';
 export { ICONS, type IconShape, type KitIcon } from './icons';
 export type {
-	GoToFailure,
 	LobbyBots,
 	LobbyContext,
 	LobbyHeading,

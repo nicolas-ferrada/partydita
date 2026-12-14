@@ -208,7 +208,7 @@ describe('the Zapping’s lobby', () => {
 
 	it('shows a public room, which always plays it at its defaults, none of its options, and lets anyone seated start it, but add no bot', () => {
 		for (const you of ['p-sol', 'p-luna']) {
-			const html = draw(lobbyOf(you, { mayStart: true, public: true, localeFixed: true }));
+			const html = draw(lobbyOf(you, { mayStart: true, public: true }));
 			expect(chipsOf(html)).toEqual([]);
 			expect(html).not.toContain(kit('kit.moreSettings'));
 			expect(html).not.toContain(t('description'));
@@ -221,7 +221,7 @@ describe('the Zapping’s lobby', () => {
 	});
 
 	it('shows the audience of a public room none of its options either, and that they wait for a player', () => {
-		const html = draw(lobbyOf('p-sky', { mayStart: false, public: true, localeFixed: true }));
+		const html = draw(lobbyOf('p-sky', { mayStart: false, public: true }));
 		expect(chipsOf(html)).toEqual([]);
 		expect(html).toContain(kit('kit.waitPlayer'));
 		expect(html).not.toContain(kit('kit.start'));
@@ -234,7 +234,6 @@ describe('the Zapping’s lobby', () => {
 			lobbyOf(you, {
 				mayStart: you !== 'p-sky',
 				public: true,
-				localeFixed: true,
 				selected: { id: SHUFFLE, options: { ...HELD, ...options } },
 			});
 
