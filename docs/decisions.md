@@ -3709,6 +3709,30 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The verdicts only for one who fell:** the contract gives them to any screen that watches, and the audience watches the same block.
 - [M: unit tests: the version 2 vectors whole, a block at ×2.0 walked on its schedule's times, the last result kept until its payoff ends and never past the next block's start, a `game_over` mid-block drawing the podium, the beat's tempo and the jingle's rate, the beat on the server's clock and a late one let go, the page's sound at a rate and silent with the volume off, and the marks from `results`. `npm run check:a11y`'s `cambio` states, a new one for one who fell among them. Not tested on Discord, on a real phone, or by ear: how the beat and the jingle sound is the founder's to judge.]
 
+## 2026-12-14 · ¡Cambio!'s third rules: on past each goal, everyone's points side by side
+
+- **Decision:** the founder's call, "Sigue hasta el cambio". ¡Cambio! takes the rules' third version (`sim` 3): each microgame's goal is its first few moments, passing it keeps the heart, and the microgame plays on until its play ends, each moment cleared past the goal a point; a miss past it ends the run alone, never costing a heart. The view counts the points (`extra`, `last.extra`, `points`), the pair's score (`pairScore`) and scores in thousands (`architecture.md` § 3.30). The founder had found that doing well meant waiting: in Infla and Apila, about 40 % of each microgame. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **One goal mark for every microgame** (`parts/Tally.svelte`), over the scene from its order on: a dot for each of the goal's moments, filled as each is cleared, a flag at its end raised once it's met, and the points past it in a yellow "+2" that pops in as each is made. It replaces each scene's own dots.
+  - **Its sounds:** the goal met plays the pass (`correct`), each point a `pop`, and only a failure the miss (`wrong`); a run that ends past the goal sounds nothing more.
+  - **A miss past the goal:** the star shows the miss, as the scene does, the check stays, the square doesn't shake, the strip keeps the heart, and "Missed, but no heart lost!" shows over the scene.
+  - **Everyone's points under the strip's faces,** from a microgame's payoff until the next one's play starts; the block's last one through the wait after the block and the next countdown, from `last.extra`.
+  - **The pair's score beside their hearts, always,** by a star.
+  - **The podium:** the microgame reached, the score's thousands, with each player's points in the game under their name.
+- **Why:**
+  - **One mark reads the same in each microgame,** and each scene's own dots couldn't hold Infla's 12 balloons or Apila's boxes without end.
+  - **The points stay long enough to be read:** the payoff alone lasts a fifth of a second at ×2.0.
+  - **A miss past the goal is still a miss to see,** what the scene shows; what it costs, nothing, the check and the line say.
+  - **The pair's score is what the pair plays for:** shown all along, as the hearts are.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 1.27 KB, 19.28 to 20.55 KB brotli, and its style by 0.32 KB, 2.28 to 2.6 KB: the mark, the points and the goal's rules. The entry stays at 245.15 KB of the 250 KB budget [M: a production build's chunk at brotli's highest quality, and `npm run check:size`, on the branch].
+- **Rejected alternatives:**
+  - **A scoreboard over the square at the payoff:** it would hide the scene it follows, and a fifth of a second at ×2.0 is too short to read it.
+  - **The points only at the payoff:** too short at the fastest speeds.
+  - **Joy for a miss past the goal:** the scene shows the crash, the pop or the fall; the star cheering over it would contradict it.
+  - **A dot for every moment, the goal's and past it:** Infla's 12 balloons and Apila's boxes without end don't fit.
+  - **The pair's score only at the payoff:** the pair plays for it all along.
+- [M: unit tests: the version 3 vectors whole and untouched, each microgame's goal and points from its `tally`, a microgame played past its goal and a miss past it ending the run alone, the result sent only when the play or the run ends, the sounds in order, the goal mark per microgame, the kept heart and its line, everyone's points from the payoff through the next order, the pair's score, and the podium's thousands. `npm run check:a11y`'s `cambio` states, two new ones for the points after a block, alone and in a pair. Not tested on Discord, on a real phone, against the test build's server, or by ear: how the goal and the points sound is the founder's to judge.]
+
 ## Open
 
 - **The final license,** when the repo opens.
