@@ -10,13 +10,11 @@ import {
 	boxTop,
 	carrilLook,
 	cuerdaLook,
-	estacionaLook,
 	HANDS,
 	HANG_TOP,
 	inflaLook,
 	LANE_Y,
 	MOUTH,
-	roadX,
 	squashAt,
 	turnAt,
 } from './looks';
@@ -26,7 +24,7 @@ import {
 	apilaHanging,
 	CARRIL_CRASHED,
 	CUERDA_PASSED,
-	ESTACIONA,
+	INFLA,
 	MICROGAME,
 } from './sim';
 
@@ -50,24 +48,12 @@ describe('the looks', () => {
 		expect(look.count).toBe(1);
 	});
 
-	it('drive the car along the road toward the space, the farthest one still on the stage', () => {
-		const start = MICROGAME.estaciona.init(1, 1, 10);
-		const look = estacionaLook(start, MICROGAME.estaciona.step(start, []), 1);
-		expect(look.front).toBeGreaterThan(roadX(0));
-		expect(look.near).toBeLessThan(look.mark);
-		expect(look.mark).toBeLessThan(look.far);
-		expect(look.speeding).toBe(true);
-		expect(look.braking).toBe(false);
-		const farthest = ESTACIONA.markMin + ESTACIONA.markStep * ESTACIONA.markSteps;
-		expect(roadX(farthest + ESTACIONA.half)).toBeLessThanOrEqual(338);
-	});
-
-	it('brake the car, then stop it, no longer braking', () => {
-		let state = MICROGAME.estaciona.init(1, 1, 10);
-		state = MICROGAME.estaciona.step(state, ['down']);
-		expect(estacionaLook(state, state, 0)).toMatchObject({ braking: true, speeding: false });
-		while (!MICROGAME.estaciona.done(state)) state = MICROGAME.estaciona.step(state, []);
-		expect(estacionaLook(state, state, 0)).toMatchObject({ braking: false, speeding: false });
+	it('draw the good zone the simulation has at the block’s speed, wider past ×1.5', () => {
+		const slow = MICROGAME.infla.init(1, 1, 10);
+		const fast = MICROGAME.infla.init(1, 1, 20);
+		const zone = ({ low, high }: { low: number; high: number }) => high - low;
+		expect(zone(inflaLook(fast, fast, 0))).toBeGreaterThan(zone(inflaLook(slow, slow, 0)));
+		expect(inflaLook(fast, fast, 0).high).toBeCloseTo(1 + fast.band / INFLA.target);
 	});
 
 	it('turn the rope under the feet at each pass, and over the head halfway', () => {

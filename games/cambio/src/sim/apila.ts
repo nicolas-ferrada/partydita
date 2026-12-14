@@ -3,12 +3,13 @@
 // base), it stays, and the next box comes in from the other side; if not, it falls off. Three
 // boxes make the tower; the first comes in from either side. Once a box is let go, taps do nothing
 // until the next one hangs, and a tap as a box comes in lets it go far from the tower: mashing
-// never works. The boxes move faster at higher speeds. Level 2: narrower boxes. Level 3: the tower
-// sways, more the higher it is, so the box below moves too; it starts to either side.
+// never works. The boxes move faster at higher speeds, and past ×1.5 they widen (`roomy`). Level 2:
+// narrower boxes. Level 3: the tower sways, more the higher it is, so the box below moves too; it
+// starts to either side.
 //
 // Positions are in millionths of the stage, across: a box's middle. A box landed on the tower keeps
 // its place in the tower; the tower's sway, at level 3, moves it from there.
-import { abs, div, faster, scale } from './math.ts';
+import { abs, div, faster, roomy, scale } from './math.ts';
 import { between, splitmix32 } from './rng.ts';
 import type { Kind, Level, Microgame } from './types.ts';
 
@@ -22,7 +23,7 @@ export const APILA = {
 	right: 820_000,
 	/** How far a box moves each tick at ×1.0. */
 	v: 5_500,
-	/** Half a box's width, at level 1 and from level 2: a box stays if its middle lands this close to the one below's. */
+	/** Half a box's width, at level 1 and from level 2 (up to ×1.5): a box stays if its middle lands this close to the one below's. */
 	half: 120_000,
 	halfNarrow: 100_000,
 	/** Level 3's sway: how far the tower's third box goes to each side, and its period in ticks at ×1.0. */
@@ -106,7 +107,7 @@ export const apila: Microgame<ApilaState> = {
 		return {
 			tick: 0,
 			v: faster(APILA.v, speed),
-			half: level === 1 ? APILA.half : APILA.halfNarrow,
+			half: roomy(level === 1 ? APILA.half : APILA.halfNarrow, speed),
 			fallTicks: scale(APILA.fall, speed),
 			pauseTicks: scale(APILA.pause, speed),
 			sway: level !== 3 ? 0 : toLeft ? -APILA.sway : APILA.sway,

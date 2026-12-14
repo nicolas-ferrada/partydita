@@ -21,7 +21,6 @@ export const en = {
 	'lobby.pickGame': 'Pick a game',
 	// Each microgame's one word, its order.
 	'verb.infla': 'Pump!',
-	'verb.estaciona': 'Brake!',
 	'verb.cuerda': 'Jump!',
 	'verb.carril': 'Dodge!',
 	'verb.apila': 'Drop!',

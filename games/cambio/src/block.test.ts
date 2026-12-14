@@ -3,11 +3,11 @@ import { momentAt, playEndOf, playStartOf, seedAt, slotsOf, tickAt } from './blo
 import { msOf, schedule, seedOf } from './sim';
 
 const STARTS = 1_765_300_012_345;
-const VIEW = { list: ['infla', 'estaciona', 'cuerda', 'infla'], level: 1, speed: 10 } as const;
+const VIEW = { list: ['infla', 'carril', 'cuerda', 'infla'], level: 1, speed: 10 } as const;
 
 describe('slotsOf', () => {
 	it('schedules the block as the shared simulation does', () => {
-		expect(slotsOf(VIEW)).toEqual(schedule(['infla', 'estaciona', 'cuerda', 'infla'], 1, 10));
+		expect(slotsOf(VIEW)).toEqual(schedule(['infla', 'carril', 'cuerda', 'infla'], 1, 10));
 	});
 
 	it('can’t schedule a block that names a microgame this app doesn’t have', () => {
@@ -28,7 +28,7 @@ describe('momentAt', () => {
 		if (!first || !second) throw new Error('A block of four.');
 		expect(momentAt(slots, STARTS, STARTS)).toEqual({ kind: 'order', i: 0 });
 		const play = playStartOf(first, STARTS);
-		expect(play).toBe(STARTS + 800);
+		expect(play).toBe(STARTS + 500);
 		expect(momentAt(slots, STARTS, play - 1)).toEqual({ kind: 'order', i: 0 });
 		expect(momentAt(slots, STARTS, play)).toEqual({ kind: 'play', i: 0, tick: 0 });
 		expect(momentAt(slots, STARTS, play + 1000)).toEqual({ kind: 'play', i: 0, tick: 60 });

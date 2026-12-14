@@ -1789,7 +1789,7 @@ const CAMBIO_MORE = [
 	}),
 	...(['carril', 'apila'] as const).map((first) =>
 		phase('cambio', 'playing', {
-			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'estaciona', 'infla'] },
+			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'cuerda', 'infla'] },
 			people: cambio.SEATS,
 			clock: cambio.NOW,
 			variant: first,

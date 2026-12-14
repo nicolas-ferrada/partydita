@@ -6,10 +6,10 @@ import { VIEWS } from './fixtures';
 import { createRunner, type Result } from './runner';
 import { msOf, run, schedule, type Entry } from './sim';
 
-// A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 800 ms
-// after it starts to 4,800 ms, and its payoff to 5,400 ms, where Estaciona's order starts.
+// A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 500 ms
+// after it starts to 4,500 ms, and its payoff to 4,900 ms, where Carril's order starts.
 const START = 10_000;
-const LIST = ['infla', 'estaciona', 'cuerda'] as const;
+const LIST = ['infla', 'carril', 'cuerda'] as const;
 const SLOTS = schedule(LIST, 1, 10);
 
 function viewOf(changes: Partial<Record<keyof CambioView, unknown>> = {}): CambioView {
@@ -112,12 +112,12 @@ describe('the runner', () => {
 		expect(sent.map((result) => result.i)).toEqual([0]);
 		// Infla let alone goes flat at the end: failed, and the screen saw it so.
 		expect(sent[0]).toEqual({ block: 1, i: 0, log: [], saw: false });
-		// Estaciona braked early stops short: decided before its time is up, and sent at once.
-		runner.input(press(playAt(1, 50)));
+		// Carril let alone crashes into its first obstacle, which always comes in the bike's lane:
+		// decided before its time is up, and sent at once.
 		framesThrough(runner, endAt(0), playAt(1, 1500));
 		expect(sent.map((result) => result.i)).toEqual([0, 1]);
-		expect(sent[1]?.log).toEqual([[3, 'down']]);
-		expect(sent[1]?.saw).toBe(ran(view, 1, [[3, 'down']]).passed);
+		expect(sent[1]).toEqual({ block: 1, i: 1, log: [], saw: false });
+		expect(ran(view, 1, []).passed).toBe(false);
 	});
 
 	it('logs a press as down and a release as up, and no swipe', () => {
@@ -147,7 +147,7 @@ describe('the runner', () => {
 
 	it('plays nothing it missed, and the next one as it comes', () => {
 		const { runner, sent } = setUp();
-		// Back in the middle of Estaciona's order: Infla was missed, and the room fails it.
+		// Back in the middle of Carril's order: Infla was missed, and the room fails it.
 		framesThrough(runner, playAt(1, -300), endAt(1) + 50);
 		expect(sent.map((result) => result.i)).toEqual([1]);
 	});

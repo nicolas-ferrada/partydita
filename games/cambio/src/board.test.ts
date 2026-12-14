@@ -37,15 +37,21 @@ describe('a board', () => {
 	});
 
 	it('logs nothing past the play’s end, nor once it’s decided', () => {
-		const board = createBoard('estaciona', 7, 1, 10);
+		const board = createBoard('infla', 7, 1, 10);
 		board.start(false);
 		board.input('down', board.ticks);
 		expect(board.log).toEqual([]);
+		// Let go at once, the balloon goes flat: decided long before its time is up.
 		board.input('down', 5);
-		board.finish();
+		board.input('up', 8);
+		board.advanceTo(20);
+		expect(board.tick).toBe(9);
 		expect(board.over).toBe(true);
-		board.input('up', 6);
-		expect(board.log).toEqual([[5, 'down']]);
+		board.input('down', 12);
+		expect(board.log).toEqual([
+			[5, 'down'],
+			[8, 'up'],
+		]);
 	});
 
 	it('logs at most the room’s cap of inputs: mashing never helps', () => {
@@ -67,7 +73,7 @@ describe('a board', () => {
 	});
 
 	it('keeps the step before its last, which a frame draws between', () => {
-		const board = createBoard('estaciona', 7, 1, 10);
+		const board = createBoard('carril', 7, 1, 10);
 		board.start(false);
 		board.advanceTo(3);
 		expect(board.before).not.toBe(board.state);

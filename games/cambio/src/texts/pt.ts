@@ -18,7 +18,6 @@ export const pt: GameTranslation<typeof en> = {
 		'Com 3 ou mais, ganha o último de pé. Com 2, vocês dividem os corações e buscam o seu recorde.',
 	'lobby.pickGame': 'Escolha um jogo',
 	'verb.infla': 'Enche!',
-	'verb.estaciona': 'Freia!',
 	'verb.cuerda': 'Pula!',
 	'verb.carril': 'Desvia!',
 	'verb.apila': 'Solta!',

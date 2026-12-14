@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cambioFinish, cambioResult } from './cambioActions';
 
-const VIEW = { block: 2, list: ['cuerda', 'infla', 'estaciona', 'infla'] };
+const VIEW = { block: 2, list: ['cuerda', 'infla', 'carril', 'infla'] };
 
 describe('cambioResult', () => {
 	it('sends the contract’s example: the block, the microgame, its log and what the screen showed', () => {

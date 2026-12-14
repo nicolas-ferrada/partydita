@@ -13,7 +13,6 @@
 	import Apila from './Apila.svelte';
 	import Carril from './Carril.svelte';
 	import Cuerda from './Cuerda.svelte';
-	import Estaciona from './Estaciona.svelte';
 	import Infla from './Infla.svelte';
 
 	let {
@@ -46,8 +45,6 @@
 
 {#if scene.id === 'infla'}
 	<Infla before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
-{:else if scene.id === 'estaciona'}
-	<Estaciona before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
 {:else if scene.id === 'carril'}
 	<Carril before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
 {:else if scene.id === 'apila'}

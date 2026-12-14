@@ -15,17 +15,12 @@ import {
 	CARRIL_RIDING,
 	CUERDA_PASSED,
 	CUERDA_TANGLED,
-	ESTACIONA,
-	ESTACIONA_CRASHED,
-	ESTACIONA_MOVING,
-	ESTACIONA_SHORT,
 	INFLA,
 	INFLA_POPPED,
 	INFLA_SHORT,
 	type ApilaState,
 	type CarrilState,
 	type CuerdaState,
-	type EstacionaState,
 	type InflaState,
 } from './sim';
 
@@ -76,63 +71,19 @@ export interface InflaLook {
 }
 
 export function inflaLook(before: InflaState, state: InflaState, alpha: number): InflaLook {
-	// A new balloon starts small at once, never shrinking from the last one.
+	// A new balloon starts at its own size at once, never shrinking from the last one.
 	const size = before.n === state.n ? lerp(before.size, state.size, alpha) : state.size;
 	const target = state.targets[Math.min(state.n, state.targets.length - 1)] ?? INFLA.target;
 	return {
 		scale: scaleOf(size),
 		target: scaleOf(target),
-		low: scaleOf(target - INFLA.band),
-		high: scaleOf(target + INFLA.band),
+		low: scaleOf(target - state.band),
+		high: scaleOf(target + state.band),
 		held: state.held,
 		popped: state.status === INFLA_POPPED,
 		flat: state.status === INFLA_SHORT,
 		done: state.n,
 		count: state.targets.length,
-	};
-}
-
-/** Where the car's front starts, and where the farthest space ends, its post still on the stage. */
-const ROAD_START = 122;
-const ROAD_END = 338;
-const FARTHEST = ESTACIONA.markMin + ESTACIONA.markStep * ESTACIONA.markSteps + ESTACIONA.half;
-
-/** Where on the stage, across, a car's front is `pos` millionths along the road. */
-export const roadX = (pos: number): number =>
-	ROAD_START + (pos * (ROAD_END - ROAD_START)) / FARTHEST;
-
-export interface EstacionaLook {
-	/** The car's front. */
-	readonly front: number;
-	/**
-	 * The space's middle, where the car is drawn parked, and its two ends: past the far one, it
-	 * crashes.
-	 */
-	readonly mark: number;
-	readonly near: number;
-	readonly far: number;
-	/** Moving, and how: braking, or still driving on, which the speed lines trail. */
-	readonly braking: boolean;
-	readonly speeding: boolean;
-	readonly crashed: boolean;
-	readonly short: boolean;
-}
-
-export function estacionaLook(
-	before: EstacionaState,
-	state: EstacionaState,
-	alpha: number,
-): EstacionaLook {
-	const moving = state.status === ESTACIONA_MOVING;
-	return {
-		front: roadX(lerp(before.pos, state.pos, alpha)),
-		mark: roadX(state.mark),
-		near: roadX(state.mark - state.half),
-		far: roadX(state.mark + state.half),
-		braking: moving && state.braking,
-		speeding: moving && !state.braking,
-		crashed: state.status === ESTACIONA_CRASHED,
-		short: state.status === ESTACIONA_SHORT,
 	};
 }
 
