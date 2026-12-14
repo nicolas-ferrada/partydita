@@ -16,7 +16,14 @@ export interface TableSeat {
  * the plaza's paths (a tap), steered a way (keys or a stick), or sitting. With none, they stand.
  */
 export type Walk =
-	| { readonly pos: Place }
+	| {
+			readonly pos: Place;
+			/**
+			 * Which way they face as they stand, in degrees as `dir` counts them. Left out, the walk
+			 * doesn't say.
+			 */
+			readonly face?: number;
+	  }
 	| { readonly pos: Place; readonly to: Place }
 	| {
 			readonly pos: Place;
@@ -29,8 +36,8 @@ export type Walk =
 export type TimedWalk = Walk & { readonly at: number };
 
 /**
- * At most one walk every this long, and none while standing still. A tap sends one, and so do
- * stopping, sitting and standing up.
+ * At most one walk every this long, and none while standing still without turning. A tap sends
+ * one, and so do stopping, turning where one stands, sitting and standing up.
  */
 export const WALK_INTERVAL_MS = 250;
 
@@ -60,14 +67,28 @@ const walkFields = object((walk) => ({
 	sit: walk.required('sit', orLeftOut(tableSeat)),
 }));
 
-/** A walk the room passed on. One with more than one of `to`, `dir` and `sit` is off-shape. */
+/** A way to face, as the room passes it on: from 0 up to, not including, 360. */
+const facing: Reader<number> = (value, at) => {
+	const degrees = number(value, at);
+	if (degrees < 0 || degrees >= 360) throw new ProtocolError(at, 'a number from 0 up to 360');
+	return degrees;
+};
+
+const standingFields = object((walk) => ({ face: walk.required('face', orLeftOut(facing)) }));
+
+/**
+ * A walk the room passed on. One with more than one of `to`, `dir` and `sit` is off-shape, and so
+ * is one that stands facing a way that isn't one. Only a walk that stands says which way they face:
+ * a `face` with anything else is left out, unread, as the room leaves it out.
+ */
 export const walk: Reader<Walk> = (value, at) => {
 	const { pos, to, dir, sit } = walkFields(value, at);
 	if (given(to, dir, sit) > 1) throw new ProtocolError(at, 'one of to, dir and sit at most');
 	if (to !== undefined) return { pos, to };
 	if (dir !== undefined) return { pos, dir };
 	if (sit !== undefined) return { pos, sit };
-	return { pos };
+	const { face } = standingFields(value, at);
+	return face === undefined ? { pos } : { pos, face };
 };
 
 export const timedWalk: Reader<TimedWalk> = (value, at) => ({
@@ -77,14 +98,20 @@ export const timedWalk: Reader<TimedWalk> = (value, at) => ({
 
 /**
  * The walk to send, in the shape the room takes: each place rounded to the centimetre, and a
- * heading turned into a whole degree from 0 to 359. Null when it isn't a walk at all: more than one
- * of `to`, `dir` and `sit`, a number that isn't finite, or a seat that isn't a table's id and an
- * index in it. How far a place or a table may go is the room's to decide: it drops what it doesn't
- * take, so the app never copies its limits.
+ * heading, or the way one who stands faces, turned into a whole degree from 0 to 359. Null when it
+ * isn't a walk at all: more than one of `to`, `dir` and `sit`, a number that isn't finite, or a seat
+ * that isn't a table's id and an index in it. Only a walk that stands says which way they face. How
+ * far a place or a table may go is the room's to decide: it drops what it doesn't take, so the app
+ * never copies its limits.
  */
 export function buildWalk(walk: Walk): Walk | null {
 	// Read as optional fields, so that one the type rules out, sent anyway, is still counted.
-	const { to, dir, sit } = walk as { to?: Place; dir?: number; sit?: TableSeat };
+	const { to, dir, sit, face } = walk as {
+		to?: Place;
+		dir?: number;
+		sit?: TableSeat;
+		face?: number;
+	};
 	if (given(to, dir, sit) > 1) return null;
 	const pos = roundPlace(walk.pos);
 	if (pos === null) return null;
@@ -92,17 +119,20 @@ export function buildWalk(walk: Walk): Walk | null {
 		const there = roundPlace(to);
 		return there === null ? null : { pos, to: there };
 	}
-	if (dir !== undefined) {
-		if (!Number.isFinite(dir)) return null;
-		// 359.6 rounds to 360, which is 0, and a negative heading turns the other way round.
-		return { pos, dir: ((Math.round(dir) % 360) + 360) % 360 };
-	}
+	if (dir !== undefined) return Number.isFinite(dir) ? { pos, dir: wholeDegrees(dir) } : null;
 	if (sit !== undefined) {
 		const { table, seat } = sit;
 		const isSeat = table !== '' && Number.isInteger(seat) && seat >= 0;
 		return isSeat ? { pos, sit: { table, seat } } : null;
 	}
-	return { pos };
+	if (face === undefined) return { pos };
+	return Number.isFinite(face) ? { pos, face: wholeDegrees(face) } : null;
+}
+
+/** A way, in degrees, as the room takes one: a whole degree from 0 to 359. */
+function wholeDegrees(degrees: number): number {
+	// 359.6 rounds to 360, which is 0, and a negative way turns the other way round.
+	return ((Math.round(degrees) % 360) + 360) % 360;
 }
 
 function given(...fields: readonly unknown[]): number {
