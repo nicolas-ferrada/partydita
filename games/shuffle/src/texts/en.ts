@@ -53,6 +53,12 @@ export const en = {
 
 	// The lobby: the advanced options, which the pace sets too.
 	'lobby.pickGame': 'Pick a game',
+	// A public room's lobby: its wheel, as screen readers hear it, the games' names joined, and how
+	// the match plays, its rounds from the options the room holds, the last one doubled or not.
+	'lobby.wheelGames': 'A wheel with {games}',
+	'lobby.wheel': 'Each round, the wheel picks a game · {count} rounds',
+	'lobby.wheelDouble':
+		'Each round, the wheel picks a game · {count} rounds, the last one counts double',
 	'option.stages': 'Rounds',
 	'option.games': 'Games that can come up (at least {min})',
 	'option.gamesShort': 'Games',

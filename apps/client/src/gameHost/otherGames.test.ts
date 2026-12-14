@@ -23,7 +23,7 @@ const quiz: GameEntry = {
 };
 const rate: GameEntry = {
 	name: { en: 'Rate it', es: '[es] Rate it', pt: '[pt] Rate it' },
-	card: fakeCard(),
+	card: { ...fakeCard(), color: 'yellow', scene: '<rect width="60" height="60" fill="#fff"/>' },
 	wheel: { en: 'Read the table', es: '[es] Read the table', pt: '[pt] Read the table' },
 	load,
 	available: true,
@@ -82,6 +82,14 @@ describe('otherGames: the games a match can play a round of', () => {
 		expect(said()).toEqual([
 			['rate', '[es] Rate it', '[es] Read the table'],
 			['quiz', '[es] Trivia night', '[es] Answer fast'],
+		]);
+	});
+
+	it('each carry their card’s picture, its scene on its color, as their tile draws it', () => {
+		const { games } = setUp();
+		expect(games.rounds.map(({ card: { color, scene } }) => [color, scene])).toEqual([
+			['yellow', '<rect width="60" height="60" fill="#fff"/>'],
+			['lilac', fakeCard().scene],
 		]);
 	});
 

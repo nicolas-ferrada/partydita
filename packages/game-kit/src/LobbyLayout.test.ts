@@ -3,7 +3,8 @@
 // who picked it for everyone but the host; the game's picture where the app draws one; its words
 // with "How to play"; what the game puts in it; what an ask says; and its foot, with who's in the
 // room by their faces and how many, the host's "Add a bot", and the start, or who starts it; and in a
-// public room, the game's short card alone, with the line on its bots under it. Which of
+// public room, the game's short card alone, with the line on its bots under it, and the game's own
+// picture and its line on how it plays where the game gives them. Which of
 // it a layout shows, and the list of who's in the room as it opens, take a browser's: the tests
 // check it's all there to lay out.
 import { translator } from '@partydita/core';
@@ -406,6 +407,47 @@ describe('LobbyLayout', () => {
 		expect(html).not.toMatch(/class="aside/);
 		expect(html).not.toContain(kit('lobby.botsPractice'));
 		expect(draw({ lobby })).not.toContain(kit('lobby.botsMeanwhile'));
+	});
+
+	describe('with a picture of the game’s own for a public room’s card', () => {
+		const own = {
+			briefPicture: createRawSnippet(() => ({ render: () => '<div class="wheel">Wheel</div>' })),
+			briefLine: 'A game each round',
+		};
+		const alone = (lobby: LobbySnapshot): LobbySnapshot => ({
+			...lobby,
+			members: lobby.members.filter((each) => each.id !== 'p-luna'),
+		});
+
+		it('draws it in its still picture’s place, under the name, with its line on how it plays, then the line on bots', () => {
+			const html = draw({
+				...own,
+				context: context({ heading: HEADING, picture: () => () => {} }),
+				lobby: alone(publicLobbyOf('p-sol')),
+			});
+			expect(html).toMatch(/<div class="lobby brief staged svelte-[^"]*"/);
+			expect(html).toMatch(
+				new RegExp(
+					`<p class="line[^"]*">A line on its card</p></div><div class="stage[^"]*"><div class="fill[^"]*"><div class="wheel">Wheel</div></div></div><p class="pitch[^"]*">A game each round</p><p class="bots[^"]*"><svg[^>]*aria-hidden="true"[\\s\\S]*?</svg>${kit('lobby.botsMeanwhile')}</p><div class="bar`,
+				),
+			);
+			// The still picture gives it its place.
+			expect(html).not.toMatch(/class="picture/);
+		});
+
+		it('keeps its line on how it plays where bots wouldn’t play', () => {
+			const html = draw({ ...own, lobby: publicLobbyOf('p-luna') });
+			expect(html).toMatch(/<p class="pitch[^"]*">A game each round<\/p><div class="bar/);
+			expect(html).not.toContain(kit('lobby.botsMeanwhile'));
+		});
+
+		it('draws neither in a room of the player’s own, which keeps its still picture', () => {
+			const html = draw({ ...own, context: context({ picture: () => () => {} }) });
+			expect(html).toMatch(/<div class="lobby svelte-[^"]*"/);
+			expect(html).toMatch(/<div class="picture[^"]*"><\/div>/);
+			expect(html).not.toContain('Wheel');
+			expect(html).not.toContain('A game each round');
+		});
 	});
 
 	it.each(['en', 'es'] as const)('says in %s that practice gives no coins either', (locale) => {

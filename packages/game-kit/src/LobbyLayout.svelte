@@ -19,7 +19,10 @@
 	// A public room's lobby, which lasts seconds and always plays the same game at its defaults, is
 	// the game's short card alone: its name, its line and its picture, and under them, where its bots
 	// would play, that the player plays with them while people arrive, which leaves the foot one row;
-	// no "Recommended", description, "How to play" or options.
+	// no "Recommended", description, "How to play" or options. Where the game draws a picture of its
+	// own for it, as the Zapping's wheel of its games, that takes the still picture's place, with the
+	// game's line on how it plays under it, over the line on bots: on a phone under the name, across
+	// the column, as big as what the card leaves over its foot; on a computer in the picture's square.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them, but
 	// where the place shows it over the lobby already, among the games' pictures whoever may pick the
 	// game picks from: the name takes the width there. "How to play" is a round "?" there; on a short phone, the name is a
@@ -59,6 +62,8 @@
 		onstart,
 		settings,
 		reason,
+		briefPicture,
+		briefLine,
 	}: {
 		/**
 		 * What the lobby's context gives its layout: game-kit's texts, Back, Start's keys, the picture,
@@ -92,6 +97,14 @@
 		settings: Snippet;
 		/** Why the room didn't start, under Start. */
 		reason?: Snippet | undefined;
+		/**
+		 * In a public room's short card, the game's own picture in its still picture's place, as the
+		 * Zapping's wheel of its games: it fills the box it's given, which takes none of the card's
+		 * height of its own.
+		 */
+		briefPicture?: Snippet | undefined;
+		/** In a public room's short card, the game's line on how it plays, under its own picture. */
+		briefLine?: string | undefined;
 	} = $props();
 
 	/** How many faces the foot shows before it counts the rest. */
@@ -114,6 +127,8 @@
 	// A public room's lobby is its game's short card alone, which says it where its bots would play,
 	// rather than the foot under how many are in the room.
 	const brief = $derived(lobby.public === true);
+	// The short card shows the game's own picture where the game draws one.
+	const staged = $derived(brief && briefPicture !== undefined);
 	const practice = $derived(practiceLine(lobby));
 	const watch = $derived(
 		!brief && lobby.bots?.watch === true && lobby.members.some((member) => member.bot),
@@ -198,7 +213,7 @@
 	<div class="place" {@attach hold}>
 		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
 		<div
-			class={['lobby', { strip: context.strip, brief }]}
+			class={['lobby', { strip: context.strip, brief, staged }]}
 			aria-busy={busy}
 			{@attach inertWhile(shown !== null)}
 		>
@@ -214,7 +229,9 @@
 					<p class="line">{heading.line}</p>
 				{/if}
 			</div>
-			{#if context.picture}
+			{#if brief && briefPicture}
+				<div class="stage"><div class="fill">{@render briefPicture()}</div></div>
+			{:else if context.picture}
 				<div class="picture" {@attach context.picture}></div>
 			{/if}
 			{#if !brief}
@@ -226,8 +243,13 @@
 					</button>
 				</div>
 				<div class="options">{@render settings()}</div>
-			{:else if practice}
-				<p class="bots"><Icon icon={ICONS.smartToy} size={18} />{kit(practice)}</p>
+			{:else}
+				{#if briefLine}
+					<p class="pitch">{briefLine}</p>
+				{/if}
+				{#if practice}
+					<p class="bots"><Icon icon={ICONS.smartToy} size={18} />{kit(practice)}</p>
+				{/if}
 			{/if}
 			{#if note || invited}
 				<div class="asked">
@@ -474,6 +496,44 @@
 		font: var(--ui-text-label);
 	}
 
+	/* With the game's own picture: on a phone, the name across the column, the picture under it
+	   taking what the card leaves over its foot, never less than the still picture's side, and
+	   under it the game's line on how it plays, then the line on bots, close to it. */
+	.staged {
+		grid-template-rows: auto 1fr auto auto auto auto;
+		grid-template-areas:
+			'title title'
+			'stage stage'
+			'pitch pitch'
+			'bots bots'
+			'asked asked'
+			'foot foot';
+	}
+
+	.stage {
+		position: relative;
+		grid-area: stage;
+		min-height: var(--picture);
+		margin-top: var(--ui-space-4);
+	}
+
+	/* What the game draws fills it, and takes none of the card's height of its own, so that the
+	   card's foot stays where it is. */
+	.fill {
+		position: absolute;
+		inset: 0;
+	}
+
+	.pitch {
+		grid-area: pitch;
+		margin-top: var(--ui-space-4);
+		font: var(--ui-text-label);
+	}
+
+	.pitch + .bots {
+		margin-top: var(--ui-space-2);
+	}
+
 	/* "How to play", the faces that open who's in the room, and what the (+) adds: in the world's
 	   light glass, ringed when the keyboard or a gamepad reaches them. */
 	.how,
@@ -712,8 +772,14 @@
 	:global(html:not([data-layout='computer'])[data-short~='700']) .description,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .options,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .bots,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .stage,
+	:global(html:not([data-layout='computer'])[data-short~='700']) .pitch,
 	:global(html:not([data-layout='computer'])[data-short~='700']) .asked {
 		margin-top: var(--ui-space-3);
+	}
+
+	:global(html:not([data-layout='computer'])[data-short~='700']) .pitch + .bots {
+		margin-top: var(--ui-space-2);
 	}
 
 	/* On a computer, the picture takes the world's right, beside the head and the options, and the
@@ -737,6 +803,26 @@
 			'asked picture'
 			'. picture'
 			'foot foot';
+	}
+
+	/* The game's own picture in the still picture's square, and its line on how it plays with the
+	   rest of the words. */
+	:global(html[data-layout='computer']) .staged {
+		grid-template-rows: auto auto auto auto 1fr auto;
+		grid-template-areas:
+			'title stage'
+			'pitch stage'
+			'bots stage'
+			'asked stage'
+			'. stage'
+			'foot foot';
+	}
+
+	:global(html[data-layout='computer']) .stage {
+		align-self: start;
+		min-height: 0;
+		margin-top: 0;
+		aspect-ratio: 1 / 1;
 	}
 
 	/* It stays in sight as long options scroll the words past it. */

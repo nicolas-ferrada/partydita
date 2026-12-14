@@ -1,7 +1,9 @@
 // The other games this app has, as a game that names them gets them from the app, since a game
 // imports no other: any game's name by its id, and the games a Zapping match can play a round of,
-// each with its line on the wheel, all in the language on screen, without loading any of them.
+// each with its line on the wheel, in the language on screen, and its card's picture, without
+// loading any of them.
 import type { GameId } from '@partydita/protocol';
+import type { GameCard } from './card';
 
 /** A game a Zapping match can play a round of. */
 export interface RoundGame {
@@ -11,6 +13,8 @@ export interface RoundGame {
 	name(): string;
 	/** Its line on the wheel, in the language on screen. */
 	line(): string;
+	/** Its card's picture: its scene, on its color, as its tile at the table's choice draws it. */
+	readonly card: Pick<GameCard, 'color' | 'scene'>;
 }
 
 /**

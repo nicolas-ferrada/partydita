@@ -3630,7 +3630,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-12-13 · A public room's lobby shows only the Zapping [D]
 
 - **Decision:** the founder's call, after looking at a public room's lobby on their phone: the strip as a catalog, the offer to play a game in the private room, the Zapping's "Recommended", its long description and its locked options, the countdown over all of it, and in the foot a line on bots that wrapped into a narrow column and pushed "Start now" out of the row, were too much for a lobby that lasts seconds, starts by itself and always plays the normal Zapping. Now, in a public room's lobby, at every size and for anyone in it (`architecture.md` § 3.2, § 3.8, § 3.19, § 4):
-  - **One short card:** the Zapping's picture, its name and its line, "A bit of every game" / "Un poco de cada juego" / "Um pouco de cada jogo", and under them, where bots would play, the line that sat in the foot, "You play with bots until more people arrive" / "Mientras llega gente, juegas con bots" / "Enquanto chega gente, você joga com bots". Nothing where they wouldn't.
+  - **One short card:** the Zapping's picture, its name and its line, "A bit of every game" / "Un poco de cada juego" / "Um pouco de cada jogo", and under them, where bots would play, the line that sat in the foot, "You play with bots until more people arrive" / "Mientras llega gente, juegas con bots" / "Enquanto chega gente, você joga com bots". Nothing where they wouldn't. (Amended the same day: the Zapping's games on a turning wheel take the picture's place, with a line on how the match plays, "A public room's lobby shows the Zapping's games on a turning wheel", below.)
   - **Nothing else:** no game strip, no catalog or its offer, no "Recommended", no description and no options.
   - **The foot stays one row:** who's at the table and "Start now", with the countdown over them, as before. The line on bots no longer lives there.
   - **The way to a private room is the room panel's "Create a private room",** as it already was. The catalog and the carrying of a game into the private room go, with the code only they used.
@@ -3649,6 +3649,31 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A small icon strip over the Zapping's card,** the games it brings as icons: offered to the founder and not chosen. One more row, for what the Zapping shows as it plays.
   - **Only the table, no card:** offered to the founder and not chosen. The card says what's about to start.
   - **The line on bots kept in the foot, in fewer words:** it would still share the row with "Start now", and the founder's call was to move it.
+
+## 2026-12-13 · A public room's lobby shows the Zapping's games on a turning wheel [D]
+
+- **Decision:** the founder's call, after looking at the short card on a phone: it looked empty, and a player there could think only one game is played, since nothing showed that the Zapping brings every game, one at random each round. The game strip there would read as other games, either locked or pickable, while Start would still start the Zapping. Party games show a random pick's pool on a wheel: Mario Party 8 and Mario Party DS show the candidate minigames on a wheel and pick one at random. Now, in a public room's lobby, for anyone in it (`architecture.md` § 3.2, § 3.19, § 4):
+  - **A big wheel fills the card's empty space:** one slice per game the Zapping can bring, each with that game's own picture, the one its tile shows in a private room's strip, turning slowly and never stopping on any, since the game each round plays is the server's to pick as the match runs. With less motion asked for, it stands still. Nothing on it takes a press, and nothing looks locked.
+  - **Under it, one line on how it works,** from the room's Zapping options rather than copied numbers: "Each round, the wheel picks a game · 5 rounds, the last one counts double" / "Cada ronda, la ruleta elige un juego · 5 rondas, la última vale doble" / "Cada rodada, a roleta escolhe um jogo · 5 rodadas, a última vale em dobro". The line on bots stays under it, where bots would play.
+  - **Which games:** the ones the Zapping can bring, as the app already knows them for the Zapping's options (the API contract's wheel), not a copied list.
+  - **Screen readers hear the wheel once,** as the games it holds, in the language on screen.
+  - **On a phone,** it sits under the name and the line, as big as the space allows without pushing the foot; **on a computer,** it takes the place of the Zapping's still picture.
+  - **A private room's lobby and its strip are unchanged.**
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The spin's wheel without its stand:** the slices, rim, hub and cream pointer of the wheel that picks each round once the match runs, so that the wheel in the lobby is the one that will pick. Each slice is in its game's card color, with its card's scene upright from the middle, its tile's soft light behind it, as big as its slice holds.
+  - **One whole turn every 48 seconds, clockwise,** about seven seconds a game: a CSS animation of one layer's transform, which the graphics card draws, with no script running it. It turns only where the browser doesn't ask for less motion (`prefers-reduced-motion`), which is the app's one way of asking for it.
+  - **On a phone, the wheel takes the still picture's place too,** rather than turning under it, since the Zapping's picture is a wheel already: the name and the line take the column's width over it. It's as big as fits in what the card leaves over the foot, never smaller than the still picture, and stays in the middle of that space.
+  - **The line on how it plays** is the room's options' own: its rounds, and "the last one counts double" only where it does. It names the wheel the way the Zapping's rules do ("la ruleta", "a roleta").
+  - **The games are those the room holds,** every one where it holds none, of those the app can play a round of, in the wheel's order, as the Zapping's games' chips list them. Where the app hands the lobby no other games, the card keeps its still picture.
+  - **The pictures come with the other games' names,** as the app hands them to the Zapping (`OtherGames.rounds`), each now with its card's color and scene from the registry, so that no game imports another and none loads to draw its picture.
+  - **game-kit's lobby layout takes a game's own picture and its line for a public room's card** (`briefPicture`, `briefLine`), as it lays out the rest of that card, for whichever game a public room holds; the Zapping draws the wheel.
+  - **The lobby's shape while the Zapping's code comes** draws a disc where the wheel comes, and its line, so that the wheel comes in where its shape stood.
+- **Why:** the wheel says, before anything plays, that the Zapping is every game, without a single button to press or anything that looks locked, and it's the same wheel the player then sees pick each round.
+- **What it costs:** one CSS animation while the lobby shows, which only moves a layer the graphics card already holds, and a few lines of the Zapping's own texts in its chunk.
+- **Rejected alternatives:**
+  - **The same strip inside the card, with a light hopping between tiles:** offered to the founder and not chosen. Tiles read as games to pick, and a hopping light as a pick being made.
+  - **A smaller wheel plus a list of the games' names:** offered to the founder and not chosen. Two pieces saying the same thing, in a card that lasts seconds.
+  - **A wheel that stops on a game now and then:** it would say a game was picked, which only the server does, as the match runs.
 
 ## Open
 
