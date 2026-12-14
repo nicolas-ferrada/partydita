@@ -60,7 +60,7 @@
 			{/each}
 			<circle r={WHEEL_RADIUS} fill="none" stroke={PALETTE.ink} stroke-width="4" />
 		</svg>
-		<svg viewBox={VIEW_BOX} focusable="false" aria-hidden="true">
+		<svg class="over" viewBox={VIEW_BOX} focusable="false" aria-hidden="true">
 			<!-- The hub, lit from its top left, and the pointer stay as the wheel turns under them. -->
 			<circle r="7" fill={PALETTE.ink} />
 			<circle class="light" cx="-2" cy="-2" r="2.2" />
@@ -99,6 +99,13 @@
 		grid-area: 1 / 1;
 		width: 100%;
 		height: 100%;
+	}
+
+	/* A turning layer paints over the boxes that aren't positioned, whatever their order: the hub
+	   and the pointer are lifted over it. */
+	.over {
+		position: relative;
+		z-index: 1;
 	}
 
 	/* A whole turn in 48 s, clockwise, for as long as it shows, but with less motion. */
