@@ -2,11 +2,13 @@
 // world: the host sets its four options that matter most from chips, the games' one opening the
 // games to turn on and off, with the double last round closed under "More settings", and starts it
 // from the foot; everyone else reads the same chips and waits for the host; a public room, which
-// always plays it at its defaults, shows none of them, and anyone seated starts it; everyone sees
-// who's in the room.
+// always plays it at its defaults, shows none of them, but the wheel of the games its match may
+// bring, with how the match plays under it, and anyone seated starts it; everyone sees who's in the
+// room.
 import {
 	FORGETFUL,
 	localeName,
+	namesList,
 	type LobbyContext,
 	type LobbyMember,
 	type LobbySnapshot,
@@ -224,6 +226,66 @@ describe('the Zapping’s lobby', () => {
 		expect(html).toContain(kit('kit.waitPlayer'));
 		expect(html).not.toContain(kit('kit.start'));
 		expect(html).not.toContain(kit('lobby.addBot'));
+	});
+
+	describe('in a public room, the wheel', () => {
+		/** The room's lobby in a public room, holding the Zapping with `options` over the normal pace's. */
+		const publicLobby = (you: string, options: Partial<ShuffleOptions> = {}): LobbySnapshot =>
+			lobbyOf(you, {
+				mayStart: you !== 'p-sky',
+				public: true,
+				localeFixed: true,
+				selected: { id: SHUFFLE, options: { ...HELD, ...options } },
+			});
+
+		/** The games whose pictures the wheel carries, in its order. */
+		const onWheel = (html: string): string[] =>
+			[...html.matchAll(/data-game="([^"]+)"/g)].map(([, id]) => id ?? '');
+
+		/** The wheel, as screen readers hear it. */
+		const wheelOf = (html: string): string | undefined =>
+			html.match(/<div class="wheel[^"]*" role="img" aria-label="([^"]*)"/)?.[1];
+
+		it('carries every game its match may bring, each with its picture, for anyone in it', () => {
+			for (const you of ['p-sol', 'p-luna', 'p-sky']) {
+				expect(onWheel(draw(publicLobby(you))), you).toEqual([...SHUFFLE_WHEEL]);
+			}
+		});
+
+		it('is heard once, as the games it holds, in the language on screen', () => {
+			const names = (locale: 'en' | 'es') =>
+				SHUFFLE_WHEEL.map((id) => gamesOf(locale).name(id) ?? id);
+			expect(wheelOf(draw(publicLobby('p-luna')))).toBe(
+				t('lobby.wheelGames', { games: namesList(names('en'), t('and')) }),
+			);
+			const spanish = translatorOf(es);
+			expect(wheelOf(draw(publicLobby('p-luna'), spanish, gamesOf('es')))).toBe(
+				spanish('lobby.wheelGames', { games: namesList(names('es'), spanish('and')) }),
+			);
+		});
+
+		it('carries only the games the room holds, in the wheel’s order', () => {
+			const html = draw(publicLobby('p-luna', { games: ['quiz', 'rate'] }));
+			expect(onWheel(html)).toEqual(['rate', 'quiz']);
+		});
+
+		it('says under it how the match plays, from the options the room holds', () => {
+			expect(draw(publicLobby('p-luna'))).toContain(`>${t('lobby.wheelDouble', { count: 5 })}<`);
+			const short = draw(publicLobby('p-luna', { stages: 3, doubleLast: false }));
+			expect(short).toContain(`>${t('lobby.wheel', { count: 3 })}<`);
+			expect(short).not.toContain(t('lobby.wheelDouble', { count: 3 }));
+			expect(draw(publicLobby('p-luna'), translatorOf(es))).toContain(
+				`>${translatorOf(es)('lobby.wheelDouble', { count: 5 })}<`,
+			);
+		});
+
+		it('shows nowhere else: not in a room of the player’s own, nor where the app hands it no other games', () => {
+			for (const html of [draw(lobbyOf('p-sol')), draw(lobbyOf('p-luna'))]) {
+				expect(wheelOf(html)).toBeUndefined();
+				expect(html).not.toContain(t('lobby.wheelDouble', { count: 5 }));
+			}
+			expect(wheelOf(draw(publicLobby('p-luna'), t, null))).toBeUndefined();
+		});
 	});
 
 	it('shows everyone else the same four chips, with nothing to press, and that they wait for the host', () => {

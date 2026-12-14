@@ -40,6 +40,10 @@ export const es: GameTranslation<typeof en> = {
 	'over.roundsWon': '{count} rondas ganadas',
 
 	'lobby.pickGame': 'Elige un juego',
+	'lobby.wheelGames': 'Una ruleta con {games}',
+	'lobby.wheel': 'Cada ronda, la ruleta elige un juego · {count} rondas',
+	'lobby.wheelDouble':
+		'Cada ronda, la ruleta elige un juego · {count} rondas, la última vale doble',
 	'option.stages': 'Rondas',
 	'option.games': 'Juegos que pueden salir (al menos {min})',
 	'option.gamesShort': 'Juegos',
