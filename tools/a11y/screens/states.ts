@@ -1269,8 +1269,6 @@ interface Phase {
 	readonly public?: boolean;
 	/** What the night's session adds, as its final. */
 	readonly session?: Room['session'];
-	/** Who in the room streams, which makes it live. */
-	readonly live?: Room['live'];
 }
 
 /** What a game's state adds to its phase: the device's storage, steps, and what shows then. */
@@ -1303,7 +1301,6 @@ function phase(id: string, name: string, play: Phase, more: More = {}): State {
 			...(play.audience ? { viewer: 'audience' } : {}),
 			...(play.crowd ? { audience: play.crowd } : {}),
 			...(play.session ? { session: play.session } : {}),
-			...(play.live ? { live: play.live } : {}),
 		},
 	});
 }
@@ -2007,23 +2004,14 @@ const GAMES: readonly State[] = [
 	),
 	...TUTTI_FRUTTI,
 	...RATE,
-	// The night's final where a phone's strip shrinks to its band: its mark under the way back, off the
-	// plaza's faces.
+	// The night's final in a phase that needs the screen's height, where a phone's strip shrinks to its
+	// band: its mark under the way back, off the plaza's faces, where the 3D plaza draws.
 	phase('rate', 'rating', {
 		view: viewOf(rate.VIEWS, 'rating'),
 		own: RATE_OWN.rating,
 		clock: rate.NOW,
 		session: NIGHT_FINAL_NEXT,
 		variant: 'final',
-	}),
-	// The same while Ana streams, whose live mark hangs under the way back: the final's goes over it.
-	phase('rate', 'rating', {
-		view: viewOf(rate.VIEWS, 'rating'),
-		own: RATE_OWN.rating,
-		clock: rate.NOW,
-		session: NIGHT_FINAL_NEXT,
-		live: [ANA],
-		variant: 'final-live',
 	}),
 	// Beto's number in the secret card, in streamer mode, while he writes.
 	phase(
