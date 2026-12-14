@@ -3841,9 +3841,9 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Why:** the founder chose ¡Cambio!, with its viral microgames, for the next release. A public room plays only the Zapping, with all its games, so the wheel is where most players will meet it.
 - **What it amends:** 2026-12-09's "¡Cambio!'s prototype, offered per build and drawn on its one button", whose "Offered per build" goes. Its other calls stand.
 - **What it costs:**
-  - ¡Cambio!'s chunk grows by 0.13–0.16 KB brotli, 27.69 to 27.82–27.85 KB, and its style by 0.04 KB, 3.32 to 3.36 KB.
-  - The entry grows by 0.09–0.14 KB, 246.04 to 246.13–246.18 KB of its 250 KB, with its line on the wheel and its registry line.
-  - The TV is a dressing chunk of its own, 0.63 KB. [M: `npm run check:size` on the `dev` this starts from and twice on the branch.]
+  - ¡Cambio!'s chunk grows by 0.12–0.16 KB brotli, 27.69 to 27.81–27.85 KB, and its style by 0.04 KB, 3.32 to 3.36 KB.
+  - The entry stays about where it was with its line on the wheel and its registry line: 246.03–246.18 KB of its 250 KB, against 246.04 KB on `dev`. The commit it names moves it by a tenth of a KB (`architecture.md` § 7.49).
+  - The TV is a dressing chunk of its own, 0.63–0.64 KB. [M: `npm run check:size` on the `dev` this starts from and three times on the branch.]
 - **Rejected alternatives:**
   - **Hearts in a round, as in mode `last`:** a round has none, since everyone plays every microgame. Hearts would show something that never changes.
   - **The microgames by name before the block:** the other modes never name what comes, and each order names its microgame as it comes.
