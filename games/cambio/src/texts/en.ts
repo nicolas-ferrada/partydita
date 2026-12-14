@@ -18,6 +18,10 @@ export const en = {
 		'Miss a microgame’s goal and you lose a heart; past it, every extra is a point. Every four microgames it gets faster.',
 	rule3:
 		'With 3 or more, the last one standing wins. With 2, you share the hearts and chase your record.',
+	// As a round of the Zapping, the rules' last two in their place: no hearts, all play it all.
+	'zapping.rule2':
+		'Each microgame you make counts; past its goal, every extra is a point that breaks ties.',
+	'zapping.rule3': 'No hearts in this round: everyone plays every microgame.',
 	// Under Start in the lobby, while another game is picked.
 	'lobby.pickGame': 'Pick a game',
 	// Each microgame's one word, its order.
@@ -56,6 +60,9 @@ export const en = {
 	'news.sudden': 'Sudden death!',
 	'news.otra': 'One more!',
 	'news.ready': 'Get ready',
+	// As a round of the Zapping, before its one block: how many microgames it has.
+	'zapping.one': 'One microgame: make it!',
+	'zapping.many': '{count} microgames: make them all!',
 	// Who fell in the block before.
 	'fell.one': '{names} is out',
 	'fell.many': '{names} are out',
@@ -77,6 +84,9 @@ export const en = {
 	'hearts.of': '{name}: {hearts} of {max} hearts',
 	'hearts.out': '{name}: out',
 	'hearts.pair': 'The pair’s hearts: {hearts} of {max}',
+	// As a round of the Zapping, which has no hearts, each one's tally in its place, as a screen reader
+	// says it.
+	'tally.of': '{name}: {made} of {count} made',
 	// With 2, the pair's score beside their hearts, as a screen reader says it.
 	'pair.score': 'The pair’s score: {score}',
 	// The game's end: how far each one got, who won, or how far the pair got.

@@ -1830,6 +1830,11 @@ const CAMBIO_MORE = [
 		clock: cambio.NOW,
 		variant: 'played-duo',
 	}),
+	// As a round of the Zapping: its countdown, which says how many microgames it has, and its one
+	// block, with each one's tally in place of hearts.
+	...Object.entries(cambio.ZAPPING_VIEWS).map(([name, view]) =>
+		phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, variant: 'zapping' }),
+	),
 	...(['carril', 'apila', 'puente', 'salto', 'tronco', 'bajar'] as const).map((first) =>
 		phase('cambio', 'playing', {
 			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'cuerda', 'infla'] },
