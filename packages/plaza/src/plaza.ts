@@ -89,9 +89,17 @@ export interface PlazaOptions {
 	/**
 	 * How many local walkers stroll the plaza besides the player, so that it doesn't feel empty before
 	 * anyone else comes, and to check its budget by hand. One gives way to each of the room's members
-	 * there, and comes back as they leave, and none wears what the player or a member wears.
+	 * there, and comes back as they leave, and none wears what the player or a member wears. Each
+	 * strolls on `sharedNow`, the same on every screen.
 	 */
 	readonly walkers?: number;
+	/**
+	 * A clock every screen in the room shares, in milliseconds, such as the server's, which the
+	 * walkers stroll on, so that every screen draws each of them in the same place; or null while
+	 * there's none, as before a room, when they stroll on the device's own clock, `Date.now()`, as
+	 * they do when it's left out. Read on every frame.
+	 */
+	readonly sharedNow?: () => number | null;
 	/**
 	 * The names of members the plaza adds and walks itself, as if a room passed their walks on, to
 	 * check the room's members by hand. None when left out.
@@ -662,7 +670,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					settle: () => quality.settle(),
 				})
 			: null;
-		const avatars = buildAvatars(kit, root, options.walkers ?? 0, season?.ground());
+		const avatars = buildAvatars(
+			kit,
+			root,
+			options.walkers ?? 0,
+			() => options.sharedNow?.() ?? Date.now(),
+			season?.ground(),
+		);
 		const player = avatars.crowd.avatars[LOCAL_PLAYER];
 		if (!player) throw new Error('The plaza has no player');
 		const quality = createQuality({

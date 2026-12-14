@@ -44,7 +44,6 @@ function visitOf(members: readonly Member[], givesUp: readonly number[] = [], le
 		grid: createPlazaGrid(),
 		ground: groundHeight,
 		random: createRandom(1),
-		wander: false,
 	});
 	const director = createDirector(plazaView, () => lessMotion);
 	const visit = createTableVisit(crowd, director, TABLES, plazaView, (avatar) =>
@@ -583,7 +582,6 @@ describe('createTableVisit', () => {
 				grid: createPlazaGrid(),
 				ground: groundHeight,
 				random: createRandom(1),
-				wander: false,
 			});
 			for (const [i, seat] of table.seats.entries()) crowd.place(i + 1, seat.x, seat.z, seat);
 			// The row of the room's chip and the gear over the box's top, 44 px, and the box from its
@@ -639,7 +637,6 @@ describe('createTableVisit', () => {
 			grid: createPlazaGrid(),
 			ground: groundHeight,
 			random: createRandom(1),
-			wander: false,
 		});
 		const director = createDirector(plazaView);
 		// The row of the chip and the gear over the screen's top, then over the box's.
@@ -695,7 +692,6 @@ describe('createTableVisit', () => {
 				grid: createPlazaGrid(),
 				ground: groundHeight,
 				random: createRandom(1),
-				wander: false,
 			});
 			const director = createDirector(plazaView, () => true);
 			const visit = createTableVisit(crowd, director, TABLES, plazaView, undefined, () => cover);

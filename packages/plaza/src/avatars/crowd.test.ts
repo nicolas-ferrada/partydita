@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { centimetres } from '@partydita/protocol';
 import { facing, wrapAngle } from '../blend';
-import { createNavGrid, type Obstacle, type Point } from '../nav/grid';
+import { createNavGrid, type Obstacle } from '../nav/grid';
 import { createPlazaGrid, SEAT_FOOTPRINTS } from '../nav/walkable';
 import { createRandom } from '../random';
 import { distanceTo } from '../reach';
@@ -27,8 +27,8 @@ const member = (x: number, z: number, design: Design = PLAYER, wanders = false):
 	gait: WALKER,
 });
 
-function crowdOf(members: readonly Member[], wander = true, seed = 1): Crowd {
-	return createCrowd({ members, grid, ground: flat, random: createRandom(seed), wander });
+function crowdOf(members: readonly Member[], seed = 1): Crowd {
+	return createCrowd({ members, grid, ground: flat, random: createRandom(seed) });
 }
 
 /** Steps the crowd frame by frame, keeping avatar 0's pose after each frame. */
@@ -187,7 +187,6 @@ describe('walking', () => {
 				grid: plaza,
 				ground: flat,
 				random: createRandom(1),
-				wander: false,
 			});
 			crowd.walkTo(0, -9.685, -0.603);
 			let time = 0;
@@ -216,7 +215,6 @@ describe('walking', () => {
 			grid: walled,
 			ground: flat,
 			random: createRandom(1),
-			wander: true,
 		});
 		let arrived = false;
 		crowd.walkTo(0, 8.5, 8.5, () => (arrived = true));
@@ -228,7 +226,7 @@ describe('walking', () => {
 	});
 
 	it('eases apart two avatars standing on one another, keeping off the obstacle', () => {
-		const crowd = crowdOf([member(3, 3, PLAYER, true), member(3.1, 3, PLAYER, true)], false);
+		const crowd = crowdOf([member(3, 3), member(3.1, 3)]);
 		const clock = { time: 0 };
 		film(crowd, 120, clock);
 		const [a, b] = crowd.avatars;
@@ -418,7 +416,7 @@ describe('coming and going', () => {
 	});
 
 	it('foresees where it stands still: stepped aside from whoever stands too close before it', () => {
-		const crowd = crowdOf([member(2, 8), member(2.2, 8)], false);
+		const crowd = crowdOf([member(2, 8), member(2.2, 8)]);
 		crowd.rank(0, 0);
 		crowd.rank(1, 1);
 		film(crowd, 1, { time: 0 });
@@ -427,7 +425,7 @@ describe('coming and going', () => {
 	});
 
 	it('arrives where it was sent to the centimetre, its last step eased', () => {
-		const crowd = crowdOf([member(2, 2)], false);
+		const crowd = crowdOf([member(2, 2)]);
 		const goal = crowd.walkTo(0, 8.234, 2.567);
 		const poses = film(crowd, 60 * 6, { time: 0 });
 		expect(crowd.avatars[0]).toMatchObject({ x: centimetres(goal.x), z: centimetres(goal.z) });
@@ -435,7 +433,7 @@ describe('coming and going', () => {
 	});
 
 	it('eases to where it is told to stand, standing up where it sits', () => {
-		const crowd = crowdOf([member(2, 2)], false);
+		const crowd = crowdOf([member(2, 2)]);
 		const seat = { x: 2, z: 2, facing: 0, height: 0.4 };
 		crowd.place(0, 2, 2, seat);
 		crowd.standAt(0, 2.12, 2.05);
@@ -451,10 +449,10 @@ describe('personal space', () => {
 
 	it('steps the later of two standing on one spot aside, the way their ranks give on every screen', () => {
 		// Two screens with the two in another order and at another frame rate: the same spots.
-		const one = crowdOf([member(3, 3), member(3, 3)], false);
+		const one = crowdOf([member(3, 3), member(3, 3)]);
 		one.rank(0, 4);
 		one.rank(1, 7);
-		const two = crowdOf([member(3, 3), member(3, 3)], false);
+		const two = crowdOf([member(3, 3), member(3, 3)]);
 		two.rank(0, 7);
 		two.rank(1, 4);
 		for (let t = 0; t < 2; t += 1 / 30) one.step(1 / 30, t);
@@ -464,7 +462,7 @@ describe('personal space', () => {
 		expect(Math.hypot((later?.x ?? 0) - 3, (later?.z ?? 0) - 3)).toBeCloseTo(PERSONAL_SPACE, 2);
 		expect(spots(two).reverse()).toEqual(spots(one));
 		// Unranked ones too, by the order they came.
-		const unranked = crowdOf([member(3, 3), member(3, 3)], false);
+		const unranked = crowdOf([member(3, 3), member(3, 3)]);
 		film(unranked, 120, { time: 0 });
 		expect(unranked.avatars[0]).toMatchObject({ x: 3, z: 3 });
 	});
@@ -473,7 +471,7 @@ describe('personal space', () => {
 		// Right by the pillar's side, where stepping aside toward it is blocked.
 		const starts = [member(3.2, 5), member(3.1, 5.1), member(3.25, 4.85), member(3, 5.05)];
 		for (const m of starts) expect(grid.isFree(m.x, m.z)).toBe(true);
-		const crowd = crowdOf(starts, false);
+		const crowd = crowdOf(starts);
 		crowd.avatars.forEach((a, i) => crowd.rank(a.id, i));
 		film(crowd, 180, { time: 0 });
 		const all = crowd.avatars;
@@ -491,7 +489,7 @@ describe('personal space', () => {
 
 	it('goes back to where it stood once whoever it stepped aside for is gone, but one who stays stays', () => {
 		for (const stays of [false, true]) {
-			const crowd = crowdOf([{ ...member(3, 3), stays }, member(3.2, 3)], false);
+			const crowd = crowdOf([{ ...member(3, 3), stays }, member(3.2, 3)]);
 			crowd.rank(0, 1);
 			crowd.rank(1, 0);
 			film(crowd, 90, { time: 0 });
@@ -504,7 +502,7 @@ describe('personal space', () => {
 	});
 
 	it('walks one sent within personal space of someone standing there into it, then parts them', () => {
-		const crowd = crowdOf([member(3, 3), member(8, 3)], false);
+		const crowd = crowdOf([member(3, 3), member(8, 3)]);
 		crowd.rank(0, 0);
 		crowd.rank(1, 1);
 		let arrived = false;
@@ -517,7 +515,7 @@ describe('personal space', () => {
 	});
 
 	it('walks one around whoever stands in its way, who stays where they stand', () => {
-		const crowd = crowdOf([member(4, 2.5), member(1, 2.5)], false);
+		const crowd = crowdOf([member(4, 2.5), member(1, 2.5)]);
 		crowd.walkTo(1, 7, 2.5);
 		film(crowd, 60 * 6, { time: 0 });
 		expect(crowd.avatars[0]).toMatchObject({ x: 4, z: 2.5 });
@@ -538,7 +536,6 @@ describe('personal space', () => {
 			grid: posted,
 			ground: flat,
 			random: createRandom(1),
-			wander: false,
 		});
 		crowd.rank(0, 0);
 		crowd.rank(1, 1);
@@ -557,47 +554,125 @@ describe('personal space', () => {
 		);
 	});
 
-	it('steps a walker aside for a player, and never a player for a walker', () => {
-		const crowd = crowdOf([member(3, 3), member(3.1, 3, PLAYER, true)], false);
+	it('steps neither a walker aside nor anyone for one: they pass', () => {
+		// Standing on one another.
+		const crowd = crowdOf([member(3, 3), member(3.1, 3, PLAYER, true)]);
 		crowd.rank(0, 5);
+		crowd.lead(1, { at: { x: 3.1, z: 3 }, way: null });
 		film(crowd, 120, { time: 0 });
 		expect(crowd.avatars[0]).toMatchObject({ x: 3, z: 3 });
-		expect(crowd.avatars[1]?.x).toBeCloseTo(3 + PERSONAL_SPACE, 2);
-		// Walking into one, the player goes on as if it weren't there, and it steps aside.
-		const walked = crowdOf([member(1, 3), member(4, 3, PLAYER, true)], false);
+		expect(crowd.avatars[1]).toMatchObject({ x: 3.1, z: 3 });
+		// Walking into one, the player goes on as if it weren't there, and it stays.
+		const walked = crowdOf([member(1, 3), member(4, 3, PLAYER, true)]);
+		walked.lead(1, { at: { x: 4, z: 3 }, way: null });
 		walked.walkTo(0, 7, 3);
 		film(walked, 60 * 6, { time: 0 });
 		expect(walked.avatars[0]?.x).toBeCloseTo(7, 1);
 		expect(walked.avatars[0]?.z).toBeCloseTo(3, 2);
+		expect(walked.avatars[1]).toMatchObject({ x: 4, z: 3 });
+		// Led through one standing, it goes on, and they stay.
+		const through = crowdOf([member(4, 3), member(1, 3, PLAYER, true)]);
+		const clock = { time: 0 };
+		for (let x = 1; x <= 7; x += 0.02) {
+			through.lead(1, { at: { x, z: 3 }, way: { x: 1, z: 0 } });
+			film(through, 1, clock);
+			expect(through.avatars[1]).toMatchObject({ x, z: 3 });
+		}
+		film(through, 60, clock);
+		expect(through.avatars[0]).toMatchObject({ x: 4, z: 3 });
 	});
 });
 
 describe('walkers', () => {
-	const walkers = (): Member[] => [member(2, 2, PLAYER, true), member(8, 8, PLAYER, true)];
-
-	it('stroll about on their own', () => {
-		const crowd = crowdOf(walkers());
-		film(crowd, 60 * 20, { time: 0 });
-		const [a] = crowd.avatars;
-		expect(Math.hypot((a?.x ?? 0) - 2, (a?.z ?? 0) - 2)).toBeGreaterThan(0.5);
+	it('stand where they’re led, and walk the way they’re led at their pace, their legs keeping up', () => {
+		const crowd = crowdOf([member(2, 2, PLAYER, true)]);
+		const walker = crowd.avatars[0];
+		const clock = { time: 0 };
+		// Led along +x at their pace, a step each frame.
+		for (let frame = 1; frame <= 60; frame++) {
+			const at = { x: 2 + WALKER.speed * DT * frame, z: 2 };
+			crowd.lead(0, { at, way: { x: 1, z: 0 } });
+			film(crowd, 1, clock);
+			expect(walker).toMatchObject(at);
+		}
+		expect(walker?.speed.value).toBeCloseTo(WALKER.speed, 1);
+		expect(walker?.facing.goal).toBeCloseTo(facing(0, 0, 1, 0), 6);
+		expect(walker?.lean.goal).toBeGreaterThan(0);
+		const stride = walker?.stride ?? 0;
+		// Led to stand where they got to, they stop there, their legs settling.
+		const there = { x: 3.15, z: 2 };
+		expect(walker?.x).toBeCloseTo(there.x, 9);
+		crowd.lead(0, { at: there, way: null });
+		film(crowd, 60, clock);
+		expect(walker).toMatchObject(there);
+		expect(walker?.speed.value).toBeCloseTo(0, 2);
+		expect(walker?.lean.goal).toBe(0);
+		expect(walker?.stride).toBeGreaterThan(stride);
 	});
 
-	it('stand still when the player asked for less motion', () => {
-		const crowd = crowdOf(walkers(), false);
-		film(crowd, 60 * 20, { time: 0 });
-		const [a, b] = crowd.avatars;
-		expect(a?.x).toBe(2);
-		expect(a?.z).toBe(2);
-		expect(b?.x).toBe(8);
-		expect(b?.z).toBe(8);
+	it('standing, step aside for a walker before them, and for nobody else', () => {
+		const crowd = crowdOf([
+			member(3, 2),
+			member(7.5, 2, PLAYER, true),
+			member(7.5, 2, PLAYER, true),
+			member(3.1, 2, PLAYER, true),
+		]);
+		crowd.rank(0, 0);
+		for (const id of [1, 2, 3]) crowd.rank(id, id - 1);
+		for (const id of [1, 2]) crowd.lead(id, { at: { x: 7.5, z: 2 }, way: null });
+		crowd.lead(3, { at: { x: 3.1, z: 2 }, way: null });
+		film(crowd, 120, { time: 0 });
+		const [player, first, later, onPlayer] = crowd.avatars;
+		// Of two led to one spot, the later in the order steps aside, and the earlier stays.
+		expect(first).toMatchObject({ x: 7.5, z: 2 });
+		const apart = Math.hypot((later?.x ?? 0) - 7.5, (later?.z ?? 0) - 2);
+		expect(apart).toBeGreaterThan(PERSONAL_SPACE - 0.02);
+		expect(apart).toBeLessThan(PERSONAL_SPACE + 0.02);
+		// One led onto a player stays, and so does the player.
+		expect(player).toMatchObject({ x: 3, z: 2 });
+		expect(onPlayer).toMatchObject({ x: 3.1, z: 2 });
 	});
 
-	it('stroll the same way for the same seed', () => {
-		const one = crowdOf(walkers(), true, 9);
-		const two = crowdOf(walkers(), true, 9);
-		film(one, 600, { time: 0 });
-		film(two, 600, { time: 0 });
-		expect(one.avatars.map((a) => [a.x, a.z])).toEqual(two.avatars.map((a) => [a.x, a.z]));
+	it('set off from a step aside catching up with where they’re led, at twice their pace at most', () => {
+		const crowd = crowdOf([member(7.5, 2, PLAYER, true), member(7.5, 2, PLAYER, true)]);
+		crowd.rank(0, 0);
+		crowd.rank(1, 1);
+		for (const id of [0, 1]) crowd.lead(id, { at: { x: 7.5, z: 2 }, way: null });
+		const clock = { time: 0 };
+		film(crowd, 120, clock);
+		const walker = crowd.avatars[1];
+		let last = { x: walker?.x ?? 0, z: walker?.z ?? 0 };
+		expect(Math.hypot(last.x - 7.5, last.z - 2)).toBeGreaterThan(0.6);
+		// Led off from the spot it stepped aside from, along -x at its pace.
+		let caught = 0;
+		for (let frame = 1; frame <= 60; frame++) {
+			const at = { x: 7.5 - WALKER.speed * DT * frame, z: 2 };
+			crowd.lead(1, { at, way: { x: -1, z: 0 } });
+			film(crowd, 1, clock);
+			const here = { x: walker?.x ?? 0, z: walker?.z ?? 0 };
+			expect(Math.hypot(here.x - last.x, here.z - last.z)).toBeLessThan(
+				2 * WALKER.speed * DT + 1e-9,
+			);
+			if (!caught && here.x === at.x && here.z === at.z) caught = frame;
+			if (caught) expect(here).toEqual(at);
+			last = here;
+		}
+		expect(caught).toBeGreaterThan(1);
+		expect(caught * DT).toBeLessThan(1);
+	});
+
+	it('stay where they are once nobody leads them, and are no longer led once stopped or put', () => {
+		const crowd = crowdOf([member(2, 2, PLAYER, true), member(8, 8, PLAYER, true)]);
+		film(crowd, 60 * 20, { time: 0 });
+		expect(crowd.avatars[0]).toMatchObject({ x: 2, z: 2 });
+		expect(crowd.avatars[1]).toMatchObject({ x: 8, z: 8 });
+		crowd.lead(0, { at: { x: 3, z: 2 }, way: { x: 1, z: 0 } });
+		crowd.stop(0);
+		crowd.lead(1, { at: { x: 7, z: 8 }, way: { x: -1, z: 0 } });
+		crowd.place(1, 8, 9);
+		film(crowd, 60, { time: 0 });
+		expect(crowd.avatars[0]).toMatchObject({ x: 2, z: 2 });
+		expect(crowd.avatars[1]).toMatchObject({ x: 8, z: 9 });
 	});
 });
 
@@ -608,72 +683,12 @@ describe("strolling past the table's seats", () => {
 	const KEEPS = 0.38 - (plaza.cell * Math.SQRT2) / 2;
 	const toSeats = (at: { x: number; z: number }): number =>
 		Math.min(...SEAT_FOOTPRINTS.map((seat) => distanceTo(seat, at.x, at.z)));
-	// Round the table: behind its row of seats, beside its ends, and before it, where strolls about
-	// would cross the row.
-	const AROUND = [
-		{ x: -1.4, z: -3.8 },
-		{ x: -4.6, z: -2.9 },
-		{ x: 1.8, z: -2.9 },
-		{ x: -6.2, z: 0.5 },
-		{ x: 3.4, z: 0.5 },
-		{ x: -1.4, z: 3.2 },
-	];
-
-	/**
-	 * A table full of avatars seated, and walkers strolling round it for `seconds`, at 30 frames a
-	 * second, each kept off the seats or not: how near any walker came to a seat's footprint, and
-	 * where each stroll it took was headed.
-	 */
-	function strollRound(seconds: number, keepOff: boolean): { closest: number; goals: Point[] } {
-		const members = [
-			...seats.map(({ x, z }) => member(x, z)),
-			...AROUND.map(({ x, z }) => member(x, z, PLAYER, true)),
-		];
-		const crowd = createCrowd({
-			members,
-			grid: plaza,
-			ground: flat,
-			random: createRandom(853),
-			wander: true,
-		});
-		for (const [k, seat] of seats.entries()) crowd.place(k, seat.x, seat.z, seat);
-		const walkers = crowd.avatars.filter((a) => a.wanders);
-		if (!keepOff) for (const a of walkers) crowd.setStrolls(a.id, false);
-		let closest = Infinity;
-		const goals: Point[] = [];
-		for (let frame = 0; frame < seconds * 30; frame++) {
-			crowd.step(1 / 30, frame / 30);
-			for (const a of walkers) {
-				closest = Math.min(closest, toSeats(a));
-				const goal = a.path.at(-1);
-				if (goal && goals.at(-1) !== goal) goals.push(goal);
-			}
-		}
-		for (const [k, seat] of seats.entries()) {
-			expect(crowd.avatars[k]?.x).toBe(seat.x);
-			expect(crowd.avatars[k]?.z).toBe(seat.z);
-		}
-		return { closest, goals };
-	}
-
-	it('walkers stroll round a full table for minutes, never over a seat nor ending a stroll on one', () => {
-		const { closest, goals } = strollRound(180, true);
-		expect(goals.length).toBeGreaterThan(30);
-		for (const goal of goals) expect(toSeats(goal)).toBeGreaterThanOrEqual(KEEPS);
-		expect(closest).toBeGreaterThanOrEqual(KEEPS);
-	});
-
-	it('walkers kept off nothing walk over the seats, as they did', () => {
-		expect(strollRound(180, false).closest).toBe(0);
-	});
-
 	it('one told to stroll goes round the seats, still sits in its own, and strolls off from it', () => {
 		const crowd = createCrowd({
 			members: [member(-1.4, -3.8)],
 			grid: plaza,
 			ground: flat,
 			random: createRandom(1),
-			wander: false,
 		});
 		const avatar = crowd.avatars[0];
 		const clock = { time: 0 };
@@ -828,5 +843,25 @@ describe('cues', () => {
 		film(crowd, 120, clock, poses);
 		expect(poses.at(-1)?.arms[1]).toBeCloseTo(ARM.seated, 2);
 		expect(wrapAngle(poses.at(-1)?.facing ?? 1)).toBeCloseTo(0, 2);
+	});
+
+	it('turns, once no cue turns it, the way it was told to face meanwhile', () => {
+		const crowd = crowdOf([member(1, 8), member(3, 8)]);
+		const clock = { time: 0 };
+		const [me, other] = crowd.avatars;
+		if (!me || !other) throw new Error('no avatars');
+		crowd.cue(0, { ...NO_CUE, pointAt: 1 });
+		film(crowd, 60, clock);
+		// Told to face away meanwhile, it points from there, part of the way, as from any way.
+		crowd.face(0, Math.PI);
+		const poses = film(crowd, 90, clock);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) - aimAt(me, Math.PI, other).facing)).toBeCloseTo(
+			0,
+			2,
+		);
+		crowd.cue(0, NO_CUE);
+		film(crowd, 120, clock, poses);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) - Math.PI)).toBeCloseTo(0, 2);
+		expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
 	});
 });

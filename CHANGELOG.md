@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.68.1
+
+- **The plaza looks the same on every screen in a room.** The people strolling around the plaza walk the same way for everyone, so you all see each of them in the same place. And when someone stops, they face the same way on every screen.
+
 ## 0.68.0
 
 - **Public rooms from Discord too.** Inside the Discord activity, your room's Friends panel lists the public rooms in each language, with how many people are playing in each, as on the web, with friends in the call or alone. Before you go, it asks, and tells you the nickname you'll play under.

@@ -33,7 +33,6 @@ const crowdOf = (): Crowd =>
 		grid,
 		ground: () => 0,
 		random: createRandom(1),
-		wander: false,
 	});
 
 /** A window with no keys pressed and no gamepads. */

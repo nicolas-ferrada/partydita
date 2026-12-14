@@ -1,11 +1,11 @@
 // What the plaza tells of one avatar's walk, the local player's: where they are and what they're
-// doing, each time that changes, and while steered, every so often besides. Whoever passes it on
-// decides how often it goes out: this only tells what changed.
+// doing, and standing, which way they face, each time that changes, and while steered, every so
+// often besides. Whoever passes it on decides how often it goes out: this only tells what changed.
 import { centimetres } from '@partydita/protocol';
 import type { AvatarView, Crowd } from './avatars/crowd';
 import type { Point } from './nav/grid';
 import type { Table } from './tables';
-import { headingOf, type Walk } from './walk';
+import { headingOf, headingOfFacing, type Walk } from './walk';
 
 /**
  * While steered, the walk is told again this often at least, in seconds, with where they are now:
@@ -13,7 +13,10 @@ import { headingOf, type Walk } from './walk';
  */
 export const STEERED_EVERY = 1;
 
-/** A heading that turns by less than this, in degrees, isn't told again: a stick's tremble. */
+/**
+ * A heading, or the way one who stands faces, that turns by less than this, in degrees, isn't told
+ * again: a stick's tremble, or less than the whole degree the room takes.
+ */
 const HEADING_STEP = 1;
 
 export interface WalkReport {
@@ -41,14 +44,21 @@ function turnBetween(a: number, b: number): number {
 	return d > 180 ? 360 - d : d;
 }
 
+/** Whether one heading turns from another by a step or more, or only one of them is said. */
+function turns(told: number | undefined, next: number | undefined): boolean {
+	if (told === undefined || next === undefined) return told !== next;
+	return turnBetween(told, next) >= HEADING_STEP;
+}
+
 /**
  * Whether `next` says anything that `told` didn't. Standing, where they stand is told again once
  * they're `resting`, if it isn't where it was told: where a slide they were let go into ended, if not
- * where it was foreseen, or where they stepped aside to.
+ * where it was foreseen, or where they stepped aside to; and which way they face, as soon as they
+ * turn, as to the camera or to kick the ball.
  */
 function differs(told: Walk, next: Walk, resting: boolean): boolean {
 	if (told.kind === 'standing' && next.kind === 'standing')
-		return resting && !samePlace(told.at, next.at);
+		return (resting && !samePlace(told.at, next.at)) || turns(told.facing, next.facing);
 	if (told.kind === 'walking' && next.kind === 'walking') return distance(told.to, next.to) > 0.01;
 	if (told.kind === 'steered' && next.kind === 'steered')
 		return turnBetween(told.heading, next.heading) >= HEADING_STEP;
@@ -77,9 +87,12 @@ export function createWalkReport(
 		const to = a.pending ?? a.path[a.path.length - 1];
 		if (to) return { kind: 'walking', at, to: { x: to.x, z: to.z } };
 		// Let go, they're told where they'll come to rest, so that a walk there isn't overshot, and
-		// standing still, where they stand, stepped aside from whoever stands too close.
+		// standing still, where they stand, stepped aside from whoever stands too close. They face the
+		// way they turned to themselves, not where a game's cue turns them for a moment: every screen
+		// shows the cue already, and they turn back once it ends.
 		const rest = crowd.restsAt(id);
-		return { kind: 'standing', at: { x: rest.x, z: rest.z } };
+		const facing = headingOfFacing(a.turned ?? a.facing.goal);
+		return { kind: 'standing', at: { x: rest.x, z: rest.z }, facing };
 	};
 	const find = (): AvatarView => {
 		const a = crowd.find(id);
