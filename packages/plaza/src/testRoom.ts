@@ -72,7 +72,6 @@ export function createTestRoom({ members, names, tables, taken }: TestRoomOption
 		grid,
 		ground: groundHeight,
 		random,
-		wander: false,
 	});
 	let clock = 0;
 	const inbox: { readonly due: number; readonly id: string; readonly walk: Walk }[] = [];

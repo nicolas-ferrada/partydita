@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createMaterials } from '../kit/materials';
+import type { Point } from '../nav/grid';
 import { createPlazaGrid } from '../nav/walkable';
 import { createOutline } from '../outline';
 import { createRandom } from '../random';
 import type { Ticker } from '../sceneKit';
 import { buildAvatars, LOCAL_PLAYER, PLAYER_START, type Avatars } from './avatars';
 import { designFor } from './character';
-import { MOUTHS, mouthOf, PLAYER, walkerDesigns } from './design';
+import { MOUTHS, mouthOf, PLAYER, walkerDesigns, type Design } from './design';
 import { GESTURE_SECONDS, gestureMood } from './gestures';
 import { PARTS } from './parts';
+import { createWalkerStroll, walkerSeed } from './walkerStroll';
 
 /** The body's instanced mesh: the first part of all. */
 const bodyOf = (parent: THREE.Object3D): THREE.InstancedMesh | undefined => {
@@ -27,7 +29,14 @@ const matrixOf = (parent: THREE.Object3D, i: number): THREE.Matrix4 => {
 	return m;
 };
 
-function build(walkers: number, reducedMotion: boolean, parent = new THREE.Group()) {
+/** A moment on the clock every screen shares, in milliseconds. */
+const NOW = Date.UTC(2026, 11, 14, 12);
+
+/**
+ * Builds the avatars with `walkers`, as a plaza built at `start` on the clock every screen shares,
+ * which moves on with each frame `run` draws, 30 a second.
+ */
+function build(walkers: number, reducedMotion: boolean, parent = new THREE.Group(), start = NOW) {
 	const tickers: Ticker[] = [];
 	const kit = {
 		materials: createMaterials(),
@@ -35,15 +44,26 @@ function build(walkers: number, reducedMotion: boolean, parent = new THREE.Group
 		onFrame: (ticker: Ticker) => tickers.push(ticker),
 		reducedMotion,
 	};
-	const avatars = buildAvatars(kit, parent, walkers);
+	const clock = { now: start };
+	const avatars = buildAvatars(kit, parent, walkers, () => clock.now);
 	let time = 0;
-	const run = (seconds: number): void => {
-		for (let t = 0; t < seconds; t += 1 / 30) {
-			time += 1 / 30;
-			for (const tick of tickers) tick(1 / 30, time);
-		}
+	const frame = (): void => {
+		time += 1 / 30;
+		clock.now += 1000 / 30;
+		for (const tick of tickers) tick(1 / 30, time);
 	};
-	return { avatars, tickers, run };
+	const run = (seconds: number): void => {
+		for (let t = 0; t < seconds; t += 1 / 30) frame();
+	};
+	return { avatars, tickers, run, frame, clock };
+}
+
+/** Where each walker of `avatars` stands, by its place in the cast. */
+function walkersOf(avatars: Avatars, cast: readonly Design[]): Map<number, Point> {
+	const places = new Map<number, Point>();
+	for (const a of avatars.crowd.avatars)
+		if (a.wanders) places.set(cast.indexOf(a.design), { x: a.x, z: a.z });
+	return places;
 }
 
 describe('buildAvatars', () => {
@@ -67,10 +87,12 @@ describe('buildAvatars', () => {
 		const still = build(30, true);
 		const start = (b: typeof moving) => b.avatars.crowd.avatars.map((a) => [a.x, a.z]);
 		const before = start(moving);
-		const stillBefore = start(still);
 		moving.run(15);
-		still.run(15);
 		expect(start(moving)).not.toEqual(before);
+		// Once any that stood too close to another has stepped aside, in under 2 s, nobody moves.
+		still.run(60);
+		const stillBefore = start(still);
+		still.run(15);
 		expect(start(still)).toEqual(stillBefore);
 		// The player still moves when told to, whatever the motion preference.
 		expect(still.tickers.length).toBeGreaterThan(0);
@@ -447,9 +469,9 @@ describe('buildAvatars', () => {
 			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4, 5]);
 		});
 
-		it('shrinks one away where it is, and grows one in at a free spot as it comes back', () => {
+		it('shrinks one away where it is, and grows one in where its stroll has it as it comes back', () => {
 			const parent = new THREE.Group();
-			const { avatars, run } = build(1, false, parent);
+			const { avatars, run, clock } = build(1, false, parent);
 			const walker = avatars.crowd.avatars.find((a) => a.wanders);
 			if (!walker) throw new Error('No walker');
 			run(1);
@@ -466,6 +488,8 @@ describe('buildAvatars', () => {
 			avatars.leave(member);
 			const back = avatars.crowd.avatars.find((a) => a.wanders);
 			expect(back?.design).toBe(walker.design);
+			const stroll = createWalkerStroll(walkerSeed(0), createPlazaGrid().strolling);
+			expect(back).toMatchObject(stroll.where(clock.now).at);
 			expect(createPlazaGrid().isFree(back?.x ?? NaN, back?.z ?? NaN)).toBe(true);
 			// Drawn after the player and the member leaving, small as it comes.
 			run(1 / 30);
@@ -500,5 +524,107 @@ describe('buildAvatars', () => {
 			avatars.redress(LOCAL_PLAYER, PLAYER);
 			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4]);
 		});
+	});
+});
+
+describe("the walkers' strolls", () => {
+	/** The cast as the plaza dresses six walkers, the spare included. */
+	const cast = walkerDesigns(7, createRandom(0));
+	const strollOf = (place: number) =>
+		createWalkerStroll(walkerSeed(place), createPlazaGrid().strolling);
+	/** How far apart two plazas draw each walker, at most. */
+	const furthest = (a: Avatars, b: Avatars): number => {
+		const there = walkersOf(b, cast);
+		let most = 0;
+		for (const [place, at] of walkersOf(a, cast)) {
+			const other = there.get(place);
+			if (!other) return Infinity;
+			most = Math.max(most, Math.hypot(at.x - other.x, at.z - other.z));
+		}
+		return most;
+	};
+
+	it('draws each walker in the same place on two screens, one built 40 s after the other', () => {
+		const early = build(6, false);
+		early.run(40);
+		const late = build(6, false, new THREE.Group(), early.clock.now);
+		expect(walkersOf(late.avatars, cast).size).toBe(6);
+		// Once a walker standing aside for another has eased there, every frame, for two minutes.
+		for (let frame = 0; frame < 30; frame++) {
+			early.frame();
+			late.frame();
+		}
+		for (let frame = 0; frame < 30 * 120; frame++) {
+			early.frame();
+			late.frame();
+			expect(furthest(early.avatars, late.avatars)).toBeLessThan(1e-9);
+		}
+	});
+
+	it('places a walker mid-walk on a screen that comes then where the screen there has it', () => {
+		// A moment the first walker is a few seconds into a walk.
+		const stroll = strollOf(0);
+		let middle = NOW + 30_000;
+		let walking = 0;
+		for (; walking < 30; middle += 100) walking = stroll.where(middle).way ? walking + 1 : 0;
+		const early = build(6, false);
+		while (early.clock.now < middle - 1000 / 30) early.frame();
+		const late = build(6, false, new THREE.Group(), early.clock.now);
+		const first = (avatars: Avatars): Point | undefined => walkersOf(avatars, cast).get(0);
+		// Where it's built, the walker is already where the stroll has it.
+		expect(first(late.avatars)).toEqual(stroll.where(early.clock.now).at);
+		early.frame();
+		late.frame();
+		const there = stroll.where(early.clock.now);
+		expect(there.way).not.toBeNull();
+		expect(first(early.avatars)).toEqual(there.at);
+		expect(first(late.avatars)).toEqual(there.at);
+	});
+
+	it('goes its own way whatever the player does, passing through them', () => {
+		const still = build(6, false);
+		const busy = build(6, false);
+		for (let second = 0; second < 90; second++) {
+			// The busy screen's player walks to wherever a walker is.
+			const walkers = busy.avatars.crowd.avatars.filter((a) => a.wanders);
+			const target = walkers[second % walkers.length];
+			if (target) busy.avatars.crowd.walkTo(LOCAL_PLAYER, target.x, target.z);
+			for (let frame = 0; frame < 30; frame++) {
+				still.frame();
+				busy.frame();
+			}
+			expect(furthest(still.avatars, busy.avatars)).toBeLessThan(1e-9);
+		}
+	});
+
+	it('grows a walker in where its stroll has it once its clock jumps, rather than slide there', () => {
+		const parent = new THREE.Group();
+		const { avatars, run, frame, clock } = build(1, false, parent);
+		run(1);
+		const size = new THREE.Vector3();
+		const sizeOf = (): number => size.setFromMatrixScale(matrixOf(parent, 1)).x;
+		const full = sizeOf();
+		// As the clock it strolls on becomes the room's, five minutes on from the device's.
+		clock.now += 5 * 60_000;
+		frame();
+		const walker = avatars.crowd.avatars.find((a) => a.wanders);
+		const there = strollOf(0).where(clock.now).at;
+		// Standing, to the centimetre, as anyone who stands still does.
+		expect(Math.hypot((walker?.x ?? 0) - there.x, (walker?.z ?? 0) - there.z)).toBeLessThan(0.01);
+		expect(sizeOf()).toBeLessThan(full / 2);
+		run(1);
+		expect(sizeOf()).toBeGreaterThan(full * 0.9);
+	});
+
+	it('stands each walker where its stroll had it as it came, with less motion', () => {
+		const { avatars, run } = build(6, true);
+		const came = walkersOf(avatars, cast);
+		for (const [place, at] of came) expect(at).toEqual(strollOf(place).where(NOW).at);
+		run(60);
+		// Standing, to the centimetre, as anyone who stands still does.
+		for (const [place, at] of walkersOf(avatars, cast)) {
+			const was = came.get(place) ?? { x: NaN, z: NaN };
+			expect(Math.hypot(at.x - was.x, at.z - was.z)).toBeLessThan(0.01);
+		}
 	});
 });

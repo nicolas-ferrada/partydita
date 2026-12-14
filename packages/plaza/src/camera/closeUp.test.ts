@@ -553,7 +553,6 @@ describe.each(
 					grid: createPlazaGrid(),
 					ground: groundHeight,
 					random: createRandom(1),
-					wander: false,
 				});
 				// Whom the camera moves in on, and the others: already in their seats.
 				for (const [i, s] of [seat, ...others].entries()) crowd.place(i + 1, s.x, s.z, s);
