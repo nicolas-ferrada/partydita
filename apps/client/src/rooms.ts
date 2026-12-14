@@ -17,7 +17,8 @@
 // itself lives in the room's
 // connection, until the player leaves, the session that got them in ends, or it ends as above. A
 // stay that meets the server's maintenance shows its screen, whose "Try again" opens the room
-// again, and any other end is the room's panel's to say.
+// again, and any other end that doesn't take the player home pauses the room under a layer that
+// says why (roomPause.ts).
 import {
 	ApiError,
 	describeFailure,
@@ -89,14 +90,16 @@ export type StayOutcome =
 	/** Home, which says why. */
 	| { readonly kind: 'home'; readonly ended: StayEnd }
 	/**
-	 * The room's panel stays, saying why, with the press that opens the room again: "Play here",
-	 * which takes the room back from the tab or device that took over, or "Try again".
+	 * The room pauses under a layer that says why, under a title where another tab or device took
+	 * the room over, with the press that opens the room again: "Play here", which takes it back from
+	 * there, or "Try again".
 	 */
 	| {
 			readonly kind: 'stopped';
+			readonly title?: Extract<MessageKey, 'room.replaced'>;
 			readonly text: Extract<
 				MessageKey,
-				| 'room.replaced'
+				| 'room.pausedHere'
 				| 'room.noPlace'
 				| 'room.serversFull'
 				| 'room.lost'
@@ -124,7 +127,10 @@ const CLOSED = new Map<string, StayOutcome>([
 	// No place for the player in the room, or in its audience: trying again at once won't find one.
 	['room_full', { kind: 'home', ended: 'room.fullNow' }],
 	['audience_full', { kind: 'home', ended: 'room.audienceFull' }],
-	['replaced', { kind: 'stopped', text: 'room.replaced', again: 'room.playHere' }],
+	[
+		'replaced',
+		{ kind: 'stopped', title: 'room.replaced', text: 'room.pausedHere', again: 'room.playHere' },
+	],
 	['too_many_connections', { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' }],
 	// The servers had no place for a room nobody had entered yet: the room stays, and "Try again" may
 	// get the player in once the servers have place.
