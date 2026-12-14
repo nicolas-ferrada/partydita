@@ -818,6 +818,12 @@
 	const moveAsking = $derived(
 		moveState.current.kind === 'asking' && roomsNow.kind === 'room' && roomParts !== undefined,
 	);
+	// What it says besides asking: that the player leaves someone, and inside an Activity, before a
+	// public room, the nickname they'd play under, which going confirms. A code's says the first.
+	const moveSays = $derived.by(() => {
+		const now = moveState.current;
+		return now.kind === 'asking' && 'then' in now ? now : { leaving: true, named: false };
+	});
 	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
 	// state, so that what follows it isn't run again on every change the room tells.
 	const inARoom = $derived(roomsNow.kind === 'room');
@@ -2121,7 +2127,13 @@
 {/if}
 
 {#if moveAsking && !halted && roomParts}
-	<roomParts.MoveRoom {i18n} onGo={inRoom.move.go} onStay={() => inRoom.move.back()} />
+	<roomParts.MoveRoom
+		{i18n}
+		name={moveSays.named ? player?.name : undefined}
+		leaving={moveSays.leaving}
+		onGo={inRoom.move.go}
+		onStay={() => inRoom.move.back()}
+	/>
 {/if}
 
 {#if qrOpen && !halted && roomsNow.kind === 'room'}

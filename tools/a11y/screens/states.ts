@@ -878,6 +878,15 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [OPEN_ROOM, { press: `${OTHER_ROOMS} .way:has(.chip)` }],
 	}),
+	// Inside a Discord Activity, with friends in the call's room: the same rows, and one pressed asks
+	// first, as it would alone, naming the nickname Beto would play under, since going shows it to
+	// people from other servers, and in the same question, that he'd leave the room.
+	stateOf('activity/ways/ask', named('room.publicConfirm', 'alertdialog'), {
+		room: { ...LOBBY_ROOM, at: ACTIVITY_ROOM, mine: true },
+		answers: ACTIVITY_ANSWERS,
+		discord: { people: 3 },
+		steps: [OPEN_ROOM, { press: `${OTHER_ROOMS} .way:has(.chip)` }],
+	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
 	// nickname Beto would play under, among the notices in the plaza, and over the table's panel at
 	// the table.

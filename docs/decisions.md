@@ -3621,6 +3621,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **From the panel alone:** the settings line and the lobby's language chip are unchanged in a private room, where the chip still changes the room's language for whoever may.
 - **Why:** the founder asked for a way from a private room to a public room; without it, a player who once went private, or followed a friend's link, couldn't meet strangers again without opening the app afresh.
 - **What it costs:** the entry carries the ways' few new lines and the question's second kind; the rows and their heading come in the room's panel's chunk. How much the entry grows is still to be measured (`npm run check:size`).
+- **Amended on 2026-12-14,** by "Inside a Discord Activity, a private room's panel offers public rooms too", below: the founder's call is the same way on every platform, so a private room inside an Activity has the ways too, a press there always asking first and naming the nickname the player would play under.
 - **Rejected alternatives:**
   - **Looking for the room first, then asking, as a code does:** the language would switch for a room the player may still turn down, or the switch would wait for an answer, and a public room is never missing the way a code's room can be.
   - **Going at once, as a public room's ways do:** a stray press would take a player away from their friends' game night.
@@ -3771,6 +3772,28 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Leave" opening the same room again, or telling it the player left:** the room the player just left on another device would take them back, or the other device would lose its place there.
   - **Escape or B putting the layer away:** behind it, nothing works until the room opens again, so the plaza would only look alive.
 - [M: unit tests: the stops and their texts, the pause over the last room, busy while it tries and stopped anew, "Leave" going home, closing or absent, and never opening the room again nor leaving it; the plaza, the table and a game kept under it; Discord's `close` with its normal code. `npm run check:a11y`'s `room/paused/replaced`, `room/paused/servers-full` and `room/paused/table`. Not tested in Discord or on a real phone.]
+
+## 2026-12-14 · Inside a Discord Activity, a private room's panel offers public rooms too [D]
+
+- **Decision:** the founder's call, after playing inside the Activity on a computer with other people in it and finding no way to a public room: the only one there was the public offer's card, which shows only after 20 seconds with nobody else in the Activity. The way to public rooms is now the same on every platform, with friends in the call too (`architecture.md` § 3.6):
+  - **Inside an Activity, the call's room, and any private room, shows "Public rooms" in its panel as the web does:** the same rows, counts and order, with friends in the call or alone, never in streamer mode.
+  - **A press goes as on the web:** the language switched, the public room looked for while the player stays, then the move.
+  - **But it always asks first, alone too, and the question names the nickname the player would play under:** Discord asks that a player confirm before their Discord name shows to people from other servers. "Go" is that confirmation, as going is on the offer's card; "Stay" changes nothing, the language included.
+  - **The public offer's card stays as it is,** and so does the way back to the call's room once someone new opens the Activity.
+  - **Each player goes on their own:** taking the whole call to a public room together isn't part of it.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The question is the one "Join with a code" and the web's ways ask, in a second kind** (`MoveRoom.svelte`, held by `roomMove.ts`'s `ask`, which now says what the question says, `Asking`): "Go to a public room?" / "¿Ir a una sala pública?" / "Ir pra uma sala pública?", and under it the offer card's own line, "You'll play as Beto" / "Vas a jugar como Beto" / "Você vai jogar como Beto" (`activity.offerAs`), with the session's nickname, as the card names it. "Stay" keeps the focus first, and Back, Escape and B close it, as before.
+  - **One question for one press:** where someone else is in the room, a person here now or anyone in its audience (`othersHere`), "You'll leave this one." / "Vas a salir de esta." comes over the nickname's line in the same question, rather than a second question after the first.
+  - **"Go to a public room?" rather than "Go to the other room?":** alone, there's no other room in sight, and it says where the nickname will show.
+  - **No "Change" in the question:** naming the nickname, with "Go" as the confirmation, is what Discord asks. A player who'd rather play under another name stays, and changes it on the account screen. A "Change" there would close the question to open that screen, a second path for a rare wish.
+  - **The Activity is still told apart by where home is** (`Rooms.home`, the call's room there), with no platform check, as the way to the own room is.
+- **Why:** with friends in the call, the offer's card never shows, so a player in the Activity had no way to strangers at all, while on the web the panel always offers one.
+- **What it amends:** 2026-12-13's "From a private room, a way to a public room", whose "never inside a Discord Activity" and "a private room inside an Activity, a friend's by its code too, has no ways" go: its other calls stand.
+- **What it costs:** one text in each language, in the part that comes with the room's panel, and a few lines in the entry for the question's second kind: the entry is 245.39 KB brotli of its 250 KB [M: `npm run check:size` on the branch].
+- **Rejected alternatives:**
+  - **Going at once alone, as on the web:** Discord asks for the confirmation before the name shows to other servers, alone too.
+  - **The offer's card as the question:** a card among the notices, away from the press in the panel, which Friends would cover.
+  - **A platform check for Discord:** where home is already says it, and only `platform/` may ask which platform it runs on.
 
 ## Open
 
