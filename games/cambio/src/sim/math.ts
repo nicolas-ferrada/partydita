@@ -27,3 +27,15 @@ export function faster(v: number, speed: number): number {
 export function fasterSquared(a: number, speed: number): number {
 	return div(a * speed * speed, 100);
 }
+
+/** The speed past which a good zone widens instead of its window shrinking: ×1.5. */
+export const ROOMY_FROM = 15;
+
+/**
+ * A good zone's size [x] at [speed]: the same up to ×1.5, and past it in proportion to the speed, so
+ * the time something moving spends in the zone never drops below ×1.5's. The fastest blocks trade
+ * difficulty for speed: their windows stay 300 ms or more.
+ */
+export function roomy(x: number, speed: number): number {
+	return speed <= ROOMY_FROM ? x : div(x * speed, ROOMY_FROM);
+}

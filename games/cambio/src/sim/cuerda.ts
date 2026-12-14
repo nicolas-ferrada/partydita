@@ -1,27 +1,36 @@
 // La cuerda ("¡Salta!"): two kids turn a rope, and you tap to jump each time it passes under your
 // feet. A jump lasts a while in the air, so tapping a little early clears it too; on the ground when
 // it passes, you get tangled. After landing you need a moment before the next jump, and tapping in
-// that moment starts it over: mashing never works. Level 1: 3 or 4 jumps. Level 2: 5 or 6. Level 3:
-// 5 or 6, with one slow turn in the middle that changes the rhythm. The rope turns faster at higher
-// speeds.
+// that moment starts it over: mashing never works. Level 1: 3 or 4 jumps. Level 2: up to 5, on a
+// quicker rope. Level 3: the same, with one slow turn in the middle that changes the rhythm. The rope
+// turns faster at higher speeds, but a turn is never shorter than a jump, the wait after it and a
+// little more: jumping each time in the middle of the time there is, the next jump always has 300
+// ms or more. So the fastest blocks fit fewer jumps in their seconds.
 import { abs, div, scale } from './math.ts';
 import { between, splitmix32 } from './rng.ts';
 import type { Kind, Level, Microgame } from './types.ts';
 
 export const CUERDA = {
-	/** When the rope first passes, and every how long it comes back, in ticks at ×1.0. */
+	/** When the rope first passes, at level 1 and from level 2, in ticks at ×1.0. */
 	first: 60,
+	firstQuick: 40,
+	/** Every how long it comes back at ×1.0, at level 1 and from level 2. Level 3's slow turn is half again as long. */
 	period: 54,
-	/** Level 3's slow turn. */
-	slow: 81,
-	/** A jump's ticks in the air at ×1.0, and never fewer than `airMin`, whatever the speed. */
+	periodQuick: 44,
+	/** How many times it passes at most, from level 2 (level 1: 3 or 4). */
+	most: 5,
+	/** A jump's ticks in the air at ×1.0, and never fewer than `airMin` (300 ms), whatever the speed. */
 	air: 22,
 	airMin: 18,
 	/** After landing, the ticks before the next jump, at ×1.0. */
-	lag: 16,
-	/** Play time in ticks at ×1.0: 4 s at level 1, 6 s from level 2. */
+	lag: 14,
+	/**
+	 * A turn is at least a jump, its wait and these ticks: a jump started in the middle of the ticks
+	 * it had leaves the next one 2 × spare + 1 of them, 19 (300 ms or more).
+	 */
+	spare: 9,
+	/** Play time in ticks at ×1.0, at every level: 4 s. */
 	ticks: 240,
-	ticksLong: 360,
 } as const;
 
 /** Still being played; every pass cleared; tangled. */
@@ -57,25 +66,35 @@ export function cuerdaPrecision(tick: number, jumpAt: number, airTicks: number):
 export const cuerda: Microgame<CuerdaState> = {
 	id: 'cuerda',
 
-	ticks: (level, speed) => scale(level === 1 ? CUERDA.ticks : CUERDA.ticksLong, speed),
+	ticks: (_level, speed) => scale(CUERDA.ticks, speed),
 
 	init(seed: number, level: Level, speed: number): CuerdaState {
 		const next = splitmix32(seed);
-		const count = level === 1 ? between(next, 3, 4) : between(next, 5, 6);
-		// Level 3: the turn after one of the middle passes is slow.
-		const slowAfter = level === 3 ? between(next, 1, count - 2) : -1;
+		const ticks = scale(CUERDA.ticks, speed);
+		const scaledAir = scale(CUERDA.air, speed);
+		const air = scaledAir < CUERDA.airMin ? CUERDA.airMin : scaledAir;
+		const lag = scale(CUERDA.lag, speed);
+		const first = scale(level === 1 ? CUERDA.first : CUERDA.firstQuick, speed);
+		const shortest = air + lag + CUERDA.spare;
+		const scaledTurn = scale(level === 1 ? CUERDA.period : CUERDA.periodQuick, speed);
+		const turn = scaledTurn < shortest ? shortest : scaledTurn;
+		// Level 3's slow turn comes between two passes, so it needs 3 of them.
+		const slow = level === 3 ? div(turn, 2) : 0;
+		const want = level === 1 ? between(next, 3, 4) : CUERDA.most;
+		let count = 1;
+		while (count < want && first + count * turn + (count >= 2 ? slow : 0) < ticks) count += 1;
+		const slowAfter = slow > 0 && count >= 3 ? between(next, 1, count - 2) : -1;
 		const passes: number[] = [];
-		let at = CUERDA.first;
+		let at = first;
 		for (let k = 0; k < count; k++) {
-			passes.push(scale(at, speed));
-			at += k === slowAfter ? CUERDA.slow : CUERDA.period;
+			passes.push(at);
+			at += k === slowAfter ? turn + slow : turn;
 		}
-		const air = scale(CUERDA.air, speed);
 		return {
 			tick: 0,
 			passes,
-			airTicks: air < CUERDA.airMin ? CUERDA.airMin : air,
-			lagTicks: scale(CUERDA.lag, speed),
+			airTicks: air,
+			lagTicks: lag,
 			next: 0,
 			up: 0,
 			wait: 0,

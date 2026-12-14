@@ -10,7 +10,6 @@ export type Control = 'tap' | 'hold';
 /** Each microgame's control: Infla is held and let go, and the others are tapped. */
 export const CONTROLS: { readonly [Id in MicrogameId]: Control } = {
 	infla: 'hold',
-	estaciona: 'tap',
 	cuerda: 'tap',
 	carril: 'tap',
 	apila: 'tap',
@@ -19,7 +18,6 @@ export const CONTROLS: { readonly [Id in MicrogameId]: Control } = {
 /** Each microgame's verb, its order's one word, by its texts' key. */
 export const VERBS = {
 	infla: 'verb.infla',
-	estaciona: 'verb.estaciona',
 	cuerda: 'verb.cuerda',
 	carril: 'verb.carril',
 	apila: 'verb.apila',

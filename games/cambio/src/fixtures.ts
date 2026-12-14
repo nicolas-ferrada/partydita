@@ -29,14 +29,14 @@ const each = <T>(ids: readonly string[], value: T): Record<string, T> =>
 
 /** The first block, 3 s before it starts. */
 const ready = {
-	sim: 1,
+	sim: 2,
 	mode: 'last',
 	players: FOUR,
 	maxHearts: 4,
 	block: 1,
 	otra: 0,
 	seed: 2860486313,
-	list: ['infla', 'estaciona', 'cuerda', 'infla'],
+	list: ['infla', 'carril', 'cuerda', 'infla'],
 	first: 1,
 	speed: 10,
 	level: 1,
@@ -67,7 +67,7 @@ const playing = {
 	first: 5,
 	speed: 11,
 	startsAt: NOW - 1700,
-	list: ['cuerda', 'infla', 'estaciona', 'infla'],
+	list: ['cuerda', 'infla', 'carril', 'infla'],
 	in: [ANA, BETO, CARO],
 	hearts: { [ANA]: 4, [BETO]: 3, [CARO]: 2, [DANI]: 0 },
 	results: {
@@ -95,6 +95,19 @@ export const VIEWS = {
 		endReason: 'completed',
 	},
 } as const satisfies { readonly [Phase in CambioPhase]: object };
+
+/**
+ * The second block as Beto watches it, out in the first one with Dani: Ana already made its first
+ * microgame, and Caro missed it.
+ */
+export const FELL = {
+	...playing,
+	in: [ANA, CARO],
+	hearts: { [ANA]: 4, [BETO]: 0, [CARO]: 1, [DANI]: 0 },
+	results: { [ANA]: [1, null, null, null], [CARO]: [0, null, null, null] },
+	out: { [BETO]: 4, [DANI]: 3 },
+	last: { block: 1, lost: { [BETO]: 4, [CARO]: 2, [DANI]: 4 }, out: [DANI, BETO] },
+};
 
 /** The second block about to start, after the first one: Dani fell, and it goes faster. */
 export const NEXT_BLOCK = {

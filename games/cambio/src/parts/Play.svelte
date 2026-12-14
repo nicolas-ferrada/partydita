@@ -2,9 +2,12 @@
 	// The block on the stage, on the server's clock, 60 steps a second: before it, what changed and
 	// its countdown, with who fell in the last one; then each microgame in turn, played from the one
 	// button where the player plays, each result sent as its play ends; after the last one, a wait for
-	// the others. The hearts go in the stage's slot. Where the player watches, each microgame shows
-	// still at its start, and nothing they press goes out. A screen reader hears each order and how
-	// each play ended. As the room comes back, what it hasn't answered goes out again.
+	// the others. The block before stays until its last result has had its payoff, however soon the
+	// next one comes. The hearts go in the stage's slot. Where the player watches, each microgame shows
+	// still at its start, and nothing they press goes out, while everyone else's verdicts show over
+	// their faces as they come. A screen reader hears each order and how each play ended, or as it
+	// watches, how each other player's did. As the room comes back, what it hasn't answered goes out
+	// again. A beat follows the blocks' speed, and a jingle plays between them.
 	import {
 		namesList,
 		type GameSeat,
@@ -13,12 +16,14 @@
 		type ServerClock,
 	} from '@partydita/game-kit';
 	import ActionStage from '@partydita/game-kit/ActionStage';
-	import { localSoundsOf } from '@partydita/game-kit/sound';
+	import { localSoundsOf, SOUND_FILES } from '@partydita/game-kit/sound';
 	import { startStepLoop } from '@partydita/game-kit/stepLoop';
 	import type { CambioPrivateView, CambioView, Character } from '@partydita/protocol';
 	import { untrack } from 'svelte';
+	import { BEAT_GAIN, BEAT_SOUND, followBeat, JINGLE_SOUND } from '../beat';
 	import { castOf } from '../cast';
 	import { stripOf } from '../hearts';
+	import { marksOf } from '../marks';
 	import { CONTROLS, VERBS } from '../microgames';
 	import { followNews } from '../news';
 	import type { Plays } from '../plays';
@@ -57,14 +62,17 @@
 		onresult: (result: Result) => void;
 	} = $props();
 
-	const sounds = localSoundsOf(
-		untrack(() => sound),
-		['tap', 'correct', 'wrong'],
-	);
+	const audio = untrack(() => sound);
+	const sounds = localSoundsOf(audio, ['tap', 'correct', 'wrong', BEAT_SOUND, JINGLE_SOUND]);
+	// The beat and the jingle, at once or not at all, as the device's own play is.
+	const beat = followBeat({
+		beat: () => audio.playNow?.(SOUND_FILES[BEAT_SOUND], BEAT_GAIN),
+		jingle: (rate) => audio.playNow?.(SOUND_FILES[JINGLE_SOUND], undefined, rate),
+	});
 	const runner = createRunner({ send: (result) => onresult(result), sound: sounds.play });
 
 	// The views as they come, and as it mounts, so that its first frame already draws the block.
-	const see = (): void => runner.see(view, plays, own, open);
+	const see = (): void => runner.see(view, plays, own, open, clock.now());
 	untrack(see);
 	$effect.pre(see);
 
@@ -89,6 +97,9 @@
 				const time = clock.now();
 				now = time;
 				shown = time === null ? null : runner.shown(time);
+				if (time !== null && shown !== null) {
+					beat({ view: shown.view, moment: shown.moment.kind }, time);
+				}
 			},
 		});
 		return () => steps.stop();
@@ -99,8 +110,12 @@
 	const strip = $derived(stripOf(view, own, you));
 	const lines = $derived(view.mode === 'last' && view.players.length > 6 ? 2 : 1);
 
+	// The block on screen, and how this device took it: the one before, while its last result shows.
+	const onScreen = $derived(shown?.view ?? view);
+	const playsOnScreen = $derived(shown?.plays ?? plays);
+
 	// Who the microgames draw, as each one's seat says what they wear.
-	const cast = $derived(castOf(view, you, plays, (id) => seatOf(id) !== undefined));
+	const cast = $derived(castOf(onScreen, you, playsOnScreen, (id) => seatOf(id) !== undefined));
 	const wearOf = (id: string | null): Character | null =>
 		id === null ? null : (seatOf(id)?.character ?? null);
 	const star = $derived(wearOf(cast.star));
@@ -131,7 +146,8 @@
 	);
 
 	// What a screen reader hears as it changes, since whatever the stage writes is part of its one
-	// button: what's coming before the block, each order, how each play ended, and the wait after.
+	// button: what's coming before the block, each order, how each play ended, or as it watches, how
+	// each other player's did, and the wait after.
 	const said = $derived.by(() => {
 		if (now === null) return t('syncing');
 		if (moment === 'before')
@@ -143,14 +159,27 @@
 			const control = CONTROLS[shown.scene.id];
 			return `${verbOf(shown.scene)} ${t(control === 'hold' ? 'control.hold' : 'control.tap')}`;
 		}
+		if (playsOnScreen === 'watch') return markLine;
 		if (shown.passed === null) return '';
 		return t(shown.passed ? 'passed' : 'failed');
 	});
 
+	// Where the screen watches, each player's verdict on the microgame on screen, as the room gives it.
+	const marks = $derived(
+		playsOnScreen === 'watch' && shown !== null && 'i' in shown.moment
+			? marksOf(onScreen, shown.moment.i)
+			: {},
+	);
+	const markLine = $derived(
+		Object.entries(marks)
+			.map(([id, mark]) => t(mark === 1 ? 'mark.passed' : 'mark.failed', { name: nameOf(id) }))
+			.join('. '),
+	);
+
 	// The player's own failure shakes the square, once: never with less motion asked for.
 	const shake = $derived(
-		plays === 'play' && shown?.passed === false && shown.moment.kind !== 'before'
-			? `${view.block}:${'i' in shown.moment ? shown.moment.i : ''}`
+		playsOnScreen === 'play' && shown?.passed === false && shown.moment.kind !== 'before'
+			? `${onScreen.block}:${'i' in shown.moment ? shown.moment.i : ''}`
 			: null,
 	);
 
@@ -176,7 +205,7 @@
 		{#snippet children(side)}
 			<div class="panel"></div>
 			{#if shown?.scene && 'i' in shown.moment}
-				{#key `${view.block}:${shown.moment.i}`}
+				{#key `${onScreen.block}:${shown.moment.i}`}
 					<Scene
 						shown={{ ...shown, scene: shown.scene }}
 						verb={verbOf(shown.scene)}
@@ -210,7 +239,7 @@
 			{/if}
 		{/snippet}
 		{#snippet side(at)}
-			<Hearts {strip} {at} {seatOf} />
+			<Hearts {strip} {at} {marks} {seatOf} />
 		{/snippet}
 	</ActionStage>
 	<div class="said">

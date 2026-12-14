@@ -26,7 +26,6 @@ describe('poseOf', () => {
 			cheer: false,
 			grey: false,
 		});
-		expect(poseOf('calm', 'estaciona').face).toBe('happy');
 		expect(poseOf('calm', 'carril').face).toBe('happy');
 		expect(poseOf('calm', 'apila').face).toBe('happy');
 		expect(poseOf('calm', 'cuerda').face).toBe('joy');
@@ -37,7 +36,7 @@ describe('poseOf', () => {
 	});
 
 	it('cheers on a pass, its eyes curved shut', () => {
-		expect(poseOf('joy', 'estaciona')).toEqual({
+		expect(poseOf('joy', 'carril')).toEqual({
 			face: 'joy',
 			knocked: false,
 			cheer: true,

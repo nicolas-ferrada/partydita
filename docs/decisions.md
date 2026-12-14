@@ -3688,6 +3688,27 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **The chip back on the public card,** as the one control under the Zapping's name and line: a control again on a card where nothing else is pressed, for a way the panel and the settings already offer.
 
+## 2026-12-14 · ¡Cambio!'s second rules: a faster pace on the view's times, a beat, and verdicts for whoever watches
+
+- **Decision:** ¡Cambio! takes the rules' second version (`sim` 2): no Estaciona, speeds from ×1.0 to ×2.0, a shorter order and payoff, and the match over as soon as no person is left standing (`architecture.md` § 3.30). The founder had found that watching bots after falling lasted minutes, that the speed-up didn't show, and that Estaciona couldn't be understood. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **Every step on the view's times,** never a length of the screen's own: the order, the play and the payoff from the schedule, the pause until the next view's `startsAt`. The block before stays on screen until the microgame it shows has had its payoff, never past the next block's start, and only then does the next block's countdown show, "Faster!" over it.
+  - **A beat on the server's clock:** the countdown's `tick`, at half the volume, 90 beats a minute at ×1.0 and in proportion to the speed, 180 at ×2.0; and as each countdown shows, `yourTurn` as the jingle, played `speed` / 10 times as fast, so as much higher, an octave up at ×2.0, and as much shorter, as the pause it plays in is. Both through the game's sound at once or not at all, so neither with the sound off; nothing on screen moves with them.
+  - **A playback rate in game-kit's sound** (`GameSound.playNow`'s `rate`, Web Audio's `playbackRate`): the one way a game can raise a sound's pitch, open to every game.
+  - **Every screen that watches sees the verdicts,** one who fell, one with no seat and the audience alike, as the API's contract describes `results` for any screen that watches: a check or a cross over each face, said beside the stage as they come.
+- **Why:**
+  - **Read from the view, the pace is whatever the room plays:** a speed or a pause the server changes needs nothing changed here.
+  - **The room answers fast:** it moves on as soon as it has every verdict, usually during the last payoff, which at ×2.0 lasts a fifth of a second. Taking the next block at once would cut the last result to the moment the room took to answer.
+  - **The beat makes the speed heard,** as the header's "×1.5" and "Faster!" make it seen, with the sounds every game already has.
+- **What it costs:**
+  - ¡Cambio!'s chunk stays about the same, Estaciona's drawing out and the beat and the marks in: 19.28 KB brotli and 2.28 KB of style, from 19.3 and 2.4 KB. The entry carries only the sound's rate, a few bytes: 245.18 KB of the 250 KB budget [M: a production build's chunk at brotli's highest quality, and `npm run check:size`, on the branch].
+  - A press while the last result shows goes to the next block, whose countdown takes none, as before.
+- **Rejected alternatives:**
+  - **New sound files, a jingle for each speed:** files to make and license for a prototype, where one rate does it.
+  - **A beat synthesized in the game, as an oscillator:** a second audio context, or the page's handed to the games, against the page's one sound (§ 3.11).
+  - **A visual pulse on each beat:** at 180 beats a minute it would flash three times a second, the limit, and the speed already shows in the header and in "Faster!".
+  - **The verdicts only for one who fell:** the contract gives them to any screen that watches, and the audience watches the same block.
+- [M: unit tests: the version 2 vectors whole, a block at ×2.0 walked on its schedule's times, the last result kept until its payoff ends and never past the next block's start, a `game_over` mid-block drawing the podium, the beat's tempo and the jingle's rate, the beat on the server's clock and a late one let go, the page's sound at a rate and silent with the volume off, and the marks from `results`. `npm run check:a11y`'s `cambio` states, a new one for one who fell among them. Not tested on Discord, on a real phone, or by ear: how the beat and the jingle sound is the founder's to judge.]
+
 ## Open
 
 - **The final license,** when the repo opens.

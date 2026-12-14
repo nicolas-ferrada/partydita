@@ -37,7 +37,6 @@ export interface Pose {
 /** Each microgame's face at ease. */
 const CALM: Readonly<Record<MicrogameId, Pose['face']>> = {
 	infla: 'happy',
-	estaciona: 'happy',
 	cuerda: 'joy',
 	carril: 'happy',
 	apila: 'happy',

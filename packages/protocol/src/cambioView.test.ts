@@ -4,14 +4,14 @@ import { ProtocolError } from './parse';
 
 /** The API contract's own example of a block being played. */
 const VIEW = {
-	sim: 1,
+	sim: 2,
 	mode: 'last',
 	players: ['u1', 'u2', '@bot:1'],
 	maxHearts: 4,
 	block: 2,
 	otra: 0,
 	seed: 2860486313,
-	list: ['cuerda', 'infla', 'estaciona', 'infla'],
+	list: ['cuerda', 'infla', 'carril', 'infla'],
 	first: 5,
 	speed: 11,
 	level: 1,

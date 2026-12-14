@@ -14,7 +14,6 @@
 import { apila, type ApilaState } from './apila.ts';
 import { carril, type CarrilState } from './carril.ts';
 import { cuerda, type CuerdaState } from './cuerda.ts';
-import { estaciona, type EstacionaState } from './estaciona.ts';
 import { infla, type InflaState } from './infla.ts';
 import { div, scale } from './math.ts';
 import {
@@ -29,28 +28,29 @@ import {
 
 export * from './types.ts';
 export { seedOf, splitmix32 } from './rng.ts';
-export { div, scale } from './math.ts';
+export { div, roomy, scale } from './math.ts';
 export * from './infla.ts';
-export * from './estaciona.ts';
 export * from './cuerda.ts';
 export * from './carril.ts';
 export * from './apila.ts';
 
-/** The rules' version: a change to any of them bumps it, and the vectors are made again (not a new microgame). */
-export const SIM_VERSION = 1;
+/**
+ * The rules' version: a change to any of them bumps it, and the vectors are made again (not a new microgame).
+ * 2 (#682): no Estaciona; a level adds events in the same seconds; a shorter order and payoff; speeds up to ×2.0.
+ */
+export const SIM_VERSION = 2;
 
 export const TICKS_PER_SECOND = 60;
 
 /** The most inputs one microgame's log may have. */
 export const MAX_EVENTS = 64;
 
-/** Before each microgame, its order ("¡Infla!"), and after it, its payoff: ticks at ×1.0. */
-export const ORDER_TICKS = 48;
-export const PAYOFF_TICKS = 36;
+/** Before each microgame, its order ("¡Infla!"), and after it, its payoff: ticks at ×1.0 (0.5 s and 0.4 s). */
+export const ORDER_TICKS = 30;
+export const PAYOFF_TICKS = 24;
 
 export interface States {
 	infla: InflaState;
-	estaciona: EstacionaState;
 	cuerda: CuerdaState;
 	carril: CarrilState;
 	apila: ApilaState;
@@ -58,7 +58,6 @@ export interface States {
 
 export const MICROGAME: { readonly [K in MicrogameId]: Microgame<States[K]> } = {
 	infla,
-	estaciona,
 	cuerda,
 	carril,
 	apila,
@@ -171,8 +170,6 @@ export function run(id: MicrogameId, seed: number, level: Level, speed: number, 
 	switch (id) {
 		case 'infla':
 			return resultOf(infla, seed, level, speed, log);
-		case 'estaciona':
-			return resultOf(estaciona, seed, level, speed, log);
 		case 'cuerda':
 			return resultOf(cuerda, seed, level, speed, log);
 		case 'carril':

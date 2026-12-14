@@ -3,14 +3,22 @@
 // order. Whatever the device missed, as while it was away or reloading, it never plays: the room
 // fails it. A microgame the room already decided for the player, as the private view says after a
 // reconnection, isn't played again. Where the player only watches, each microgame shows still, at
-// its start, and nothing goes out.
+// its start, and nothing goes out. As the next block comes, the one before stays on screen until
+// the microgame it shows has had its payoff, as the schedule times it.
 import type { SoundEffect } from '@partydita/game-kit';
 import type { ButtonInput } from '@partydita/game-kit/oneButton';
 import type { CambioPrivateView, CambioView } from '@partydita/protocol';
-import { momentAt, playEndOf, playStartOf, seedAt, slotsOf, type Moment } from './block';
+import { endsAt, momentAt, playEndOf, playStartOf, seedAt, slotsOf, type Moment } from './block';
 import { createAnyBoard, type AnyBoard, type Board } from './board';
 import type { Plays } from './plays';
-import { TICKS_PER_SECOND, type Entry, type MicrogameId, type Slot, type States } from './sim';
+import {
+	msOf,
+	TICKS_PER_SECOND,
+	type Entry,
+	type MicrogameId,
+	type Slot,
+	type States,
+} from './sim';
 
 /** One microgame's result, as the room takes it: what the player did, and what the screen showed. */
 export interface Result {
@@ -40,6 +48,12 @@ export type Scene = {
 
 /** What the stage draws at a moment. */
 export interface Shown {
+	/**
+	 * The view of the block on screen, and how this device took it: the block before, while the
+	 * microgame it showed as the next one came ends.
+	 */
+	readonly view: CambioView;
+	readonly plays: Plays;
 	readonly moment: Moment;
 	/** The microgame on screen, or null before the first and after the last. */
 	readonly scene: Scene | null;
@@ -47,13 +61,24 @@ export interface Shown {
 	readonly alpha: number;
 	/** How much of its play's time is left, from 1 to 0. */
 	readonly left: number;
+	/** How long its order lasts, in milliseconds, as the schedule gives it: 0 with no microgame. */
+	readonly orderMs: number;
 	/** How it ended, as this screen knows it, or null while it plays or where it can't know. */
 	readonly passed: boolean | null;
 }
 
 export interface Runner {
-	/** Takes the views as they come, and whether results may go out now (the phase plays). */
-	see(view: CambioView, plays: Plays, own: CambioPrivateView, open: boolean): void;
+	/**
+	 * Takes the views as they come, at `now` on the server's clock, or null before it's known, and
+	 * whether results may go out now (the phase plays).
+	 */
+	see(
+		view: CambioView,
+		plays: Plays,
+		own: CambioPrivateView,
+		open: boolean,
+		now: number | null,
+	): void;
 	/** Moves the board on to `now`, on the server's clock, and sends what ended. */
 	update(now: number): void;
 	/** Takes an input of the one button. */
@@ -64,6 +89,18 @@ export interface Runner {
 	resend(): void;
 }
 
+/** A block as this device takes it, with its boards. */
+interface Block {
+	view: CambioView;
+	slots: readonly Slot[] | null;
+	plays: Plays;
+	/** The room's verdicts on the player's own results in it, by microgame. */
+	verdicts: readonly (boolean | null)[];
+	/** Its boards, by microgame: those the player plays, and those that only show. */
+	readonly boards: Map<number, AnyBoard>;
+	readonly stills: Map<number, AnyBoard>;
+}
+
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
 function sceneOf<Id extends MicrogameId>(board: Board<Id>): Scene {
@@ -71,42 +108,76 @@ function sceneOf<Id extends MicrogameId>(board: Board<Id>): Scene {
 	return { id: board.id, state: board.state, before: board.before } as Scene;
 }
 
+/** Microgame `i`'s scene at its start, for a screen that doesn't play it. */
+function stillOf(block: Block, i: number): AnyBoard | undefined {
+	const found = block.stills.get(i);
+	const slot = block.slots?.[i];
+	if (found !== undefined || slot === undefined) return found;
+	const still = createAnyBoard(slot.id, seedAt(block.view, i), block.view.level, block.view.speed);
+	block.stills.set(i, still);
+	return still;
+}
+
+/** What shows of `block` at `now`. */
+function shownOf(block: Block, now: number): Shown | null {
+	const { view, slots, plays } = block;
+	if (slots === null) return null;
+	const moment = momentAt(slots, view.startsAt, now);
+	if (moment.kind === 'before' || moment.kind === 'after') {
+		return { view, plays, moment, scene: null, alpha: 0, left: 1, orderMs: 0, passed: null };
+	}
+	const slot = slots[moment.i];
+	const played = block.boards.get(moment.i);
+	const board = played ?? stillOf(block, moment.i);
+	if (slot === undefined || board === undefined) return null;
+	const start = playStartOf(slot, view.startsAt);
+	const end = playEndOf(slot, view.startsAt);
+	const exact = ((now - start) * TICKS_PER_SECOND) / 1000;
+	const ended = moment.kind === 'payoff' || played?.over === true;
+	const passed = !ended
+		? null
+		: played !== undefined
+			? played.outcome().passed
+			: (block.verdicts[moment.i] ?? null);
+	return {
+		view,
+		plays,
+		moment,
+		scene: sceneOf(board),
+		alpha: played !== undefined && moment.kind === 'play' ? clamp(exact - played.tick) : 0,
+		left: moment.kind === 'order' ? 1 : clamp((end - now) / (end - start)),
+		orderMs: start - (view.startsAt + msOf(slot.at)),
+		passed,
+	};
+}
+
 export function createRunner(hooks: RunnerHooks): Runner {
-	let view: CambioView | null = null;
-	let slots: readonly Slot[] | null = null;
-	let plays: Plays = 'watch';
+	let block: Block | null = null;
+	// The block before, on screen until `until` on the server's clock.
+	let ending: { readonly block: Block; readonly until: number } | null = null;
 	let open = false;
-	let verdicts: readonly (boolean | null)[] = [];
 	let held = false;
-	// The block's boards, by microgame: those the player plays, and those that only show.
-	const boards = new Map<number, AnyBoard>();
-	const stills = new Map<number, AnyBoard>();
 	// The results, as each play ends, by microgame, and those that went out.
 	const results = new Map<number, Result>();
 	const sent = new Set<number>();
 
-	const verdictOf = (i: number): boolean | null => verdicts[i] ?? null;
-	const playing = (): boolean => plays === 'play' && slots !== null && view !== null;
+	/** The block and its slots, where the player plays it. */
+	const playing = (): { readonly block: Block; readonly slots: readonly Slot[] } | null =>
+		block !== null && block.plays === 'play' && block.slots !== null
+			? { block, slots: block.slots }
+			: null;
 
 	/** Microgame `i`'s board, made as it comes, where the player plays it. */
 	const boardOf = (i: number): AnyBoard | undefined => {
+		const current = playing();
+		if (current === null) return undefined;
+		const { view, boards, verdicts } = current.block;
 		const found = boards.get(i);
-		if (found !== undefined || view === null || slots === null) return found;
-		const slot = slots[i];
-		if (slot === undefined || verdictOf(i) !== null || results.has(i)) return undefined;
+		const slot = current.slots[i];
+		if (found !== undefined || slot === undefined) return found;
+		if ((verdicts[i] ?? null) !== null || results.has(i)) return undefined;
 		const board = createAnyBoard(slot.id, seedAt(view, i), view.level, view.speed);
 		boards.set(i, board);
-		return board;
-	};
-
-	/** Microgame `i`'s scene at its start, for a screen that doesn't play it. */
-	const stillOf = (i: number): AnyBoard | undefined => {
-		const found = stills.get(i);
-		if (found !== undefined || view === null || slots === null) return found;
-		const slot = slots[i];
-		if (slot === undefined) return undefined;
-		const board = createAnyBoard(slot.id, seedAt(view, i), view.level, view.speed);
-		stills.set(i, board);
 		return board;
 	};
 
@@ -120,33 +191,47 @@ export function createRunner(hooks: RunnerHooks): Runner {
 	};
 
 	return {
-		see(next, nextPlays, own, nextOpen) {
-			if (view?.block !== next.block) {
-				boards.clear();
-				stills.clear();
+		see(next, plays, own, nextOpen, now) {
+			if (block?.view.block !== next.block) {
+				const until =
+					block === null || block.slots === null || now === null
+						? null
+						: endsAt(block.slots, block.view.startsAt, next.startsAt, now);
+				ending = block === null || until === null ? null : { block, until };
+				block = {
+					view: next,
+					slots: null,
+					plays,
+					verdicts: [],
+					boards: new Map(),
+					stills: new Map(),
+				};
 				results.clear();
 				sent.clear();
 			}
-			view = next;
-			slots = slotsOf(next);
-			plays = nextPlays;
-			open = nextOpen;
-			verdicts =
+			block.view = next;
+			block.slots = slotsOf(next);
+			block.plays = plays;
+			block.verdicts =
 				own !== null && own.block === next.block
 					? own.results.map((verdict) => verdict?.ok ?? null)
 					: [];
+			open = nextOpen;
 			flush();
 		},
 
 		update(now) {
-			if (!playing() || view === null || slots === null) return;
+			const current = playing();
+			if (current === null) return;
+			const { slots } = current;
+			const { view, boards } = current.block;
 			const moment = momentAt(slots, view.startsAt, now);
-			const current =
+			const index =
 				moment.kind === 'before' ? -1 : moment.kind === 'after' ? slots.length : moment.i;
-			if (moment.kind === 'order' || moment.kind === 'play') boardOf(current);
+			if (moment.kind === 'order' || moment.kind === 'play') boardOf(index);
 			for (const [i, board] of boards) {
-				if (i < current || (i === current && moment.kind === 'payoff')) board.finish();
-				else if (i === current && moment.kind === 'play') {
+				if (i < index || (i === index && moment.kind === 'payoff')) board.finish();
+				else if (i === index && moment.kind === 'play') {
 					board.start(held);
 					board.advanceTo(moment.tick);
 				}
@@ -162,10 +247,11 @@ export function createRunner(hooks: RunnerHooks): Runner {
 			if (input.kind === 'swipe') return;
 			const wasHeld = held;
 			held = input.kind === 'press';
-			if (!playing() || view === null || slots === null) return;
+			const current = playing();
+			if (current === null) return;
 			if (input.kind === 'press') hooks.sound('tap');
 			if (input.serverTime === null) return;
-			const moment = momentAt(slots, view.startsAt, input.serverTime);
+			const moment = momentAt(current.slots, current.block.view.startsAt, input.serverTime);
 			if (moment.kind !== 'order' && moment.kind !== 'play') return;
 			const board = boardOf(moment.i);
 			if (board === undefined) return;
@@ -181,37 +267,15 @@ export function createRunner(hooks: RunnerHooks): Runner {
 		},
 
 		shown(now) {
-			if (view === null || slots === null) return null;
-			const moment = momentAt(slots, view.startsAt, now);
-			if (moment.kind === 'before' || moment.kind === 'after') {
-				return { moment, scene: null, alpha: 0, left: 1, passed: null };
-			}
-			const slot = slots[moment.i];
-			const played = boards.get(moment.i);
-			const board = played ?? stillOf(moment.i);
-			if (slot === undefined || board === undefined) return null;
-			const start = playStartOf(slot, view.startsAt);
-			const end = playEndOf(slot, view.startsAt);
-			const exact = ((now - start) * TICKS_PER_SECOND) / 1000;
-			const ended = moment.kind === 'payoff' || played?.over === true;
-			const passed = !ended
-				? null
-				: played !== undefined
-					? played.outcome().passed
-					: verdictOf(moment.i);
-			return {
-				moment,
-				scene: sceneOf(board),
-				alpha: played !== undefined && moment.kind === 'play' ? clamp(exact - played.tick) : 0,
-				left: moment.kind === 'order' ? 1 : clamp((end - now) / (end - start)),
-				passed,
-			};
+			if (ending !== null && now < ending.until) return shownOf(ending.block, now);
+			return block === null ? null : shownOf(block, now);
 		},
 
 		resend() {
+			const verdicts = block?.verdicts ?? [];
 			for (const i of sent) {
 				const result = results.get(i);
-				if (result !== undefined && verdictOf(i) === null) hooks.send(result);
+				if (result !== undefined && (verdicts[i] ?? null) === null) hooks.send(result);
 			}
 			flush();
 		},

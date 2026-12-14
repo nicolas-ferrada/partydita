@@ -1,7 +1,8 @@
 // Where a block stands on the server's clock: its microgames' slots, as the shared simulation
 // schedules them from the view, and which one shows at a given time, and how, its order, its play,
-// at which step, or its payoff. Every device reads the same hour from the same view, so that
-// everyone plays each microgame at once; the conversions between steps and milliseconds are the
+// at which step, or its payoff, and until when it stays on screen once the next block comes. Every
+// device reads the same hour from the same view, so that everyone plays each microgame at once;
+// the conversions between steps and milliseconds are the
 // simulation's own, never this app's.
 import type { CambioView } from '@partydita/protocol';
 import { MICROGAME, msOf, schedule, seedOf, tickOf, type MicrogameId, type Slot } from './sim';
@@ -70,6 +71,26 @@ export function momentAt(slots: readonly Slot[], startsAt: number, now: number):
 		return { kind: 'payoff', i };
 	}
 	return { kind: 'after' };
+}
+
+/**
+ * Until when a block, whose slots are `slots`, started at `startsAt`, stays on screen as the next
+ * one, starting at `next`, comes at `now`: the microgame it plays or ends then goes on to its
+ * payoff's end, never past the next block's start, so that its result shows for the time the
+ * schedule gives it. Null where it shows none, before or between its microgames.
+ */
+export function endsAt(
+	slots: readonly Slot[],
+	startsAt: number,
+	next: number,
+	now: number,
+): number | null {
+	const moment = momentAt(slots, startsAt, now);
+	if (moment.kind !== 'play' && moment.kind !== 'payoff') return null;
+	const slot = slots[moment.i];
+	if (slot === undefined) return null;
+	const until = Math.min(startsAt + msOf(slot.end), next);
+	return until > now ? until : null;
 }
 
 /** Microgame `i`'s own seed in the view's block. */

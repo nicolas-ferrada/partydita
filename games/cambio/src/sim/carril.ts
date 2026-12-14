@@ -3,8 +3,8 @@
 // the moment one reaches you until it's past, or you crash into it. The first one always comes in
 // your lane, and at least one later one comes in the other, so doing nothing, or moving once and
 // staying, never passes; nor does mashing, since an obstacle takes longer to pass than a mash
-// stays in a lane. Level 1: 3 obstacles. Level 2: 5, closer together. Level 3: 6, with a quick
-// pair in alternate lanes that asks for two taps in a row. They come faster at higher speeds.
+// stays in a lane. Level 1: 3 obstacles. Level 2: 4, closer together. Level 3: 4, each in the other
+// lane than the one before, so each asks for a move. They come faster at higher speeds.
 //
 // Times are in ticks: when each obstacle reaches you, and how long it takes to go past you.
 import { abs, div, scale } from './math.ts';
@@ -15,17 +15,14 @@ export const CARRIL = {
 	/** When the first obstacle reaches you, in ticks at ×1.0. */
 	first: 50,
 	/** The ticks between one obstacle and the next at ×1.0, from `gapMin` to `gapMax`, by level. */
-	gapMin: [60, 54, 50],
-	gapMax: [78, 72, 60],
-	/** Level 3's quick pair: the ticks between its two obstacles at ×1.0. */
-	quick: 44,
+	gapMin: [60, 52, 52],
+	gapMax: [78, 58, 56],
 	/** How many obstacles come, by level. */
-	count: [3, 5, 6],
+	count: [3, 4, 4],
 	/** The ticks an obstacle takes to go past you at ×1.0: in its lane all along, you crash. */
 	span: 15,
-	/** Play time in ticks at ×1.0: 4 s at level 1, 6 s from level 2. */
+	/** Play time in ticks at ×1.0, at every level: 4 s. */
 	ticks: 240,
-	ticksLong: 360,
 } as const;
 
 /** Still riding; every obstacle dodged; crashed into one. */
@@ -71,13 +68,11 @@ export function carrilPrecision(tick: number, lo: number, hi: number): number {
 export const carril: Microgame<CarrilState> = {
 	id: 'carril',
 
-	ticks: (level, speed) => scale(level === 1 ? CARRIL.ticks : CARRIL.ticksLong, speed),
+	ticks: (_level, speed) => scale(CARRIL.ticks, speed),
 
 	init(seed: number, level: Level, speed: number): CarrilState {
 		const next = splitmix32(seed);
 		const count = CARRIL.count[level - 1] ?? 3;
-		// Level 3: obstacles `quick` and `quick + 1` come close together, each in the other lane.
-		const quick = level === 3 ? between(next, 1, count - 2) : -1;
 		const at: number[] = [];
 		const lanes: number[] = [];
 		let when = CARRIL.first;
@@ -85,14 +80,9 @@ export const carril: Microgame<CarrilState> = {
 		let moved = false;
 		for (let k = 0; k < count; k++) {
 			if (k > 0) {
-				when +=
-					k === quick + 1
-						? CARRIL.quick
-						: between(next, CARRIL.gapMin[level - 1] ?? 60, CARRIL.gapMax[level - 1] ?? 78);
-				// Two in three come in the other lane; the quick pair always does, and so does the last
-				// one if none did before it.
-				const other =
-					k === quick || k === quick + 1 || between(next, 0, 2) > 0 || (k === count - 1 && !moved);
+				when += between(next, CARRIL.gapMin[level - 1] ?? 60, CARRIL.gapMax[level - 1] ?? 78);
+				// Level 3: each in the other lane. Before it, two in three, and the last one if none did.
+				const other = level === 3 || between(next, 0, 2) > 0 || (k === count - 1 && !moved);
 				if (other) {
 					lane = 1 - lane;
 					moved = true;

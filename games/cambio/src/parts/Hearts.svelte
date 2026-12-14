@@ -1,22 +1,28 @@
 <script lang="ts">
 	// The strip of hearts in the stage's slot: each player's face over their hearts, the player first,
 	// faded and crossed out once out; or with 2, the pair's faces beside their shared hearts. A heart
-	// just lost shows broken for a moment, and only once: nothing blinks. It lines up along the
-	// square, in a row under it or a column beside it. It's drawn for the eye alone: the stage, whose
-	// one button holds it, says it in words beside itself.
+	// just lost shows broken for a moment, and only once: nothing blinks. Where the screen watches, each
+	// player's verdict on the microgame on screen shows over their face as soon as the room has it, a
+	// check or a cross by its shape and not only its color. It lines up along the square, in a row
+	// under it or a column beside it. It's drawn for the eye alone: the stage, whose one button holds
+	// it, says it in words beside itself.
 	import { Face, type GameSeat } from '@partydita/game-kit';
 	import { untrack } from 'svelte';
 	import { heartsBy, heartsLost, type HeartStrip } from '../hearts';
 	import { HEART, HEART_BROKEN } from '../icons';
+	import type { Mark } from '../marks';
 
 	let {
 		strip,
 		at,
+		marks,
 		seatOf,
 	}: {
 		strip: HeartStrip;
 		/** Where the slot is: under the square, or beside it. */
 		at: 'below' | 'beside';
+		/** Each player's verdict on the microgame on screen, by id, where the screen watches. */
+		marks: Readonly<Record<string, Mark>>;
 		seatOf: (id: string) => GameSeat | undefined;
 	} = $props();
 
@@ -46,6 +52,20 @@
 	});
 </script>
 
+{#snippet mark(id: string)}
+	{@const verdict = marks[id]}
+	{#if verdict !== undefined}
+		<svg class={['mark', verdict === 1 ? 'passed' : 'failed']} viewBox="0 0 24 24">
+			<circle cx="12" cy="12" r="10.5" />
+			{#if verdict === 1}
+				<path d="M6.5,12.5 L10.5,16.5 L17.5,8" />
+			{:else}
+				<path d="M7.5,7.5 L16.5,16.5 M16.5,7.5 L7.5,16.5" />
+			{/if}
+		</svg>
+	{/if}
+{/snippet}
+
 {#snippet hearts(id: string, count: number, size: number)}
 	<span class="hearts">
 		{#each { length: strip.max }, k (k)}
@@ -68,7 +88,10 @@
 		<li class="pair">
 			<span class="faces">
 				{#each strip.players as id (id)}
-					<Face seat={seatOf(id)} {id} size={24} />
+					<span class="face">
+						<Face seat={seatOf(id)} {id} size={24} />
+						{@render mark(id)}
+					</span>
 				{/each}
 			</span>
 			{@render hearts('pair', strip.hearts, 16)}
@@ -83,6 +106,7 @@
 							<path d="M5,5 L19,19 M19,5 L5,19" />
 						</svg>
 					{/if}
+					{@render mark(row.id)}
 				</span>
 				{@render hearts(row.id, row.hearts, 7)}
 			</li>
@@ -154,6 +178,33 @@
 		stroke: var(--kit-red);
 		stroke-width: 3;
 		stroke-linecap: round;
+	}
+
+	/* A verdict over the face's corner, its check or cross in the cream of the stage's own. */
+	.mark {
+		position: absolute;
+		top: -5px;
+		right: -7px;
+		width: 15px;
+		height: 15px;
+		stroke: var(--ui-prop-ink);
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.mark path {
+		fill: none;
+		stroke: var(--ui-prop-cream);
+		stroke-width: 3.2;
+	}
+
+	.mark.passed circle {
+		fill: var(--kit-mint);
+	}
+
+	.mark.failed circle {
+		fill: var(--kit-red);
 	}
 
 	.hearts {

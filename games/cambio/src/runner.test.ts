@@ -6,10 +6,10 @@ import { VIEWS } from './fixtures';
 import { createRunner, type Result } from './runner';
 import { msOf, run, schedule, type Entry } from './sim';
 
-// A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 800 ms
-// after it starts to 4,800 ms, and its payoff to 5,400 ms, where Estaciona's order starts.
+// A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 500 ms
+// after it starts to 4,500 ms, and its payoff to 4,900 ms, where Carril's order starts.
 const START = 10_000;
-const LIST = ['infla', 'estaciona', 'cuerda'] as const;
+const LIST = ['infla', 'carril', 'cuerda'] as const;
 const SLOTS = schedule(LIST, 1, 10);
 
 function viewOf(changes: Partial<Record<keyof CambioView, unknown>> = {}): CambioView {
@@ -50,7 +50,7 @@ function setUp(view = viewOf(), own: CambioPrivateView = null, open = true) {
 		send: (result) => sent.push(result),
 		sound: (effect) => sounds.push(effect),
 	});
-	runner.see(view, 'play', own, open);
+	runner.see(view, 'play', own, open, START - 1000);
 	return { runner, sent, sounds, view };
 }
 
@@ -112,12 +112,12 @@ describe('the runner', () => {
 		expect(sent.map((result) => result.i)).toEqual([0]);
 		// Infla let alone goes flat at the end: failed, and the screen saw it so.
 		expect(sent[0]).toEqual({ block: 1, i: 0, log: [], saw: false });
-		// Estaciona braked early stops short: decided before its time is up, and sent at once.
-		runner.input(press(playAt(1, 50)));
+		// Carril let alone crashes into its first obstacle, which always comes in the bike's lane:
+		// decided before its time is up, and sent at once.
 		framesThrough(runner, endAt(0), playAt(1, 1500));
 		expect(sent.map((result) => result.i)).toEqual([0, 1]);
-		expect(sent[1]?.log).toEqual([[3, 'down']]);
-		expect(sent[1]?.saw).toBe(ran(view, 1, [[3, 'down']]).passed);
+		expect(sent[1]).toEqual({ block: 1, i: 1, log: [], saw: false });
+		expect(ran(view, 1, []).passed).toBe(false);
 	});
 
 	it('logs a press as down and a release as up, and no swipe', () => {
@@ -147,7 +147,7 @@ describe('the runner', () => {
 
 	it('plays nothing it missed, and the next one as it comes', () => {
 		const { runner, sent } = setUp();
-		// Back in the middle of Estaciona's order: Infla was missed, and the room fails it.
+		// Back in the middle of Carril's order: Infla was missed, and the room fails it.
 		framesThrough(runner, playAt(1, -300), endAt(1) + 50);
 		expect(sent.map((result) => result.i)).toEqual([1]);
 	});
@@ -170,7 +170,7 @@ describe('the runner', () => {
 		const { runner, sent, view } = setUp(viewOf(), null, false);
 		framesThrough(runner, START, endAt(0) + 50);
 		expect(sent).toEqual([]);
-		runner.see(view, 'play', null, true);
+		runner.see(view, 'play', null, true, endAt(0) + 50);
 		expect(sent.map((result) => result.i)).toEqual([0]);
 	});
 
@@ -178,7 +178,13 @@ describe('the runner', () => {
 		const { runner, sent, view } = setUp();
 		framesThrough(runner, START, endAt(1) + 50);
 		expect(sent).toHaveLength(2);
-		runner.see(view, 'play', { block: 1, results: [{ ok: false, precision: 0 }, null] }, true);
+		runner.see(
+			view,
+			'play',
+			{ block: 1, results: [{ ok: false, precision: 0 }, null] },
+			true,
+			endAt(1) + 50,
+		);
 		runner.resend();
 		expect(sent.map((result) => result.i)).toEqual([0, 1, 1]);
 	});
@@ -187,7 +193,7 @@ describe('the runner', () => {
 		const { runner, sent } = setUp();
 		framesThrough(runner, START, endAt(0) + 50);
 		const next = viewOf({ block: 2, startsAt: START + 20_000 });
-		runner.see(next, 'play', null, true);
+		runner.see(next, 'play', null, true, endAt(0) + 50);
 		framesThrough(runner, START + 20_000, START + 20_000 + msOf((SLOTS[0]?.end ?? 0) - 10));
 		expect(sent.map((result) => [result.block, result.i])).toEqual([
 			[1, 0],
@@ -220,7 +226,7 @@ describe('the runner', () => {
 			send: (result) => sent.push(result),
 			sound: (effect) => sounds.push(effect),
 		});
-		runner.see(viewOf(), 'watch', null, true);
+		runner.see(viewOf(), 'watch', null, true, START - 1000);
 		runner.input(press(playAt(0, 100)));
 		framesThrough(runner, START, endAt(1) + 50);
 		expect(sent).toEqual([]);
@@ -247,5 +253,74 @@ describe('the runner', () => {
 			passed: false,
 		});
 		expect(runner.shown(START + 60_000)?.moment.kind).toBe('after');
+	});
+});
+
+describe('a block at ×2.0, on the view’s times alone', () => {
+	const FAST = schedule(LIST, 1, 20);
+	const fast = viewOf({ speed: 20 });
+	/** The server's time `ticks` steps into the block. */
+	const at = (ticks: number): number => START + msOf(ticks);
+	const last = FAST[FAST.length - 1];
+	if (last === undefined) throw new Error('A block of three.');
+
+	it('shows each order, play and payoff for the time its schedule gives it, and no longer', () => {
+		const { runner } = setUp(fast);
+		for (const [i, slot] of FAST.entries()) {
+			expect(runner.shown(at(slot.at))?.moment).toEqual({ kind: 'order', i });
+			expect(runner.shown(at(slot.play) - 1)?.moment).toEqual({ kind: 'order', i });
+			expect(runner.shown(at(slot.play))?.moment).toEqual({ kind: 'play', i, tick: 0 });
+			expect(runner.shown(at(slot.play + slot.ticks))?.moment).toEqual({ kind: 'payoff', i });
+			expect(runner.shown(at(slot.end) - 1)?.moment).toEqual({ kind: 'payoff', i });
+			expect(runner.shown(at(slot.at))?.orderMs).toBe(at(slot.play) - at(slot.at));
+		}
+		expect(runner.shown(at(last.end))?.moment.kind).toBe('after');
+		// Half of ×1.0's: a quarter of a second for each order, a fifth for each payoff.
+		expect(at(last.play) - at(last.at)).toBe(250);
+		expect(at(last.end) - at(last.play + last.ticks)).toBe(200);
+	});
+
+	it('shows the last result for its whole payoff, then the next block’s countdown until it starts', () => {
+		const { runner, sent } = setUp(fast);
+		const ended = at(last.play + last.ticks);
+		framesThrough(runner, START, ended + 30);
+		expect(sent).toHaveLength(FAST.length);
+		// Every result in, the room moves on at once, the next block starting after its pause.
+		const next = viewOf({ block: 2, speed: 20, startsAt: at(last.end) + 750 });
+		runner.see(next, 'play', null, true, ended + 30);
+		expect(runner.shown(ended + 30)).toMatchObject({
+			view: { block: 1 },
+			plays: 'play',
+			moment: { kind: 'payoff', i: FAST.length - 1 },
+			passed: false,
+		});
+		expect(runner.shown(at(last.end) - 1)?.view.block).toBe(1);
+		expect(runner.shown(at(last.end))).toMatchObject({
+			view: { block: 2 },
+			moment: { kind: 'before' },
+		});
+		expect(runner.shown(next.startsAt - 1)?.moment.kind).toBe('before');
+		expect(runner.shown(next.startsAt)).toMatchObject({
+			view: { block: 2 },
+			moment: { kind: 'order', i: 0 },
+		});
+	});
+
+	it('plays the next block’s microgames, not the one before’s, while that one’s result shows', () => {
+		const { runner, sent } = setUp(fast);
+		const ended = at(last.play + last.ticks);
+		framesThrough(runner, START, ended + 30);
+		const next = viewOf({ block: 2, speed: 20, startsAt: at(last.end) + 750 });
+		runner.see(next, 'play', null, true, ended + 30);
+		runner.input(press(ended + 60));
+		runner.input(release(ended + 80));
+		framesThrough(runner, ended + 30, next.startsAt + msOf((FAST[0]?.end ?? 0) - 1));
+		expect(sent.map((result) => [result.block, result.i])).toEqual([
+			[1, 0],
+			[1, 1],
+			[1, 2],
+			[2, 0],
+		]);
+		expect(sent[3]?.log).toEqual([]);
 	});
 });

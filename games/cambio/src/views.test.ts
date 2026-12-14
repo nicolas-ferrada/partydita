@@ -3,8 +3,9 @@
 import { readCambioGame, type CambioPrivateView, type CambioView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { endingOf } from './ending';
-import { ANA, BETO, CARO, DANI, DUO_VIEWS, VIEWS, ZOE } from './fixtures';
+import { ANA, BETO, CARO, DANI, DUO_VIEWS, FELL, VIEWS, ZOE } from './fixtures';
 import { heartsBy, heartsLost, stripOf, unshownFails } from './hearts';
+import { marksOf } from './marks';
 import { followNews, newsOf } from './news';
 import { playsOf } from './plays';
 import { SIM_VERSION } from './sim';
@@ -104,6 +105,25 @@ describe('the strip of hearts', () => {
 			[BETO]: 2,
 		});
 		expect(heartsLost({ pair: 4 }, { pair: 3 })).toEqual({ pair: 1 });
+	});
+});
+
+describe('the marks over the faces', () => {
+	const fell = read('playing', FELL);
+
+	it('give each player’s verdict on the microgame on screen, as soon as the view has it', () => {
+		expect(marksOf(fell, 0)).toEqual({ [ANA]: 1, [CARO]: 0 });
+		expect(marksOf(fell, 1)).toEqual({});
+	});
+
+	it('give one the room decided before the others, as a bot’s', () => {
+		const results = { ...fell.results, [CARO]: [null, null, null, null] as const };
+		expect(marksOf({ ...fell, results }, 0)).toEqual({ [ANA]: 1 });
+	});
+
+	it('give none for one not in the block, nor a microgame the view hasn’t', () => {
+		expect(marksOf({ ...fell, in: [ANA] }, 0)).toEqual({ [ANA]: 1 });
+		expect(marksOf(fell, 9)).toEqual({});
 	});
 });
 
