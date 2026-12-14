@@ -231,6 +231,15 @@ describe('LobbyLayout', () => {
 			expect(html).not.toMatch(/>\s*Start\s*</);
 		});
 
+		it('marks the row of “Start now” as counting, for its longer words to fit closer to its sides', () => {
+			const html = draw({ context: context({ clock }), lobby: counting('p-luna', 5_000) });
+			expect(html).toMatch(/<div class="row counting[\s"]/);
+			const still = draw({ context: context({ clock }), lobby: publicLobbyOf('p-luna') });
+			expect(still).toMatch(/<div class="row[\s"]/);
+			expect(still).not.toContain('row counting');
+			expect(draw({})).not.toContain('row counting');
+		});
+
 		it('tells nobody else they wait for a player, since the room starts it by itself', () => {
 			const html = draw({ context: context({ clock }), lobby: counting('p-sky', 5_000) });
 			expect(html).not.toContain(kit('kit.waitPlayer'));

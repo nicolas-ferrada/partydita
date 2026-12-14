@@ -7,12 +7,13 @@
 	// control. Where the lobby lets it, Enter and a controller's A press "Start"
 	// too with nothing focused, as Play's do in the plaza, and on a computer it shows their hint
 	// while the keyboard or a controller is in use. On a phone, "Start" sits in one row with what
-	// leads it, as on a computer, and goes under it, across the card, only where what leads it can't
-	// fit beside it whole, as with a long line under who's in the room; on a computer, it sits at the
-	// card's end, as wide as a column beside the main one.
+	// leads it, as on a computer, its words on one line, and goes under it, across the card, only
+	// where what leads it can't fit beside them whole, as with a long line under who's in the room; on
+	// a computer, it sits at the card's end, as wide as a column beside the main one.
 	// While a public room counts down to start the game by itself, the card says so for everyone at
 	// its top, the seconds on the server's clock, in digits of one width, so that nothing moves as
-	// they change; "Start" says "Start now", and nobody else reads who they wait for, since nobody
+	// they change; "Start" says "Start now", closer to its sides, so that its longer words still fit
+	// beside who's in the room on a narrow phone, and nobody else reads who they wait for, since nobody
 	// is. Over it, for a few seconds, who arrived while it counts, as the lobby tells it. Screen readers
 	// hear the countdown once, as it comes, and who arrived as they do: its seconds are a timer,
 	// which they read only when they reach it.
@@ -87,7 +88,7 @@
 				</p>
 			{/if}
 		</div>
-		<div class={['row', { waits: !mayStart }]}>
+		<div class={['row', { waits: !mayStart, counting: next !== undefined }]}>
 			{#if lead}
 				<div class="lead">{@render lead()}</div>
 			{/if}
@@ -171,8 +172,8 @@
 	}
 
 	/* What leads it and "Start" in one row, which breaks in two only where what leads it, as wide as
-	   it is, doesn't fit beside "Start" at its narrowest, as its longest word: "Start" then spans the
-	   card under it. In the row, what's left over goes half to each, so that what leads it shows
+	   it is, doesn't fit beside "Start" at its narrowest, its words on one line: "Start" then spans
+	   the card under it. In the row, what's left over goes half to each, so that what leads it shows
 	   more of itself, as more faces, and a wider phone's "Start" is wider too. */
 	.row {
 		display: flex;
@@ -200,6 +201,18 @@
 		display: flex;
 		flex: 1 1 0;
 		flex-direction: column;
+	}
+
+	/* On a phone, "Start"'s words never break onto a second line, which would only make it taller
+	   beside what leads it: where they don't fit beside it, "Start" goes under it, across the card.
+	   While it counts, its longer words come closer to its sides, so that a narrow phone still fits
+	   them beside who's in the room. */
+	:global(html:not([data-layout='computer'])) .column > :global(.button) {
+		white-space: nowrap;
+	}
+
+	:global(html:not([data-layout='computer'])) .counting .column > :global(.button) {
+		padding-inline: var(--ui-space-3);
 	}
 
 	/* Who they wait for takes all that's left over, for its words to wrap in as few lines as they
