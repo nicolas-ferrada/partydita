@@ -47,7 +47,6 @@ function seatedArms(seats: readonly Seat[]): Capsule[][][] {
 		grid: createPlazaGrid(),
 		ground: groundHeight,
 		random: createRandom(1),
-		wander: false,
 	});
 	seats.forEach((seat, i) => crowd.place(i, seat.x, seat.z, seat));
 	let time = 0;
@@ -334,7 +333,6 @@ describe('TABLES', () => {
 					grid: createPlazaGrid(),
 					ground: groundHeight,
 					random: createRandom(1),
-					wander: false,
 				});
 				const player = crowd.avatars[0];
 				let time = 0;

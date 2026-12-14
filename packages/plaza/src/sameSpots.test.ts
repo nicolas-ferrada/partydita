@@ -76,7 +76,6 @@ function room(players: readonly Player[], bots: readonly string[] = [], botsFirs
 			grid,
 			ground: groundHeight,
 			random: createRandom(1),
-			wander: false,
 		});
 		const members = createMembers({
 			avatars: {

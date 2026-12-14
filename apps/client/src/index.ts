@@ -897,6 +897,9 @@ void i18n.ready.then(() => {
 				// The views' move, which the plaza moves its picture on, as the page moves what goes along.
 				move: { ms: MOVE_MS, easing: MOVE_EASE },
 				walkers: walkerCount(import.meta.env.VITE_PLAZA_WALKERS),
+				// The server's clock in a room, which the walkers stroll on, so that every screen there
+				// draws them alike, as it does the room's bots.
+				sharedNow: () => stayNow()?.clock.now() ?? null,
 				testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 				device,
 				// The day and hour the plaza dresses for the season by. Known as the client builds, so a

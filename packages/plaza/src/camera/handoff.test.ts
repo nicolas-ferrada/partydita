@@ -39,7 +39,6 @@ function crowdWith(others: number) {
 		grid: createPlazaGrid(),
 		ground: groundHeight,
 		random: createRandom(1),
-		wander: false,
 	});
 	for (const [i, seat] of seats.entries()) crowd.place(i + 1, seat.x, seat.z, seat);
 	return crowd;
@@ -114,7 +113,6 @@ describe('the plaza view handed to the director', () => {
 				grid: createPlazaGrid(),
 				ground: groundHeight,
 				random: createRandom(1),
-				wander: false,
 			});
 			const player = crowd.avatars[0];
 			if (!player) throw new Error('no player');
@@ -284,7 +282,6 @@ describe('sitting down as the bots take their seats', () => {
 					grid: createPlazaGrid(),
 					ground: groundHeight,
 					random: createRandom(1),
-					wander: false,
 				});
 				const takeSeats = (): void => {
 					for (const [i, seat] of seats.entries()) crowd.sit(i + 1, seat);
@@ -381,7 +378,6 @@ describe('sitting down again on the way back to the plaza', () => {
 			grid: createPlazaGrid(),
 			ground: groundHeight,
 			random: createRandom(1),
-			wander: false,
 		});
 		const plazaView: View = () => OVERVIEW;
 		const director = createDirector(plazaView);
@@ -877,7 +873,6 @@ describe('the framing as people sit down and get up at the table', () => {
 			grid: createPlazaGrid(),
 			ground: groundHeight,
 			random: createRandom(1),
-			wander: false,
 		});
 		const plazaView: View = () => OVERVIEW;
 		const director = createDirector(plazaView);

@@ -186,7 +186,6 @@ describe('createFollowCamera', () => {
 				grid: createPlazaGrid(),
 				ground: groundHeight,
 				random: createRandom(1),
-				wander: false,
 			});
 			const player = crowd.avatars[0];
 			if (!player) throw new Error('no player');
