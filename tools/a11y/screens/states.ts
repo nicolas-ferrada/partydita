@@ -1980,7 +1980,7 @@ const GAMES: readonly State[] = [
 	...TUTTI_FRUTTI,
 	...RATE,
 	// The night's final in a phase that needs the screen's height, where a phone's strip shrinks to its
-	// band: its mark under the way back, off the plaza's faces, where the 3D plaza draws.
+	// band: its mark for screen readers alone, where the 3D plaza draws.
 	phase('rate', 'rating', {
 		view: viewOf(rate.VIEWS, 'rating'),
 		own: RATE_OWN.rating,

@@ -1,8 +1,8 @@
 // A game's screen drawn to HTML: the room's LIVE mark after the way back while anyone in the room
 // streams, wherever the plaza is beside it, with its words for screen readers, in every language the
 // app ships; and none while nobody does. And how many are in the room's audience, before the sound's
-// button, while anyone is. And the night's final's mark, which beside the plaza's band goes by the
-// way back, off the plaza. And the way back, the sound and the plaza's eye named by their words, the
+// button, while anyone is. And the night's final's mark, which beside the plaza's band is for
+// screen readers alone. And the way back, the sound and the plaza's eye named by their words, the
 // eye crossed out to hide the plaza and open to show it; and where they go, as the plaza beside the
 // game says. And a game whose module didn't come: why, with "Try again", or, where a newer build
 // took it away, that a new version is ready, with the platform's relaunch. Whether a computer shows
@@ -180,24 +180,16 @@ describe('a game’s screen at the night’s final', () => {
 		}
 	});
 
-	it('hangs it under the way back beside the band, off the plaza', () => {
-		expect(finalOf(screenIn('en', { final: true, strip: 'band' }))).toBe('final under');
-		expect(finalOf(screenIn('en', { final: true, strip: 'band', audience: 3 }))).toBe(
-			'final under',
-		);
+	it('says it to screen readers alone beside the band, whose sides it doesn’t fit', () => {
+		for (const live of [false, true])
+			for (const audience of [0, 3])
+				expect(
+					finalOf(screenIn('en', { final: true, strip: 'band', live, audience })),
+					`live ${live}, audience ${audience}`,
+				).toBe('final unseen');
 	});
 
-	it('puts it over the way back beside the band while the live mark hangs under it', () => {
-		expect(finalOf(screenIn('en', { final: true, strip: 'band', live: true }))).toBe('final above');
-	});
-
-	it('says it to screen readers alone beside the band while both the live mark and the audience’s counter are there', () => {
-		const html = screenIn('en', { final: true, strip: 'band', live: true, audience: 3 });
-		expect(finalOf(html)).toBe('final unseen');
-		expect(chipsOf(html)).toContain(`>${translator('en')('night.finalLabel')}</span>`);
-	});
-
-	it('leaves it among the room’s chips elsewhere', () => {
+	it('shows it among the room’s chips elsewhere', () => {
 		for (const strip of ['wide', 'column', null] as const)
 			expect(finalOf(screenIn('en', { final: true, strip, live: true })), `${strip}`).toBe('final');
 	});
