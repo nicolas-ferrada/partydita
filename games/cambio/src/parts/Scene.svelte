@@ -18,6 +18,8 @@
 	import Carril from './Carril.svelte';
 	import Cuerda from './Cuerda.svelte';
 	import Infla from './Infla.svelte';
+	import Puente from './Puente.svelte';
+	import Salto from './Salto.svelte';
 	import Tally from './Tally.svelte';
 
 	let {
@@ -43,8 +45,9 @@
 	const scene = $derived(shown.scene);
 	const run = $derived(shown.run);
 	const control = $derived(CONTROLS[scene.id]);
-	// Holding the button strains only where it blows up a balloon.
-	const held = $derived(scene.id === 'infla' && scene.state.held);
+	// Holding the button strains where holding plays: blowing up a balloon, growing a stick, charging
+	// a jump.
+	const held = $derived('held' in scene.state && scene.state.held);
 	const pose = $derived(
 		poseOf(reactionOf({ out, passed: shown.passed, missed: run.missed, held }), scene.id),
 	);
@@ -63,6 +66,10 @@
 	<Carril before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
 {:else if scene.id === 'apila'}
 	<Apila before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
+{:else if scene.id === 'puente'}
+	<Puente before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
+{:else if scene.id === 'salto'}
+	<Salto before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
 {:else}
 	<Cuerda before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} {turners} />
 {/if}

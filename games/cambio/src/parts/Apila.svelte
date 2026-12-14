@@ -1,10 +1,14 @@
 <script lang="ts">
 	// ¡Suelta!: a crane over a building site carries a crate back and forth on its cable, high above
 	// a base on the ground, and the star below holds the crane's remote. A tap presses its button: the
-	// crate falls straight down, faster and faster, onto the base or the crate on top of the tower.
-	// Landed, it stays, and the trolley goes back for the next one at the other end. One that lands
-	// too far off tumbles down beside the tower. At level 3 the tower sways, more at the top. With
-	// less motion asked for, the crate that fell off is simply on the ground, tipped over.
+	// crate falls straight down, faster and faster, onto the base or the crate on top of the tower,
+	// which is as wide as it. What overhangs the crate below is cut off and falls to the ground beside
+	// the tower, and the next crate is as narrow as what stayed. One that lands right on the middle
+	// isn't cut: it glows, and a note rises over it, higher with each one in a row. Landed, the trolley
+	// goes back for the next one at the other end. One with too little of it over the crate below
+	// tumbles down beside the tower. At level 3 the tower sways, more at the top. With less motion
+	// asked for, what was cut off and the crate that fell are simply on the ground, the second tipped
+	// over, and the note stays still.
 	import type { Character } from '@partydita/protocol';
 	import {
 		APILA_BASE,
@@ -17,6 +21,7 @@
 	} from '../looks';
 	import type { Pose } from '../reaction';
 	import type { ApilaState } from '../sim';
+	import Note from './Note.svelte';
 	import Star from './Star.svelte';
 
 	let {
@@ -38,26 +43,22 @@
 	// The jib's underside, the trolley under it, and the hook at the cable's end.
 	const JIB = -34;
 	const HOOK = 10;
+	// How far the glow reaches past a crate.
+	const GLOW = 5;
+	const top = $derived(look.tower[look.tower.length - 1] ?? null);
 	const fell = $derived.by(() => {
 		if (look.fell === null) return null;
-		const { x, y, side } = look.fell;
-		// It comes to rest a little past where it landed, tipped toward its side.
-		const rest = x + side * 30;
-		return {
-			rest,
-			turn: side * 24,
-			back: x - rest,
-			rise: y + BOX_HEIGHT - APILA_GROUND,
-		};
+		const { x, y, rest, side } = look.fell;
+		return { turn: side * 24, back: x - rest, rise: y + BOX_HEIGHT - APILA_GROUND };
 	});
 </script>
 
 <svg class="scene" viewBox={STAGE_VIEW} aria-hidden="true">
-	{#snippet crate(x: number, bottom: number)}
+	{#snippet crate(x: number, bottom: number, width: number)}
 		<!-- A crate drawn from its bottom middle. -->
-		<g transform="translate({x - look.width / 2} {bottom - BOX_HEIGHT})">
-			<rect class="ink crate" width={look.width} height={BOX_HEIGHT} rx="2.5" stroke-width="2.5" />
-			<path class="planks" d="M3 10H{look.width - 3}M3 20H{look.width - 3}" />
+		<g transform="translate({x - width / 2} {bottom - BOX_HEIGHT})">
+			<rect class="ink crate" {width} height={BOX_HEIGHT} rx="2.5" stroke-width="2.5" />
+			<path class="planks" d="M3 10H{Math.max(3, width - 3)}M3 20H{Math.max(3, width - 3)}" />
 		</g>
 	{/snippet}
 	<rect class="ground" x="0" y={APILA_GROUND} width="360" height={300 - APILA_GROUND} />
@@ -87,34 +88,60 @@
 		<path
 			class="cable"
 			d="M{look.trolley} {HOOK}L{look.box.x -
-				look.width * 0.35} {HANG_TOP}M{look.trolley} {HOOK}L{look.box.x +
-				look.width * 0.35} {HANG_TOP}"
+				look.box.width * 0.35} {HANG_TOP}M{look.trolley} {HOOK}L{look.box.x +
+				look.box.width * 0.35} {HANG_TOP}"
 		/>
+	{/if}
+	{#if look.cut !== null}
+		<!-- What was cut off, behind the tower: it falls from where it was to the ground beside it. -->
+		{#key look.tower.length}
+			<g transform="translate({look.cut.x} {APILA_GROUND})">
+				<g class="cut" style:--drop="{look.cut.drop}px">
+					{@render crate(0, 0, look.cut.width)}
+				</g>
+			</g>
+		{/key}
 	{/if}
 	<rect
 		class="ink base"
-		x={APILA_BASE - look.width / 2 - 8}
+		x={APILA_BASE - look.base / 2}
 		y={boxTop(0)}
-		width={look.width + 16}
+		width={look.base}
 		height={APILA_GROUND - boxTop(0)}
 		rx="2"
 		stroke-width="2.5"
 	/>
-	{#each look.tower as x, j (j)}
-		{@render crate(x, boxTop(j))}
-	{/each}
-	{#if look.box !== null}
-		{@render crate(look.box.x, look.box.y + BOX_HEIGHT)}
+	{#if top !== null && look.streak > 0}
+		<!-- The perfect on top glows. -->
+		<rect
+			class="glow"
+			x={top.x - top.width / 2 - GLOW}
+			y={boxTop(look.tower.length) - GLOW}
+			width={top.width + 2 * GLOW}
+			height={BOX_HEIGHT + 2 * GLOW}
+			rx={GLOW + 2.5}
+		/>
 	{/if}
-	{#if fell !== null}
-		<g transform="translate({fell.rest} {APILA_GROUND})">
+	{#each look.tower as { x, width }, j (j)}
+		{@render crate(x, boxTop(j), width)}
+	{/each}
+	{#if top !== null && look.streak > 0}
+		{#key look.tower.length}
+			<Note x={top.x + top.width / 2} y={boxTop(look.tower.length) - 4} streak={look.streak} />
+		{/key}
+	{/if}
+	{#if look.box !== null}
+		{@render crate(look.box.x, look.box.y + BOX_HEIGHT, look.box.width)}
+	{/if}
+	{#if look.fell !== null && fell !== null}
+		<g transform="translate({look.fell.rest} {APILA_GROUND})">
 			<g
 				class="tumble"
 				style:transform="rotate({fell.turn}deg)"
 				style:--back="{fell.back}px"
 				style:--rise="{fell.rise}px"
 			>
-				{@render crate(0, 0)}
+				{@render crate(0, 0, look.fell.width)}
 			</g>
 		</g>
 	{/if}
@@ -210,9 +237,25 @@
 		transform: translateY(1.5px);
 	}
 
+	.glow {
+		fill: var(--kit-yellow);
+		opacity: 0.75;
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
 		.tumble {
 			animation: tumble 0.4s ease-in;
+		}
+
+		.cut {
+			animation: cut 0.35s ease-in;
+		}
+	}
+
+	/* From where it was cut off down to the ground, faster and faster. */
+	@keyframes cut {
+		from {
+			transform: translateY(calc(-1 * var(--drop)));
 		}
 	}
 

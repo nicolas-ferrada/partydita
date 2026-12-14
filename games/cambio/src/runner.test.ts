@@ -1,10 +1,24 @@
-import type { ButtonInput } from '@partydita/game-kit/oneButton';
+import {
+	listenOneButton,
+	PAD_PRESS,
+	PAD_RELEASE,
+	type ButtonInput,
+} from '@partydita/game-kit/oneButton';
 import { readCambioGame, type CambioPrivateView, type CambioView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { seedAt } from './block';
 import { VIEWS } from './fixtures';
 import { createRunner, type Result } from './runner';
-import { msOf, run, schedule, type Entry } from './sim';
+import {
+	MICROGAME,
+	msOf,
+	puenteEdge,
+	run,
+	saltoLanding,
+	saltoMid,
+	schedule,
+	type Entry,
+} from './sim';
 
 // A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 500 ms
 // after it starts to 4,500 ms, and its payoff to 4,900 ms, where Carril's order starts.
@@ -49,6 +63,7 @@ function setUp(view = viewOf(), own: CambioPrivateView = null, open = true) {
 	const runner = createRunner({
 		send: (result) => sent.push(result),
 		sound: (effect) => sounds.push(effect),
+		note: (streak) => sounds.push(`note:${streak}`),
 	});
 	runner.see(view, 'play', own, open, START - 1000);
 	return { runner, sent, sounds, view };
@@ -301,6 +316,7 @@ describe('the runner', () => {
 		const runner = createRunner({
 			send: (result) => sent.push(result),
 			sound: (effect) => sounds.push(effect),
+			note: (streak) => sounds.push(`note:${streak}`),
 		});
 		runner.see(viewOf(), 'watch', null, true, START - 1000);
 		runner.input(press(playAt(0, 100)));
@@ -398,5 +414,128 @@ describe('a block at ×2.0, on the view’s times alone', () => {
 			[2, 0],
 		]);
 		expect(sent[3]?.log).toEqual([]);
+	});
+});
+
+// El puente, then El salto, both held and let go, at ×1.0, level 1, from 10 s on the server's clock.
+const HOLDS = ['puente', 'salto'] as const;
+const HOLD_SLOTS = schedule(HOLDS, 1, 10);
+
+/** The server's time of microgame `i`'s step `tick` in the block of holds. */
+const holdAt = (i: number, tick: number): number =>
+	START + msOf((HOLD_SLOTS[i]?.play ?? 0) + tick) + 1;
+
+/** How many steps to hold microgame `i` of the block of holds for its stick, or its jump, to reach the next platform's middle. */
+function holdFor(view: CambioView, i: number): number {
+	const seed = seedAt(view, i);
+	if (i === 0) {
+		const state = MICROGAME.puente.init(seed, 1, 10);
+		const middle = (state.lefts[1] ?? 0) + (state.widths[1] ?? 0) / 2;
+		return Math.round((middle - puenteEdge(state, 0)) / state.v);
+	}
+	const state = MICROGAME.salto.init(seed, 1, 10);
+	return Math.round((saltoMid(state, 1) - state.x) / state.r);
+}
+
+/** An event of `type`, at `timeStamp` on the page's clock, with what a browser's would carry. */
+function eventOf(type: string, timeStamp: number, fields: Record<string, unknown> = {}): Event {
+	const made = new Event(type, { cancelable: true });
+	for (const [name, value] of Object.entries({ timeStamp, ...fields })) {
+		Object.defineProperty(made, name, { value });
+	}
+	return made;
+}
+
+/** A controller's button `a` as the app sends it to the stage, at the page's time now. */
+const padOf = (type: string): Event => new CustomEvent(type, { detail: 'a', cancelable: true });
+
+/** How the one button is pressed and let go, each way it can be, at a time on the page's clock. */
+const WAYS = {
+	touch: {
+		press: (at: number) =>
+			eventOf('pointerdown', at, { pointerId: 7, pointerType: 'touch', button: 0 }),
+		release: (at: number) =>
+			eventOf('pointerup', at, { pointerId: 7, pointerType: 'touch', button: 0 }),
+	},
+	mouse: {
+		press: (at: number) =>
+			eventOf('pointerdown', at, { pointerId: 1, pointerType: 'mouse', button: 0 }),
+		release: (at: number) =>
+			eventOf('pointerup', at, { pointerId: 1, pointerType: 'mouse', button: 0 }),
+	},
+	keyboard: {
+		press: (at: number) => eventOf('keydown', at, { key: ' ', repeat: false }),
+		release: (at: number) => eventOf('keyup', at, { key: ' ', repeat: false }),
+	},
+	controller: { press: () => padOf(PAD_PRESS), release: () => padOf(PAD_RELEASE) },
+} as const;
+
+/** The page's clock is this far behind the server's. */
+const SKEW = 9_000;
+
+/** The block of holds, played on a stage the one button listens to, the page's clock at `time`. */
+function setUpStage() {
+	const { runner, sent, sounds, view } = setUp(viewOf({ list: HOLDS }));
+	let time = START - SKEW;
+	const page = Object.assign(new EventTarget(), {
+		visibilityState: 'visible' as DocumentVisibilityState,
+		defaultView: new EventTarget(),
+	});
+	const stage = Object.assign(new EventTarget(), { ownerDocument: page, setPointerCapture() {} });
+	listenOneButton(stage as unknown as HTMLElement, {
+		clock: { now: () => time + SKEW },
+		onInput: (input) => runner.input(input),
+		now: () => time,
+	});
+	/** The page's clock moves on to the server's `to`, its frames drawn on the way. */
+	const until = (to: number): void => {
+		framesThrough(runner, time + SKEW, to);
+		time = to - SKEW;
+	};
+	/** `event`, made at the page's time now, comes to the stage. */
+	const send = (make: (at: number) => Event): void => void stage.dispatchEvent(make(time));
+	return { runner, sent, sounds, view, until, send };
+}
+
+describe('a hold let go', () => {
+	for (const [way, { press: down, release: up }] of Object.entries(WAYS)) {
+		it(`plays El puente and El salto by ${way}, each step held logged on the server’s clock`, () => {
+			const { sent, view, until, send } = setUpStage();
+			for (const [i, id] of HOLDS.entries()) {
+				const held = holdFor(view, i);
+				until(holdAt(i, 6));
+				send(down);
+				until(holdAt(i, 6 + held));
+				send(up);
+				until(START + msOf(HOLD_SLOTS[i]?.end ?? 0));
+				const result = sent.find((sent) => sent.i === i);
+				expect(result?.log, id).toEqual([
+					[6, 'down'],
+					[6 + held, 'up'],
+				]);
+				expect(result?.saw, id).toBe(true);
+				expect(run(id, seedAt(view, i), 1, 10, result?.log ?? []).passed, id).toBe(true);
+			}
+		});
+	}
+
+	it('sings each perfect landing’s note, higher with each in a row, in place of its pop', () => {
+		const { sounds, view, until, send } = setUpStage();
+		// El salto's first two posts, each reached on its middle: the goal, then a point, both perfect.
+		const start = MICROGAME.salto.init(seedAt(view, 1), 1, 10);
+		let x = start.x;
+		let tick = 6;
+		for (const k of [1, 2]) {
+			const held = Math.round((saltoMid(start, k) - x) / start.r);
+			until(holdAt(1, tick));
+			send(WAYS.keyboard.press);
+			until(holdAt(1, tick + held));
+			send(WAYS.keyboard.release);
+			x = saltoLanding(start, k - 1, x, held);
+			tick += held + start.airTicks + 4;
+		}
+		until(holdAt(1, tick));
+		// El puente, left alone, failed first.
+		expect(sounds).toEqual(['wrong', 'tap', 'correct', 'note:1', 'tap', 'note:2']);
 	});
 });

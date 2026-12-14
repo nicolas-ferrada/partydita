@@ -1,5 +1,5 @@
 // How the star takes the microgame on screen, and how it looks for it: straining while the button
-// is held to blow up a balloon, jumping for joy once it passed, its eyes crossed and its hat knocked
+// is held to blow up a balloon, grow a stick or charge a jump, jumping for joy once it passed, its eyes crossed and its hat knocked
 // off once it failed, or once its run ended on a miss past the goal, which still passed, as the
 // scene shows the miss, and grey and still while out of the game, watching. Otherwise it's at ease,
 // as each microgame has it: smiling, or in La cuerda, delighted to jump.
@@ -15,7 +15,7 @@ export interface Situation {
 	readonly passed: boolean | null;
 	/** The run ended on a miss, before the goal or past it. */
 	readonly missed: boolean;
-	/** The button is held where holding it strains: blowing up a balloon. */
+	/** The button is held where holding it strains: blowing up a balloon, growing a stick, charging a jump. */
 	readonly held: boolean;
 }
 
@@ -43,6 +43,8 @@ const CALM: Readonly<Record<MicrogameId, Pose['face']>> = {
 	cuerda: 'joy',
 	carril: 'happy',
 	apila: 'happy',
+	puente: 'happy',
+	salto: 'happy',
 };
 
 export function poseOf(reaction: Reaction, id: MicrogameId): Pose {
