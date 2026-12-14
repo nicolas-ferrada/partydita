@@ -282,6 +282,7 @@ export const GAMES: GameRegistry = {
 		wheel: cambioWheel,
 		load: async () => (await import('@partydita/cambio')).default,
 		available: true,
+		dressing: 'tv',
 		best: 'reached',
 	},
 	awards: {
