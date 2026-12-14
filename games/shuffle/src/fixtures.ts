@@ -13,6 +13,7 @@ import {
 	type Readable,
 	type RoundsContext,
 } from '@partydita/game-kit';
+import type { PaletteColor } from '@partydita/game-kit/palette';
 import { SHUFFLE_WHEEL, type Action } from '@partydita/protocol';
 import type { en } from './texts/en';
 
@@ -184,9 +185,17 @@ const NAMES: Readonly<Record<string, string>> = {
 const said = (locale: 'en' | 'es', text: string): string =>
 	locale === 'es' ? `[es] ${text}` : text;
 
+/** The colors the fake games' cards take, in turn. */
+const CARD_COLORS: readonly PaletteColor[] = ['pink', 'orange', 'yellow', 'sky'];
+
+/** A fake game's scene: one shape, which says which game it is for a test to find. */
+export const fakeScene = (id: string): string =>
+	`<circle cx="60" cy="60" r="30" fill="#fff" data-game="${id}"/>`;
+
 /**
  * The app's other games by fake names in `locale`, as the app hands them: any game's name by its id,
- * and those a match can play a round of, `rounds`, in the wheel's order unless told otherwise.
+ * and those a match can play a round of, `rounds`, in the wheel's order unless told otherwise, each
+ * with a fake card's picture.
  */
 export function gamesOf(
 	locale: 'en' | 'es',
@@ -196,10 +205,11 @@ export function gamesOf(
 		Object.prototype.hasOwnProperty.call(NAMES, id) ? said(locale, NAMES[id] ?? id) : null;
 	return {
 		name: nameOf,
-		rounds: rounds.map((id) => ({
+		rounds: rounds.map((id, at) => ({
 			id: id as (typeof SHUFFLE_WHEEL)[number],
 			name: () => nameOf(id) ?? id,
 			line: () => said(locale, `A line for ${NAMES[id] ?? id}`),
+			card: { color: CARD_COLORS[at % CARD_COLORS.length] ?? 'pink', scene: fakeScene(id) },
 		})),
 	};
 }
