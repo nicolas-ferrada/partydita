@@ -2,8 +2,8 @@
 // members or in its audience, its module loads by itself, a chunk of its own, and the game is
 // mounted in the stage under the strip, given the room as far as it needs it, and Back while a
 // layer of its own shows. It stays mounted through the room's changes and its reconnections, and
-// is mounted anew as the player moves to the audience; it's taken away, once its exit has played,
-// when the game ends or the stay does. The same game started again from its podium is a new game,
+// a stay that stopped, as it was under the pause, and is mounted anew as the player moves to the
+// audience; it's taken away, once its exit has played, when the game ends or the stay does. The same game started again from its podium is a new game,
 // mounted anew in the place of the one it ends, which goes at once, out of sight while its exit
 // plays. Someone in the audience has no seat at the table, and their game never has the strip. The
 // cues the game asks of the strip are kept, and drawn while the strip shows, and the end-of-round
@@ -55,6 +55,7 @@ import {
 	type ServerMessage,
 } from '@partydita/protocol';
 import { followStay } from '../followStay';
+import { holdsRoom } from '../roomPause';
 import { offersAgain, playedAgain } from './again';
 import type { Rooms } from '../rooms';
 import { EVERY_SECRET_HIDDEN, type SecretGames } from '../secretGames';
@@ -580,6 +581,7 @@ export function createGameHost({
 
 	const see = (now: RoomConnectionState | undefined, connection: RoomConnection | undefined) => {
 		listen(connection);
+		if (now && holdsRoom(now) && current?.connection === connection) return;
 		const room = now && 'room' in now ? now.room : undefined;
 		const game = room?.view.game ?? null;
 		const entry = game ? gameEntry(registry, game.id) : undefined;

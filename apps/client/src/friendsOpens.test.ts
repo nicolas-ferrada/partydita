@@ -97,17 +97,13 @@ describe('openFriendsWhenNeeded', () => {
 		expect(opened()).toBe(1);
 	});
 
-	it('opens as a stay stops, with the press that opens it again', () => {
+	it('stays shut for a stay that goes on, stops, ends at the maintenance screen, or ends with the session', () => {
 		const { stay, enter, opened } = setUp();
 		enter();
 		stay.set(IN);
+		// The pause over the whole screen says why it stopped.
 		stay.set(out({ why: 'closed', reason: 'replaced' }));
-		expect(opened()).toBe(1);
-	});
-
-	it('stays shut for a stay that goes on, ends at the maintenance screen, or ends with the session', () => {
-		const { stay, enter, opened } = setUp();
-		enter();
+		stay.set({ phase: 'connecting' });
 		stay.set(IN);
 		stay.set({ phase: 'reconnecting', room: {} } as unknown as RoomConnectionState);
 		stay.set(IN);

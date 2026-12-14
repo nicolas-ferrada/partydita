@@ -290,8 +290,10 @@ export const en = {
 	'activity.returnTitle': 'Someone joined your activity',
 	'activity.returnIn': 'Back to the activity’s room in {seconds} s',
 	// Why the player is out of the room they're in, which won't open again by itself, and the press
-	// that opens it again: another tab or device took over, or anything else that can work again.
-	'room.replaced': 'You’re playing in this room on another tab or device.',
+	// that opens it again, over the room paused behind: another tab or device took over, as a title
+	// over what that leaves here, or anything else that can work again.
+	'room.replaced': 'You opened this room on another device',
+	'room.pausedHere': 'It’s paused here.',
 	'room.playHere': 'Play here',
 	'room.noPlace': 'The room has no place for you right now.',
 	'room.lost': 'The connection to the room was lost.',
