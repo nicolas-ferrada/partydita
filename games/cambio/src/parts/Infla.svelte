@@ -2,8 +2,8 @@
 	// ¡Infla!: the star on a foot pump, its hose running to the balloon, which grows while the button
 	// is held toward the dashed outline and the good zone around it. While it's held, the star hops on
 	// the pump, straining, and the pump squashes under it; let go, it stands still. A balloon let go in
-	// the zone flies off; popped, it bursts; let go short, it goes flat. At level 3, a dot for each
-	// balloon, filled as it's done. With less motion asked for, nothing hops or flies.
+	// the zone flies off, and the next comes, half blown up past the goal; popped, it bursts; let go
+	// short, it goes flat. With less motion asked for, nothing hops or flies.
 	import type { Character } from '@partydita/protocol';
 	import { balloonAt, inflaLook, MOUTH, STAGE_VIEW, type Ellipse } from '../looks';
 	import type { Pose } from '../reaction';
@@ -108,17 +108,6 @@
 			</g>
 		</g>
 	{/if}
-	{#if look.count > 1}
-		{#each { length: look.count }, k (k)}
-			<circle
-				class={['pip', 'ink', k < look.done && 'done']}
-				cx={317 - (look.count - 1 - k) * 29}
-				cy="-4"
-				r="11"
-				stroke-width="4"
-			/>
-		{/each}
-	{/if}
 </svg>
 
 <style>
@@ -186,14 +175,6 @@
 	.pumper {
 		transform-box: fill-box;
 		transform-origin: 50% 100%;
-	}
-
-	.pip {
-		fill: var(--ui-prop-cream);
-	}
-
-	.done {
-		fill: var(--kit-mint);
 	}
 
 	/* A hop on the pump every half second, its feet squashing it as they come down. */

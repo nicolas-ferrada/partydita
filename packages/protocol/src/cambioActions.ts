@@ -54,7 +54,9 @@ export interface CambioResult {
 }
 
 /**
- * Sends the result of the view's block's microgame `i`, as soon as its play ends. Null for an `i`
+ * Sends the result of the view's block's microgame `i`, as soon as its play ends, or the player's
+ * run in it does, on a miss or with every moment there was cleared: clearing its goal isn't the
+ * end, since the microgame goes on until its play ends, and so does the log. Null for an `i`
  * that isn't an index of the block's list, which the server would refuse. Only the first result for
  * a microgame counts: sending one again changes nothing, so it can be sent again after a
  * reconnection.

@@ -115,6 +115,7 @@ export {
 	CAMBIO_PHASES,
 	readCambioGame,
 	type CambioEndReason,
+	type CambioExtras,
 	type CambioGame,
 	type CambioLast,
 	type CambioLevel,

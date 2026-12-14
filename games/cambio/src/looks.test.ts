@@ -23,8 +23,9 @@ import {
 	APILA_FELL,
 	apilaHanging,
 	CARRIL_CRASHED,
-	CUERDA_PASSED,
+	CUERDA_CLEARED,
 	INFLA,
+	INFLA_PLAYING,
 	MICROGAME,
 } from './sim';
 
@@ -45,7 +46,20 @@ describe('the looks', () => {
 		}
 		expect(balloonAt(1)).toEqual({ cx: MOUTH.x, cy: 128, rx: 46, ry: 54 });
 		expect(look.held).toBe(true);
-		expect(look.count).toBe(1);
+		expect(look.count).toBe(INFLA.most);
+	});
+
+	it('bring the balloons past the goal half blown up, as the simulation does', () => {
+		const start = MICROGAME.infla.init(1, 1, 10);
+		// Held until the balloon is in its outline's zone, then let go: the goal's one balloon.
+		let state = MICROGAME.infla.step(start, ['down']);
+		while (state.size < (state.targets[0] ?? 0)) state = MICROGAME.infla.step(state, []);
+		state = MICROGAME.infla.step(state, ['up']);
+		expect(state.status).toBe(INFLA_PLAYING);
+		expect(inflaLook(state, state, 0)).toMatchObject({
+			done: 1,
+			scale: INFLA.startHalf / INFLA.target,
+		});
 	});
 
 	it('draw the good zone the simulation has at the block’s speed, wider past ×1.5', () => {
@@ -84,11 +98,11 @@ describe('the looks', () => {
 		expect(squashAt(landed, landed.tick + 30)).toEqual({ x: 1, y: 1 });
 	});
 
-	it('land the jumper at once on the last pass, to jump for joy', () => {
+	it('land the jumper at once on the last pass, past the goal, to jump for joy', () => {
 		const start = MICROGAME.cuerda.init(1, 1, 10);
-		const cleared = { ...start, up: 10, status: CUERDA_PASSED };
+		const cleared = { ...start, up: 10, status: CUERDA_CLEARED };
 		expect(cuerdaLook(cleared, cleared, 0)).toMatchObject({
-			passed: true,
+			finished: true,
 			lift: 0,
 			squash: { x: 1, y: 1 },
 		});
@@ -99,8 +113,7 @@ describe('the looks', () => {
 		const first = start.at[0] ?? 0;
 		const at = { ...start, tick: first };
 		const look = carrilLook(at, at, 0);
-		expect(look).toMatchObject({ y: LANE_Y[0], lane: 0, riding: true, cleared: 0 });
-		expect(look.count).toBe(start.at.length);
+		expect(look).toMatchObject({ y: LANE_Y[0], lane: 0, riding: true });
 		expect(look.obstacles[0]).toMatchObject({ k: 0, x: BIKE_FRONT, lane: 0, hit: false });
 		// Half a step earlier, it's a little ahead; none is drawn off the stage.
 		expect(carrilLook(start, at, 0.5).obstacles[0]?.x).toBeGreaterThan(BIKE_FRONT);
@@ -128,7 +141,7 @@ describe('the looks', () => {
 		const look = apilaLook(start, start, 0);
 		expect(look.box).toEqual({ x: look.trolley, y: HANG_TOP });
 		expect(look.trolley).toBeCloseTo((start.side === 0 ? APILA.left : APILA.right) * 0.00036);
-		expect(look).toMatchObject({ tower: [], fell: null, pressed: false, placed: 0, count: 3 });
+		expect(look).toMatchObject({ tower: [], fell: null, pressed: false });
 		expect(look.width).toBeCloseTo(APILA.half * 2 * 0.00036);
 		const dropped = MICROGAME.apila.step(start, ['down']);
 		const falling = apilaLook(dropped, dropped, 0);
@@ -148,7 +161,7 @@ describe('the looks', () => {
 		state = MICROGAME.apila.step(state, ['down']);
 		while (state.falling > 0) state = MICROGAME.apila.step(state, []);
 		const landed = apilaLook(state, state, 0);
-		expect(landed.placed).toBe(1);
+		expect(landed.tower).toHaveLength(1);
 		expect(Math.abs((landed.tower[0] ?? 0) - APILA_BASE)).toBeLessThan(2);
 		expect(landed.box).toBeNull();
 		// Let go at once instead, far off the base: it falls off.

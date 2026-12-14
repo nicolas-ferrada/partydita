@@ -2,10 +2,14 @@
 // which comes before the public view says it. Only ever drawn on the player's own screen.
 import { arrayOf, nullable, number, object, oneOf, type Reader } from './parse';
 
-/** The server's verdict on one of the player's results: passed or not, and how well, 0 to 1000. */
+/**
+ * The server's verdict on one of the player's results: passed or not, how well its goal was played,
+ * 0 to 1000, and their points past the goal, 0 for a failure.
+ */
 export interface CambioOwnVerdict {
 	readonly ok: boolean;
 	readonly precision: number;
+	readonly extra: number;
 }
 
 /**
@@ -23,6 +27,7 @@ export type CambioPrivateView = {
 const ownVerdict: Reader<CambioOwnVerdict> = object((verdict) => ({
 	ok: verdict.required('ok', oneOf([true, false])),
 	precision: verdict.required('precision', number),
+	extra: verdict.required('extra', number),
 }));
 
 const privateView: Reader<NonNullable<CambioPrivateView>> = object((view) => ({

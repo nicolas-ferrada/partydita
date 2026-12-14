@@ -6,7 +6,11 @@ describe('readCambioPrivate', () => {
 	it('reads the verdict on each of the player’s results, null where none came yet', () => {
 		const own = {
 			block: 2,
-			results: [{ ok: true, precision: 812 }, { ok: false, precision: 0 }, null],
+			results: [
+				{ ok: true, precision: 812, extra: 2 },
+				{ ok: false, precision: 0, extra: 0 },
+				null,
+			],
 		};
 		expect(readCambioPrivate(own)).toEqual(own);
 	});
@@ -18,8 +22,9 @@ describe('readCambioPrivate', () => {
 	it('refuses one off the API’s shape', () => {
 		for (const own of [
 			{ block: 2 },
-			{ block: 2, results: [{ ok: 'yes', precision: 1 }] },
-			{ block: 2, results: [{ ok: true }] },
+			{ block: 2, results: [{ ok: 'yes', precision: 1, extra: 0 }] },
+			{ block: 2, results: [{ ok: true, extra: 0 }] },
+			{ block: 2, results: [{ ok: true, precision: 900 }] },
 			[],
 		]) {
 			expect(() => readCambioPrivate(own)).toThrow(ProtocolError);
