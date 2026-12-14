@@ -1,13 +1,15 @@
 <script lang="ts">
 	// The block on the stage, on the server's clock, 60 steps a second: before it, what changed and
 	// its countdown, with who fell in the last one; then each microgame in turn, played from the one
-	// button where the player plays, each result sent as its play ends; after the last one, a wait for
-	// the others. The block before stays until its last result has had its payoff, however soon the
-	// next one comes. The hearts go in the stage's slot. Where the player watches, each microgame shows
-	// still at its start, and nothing they press goes out, while everyone else's verdicts show over
-	// their faces as they come. A screen reader hears each order and how each play ended, or as it
-	// watches, how each other player's did. As the room comes back, what it hasn't answered goes out
-	// again. A beat follows the blocks' speed, and a jingle plays between them.
+	// button where the player plays, on past its goal until its play ends, each result sent as its
+	// play or the run ends; after the last one, a wait for the others. The block before stays until its
+	// last result has had its payoff, however soon the next one comes. The hearts go in the stage's
+	// slot, and once a microgame ends, everyone's points in it, side by side, by their faces, with 2
+	// the pair's score beside their hearts. Where the player watches, each microgame shows still at its
+	// start, and nothing they press goes out, while everyone else's verdicts show over their faces as
+	// they come. A screen reader hears each order, the goal met, how each play ended and everyone's
+	// points, or as it watches, how each other player's did. As the room comes back, what it hasn't
+	// answered goes out again. A beat follows the blocks' speed, and a jingle plays between them.
 	import {
 		namesList,
 		type GameSeat,
@@ -22,6 +24,7 @@
 	import { untrack } from 'svelte';
 	import { BEAT_GAIN, BEAT_SOUND, followBeat, JINGLE_SOUND } from '../beat';
 	import { castOf } from '../cast';
+	import { endedAt, extrasOf } from '../extras';
 	import { stripOf } from '../hearts';
 	import { marksOf } from '../marks';
 	import { CONTROLS, VERBS } from '../microgames';
@@ -63,7 +66,7 @@
 	} = $props();
 
 	const audio = untrack(() => sound);
-	const sounds = localSoundsOf(audio, ['tap', 'correct', 'wrong', BEAT_SOUND, JINGLE_SOUND]);
+	const sounds = localSoundsOf(audio, ['tap', 'correct', 'pop', 'wrong', BEAT_SOUND, JINGLE_SOUND]);
 	// The beat and the jingle, at once or not at all, as the device's own play is.
 	const beat = followBeat({
 		beat: () => audio.playNow?.(SOUND_FILES[BEAT_SOUND], BEAT_GAIN),
@@ -146,22 +149,24 @@
 	);
 
 	// What a screen reader hears as it changes, since whatever the stage writes is part of its one
-	// button: what's coming before the block, each order, how each play ended, or as it watches, how
-	// each other player's did, and the wait after.
+	// button: what's coming before the block, each order, the goal met, how each play ended, or as it
+	// watches, how each other player's did, everyone's points once it ended, and the wait after.
 	const said = $derived.by(() => {
 		if (now === null) return t('syncing');
 		if (moment === 'before')
 			return [newsLine, record, fell].filter((line) => line !== null).join('. ');
-		if (moment === 'after') return t('waiting');
+		if (moment === 'after') return [extrasLine, t('waiting')].filter(Boolean).join('. ');
 		if (shown === null || shown.scene === null) return '';
 		const { kind } = shown.moment;
 		if (kind === 'order') {
 			const control = CONTROLS[shown.scene.id];
 			return `${verbOf(shown.scene)} ${t(control === 'hold' ? 'control.hold' : 'control.tap')}`;
 		}
-		if (playsOnScreen === 'watch') return markLine;
-		if (shown.passed === null) return '';
-		return t(shown.passed ? 'passed' : 'failed');
+		const points = kind === 'payoff' ? extrasLine : '';
+		if (playsOnScreen === 'watch') return [markLine, points].filter(Boolean).join('. ');
+		if (shown.passed === null) return shown.run?.met === true ? t('goal') : '';
+		const ended = shown.passed ? t(shown.run?.missed === true ? 'kept' : 'passed') : t('failed');
+		return [ended, points].filter(Boolean).join('. ');
 	});
 
 	// Where the screen watches, each player's verdict on the microgame on screen, as the room gives it.
@@ -176,6 +181,25 @@
 			.join('. '),
 	);
 
+	// Everyone's points in the microgame that ended last, side by side by their faces, as the room
+	// gives them, the player's own first from their private view.
+	const extras = $derived.by((): Readonly<Record<string, number>> => {
+		if (shown === null) return {};
+		const ended = endedAt(onScreen, view, shown.moment);
+		return ended === null ? {} : extrasOf(view, own, you, ended);
+	});
+	const extraWords = $derived(
+		Object.fromEntries(
+			Object.entries(extras).map(([id, count]) => [id, t('extra', { count })] as const),
+		),
+	);
+	const extrasLine = $derived(
+		Object.entries(extras)
+			.map(([id, count]) => t('extra.of', { name: nameOf(id), count }))
+			.join('. '),
+	);
+	const score = $derived(view.mode === 'duo' ? view.pairScore : null);
+
 	// The player's own failure shakes the square, once: never with less motion asked for.
 	const shake = $derived(
 		playsOnScreen === 'play' && shown?.passed === false && shown.moment.kind !== 'before'
@@ -185,7 +209,12 @@
 
 	// The strip of hearts as a screen reader reads it, beside the stage: each one's, or the pair's.
 	const heartLines = $derived.by((): string[] => {
-		if (strip.mode === 'duo') return [t('hearts.pair', { hearts: strip.hearts, max: strip.max })];
+		if (strip.mode === 'duo') {
+			return [
+				t('hearts.pair', { hearts: strip.hearts, max: strip.max }),
+				t('pair.score', { score: view.pairScore }),
+			];
+		}
 		return strip.rows.map(({ id, hearts, out }) =>
 			out
 				? t('hearts.out', { name: nameOf(id) })
@@ -204,11 +233,11 @@
 	>
 		{#snippet children(side)}
 			<div class="panel"></div>
-			{#if shown?.scene && 'i' in shown.moment}
+			{#if shown?.scene && shown.run && 'i' in shown.moment}
 				{#key `${onScreen.block}:${shown.moment.i}`}
 					<Scene
-						shown={{ ...shown, scene: shown.scene }}
-						verb={verbOf(shown.scene)}
+						shown={{ ...shown, scene: shown.scene, run: shown.run }}
+						{t}
 						{side}
 						{star}
 						out={cast.out}
@@ -239,7 +268,7 @@
 			{/if}
 		{/snippet}
 		{#snippet side(at)}
-			<Hearts {strip} {at} {marks} {seatOf} />
+			<Hearts {strip} {at} {marks} extras={extraWords} {score} {seatOf} />
 		{/snippet}
 	</ActionStage>
 	<div class="said">

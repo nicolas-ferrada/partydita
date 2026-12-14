@@ -3,10 +3,11 @@
 	// faded and crossed out once out; or with 2, the pair's faces beside their shared hearts. A heart
 	// just lost shows broken for a moment, and only once: nothing blinks. Where the screen watches, each
 	// player's verdict on the microgame on screen shows over their face as soon as the room has it, a
-	// check or a cross by its shape and not only its color. It lines up along the square, in a row
-	// under it or a column beside it. It's drawn for the eye alone: the stage, whose one button holds
-	// it, says it in words beside itself.
-	import { Face, type GameSeat } from '@partydita/game-kit';
+	// check or a cross by its shape and not only its color. Once a microgame ends, each player's points
+	// in it show under their face, side by side; with 2, the pair's score shows beside their hearts.
+	// It lines up along the square, in a row under it or a column beside it. It's drawn for the eye
+	// alone: the stage, whose one button holds it, says it in words beside itself.
+	import { Face, ICONS, type GameSeat } from '@partydita/game-kit';
 	import { untrack } from 'svelte';
 	import { heartsBy, heartsLost, type HeartStrip } from '../hearts';
 	import { HEART, HEART_BROKEN } from '../icons';
@@ -16,6 +17,8 @@
 		strip,
 		at,
 		marks,
+		extras,
+		score,
 		seatOf,
 	}: {
 		strip: HeartStrip;
@@ -23,6 +26,10 @@
 		at: 'below' | 'beside';
 		/** Each player's verdict on the microgame on screen, by id, where the screen watches. */
 		marks: Readonly<Record<string, Mark>>;
+		/** Each player's points in the microgame that ended last, in words, by id, where known. */
+		extras: Readonly<Record<string, string>>;
+		/** With 2, the pair's score; null with 3 or more. */
+		score: number | null;
 		seatOf: (id: string) => GameSeat | undefined;
 	} = $props();
 
@@ -66,6 +73,15 @@
 	{/if}
 {/snippet}
 
+{#snippet extra(id: string)}
+	{@const words = extras[id]}
+	{#if words !== undefined}
+		{#key words}
+			<span class="extra" data-words={words}></span>
+		{/key}
+	{/if}
+{/snippet}
+
 {#snippet hearts(id: string, count: number, size: number)}
 	<span class="hearts">
 		{#each { length: strip.max }, k (k)}
@@ -91,10 +107,17 @@
 					<span class="face">
 						<Face seat={seatOf(id)} {id} size={24} />
 						{@render mark(id)}
+						{@render extra(id)}
 					</span>
 				{/each}
 			</span>
 			{@render hearts('pair', strip.hearts, 16)}
+			{#if score !== null}
+				<span class="pair-score">
+					<svg viewBox="0 0 24 24" width="14" height="14"><path d={ICONS.star.d} /></svg>
+					<span data-words={score}></span>
+				</span>
+			{/if}
 		</li>
 	{:else}
 		{#each strip.rows as row (row.id)}
@@ -107,6 +130,7 @@
 						</svg>
 					{/if}
 					{@render mark(row.id)}
+					{@render extra(row.id)}
 				</span>
 				{@render hearts(row.id, row.hearts, 7)}
 			</li>
@@ -207,6 +231,41 @@
 		fill: var(--kit-red);
 	}
 
+	/* Points under the face's corner, on the stage's yellow, as the goal's mark has them. */
+	.extra {
+		position: absolute;
+		bottom: -6px;
+		left: -8px;
+		padding: 0 3px;
+		border: 1.5px solid var(--ui-prop-ink);
+		border-radius: 999px;
+		background: var(--kit-yellow);
+		color: var(--ui-prop-ink);
+		font: var(--ui-text-small);
+		font-size: 10px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.2;
+	}
+
+	.pair-score {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		font: var(--ui-text-subheading);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pair-score svg {
+		fill: var(--kit-yellow);
+		stroke: var(--ui-prop-ink);
+		stroke-width: 1.5;
+	}
+
+	[data-words]::before {
+		content: attr(data-words);
+	}
+
 	.hearts {
 		display: flex;
 		gap: 1px;
@@ -228,6 +287,10 @@
 	@media (prefers-reduced-motion: no-preference) {
 		.lost {
 			animation: drop 0.7s ease-out;
+		}
+
+		.extra {
+			animation: drop 0.25s ease-out;
 		}
 	}
 

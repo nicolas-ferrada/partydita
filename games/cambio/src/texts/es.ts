@@ -11,7 +11,8 @@ export const es: GameTranslation<typeof en> = {
 	startLine: '¡Un botón, cada vez más rápido!',
 	description: 'Microjuegos de un botón, uno tras otro, cada vez más rápido. ¡Cuida tus corazones!',
 	rule1: 'Cada microjuego dice una palabra: hazla con un botón, tocando, o manteniendo y soltando.',
-	rule2: 'Si fallas uno, pierdes un corazón. Cada cuatro microjuegos va más rápido.',
+	rule2:
+		'Si no llegas a la meta de un microjuego, pierdes un corazón; pasándola, cada extra es un punto. Cada cuatro microjuegos va más rápido.',
 	rule3:
 		'Con 3 o más, gana el último en pie. Con 2, comparten los corazones y persiguen su récord.',
 	'lobby.pickGame': 'Elige un juego',
@@ -25,6 +26,10 @@ export const es: GameTranslation<typeof en> = {
 	watchStage: 'El juego, mientras miras',
 	passed: '¡Lo lograste!',
 	failed: '¡Fallaste!',
+	goal: '¡Lo lograste! Sigue por más puntos',
+	kept: '¡Fallaste, pero no pierdes corazón!',
+	extra: '+{count}',
+	'extra.of': '{name}: {count} de más',
 	'mark.passed': '{name} lo logró',
 	'mark.failed': '{name} falló',
 	'news.start': '¡Prepárate!',
@@ -48,6 +53,7 @@ export const es: GameTranslation<typeof en> = {
 	'hearts.of': '{name}: {hearts} de {max} corazones',
 	'hearts.out': '{name}: fuera',
 	'hearts.pair': 'Corazones de la pareja: {hearts} de {max}',
+	'pair.score': 'Puntaje de la pareja: {score}',
 	reached: 'Llegó al {count}',
 	'over.wins': '¡{names} gana!',
 	'over.win': '¡{names} ganan!',
