@@ -22,6 +22,8 @@ export const es: GameTranslation<typeof en> = {
 	'verb.apila': '¡Suelta!',
 	'verb.puente': '¡Cruza!',
 	'verb.salto': '¡Brinca!',
+	'verb.tronco': '¡Clava!',
+	'verb.bajar': '¡Rompe!',
 	'control.tap': 'Toca',
 	'control.hold': 'Mantén y suelta',
 	stage: 'El juego: presiona en cualquier parte, o la barra espaciadora',

@@ -3,7 +3,9 @@ import {
 	APILA_BASE,
 	APILA_GROUND,
 	apilaLook,
+	bajarLook,
 	balloonAt,
+	bandOf,
 	BIKE_FRONT,
 	BOX_HEIGHT,
 	bowOf,
@@ -11,6 +13,7 @@ import {
 	carrilLook,
 	CLIFF_TOP,
 	cuerdaLook,
+	faceOf,
 	HANDS,
 	HANG_TOP,
 	HERO_AT,
@@ -20,16 +23,23 @@ import {
 	MOUTH,
 	POST_TOP,
 	puenteLook,
+	roundTower,
 	saltoLook,
 	squashAt,
+	TOWER,
+	troncoLook,
 	turnAt,
 	WATER_Y,
+	type Arc,
 } from './looks';
 import {
 	APILA,
 	APILA_FELL,
 	apilaHanging,
 	apilaTop,
+	BAJAR,
+	BAJAR_BROKE,
+	bajarPos,
 	CARRIL_CRASHED,
 	CUERDA_CLEARED,
 	INFLA,
@@ -40,8 +50,12 @@ import {
 	puenteFit,
 	SALTO_FELL,
 	saltoMid,
+	TRONCO,
+	TRONCO_HIT,
 	type ApilaState,
+	type BajarState,
 	type PuenteState,
+	type TroncoState,
 } from './sim';
 
 /** Across the square, in its units, for each of the simulation's millionths of the stage. */
@@ -81,6 +95,54 @@ function crossed(state: PuenteState): PuenteState {
 	while (s.n === n && !MICROGAME.puente.done(s)) s = MICROGAME.puente.step(s, []);
 	return s;
 }
+
+/**
+ * Clavar en el tronco from `state`: its next knife thrown `late` steps after it's in hand, and
+ * landed, stuck or bounced off.
+ */
+function thrown(state: TroncoState, late: number): TroncoState {
+	let s = state;
+	while (s.wait > 0 || s.flying > 0) s = MICROGAME.tronco.step(s, []);
+	for (let k = 0; k < late; k += 1) s = MICROGAME.tronco.step(s, []);
+	s = MICROGAME.tronco.step(s, ['down']);
+	while (s.flying > 0) s = MICROGAME.tronco.step(s, []);
+	return s;
+}
+
+/** The first of `state`'s next throws that sticks, or with `bounce`, that bounces off. */
+function throwTo(state: TroncoState, bounce = false): TroncoState {
+	for (let late = 0; late < 300; late += 1) {
+		const landed = thrown(state, late);
+		if (bounce ? landed.status === TRONCO_HIT : landed.n > state.n) return landed;
+	}
+	throw new Error('No throw lands that way.');
+}
+
+/**
+ * Bajar rompiendo from `state`, pressed `late` steps on and held until the ball reaches the next
+ * black ring, through its gap or onto its black part.
+ */
+function pressed(state: BajarState, late: number): BajarState {
+	let s = state;
+	for (let k = 0; k < late; k += 1) s = MICROGAME.bajar.step(s, []);
+	s = MICROGAME.bajar.step(s, ['down']);
+	while (s.n === state.n && !MICROGAME.bajar.done(s)) s = MICROGAME.bajar.step(s, []);
+	return s;
+}
+
+/** The first of `state`'s presses that goes through the next black ring, or with `broke`, that breaks on it. */
+function pressTo(state: BajarState, broke = false): BajarState {
+	for (let late = 0; late < 300; late += 1) {
+		const reached = pressed(state, late);
+		if (broke ? reached.status === BAJAR_BROKE : reached.n > state.n) return reached;
+	}
+	throw new Error('No press reaches it that way.');
+}
+
+/** An arc round the tower holds the star's feet, at its front, a turn back or on. */
+const underStar = (arc: Arc | null): boolean =>
+	arc !== null &&
+	[-2 * Math.PI, 0, 2 * Math.PI].some((shift) => arc[0] + shift < 0 && 0 < arc[1] + shift);
 
 describe('the looks', () => {
 	it('grow the balloon up and out from its mouth, between two steps', () => {
@@ -351,5 +413,166 @@ describe('the looks', () => {
 		expect(state.status).toBe(SALTO_FELL);
 		expect(saltoLook(state, state, 0)).toMatchObject({ fell: true, lift: 0 });
 		expect(POST_TOP).toBeLessThan(WATER_Y);
+	});
+
+	it('turn the knives stuck in the log with it, from under it, those it came with not the player’s', () => {
+		const start = MICROGAME.tronco.init(7, 2, 10);
+		const look = troncoLook(start, start, 0);
+		expect(look.knives).toHaveLength(start.obstacles);
+		for (const [k, knife] of look.knives.entries()) {
+			const angle = (((start.stuck[k] ?? 0) + start.rot) % TRONCO.turn) * (360 / TRONCO.turn);
+			expect(knife).toMatchObject({ k, own: false });
+			expect(knife.angle).toBeCloseTo(angle);
+		}
+		expect(look.turn).toBeCloseTo(start.rot * (360 / TRONCO.turn));
+		expect(look.dir).toBe(start.dir);
+		// Half a step on, the log and its knives have turned half as far as a step turns it, its way.
+		const next = MICROGAME.tronco.step(start, []);
+		const half = (start.dir * start.w * (360 / TRONCO.turn)) / 2;
+		const between = troncoLook(start, next, 0.5);
+		expect((between.turn - look.turn + 540) % 360).toBeCloseTo(180 + half);
+		expect(
+			((between.knives[0]?.angle ?? 0) - (look.knives[0]?.angle ?? 0) + 540) % 360,
+		).toBeCloseTo(180 + half);
+	});
+
+	it('bring the next knife to the hand, send it back on a tap too early, and throw it up', () => {
+		const start = MICROGAME.tronco.init(7, 1, 10);
+		expect(troncoLook(start, start, 0)).toMatchObject({ hand: 0, flying: null });
+		let state = start;
+		for (let k = 0; k < 6; k += 1) state = MICROGAME.tronco.step(state, []);
+		const coming = troncoLook(state, state, 0).hand;
+		expect(coming).toBeGreaterThan(0);
+		expect(coming).toBeLessThan(1);
+		// A tap before it's there: back to the start of its wait, at once.
+		const early = MICROGAME.tronco.step(state, ['down']);
+		expect(troncoLook(state, early, 0.5).hand).toBeLessThan(coming);
+		expect(early.flying).toBe(0);
+		while (state.wait > 0) state = MICROGAME.tronco.step(state, []);
+		expect(troncoLook(state, state, 0)).toMatchObject({ hand: 1, left: state.knives });
+		const up = MICROGAME.tronco.step(state, ['down']);
+		const flying = troncoLook(state, up, 0);
+		expect(flying.hand).toBe(0);
+		expect(flying.flying).toBeCloseTo(0);
+		expect(troncoLook(state, up, 1).flying).toBeCloseTo(1 / up.flyTicks);
+	});
+
+	it('stick a knife where it lands, under the log, as the player’s, and one fewer left', () => {
+		const start = MICROGAME.tronco.init(7, 1, 10);
+		const stuck = throwTo(start);
+		const look = troncoLook(stuck, stuck, 0);
+		expect(look.knives).toHaveLength(start.obstacles + 1);
+		expect(look.knives.at(-1)).toMatchObject({ own: true, angle: 0 });
+		expect(look).toMatchObject({ flying: null, hand: 0, left: stuck.knives - 1, bounced: null });
+	});
+
+	it('bounce a knife off one already stuck, where it arrived, the run over', () => {
+		const start = MICROGAME.tronco.init(7, 1, 10);
+		const hit = throwTo(start, true);
+		const look = troncoLook(hit, hit, 0);
+		expect(look.bounced).toBeCloseTo((((hit.last + hit.rot) % TRONCO.turn) * 360) / TRONCO.turn);
+		expect(look.knives).toHaveLength(start.obstacles);
+		expect(look).toMatchObject({ flying: null, hand: 0, left: hit.knives });
+	});
+
+	it('turn the log the other way as each knife sticks, at level 3', () => {
+		const start = MICROGAME.tronco.init(7, 3, 10);
+		const stuck = throwTo(start);
+		expect(troncoLook(stuck, stuck, 0).dir).toBe(-start.dir);
+	});
+
+	it('stand the star on the tower, its black ring’s gap round it where the simulation has it', () => {
+		let state = MICROGAME.bajar.init(7, 1, 10);
+		const look = bajarLook(state, state, 0);
+		expect(look).toMatchObject({ at: 0, smashing: false, broke: false, squash: { x: 1, y: 1 } });
+		expect(look.rings[0]).toMatchObject({ i: 0, top: TOWER.feet });
+		// A ring under the other, down past the square's foot.
+		for (const [j, ring] of look.rings.entries()) {
+			expect(ring.top).toBeCloseTo(TOWER.feet + j * TOWER.ring);
+		}
+		expect(look.rings.at(-1)?.bottom).toBeGreaterThanOrEqual(300 + TOWER.ry);
+		expect(look.seams).toHaveLength(8);
+		// Over a whole turn of the tower, the gap is under the star where the simulation says it is,
+		// and the black part where it isn't, but at their edges; together they're the whole ring.
+		let under = 0;
+		for (let tick = 0; tick < 80; tick += 1) {
+			const pos = bajarPos(state, 0, state.tick);
+			const edge = Math.min(pos, Math.abs(pos - state.open), BAJAR.turn - pos) < 2 * state.w;
+			const ring = bajarLook(state, state, 0).rings[0];
+			const gap = ring?.gap ?? null;
+			const black = ring?.black ?? null;
+			if (!edge) {
+				expect(underStar(gap), `step ${tick}`).toBe(pos < state.open);
+				expect(underStar(black), `step ${tick}`).toBe(pos >= state.open);
+				expect(ring?.open, `step ${tick}`).toBe(pos < state.open);
+			}
+			if (pos < state.open) under += 1;
+			expect(black?.[0]).toBeCloseTo(gap?.[1] ?? 0);
+			expect((black?.[1] ?? 0) - (gap?.[0] ?? 0)).toBeCloseTo(2 * Math.PI);
+			state = MICROGAME.bajar.step(state, []);
+		}
+		expect(under).toBeGreaterThan(0);
+		expect(under).toBeLessThan(80);
+		// A coloured ring has neither.
+		const coloured = look.rings.find(({ i }) => !state.blacks.includes(i));
+		expect(coloured).toMatchObject({ black: null, gap: null, open: false });
+	});
+
+	it('draw a ring’s front where an arc faces it, and its top all the way round', () => {
+		const front = bandOf(100, 128, [-Math.PI / 2, Math.PI / 2]);
+		expect(front.startsWith(`M${TOWER.x - TOWER.r} ${100 - TOWER.ry}A`)).toBe(true);
+		expect(front).toContain(`${TOWER.x + TOWER.r} ${100 - TOWER.ry}L`);
+		// All of it behind: nothing; round both sides from behind: a piece on each side.
+		expect(bandOf(100, 128, [Math.PI * 0.6, Math.PI * 1.4])).toBe('');
+		expect(bandOf(100, 128, [Math.PI * 0.3, Math.PI * 1.7]).match(/M/g)).toHaveLength(2);
+		expect(roundTower(0, 100)).toEqual([TOWER.x, 100]);
+		expect(roundTower(Math.PI, 100)[1]).toBeCloseTo(100 - 2 * TOWER.ry);
+		// Past half a turn, its top's arcs take the long way round.
+		expect(faceOf(100, [0, Math.PI * 1.2])).toMatch(/A\S+ \S+ 0 1 0 /);
+		expect(faceOf(100, [0, Math.PI * 0.8])).toMatch(/A\S+ \S+ 0 0 0 /);
+	});
+
+	it('crouch the star as it winds up, more and more, then stretch it as it smashes down', () => {
+		const start = MICROGAME.bajar.init(7, 1, 10);
+		let state = MICROGAME.bajar.step(start, ['down']);
+		const little = bajarLook(start, state, 1).squash.y;
+		state = MICROGAME.bajar.step(state, []);
+		const more = bajarLook(state, state, 0).squash.y;
+		expect(little).toBeLessThan(1);
+		expect(more).toBeLessThan(little);
+		while (state.lead > 0) state = MICROGAME.bajar.step(state, []);
+		const smashing = bajarLook(state, state, 0);
+		expect(smashing.smashing).toBe(true);
+		expect(smashing.squash.y).toBeGreaterThan(1);
+	});
+
+	it('break the rings over the star as it goes down, the tower going up past it', () => {
+		const through = pressTo(MICROGAME.bajar.init(7, 1, 10));
+		expect(through.n).toBe(1);
+		let state = through;
+		while (state.depth < 1500) state = MICROGAME.bajar.step(state, []);
+		const look = bajarLook(state, state, 0);
+		expect(look.at).toBe(Math.floor(state.depth / 1000));
+		expect(look.rings[0]).toMatchObject({ i: look.at, top: TOWER.feet });
+		const next = look.rings[1];
+		expect(next?.top).toBeCloseTo(
+			TOWER.feet + ((look.at + 1) * 1000 - state.depth) * (TOWER.ring / 1000),
+		);
+		// The ring it went through is broken, gone from over its feet.
+		expect(look.rings.some(({ i }) => i < look.at)).toBe(false);
+		// Let go, it stops where it is, standing.
+		const stopped = MICROGAME.bajar.step(state, ['up']);
+		expect(bajarLook(stopped, stopped, 0)).toMatchObject({
+			smashing: false,
+			squash: { x: 1, y: 1 },
+		});
+	});
+
+	it('knock the star out on top of a black ring smashed into on its black part', () => {
+		const broke = pressTo(MICROGAME.bajar.init(7, 1, 10), true);
+		const look = bajarLook(broke, broke, 0);
+		expect(look).toMatchObject({ broke: true, smashing: false, squash: { x: 1, y: 1 } });
+		expect(look.rings[0]?.i).toBe(broke.blacks[broke.n]);
+		expect(underStar(look.rings[0]?.black ?? null)).toBe(true);
 	});
 });

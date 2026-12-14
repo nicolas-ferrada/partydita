@@ -18,6 +18,7 @@ import {
 	saltoMid,
 	schedule,
 	type Entry,
+	type MicrogameId,
 } from './sim';
 
 // A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 500 ms
@@ -473,9 +474,12 @@ const WAYS = {
 /** The page's clock is this far behind the server's. */
 const SKEW = 9_000;
 
-/** The block of holds, played on a stage the one button listens to, the page's clock at `time`. */
-function setUpStage() {
-	const { runner, sent, sounds, view } = setUp(viewOf({ list: HOLDS }));
+/**
+ * A block of `list`, the holds' by default, played on a stage the one button listens to, the page's
+ * clock at `time`.
+ */
+function setUpStage(list: readonly MicrogameId[] = HOLDS) {
+	const { runner, sent, sounds, view } = setUp(viewOf({ list }));
 	let time = START - SKEW;
 	const page = Object.assign(new EventTarget(), {
 		visibilityState: 'visible' as DocumentVisibilityState,
@@ -538,4 +542,89 @@ describe('a hold let go', () => {
 		// El puente, left alone, failed first.
 		expect(sounds).toEqual(['wrong', 'tap', 'correct', 'note:1', 'tap', 'note:2']);
 	});
+});
+
+// Clavar en el tronco, tapped, then Bajar rompiendo, held and let go, at ×1.0, level 1, from 10 s on
+// the server's clock.
+const TURNS = ['tronco', 'bajar'] as const;
+const TURN_SLOTS = schedule(TURNS, 1, 10);
+
+/** The server's time of microgame `i`'s step `tick` in the block of turning things. */
+const turnAt = (i: number, tick: number): number =>
+	START + msOf((TURN_SLOTS[i]?.play ?? 0) + tick) + 1;
+
+/** The steps at which a tap throws a knife that sticks, the first at each, for the goal's knives. */
+function tapsFor(seed: number): number[] {
+	const game = MICROGAME.tronco;
+	let state = game.init(seed, 1, 10);
+	const taps: number[] = [];
+	while (taps.length < state.goal) {
+		if (state.wait === 0 && state.flying === 0) {
+			let thrown = game.step(state, ['down']);
+			while (thrown.flying > 0) thrown = game.step(thrown, []);
+			if (thrown.n > state.n) {
+				taps.push(state.tick);
+				state = thrown;
+				continue;
+			}
+		}
+		state = game.step(state, []);
+	}
+	return taps;
+}
+
+/**
+ * The presses and releases that take the ball through the goal's black rings: each pressed at the
+ * first step from which it gets through the next one, and let go as soon as it did.
+ */
+function holdsFor(seed: number): Entry[] {
+	const game = MICROGAME.bajar;
+	let state = game.init(seed, 1, 10);
+	const log: Entry[] = [];
+	while (state.n < state.goal) {
+		let held = game.step(state, ['down']);
+		while (held.n === state.n && !game.done(held)) held = game.step(held, []);
+		if (held.n === state.n) {
+			state = game.step(state, []);
+			continue;
+		}
+		log.push([state.tick, 'down'], [held.tick, 'up']);
+		state = game.step(held, ['up']);
+	}
+	return log;
+}
+
+describe('a tap and a hold on something that turns', () => {
+	for (const [way, { press: down, release: up }] of Object.entries(WAYS)) {
+		it(`plays Clavar en el tronco and Bajar rompiendo by ${way}, each logged on the server’s clock`, () => {
+			const { sent, view, until, send } = setUpStage(TURNS);
+			const taps = tapsFor(seedAt(view, 0));
+			for (const tick of taps) {
+				until(turnAt(0, tick));
+				send(down);
+				until(turnAt(0, tick + 1));
+				send(up);
+			}
+			const holds = holdsFor(seedAt(view, 1));
+			until(turnAt(1, 0));
+			for (const [tick, kind] of holds) {
+				until(turnAt(1, tick));
+				send(kind === 'down' ? down : up);
+			}
+			until(START + msOf(TURN_SLOTS[1]?.end ?? 0));
+			const logs = [
+				taps.flatMap((tick): Entry[] => [
+					[tick, 'down'],
+					[tick + 1, 'up'],
+				]),
+				holds,
+			];
+			for (const [i, id] of TURNS.entries()) {
+				const result = sent.find((sent) => sent.i === i);
+				expect(result?.log, id).toEqual(logs[i]);
+				expect(result?.saw, id).toBe(true);
+				expect(run(id, seedAt(view, i), 1, 10, result?.log ?? []).passed, id).toBe(true);
+			}
+		});
+	}
 });

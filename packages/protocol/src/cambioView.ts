@@ -41,7 +41,16 @@ export type CambioEndReason = (typeof CAMBIO_END_REASONS)[number];
  * The microgames the API's contract documents, by id. A block's list may name one this app doesn't
  * know, as a newer server's: that one can't be played here.
  */
-export const CAMBIO_MICROGAMES = ['infla', 'cuerda', 'carril', 'apila', 'puente', 'salto'] as const;
+export const CAMBIO_MICROGAMES = [
+	'infla',
+	'cuerda',
+	'carril',
+	'apila',
+	'puente',
+	'salto',
+	'tronco',
+	'bajar',
+] as const;
 
 export type CambioMicrogame = (typeof CAMBIO_MICROGAMES)[number];
 
