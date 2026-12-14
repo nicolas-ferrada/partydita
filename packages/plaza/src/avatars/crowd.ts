@@ -265,7 +265,10 @@ export interface Crowd {
 	steer(id: number, x: number, z: number): void;
 	/** Stops where it is, its stride settling rather than freezing. */
 	stop(id: number): void;
-	/** Turns to face `angle`, in radians, where 0 faces +z. Walking faces where it goes instead. */
+	/**
+	 * Turns to face `angle`, in radians, where 0 faces +z. Walking faces where it goes instead, and
+	 * while a cue turns it, it turns that way once none does.
+	 */
 	face(id: number, angle: number): void;
 	/**
 	 * Leads walker `id` from the next step on, until it's led again: walking, it's at `along.at`, put
@@ -931,7 +934,10 @@ export function createCrowd({ members, grid, ground, random }: CrowdOptions): Cr
 			if (moving || !a.anchor) anchorAt(a, a);
 		},
 		face(id, angle) {
-			avatar(id).facing.goal = angle;
+			const a = avatar(id);
+			// Turned by a cue, the way it faced before is the one it faces of its own accord.
+			if (a.turned === null) a.facing.goal = angle;
+			else a.turned = angle;
 		},
 		lead(id, along) {
 			avatar(id).led = along;
