@@ -1660,6 +1660,24 @@ const SHUFFLE_MORE = [
 			shows: '.scrim [role="dialog"]',
 		},
 	),
+	// A round of ¡Cambio!, its one block with no hearts, each one's tally in their place, a second
+	// into its first microgame's play, which goes on as the page runs.
+	phase('shuffle', 'round', {
+		view: {
+			...shuffle.VIEWS.round,
+			current: {
+				game: 'cambio',
+				phase: 'playing',
+				deadline: cambio.NOW + 60_000,
+				view: cambio.ZAPPING_VIEWS.playing,
+			},
+		},
+		roomPhase: 'cambio:playing',
+		people: cambio.SEATS,
+		clock: cambio.NOW,
+		deadline: cambio.NOW + 60_000,
+		variant: 'cambio',
+	}),
 ];
 
 // Each phase just after its reveal, past the drumroll.
