@@ -40,6 +40,18 @@ export const en = {
 	place: '#{n}',
 	noPoints: 'no points',
 
+	// One who watches a round follows someone: whom, the button on each of the round's people's faces
+	// that follows them instead, and, at the standings, how the one followed did in it, their place
+	// with English's ordinal ending, or that it gave them nothing.
+	'follow.watching': 'You’re watching {name}',
+	'follow.switch': 'Watch {name}',
+	'follow.won': '{name} won the round!',
+	'follow.placeSt': '{name} came {n}st',
+	'follow.placeNd': '{name} came {n}nd',
+	'follow.placeRd': '{name} came {n}rd',
+	'follow.placeTh': '{name} came {n}th',
+	'follow.none': '{name} got no points this round',
+
 	// The podium: who won, their names joined, how a tie at the top was settled, and each row's
 	// rounds won.
 	and: 'and',

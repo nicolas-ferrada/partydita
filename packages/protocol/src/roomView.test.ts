@@ -79,6 +79,16 @@ describe('roomView', () => {
 		expect(() => read({ ...lobby, players: [{ ...luna, team: 'dev' }] })).toThrow(ProtocolError);
 	});
 
+	it('reads who is at a public room’s table, and leaves it missing for everyone else', () => {
+		const view = read({ ...lobby, public: true, players: [{ ...luna, atTable: true }, pixel] });
+		expect(view.players).toEqual([{ ...luna, atTable: true }, pixel]);
+		expect('atTable' in (view.players[1] ?? {})).toBe(false);
+		for (const off of [false, 'yes', 1, null]) {
+			const players = [{ ...luna, atTable: off }];
+			expect(() => read({ ...lobby, players }), String(off)).toThrow(ProtocolError);
+		}
+	});
+
 	it('reads a public room as one, and a view that doesn’t say so as a private room’s', () => {
 		expect(read({ ...lobby, public: true })).toEqual({ ...lobby, public: true });
 		expect(read({ ...lobby, public: true }).public).toBe(true);

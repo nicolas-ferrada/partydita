@@ -2,7 +2,11 @@
 	// The room the player is in, in Friends' sheet, under its head, which says the room's code and
 	// holds "Leave" (Friends.svelte). Where the platform can invite, "Invite", the panel's main
 	// action, and the room's QR code beside it; between them on a computer, where the platform
-	// invites by the room's link, "Copy link", which copies it alone. Under them, the ways to other
+	// invites by the room's link, "Copy link", which copies it alone. In a public room, "Invite"
+	// alone, which invites to the player's own room and takes them there (publicInvite.ts), waiting
+	// out of reach while that room comes: the room's own link would bring friends among strangers.
+	// Where Friends opened for the player to invite, "Invite" takes the focus as it first shows.
+	// Under them, the ways to other
 	// rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). While a game runs, which one,
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
@@ -72,6 +76,7 @@
 	import { lastResultOf, sayOutcome } from './lastResult';
 	import NightLine from './NightLine.svelte';
 	import OtherRooms from './OtherRooms.svelte';
+	import type { PublicInvite } from './publicInvite';
 	import type { PeopleWatch } from './publicPeople';
 	import type { PublicWays } from './publicWays';
 	import { nightStandingOf } from './nightStanding';
@@ -93,6 +98,8 @@
 		games,
 		invite,
 		copyLink,
+		publicInvite,
+		inviteFirst = false,
 		profile,
 		lastRoom,
 		community,
@@ -126,6 +133,13 @@
 		 * settles with whether it did. Called straight from the press, as the invite is.
 		 */
 		copyLink: ((code: string) => Promise<boolean>) | undefined;
+		/**
+		 * How "Invite" goes from the room: from a public room, to the player's own, whose press takes
+		 * them there, rather than `invite` to this room.
+		 */
+		publicInvite: Pick<PublicInvite, 'subscribe' | 'state' | 'go'>;
+		/** Whether Friends opened for the player to invite: "Invite" takes the focus as it shows. */
+		inviteFirst?: boolean;
 		/** Whether the room took the player's own nickname and avatar, saved meanwhile. */
 		profile: RoomProfile;
 		/** The room as the stay last had it, for once it's over. */
@@ -220,6 +234,14 @@
 	const crowdShown = $derived(crowd !== undefined && (hosting || crowd.count > 0));
 	// Whether the player may invite friends, as the bar's Invite goes by too.
 	const invites = $derived(offersInvite(stay.current.phase, snapshot));
+	// From a public room, "Invite" goes to the player's own room, alone: this room's link, copied or
+	// in its QR code, would bring friends among strangers.
+	const inviteWay = $derived(fromStore(publicInvite));
+	const toMine = $derived(inviteWay.current.kind !== 'here');
+	// Where Friends opened for the player to invite, "Invite" takes the focus as it first shows.
+	const focusInvite = (line: HTMLElement) => {
+		if (untrack(() => inviteFirst)) line.querySelector('button')?.focus();
+	};
 	// How the last invite, or copy of the room's link, went, until the next press of either: the
 	// platform's dialog and the share sheet say it themselves. An earlier press that settles
 	// meanwhile says nothing.
@@ -313,17 +335,25 @@
 			<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
 		{/if}
 		{#if invite && invites}
-			<div class="invite">
-				<Button wide icon="share" onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button
+			<div class="invite" {@attach focusInvite}>
+				<Button
+					wide
+					icon="share"
+					disabled={inviteWay.current.kind === 'coming'}
+					onclick={() => (toMine ? publicInvite.go() : inviteWith(invite))}
 				>
-				{#if copyLink}
-					<div class="copy">
-						<Button variant="secondary" icon="copy" onclick={() => copyWith(copyLink)}>
-							{i18n.t('room.copyLink')}
-						</Button>
-					</div>
+					{i18n.t('room.invite')}
+				</Button>
+				{#if !toMine}
+					{#if copyLink}
+						<div class="copy">
+							<Button variant="secondary" icon="copy" onclick={() => copyWith(copyLink)}>
+								{i18n.t('room.copyLink')}
+							</Button>
+						</div>
+					{/if}
+					<IconButton icon="qr" label={i18n.t('room.qr')} haspopup="dialog" onclick={onQr} />
 				{/if}
-				<IconButton icon="qr" label={i18n.t('room.qr')} haspopup="dialog" onclick={onQr} />
 			</div>
 		{/if}
 		<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>

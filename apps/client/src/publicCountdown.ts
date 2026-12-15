@@ -1,9 +1,9 @@
 // A public room's countdown to start the game picked by itself, as the plaza shows it, and its
 // lobby's arrival line: while the room's view counts it (`startAt`), when it starts, on the server's
-// clock, read from every view, since the room gives each newcomer time to look around and so starts
-// it later as they come; which game; and for a few seconds, who arrived meanwhile: someone in the
-// view the last one didn't have, neither a bot nor the player. The server decides when, and starts
-// the game: the app only shows it. It follows one stay at a time.
+// clock, read from every view, since a move to the room counts afresh; which game; and for a few
+// seconds, who arrived meanwhile: someone in the view the last one didn't have, neither a bot nor
+// the player. The server decides when, and starts the game: the app only shows it. It follows one
+// stay at a time.
 import type { RoomConnection, RoomSnapshot, ServerClock, Timers } from '@partydita/core';
 import type { GameName, Readable } from '@partydita/game-kit';
 import { steadySeconds } from '@partydita/game-kit/countdown';
@@ -16,9 +16,6 @@ import type { Rooms } from './rooms';
 
 /** How long "Beto arrived" shows: long enough to read a name. */
 export const ARRIVAL_MS = 4_000;
-
-/** The countdown's last seconds, which the plaza shows big before the room starts the game. */
-export const LAST_SECONDS = 3;
 
 /** A public room counting down to start the game picked by itself. */
 export interface PublicCountdown {
@@ -43,10 +40,10 @@ export interface CountdownOptions {
 /**
  * Who arrived in `after`, a room counting down, since `before`, the stay's last view of it, by the
  * name the room gives them: someone `before` didn't have, neither a bot, which the room seats by
- * itself, nor the player; the last of them where several came at once, as a move brings them. Their
- * coming may have started the countdown or put it later, or not, at its longest. Nothing where it
- * doesn't count, nor with no view before, as the player comes in. Whoever reloads or comes back
- * from away is in the last view already, as the room lists its members connected or not.
+ * itself, nor the player; the last of them where several came at once, as a move brings them.
+ * Nothing where it doesn't count, nor with no view before, as the player comes in. Whoever reloads
+ * or comes back from away is in the last view already, as the room lists its members connected or
+ * not.
  */
 export function arrivedAs(
 	before: RoomSnapshot | undefined,
@@ -77,20 +74,6 @@ export function countdownText(
 	return game === null
 		? i18n.t('kit.nextIn', { seconds: steady })
 		: i18n.t('bar.startsIn', { game: game[i18n.locale], seconds: steady });
-}
-
-/**
- * What the countdown's last seconds show big: each second from `LAST_SECONDS` down to 1, then "Go!"
- * until the room starts the game; nothing before them, nor before the server's clock is known.
- */
-export function lastSecond(seconds: number | null): number | 'go' | undefined {
-	if (seconds === null || seconds > LAST_SECONDS) return undefined;
-	return seconds > 0 ? seconds : 'go';
-}
-
-/** What the big disc says for one of the last seconds: the second, or "Go!" in the language on screen. */
-export function lastSecondText(i18n: Pick<I18n, 't'>, last: number | 'go'): string | number {
-	return last === 'go' ? i18n.t('bar.go') : last;
 }
 
 const sameCountdown = (a: PublicCountdown | null, b: PublicCountdown | null): boolean =>

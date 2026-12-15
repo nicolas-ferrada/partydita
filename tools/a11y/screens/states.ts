@@ -45,6 +45,7 @@ import {
 	dailyPlayed,
 	FRIENDS_CODE,
 	FRIENDS_ID,
+	guestEntryAnswers,
 	HOME_ROOM,
 	OWN_ROOM,
 	PEOPLE,
@@ -263,20 +264,22 @@ const MOVING_ROOM: Room = {
 };
 
 /**
- * The same public room counting down to start its Zapping by itself: its time far enough ahead that
- * its seconds still count while the check walks it.
+ * The same public room counting down to start its Zapping by itself, as those at its table see it:
+ * its time far enough ahead that its seconds still count while the check walks it.
  */
 const COUNTING_ROOM: Room = { ...PUBLIC_ROOM, selected: PUBLIC_ZAPPING, startAt: 60_000 };
-/**
- * The same before Dani arrived, whose arrival puts its start later, as the server gives each
- * newcomer time to look around.
- */
+/** The same with Beto in its plaza, as he comes in, the others at its table. */
+const COUNTING_PLAZA: Room = { ...COUNTING_ROOM, plaza: [BETO] };
+/** The same before Dani arrived. */
 const BEFORE_DANI: Room = { ...COUNTING_ROOM, people: PEOPLE.filter(({ id }) => id !== DANI) };
-const DANI_ARRIVED: Step = { send: changeTo({ ...COUNTING_ROOM, startAt: 80_000 }) };
+const DANI_ARRIVED: Step = { send: changeTo(COUNTING_ROOM) };
+/** The same in the plaza, before Dani arrived, and as she does. */
+const BEFORE_DANI_PLAZA: Room = { ...BEFORE_DANI, plaza: [BETO] };
+const DANI_ARRIVED_PLAZA: Step = { send: changeTo(COUNTING_PLAZA) };
 /** A device whose player sat at a table before, so that the first-time tip over Play is gone. */
 const TIP_SEEN = { 'partydita.playTip': 'seen' };
-/** The countdown over Play, in the plaza. */
-const PLAZA_COUNT = '.over .countdown .count';
+/** The chip over Play in the plaza, which joins a public room's game. */
+const PLAZA_JOIN = '.over .join button.chip';
 
 /** The same public room at the Impostor's podium, Beto seated in the game. */
 const PUBLIC_PODIUM: Room = {
@@ -336,6 +339,12 @@ const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
 	},
 	own: impostor.PRIVATE.civilian(),
 };
+
+/**
+ * The public room playing the Impostor, Beto in its plaza: he came in mid-game, or stood up
+ * from its table.
+ */
+const PUBLIC_PLAYING: Room = { ...PUBLIC_ROOM, ...ROLE_REVEAL, own: null, plaza: [BETO] };
 
 /** Ana streams, and the door that going live turned on is on, which closes with the stream. */
 const STREAMING: Pick<Room, 'live' | 'audience'> = {
@@ -491,6 +500,15 @@ const SHELL: readonly State[] = [
 	stateOf('entry/invited', named('entry.invited', 'heading', { code: CODE }), {
 		account: null,
 		room: {},
+	}),
+	// Its way with friends: in as a guest, in Beto's own room, where Friends opens by itself, its
+	// Invite taking the focus. Once the room has him, so that the last step opened nothing: the entry
+	// that took the press is gone.
+	stateOf('entry/friends', '[role="dialog"] .invite button:focus', {
+		account: null,
+		room: OWN_ROOM,
+		answers: guestEntryAnswers(),
+		steps: [press('entry.withFriends'), { send: changeTo(OWN_ROOM) }],
 	}),
 	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'noTerms' }),
 	// A session that accepted earlier terms: the same, saying they changed.
@@ -804,31 +822,59 @@ const ROOM: readonly State[] = [
 		room: MOVING_ROOM,
 		steps: [SIT],
 	}),
-	// The public room counting down to start its Zapping by itself, as a player who sat at a table
-	// before finds it in the plaza: over Play, the game and its seconds.
-	stateOf('room/public/countdown', PLAZA_COUNT, { room: COUNTING_ROOM, storage: TIP_SEEN }),
-	// The same, the first time on the device: the countdown in the place of the first-time tip, which
+	// The public room counting down to start its Zapping by itself, with the others at its table, as
+	// a player who sat at a table before finds it in its plaza: over Play, the game, its seconds and
+	// "Join", a chip whose press is Play's.
+	stateOf('room/public/countdown', PLAZA_JOIN, { room: COUNTING_PLAZA, storage: TIP_SEEN }),
+	// The same, the first time on the device: the chip in the place of the first-time tip, which
 	// doesn't show.
-	stateOf('room/public/countdown/first-time', `.controls:not(:has(.tip)) ${PLAZA_COUNT}`, {
-		room: COUNTING_ROOM,
+	stateOf('room/public/countdown/first-time', `.controls:not(:has(.tip)) ${PLAZA_JOIN}`, {
+		room: COUNTING_PLAZA,
 	}),
-	// Its last seconds, big over the plaza: the room's clock opens three seconds before its start, and
-	// "Go!" stays once they're gone, since the faked server never starts the game.
-	stateOf('room/public/countdown/last-seconds', '.last .big', {
-		room: { ...COUNTING_ROOM, clock: 57_000 },
+	// Its press: Beto at the table, where the lobby counts down.
+	stateOf('room/public/countdown/join', named('kit.startNow', 'button'), {
+		room: COUNTING_PLAZA,
 		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
 	}),
-	// Dani arrives, and the countdown goes later: "Dani arrived" over it, for a few seconds.
+	// Dani arrives while it counts: "Dani arrived" over it, for a few seconds.
 	stateOf('room/public/countdown/arrived', named('kit.arrived', 'text', { name: 'Dani' }), {
-		room: BEFORE_DANI,
+		room: BEFORE_DANI_PLAZA,
 		storage: TIP_SEEN,
-		steps: [DANI_ARRIVED],
+		steps: [DANI_ARRIVED_PLAZA],
+	}),
+	// The public room playing, Beto in its plaza, who isn't taken to the game: "Join the next round"
+	// over Play, whose press is Play's.
+	stateOf('room/public/next-round', PLAZA_JOIN, { room: PUBLIC_PLAYING, storage: TIP_SEEN }),
+	// Its press: Beto at the table, watching the game from his seat until the next round seats him.
+	stateOf('room/public/next-round/join', GAME, {
+		room: PUBLIC_PLAYING,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
 	}),
 	// The podium of a public room's game Beto played: the card that asks whether he plays with his
 	// family, after the podium's actions, "Play again" the main one.
 	stateOf('room/public/family', named('family.invite', 'button'), {
 		room: PUBLIC_PODIUM,
 		answers: [FAMILY_ROOM],
+	}),
+	// The bar's Invite in the public room, within reach once Beto's own room, which it invites to,
+	// has come; and its panel's, alone, with no QR code or link of the public room's.
+	stateOf('room/public/invite', 'button.tab.invite:not([disabled])', {
+		room: PUBLIC_ROOM,
+		answers: [FAMILY_ROOM],
+	}),
+	stateOf('room/public/invite-panel', '[role="dialog"] .invite button:not([disabled])', {
+		room: PUBLIC_ROOM,
+		answers: [FAMILY_ROOM],
+		steps: [OPEN_ROOM],
+	}),
+	// Pressed in the plaza with a game running, Beto up from the table: the notice that he goes to
+	// his own room once it ends.
+	stateOf('room/public/invite-after-game', named('room.inviteAfterGame', 'text'), {
+		room: { ...PUBLIC_ROOM, ...ROLE_REVEAL },
+		answers: [FAMILY_ROOM],
+		steps: [press('table.back'), { press: 'button.tab.invite:not([disabled])' }],
 	}),
 	// In the public room, in English, the language switched in the settings to another, the first
 	// not on screen, so that each look switches: under the choices, the room's language, and the way
@@ -1151,8 +1197,8 @@ const ROOM: readonly State[] = [
 		room: COUNTING_ROOM,
 		steps: [SIT],
 	}),
-	// The same at the table: Dani arrives, and the countdown goes later, which the lobby's foot says over
-	// its seconds, for a few seconds.
+	// The same at the table: Dani arrives, which the lobby's foot says over its seconds, for a few
+	// seconds.
 	stateOf('table/lobby-public-arrived', named('kit.arrived', 'text', { name: 'Dani' }), {
 		room: BEFORE_DANI,
 		steps: [SIT, DANI_ARRIVED],
@@ -1649,6 +1695,43 @@ const SHUFFLE_SPIN: Phase = {
 	deadline: shuffle.DEADLINE,
 	host: true,
 };
+/** The Zapping's players while Beto watches it: everyone but him, until the next spin seats him. */
+const WATCHED_PLAYERS = [ANA, CARO, DANI];
+/** The public room in its Zapping's Trivia round, Beto in its plaza, as he came in mid-game. */
+const ZAPPING_WATCHED: Room = {
+	...PUBLIC_ROOM,
+	game: {
+		id: 'shuffle',
+		phase: shuffle.ROOM_PHASES.round,
+		deadline: quiz.DEADLINE,
+		view: { ...(shuffleView('round') as object), players: WATCHED_PLAYERS },
+	},
+	people: shuffle.SEATS,
+	clock: QUIZ_CLOCK,
+	plaza: [BETO],
+};
+/** Its standings after that round: Ana won it, Caro came second, Dani got nothing. */
+const ZAPPING_WATCHED_STANDINGS: Room = {
+	...ZAPPING_WATCHED,
+	game: {
+		id: 'shuffle',
+		phase: shuffle.ROOM_PHASES.standings,
+		deadline: QUIZ_CLOCK + 5_000,
+		view: {
+			...shuffle.VIEWS.standings,
+			players: WATCHED_PLAYERS,
+			history: [
+				...shuffle.VIEWS.standings.history.slice(0, 1),
+				{
+					game: 'quiz',
+					places: { [ANA]: 1, [CARO]: 2, [DANI]: null },
+					points: { [ANA]: 10, [CARO]: 7, [DANI]: 0 },
+					double: false,
+				},
+			],
+		},
+	},
+};
 const SHUFFLE_MORE = [
 	phase('shuffle', 'spin', { ...SHUFFLE_SPIN, variant: 'host' }),
 	phase(
@@ -1677,6 +1760,20 @@ const SHUFFLE_MORE = [
 		clock: cambio.NOW,
 		deadline: cambio.NOW + 60_000,
 		variant: 'cambio',
+	}),
+	// Beto came into the public room in its Zapping's Trivia round, and joined from its plaza: at the
+	// table, he watches until the next spin seats him, "You're watching · You play next round" at the
+	// top, and under the banner, whom he follows among the round's people, each face a button.
+	stateOf('shuffle/round/watching', '.head .follow', {
+		room: ZAPPING_WATCHED,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
+	}),
+	// The round over, its standings say how the one he followed did in it.
+	stateOf('shuffle/standings/watching', '.standings .followed', {
+		room: ZAPPING_WATCHED,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }, { send: changeTo(ZAPPING_WATCHED_STANDINGS) }],
 	}),
 ];
 

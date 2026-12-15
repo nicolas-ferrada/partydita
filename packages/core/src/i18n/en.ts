@@ -40,6 +40,11 @@ export const en = {
 	'entry.nicknameLimit': 'Up to {max} characters.',
 	'entry.play': 'Play',
 	'entry.entering': 'Getting in…',
+	// Under "Play", the other way in as a guest: to the player's own room, to invite their friends.
+	'entry.withFriends': 'Create a room with friends',
+	// The consent's {action} where both buttons accept: their labels, the line's own quotes closing
+	// after the first and opening before the second.
+	'entry.playOrFriends': '{play}” or “{friends}',
 	// Why the server refused the nickname, under the field.
 	'entry.badNickname': 'Write a nickname to play.',
 	'entry.blockedWord': 'That nickname isn’t allowed. Try another one.',
@@ -304,6 +309,9 @@ export const en = {
 	'room.inviteMessage': 'Join my Partydita room: {code} · free, no download',
 	'room.inviteCopied': 'Invitation copied!',
 	'room.inviteFailed': 'Couldn’t open the invite. Tell your friends the code: {code}',
+	// In a public room, Invite invites to the player's own room: pressed with a game running, they
+	// go there once it ends, which a notice says meanwhile.
+	'room.inviteAfterGame': 'You’ll go to your private room when this game ends.',
 	// Copying the room's link, which says when it copied it, or, when it can't, the room's code to
 	// tell.
 	'room.linkCopied': 'Link copied!',
@@ -466,10 +474,13 @@ export const en = {
 	'bar.profile': 'Profile',
 	'bar.playTip': 'Start here',
 	'bar.playTipClose': 'Close the tip',
-	// In a public room counting down to start the game picked by itself, in the tip's place over Play:
-	// which game, and in how many seconds; and its last seconds, big, then this as the room starts it.
+	// In a public room, in the tip's place over Play, a chip whose press is Play's, which sits the
+	// player at the table: counting down to start the game picked by itself, which game and in how
+	// many seconds, then the word that joins it; and while a game runs, the way into it, where the
+	// player watches until the room seats them at its next round.
 	'bar.startsIn': '{game} in {seconds} s',
-	'bar.go': 'Go!',
+	'bar.join': 'Join',
+	'bar.nextRound': 'Join the game',
 	// On a computer, the key that presses Play beside its word, while the keyboard is in use, and a
 	// controller's button, while one is.
 	'bar.keyEnter': 'Enter',
@@ -488,6 +499,11 @@ export const en = {
 	'table.back': 'Back to the plaza',
 	'table.hidePlaza': 'Hide plaza',
 	'table.showPlaza': 'Show plaza',
+	// At the top of a game's table while the player only watches the game, as one who came in
+	// mid-game: that they watch, and where the room seats them at its next round, as the Zapping's
+	// next spin does, that they play then.
+	'table.watching': 'You’re watching',
+	'table.watchingNext': 'You play next round',
 
 	// A game this app doesn't have, as a sentence names it. Each game ships its own name.
 	'game.unknown': 'a game',

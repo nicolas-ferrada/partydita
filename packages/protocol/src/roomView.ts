@@ -49,6 +49,14 @@ export interface RoomPlayer {
 	 * Never a guest or a bot.
 	 */
 	readonly team?: true;
+	/**
+	 * In a public room (`RoomView.public`), they're at its table: only those at it play its next
+	 * game, and the others are in the plaza, where they watch it. A member sits down there with
+	 * `sitAtTable`, `startGame` or `playAgain`, and stands up with `sitAtTable`, by going away or by
+	 * leaving; a move keeps it. The room's bots always are. Left out in every other room, where
+	 * everyone plays. Never worked out from `role`, which says only who plays the running game.
+	 */
+	readonly atTable?: true;
 }
 
 /** The game picked in the lobby. */
@@ -182,8 +190,9 @@ export interface RoomView {
 	/**
 	 * Only in a public room's lobby, while it counts down to start the game picked by itself: when
 	 * it starts it, on the server's clock in ms. Anyone seated may start it sooner (`startGame`).
-	 * It can go later as people arrive, to give each newcomer time to look around, never sooner,
-	 * and a move to the room counts afresh: read it from every view, never from the first alone.
+	 * It counts while someone is at its table (`RoomPlayer.atTable`): from the first one who sits,
+	 * until the last one there stands up, goes away or leaves. Nobody's arrival moves it, but a move
+	 * to the room counts afresh: read it from every view, never from the first alone.
 	 * Never during a move (`move`), nor in a private room, nor while a game runs.
 	 */
 	readonly startAt?: number;
@@ -213,6 +222,7 @@ const roomPlayer: Reader<RoomPlayer> = object((player) => ({
 	level: player.required('level', nullable(number)),
 	...player.optional('live', oneOf([true])),
 	...player.optional('team', oneOf([true])),
+	...player.optional('atTable', oneOf([true])),
 }));
 
 const selectedGame: Reader<SelectedGame> = object((game) => ({

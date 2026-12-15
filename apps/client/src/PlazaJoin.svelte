@@ -1,72 +1,63 @@
 <script lang="ts">
-	// A public room's countdown in the plaza, while the room counts down to start the game picked by
-	// itself, in the place of the first-time tip over Play: "Zapping in 15 s", on the server's clock,
-	// a chip over the plaza with its words in the primary, as the lobby's foot writes them, in digits
-	// of one width, so that nothing moves as they count; over it, for a few seconds, who arrived while it
-	// counts, "Beto arrived", out of its flow, so that nothing moves as it comes and goes; and its
-	// last seconds big, in a disc a little over the screen's middle, 3, 2, 1, then "Go!" until the room
-	// starts the game and the player is taken to its table, each second popping in but with less
-	// motion. None of it takes a press. Screen readers hear the countdown once, as it comes, and who
-	// arrived as they do: its seconds are a timer, which they read only when they reach it, and the
-	// big seconds are for the eyes alone. Those are a chunk of their own (PlazaLastSeconds), asked for
-	// as the room starts counting, well before they show, so that the first screen doesn't carry them;
-	// where it doesn't come, the chip still counts to the end.
-	import type { Component } from 'svelte';
+	// What the plaza offers a member of a public room, in the place of the first-time tip over Play,
+	// its press Play's, which sits them at the room's table (plazaJoin.ts): while the room counts down
+	// to start the game picked by itself, "Zapping in 15 s · Join", on the server's clock, in digits of
+	// one width, so that nothing moves as they count, and over it, for a few seconds, who arrived
+	// while it counts, "Beto arrived", out of its flow, so that nothing moves as it comes and goes;
+	// and while a game runs, "Join the next round". A chip over the plaza with its words in the
+	// primary, as the lobby's foot writes them. Screen readers hear it once, as it comes, and who
+	// arrived as they do: its seconds are a timer, which they read only when they reach it. A timer
+	// gives no button its words, so the countdown's names it by its two parts.
 	import { secondsLeft } from '@partydita/game-kit/countdown';
 	import { serverNow } from '@partydita/game-kit/serverNow';
 	import { Icon, type I18n } from '@partydita/ui';
-	import {
-		countdownText,
-		lastSecond,
-		lastSecondText,
-		type PublicCountdown,
-	} from './publicCountdown';
+	import type { PlazaJoin } from './plazaJoin';
+	import { countdownText } from './publicCountdown';
 
 	let {
 		i18n,
-		countdown,
+		join,
+		onJoin,
 	}: {
 		i18n: I18n;
-		/** The room's countdown while it counts, or none. */
-		countdown: PublicCountdown | undefined;
+		/** What the chip offers, or nothing. */
+		join: PlazaJoin | undefined;
+		/** Its press: Play. */
+		onJoin: () => void;
 	} = $props();
 
+	const id = $props.id();
+	const countdown = $derived(join?.kind === 'countdown' ? join.countdown : undefined);
 	// Read only while it counts, so that the clock is asked nothing otherwise.
 	const time = serverNow({ now: () => countdown?.clock.now() ?? null });
 	const seconds = $derived(countdown ? secondsLeft(countdown.startAt, time.now) : null);
-	const last = $derived(lastSecond(seconds));
-	const big = $derived(last === undefined ? undefined : lastSecondText(i18n, last));
-
-	let LastSeconds = $state.raw<Component<{ last: number | 'go'; text: string | number }>>();
-	$effect(() => {
-		if (countdown === undefined || LastSeconds !== undefined) return;
-		import('./PlazaLastSeconds.svelte').then(
-			(module) => (LastSeconds = module.default),
-			() => undefined,
-		);
-	});
 </script>
 
-<!-- There while it counts nothing, so that a screen reader hears the countdown as it comes. -->
-<div class="countdown" role="status">
+<!-- There while it offers nothing, so that a screen reader hears the chip as it comes. -->
+<div class="join" role="status">
 	{#if countdown && seconds !== null}
 		{#if countdown.arrived !== undefined}
 			<p class="arrived">{i18n.t('kit.arrived', { name: countdown.arrived })}</p>
 		{/if}
-		<p class="count" role="timer">
+		<button type="button" class="chip" aria-labelledby="{id}-count {id}-join" onclick={onJoin}>
 			<Icon name="clock" small />
-			<span>{countdownText(i18n, countdown.game, seconds)}</span>
-		</p>
+			<span>
+				<span id="{id}-count" role="timer">{countdownText(i18n, countdown.game, seconds)}</span>
+				<span id="{id}-join">· {i18n.t('bar.join')}</span>
+			</span>
+		</button>
+	{:else if join?.kind === 'nextRound'}
+		<button type="button" class="chip" onclick={onJoin}>
+			<Icon name="play" small filled />
+			<span>{i18n.t('bar.nextRound')}</span>
+		</button>
 	{/if}
 </div>
-{#if last !== undefined && big !== undefined && LastSeconds}
-	<LastSeconds {last} text={big} />
-{/if}
 
 <style>
 	/* In the tip's place: over Play, in the controls' column on a phone, which the plaza's camera keeps
 	   the player above, and at a computer's Play's right edge. */
-	.countdown {
+	.join {
 		position: relative;
 		display: flex;
 		flex-direction: column;
@@ -77,7 +68,7 @@
 	/* A chip over the plaza, as streamer mode's, a step over Play, as the tip's arrow keeps it. On a
 	   phone, its words wrap within the bar's middle, clear of Emotes and "Hit it!" over its ends, as
 	   a long game's name does on the narrowest phone. */
-	.count {
+	.chip {
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
@@ -87,6 +78,7 @@
 		min-height: var(--ui-size-float);
 		margin: 0 0 var(--ui-size-tip-arrow);
 		padding: var(--ui-space-2) var(--ui-space-4);
+		border: 0;
 		border-radius: var(--ui-radius-float);
 		background: var(--ui-surface);
 		box-shadow: var(--ui-lift-1);
@@ -95,10 +87,30 @@
 		font-variant-numeric: tabular-nums;
 		text-align: center;
 		text-wrap: balance;
+		cursor: pointer;
+		pointer-events: auto;
+		/* No double-tap zoom, so a tap sits the player at once. */
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
 	}
 
-	.count :global(svg) {
+	.chip :global(svg) {
 		flex: none;
+	}
+
+	.chip:active {
+		transform: scale(0.97);
+	}
+
+	.chip:focus {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
+	}
+
+	/* A click or a tap shows no ring, and the keyboard and a gamepad do (ui's Button.svelte says
+	   how). */
+	:global(html:not([data-gamepad])) .chip:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	/* Who arrived, over the countdown, smaller, a chip of the same look in the words' color, centered
@@ -119,7 +131,7 @@
 		transform: translateX(-50%);
 	}
 
-	:global(html[data-layout='computer']) .count {
+	:global(html[data-layout='computer']) .chip {
 		max-width: none;
 		white-space: nowrap;
 	}

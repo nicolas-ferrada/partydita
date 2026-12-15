@@ -4,13 +4,15 @@
 // player's level on its chip and their coins by a coin, as each language writes them, on a phone and
 // a computer alike; its name, its word, which a phone's bar leaves to screen readers, then the level
 // and the coins in words; the place the coins hold before they come; and each time it's drawn, the
-// numbers it's given then. A public room's countdown over Play, in the first-time tip's place: the
-// game picked and its seconds, who arrived while it counts, and its last seconds big, for the eyes.
+// numbers it's given then. In a public room, the chip over Play, in the first-time tip's place: the
+// game picked and its seconds, then the word that joins it, who arrived while it counts, and with a
+// game running, the way into its next round.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ICONS, type Layout } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import PlazaBar from './PlazaBar.svelte';
+import type { PlazaJoin } from './plazaJoin';
 import type { PublicCountdown } from './publicCountdown';
 
 const LUNA = { id: 'p-luna', name: 'Luna', avatar: null, level: 7 };
@@ -29,7 +31,7 @@ interface Drawn {
 	readonly canPlay?: boolean;
 	/** Whether the first-time tip shows: not unless told. */
 	readonly tip?: boolean;
-	readonly countdown?: PublicCountdown;
+	readonly join?: PlazaJoin;
 }
 
 function draw(drawn: Drawn = {}): string {
@@ -44,7 +46,7 @@ function draw(drawn: Drawn = {}): string {
 			canPlay: drawn.canPlay ?? true,
 			busy: false,
 			tip: drawn.tip ?? false,
-			...(drawn.countdown && { countdown: drawn.countdown }),
+			...(drawn.join && { join: drawn.join }),
 			invite: first === 'invite' ? () => {} : undefined,
 			inviteWaits: first === 'waiting',
 			profileOpen: false,
@@ -210,40 +212,53 @@ describe('the bar’s Profile', () => {
 	});
 });
 
-describe('a public room’s countdown over Play', () => {
+describe('a public room’s chip over Play', () => {
 	// The server's time as the bar is drawn.
 	const NOW = 1_793_551_000_000;
 	const SHUFFLE = { en: 'Shuffle', es: 'Zapping', pt: 'Zapping' };
-	const inMs = (ms: number, extra: Partial<PublicCountdown> = {}): PublicCountdown => ({
-		startAt: NOW + ms,
-		clock: { now: () => NOW },
-		game: SHUFFLE,
-		...extra,
+	const inMs = (ms: number, extra: Partial<PublicCountdown> = {}): PlazaJoin => ({
+		kind: 'countdown',
+		countdown: { startAt: NOW + ms, clock: { now: () => NOW }, game: SHUFFLE, ...extra },
 	});
-	/** The countdown's status, as drawn, or '' where there's none. */
+	const NEXT_ROUND: PlazaJoin = { kind: 'nextRound' };
+	/** The chip's status, as drawn, or '' where there's none. */
 	const statusOf = (html: string): string =>
-		/<div class="countdown[^"]*" role="status">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
+		/<div class="join[^"]*" role="status">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
+	/** The chip itself, a button, as drawn, or ''. */
+	const chipOf = (html: string): string =>
+		/<button type="button" class="chip[^"]*"[^>]*>[\s\S]*?<\/button>/.exec(statusOf(html))?.[0] ??
+		'';
 	/** The opening tag of Play. */
 	const playOf = (html: string): string => /<button[^>]*class="play[^>]*>/.exec(html)?.[0] ?? '';
-	/** Its last seconds, big, as drawn, or '' where they don't show. */
-	const bigOf = (html: string): string =>
-		/<div class="last[^"]*"[^>]*>[\s\S]*?<\/div>/.exec(html)?.[0] ?? '';
 
 	it.each(LOCALES)(
-		'names the game picked and its seconds, a timer in a status, in %s',
+		'names the game picked and its seconds, a timer, then the word that joins it, in %s',
 		(locale) => {
-			const status = statusOf(draw({ locale, countdown: inMs(14_200) }));
-			expect(status).toMatch(/<p class="count[^"]*" role="timer"><svg[^>]*aria-hidden="true"/);
-			expect(wordsOf(status)).toBe(
-				translator(locale)('bar.startsIn', { game: SHUFFLE[locale], seconds: '15' }),
+			const t = translator(locale);
+			const chip = chipOf(draw({ locale, join: inMs(14_200) }));
+			expect(chip).toMatch(/<svg[^>]*aria-hidden="true"/);
+			// Named by its two parts, since a timer gives a button none of its words.
+			const [, count, word] = /aria-labelledby="([^" ]+) ([^"]+)"/.exec(chip) ?? [];
+			expect(chip).toContain(`<span id="${count}" role="timer">`);
+			expect(chip).toContain(`<span id="${word}">· ${t('bar.join')}</span>`);
+			expect(wordsOf(chip)).toBe(
+				`${t('bar.startsIn', { game: SHUFFLE[locale], seconds: '15' })} · ${t('bar.join')}`,
 			);
 		},
 	);
 
+	it.each(LOCALES)('offers the next round while a game runs, in %s', (locale) => {
+		const chip = chipOf(draw({ locale, join: NEXT_ROUND }));
+		expect(wordsOf(chip)).toBe(translator(locale)('bar.nextRound'));
+		expect(chip).not.toContain('role="timer"');
+	});
+
 	it('takes the first-time tip’s place, Play described by nothing meanwhile', () => {
-		const html = draw({ tip: true, countdown: inMs(15_000) });
-		expect(html).not.toContain(translator('en')('bar.playTip'));
-		expect(playOf(html)).not.toContain('aria-describedby');
+		for (const join of [inMs(15_000), NEXT_ROUND]) {
+			const html = draw({ tip: true, join });
+			expect(html).not.toContain(translator('en')('bar.playTip'));
+			expect(playOf(html)).not.toContain('aria-describedby');
+		}
 		const tip = draw({ tip: true });
 		expect(tip).toContain(translator('en')('bar.playTip'));
 		expect(playOf(tip)).toMatch(/aria-describedby="[^"]*-tip"/);
@@ -251,28 +266,26 @@ describe('a public room’s countdown over Play', () => {
 
 	it('keeps an empty status in its place otherwise, for a screen reader to hear it as it comes', () => {
 		for (const layout of ['phone', 'computer'] as const) {
-			const html = draw({ layout });
-			expect(html).toMatch(/<div class="countdown[^"]*" role="status"><\/div>/);
-			expect(bigOf(html)).toBe('');
+			expect(draw({ layout })).toMatch(/<div class="join[^"]*" role="status"><\/div>/);
 		}
 	});
 
 	it('says who arrived while it counts, over it, in the same status', () => {
-		const status = statusOf(draw({ countdown: inMs(20_000, { arrived: 'Beto' }) }));
-		expect(status).toMatch(/^<p class="arrived[^"]*">Beto arrived<\/p>\s*<p class="count/);
-	});
-
-	it('leaves its last seconds to a chunk of their own, out of the first screen, the chip counting on', () => {
-		const html = draw({ countdown: inMs(2_500) });
-		expect(bigOf(html)).toBe('');
-		expect(wordsOf(statusOf(html))).toBe(
-			translator('en')('bar.startsIn', { game: SHUFFLE.en, seconds: '3' }),
+		const status = statusOf(draw({ join: inMs(20_000, { arrived: 'Beto' }) }));
+		expect(status).toMatch(
+			/^<p class="arrived[^"]*">Beto arrived<\/p>\s*<button type="button" class="chip/,
 		);
 	});
 
-	it('shows nothing of it before the server’s clock is known', () => {
-		const html = draw({ countdown: inMs(2_000, { clock: { now: () => null } }) });
-		expect(statusOf(html)).toBe('');
-		expect(bigOf(html)).toBe('');
+	it('counts its last seconds in the chip alone, nothing big over the plaza', () => {
+		const html = draw({ join: inMs(2_500) });
+		expect(html).not.toContain('class="last');
+		expect(wordsOf(chipOf(html))).toBe(
+			`${translator('en')('bar.startsIn', { game: SHUFFLE.en, seconds: '3' })} · Join`,
+		);
+	});
+
+	it('shows nothing of the countdown before the server’s clock is known', () => {
+		expect(statusOf(draw({ join: inMs(2_000, { clock: { now: () => null } }) }))).toBe('');
 	});
 });

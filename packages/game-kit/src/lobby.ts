@@ -75,19 +75,18 @@ export interface LobbySnapshot {
 	readonly public?: true;
 	/**
 	 * When a public room starts the game picked by itself, on the server's clock, while it counts
-	 * down to it, which can go later as people arrive: Start starts it sooner. Left out while it
+	 * down to it, as it does while someone is at its table: Start starts it sooner. Left out while it
 	 * doesn't, as always outside a public room.
 	 */
 	readonly startAt?: number;
 	/**
-	 * While it counts down, who arrived meanwhile, by the name the room gives them,
-	 * for a few seconds: the room gives each newcomer time to look around. The app tells it, and when
-	 * it goes. Left out otherwise.
+	 * While it counts down, who arrived meanwhile, by the name the room gives them, for a few
+	 * seconds. The app tells it, and when it goes. Left out otherwise.
 	 */
 	readonly arrived?: string;
 	/**
-	 * Who's in the room, in its order, bots included. Who hosts it, where anyone does, is one of
-	 * them.
+	 * Who's in the room, in its order, bots included; in a public room, those at its table alone, who
+	 * play its next game. Who hosts it, where anyone does, is one of them.
 	 */
 	readonly members: readonly LobbyMember[];
 	/** The room's bots, or null while the room tells none. */

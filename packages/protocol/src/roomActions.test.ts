@@ -18,6 +18,7 @@ import {
 	setRoomAvatar,
 	setRoomCharacter,
 	setRoomLocale,
+	sitAtTable,
 	startGame,
 	stayInRoom,
 	transferHost,
@@ -53,6 +54,12 @@ describe('the room’s actions', () => {
 		expect(setRoomCharacter(null).payload).toEqual({ character: null });
 		expect(setLive(true)).toMatchObject({ type: 'room.live', payload: { on: true } });
 		expect(setLive(false).payload).toEqual({ on: false });
+		expect(sitAtTable(true)).toEqual({
+			type: 'room.sit',
+			payload: { on: true },
+			errors: ['bad_option'],
+		});
+		expect(sitAtTable(false).payload).toEqual({ on: false });
 		expect(advanceRoom()).toEqual({ type: 'room.advance', errors: ['not_due'] });
 		expect(stayInRoom()).toEqual({ type: 'room.stay', errors: ['not_member', 'no_move'] });
 	});

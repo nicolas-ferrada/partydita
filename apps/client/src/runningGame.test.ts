@@ -11,16 +11,26 @@ const SOL = 'p-c71d2a90';
 /** A game this app has, by the name it ships: the other language's is marked, not translated. */
 const QUIZ = { en: 'Trivia night', es: '[es] Trivia night', pt: '[pt] Trivia night' };
 
+/** The game that plays rounds of the others, by the name it ships. */
+const MATCH = { en: 'Match of games', es: '[es] Match of games', pt: '[pt] Match of games' };
+
 const GAMES: GameRegistry = {
 	quiz: { name: QUIZ, card: fakeCard(), load: () => new Promise(() => {}), available: true },
+	shuffle: {
+		name: MATCH,
+		card: fakeCard(),
+		load: () => new Promise(() => {}),
+		available: true,
+		playsRounds: true,
+	},
 };
 
 function player(id: string, role: RoomPlayer['role'] = 'player'): RoomPlayer {
 	return { id, name: id, role, platform: 'web', avatar: null, character: null, level: 1 };
 }
 
-function game(id: string): GameState {
-	return { id, phase: 'question', deadline: null, view: {} };
+function game(id: string, phase = 'question'): GameState {
+	return { id, phase, deadline: null, view: {} };
 }
 
 function view(players: readonly RoomPlayer[], running: GameState | null, seq = 1): RoomView {
@@ -62,21 +72,40 @@ describe('the game running', () => {
 
 	it('is named by the name its game ships, with the player playing it', () => {
 		const room = snapshot(view([player(SOL), player(LUNA)], game('quiz')));
-		expect(runningGame(room, GAMES)).toEqual({ name: QUIZ, watching: false });
+		expect(runningGame(room, GAMES)).toEqual({ name: QUIZ, watching: false, nextRound: false });
 	});
 
 	it('tells a spectator they watch it, until the room seats them, and goes when it ends', () => {
 		// Luna came in during the game: the room made her a spectator.
 		const during = snapshot(view([player(SOL), player(LUNA, 'spectator')], game('quiz'), 4));
-		expect(runningGame(during, GAMES)).toEqual({ name: QUIZ, watching: true });
+		expect(runningGame(during, GAMES)).toEqual({ name: QUIZ, watching: true, nextRound: false });
 
 		// The next round seats her.
 		const seated = snapshot(view([player(SOL), player(LUNA)], game('quiz'), 5));
-		expect(runningGame(seated, GAMES)).toEqual({ name: QUIZ, watching: false });
+		expect(runningGame(seated, GAMES)).toEqual({ name: QUIZ, watching: false, nextRound: false });
 
 		// Back in the lobby.
 		const back = snapshot(view([player(SOL), player(LUNA)], null, 6));
 		expect(runningGame(back, GAMES)).toBeUndefined();
+	});
+
+	it('seats one who watches a game that plays rounds at its next round, until its podium', () => {
+		const watching = [player(SOL), player(LUNA, 'spectator')];
+		// Luna came in during a round of the match: its next spin seats her.
+		for (const phase of ['quiz:question', 'standings', 'spin']) {
+			const room = snapshot(view(watching, game('shuffle', phase)));
+			expect(runningGame(room, GAMES), phase).toEqual({
+				name: MATCH,
+				watching: true,
+				nextRound: true,
+			});
+		}
+		// On its podium, there's no round to come.
+		const podium = snapshot(view(watching, game('shuffle', 'game_over')));
+		expect(runningGame(podium, GAMES)?.nextRound).toBe(false);
+		// Seated, she plays it.
+		const seated = snapshot(view([player(SOL), player(LUNA)], game('shuffle', 'spin')));
+		expect(runningGame(seated, GAMES)?.nextRound).toBe(false);
 	});
 
 	it('names no game this app doesn’t have, known to the API or not', () => {

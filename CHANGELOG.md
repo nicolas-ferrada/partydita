@@ -2,6 +2,13 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.70.0
+
+- **In a public room, you play when you join.** The game no longer pulls you in from the plaza, the Shop or your emotes when its countdown ends. The countdown runs only while someone is at the table, and the chip over Play shows it, "Shuffle in 12 s · Join": press it, or Play, to sit down. With a game running, "Join the game" sits you, and you play from its next round. Go back to the plaza to stand up.
+- **A room with friends from the start.** "Create a room with friends" sits under Play as you come in: it takes you to your own room with Friends open, one press from sharing it.
+- **Invite in a public room invites to your own room.** It shares your private room and takes you there, so friends don't land among strangers. Mid-game, you move once the game ends.
+- **You know when you're watching.** At the table, "You're watching · You play next round" stays at the top until you play. In Shuffle you follow one player, picked at random, "You're watching Ana": tap another face to switch, and when the round ends you see how they did.
+
 ## 0.69.2
 
 - **The plaza no longer changes as you come in.** The people strolling the plaza now wait until your room has loaded, then appear all at once, as many as stay. Before, they showed as the plaza loaded, and a moment later some vanished, others popped up elsewhere, and some jumped.

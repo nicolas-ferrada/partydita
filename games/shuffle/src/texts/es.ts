@@ -30,6 +30,15 @@ export const es: GameTranslation<typeof en> = {
 	place: '{n}.º',
 	noPoints: 'sin puntos',
 
+	'follow.watching': 'Estás mirando a {name}',
+	'follow.switch': 'Mirar a {name}',
+	'follow.won': '¡{name} ganó la ronda!',
+	'follow.placeSt': '{name} quedó {n}.º',
+	'follow.placeNd': '{name} quedó {n}.º',
+	'follow.placeRd': '{name} quedó {n}.º',
+	'follow.placeTh': '{name} quedó {n}.º',
+	'follow.none': '{name} no sumó puntos en esta ronda',
+
 	and: 'y',
 	'over.wonOne': '¡Ganó {names}!',
 	'over.wonMany': '¡Ganaron {names}!',

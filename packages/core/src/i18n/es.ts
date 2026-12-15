@@ -33,6 +33,8 @@ export const es: FirstMessages = {
 	'entry.nicknameLimit': 'Hasta {max} caracteres.',
 	'entry.play': 'Jugar',
 	'entry.entering': 'Entrando…',
+	'entry.withFriends': 'Crear sala con amigos',
+	'entry.playOrFriends': '{play}» o «{friends}',
 	'entry.badNickname': 'Escribe un apodo para jugar.',
 	'entry.blockedWord': 'Ese apodo no está permitido. Prueba con otro.',
 	'entry.outdated':
@@ -209,6 +211,7 @@ export const es: FirstMessages = {
 	'room.inviteMessage': 'Únete a mi sala de Partydita: {code} · gratis, sin descargar',
 	'room.inviteCopied': '¡Invitación copiada!',
 	'room.inviteFailed': 'No se pudo abrir la invitación. Diles a tus amigos el código: {code}',
+	'room.inviteAfterGame': 'Al terminar la partida, vas a tu sala privada.',
 	'room.linkCopied': '¡Enlace copiado!',
 	'room.linkFailed': 'No se pudo copiar el enlace. Diles a tus amigos el código: {code}',
 	'room.qrTitle': 'Escanéalo con la cámara del celular',
@@ -322,7 +325,8 @@ export const es: FirstMessages = {
 	'bar.playTip': 'Empieza aquí',
 	'bar.playTipClose': 'Cerrar el consejo',
 	'bar.startsIn': '{game} en {seconds} s',
-	'bar.go': '¡Ya!',
+	'bar.join': 'Sumarme',
+	'bar.nextRound': 'Entrar a jugar',
 	'bar.keyEnter': 'Enter',
 	'bar.keyPad': 'A',
 	'friends.close': 'Cerrar',
@@ -336,6 +340,8 @@ export const es: FirstMessages = {
 	'table.back': 'Volver a la plaza',
 	'table.hidePlaza': 'Ocultar plaza',
 	'table.showPlaza': 'Mostrar plaza',
+	'table.watching': 'Estás mirando',
+	'table.watchingNext': 'Juegas en la próxima ronda',
 
 	'game.unknown': 'un juego',
 

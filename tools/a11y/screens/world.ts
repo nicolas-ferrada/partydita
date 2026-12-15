@@ -327,6 +327,19 @@ export const DAILY_QUESTION: DailyQuestion = {
 };
 
 /**
+ * The entry's press, which gets Beto in as a guest with the current terms, and his session's
+ * answers from then on.
+ */
+export function guestEntryAnswers(): Answer[] {
+	const user = userOf(BETO, 'guest');
+	const entered: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
+	return [
+		{ method: 'POST', path: '/api/auth/guest', status: 200, body: entered },
+		...sessionAnswers(BETO, 'guest'),
+	];
+}
+
+/**
  * The API's answers to the device's session: its renewal, the sign-in by code inside an Activity,
  * which also hands Discord's token, the account screen, the profiles and today's Daily Trivia. Its
  * player wears `character`, by its key, or none they chose, and the account's shop has `coins`.
@@ -450,6 +463,11 @@ export interface Room {
 	readonly move?: RoomMove;
 	/** When a public room's lobby starts its game by itself, on the server's clock, while it counts. */
 	readonly startAt?: number;
+	/**
+	 * In a public room, those of its people in its plaza: they watch the game running, if any. The
+	 * others are at its table, as its bots always are.
+	 */
+	readonly plaza?: readonly string[];
 	/** What the night's session adds to two games played, as its points and its final. */
 	readonly session?: Partial<RoomSession>;
 	/** Which room it is, where it isn't the one at `ROOM_ID` and `CODE`. */
@@ -471,16 +489,18 @@ function viewOf(room: Room, seq: number): RoomView {
 	const people = room.people ?? PEOPLE;
 	const live = new Set(room.live ?? []);
 	const team = new Set(room.team ?? []);
+	const plaza = new Set(room.plaza ?? []);
 	const players = people.map((person): RoomPlayer => ({
 		id: person.id,
 		name: person.name,
-		role: 'player',
+		role: room.game && plaza.has(person.id) ? 'spectator' : 'player',
 		platform: person.bot ? 'bot' : 'web',
 		avatar: person.avatar,
 		character: null,
 		level: person.bot ? null : 7,
 		...(live.has(person.id) ? { live: true } : {}),
 		...(team.has(person.id) ? { team: true } : {}),
+		...(room.public && !plaza.has(person.id) ? { atTable: true } : {}),
 	}));
 	return {
 		id: room.at?.roomId ?? ROOM_ID,
