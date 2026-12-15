@@ -1737,7 +1737,12 @@ const ENDS: Readonly<Record<string, StayOutcome>> = {
 	kicked: { kind: 'home', ended: 'room.blocked' },
 	removed: { kind: 'home', ended: 'room.removed' },
 	not_member: LOST,
-	replaced: { kind: 'stopped', text: 'room.replaced', again: 'room.playHere' },
+	replaced: {
+		kind: 'stopped',
+		title: 'room.replaced',
+		text: 'room.pausedHere',
+		again: 'room.playHere',
+	},
 	live_timeout: { kind: 'stopped', text: 'door.timedOut', again: 'failure.retry' },
 	not_live: LOST,
 	expired: { kind: 'home', ended: 'room.gone' },

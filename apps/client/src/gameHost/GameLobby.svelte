@@ -26,6 +26,7 @@
 		i18n,
 		games,
 		connection,
+		kept,
 		launch,
 		creating,
 		shaped = false,
@@ -36,6 +37,11 @@
 		games: readonly ListedGame[];
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
+		/**
+		 * The room as the stay last had it, where it stopped and keeps it under the pause, or opens it
+		 * again from there.
+		 */
+		kept?: RoomSnapshot | undefined;
 		/** Launches a game's lobby for a stay. */
 		launch: LobbyLauncher;
 		/**
@@ -50,8 +56,8 @@
 	} = $props();
 
 	const stay = $derived(connection && fromStore(connection));
-	// The room as it is, or as it last was while it opens again.
-	const room = $derived(stay && 'room' in stay.current ? stay.current.room : undefined);
+	// The room as it is, or as it last was while it opens again or the stay stopped.
+	const room = $derived(stay && 'room' in stay.current ? stay.current.room : kept);
 	const live = $derived(stay?.current.phase === 'in');
 	const only = $derived(games.length === 1 ? games[0] : undefined);
 	// Which games launch from here, which another place's differ by.
