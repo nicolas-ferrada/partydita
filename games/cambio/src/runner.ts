@@ -74,6 +74,8 @@ export interface Shown {
 	readonly left: number;
 	/** How long its order lasts, in milliseconds, as the schedule gives it: 0 with no microgame. */
 	readonly orderMs: number;
+	/** How far through its order it is, from 0 to 1, and 1 once its play starts: 0 with no microgame. */
+	readonly orderAt: number;
 	/** Its play's last beats before the change: the time bar burns as a fuse. */
 	readonly lit: boolean;
 	/** Its payoff's first instant, as the change lands: the stage holds still. */
@@ -153,6 +155,7 @@ function shownOf(block: Block, now: number): Shown | null {
 			alpha: 0,
 			left: 1,
 			orderMs: 0,
+			orderAt: 0,
 			lit: false,
 			frozen: false,
 			passed: null,
@@ -163,6 +166,7 @@ function shownOf(block: Block, now: number): Shown | null {
 	const played = block.boards.get(moment.i);
 	const board = played ?? stillOf(block, moment.i);
 	if (slot === undefined || board === undefined) return null;
+	const order = view.startsAt + msOf(slot.at);
 	const start = playStartOf(slot, view.startsAt);
 	const end = playEndOf(slot, view.startsAt);
 	const exact = ((now - start) * TICKS_PER_SECOND) / 1000;
@@ -181,7 +185,8 @@ function shownOf(block: Block, now: number): Shown | null {
 		slot,
 		alpha: played !== undefined && moment.kind === 'play' ? clamp(exact - played.tick) : 0,
 		left: moment.kind === 'order' ? 1 : clamp((end - now) / (end - start)),
-		orderMs: start - (view.startsAt + msOf(slot.at)),
+		orderMs: start - order,
+		orderAt: moment.kind === 'order' ? clamp((now - order) / (start - order)) : 1,
 		lit: moment.kind === 'play' && fuseLit(end, view.speed, now),
 		frozen: frozenAt(end, view.startsAt + msOf(slot.end) - end, now),
 		passed,

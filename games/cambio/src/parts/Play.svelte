@@ -13,8 +13,8 @@
 	// A screen reader hears each order, the goal met, how each play ended and everyone's points and
 	// totals, or as it watches, how each other player's did. As the room comes back, what it hasn't
 	// answered goes out again. A beat follows the blocks' speed, its last ticks before each change a
-	// fuse and the change itself a hit, a jingle plays between them, and a perfect's note rises with
-	// its streak.
+	// fuse and the change itself a hit, a jingle plays between them, each order's finger is heard as
+	// it presses, and a perfect's note rises with its streak.
 	import {
 		namesList,
 		type GameSeat,
@@ -43,6 +43,7 @@
 	import { VERBS } from '../microgames';
 	import { followNews } from '../news';
 	import { NOTE_SOUND, noteRateOf } from '../note';
+	import { followOrder, HOLD_SOUND, TAP_SOUND } from '../order';
 	import type { Plays } from '../plays';
 	import { createRunner, type Result, type Shown } from '../runner';
 	import { MICROGAME } from '../sim';
@@ -91,6 +92,7 @@
 		BEAT_SOUND,
 		HIT_SOUND,
 		JINGLE_SOUND,
+		HOLD_SOUND,
 	]);
 	// The beat, its fuse, the change's hit and the jingle, at once or not at all, as the device's
 	// own play is.
@@ -99,6 +101,11 @@
 		fuse: (left) => audio.playNow?.(SOUND_FILES[BEAT_SOUND], FUSE_GAIN, fuseRateOf(left)),
 		hit: () => audio.playNow?.(SOUND_FILES[HIT_SOUND]),
 		jingle: (rate) => audio.playNow?.(SOUND_FILES[JINGLE_SOUND], undefined, rate),
+	});
+	// Each order's control, heard as its finger presses, the same way.
+	const order = followOrder({
+		hold: (rate) => audio.playNow?.(SOUND_FILES[HOLD_SOUND], undefined, rate),
+		tap: () => sounds.play(TAP_SOUND),
 	});
 	const runner = createRunner({
 		send: (result) => onresult(result),
@@ -134,7 +141,10 @@
 				const time = clock.now();
 				now = time;
 				shown = time === null ? null : runner.shown(time);
-				if (time !== null && shown !== null) beat(shown, time);
+				if (time !== null && shown !== null) {
+					beat(shown, time);
+					order(shown, time);
+				}
 			},
 		});
 		return () => steps.stop();
