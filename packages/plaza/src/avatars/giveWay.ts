@@ -1,6 +1,7 @@
-// Which walkers stroll the plaza among the room's members: one gives way to each member, so that
-// walkers and members together stay as many as the walkers asked for and the player, and none
-// wears the look of anyone there, the next walker taking its place.
+// Which walkers stroll the plaza among the room's people, its bots left out by whoever counts them:
+// one gives way to each person, so that walkers and people together stay as many as the walkers
+// asked for and the player, and none wears the look of anyone there, the next walker taking its
+// place.
 import { sameWear, type Design } from './design';
 
 /**

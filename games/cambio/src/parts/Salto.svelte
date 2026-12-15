@@ -1,14 +1,14 @@
 <script lang="ts">
 	// ¡Brinca!: the star stands on a post in the water, the next post across a gap, in a world that
-	// goes on to the right, the stage following it. While the button is held, it squashes down,
-	// charging, straining; let go, it leaps, farther the longer the charge, stretched in the air, and
-	// lands where it lands, its next leap from there. Each post's middle is marked: a landing there is
-	// perfect, and its post glows, a note rising over it, higher with each one in a row. A charge too
-	// weak to leave its post is a hop in place. Short of the next post or past it, it falls into the
-	// water with a splash. With less motion asked for, it doesn't squash or stretch, and one that fell
-	// is simply in the water.
+	// goes on to the right, the stage following it. As the button goes down, it crouches at once, and
+	// while it's held, it squashes down further, charging, straining; let go, it leaps, farther the
+	// longer the charge, stretched in the air, and lands where it lands, its next leap from there. Each
+	// post's middle is marked: a landing there is perfect, and its post glows, a note rising over it,
+	// higher with each one in a row. A charge too weak to leave its post, as a tap's, is a hop in place. Short of the next post or past it, it falls into the
+	// water with a splash. With less motion asked for, it doesn't squash or stretch, but holds its
+	// first crouch while the button is held, and one that fell is simply in the water.
 	import type { Character } from '@partydita/protocol';
-	import { JUMPER_AT, POST_TOP, saltoLook, STAGE_VIEW, WATER_Y } from '../looks';
+	import { CROUCH, JUMPER_AT, POST_TOP, saltoLook, STAGE_VIEW, WATER_Y } from '../looks';
 	import type { Pose } from '../reaction';
 	import type { SaltoState } from '../sim';
 	import Note from './Note.svelte';
@@ -36,6 +36,7 @@
 	const SINK = WATER_Y - POST_TOP + 36;
 	const GLOW = 5;
 	const CAP = 10;
+	const CROUCHED = `scale(${CROUCH.x}, ${CROUCH.y})`;
 	const glowing = $derived(
 		look.streak > 0 ? (look.platforms.find(({ k }) => k === look.on) ?? null) : null,
 	);
@@ -101,7 +102,11 @@
 	{/if}
 	{#if star !== null && !look.fell}
 		<g transform="translate({JUMPER_AT} {POST_TOP - look.lift})">
-			<g class="jumper" style:transform="scale({look.squash.x}, {look.squash.y})">
+			<g
+				class={['jumper', look.held && 'held']}
+				style:transform="scale({look.squash.x}, {look.squash.y})"
+				style:--crouch={CROUCHED}
+			>
 				{@render jumper(star)}
 			</g>
 		</g>
@@ -176,6 +181,11 @@
 	@media (prefers-reduced-motion: reduce) {
 		.jumper {
 			transform: none !important;
+		}
+
+		/* The press still shows: a still crouch while it's held. */
+		.jumper.held {
+			transform: var(--crouch) !important;
 		}
 	}
 

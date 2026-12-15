@@ -45,6 +45,7 @@ import {
 	schedule,
 	TRONCO_HIT,
 	type ApilaState,
+	type MicrogameId,
 } from './sim';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -166,6 +167,47 @@ describe('Game', () => {
 				expect(saidOf(html), id).toBe(`${words(`verb.${id}`)} ${words(`control.${control}`)}`);
 			}
 		}
+	});
+
+	it('presses a hold’s finger down as its ring fills, and taps a tap’s twice, in the same place', () => {
+		const [hold, tap] = (['puente', 'carril'] as const).map((id) => {
+			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
+			const [slot] = schedule(view.list as MicrogameId[], 1, view.speed);
+			const order = msOf(slot?.play ?? 0) - msOf(slot?.at ?? 0);
+			/** The order `share` of the way through it: whether its finger is down, and its ring. */
+			return (share: number) => {
+				const html = draw(snapshotOf('playing', { view }), view.startsAt + share * order);
+				const ring =
+					/class="ring[^"]*"[^>]*stroke-dasharray="([\d.]+)"[^>]*stroke-dashoffset="([\d.e-]+)"/.exec(
+						html,
+					);
+				return {
+					pressed: countOf(html, 'finger pressed') === 1,
+					fingers: countOf(html, 'finger'),
+					// How full the ring is, from 0 to 1, or null with none.
+					ring: ring === null ? null : 1 - Number(ring[2]) / Number(ring[1]),
+				};
+			};
+		});
+		if (hold === undefined || tap === undefined) throw new Error('Two orders.');
+		expect(MICROGAME.puente.control).toBe('hold');
+		expect(MICROGAME.carril.control).toBe('tap');
+		// Both up at first, then down together.
+		expect(hold(0.05)).toMatchObject({ pressed: false, ring: 0 });
+		expect(tap(0.05)).toMatchObject({ pressed: false, ring: null });
+		expect(hold(0.2).pressed).toBe(true);
+		expect(tap(0.2).pressed).toBe(true);
+		// A tap lifts and taps again; a hold stays down, its ring filling.
+		expect(tap(0.4).pressed).toBe(false);
+		expect(tap(0.6).pressed).toBe(true);
+		expect(tap(0.8)).toMatchObject({ pressed: false, ring: null });
+		for (const share of [0.4, 0.6, 0.8]) expect(hold(share).pressed).toBe(true);
+		expect(hold(0.4).ring).toBeGreaterThan(hold(0.2).ring ?? 1);
+		expect(hold(0.8).ring).toBeGreaterThan(hold(0.4).ring ?? 1);
+		expect(hold(0.95).ring).toBeCloseTo(1);
+		// One finger each, as big, where the other's is.
+		expect(hold(0.5).fingers).toBe(1);
+		expect(tap(0.5).fingers).toBe(1);
 	});
 
 	it('plays the bridge and the jump with the player’s own character, on their cliffs and posts', () => {
@@ -436,6 +478,7 @@ describe('the scene', () => {
 		alpha: 0,
 		left: 0.5,
 		orderMs: 500,
+		orderAt: 1,
 		lit: false,
 		frozen: false,
 		passed: true,

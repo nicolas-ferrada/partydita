@@ -688,7 +688,9 @@ export function createCrowd({ members, grid, ground, random }: CrowdOptions): Cr
 	/**
 	 * Eases apart any two too close of which one moves, each that steps off the other: whoever moves
 	 * goes around whoever stands. Those who stand still are left to `stand`. A walker passes through
-	 * anyone, and anyone through it: where it is as it walks is where it's led.
+	 * anyone, and anyone through it: where it is as it walks is where it's led. Two who both move, one
+	 * of them on its way to a seat, pass through each other too: head-on, as two who trade sides of a
+	 * table walk, each would push the other back for good, and neither would ever sit.
 	 */
 	const makeWay = (dt: number): void => {
 		const pull = Math.min(1, dt * 10) * 0.5;
@@ -698,6 +700,7 @@ export function createCrowd({ members, grid, ground, random }: CrowdOptions): Cr
 			for (let j = i + 1; j < avatars.length; j++) {
 				const b = avatars[j];
 				if (!b || b.wanders || !movable(b) || (!isMoving(a) && !isMoving(b))) continue;
+				if (isMoving(a) && isMoving(b) && (a.seat !== null || b.seat !== null)) continue;
 				const dx = b.x - a.x;
 				const dz = b.z - a.z;
 				// Squared first: most pairs stand far apart, and a root on every one shows on a phone.

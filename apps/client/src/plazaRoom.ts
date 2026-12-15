@@ -46,6 +46,8 @@ export interface PlazaRoom {
 	 * the one before.
 	 */
 	attach(plaza: RoomPlaza): () => void;
+	/** Whether a plaza is attached: the room, as it is, drawn in it. */
+	readonly attached: boolean;
 	/**
 	 * Where the 2D plaza has the player while it shows in place of the 3D one: at `table`, sitting
 	 * in a seat there that no member holds, or in the plaza, `null`, standing up where they sat. It
@@ -159,8 +161,9 @@ export function createPlazaRoom({
 		for (const { id, name, away, you, team, crown } of roster) {
 			// A key this app can't draw counts as none: the member wears their id's.
 			const character = readCharacterKey(characters.get(id) ?? null);
-			// A bot gives its seat up to a person, and every screen then moves it on; and it strolls
-			// on its own, off the tables' seats.
+			// A bot gives its seat up to a person, and every screen then moves it on; it strolls on
+			// its own, off the tables' seats; and the plaza's walkers stay as they are with it there,
+			// so that a public room's table of bots doesn't empty the plaza.
 			const bot = isBot.has(id);
 			const mark = team ? { mark: teamMark() } : {};
 			const icon = crown ? { icon: CROWN } : {};
@@ -173,6 +176,7 @@ export function createPlazaRoom({
 					character,
 					givesUpSeat: bot,
 					strolls: bot,
+					sparesWalkers: bot,
 				});
 			}
 		}
@@ -401,6 +405,9 @@ export function createPlazaRoom({
 		},
 		get roster() {
 			return roster;
+		},
+		get attached() {
+			return plaza !== undefined;
 		},
 		attach(next) {
 			release?.();

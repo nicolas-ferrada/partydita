@@ -2,6 +2,26 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.69.2
+
+- **The plaza no longer changes as you come in.** The people strolling the plaza now wait until your room has loaded, then appear all at once, as many as stay. Before, they showed as the plaza loaded, and a moment later some vanished, others popped up elsewhere, and some jumped.
+- **Bots leave the plaza its strollers.** A public room's bots sit at the table without sending anyone strolling away, so alone in a public room the plaza stays as lively. People who come in still take a stroller's place.
+
+## 0.69.1
+
+- **No more getting stuck on the way to a seat.** When people at the table change seats, two who cross the table's front face to face now pass each other and sit down. Before, they could stand nose to nose, walking on the spot.
+- **Back from a pause, the game catches up.** After "Play here" or "Try again", the game you were in hears its room come back, as after a dropped connection. A clue you were writing in the Impostor is sent again, so the one that counts is the one on your screen.
+
+## 0.69.0
+
+- **New game: ¡Cambio!** Everyone plays the same one-button microgame at once, each on their own screen, and it changes every few seconds, faster and faster. Each microgame has a goal you can see: reach it to keep your heart, then keep going for points until the change. With 3 or more, the last one standing wins; with 2, you share your hearts and chase your record of the night.
+- **Seven microgames:** blow up a balloon, jump the rope, dodge between two lanes, stack a tower that gets cut, cross a gap with a stick, make a charged jump, and stick knives into a turning log.
+- **Tap or hold, learned in one try.** The first block brings the four tap microgames, and the second opens with a hold one. Before each microgame, a finger shows how to play it: it taps twice, or it presses and a ring fills. A tap on a hold microgame shows why it missed.
+- **The change pays.** Each face carries your points for the whole match. At each change, the screen freezes for an instant and your points fly into that total. The last beats of each microgame tick, so you hear the change coming.
+- **¡Cambio! is a round of Shuffle too,** on its wheel and in public rooms: one to three microgames, with no hearts, and whoever passes the most wins the round.
+- **Your profile** shows your best ¡Cambio! as how far you got.
+- **The night's awards always come last** in the list of games, with ¡Cambio! just before them.
+
 ## 0.68.3
 
 - **The night's final no longer covers the plaza on a phone.** While a game takes the whole screen and the plaza shrinks to a thin strip at the top, the "Final · ×2" mark no longer sits over the players at the table. The night's card still says when the final is next.

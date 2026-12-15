@@ -1,9 +1,11 @@
 <script lang="ts">
-	// ¡Infla!: the star on a foot pump, its hose running to the balloon, which grows while the button
-	// is held toward the dashed outline and the good zone around it. While it's held, the star hops on
-	// the pump, straining, and the pump squashes under it; let go, it stands still. A balloon let go in
-	// the zone flies off, and the next comes, half blown up past the goal; popped, it bursts; let go
-	// short, it goes flat. With less motion asked for, nothing hops or flies.
+	// ¡Infla!: the star on a foot pump, its hose running to the balloon, which swells as the button
+	// goes down and grows while it's held toward the dashed outline and the good zone around it. While
+	// it's held, the star hops on the pump, straining, and the pump squashes under it; let go, it
+	// stands still. A balloon let go in the zone flies off, and the next comes, half blown up past the
+	// goal; popped, it bursts; let go short, as a tap does, it sags back down onto its mouth, limp, far
+	// from the outline it needed. With less motion asked for, nothing hops or flies, and a balloon let
+	// go short is limp at once.
 	import type { Character } from '@partydita/protocol';
 	import { balloonAt, inflaLook, MOUTH, STAGE_VIEW, type Ellipse } from '../looks';
 	import type { Pose } from '../reaction';
@@ -86,14 +88,7 @@
 	{#if look.popped}
 		<polygon class="ink burst" points={burst} stroke-width="3" />
 	{:else if look.flat}
-		<ellipse
-			class="ink rubber"
-			cx={MOUTH.x}
-			cy={MOUTH.y - 8}
-			rx={Math.max(20, balloonAt(look.scale).rx * 1.2)}
-			ry="9"
-			stroke-width="3"
-		/>
+		<g class="sag">{@render balloon(look.scale)}</g>
 	{:else}
 		<g class={[gone && 'fly']}>{@render balloon(look.scale)}</g>
 	{/if}
@@ -172,9 +167,15 @@
 	}
 
 	.pump,
-	.pumper {
+	.pumper,
+	.sag {
 		transform-box: fill-box;
 		transform-origin: 50% 100%;
+	}
+
+	/* Let go short: limp, flattened onto its mouth. */
+	.sag {
+		transform: scale(1.15, 0.3);
 	}
 
 	/* A hop on the pump every half second, its feet squashing it as they come down. */
@@ -190,6 +191,11 @@
 		/* A balloon let go in the zone holds a moment, then floats up out of sight. */
 		.fly {
 			animation: fly 1.6s forwards;
+		}
+
+		/* One let go short loses its air: it shrinks back, wobbling, and slumps onto its mouth. */
+		.sag {
+			animation: sag 0.6s ease-in;
 		}
 	}
 
@@ -219,6 +225,20 @@
 
 		50% {
 			transform: none;
+		}
+	}
+
+	@keyframes sag {
+		from {
+			transform: none;
+		}
+
+		35% {
+			transform: scale(0.8, 0.85);
+		}
+
+		65% {
+			transform: scale(1.05, 0.5);
 		}
 	}
 
