@@ -50,7 +50,6 @@ export const CAMBIO_MICROGAMES = [
 	'puente',
 	'salto',
 	'tronco',
-	'bajar',
 ] as const;
 
 export type CambioMicrogame = (typeof CAMBIO_MICROGAMES)[number];

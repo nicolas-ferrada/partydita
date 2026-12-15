@@ -68,6 +68,7 @@ export function cuerdaPrecision(tick: number, jumpAt: number, airTicks: number):
 
 export const cuerda: Microgame<CuerdaState> = {
 	id: 'cuerda',
+	control: 'tap',
 
 	ticks: (_level, speed) => scale(CUERDA.ticks, speed),
 

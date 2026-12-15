@@ -10,13 +10,13 @@
 	import type { GameTranslate } from '@partydita/game-kit';
 	import type { Character } from '@partydita/protocol';
 	import { FINGER } from '../icons';
-	import { CONTROLS, VERBS } from '../microgames';
+	import { VERBS } from '../microgames';
 	import { poseOf, reactionOf } from '../reaction';
 	import type { Run } from '../run';
 	import type { Shown } from '../runner';
+	import { MICROGAME } from '../sim';
 	import type { en } from '../texts/en';
 	import Apila from './Apila.svelte';
-	import Bajar from './Bajar.svelte';
 	import Carril from './Carril.svelte';
 	import Cuerda from './Cuerda.svelte';
 	import Infla from './Infla.svelte';
@@ -47,9 +47,9 @@
 
 	const scene = $derived(shown.scene);
 	const run = $derived(shown.run);
-	const control = $derived(CONTROLS[scene.id]);
+	const control = $derived(MICROGAME[scene.id].control);
 	// Holding the button strains where holding plays: blowing up a balloon, growing a stick, charging
-	// a jump, smashing down a tower.
+	// a jump.
 	const held = $derived('held' in scene.state && scene.state.held);
 	const pose = $derived(
 		poseOf(reactionOf({ out, passed: shown.passed, missed: run.missed, held }), scene.id),
@@ -75,8 +75,6 @@
 	<Salto before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
 {:else if scene.id === 'tronco'}
 	<Tronco before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
-{:else if scene.id === 'bajar'}
-	<Bajar before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} />
 {:else}
 	<Cuerda before={scene.before} current={scene.state} alpha={shown.alpha} {star} {pose} {turners} />
 {/if}

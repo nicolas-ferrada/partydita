@@ -102,6 +102,7 @@ export function puentePrecision(s: PuenteState, k: number, length: number): numb
 
 export const puente: Microgame<PuenteState> = {
 	id: 'puente',
+	control: 'hold',
 
 	ticks: (_level, speed) => scale(PUENTE.ticks, speed),
 

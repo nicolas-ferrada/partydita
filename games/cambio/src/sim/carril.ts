@@ -73,6 +73,7 @@ export function carrilPrecision(tick: number, lo: number, hi: number): number {
 
 export const carril: Microgame<CarrilState> = {
 	id: 'carril',
+	control: 'tap',
 
 	ticks: (_level, speed) => scale(CARRIL.ticks, speed),
 
