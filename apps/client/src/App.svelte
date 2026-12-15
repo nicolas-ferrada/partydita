@@ -236,6 +236,7 @@
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import PlazaBar from './PlazaBar.svelte';
 	import type { PlazaBall } from './plazaBall';
+	import { plazaJoin } from './plazaJoin';
 	import { PHRASE_WORDS, type PlazaMoments } from './plazaMoments';
 	import type { PlazaPinata } from './plazaPinata';
 	import type { PlazaRoom } from './plazaRoom';
@@ -525,7 +526,10 @@
 		play: Play;
 		/** Whether the first-time tip over Play shows. */
 		playTip: PlayTip;
-		/** A public room's countdown to start the game by itself, which takes the tip's place. */
+		/**
+		 * A public room's countdown to start the game by itself, which the chip that takes the tip's
+		 * place offers to join.
+		 */
 		countdown: Readable<PublicCountdown | null>;
 		/** What the room's panel and the bar's Invite need besides the stay. */
 		inRoom: {
@@ -1044,6 +1048,8 @@
 	);
 	const tipState = $derived(fromStore(playTip));
 	const countdownState = $derived(fromStore(countdown));
+	// In a public room, the way to its game over Play: its countdown, or its next round.
+	const join = $derived(plazaJoin(stayRoom, countdownState.current));
 	// The room's chip: its code, and who's in it once the stay has the room, and whether it's public,
 	// with the online dot while the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
 	// chip's markup is a phone's and a computer's alike, but a phone, which shows no faces, mounts
@@ -1757,7 +1763,7 @@
 				canPlay={roomsNow.kind !== 'waiting'}
 				busy={playing}
 				tip={tipState.current}
-				countdown={countdownState.current ?? undefined}
+				{join}
 				invite={inviteFromBar}
 				{inviteWaits}
 				{profileOpen}

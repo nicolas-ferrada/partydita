@@ -264,20 +264,22 @@ const MOVING_ROOM: Room = {
 };
 
 /**
- * The same public room counting down to start its Zapping by itself: its time far enough ahead that
- * its seconds still count while the check walks it.
+ * The same public room counting down to start its Zapping by itself, as those at its table see it:
+ * its time far enough ahead that its seconds still count while the check walks it.
  */
 const COUNTING_ROOM: Room = { ...PUBLIC_ROOM, selected: PUBLIC_ZAPPING, startAt: 60_000 };
-/**
- * The same before Dani arrived, whose arrival puts its start later, as the server gives each
- * newcomer time to look around.
- */
+/** The same with Beto in its plaza, as he comes in, the others at its table. */
+const COUNTING_PLAZA: Room = { ...COUNTING_ROOM, plaza: [BETO] };
+/** The same before Dani arrived. */
 const BEFORE_DANI: Room = { ...COUNTING_ROOM, people: PEOPLE.filter(({ id }) => id !== DANI) };
-const DANI_ARRIVED: Step = { send: changeTo({ ...COUNTING_ROOM, startAt: 80_000 }) };
+const DANI_ARRIVED: Step = { send: changeTo(COUNTING_ROOM) };
+/** The same in the plaza, before Dani arrived, and as she does. */
+const BEFORE_DANI_PLAZA: Room = { ...BEFORE_DANI, plaza: [BETO] };
+const DANI_ARRIVED_PLAZA: Step = { send: changeTo(COUNTING_PLAZA) };
 /** A device whose player sat at a table before, so that the first-time tip over Play is gone. */
 const TIP_SEEN = { 'partydita.playTip': 'seen' };
-/** The countdown over Play, in the plaza. */
-const PLAZA_COUNT = '.over .countdown .count';
+/** The chip over Play in the plaza, which joins a public room's game. */
+const PLAZA_JOIN = '.over .join button.chip';
 
 /** The same public room at the Impostor's podium, Beto seated in the game. */
 const PUBLIC_PODIUM: Room = {
@@ -337,6 +339,12 @@ const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
 	},
 	own: impostor.PRIVATE.civilian(),
 };
+
+/**
+ * The public room playing the Impostor, Beto in its plaza: he came in mid-game, or stood up
+ * from its table.
+ */
+const PUBLIC_PLAYING: Room = { ...PUBLIC_ROOM, ...ROLE_REVEAL, own: null, plaza: [BETO] };
 
 /** Ana streams, and the door that going live turned on is on, which closes with the stream. */
 const STREAMING: Pick<Room, 'live' | 'audience'> = {
@@ -814,25 +822,35 @@ const ROOM: readonly State[] = [
 		room: MOVING_ROOM,
 		steps: [SIT],
 	}),
-	// The public room counting down to start its Zapping by itself, as a player who sat at a table
-	// before finds it in the plaza: over Play, the game and its seconds.
-	stateOf('room/public/countdown', PLAZA_COUNT, { room: COUNTING_ROOM, storage: TIP_SEEN }),
-	// The same, the first time on the device: the countdown in the place of the first-time tip, which
+	// The public room counting down to start its Zapping by itself, with the others at its table, as
+	// a player who sat at a table before finds it in its plaza: over Play, the game, its seconds and
+	// "Join", a chip whose press is Play's.
+	stateOf('room/public/countdown', PLAZA_JOIN, { room: COUNTING_PLAZA, storage: TIP_SEEN }),
+	// The same, the first time on the device: the chip in the place of the first-time tip, which
 	// doesn't show.
-	stateOf('room/public/countdown/first-time', `.controls:not(:has(.tip)) ${PLAZA_COUNT}`, {
-		room: COUNTING_ROOM,
+	stateOf('room/public/countdown/first-time', `.controls:not(:has(.tip)) ${PLAZA_JOIN}`, {
+		room: COUNTING_PLAZA,
 	}),
-	// Its last seconds, big over the plaza: the room's clock opens three seconds before its start, and
-	// "Go!" stays once they're gone, since the faked server never starts the game.
-	stateOf('room/public/countdown/last-seconds', '.last .big', {
-		room: { ...COUNTING_ROOM, clock: 57_000 },
+	// Its press: Beto at the table, where the lobby counts down.
+	stateOf('room/public/countdown/join', named('kit.startNow', 'button'), {
+		room: COUNTING_PLAZA,
 		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
 	}),
-	// Dani arrives, and the countdown goes later: "Dani arrived" over it, for a few seconds.
+	// Dani arrives while it counts: "Dani arrived" over it, for a few seconds.
 	stateOf('room/public/countdown/arrived', named('kit.arrived', 'text', { name: 'Dani' }), {
-		room: BEFORE_DANI,
+		room: BEFORE_DANI_PLAZA,
 		storage: TIP_SEEN,
-		steps: [DANI_ARRIVED],
+		steps: [DANI_ARRIVED_PLAZA],
+	}),
+	// The public room playing, Beto in its plaza, who isn't taken to the game: "Join the next round"
+	// over Play, whose press is Play's.
+	stateOf('room/public/next-round', PLAZA_JOIN, { room: PUBLIC_PLAYING, storage: TIP_SEEN }),
+	// Its press: Beto at the table, watching the game from his seat until the next round seats him.
+	stateOf('room/public/next-round/join', GAME, {
+		room: PUBLIC_PLAYING,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
 	}),
 	// The podium of a public room's game Beto played: the card that asks whether he plays with his
 	// family, after the podium's actions, "Play again" the main one.
@@ -1179,8 +1197,8 @@ const ROOM: readonly State[] = [
 		room: COUNTING_ROOM,
 		steps: [SIT],
 	}),
-	// The same at the table: Dani arrives, and the countdown goes later, which the lobby's foot says over
-	// its seconds, for a few seconds.
+	// The same at the table: Dani arrives, which the lobby's foot says over its seconds, for a few
+	// seconds.
 	stateOf('table/lobby-public-arrived', named('kit.arrived', 'text', { name: 'Dani' }), {
 		room: BEFORE_DANI,
 		steps: [SIT, DANI_ARRIVED],

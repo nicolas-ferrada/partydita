@@ -1,7 +1,6 @@
 // A public room's countdown as the plaza follows it, from fake views of the room: when it starts and
-// which game, while the view counts it, its start going later as people come; who arrived, for a few
-// seconds, someone new in it meanwhile; and what the plaza says over Play and shows big in its last
-// seconds.
+// which game, while the view counts it, its start read from every view; who arrived, for a few
+// seconds, someone new in it meanwhile; and what the plaza says over Play.
 import {
 	LOCALES,
 	translator,
@@ -14,15 +13,7 @@ import {
 import type { RoomPlayer, RoomRef, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { GameRegistry } from './gameHost/registry';
-import {
-	ARRIVAL_MS,
-	arrivedAs,
-	countdownText,
-	followCountdown,
-	LAST_SECONDS,
-	lastSecond,
-	lastSecondText,
-} from './publicCountdown';
+import { ARRIVAL_MS, arrivedAs, countdownText, followCountdown } from './publicCountdown';
 import type { RoomsState } from './rooms';
 
 const LUNA = 'p-5b0f3c2e';
@@ -335,22 +326,5 @@ describe('what the plaza says over Play while it counts', () => {
 	it('says the lobby’s words for a game this app doesn’t have', () => {
 		const i18n = { locale: 'en' as const, t: translator('en') };
 		expect(countdownText(i18n, null, 15)).toBe(i18n.t('kit.nextIn', { seconds: '15' }));
-	});
-});
-
-describe('what the countdown’s last seconds show big', () => {
-	it('shows each of the last seconds, then “Go!” until the room starts the game', () => {
-		expect([5, 4, 3, 2, 1, 0].map(lastSecond)).toEqual([undefined, undefined, 3, 2, 1, 'go']);
-		expect(lastSecond(LAST_SECONDS)).toBe(LAST_SECONDS);
-	});
-
-	it('shows nothing before the server’s clock is known', () => {
-		expect(lastSecond(null)).toBeUndefined();
-	});
-
-	it('says each second, then “Go!” in the language on screen', () => {
-		expect(lastSecondText({ t: translator('en') }, 3)).toBe(3);
-		expect(lastSecondText({ t: translator('en') }, 'go')).toBe('Go!');
-		expect(lastSecondText({ t: translator('es') }, 'go')).toBe('¡Ya!');
 	});
 });

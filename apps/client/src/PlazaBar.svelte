@@ -5,11 +5,12 @@
 	// the room's audience; Play, which sits the player at the table; and Profile, the player's avatar
 	// with their rank's ring, and their level and coins, small, which opens "Your profile". Play waits
 	// while the player may not play yet. The first time on the device, a tip over Play says to start
-	// there, which screen readers hear with it, and closes for good from its X. While a public room
-	// counts down to start the game by itself, its countdown takes the tip's place over Play
-	// (PlazaCountdown), the first time too. In a room the player is one of the members of, Emotes
-	// opens the gestures and quick phrases, and while they stand within reach of the piñata, "Hit
-	// it!" swings at it. The plaza shows through around them.
+	// there, which screen readers hear with it, and closes for good from its X. In a public room, the
+	// way to its game takes the tip's place over Play, the first time too, its press Play's
+	// (PlazaJoin): its countdown, "Zapping in 12 s · Join", or with a game running, "Join the next
+	// round". In a room the player is one of the members of, Emotes opens the gestures and quick
+	// phrases, and while they stand within reach of the piñata, "Hit it!" swings at it. The plaza
+	// shows through around them.
 	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, whether
 	//   Invite shows or not, Profile's level and coins in its word's place, Emotes round over the
 	//   bar's end, its word for screen readers alone, and "Hit it!" over its other end.
@@ -23,10 +24,10 @@
 	// one as a panel it opened closes. Invite is the same button while it waits and once it invites,
 	// so that nothing moves as the player's room comes.
 	import { Avatar, Chip, Icon, TipBubble, type I18n, type Layout } from '@partydita/ui';
-	import PlazaCountdown from './PlazaCountdown.svelte';
+	import PlazaJoin from './PlazaJoin.svelte';
 	import Coins from './profile/Coins.svelte';
+	import type { PlazaJoin as Join } from './plazaJoin';
 	import { coinsOf } from './profile/coins';
-	import type { PublicCountdown } from './publicCountdown';
 
 	let {
 		i18n,
@@ -36,7 +37,7 @@
 		canPlay,
 		busy,
 		tip,
-		countdown,
+		join,
 		invite,
 		inviteWaits = false,
 		profileOpen,
@@ -66,10 +67,10 @@
 		/** Whether the first-time tip over Play shows. */
 		tip: boolean;
 		/**
-		 * A public room's countdown to start the game by itself, while it counts, which takes the tip's
-		 * place. None otherwise.
+		 * In a public room, the way to its game the chip over Play offers, which takes the tip's place:
+		 * its countdown, or its next round. None otherwise.
 		 */
-		countdown?: PublicCountdown | undefined;
+		join?: Join | undefined;
 		/**
 		 * Invites friends to the room the player is in, called straight from the press, which a
 		 * browser needs to share or copy: none out of a room, nor where the player may not invite,
@@ -117,9 +118,9 @@
 			? (['invite', 'profile', 'moments', 'pinata', 'play'] as const)
 			: (['pinata', 'invite', 'play', 'profile', 'moments'] as const),
 	);
-	// The tip, while no countdown takes its place.
-	const tipShows = $derived(tip && countdown === undefined);
-	// Over a phone's bar, Emotes takes room of its own over it, which the tip or the countdown, where
+	// The tip, while no way to a public room's game takes its place.
+	const tipShows = $derived(tip && join === undefined);
+	// Over a phone's bar, Emotes takes room of its own over it, which the tip or the chip, where
 	// either shows, has.
 	const saying = $derived(moments !== undefined);
 </script>
@@ -235,13 +236,13 @@
 		controls: true,
 		computer,
 		saying,
-		roomy: saying && !tipShows && countdown === undefined,
+		roomy: saying && !tipShows && join === undefined,
 		swinging: pinata !== undefined,
 	}}
 >
-	<!-- Over Play: a public room's countdown while it counts, or else the first-time tip. -->
+	<!-- Over Play: the way to a public room's game, or else the first-time tip. -->
 	<div class="over">
-		<PlazaCountdown {i18n} {countdown} />
+		<PlazaJoin {i18n} {join} onJoin={onPlay} />
 		{#if tipShows}
 			<div class="tip" bind:this={tipElement}>
 				<TipBubble
@@ -275,8 +276,8 @@
 </div>
 
 <style>
-	/* A phone's: the tip, or a public room's countdown, over Play, and the bar, along the foot, no
-	   wider than a phone's on a wider screen. Only the bar takes presses: around it, they go through
+	/* A phone's: the tip, or the way to a public room's game, over Play, and the bar, along the foot,
+	   no wider than a phone's on a wider screen. Only the bar takes presses: around it, they go through
 	   to the plaza. */
 	.controls {
 		display: flex;
@@ -498,9 +499,9 @@
 	}
 
 	/* A computer's: the dock at the left and Play at the right, on one line along the foot, the tip
-	   or the countdown over Play, its right edge on Play's, so that it keeps the screen's inset, the
-	   tip's arrow pointing at Play, and out of the line's height, since the plaza's camera keeps the
-	   player clear of the line alone. Only the dock and Play take presses: between them, the plaza
+	   or the way to a public room's game over Play, its right edge on Play's, so that it keeps the
+	   screen's inset, the tip's arrow pointing at Play, and out of the line's height, since the
+	   plaza's camera keeps the player clear of the line alone. Only the dock and Play take presses: between them, the plaza
 	   does. */
 	.computer {
 		position: relative;

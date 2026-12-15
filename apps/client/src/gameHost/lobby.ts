@@ -37,7 +37,8 @@ import { gameTranslator } from './texts';
 /**
  * The room's lobby, as the lobby of the game the room names by `game` draws it, its words in one of
  * `contentLocales` for the host to pick, the languages the build offers, and while a public room
- * counts down, who `arrived` meanwhile, for a few seconds.
+ * counts down, who `arrived` meanwhile, for a few seconds. A public room's lobby lists those at its
+ * table alone, who play its next game, as its view says: whoever is in the plaza only watches it.
  */
 export function lobbySnapshot(
 	room: RoomSnapshot,
@@ -46,7 +47,8 @@ export function lobbySnapshot(
 	arrived?: string,
 ): LobbySnapshot {
 	const { view } = room;
-	const members = membersOf(room);
+	const seated = new Set(view.players.flatMap(({ id, atTable }) => (atTable ? [id] : [])));
+	const members = membersOf(room).filter(({ id }) => view.public !== true || seated.has(id));
 	const bots = members.filter((member) => member.bot).length;
 	return {
 		selected: view.selectedGame,
