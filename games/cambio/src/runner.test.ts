@@ -390,6 +390,11 @@ describe('a block at ×2.0, on the view’s times alone', () => {
 			expect(runner.shown(at(slot.play + slot.ticks))?.moment).toEqual({ kind: 'payoff', i });
 			expect(runner.shown(at(slot.end) - 1)?.moment).toEqual({ kind: 'payoff', i });
 			expect(runner.shown(at(slot.at))?.orderMs).toBe(at(slot.play) - at(slot.at));
+			// How far through its order, which the order's finger and sounds follow.
+			expect(runner.shown(at(slot.at))?.orderAt).toBe(0);
+			const middle = (at(slot.at) + at(slot.play)) / 2;
+			expect(runner.shown(middle)?.orderAt).toBeCloseTo(0.5);
+			expect(runner.shown(at(slot.play))?.orderAt).toBe(1);
 		}
 		expect(runner.shown(at(last.end))?.moment.kind).toBe('after');
 		// Half of ×1.0's: a quarter of a second for each order, a fifth for each payoff.

@@ -18,6 +18,7 @@ import {
 	INFLA,
 	INFLA_POPPED,
 	INFLA_SHORT,
+	inflaStart,
 	PUENTE,
 	PUENTE_LONG,
 	PUENTE_SHORT,
@@ -42,6 +43,16 @@ import {
 export const STAGE_VIEW = '0 -60 360 360';
 
 const lerp = (from: number, to: number, alpha: number): number => from + (to - from) * alpha;
+
+/**
+ * What a hold has grown, `grown` from where it started, drawn `lead` ahead as it starts, so that the
+ * press shows in the very next frame, though the simulation grows it little at first: the lead runs
+ * out at half the growth's pace, so that what's drawn never stops growing, and it's gone once the
+ * hold has grown twice the lead, long before anything a hold is judged on.
+ */
+export function ahead(grown: number, lead: number): number {
+	return grown + Math.max(0, lead - grown / 2);
+}
 
 /** The balloon's mouth, on the hose's end: a balloon grows up and out from it. */
 export const MOUTH = { x: 262, y: 192 } as const;
@@ -84,9 +95,30 @@ export interface InflaLook {
 	readonly count: number;
 }
 
+/** How far ahead of its size a balloon is drawn as a hold starts, in the simulation's millionths. */
+const PUFF = 60_000;
+
+/**
+ * The size balloon `state` is drawn at: its own, but while it's held, and once a hold let it go
+ * short, up to `PUFF` ahead of it as the hold starts, so that it swells as the button goes down,
+ * and never in the good zone before it's there.
+ */
+function drawnSize(state: InflaState): number {
+	const { size, n } = state;
+	if (!state.held && state.status !== INFLA_SHORT) return size;
+	const start = inflaStart(state, n);
+	const low = (state.targets[n] ?? INFLA.target) - state.band;
+	return Math.min(start + ahead(size - start, PUFF), Math.max(size, (size + low) / 2));
+}
+
 export function inflaLook(before: InflaState, state: InflaState, alpha: number): InflaLook {
-	// A new balloon starts at its own size at once, never shrinking from the last one.
-	const size = before.n === state.n ? lerp(before.size, state.size, alpha) : state.size;
+	// A new balloon starts at its own size at once, never shrinking from the last one, and a press
+	// swells the balloon at once, never between the step before it and its own.
+	const pressed = state.held && !before.held;
+	const size =
+		before.n === state.n && !pressed
+			? lerp(drawnSize(before), drawnSize(state), alpha)
+			: drawnSize(state);
 	const target = state.targets[Math.min(state.n, state.targets.length - 1)] ?? INFLA.target;
 	return {
 		scale: scaleOf(size),
@@ -416,6 +448,16 @@ export interface PuenteLook {
 	readonly fell: { readonly walk: number } | null;
 }
 
+/**
+ * How far ahead of its length a stick is drawn as its hold starts, in the simulation's millionths:
+ * about 12 of the square's units, so that the press shows as a stub at once, and a tap's stick falls
+ * short where it can be seen. It runs out long before the shortest gap.
+ */
+const STICK_LEAD = 33_000;
+
+/** A stick `length` long, from its hold, as drawn across the square. */
+const stickOf = (length: number): number => across(ahead(length, STICK_LEAD));
+
 export function puenteLook(before: PuenteState, state: PuenteState, alpha: number): PuenteLook {
 	const { n } = state;
 	// The hero's place in the world: on the edge it stands at, or along the bridge it walks.
@@ -428,31 +470,35 @@ export function puenteLook(before: PuenteState, state: PuenteState, alpha: numbe
 	}
 	const on = (x: number): number => HERO_AT + across(x - hero);
 	const missed = state.status === PUENTE_SHORT || state.status === PUENTE_LONG;
-	const grown = before.held && state.held ? lerp(before.length, state.length, alpha) : state.length;
+	// A press shows its stub at once, never between the step before it and its own.
+	const grown =
+		before.held && state.held
+			? lerp(stickOf(before.length), stickOf(state.length), alpha)
+			: stickOf(state.length);
 	let stick: PuenteLook['stick'] = null;
 	if (state.held) {
-		stick = { x: on(puenteEdge(state, n)), length: across(grown), angle: 0 };
+		stick = { x: on(puenteEdge(state, n)), length: grown, angle: 0 };
 	} else if (state.falling > 0) {
 		// From standing up to lying across, faster and faster.
 		const from = before.falling > 0 ? before.falling : state.fallTicks;
 		const fallen = 1 - lerp(from, state.falling, alpha) / state.fallTicks;
 		stick = {
 			x: on(puenteEdge(state, n)),
-			length: across(state.length),
+			length: stickOf(state.length),
 			angle: 90 * fallen * fallen,
 		};
 	} else if (missed) {
-		stick = { x: on(puenteEdge(state, n)), length: across(state.length), angle: 90 };
+		stick = { x: on(puenteEdge(state, n)), length: stickOf(state.length), angle: 90 };
 	} else if (n > 0 && state.length > 0) {
 		// The bridge just crossed, until the next hold.
-		stick = { x: on(puenteEdge(state, n - 1)), length: across(state.length), angle: 90 };
+		stick = { x: on(puenteEdge(state, n - 1)), length: stickOf(state.length), angle: 90 };
 	}
 	return {
 		platforms: platformsOn(state.lefts, state.widths, hero, HERO_AT),
 		stick,
 		held: state.held,
 		walking: walk && n > 0,
-		fell: missed ? { walk: across(state.length) } : null,
+		fell: missed ? { walk: stickOf(state.length) } : null,
 	};
 }
 
@@ -463,6 +509,20 @@ export const JUMPER_AT = across(SALTO.start);
 /** How far a charge reaches when the jumper is squashed the most, half the stage, and how it's squashed then. */
 const SQUASH_REACH = 500_000;
 const CHARGED = { x: 1.24, y: 0.64 } as const;
+/**
+ * How far ahead of its reach a charge is drawn as its hold starts, in the simulation's millionths:
+ * the jumper crouches as the button goes down, a third of the way to its deepest squash.
+ */
+const CROUCH_LEAD = 150_000;
+
+/** The jumper squashed by a charge that reaches `reach`. */
+function chargedBy(reach: number): Squash {
+	const amount = Math.min(1, reach / SQUASH_REACH);
+	return { x: lerp(1, CHARGED.x, amount), y: lerp(1, CHARGED.y, amount) };
+}
+
+/** How a press crouches the jumper at once: with less motion asked for, as it stays while held. */
+export const CROUCH: Squash = chargedBy(CROUCH_LEAD);
 /** How high a hop in place goes, and a jump at least, and how much higher for each unit it goes. */
 const HOP = 10;
 const LEAP = 18;
@@ -507,9 +567,11 @@ export function saltoLook(before: SaltoState, state: SaltoState, alpha: number):
 		lift = 4 * height * flown * (1 - flown);
 		squash = STRETCH;
 	} else if (state.held) {
-		const charge = before.held ? lerp(before.charge, state.charge, alpha) : state.charge;
-		const amount = Math.min(1, (charge * state.r) / SQUASH_REACH);
-		squash = { x: lerp(1, CHARGED.x, amount), y: lerp(1, CHARGED.y, amount) };
+		// A press crouches at once, never between the step before it and its own.
+		const reach = (charge: number): number => ahead(charge * state.r, CROUCH_LEAD);
+		squash = chargedBy(
+			before.held ? lerp(reach(before.charge), reach(state.charge), alpha) : reach(state.charge),
+		);
 	}
 	return {
 		platforms: platformsOn(state.lefts, state.widths, x, JUMPER_AT).map((platform) => ({
