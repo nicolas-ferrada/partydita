@@ -3940,6 +3940,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A lead, not a floor:** a floor would stall the drawing until the simulation caught up with it; the lead keeps it growing, and is gone before anything a hold is judged on.
 - **What it amends:** 2026-12-14's "¡Cambio!'s seventh rules": the order's icon moves. That entry gets a note.
 - **What it costs:**
+  - ¡Cambio!'s chunk grows by 0.47 KB brotli, 26.51 to 26.98 KB, and its style by 0.09 KB, 3.48 to 3.57 KB. The entry reads 246.29 KB of its 250 KB against 246.21 KB on `dev`, as the names of the commit and the chunks it carries move it: nothing new rides with it [M: `npm run check:size`, 2026-12-14, on the branch, against the last measured on `dev`].
   - No new sound file: the reveal's 5.4 KB is fetched as the game mounts, with the others.
   - The drawing leads the simulation by up to 60,000 millionths of a balloon, 12 units of a stick and a third of a crouch in a hold's first moments.
 - **Rejected alternatives:**
