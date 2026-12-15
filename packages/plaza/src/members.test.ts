@@ -47,9 +47,10 @@ function setUp() {
 	const left: number[] = [];
 	const dimmed = new Map<number, boolean>();
 	const worn = new Map<number, Design>();
+	const spare = new Map<number, boolean>();
 	const avatars: MemberAvatars = {
 		crowd,
-		join: (design, x, z) => {
+		join: (design, x, z, spareWalkers = false) => {
 			const { id } = crowd.add({
 				design,
 				x,
@@ -59,6 +60,7 @@ function setUp() {
 				gait: PLAYER_GAIT,
 			});
 			worn.set(id, design);
+			spare.set(id, spareWalkers);
 			return id;
 		},
 		leave: (id) => {
@@ -112,7 +114,20 @@ function setUp() {
 		run(DT);
 		return avatarOf(id);
 	};
-	return { crowd, members, appeared, left, dimmed, worn, clock, viewOf, avatarOf, run, placed };
+	return {
+		crowd,
+		members,
+		appeared,
+		left,
+		dimmed,
+		worn,
+		spare,
+		clock,
+		viewOf,
+		avatarOf,
+		run,
+		placed,
+	};
 }
 
 /** The largest frame-to-frame change of a pose's channel. */
@@ -240,6 +255,14 @@ describe('createMembers', () => {
 		members.set('bot', { name: 'Bot', away: false, character: null, givesUpSeat: false });
 		expect(members.givesUpSeat(bot)).toBe(false);
 		expect(members.givesUpSeat(-1)).toBe(false);
+	});
+
+	it('spares the walkers for a member who says so, as a bot, and not for anyone else', () => {
+		const { members, spare } = setUp();
+		members.set('bot', { name: 'Bot', away: false, character: null, sparesWalkers: true });
+		members.set('ana', { name: 'Ana', away: false, character: null });
+		expect(spare.get(members.avatarOf('bot') ?? -1)).toBe(true);
+		expect(spare.get(members.avatarOf('ana') ?? -1)).toBe(false);
 	});
 
 	it('updates the name, and dims a member who is away, where they are, until they are back', () => {
