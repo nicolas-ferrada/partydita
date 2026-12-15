@@ -2,7 +2,7 @@
 // Spanish: no title, which the match's banner holds, and its speed; before its one block, how many
 // microgames it has; no hearts, and in their place each one's tally of the round's microgames, the
 // player's own verdicts first from their private view, nobody out; the round's points by each face
-// as its block is played out; and the audience watching it.
+// as its block is played out, and each one's total on their face; and the audience watching it.
 import type { GameSnapshot } from '@partydita/game-kit';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -50,6 +50,10 @@ const stripOf = (html: string): string[] => {
 	return [...list.matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map(([, line]) => line ?? '');
 };
 
+/** One player's tally of the round's 3 microgames, and their points in it, as the strip says them. */
+const tallied = (name: string, made: number, points: number): string =>
+	[t('tally.of', { name, made, count: 3 }), t('total.of', { name, count: points })].join('. ');
+
 /** How many of the elements of class `name` there are, by their first class. */
 const countOf = (html: string, name: string): number =>
 	html.match(new RegExp(`class="${name}[ "]`, 'g'))?.length ?? 0;
@@ -91,10 +95,10 @@ describe('¡Cambio! as a round of the Zapping', () => {
 		expect(countOf(html, 'pip missed')).toBe(1);
 		expect(countOf(html, 'pip open')).toBe(10);
 		expect(stripOf(html)).toEqual([
-			t('tally.of', { name: 'Beto', made: 0, count: 3 }),
-			t('tally.of', { name: 'Ana', made: 1, count: 3 }),
-			t('tally.of', { name: 'Caro', made: 0, count: 3 }),
-			t('tally.of', { name: 'Dani', made: 0, count: 3 }),
+			tallied('Beto', 0, 0),
+			tallied('Ana', 1, 2),
+			tallied('Caro', 0, 0),
+			tallied('Dani', 0, 0),
 		]);
 	});
 
@@ -108,26 +112,29 @@ describe('¡Cambio! as a round of the Zapping', () => {
 
 	it('counts the player’s own verdict in their tally as soon as their private view says it', () => {
 		const own = { block: 1, results: [{ ok: true, precision: 700, extra: 1 }, null, null] };
-		expect(stripOf(draw('playing', { own }))[0]).toBe(
-			t('tally.of', { name: 'Beto', made: 1, count: 3 }),
-		);
+		expect(stripOf(draw('playing', { own }))[0]).toBe(tallied('Beto', 1, 1));
 		// Another block's says nothing of this one.
 		const stale = { ...own, block: 2 };
-		expect(stripOf(draw('playing', { own: stale }))[0]).toBe(
-			t('tally.of', { name: 'Beto', made: 0, count: 3 }),
-		);
+		expect(stripOf(draw('playing', { own: stale }))[0]).toBe(tallied('Beto', 0, 0));
 	});
 
 	it('lays the round’s points by each face, and its tally, as its block is played out', () => {
 		const html = draw('playing', { view: ZAPPING_PLAYED });
 		expect(countOf(html, 'extra')).toBe(4);
 		expect(stripOf(html)).toEqual([
-			t('tally.of', { name: 'Beto', made: 2, count: 3 }),
-			t('tally.of', { name: 'Ana', made: 2, count: 3 }),
-			t('tally.of', { name: 'Caro', made: 0, count: 3 }),
-			t('tally.of', { name: 'Dani', made: 2, count: 3 }),
+			tallied('Beto', 2, 3),
+			tallied('Ana', 2, 3),
+			tallied('Caro', 0, 0),
+			tallied('Dani', 2, 4),
 		]);
 		expect(saidOf(html)).toContain(t('waiting'));
+	});
+
+	it('carries each one’s total of the round on their face, with their tally', () => {
+		const html = draw('playing', { view: ZAPPING_PLAYED });
+		const totals = [...html.matchAll(/class="total[^"]*"[^>]*>[\s\S]*?data-words="(\d+)"/g)];
+		expect(totals.map(([, total]) => Number(total))).toEqual([3, 3, 0, 4]);
+		expect(saidOf(html)).toContain(t('extra.of', { name: 'Dani', count: 1, total: 4 }));
 	});
 
 	it('tallies only those still here: one who left drops out', () => {

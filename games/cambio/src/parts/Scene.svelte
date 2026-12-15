@@ -2,7 +2,8 @@
 	// One microgame on the square: its drawing from the simulation's state, its star reacting to how
 	// it goes, and over it, its goal's mark, with the points past it as they come; through its order,
 	// its verb and its control's icon, a finger for a tap and a finger in a ring for a hold; through
-	// its play, the time left as a bar along the square's foot; and once it ended, a check or a cross
+	// its play, the time left as a bar along the square's foot, which burns as a fuse in the last beats
+	// before the change, red with a spark at its end; and once it ended, a check or a cross
 	// in the corner, by its shape and not only its color, and where the run ended on a miss past the
 	// goal, that no heart was lost. It comes in as a TV changing channel, a single sweep of lines that
 	// fades within its order, and not at all with less motion asked for.
@@ -93,8 +94,11 @@
 		</svg>
 	</div>
 {:else if shown.moment.kind === 'play'}
-	<div class="time" aria-hidden="true">
+	<div class={['time', shown.lit && 'lit']} aria-hidden="true">
 		<div class="left" style:transform="scaleX({shown.left})"></div>
+		{#if shown.lit}
+			<div class="spark" style:transform="translateX({shown.left * side}px)"></div>
+		{/if}
 	</div>
 {/if}
 
@@ -170,6 +174,35 @@
 		height: 100%;
 		background: var(--kit-yellow);
 		transform-origin: left;
+	}
+
+	/* The play's last beats: the bar burns down as a fuse, its spark at the end that's left. It
+	   changes once, and flashes nothing. */
+	.lit .left {
+		background: linear-gradient(90deg, var(--kit-red), var(--kit-orange));
+	}
+
+	.spark {
+		position: absolute;
+		top: 50%;
+		left: 0;
+		width: 0;
+		height: 0;
+	}
+
+	.spark::before {
+		position: absolute;
+		top: -9px;
+		left: -9px;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: radial-gradient(
+			var(--ui-prop-cream) 0 25%,
+			var(--kit-yellow) 40%,
+			rgb(var(--kit-yellow-rgb) / 0%) 70%
+		);
+		content: '';
 	}
 
 	.kept {

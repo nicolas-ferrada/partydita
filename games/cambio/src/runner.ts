@@ -9,8 +9,10 @@
 import type { SoundEffect } from '@partydita/game-kit';
 import type { ButtonInput } from '@partydita/game-kit/oneButton';
 import type { CambioPrivateView, CambioView } from '@partydita/protocol';
+import { fuseLit } from './beat';
 import { endsAt, momentAt, playEndOf, playStartOf, seedAt, slotsOf, type Moment } from './block';
 import { createAnyBoard, type AnyBoard, type Board } from './board';
+import { frozenAt } from './freeze';
 import type { Plays } from './plays';
 import { runOf, type Run } from './run';
 import {
@@ -64,12 +66,18 @@ export interface Shown {
 	readonly moment: Moment;
 	/** The microgame on screen, or null before the first and after the last. */
 	readonly scene: Scene | null;
+	/** Its place in its block, as the schedule gives it, or null with no microgame. */
+	readonly slot: Slot | null;
 	/** How far between its last step and the next it is, from 0 to 1. */
 	readonly alpha: number;
 	/** How much of its play's time is left, from 1 to 0. */
 	readonly left: number;
 	/** How long its order lasts, in milliseconds, as the schedule gives it: 0 with no microgame. */
 	readonly orderMs: number;
+	/** Its play's last beats before the change: the time bar burns as a fuse. */
+	readonly lit: boolean;
+	/** Its payoff's first instant, as the change lands: the stage holds still. */
+	readonly frozen: boolean;
 	/**
 	 * How it ended, as this screen knows it, or null while it plays or where it can't know. Passed
 	 * once its goal was met, even where the run ended on a miss past it.
@@ -141,9 +149,12 @@ function shownOf(block: Block, now: number): Shown | null {
 			plays,
 			moment,
 			scene: null,
+			slot: null,
 			alpha: 0,
 			left: 1,
 			orderMs: 0,
+			lit: false,
+			frozen: false,
 			passed: null,
 			run: null,
 		};
@@ -167,9 +178,12 @@ function shownOf(block: Block, now: number): Shown | null {
 		plays,
 		moment,
 		scene,
+		slot,
 		alpha: played !== undefined && moment.kind === 'play' ? clamp(exact - played.tick) : 0,
 		left: moment.kind === 'order' ? 1 : clamp((end - now) / (end - start)),
 		orderMs: start - (view.startsAt + msOf(slot.at)),
+		lit: moment.kind === 'play' && fuseLit(end, view.speed, now),
+		frozen: frozenAt(end, view.startsAt + msOf(slot.end) - end, now),
 		passed,
 		run: runOf(scene),
 	};

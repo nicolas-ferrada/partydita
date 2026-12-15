@@ -1,6 +1,7 @@
 // ¡Cambio!'s screen drawn to HTML, as its first frame: the header in every phase; the block's
-// countdown with what changed and who fell; a microgame's order, with its goal's mark; the strip of
-// hearts in both modes, with everyone's points once a microgame ends, and the pair's score; the
+// countdown with what changed and who fell; a microgame's order, with its goal's mark; its time bar
+// burning as a fuse, and the stage held still as the change lands; the strip of hearts in both
+// modes, with everyone's points once a microgame ends, each one's total, and the pair's score; the
 // podium with how far each one got and its record; what it says where it can't play the block, or
 // watches it; a scene whose run ended on a miss past its goal; the points past a goal as they come;
 // and Apila's tower, cut where a crate overhung, glowing on a perfect.
@@ -9,6 +10,7 @@ import { readCambioGame } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import cambio from '.';
+import { beatMsOf } from './beat';
 import { seedAt } from './block';
 import {
 	ANA,
@@ -20,6 +22,8 @@ import {
 	FELL,
 	NEXT_BLOCK,
 	NOW,
+	PAID,
+	PAYING,
 	PLAYED,
 	SEATS,
 	snapshotOf,
@@ -27,6 +31,7 @@ import {
 	VIEWS,
 	ZOE,
 } from './fixtures';
+import { FREEZE_MS } from './freeze';
 import Game from './Game.svelte';
 import Scene from './parts/Scene.svelte';
 import { runOf } from './run';
@@ -64,6 +69,16 @@ const heartsOf = (html: string): string[] => {
 	const list = /<ul class="hearts[^"]*">([\s\S]*?)<\/ul>/.exec(html)?.[1] ?? '';
 	return [...list.matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map(([, line]) => line ?? '');
 };
+
+/** A player's line in the strip, as a screen reader reads it, with their total of the match. */
+const withTotal = (line: string, name: string, count: number): string =>
+	[line, t('total.of', { name, count })].join('. ');
+
+/** Each face's total, in the strip's order, as drawn. */
+const totalsDrawn = (html: string): number[] =>
+	[...html.matchAll(/class="total[^"]*"[^>]*>[\s\S]*?data-words="(\d+)"/g)].map(([, total]) =>
+		Number(total),
+	);
 
 /** Every aria-label, in order. */
 const labelsOf = (html: string): string[] =>
@@ -199,6 +214,56 @@ describe('Game', () => {
 		);
 		expect(html).not.toContain(t('verb.cuerda'));
 		expect(html).toMatch(/class="time[ "]/);
+		expect(html).not.toMatch(/class="time lit[ "]/);
+		expect(countOf(html, 'spark')).toBe(0);
+	});
+
+	it('burns the time bar as a fuse in the play’s last beats, a spark at its end', () => {
+		const [cuerda] = schedule(['cuerda'], 1, VIEWS.playing.speed);
+		const change = VIEWS.playing.startsAt + msOf((cuerda?.play ?? 0) + (cuerda?.ticks ?? 0));
+		const html = draw(snapshotOf('playing'), change - beatMsOf(VIEWS.playing.speed));
+		expect(html).toMatch(/class="time lit[ "]/);
+		expect(countOf(html, 'spark')).toBe(1);
+	});
+
+	it('holds the stage still as the change lands, and lets it go within the payoff', () => {
+		const [cuerda] = schedule(['cuerda'], 1, VIEWS.playing.speed);
+		const change = VIEWS.playing.startsAt + msOf((cuerda?.play ?? 0) + (cuerda?.ticks ?? 0));
+		expect(draw(snapshotOf('playing'), change + 10)).toMatch(/class="hold frozen[ "]/);
+		const later = draw(snapshotOf('playing'), change + FREEZE_MS + 10);
+		expect(later).toMatch(/class="hold[ "]/);
+		expect(later).not.toContain('frozen');
+		expect(draw(snapshotOf('playing'), change - 10)).not.toContain('frozen');
+	});
+
+	it('carries each one’s total of the match on their face, the blocks over and this one so far', () => {
+		// Beto first, then Ana, Caro and Dani, out.
+		expect(totalsDrawn(draw(snapshotOf('playing')))).toEqual([2, 6, 1, 0]);
+		expect(totalsDrawn(draw(snapshotOf('playing', { view: PLAYED })))).toEqual([6, 8, 3, 0]);
+		expect(totalsDrawn(draw(snapshotOf('playing', { view: DUO_PLAYED })))).toEqual([6, 4]);
+		// The player's own first from their private view.
+		const own = { block: 2, results: [{ ok: true, precision: 800, extra: 3 }, null, null, null] };
+		expect(totalsDrawn(draw(snapshotOf('playing', { own })))[0]).toBe(5);
+	});
+
+	it('pays each face its points into its total as they come, the stage held still', () => {
+		const paying = draw(snapshotOf('playing', { view: PAYING }));
+		expect(paying).toMatch(/class="hold frozen[ "]/);
+		expect(totalsDrawn(paying)).toEqual([4, 7, 3, 0]);
+		const verdict = (extra: number) => ({ ok: true, precision: 800, extra });
+		const own = { block: 2, results: [verdict(1), null, verdict(1), verdict(2)] };
+		// The player's own first, from their private view.
+		expect(totalsDrawn(draw(snapshotOf('playing', { view: PAYING, own })))).toEqual([6, 7, 3, 0]);
+		const paid = draw(snapshotOf('playing', { view: PAID, own }));
+		expect(totalsDrawn(paid)).toEqual([6, 8, 3, 0]);
+		expect(saidOf(paid)).toBe(
+			[
+				t('passed'),
+				t('extra.of', { name: 'Ana', count: 1, total: 8 }),
+				t('extra.of', { name: 'Beto', count: 2, total: 6 }),
+				t('extra.of', { name: 'Caro', count: 0, total: 3 }),
+			].join('. '),
+		);
 	});
 
 	it('sweeps each microgame in within its order, the shortest at ×2.0 too', () => {
@@ -229,17 +294,17 @@ describe('Game', () => {
 
 	it('lists each player’s hearts, the player first, and who’s out', () => {
 		expect(heartsOf(draw(snapshotOf('playing')))).toEqual([
-			t('hearts.of', { name: 'Beto', hearts: 3, max: 4 }),
-			t('hearts.of', { name: 'Ana', hearts: 4, max: 4 }),
-			t('hearts.of', { name: 'Caro', hearts: 2, max: 4 }),
-			t('hearts.out', { name: 'Dani' }),
+			withTotal(t('hearts.of', { name: 'Beto', hearts: 3, max: 4 }), 'Beto', 2),
+			withTotal(t('hearts.of', { name: 'Ana', hearts: 4, max: 4 }), 'Ana', 6),
+			withTotal(t('hearts.of', { name: 'Caro', hearts: 2, max: 4 }), 'Caro', 1),
+			withTotal(t('hearts.out', { name: 'Dani' }), 'Dani', 0),
 		]);
 	});
 
 	it('takes the player’s own heart as soon as their private view says they failed', () => {
 		const own = { block: 2, results: [{ ok: false, precision: 0, extra: 0 }, null, null, null] };
 		expect(heartsOf(draw(snapshotOf('playing', { own })))).toContain(
-			t('hearts.of', { name: 'Beto', hearts: 2, max: 4 }),
+			withTotal(t('hearts.of', { name: 'Beto', hearts: 2, max: 4 }), 'Beto', 2),
 		);
 	});
 
@@ -247,6 +312,8 @@ describe('Game', () => {
 		expect(heartsOf(draw(snapshotOf('playing', { view: DUO_VIEWS.playing })))).toEqual([
 			t('hearts.pair', { hearts: 3, max: 4 }),
 			t('pair.score', { score: 6 }),
+			t('total.of', { name: 'Ana', count: 3 }),
+			t('total.of', { name: 'Beto', count: 1 }),
 		]);
 	});
 
@@ -285,8 +352,8 @@ describe('Game', () => {
 		expect(saidOf(html)).toBe(
 			[
 				t('passed'),
-				t('extra.of', { name: 'Ana', count: 2 }),
-				t('extra.of', { name: 'Beto', count: 1 }),
+				t('extra.of', { name: 'Ana', count: 2, total: 6 }),
+				t('extra.of', { name: 'Beto', count: 1, total: 3 }),
 			].join('. '),
 		);
 		// While the next one plays, none.
@@ -303,9 +370,9 @@ describe('Game', () => {
 		}
 		expect(saidOf(html)).toBe(
 			[
-				t('extra.of', { name: 'Ana', count: 1 }),
-				t('extra.of', { name: 'Beto', count: 2 }),
-				t('extra.of', { name: 'Caro', count: 0 }),
+				t('extra.of', { name: 'Ana', count: 1, total: 8 }),
+				t('extra.of', { name: 'Beto', count: 2, total: 6 }),
+				t('extra.of', { name: 'Caro', count: 0, total: 3 }),
 				t('waiting'),
 			].join('. '),
 		);
@@ -319,6 +386,8 @@ describe('Game', () => {
 		expect(heartsOf(html)).toEqual([
 			t('hearts.pair', { hearts: 3, max: 4 }),
 			t('pair.score', { score: 6 }),
+			t('total.of', { name: 'Ana', count: 6 }),
+			t('total.of', { name: 'Beto', count: 4 }),
 		]);
 		// With 3 or more, no pair's score.
 		expect(countOf(draw(snapshotOf('playing', { view: PLAYED })), 'pair-score')).toBe(0);
@@ -378,9 +447,12 @@ describe('the scene', () => {
 		plays: 'play',
 		moment: { kind: 'play', i: 0, tick: 120 },
 		scene,
+		slot: null,
 		alpha: 0,
 		left: 0.5,
 		orderMs: 500,
+		lit: false,
+		frozen: false,
 		passed: true,
 		run: runOf(scene),
 	} as const satisfies Shown;
