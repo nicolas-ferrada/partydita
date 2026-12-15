@@ -2,6 +2,11 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.68.2
+
+- **A room plays on one device at a time.** Open the same room with your account somewhere else, on your phone and in Discord or in two tabs, and the newest takes your place. The other one pauses: the room stays as it was, frozen behind a notice that says you opened it on another device, with "Play here" to take it back. Before, everyone vanished from that screen with no word why, and the table kept loading.
+- **When a room stops for another reason,** such as full servers, it pauses the same way, with its reason and "Try again".
+
 ## 0.68.1
 
 - **The plaza looks the same on every screen in a room.** The people strolling around the plaza walk the same way for everyone, so you all see each of them in the same place. And when someone stops, they face the same way on every screen.
