@@ -330,7 +330,7 @@ export const pt: FirstMessages = {
 	'bar.playTipClose': 'Fechar a dica',
 	'bar.startsIn': '{game} em {seconds} s',
 	'bar.join': 'Entrar',
-	'bar.nextRound': 'Entrar na próxima rodada',
+	'bar.nextRound': 'Entrar para jogar',
 	'bar.keyEnter': 'Enter',
 	'bar.keyPad': 'A',
 	'friends.close': 'Fechar',
