@@ -2,6 +2,11 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.69.2
+
+- **The plaza no longer changes as you come in.** The people strolling the plaza now wait until your room has loaded, then appear all at once, as many as stay. Before, they showed as the plaza loaded, and a moment later some vanished, others popped up elsewhere, and some jumped.
+- **Bots leave the plaza its strollers.** A public room's bots sit at the table without sending anyone strolling away, so alone in a public room the plaza stays as lively. People who come in still take a stroller's place.
+
 ## 0.69.1
 
 - **No more getting stuck on the way to a seat.** When people at the table change seats, two who cross the table's front face to face now pass each other and sit down. Before, they could stand nose to nose, walking on the spot.

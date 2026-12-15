@@ -118,6 +118,7 @@ import { roomInvites, roomLinker } from './roomLinks';
 import { isMember } from './roomMembers';
 import { roomMemory } from './roomMemory';
 import { createRoomMove } from './roomMove';
+import { roomOnItsWay } from './roomOnItsWay';
 import { followRoomPause } from './roomPause';
 import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
@@ -900,6 +901,18 @@ void i18n.ready.then(() => {
 				// The server's clock in a room, which the walkers stroll on, so that every screen there
 				// draws them alike, as it does the room's bots.
 				sharedNow: () => stayNow()?.clock.now() ?? null,
+				// And they come once the room the player is on their way into says who's in it, as many as
+				// it leaves, on its clock, rather than change as it comes. Not before the room is drawn in
+				// the plaza either, which it's attached to only once built, after its first frame: a room
+				// in already would have them come before its members.
+				walkersWait: () =>
+					!plazaRoom.attached ||
+					roomOnItsWay({
+						rooms: rooms.state,
+						ready: ready.state,
+						signIn: signIn?.state,
+						webSignIn: webSignIn?.state,
+					}),
 				testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 				device,
 				// The day and hour the plaza dresses for the season by. Known as the client builds, so a

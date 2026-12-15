@@ -45,7 +45,7 @@ import {
 	tasksOf,
 	timeFrames,
 } from './perf/session.ts';
-import { MEMBERS } from './perf/room.ts';
+import { MEMBERS, OTHER_PEOPLE } from './perf/room.ts';
 import { longTaskStats, type Memory } from './perf/stats.ts';
 import { readBuild } from './size/build.ts';
 
@@ -74,9 +74,9 @@ const AVATARS = 30;
 const STROLLING = AVATARS - MEMBERS.length;
 /**
  * The local walkers the test build asks for here, whatever its own setting asks: one more for each
- * of the room's members but the player, each of whom takes a walker's place.
+ * of the room's people but the player, each of whom takes a walker's place, as none of its bots do.
  */
-const WALKERS = STROLLING + MEMBERS.length - 1;
+const WALKERS = STROLLING + OTHER_PEOPLE.length;
 
 /**
  * The stunts the test build's plaza plays itself while its frames are measured with them, each in

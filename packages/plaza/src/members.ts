@@ -51,12 +51,18 @@ export interface PlazaMember {
 	 * on their way to sit. Left out, they don't. A change holds from their next walk.
 	 */
 	readonly strolls?: boolean;
+	/**
+	 * Whether the plaza's walkers stay as they are for them, as for a room's bots: none gives way to
+	 * them, and none is skipped for wearing their look. Left out, one gives way to them. Read as
+	 * they're added: an id is a bot's or a person's for good.
+	 */
+	readonly sparesWalkers?: boolean;
 }
 
 /** What the members need of the avatars beyond the crowd (see Avatars). */
 export interface MemberAvatars {
 	readonly crowd: Crowd;
-	join(design: Design, x: number, z: number): number;
+	join(design: Design, x: number, z: number, spareWalkers?: boolean): number;
 	leave(id: number): void;
 	appear(id: number): void;
 	dim(id: number, dimmed: boolean): void;
@@ -416,7 +422,12 @@ export function createMembers(options: MembersOptions): Members {
 		set(id, member) {
 			const r = records.get(id);
 			if (!r) {
-				const avatar = avatars.join(designFor(id, member.character), entrance.x, entrance.z);
+				const avatar = avatars.join(
+					designFor(id, member.character),
+					entrance.x,
+					entrance.z,
+					member.sparesWalkers ?? false,
+				);
 				const added: Record = {
 					avatar,
 					name: member.name,
