@@ -4019,7 +4019,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **How,** the agent's calls within it, which the founder may still change:
   - **The table follows the screen** (`publicTable.ts`): the player is at the table while their screen shows it, by Play, the chip or a tap on the table, and the room is told wherever its view says otherwise, once for each choice on a socket. A socket opened again tells it again, since going away stood them up, as the API's contract asks. One rule covers every way to the table and back, rather than a message on each press.
   - **The chip is a button,** the same chip, lifted, its words in the primary, pressed smaller, with the focus ring the keyboard and a controller show. Screen readers hear it once as it comes, from the status it's in, its seconds a timer, and the button is named by its two parts, since a timer gives its words to no button.
-  - **Only the room's members see it,** since its press sits, which the room's audience can't. The audience is still taken to watch a game as it starts, as before.
+  - **Only the room's members see it,** since its press sits, which the room's audience can't. The audience is still taken to watch a game as it starts, as before. (Amended on 2026-12-15: the audience isn't taken either, and the chip offers it the game to watch, "A public room's audience is offered its game, not taken to it", below.)
   - **"Join the next round" shows while any game runs** and the room doesn't have the player at its table, one who stood up mid-game too: they play that game to its end, and the next round only if they sit again. Its press takes them to the table, where they watch until the room seats them.
   - **The lobby lists the table alone, as the view says:** the player's own face comes as the room has them, a moment after Play.
   - **"Beto arrived" stays:** whoever comes in lands in the plaza, and the line still says the room is filling.
@@ -4075,6 +4075,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each game's line without its "when"** ("You're watching this one" / "Miras este dilema"): seven new texts in three languages for what the chip and the round's banner already say.
   - **The round's flag handed to each phase:** a prop through twelve components, where the screen every phase gets can carry it.
 - [M: unit tests: the helper in every language; the screen's flag, false where the snapshot leaves it out; each game the Zapping plays but ¡Cambio! drawn to HTML in English and Spanish for one who watches, as a round, the chip's words and not the game's line, and on its own, the game's line and not the chip's words (`asRound.test.ts`). `npm run check:a11y`'s new `shuffle/round/watching/line`, which waits for the exact "You're watching" in the Trivia round's controls' place, and `room/public/next-round/join`, which now waits for the Impostor's own line played alone, and their screenshots at 390×844 in Spanish: "Estás mirando" over the dimmed options under the chip's "Estás mirando · Juegas en la próxima ronda"; and alone, "Estás mirando esta ronda. Juegas desde la siguiente." under the chip's "Estás mirando". Not tested on a real phone, inside Discord, or with strangers in the test build's public rooms.]
+
+## 2026-12-15 · A public room's audience is offered its game, not taken to it [D]
+
+- **Decision:** the founder's call (2026-12-15), on the team's recommendation. A public room stopped taking its members from the plaza ("A public room never takes the player from the plaza: Play joins the game", above), but its audience, a full room's newcomers, who can't sit, was still taken to watch each game as it started, from wherever they looked, the Shop or Emotes open too: the same surprise. Now (`architecture.md` § 3.2, § 3.6, § 3.21):
+  - **No game takes a public room's audience to it:** as it starts, as they come in while it runs, and as the next one starts, they stay where they look, the plaza, the Shop or Emotes.
+  - **The chip over Play offers it:** while a game runs, "Room full · Watch the game" / "Sala llena · Ver la partida" / "Sala cheia · Ver a partida", with the audience's eye. Its press, Play's, takes them to watch it, as the room's panel's "Watch the game" does.
+  - **Between games, nothing moves them either:** one who went to watch stays at the table as the game ends, its lobby there, and watches the next one there. Going back to the plaza is theirs.
+  - **A private room's audience is as before:** taken to each game, and back to its plaza as it ends.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **One rule says whom a game takes** (`followSeats.ts`): in a public room, only one it seated as one who plays; anyone else, its audience too, goes to the game by themselves, and one at its table already takes their place there, a member in their seat and the audience to watch.
+  - **"Room full" only while the room has no seat to give** (`audience.seats`, as the audience's card says "The room is full"): one in the audience of a room with a seat, as one who moved there by themselves, reads "Watch the game" alone.
+  - **"Ver la partida" rather than "Mirar la partida":** the room's panel's button says it already for the same press, so the two share the text, which moves to the first screen's texts.
+  - **Its words wrap between their two parts first,** as the table's "You're watching" chip's do: on the founder's phone, "Sala llena ·" over "Ver la partida".
+  - **Nothing while the lobby counts down:** the audience can't sit, and there's no game to watch yet.
+  - **The table's "You're watching" chip and the Zapping's follow stay a member's:** the audience plays as the audience's seat, which votes, rather than waiting for a seat, and its screen says so already. Unchanged here.
+- **Why:** in a public room the plaza moves nobody. A full room's newcomer looking at skins shouldn't be taken into a game they can't play, and one who chose to watch shouldn't be sent away between two games that start by themselves.
+- **What it amends:** today's "A public room never takes the player from the plaza: Play joins the game", whose chip the members alone saw, the audience still taken to each game. That entry gets a note.
+- **What it costs:** the entry carries the chip's third offer and "Room full" in each language's first part, and "Watch the game", which moves there from after it: 247.75 to 247.80 KB brotli of its 250 [M: `npm run check:size`, against `dev` at fc5c9bb2].
+- **Rejected alternatives:**
+  - **The room's panel alone, which offers "Watch the game" already:** a press further, and the plaza would say nothing of the game running.
+  - **Back to the plaza as each game ends, as a private room's audience is:** a public room starts its next game by itself seconds later, so whoever watches would press again for every game.
+  - **"Room full" always:** untrue where the room has a seat to give.
+- [M: unit tests: a public room's game took its audience nowhere, as it started, as they came in, through its rounds, its podium and the next game, and left one who went to watch at the table as it ended, for the next one; one at the table in their own plaza watched it there as it started; a private room's audience was still taken to each game and back; the chip offered the audience the game to watch while one ran, "Room full" only with no seat to give, nothing in the lobby or in a private room, in English, Spanish and Portuguese. `npm run check:a11y`'s `room/public/watch` and `room/public/watch/press`. Not tested on a real phone, inside Discord, or in a full public room of the test build.]
 
 ## Open
 
