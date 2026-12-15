@@ -2,6 +2,11 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.69.1
+
+- **No more getting stuck on the way to a seat.** When people at the table change seats, two who cross the table's front face to face now pass each other and sit down. Before, they could stand nose to nose, walking on the spot.
+- **Back from a pause, the game catches up.** After "Play here" or "Try again", the game you were in hears its room come back, as after a dropped connection. A clue you were writing in the Impostor is sent again, so the one that counts is the one on your screen.
+
 ## 0.69.0
 
 - **New game: ¡Cambio!** Everyone plays the same one-button microgame at once, each on their own screen, and it changes every few seconds, faster and faster. Each microgame has a goal you can see: reach it to keep your heart, then keep going for points until the change. With 3 or more, the last one standing wins; with 2, you share your hearts and chase your record of the night.

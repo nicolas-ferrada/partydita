@@ -554,6 +554,21 @@ describe('personal space', () => {
 		);
 	});
 
+	it('never leaves two on their way to their seats stuck on one another, head-on: they pass, and each sits', () => {
+		// Along one line, as two who trade sides of a table walk: pushed apart, each would keep the
+		// other back for good.
+		const seat = (x: number) => ({ x, z: 2.5, facing: 0, height: 0.4 });
+		const crowd = crowdOf([member(1, 2.5), member(8.5, 2.5)]);
+		crowd.sit(0, seat(8));
+		crowd.sit(1, seat(1.5));
+		film(crowd, 60 * 20, { time: 0 });
+		const [a, b] = crowd.avatars;
+		expect(a?.x).toBeCloseTo(8, 1);
+		expect(b?.x).toBeCloseTo(1.5, 1);
+		expect(a?.sit.value).toBeCloseTo(1, 2);
+		expect(b?.sit.value).toBeCloseTo(1, 2);
+	});
+
 	it('steps neither a walker aside nor anyone for one: they pass', () => {
 		// Standing on one another.
 		const crowd = crowdOf([member(3, 3), member(3.1, 3, PLAYER, true)]);
@@ -715,6 +730,46 @@ describe("strolling past the table's seats", () => {
 		expect(Math.min(...away.slice(out).map(toSeats))).toBeGreaterThanOrEqual(KEEPS);
 		expect(avatar?.x).toBeCloseTo(goal.x, 2);
 		expect(avatar?.z).toBeCloseTo(goal.z, 2);
+	});
+});
+
+describe("moving a seat along at the plaza's table", () => {
+	it('whoever moves a seat as one before them leaves or comes in sits in their new one', () => {
+		// The seats go from the middle outward on either side in turn, so each one moving a seat
+		// crosses the table's front, some one way and some the other.
+		const plaza = createPlazaGrid();
+		const seats = TABLES[0]?.seats ?? [];
+		for (let count = 3; count <= 8; count++) {
+			for (let at = 0; at < count - 1; at++) {
+				for (const leaves of [true, false]) {
+					const members = seats.slice(0, count).map((seat) => member(seat.x, seat.z));
+					const crowd = createCrowd({
+						members,
+						grid: plaza,
+						ground: flat,
+						random: createRandom(1),
+					});
+					seats.slice(0, count).forEach((seat, i) => crowd.place(i, seat.x, seat.z, seat));
+					const clock = { time: 0 };
+					film(crowd, 60, clock);
+					const moving: number[] = [];
+					for (let i = 0; i < count; i++) {
+						if (leaves && i === at) continue;
+						const to = leaves ? (i > at ? i - 1 : i) : i >= at ? i + 1 : i;
+						const seat = seats[to];
+						if (to === i || !seat) continue;
+						crowd.sit(i, seat);
+						moving.push(i);
+					}
+					if (leaves) crowd.walkTo(at, 0, -6);
+					film(crowd, 60 * 15, clock);
+					const standing = moving.filter((i) => (crowd.avatars[i]?.sit.value ?? 0) < 0.99);
+					expect(standing, `${count} seated, ${leaves ? 'leaves' : 'comes in'} at ${at}`).toEqual(
+						[],
+					);
+				}
+			}
+		}
 	});
 });
 
