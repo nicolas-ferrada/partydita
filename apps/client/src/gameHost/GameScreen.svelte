@@ -18,6 +18,9 @@
 	// by their words for screen readers alone, and on a computer the way back says its words. They're
 	// the same buttons wherever they go, so that the focus stays on one as they move, and the game's
 	// place eases from where it was as they change the room they take, never jumping. While the
+	// player only watches the game, a chip at the top of the game's place says so, under the buttons
+	// wherever they go, and, where the room seats them at its next round, that they play then; it goes
+	// as the room seats them, and screen readers hear it once, as it comes. While the
 	// game's module loads, it says so, and shows the shape of a game's screen where that lasts, where
 	// the game then fades in, mounted only then, so that a field it focuses as it mounts takes the
 	// focus; and one that failed to load says why, with "Try again", or, where a newer build took its
@@ -51,6 +54,8 @@
 		live = false,
 		audience = 0,
 		final = false,
+		watching = false,
+		nextRound = false,
 		muted,
 		soundOpen,
 		typing = $bindable(false),
@@ -81,6 +86,10 @@
 		audience?: number;
 		/** Whether the game is the night's final, whose points count double. */
 		final?: boolean;
+		/** Whether the player only watches the game, until the room seats them. */
+		watching?: boolean;
+		/** Whether the room seats the player who watches at the game's next round. */
+		nextRound?: boolean;
 		/** Whether the player turned the sound off, which the button shows. */
 		muted: boolean;
 		/** Whether the sound menu is open. */
@@ -237,6 +246,22 @@
 				/>
 			{/if}
 		</div>
+	</div>
+	<!-- There while the player plays too, so that screen readers hear the chip once, as it comes. -->
+	<div class="watching" role="status">
+		{#if watching}
+			<p class="watch">
+				<Icon name="eye" small />
+				{#if nextRound}
+					<span>
+						<span class="part">{i18n.t('table.watching')}&nbsp;·</span>
+						<span class="part">{i18n.t('table.watchingNext')}</span>
+					</span>
+				{:else}
+					<span>{i18n.t('table.watching')}</span>
+				{/if}
+			</p>
+		{/if}
 	</div>
 	{#if canHide && plazaHidden && tooSlow}
 		<p class="note" role="status">{i18n.t('plaza.tooSlow')}</p>
@@ -522,8 +547,44 @@
 	}
 
 	/* Cramped while the player types, out of the game's way. */
-	.typing .actions {
+	.typing .actions,
+	.typing .watching {
 		display: none;
+	}
+
+	/* While the player watches, the chip that says so, at the top of the game's place: under the
+	   buttons' row, or beside the band, under the band, and over a phone's strip or a computer's
+	   column, the first thing under it. A chip, as the room's others, on the raised tone, but its words
+	   wrap where they're wider than the screen, as on the founder's phone in Spanish: between its two
+	   parts first, the dot ending the first line. */
+	.watching {
+		display: flex;
+		flex: none;
+		justify-content: center;
+	}
+
+	.watch {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
+		max-width: calc(100% - 2 * var(--ui-space-3));
+		min-height: var(--ui-size-chip);
+		margin: var(--ui-space-2) 0;
+		padding: var(--ui-space-1) var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-chip);
+		text-align: center;
+	}
+
+	.watch :global(svg) {
+		flex: none;
+	}
+
+	.part {
+		display: inline-block;
 	}
 
 	.note {

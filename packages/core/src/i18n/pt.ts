@@ -344,6 +344,8 @@ export const pt: FirstMessages = {
 	'table.back': 'Voltar à praça',
 	'table.hidePlaza': 'Ocultar praça',
 	'table.showPlaza': 'Mostrar praça',
+	'table.watching': 'Você está assistindo',
+	'table.watchingNext': 'Você joga na próxima rodada',
 
 	'game.unknown': 'um jogo',
 

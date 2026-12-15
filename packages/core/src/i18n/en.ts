@@ -498,6 +498,11 @@ export const en = {
 	'table.back': 'Back to the plaza',
 	'table.hidePlaza': 'Hide plaza',
 	'table.showPlaza': 'Show plaza',
+	// At the top of a game's table while the player only watches the game, as one who came in
+	// mid-game: that they watch, and where the room seats them at its next round, as the Zapping's
+	// next spin does, that they play then.
+	'table.watching': 'You’re watching',
+	'table.watchingNext': 'You play next round',
 
 	// A game this app doesn't have, as a sentence names it. Each game ships its own name.
 	'game.unknown': 'a game',

@@ -340,6 +340,8 @@ export const es: FirstMessages = {
 	'table.back': 'Volver a la plaza',
 	'table.hidePlaza': 'Ocultar plaza',
 	'table.showPlaza': 'Mostrar plaza',
+	'table.watching': 'Estás mirando',
+	'table.watchingNext': 'Juegas en la próxima ronda',
 
 	'game.unknown': 'un juego',
 
