@@ -16,7 +16,7 @@
 	// its words; and with no plaza to show, in a row at its head, on a computer where they'd be over
 	// the column. Never at its foot, which is a lobby's Start's alone. They're the same buttons
 	// wherever they go, so that the focus stays on one as the plaza hides or shows again.
-	import type { ChunkFailure, Platform, RoomConnection } from '@partydita/core';
+	import type { ChunkFailure, Platform, RoomConnection, RoomSnapshot } from '@partydita/core';
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import { ChunkFailureNote, Icon, IconButton, Wait, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
@@ -32,6 +32,7 @@
 		games,
 		i18n,
 		connection,
+		kept,
 		creating,
 		launch,
 		lobby,
@@ -52,6 +53,11 @@
 		i18n: I18n;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
+		/**
+		 * The room as the stay last had it, where it stopped and keeps it under the pause, or opens it
+		 * again from there.
+		 */
+		kept?: RoomSnapshot | undefined;
 		/**
 		 * Whether the room on its way is one the player creates, which the player will host. Out of a
 		 * room, where every way to the table creates one, unless said otherwise.
@@ -90,8 +96,8 @@
 
 	const id = $props.id();
 	const stay = $derived(connection && fromStore(connection));
-	// The room as it is, or as it last was while it opens again.
-	const room = $derived(stay && 'room' in stay.current ? stay.current.room : undefined);
+	// The room as it is, or as it last was while it opens again or the stay stopped.
+	const room = $derived(stay && 'room' in stay.current ? stay.current.room : kept);
 	const world = $derived(room && worldGame(games, room.view));
 	// Whether the table's shape showed while the code came, which the games' own wait then shows at
 	// once.
@@ -137,7 +143,7 @@
 	{@render notice?.()}
 	{#if lobby}
 		{@const Lobby = lobby}
-		<Lobby {i18n} {games} {connection} {creating} {launch} {shaped} {relaunch} />
+		<Lobby {i18n} {games} {connection} {kept} {creating} {launch} {shaped} {relaunch} />
 	{:else if lobbyFailed}
 		<ChunkFailureNote {i18n} failed={lobbyFailed} {relaunch} onRetry={onRetryLobby} />
 	{:else}

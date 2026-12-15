@@ -166,6 +166,11 @@ function fakeConnection() {
 		in: (room: RoomSnapshot) => set({ phase: 'in', room }),
 		reconnecting: (room: RoomSnapshot) => set({ phase: 'reconnecting', room }),
 		out: () => set({ phase: 'out', exit: { why: 'gone' } }),
+		/** Another device took the room over, and the pause's press opens it again. */
+		stopped: () => {
+			set({ phase: 'out', exit: { why: 'closed', reason: 'replaced', code: 4009 } });
+			set({ phase: 'connecting' });
+		},
 		/** The room's news, after the room took it in. */
 		hear: (message: ServerMessage) => {
 			for (const listener of [...listeners]) listener(message);
@@ -955,6 +960,20 @@ describe('createGameHost: the end', () => {
 		await loaded();
 		rooms.set({ kind: 'finding', way: 'mine' });
 		expect(game.unmounted()).toBe(2);
+	});
+
+	it('keeps the game as it was under the pause of a stay that stopped, and on once it’s back', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		stay.stopped();
+		expect(game.unmounted()).toBe(0);
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
+		stay.in(roomWith({ step: 9 }));
+		expect(game.mounts).toHaveLength(1);
+		expect(context.room.state.step).toBe(9);
 	});
 
 	it('takes a game away whose exit never settles, once the limit has passed', async () => {

@@ -51,6 +51,7 @@ export {
 export type {
 	ActivityPeople,
 	ActivityRoom,
+	AppClose,
 	Device,
 	ExternalLinks,
 	ImageShare,
