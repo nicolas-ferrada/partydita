@@ -50,10 +50,12 @@ export interface GameSound {
 	 * Plays the file at `url` once, as `play` does, but only if it can start right now, in the same
 	 * task: its sound fetched and decoded already, and the audio running. Otherwise nothing, never
 	 * later, so that what the player does, or what the game's own play makes happen, is heard as it
-	 * happens or not at all, with no wait for the room. The app always gives it: a game that plays
-	 * nothing this way needn't call it, nor its tests build it.
+	 * happens or not at all, with no wait for the room. At `rate` times its own speed where given,
+	 * which raises its pitch as much, as a game's music that quickens: 2 is an octave up, and half as
+	 * long. The app always gives it: a game that plays nothing this way needn't call it, nor its tests
+	 * build it.
 	 */
-	playNow?(url: string, gain?: number): void;
+	playNow?(url: string, gain?: number, rate?: number): void;
 }
 
 /** A game's effects, by name. */

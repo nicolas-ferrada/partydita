@@ -1,7 +1,9 @@
 // How the star takes the microgame on screen, and how it looks for it: straining while the button
-// is held to blow up a balloon, jumping for joy once it passed, its eyes crossed and its hat knocked
-// off once it failed, and grey and still while out of the game, watching. Otherwise it's at ease, as
-// each microgame has it: smiling, or in La cuerda, delighted to jump.
+// is held to blow up a balloon, grow a stick or charge a jump, jumping for joy once it passed, its
+// eyes crossed and its hat knocked off once it failed, or once its run ended on a miss past the
+// goal, which still passed, as the scene shows the miss, and grey and still while out of the game,
+// watching. Otherwise it's at ease, as each microgame has it: smiling, or in La cuerda, delighted
+// to jump.
 import type { MicrogameId } from './sim';
 
 export type Reaction = 'calm' | 'effort' | 'joy' | 'miss' | 'out';
@@ -12,13 +14,15 @@ export interface Situation {
 	readonly out: boolean;
 	/** How the microgame ended, as the screen knows it, or null while it plays. */
 	readonly passed: boolean | null;
-	/** The button is held where holding it strains: blowing up a balloon. */
+	/** The run ended on a miss, before the goal or past it. */
+	readonly missed: boolean;
+	/** The button is held where holding it strains: blowing up a balloon, growing a stick, charging a jump. */
 	readonly held: boolean;
 }
 
-export function reactionOf({ out, passed, held }: Situation): Reaction {
+export function reactionOf({ out, passed, missed, held }: Situation): Reaction {
 	if (out) return 'out';
-	if (passed !== null) return passed ? 'joy' : 'miss';
+	if (passed !== null) return passed && !missed ? 'joy' : 'miss';
 	return held ? 'effort' : 'calm';
 }
 
@@ -37,10 +41,12 @@ export interface Pose {
 /** Each microgame's face at ease. */
 const CALM: Readonly<Record<MicrogameId, Pose['face']>> = {
 	infla: 'happy',
-	estaciona: 'happy',
 	cuerda: 'joy',
 	carril: 'happy',
 	apila: 'happy',
+	puente: 'happy',
+	salto: 'happy',
+	tronco: 'happy',
 };
 
 export function poseOf(reaction: Reaction, id: MicrogameId): Pose {

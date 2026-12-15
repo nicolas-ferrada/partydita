@@ -4,13 +4,14 @@
 // quick pace, whether it can be played here, whether it's a mode of the others, the mark of the game
 // that plays rounds of the others, how the room starts one it never picks, the mark of one whose end
 // names no winners, the mark of one with secrets for the secret card in streamer mode, the mark of
-// the one that closes the night, the mark of the one the table recommends to start with, and the
-// dressing the plaza's table wears for it. Every one is launched from and played at the plaza's one
-// table, so that a game joins it with its one line.
+// the one that closes the night, the mark of the one the table recommends to start with, the
+// dressing the plaza's table wears for it, and how a profile says the best game of it. Every one is
+// launched from and played at the plaza's one table, so that a game joins it with its one line.
 import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
 import { card as cambioCard } from '@partydita/cambio/card';
 import { name as cambioName } from '@partydita/cambio/name';
+import { wheelLine as cambioWheel } from '@partydita/cambio/wheelLine';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
 import { name as dilemmaName } from '@partydita/dilemma/name';
 import { wheelLine as dilemmaWheel } from '@partydita/dilemma/wheelLine';
@@ -138,6 +139,12 @@ interface Listing {
 	 * Left out, the table stays as it is at the choice.
 	 */
 	readonly dressing?: DressingId;
+	/**
+	 * How a profile says the player's best game of it, for a game whose score isn't points: as how
+	 * far they got (`reached`), the score's thousands, as ¡Cambio!'s scores count it. Left out, as
+	 * its points.
+	 */
+	readonly best?: 'reached';
 }
 
 /** How the room starts a game it never picks, as the night's awards. */
@@ -268,6 +275,16 @@ export const GAMES: GameRegistry = {
 		secretCard: true,
 		dressing: 'felt',
 	},
+	// No pick of its own: it has no options, so the host's press picks it at the room's defaults.
+	cambio: {
+		name: cambioName,
+		card: cambioCard,
+		wheel: cambioWheel,
+		load: async () => (await import('@partydita/cambio')).default,
+		available: true,
+		dressing: 'tv',
+		best: 'reached',
+	},
 	awards: {
 		name: awardsName,
 		card: awardsCard,
@@ -283,18 +300,9 @@ export const GAMES: GameRegistry = {
 /**
  * The games this app has that a build lists only where it offers them, by their ids in its setting
  * (`VITE_EXTRA_GAMES`, split by commas), as one only the dev environment's server plays yet:
- * production lists none of them.
+ * production lists none of them. None today: ¡Cambio!, the first, plays everywhere now.
  */
-export const EXTRA_GAMES: GameRegistry = {
-	// A prototype: its rules may still change. No pick of its own, since it has no options, and no
-	// line on the Zapping's wheel, since a match plays no round of it yet.
-	cambio: {
-		name: cambioName,
-		card: cambioCard,
-		load: async () => (await import('@partydita/cambio')).default,
-		available: true,
-	},
-};
+export const EXTRA_GAMES: GameRegistry = {};
 
 /** Every game this app has, the extra ones included. */
 export const ALL_GAMES: GameRegistry = { ...GAMES, ...EXTRA_GAMES };

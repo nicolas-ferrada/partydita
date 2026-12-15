@@ -1660,6 +1660,24 @@ const SHUFFLE_MORE = [
 			shows: '.scrim [role="dialog"]',
 		},
 	),
+	// A round of ¡Cambio!, its one block with no hearts, each one's tally in their place, a second
+	// into its first microgame's play, which goes on as the page runs.
+	phase('shuffle', 'round', {
+		view: {
+			...shuffle.VIEWS.round,
+			current: {
+				game: 'cambio',
+				phase: 'playing',
+				deadline: cambio.NOW + 60_000,
+				view: cambio.ZAPPING_VIEWS.playing,
+			},
+		},
+		roomPhase: 'cambio:playing',
+		people: cambio.SEATS,
+		clock: cambio.NOW,
+		deadline: cambio.NOW + 60_000,
+		variant: 'cambio',
+	}),
 ];
 
 // Each phase just after its reveal, past the drumroll.
@@ -1779,8 +1797,11 @@ const IMPOSTOR_GUESSING = {
 
 // ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
 // as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
-// the hearts, at a full table of twelve, whose strip of hearts takes two lines, and with Carril or
-// Apila first instead of La cuerda.
+// the hearts, at a full table of twelve, whose strip of hearts takes two lines, out and watching
+// the others' verdicts, with Carril, Apila, El puente, El salto or Clavar en el tronco first instead
+// of La cuerda, and the block played out, everyone's points in its last microgame side by side,
+// alone and in a game of 2 with their score; and as its last microgame's change lands, each face
+// paid its points into its total, alone and as a round of the Zapping.
 const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
@@ -1799,17 +1820,75 @@ const CAMBIO_MORE = [
 			in: TWELVE,
 			hearts: eachOfTwelve((k) => 4 - (k % 4)),
 			results: eachOfTwelve(() => [null, null, null, null]),
+			extra: eachOfTwelve(() => [null, null, null, null]),
 			out: {},
 			passed: eachOfTwelve(() => 4),
+			points: eachOfTwelve(() => 0),
 			last: null,
 		},
 		people: impostor.TWELVE_SEATS,
 		clock: cambio.NOW,
 		variant: 'twelve',
 	}),
-	...(['carril', 'apila'] as const).map((first) =>
+	// Beto out, watching the others' verdicts over their faces: Ana's check and Caro's cross.
+	phase('cambio', 'playing', {
+		view: cambio.FELL,
+		people: cambio.SEATS,
+		clock: cambio.NOW,
+		variant: 'fell',
+	}),
+	phase('cambio', 'playing', {
+		view: cambio.PLAYED,
+		people: cambio.SEATS,
+		clock: cambio.NOW,
+		variant: 'played',
+	}),
+	phase('cambio', 'playing', {
+		view: cambio.DUO_PLAYED,
+		people: cambio.SEATS,
+		clock: cambio.NOW,
+		variant: 'played-duo',
+	}),
+	// As a round of the Zapping: its countdown, which says how many microgames it has, and its one
+	// block, with each one's tally in place of hearts.
+	...Object.entries(cambio.ZAPPING_VIEWS).map(([name, view]) =>
+		phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, variant: 'zapping' }),
+	),
+	// The block's last microgame just ended, the stage held still as its change lands, and the room
+	// brings everyone's points in it: each face is paid them, flying up into its total of the match;
+	// and the same as a round of the Zapping.
+	...(
+		[
+			['paid', cambio.PAYING, cambio.PAID],
+			['zapping-paid', cambio.ZAPPING_PAYING, cambio.ZAPPING_PAID],
+		] as const
+	).map(([variant, paying, paid]) =>
+		phase(
+			'cambio',
+			'playing',
+			{ view: paying, people: cambio.SEATS, clock: cambio.NOW, variant },
+			{
+				steps: [
+					{
+						send: changeTo({
+							game: {
+								id: 'cambio',
+								phase: 'playing',
+								deadline: cambio.NOW + 60_000,
+								view: paid,
+							},
+							own: null,
+							clock: cambio.NOW,
+							people: cambio.SEATS,
+						}),
+					},
+				],
+			},
+		),
+	),
+	...(['carril', 'apila', 'puente', 'salto', 'tronco'] as const).map((first) =>
 		phase('cambio', 'playing', {
-			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'estaciona', 'infla'] },
+			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'cuerda', 'infla'] },
 			people: cambio.SEATS,
 			clock: cambio.NOW,
 			variant: first,

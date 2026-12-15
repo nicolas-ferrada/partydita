@@ -95,6 +95,9 @@ export const enLater = {
 	'profile.played': '{count} played',
 	'profile.playedOne': '1 played',
 	'profile.best': 'best {points}',
+	// A game's best where its score says how far the player got, as ¡Cambio!'s: the microgame they
+	// reached.
+	'profile.bestReached': 'best: microgame {count}',
 	'profile.anotherGame': 'Another game',
 	// "Your profile": the way to the account screen; how far the player is from being a founder, and
 	// the beta's notice, while the server still makes founders; what playing as a guest means; with

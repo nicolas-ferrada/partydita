@@ -1,13 +1,14 @@
 <script lang="ts">
 	// The game's end, on game-kit's (one game over for every game): how far each one got, ranked as
-	// the room counts it, and who won as it names them, or nobody; with 2, how far the pair got
-	// together, and its record of the night, a new one celebrated; or that it ended for too few
-	// people. Whoever leads the room's flow and is seated goes back to the lobby: its host, or in a
-	// public room anyone seated in it. It plays its fanfare as it comes, to the winners and to a pair
-	// that beat its record.
+	// the room counts it, their points in the game under their name, which order those who fell in the
+	// same microgame, and who won as it names them, or nobody; with 2, the pair's score, and its record
+	// of the night, a new one celebrated; or that it ended for too few people. Whoever leads the
+	// room's flow and is seated goes back to the lobby: its host, or in a public room anyone seated in
+	// it. It plays its fanfare as it comes, to the winners and to a pair that beat its record.
 	import {
 		GameEnd,
 		namesList,
+		pointsOf,
 		soundsOf,
 		standingsOf,
 		type GameSeat,
@@ -16,7 +17,7 @@
 		type KitTranslate,
 		type ServerClock,
 	} from '@partydita/game-kit';
-	import type { CambioPhaseViews } from '@partydita/protocol';
+	import { cambioReachedOf, type CambioPhaseViews } from '@partydita/protocol';
 	import { onMount, untrack } from 'svelte';
 	import { endingOf } from '../ending';
 	import type { en } from '../texts/en';
@@ -57,7 +58,8 @@
 
 	const ending = $derived(endingOf(view));
 	const standings = $derived(standingsOf(view.scores, view.players, view.winners));
-	const points = (count: number): string => t('reached', { count });
+	const points = (score: number): string => t('reached', { count: cambioReachedOf(score) });
+	const detailOf = (id: string): string => pointsOf(kit, view.points[id] ?? 0);
 
 	const headline = $derived.by((): string | null => {
 		switch (ending.kind) {
@@ -66,7 +68,7 @@
 			case 'nobody':
 				return t('over.nobody');
 			case 'pair':
-				return t('over.together', { count: ending.together });
+				return t('over.together', { count: ending.score });
 			case 'winners': {
 				const names = namesList(ending.winners.map(nameOf), t('and'));
 				return t(ending.winners.length === 1 ? 'over.wins' : 'over.win', { names });
@@ -103,6 +105,7 @@
 	{nameOf}
 	{labelOf}
 	{points}
+	{detailOf}
 	{leading}
 	{watching}
 	{disabled}

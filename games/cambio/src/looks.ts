@@ -5,34 +5,54 @@
 import {
 	APILA,
 	APILA_FELL,
-	APILA_PASSED,
 	APILA_PLAYING,
+	apilaCut,
 	apilaHanging,
 	apilaSway,
 	apilaTop,
+	apilaWidth,
 	CARRIL_CRASHED,
-	CARRIL_PASSED,
 	CARRIL_RIDING,
-	CUERDA_PASSED,
+	CUERDA_CLEARED,
 	CUERDA_TANGLED,
-	ESTACIONA,
-	ESTACIONA_CRASHED,
-	ESTACIONA_MOVING,
-	ESTACIONA_SHORT,
 	INFLA,
 	INFLA_POPPED,
 	INFLA_SHORT,
+	inflaStart,
+	PUENTE,
+	PUENTE_LONG,
+	PUENTE_SHORT,
+	puenteEdge,
+	SALTO,
+	SALTO_FELL,
+	SALTO_PLAYING,
+	saltoMid,
+	TRONCO,
+	TRONCO_HIT,
+	TRONCO_PLAYING,
 	type ApilaState,
 	type CarrilState,
 	type CuerdaState,
-	type EstacionaState,
 	type InflaState,
+	type PuenteState,
+	type SaltoState,
+	type TroncoState,
 } from './sim';
 
 /** The square's view box: its 360 units a side, from 60 over the scene's top. */
 export const STAGE_VIEW = '0 -60 360 360';
 
 const lerp = (from: number, to: number, alpha: number): number => from + (to - from) * alpha;
+
+/**
+ * What a hold has grown, `grown` from where it started, drawn `lead` ahead as it starts, so that the
+ * press shows in the very next frame, though the simulation grows it little at first: the lead runs
+ * out at half the growth's pace, so that what's drawn never stops growing, and it's gone once the
+ * hold has grown twice the lead, long before anything a hold is judged on.
+ */
+export function ahead(grown: number, lead: number): number {
+	return grown + Math.max(0, lead - grown / 2);
+}
 
 /** The balloon's mouth, on the hose's end: a balloon grows up and out from it. */
 export const MOUTH = { x: 262, y: 192 } as const;
@@ -70,69 +90,46 @@ export interface InflaLook {
 	readonly popped: boolean;
 	/** Let go short: it goes flat. */
 	readonly flat: boolean;
-	/** The balloons done, and how many there are: two at level 3. */
+	/** The balloons done, and how many there are: more than fit in the time. */
 	readonly done: number;
 	readonly count: number;
 }
 
+/** How far ahead of its size a balloon is drawn as a hold starts, in the simulation's millionths. */
+const PUFF = 60_000;
+
+/**
+ * The size balloon `state` is drawn at: its own, but while it's held, and once a hold let it go
+ * short, up to `PUFF` ahead of it as the hold starts, so that it swells as the button goes down,
+ * and never in the good zone before it's there.
+ */
+function drawnSize(state: InflaState): number {
+	const { size, n } = state;
+	if (!state.held && state.status !== INFLA_SHORT) return size;
+	const start = inflaStart(state, n);
+	const low = (state.targets[n] ?? INFLA.target) - state.band;
+	return Math.min(start + ahead(size - start, PUFF), Math.max(size, (size + low) / 2));
+}
+
 export function inflaLook(before: InflaState, state: InflaState, alpha: number): InflaLook {
-	// A new balloon starts small at once, never shrinking from the last one.
-	const size = before.n === state.n ? lerp(before.size, state.size, alpha) : state.size;
+	// A new balloon starts at its own size at once, never shrinking from the last one, and a press
+	// swells the balloon at once, never between the step before it and its own.
+	const pressed = state.held && !before.held;
+	const size =
+		before.n === state.n && !pressed
+			? lerp(drawnSize(before), drawnSize(state), alpha)
+			: drawnSize(state);
 	const target = state.targets[Math.min(state.n, state.targets.length - 1)] ?? INFLA.target;
 	return {
 		scale: scaleOf(size),
 		target: scaleOf(target),
-		low: scaleOf(target - INFLA.band),
-		high: scaleOf(target + INFLA.band),
+		low: scaleOf(target - state.band),
+		high: scaleOf(target + state.band),
 		held: state.held,
 		popped: state.status === INFLA_POPPED,
 		flat: state.status === INFLA_SHORT,
 		done: state.n,
 		count: state.targets.length,
-	};
-}
-
-/** Where the car's front starts, and where the farthest space ends, its post still on the stage. */
-const ROAD_START = 122;
-const ROAD_END = 338;
-const FARTHEST = ESTACIONA.markMin + ESTACIONA.markStep * ESTACIONA.markSteps + ESTACIONA.half;
-
-/** Where on the stage, across, a car's front is `pos` millionths along the road. */
-export const roadX = (pos: number): number =>
-	ROAD_START + (pos * (ROAD_END - ROAD_START)) / FARTHEST;
-
-export interface EstacionaLook {
-	/** The car's front. */
-	readonly front: number;
-	/**
-	 * The space's middle, where the car is drawn parked, and its two ends: past the far one, it
-	 * crashes.
-	 */
-	readonly mark: number;
-	readonly near: number;
-	readonly far: number;
-	/** Moving, and how: braking, or still driving on, which the speed lines trail. */
-	readonly braking: boolean;
-	readonly speeding: boolean;
-	readonly crashed: boolean;
-	readonly short: boolean;
-}
-
-export function estacionaLook(
-	before: EstacionaState,
-	state: EstacionaState,
-	alpha: number,
-): EstacionaLook {
-	const moving = state.status === ESTACIONA_MOVING;
-	return {
-		front: roadX(lerp(before.pos, state.pos, alpha)),
-		mark: roadX(state.mark),
-		near: roadX(state.mark - state.half),
-		far: roadX(state.mark + state.half),
-		braking: moving && state.braking,
-		speeding: moving && !state.braking,
-		crashed: state.status === ESTACIONA_CRASHED,
-		short: state.status === ESTACIONA_SHORT,
 	};
 }
 
@@ -171,10 +168,8 @@ export interface CuerdaLook {
 	/** How the jumper's squashed, from its feet. */
 	readonly squash: Squash;
 	readonly tangled: boolean;
-	readonly passed: boolean;
-	/** The passes cleared, and how many there are. */
-	readonly cleared: number;
-	readonly count: number;
+	/** Every pass cleared, the one past the goal too: it lands at once, to jump for joy. */
+	readonly finished: boolean;
 }
 
 /** How far through its turn the rope is at step `tick`, from the passes under the feet. */
@@ -215,21 +210,19 @@ export function cuerdaLook(before: CuerdaState, state: CuerdaState, alpha: numbe
 	const tick = lerp(before.tick, state.tick, alpha);
 	const turn = turnAt(state.passes, tick);
 	const bow = bowOf(turn);
-	// Cleared, it lands at once to jump for joy, never hanging where its last jump left it.
-	const passed = state.status === CUERDA_PASSED;
+	// Every pass cleared, it lands at once to jump for joy, never hanging where its last jump left it.
+	const finished = state.status === CUERDA_CLEARED;
 	return {
 		turn,
 		bow,
 		controlY: HANDS.y + 2 * SAG * bow,
 		front: bow >= 0,
-		lift: passed
+		lift: finished
 			? 0
 			: lerp(liftOf(before.up, state.airTicks), liftOf(state.up, state.airTicks), alpha),
-		squash: passed ? { x: 1, y: 1 } : squashAt(state, tick),
+		squash: finished ? { x: 1, y: 1 } : squashAt(state, tick),
 		tangled: state.status === CUERDA_TANGLED,
-		passed,
-		cleared: state.next,
-		count: state.passes.length,
+		finished,
 	};
 }
 
@@ -267,10 +260,6 @@ export interface CarrilLook {
 	readonly road: number;
 	readonly riding: boolean;
 	readonly crashed: boolean;
-	readonly passed: boolean;
-	/** The obstacles past, and how many there are. */
-	readonly cleared: number;
-	readonly count: number;
 }
 
 export function carrilLook(before: CarrilState, state: CarrilState, alpha: number): CarrilLook {
@@ -293,9 +282,6 @@ export function carrilLook(before: CarrilState, state: CarrilState, alpha: numbe
 		road: tick * perStep,
 		riding: state.status === CARRIL_RIDING,
 		crashed,
-		passed: state.status === CARRIL_PASSED,
-		cleared: state.next,
-		count: state.at.length,
 	};
 }
 
@@ -309,52 +295,73 @@ const BASE_TOP = 238;
 /** The top of the tower's box at `height`: 1 for the first, on the base; 0 for the base. */
 export const boxTop = (height: number): number => BASE_TOP - height * BOX_HEIGHT;
 
-/** Across the square, a position in the simulation's millionths of the stage. */
+/** Across the square, a position or a width in the simulation's millionths of the stage. */
 const across = (millionths: number): number => (millionths * 360) / 1_000_000;
 
 /** The base's middle, across. */
 export const APILA_BASE = across(APILA.base);
 
-export interface ApilaLook {
-	/** A box's width, and the base's, the same. */
+/** A box across the square: its middle and its width. */
+export interface Span {
+	readonly x: number;
 	readonly width: number;
-	/** Each landed box's middle across, from the bottom, as the tower sways. */
-	readonly tower: readonly number[];
-	/** The box hanging from the crane or falling from it: its middle across and its top. */
-	readonly box: { readonly x: number; readonly y: number } | null;
+}
+
+/** How far a box that fell whole comes to rest past the tower's widest side, across. */
+const BESIDE = 6;
+
+export interface ApilaLook {
+	/** The base's width, as wide as the first box; its middle is `APILA_BASE`. */
+	readonly base: number;
+	/** Each landed box, from the bottom, as the tower sways: its middle across and its width. */
+	readonly tower: readonly Span[];
+	/** The box hanging from the crane or falling from it: its middle across, its width and its top. */
+	readonly box: (Span & { readonly y: number }) | null;
 	/** The trolley across, which carries the box. */
 	readonly trolley: number;
-	/** The box that fell off: its middle and top where it landed, and the side it tumbles to. */
-	readonly fell: { readonly x: number; readonly y: number; readonly side: 1 | -1 } | null;
+	/**
+	 * What the last landing cut off, until the next box is let go: its middle and its width where it
+	 * was as the box landed, its top there, how far down the ground is from there, and the side of the
+	 * tower it falls on.
+	 */
+	readonly cut:
+		(Span & { readonly y: number; readonly drop: number; readonly side: 1 | -1 }) | null;
+	/**
+	 * The box that fell whole: its middle, its width and its top where it landed, the middle it comes
+	 * to rest at on the ground beside the tower, and the side it tumbles to.
+	 */
+	readonly fell:
+		(Span & { readonly y: number; readonly rest: number; readonly side: 1 | -1 }) | null;
 	/** The remote's button, down while a box falls. */
 	readonly pressed: boolean;
-	readonly passed: boolean;
-	/** The boxes landed, and how many make the tower. */
-	readonly placed: number;
-	readonly count: number;
+	/** The perfects in a row, the top box's included: the top box glows while it's above 0. */
+	readonly streak: number;
 }
 
 export function apilaLook(before: ApilaState, state: ApilaState, alpha: number): ApilaLook {
 	const k = state.placed.length;
-	const tower = state.placed.map((placed, j) =>
-		across(
+	const tower = state.placed.map((placed, j) => ({
+		x: across(
 			placed +
 				lerp(apilaSway(state, j + 1, before.tick), apilaSway(state, j + 1, state.tick), alpha),
 		),
-	);
+		width: across(state.widths[j] ?? 0),
+	}));
 	const playing = state.status === APILA_PLAYING;
+	// The box being played is as wide as the top of the tower.
+	const width = across(apilaWidth(state));
 	let box: ApilaLook['box'] = null;
 	let trolley = across(state.dropX);
 	if (playing && state.falling > 0) {
 		// From the hook down to where it lands, faster and faster.
 		const left = lerp(before.falling > 0 ? before.falling : state.fallTicks, state.falling, alpha);
 		const fallen = 1 - left / state.fallTicks;
-		box = { x: trolley, y: HANG_TOP + (boxTop(k + 1) - HANG_TOP) * fallen * fallen };
+		box = { x: trolley, width, y: HANG_TOP + (boxTop(k + 1) - HANG_TOP) * fallen * fallen };
 	} else if (playing && state.tick >= state.from) {
 		const at = (tick: number): number =>
 			apilaHanging(state, k, state.from, Math.max(tick, state.from));
 		trolley = across(lerp(at(before.tick), at(state.tick), alpha));
-		box = { x: trolley, y: HANG_TOP };
+		box = { x: trolley, width, y: HANG_TOP };
 	} else if (playing && k > 0) {
 		// Between a landing and the next box: the trolley goes back to the end it comes in from.
 		const pause = state.pauseTicks;
@@ -362,22 +369,297 @@ export function apilaLook(before: ApilaState, state: ApilaState, alpha: number):
 		const end = apilaHanging(state, k, state.from, state.from);
 		trolley = across(lerp(state.dropX, end, Math.min(1, Math.max(0, back))));
 	}
+	const piece = apilaCut(state);
+	const cut: ApilaLook['cut'] =
+		piece === null
+			? null
+			: {
+					x: across(piece.mid),
+					width: across(piece.width),
+					y: boxTop(k),
+					drop: APILA_GROUND - BOX_HEIGHT - boxTop(k),
+					side: state.cut > 0 ? 1 : -1,
+				};
+	let fell: ApilaLook['fell'] = null;
+	if (state.status === APILA_FELL) {
+		const x = across(state.dropX);
+		const side = state.dropX < apilaTop(state, state.tick) ? -1 : 1;
+		// The tower's farthest edge on that side, the base's included, which it comes to rest past.
+		const reach = [{ x: APILA_BASE, width: across(state.width) }, ...tower]
+			.map((span) => span.x + (side * span.width) / 2)
+			.reduce((far, edge) => (side * edge > side * far ? edge : far));
+		fell = { x, width, y: boxTop(k + 1), rest: reach + side * (width / 2 + BESIDE), side };
+	}
 	return {
-		width: across(2 * state.half),
+		base: across(state.width),
 		tower,
 		box,
 		trolley,
-		fell:
-			state.status === APILA_FELL
-				? {
-						x: across(state.dropX),
-						y: boxTop(k + 1),
-						side: state.dropX < apilaTop(state, state.tick) ? -1 : 1,
-					}
-				: null,
+		cut,
+		fell,
 		pressed: playing && state.falling > 0,
-		passed: state.status === APILA_PASSED,
-		placed: k,
-		count: APILA.boxes,
+		streak: state.streak,
+	};
+}
+
+/** A platform across the square, as the world scrolls: its index, its left side and its width. */
+export interface Platform {
+	readonly k: number;
+	readonly x: number;
+	readonly width: number;
+}
+
+/**
+ * The platforms on the stage, `lefts` and `widths` in the simulation's millionths, scrolled so that
+ * the world's `at` shows at `on` across the square.
+ */
+function platformsOn(
+	lefts: readonly number[],
+	widths: readonly number[],
+	at: number,
+	on: number,
+): Platform[] {
+	const platforms: Platform[] = [];
+	for (const [k, left] of lefts.entries()) {
+		const x = on + across(left - at);
+		const width = across(widths[k] ?? 0);
+		if (x <= 360 && x + width >= 0) platforms.push({ k, x, width });
+	}
+	return platforms;
+}
+
+/** El puente's platforms' top, and where across the stage keeps the hero, as it starts. */
+export const CLIFF_TOP = 196;
+export const HERO_AT = across(PUENTE.edge);
+
+export interface PuenteLook {
+	/** The platforms on the stage, the world scrolled to keep the hero at `HERO_AT`. */
+	readonly platforms: readonly Platform[];
+	/**
+	 * The stick, from its foot on an edge: its foot across, its length, and its angle, 0 standing up
+	 * from the edge and 90 lying across the gap. Null before the first hold.
+	 */
+	readonly stick: { readonly x: number; readonly length: number; readonly angle: number } | null;
+	/** The button is held: the stick grows. */
+	readonly held: boolean;
+	/** The hero walks across the bridge to the far edge. */
+	readonly walking: boolean;
+	/** The stick fell short or long: how far the hero walks along it, to its tip, and falls. */
+	readonly fell: { readonly walk: number } | null;
+}
+
+/**
+ * How far ahead of its length a stick is drawn as its hold starts, in the simulation's millionths:
+ * about 12 of the square's units, so that the press shows as a stub at once, and a tap's stick falls
+ * short where it can be seen. It runs out long before the shortest gap.
+ */
+const STICK_LEAD = 33_000;
+
+/** A stick `length` long, from its hold, as drawn across the square. */
+const stickOf = (length: number): number => across(ahead(length, STICK_LEAD));
+
+export function puenteLook(before: PuenteState, state: PuenteState, alpha: number): PuenteLook {
+	const { n } = state;
+	// The hero's place in the world: on the edge it stands at, or along the bridge it walks.
+	let hero = puenteEdge(state, n);
+	const walk = state.walking > 0 || (before.n === state.n && before.walking > 0);
+	if (walk && n > 0) {
+		const from = before.n === state.n ? before.walking : state.walkTicks;
+		const walked = 1 - lerp(from, state.walking, alpha) / state.walkTicks;
+		hero = lerp(puenteEdge(state, n - 1), puenteEdge(state, n), walked);
+	}
+	const on = (x: number): number => HERO_AT + across(x - hero);
+	const missed = state.status === PUENTE_SHORT || state.status === PUENTE_LONG;
+	// A press shows its stub at once, never between the step before it and its own.
+	const grown =
+		before.held && state.held
+			? lerp(stickOf(before.length), stickOf(state.length), alpha)
+			: stickOf(state.length);
+	let stick: PuenteLook['stick'] = null;
+	if (state.held) {
+		stick = { x: on(puenteEdge(state, n)), length: grown, angle: 0 };
+	} else if (state.falling > 0) {
+		// From standing up to lying across, faster and faster.
+		const from = before.falling > 0 ? before.falling : state.fallTicks;
+		const fallen = 1 - lerp(from, state.falling, alpha) / state.fallTicks;
+		stick = {
+			x: on(puenteEdge(state, n)),
+			length: stickOf(state.length),
+			angle: 90 * fallen * fallen,
+		};
+	} else if (missed) {
+		stick = { x: on(puenteEdge(state, n)), length: stickOf(state.length), angle: 90 };
+	} else if (n > 0 && state.length > 0) {
+		// The bridge just crossed, until the next hold.
+		stick = { x: on(puenteEdge(state, n - 1)), length: stickOf(state.length), angle: 90 };
+	}
+	return {
+		platforms: platformsOn(state.lefts, state.widths, hero, HERO_AT),
+		stick,
+		held: state.held,
+		walking: walk && n > 0,
+		fell: missed ? { walk: stickOf(state.length) } : null,
+	};
+}
+
+/** El salto's posts' top, the water's line, and where across the stage keeps the jumper. */
+export const POST_TOP = 214;
+export const WATER_Y = 262;
+export const JUMPER_AT = across(SALTO.start);
+/** How far a charge reaches when the jumper is squashed the most, half the stage, and how it's squashed then. */
+const SQUASH_REACH = 500_000;
+const CHARGED = { x: 1.24, y: 0.64 } as const;
+/**
+ * How far ahead of its reach a charge is drawn as its hold starts, in the simulation's millionths:
+ * the jumper crouches as the button goes down, a third of the way to its deepest squash.
+ */
+const CROUCH_LEAD = 150_000;
+
+/** The jumper squashed by a charge that reaches `reach`. */
+function chargedBy(reach: number): Squash {
+	const amount = Math.min(1, reach / SQUASH_REACH);
+	return { x: lerp(1, CHARGED.x, amount), y: lerp(1, CHARGED.y, amount) };
+}
+
+/** How a press crouches the jumper at once: with less motion asked for, as it stays while held. */
+export const CROUCH: Squash = chargedBy(CROUCH_LEAD);
+/** How high a hop in place goes, and a jump at least, and how much higher for each unit it goes. */
+const HOP = 10;
+const LEAP = 18;
+const LEAP_PER = 0.3;
+
+export interface SaltoLook {
+	/**
+	 * The posts on the stage, the world scrolled to keep the jumper at `JUMPER_AT`, each with its
+	 * middle across, where a landing is perfect.
+	 */
+	readonly platforms: readonly (Platform & { readonly mid: number })[];
+	/** How wide the perfect landing's zone is, around each post's middle. */
+	readonly perfect: number;
+	/** How high the jumper's feet are over the posts' top. */
+	readonly lift: number;
+	/** How the jumper's squashed, from its feet: charging, stretched in the air, or standing. */
+	readonly squash: Squash;
+	/** The button is held: it charges. */
+	readonly held: boolean;
+	/** It jumped short of the next post or past it, and fell. */
+	readonly fell: boolean;
+	/** The post it stands on, by its index. */
+	readonly on: number;
+	/** The perfect landings in a row, the last one's included: its post glows while above 0. */
+	readonly streak: number;
+}
+
+export function saltoLook(before: SaltoState, state: SaltoState, alpha: number): SaltoLook {
+	// In the air: the jump this step has, or the one it just landed from, which a frame finishes,
+	// unless that landing ended the run, which shows where it ended.
+	const flight =
+		state.air > 0 ? state : before.air > 0 && state.status === SALTO_PLAYING ? before : null;
+	let x = state.x;
+	let lift = 0;
+	let squash: Squash = { x: 1, y: 1 };
+	if (flight !== null) {
+		const from = before.air > 0 ? before.air : state.airTicks;
+		const flown = 1 - lerp(from, state.air, alpha) / state.airTicks;
+		const far = across(Math.abs(flight.to - flight.x));
+		const height = flight.to === flight.x ? HOP : LEAP + far * LEAP_PER;
+		x = lerp(flight.x, flight.to, flown);
+		lift = 4 * height * flown * (1 - flown);
+		squash = STRETCH;
+	} else if (state.held) {
+		// A press crouches at once, never between the step before it and its own.
+		const reach = (charge: number): number => ahead(charge * state.r, CROUCH_LEAD);
+		squash = chargedBy(
+			before.held ? lerp(reach(before.charge), reach(state.charge), alpha) : reach(state.charge),
+		);
+	}
+	return {
+		platforms: platformsOn(state.lefts, state.widths, x, JUMPER_AT).map((platform) => ({
+			...platform,
+			mid: JUMPER_AT + across(saltoMid(state, platform.k) - x),
+		})),
+		perfect: across(2 * state.perfect),
+		lift,
+		squash,
+		held: state.held,
+		fell: state.status === SALTO_FELL,
+		on: state.n,
+		streak: state.streak,
+	};
+}
+
+/**
+ * An angle `alpha` of the way from `from` to `to`, both in millionths of a `turn`, the short way
+ * round, from 0 to `turn`.
+ */
+function turnLerp(from: number, to: number, alpha: number, turn: number): number {
+	let delta = (to - from) % turn;
+	if (delta > turn / 2) delta -= turn;
+	else if (delta < -turn / 2) delta += turn;
+	return (((from + delta * alpha) % turn) + turn) % turn;
+}
+
+/** An angle in millionths of a `turn`, in degrees. */
+const degreesOf = (angle: number, turn: number): number => (angle * 360) / turn;
+
+/** The log's middle and its radius, and the star's feet on the ground under it, where it throws from. */
+export const LOG = { x: 180, y: 80, r: 48 } as const;
+export const THROWER_FEET = 276;
+
+export interface Knife {
+	/** Which, in the order they stuck: those the log came with first. */
+	readonly k: number;
+	/** Where on the square: in degrees clockwise round the log from under it, where knives are thrown. */
+	readonly angle: number;
+	/** The player threw it: not one the log came with. */
+	readonly own: boolean;
+}
+
+export interface TroncoLook {
+	/** How far the log has turned, in degrees clockwise, which its grain follows. */
+	readonly turn: number;
+	/** Which way it turns: 1 clockwise, -1 the other way. */
+	readonly dir: 1 | -1;
+	/** Every knife stuck in it. */
+	readonly knives: readonly Knife[];
+	/** The knife in the air: how far it has flown from the hand up to the log, from 0 to 1. */
+	readonly flying: number | null;
+	/**
+	 * How far the next knife has come to the hand, from 0 to 1, where it's ready: 0 while one flies,
+	 * and once the run is over.
+	 */
+	readonly hand: number;
+	/** The knives left to throw, the one in the hand, in the air or bounced off included. */
+	readonly left: number;
+	/** Where the knife that bounced off arrived, as a knife's `angle`, or null. */
+	readonly bounced: number | null;
+}
+
+export function troncoLook(before: TroncoState, state: TroncoState, alpha: number): TroncoLook {
+	const { turn } = TRONCO;
+	const rot = turnLerp(before.rot, state.rot, alpha, turn);
+	let flying: number | null = null;
+	if (state.flying > 0) {
+		const from = before.flying > 0 ? before.flying : state.flyTicks;
+		flying = 1 - lerp(from, state.flying, alpha) / state.flyTicks;
+	}
+	let hand = 0;
+	if (state.status === TRONCO_PLAYING && state.flying === 0) {
+		// A wait started over sends the knife back at once, never sliding it back.
+		const wait = state.wait <= before.wait ? lerp(before.wait, state.wait, alpha) : state.wait;
+		hand = 1 - wait / state.waitTicks;
+	}
+	return {
+		turn: degreesOf(rot, turn),
+		dir: state.dir < 0 ? -1 : 1,
+		knives: state.stuck.map((angle, k) => ({
+			k,
+			angle: degreesOf((angle + rot) % turn, turn),
+			own: k >= state.obstacles,
+		})),
+		flying,
+		hand,
+		left: state.knives - state.n,
+		bounced: state.status === TRONCO_HIT ? degreesOf((state.last + state.rot) % turn, turn) : null,
 	};
 }

@@ -79,6 +79,7 @@ export const ptLater: LaterMessages = {
 	'profile.played': '{count} partidas',
 	'profile.playedOne': '1 partida',
 	'profile.best': 'recorde {points}',
+	'profile.bestReached': 'recorde: microjogo {count}',
 	'profile.anotherGame': 'Outro jogo',
 
 	'profile.edit': 'Editar sua conta',

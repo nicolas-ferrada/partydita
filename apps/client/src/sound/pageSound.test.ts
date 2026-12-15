@@ -10,6 +10,8 @@ interface Decoded {
 class FakeAudio implements PageAudio<Decoded> {
 	state = 'suspended';
 	readonly started: { readonly url: string; readonly gain: number }[] = [];
+	/** Each sound's rate, in the order they started. */
+	readonly rates: number[] = [];
 	/**
 	 * The sounds started and not stopped: a suspended context holds each where it is, and a resumed
 	 * one plays it on from there.
@@ -40,8 +42,9 @@ class FakeAudio implements PageAudio<Decoded> {
 		return Promise.resolve({ url: new TextDecoder().decode(data) });
 	}
 
-	start(buffer: Decoded, gain: number): void {
+	start(buffer: Decoded, gain: number, rate: number): void {
 		this.started.push({ url: buffer.url, gain });
+		this.rates.push(rate);
 		this.playing.push(buffer.url);
 	}
 
@@ -362,6 +365,22 @@ describe('the page sound, at once', () => {
 		sound.playNow?.('pop.mp3', 0.45);
 		expect(audio?.started.map(({ url }) => url)).toEqual(['pop.mp3']);
 		expect(audio?.started[0]?.gain).toBeCloseTo(0.35 * 0.45);
+	});
+
+	it('plays at the rate asked, faster and higher, and at its own without one', async () => {
+		const { page, sound, audio, setVolume } = setUp();
+		sound.load(['tick.mp3']);
+		page.press();
+		await settle();
+		sound.playNow?.('tick.mp3');
+		sound.playNow?.('tick.mp3', undefined, 2);
+		sound.play('tick.mp3');
+		await settle();
+		expect(audio?.rates).toEqual([1, 2, 1]);
+		// Off, nothing plays, at whatever rate.
+		setVolume(0);
+		sound.playNow?.('tick.mp3', undefined, 2);
+		expect(audio?.rates).toEqual([1, 2, 1]);
 	});
 
 	it('plays nothing, then or later, before its file is decoded, and is ready the next time', async () => {

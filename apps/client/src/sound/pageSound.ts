@@ -19,8 +19,8 @@ export interface PageAudio<Buffer> {
 	resume(): Promise<void>;
 	suspend(): Promise<void>;
 	decode(data: ArrayBuffer): Promise<Buffer>;
-	/** Starts a decoded sound now, at `gain`, from 0 to 1. */
-	start(buffer: Buffer, gain: number): void;
+	/** Starts a decoded sound now, at `gain`, from 0 to 1, and `rate` times its own speed and pitch. */
+	start(buffer: Buffer, gain: number, rate: number): void;
 	/** Stops every sound still playing, for good. */
 	stopAll(): void;
 }
@@ -156,19 +156,19 @@ export function createPageSound<Buffer>({
 				([buffer]) => {
 					const level = volume() * gain;
 					if (now() - asked > LATE_SOUND_MS || !shows() || level <= 0) return;
-					if (context.state === 'running') context.start(buffer, level);
+					if (context.state === 'running') context.start(buffer, level, 1);
 				},
 				() => {},
 			);
 		},
-		playNow(url, gain = 1) {
+		playNow(url, gain = 1, rate = 1) {
 			const context = audio;
 			const level = volume() * gain;
 			if (!context || context.state !== 'running' || !shows() || level <= 0) return;
 			const buffer = ready.get(url);
 			// One never loaded plays nothing now, but is ready the next time.
 			if (buffer === undefined) void decoded(context, url).catch(() => {});
-			else context.start(buffer, level);
+			else context.start(buffer, level, rate);
 		},
 	};
 }

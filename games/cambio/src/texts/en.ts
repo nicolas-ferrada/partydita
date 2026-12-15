@@ -14,17 +14,24 @@ export const en = {
 	startLine: 'One button, faster and faster!',
 	description: 'One-button microgames, one after another, faster and faster. Keep your hearts!',
 	rule1: 'Each microgame says one word: do it with one button, a tap, or a hold you let go.',
-	rule2: 'Fail one and you lose a heart. Every four microgames it gets faster.',
+	rule2:
+		'Miss a microgame’s goal and you lose a heart; past it, every extra is a point. Every four microgames it gets faster.',
 	rule3:
 		'With 3 or more, the last one standing wins. With 2, you share the hearts and chase your record.',
+	// As a round of the Zapping, the rules' last two in their place: no hearts, all play it all.
+	'zapping.rule2':
+		'Each microgame you make counts; past its goal, every extra is a point that breaks ties.',
+	'zapping.rule3': 'No hearts in this round: everyone plays every microgame.',
 	// Under Start in the lobby, while another game is picked.
 	'lobby.pickGame': 'Pick a game',
 	// Each microgame's one word, its order.
 	'verb.infla': 'Pump!',
-	'verb.estaciona': 'Brake!',
 	'verb.cuerda': 'Jump!',
 	'verb.carril': 'Dodge!',
 	'verb.apila': 'Drop!',
+	'verb.puente': 'Cross!',
+	'verb.salto': 'Leap!',
+	'verb.tronco': 'Throw!',
 	// Its control's icon, as a screen reader says it.
 	'control.tap': 'Tap',
 	'control.hold': 'Hold, then let go',
@@ -34,6 +41,17 @@ export const en = {
 	// How a microgame ended, as a screen reader hears it: the stage draws it.
 	passed: 'Made it!',
 	failed: 'Missed!',
+	// The goal met while the microgame goes on, as a screen reader hears it: the goal's mark shows it.
+	goal: 'Made it! Keep going for points',
+	// A miss past the goal, which costs no heart: drawn on the stage, and heard.
+	kept: 'Missed, but no heart lost!',
+	// Points past a microgame's goal, drawn by its mark and by each face, flying into their total, and
+	// each one's as a screen reader hears them, with their total in the match.
+	extra: '+{count}',
+	'extra.of': '{name}: {count} extra, {total} in all',
+	// How each other player's went, as a screen that watches shows it over their face.
+	'mark.passed': '{name} made it',
+	'mark.failed': '{name} missed',
 	// As a block comes: the countdown's words, and what changed.
 	'news.start': 'Get ready!',
 	'news.faster': 'Faster!',
@@ -41,6 +59,9 @@ export const en = {
 	'news.sudden': 'Sudden death!',
 	'news.otra': 'One more!',
 	'news.ready': 'Get ready',
+	// As a round of the Zapping, before its one block: how many microgames it has.
+	'zapping.one': 'One microgame: make it!',
+	'zapping.many': '{count} microgames: make them all!',
 	// Who fell in the block before.
 	'fell.one': '{names} is out',
 	'fell.many': '{names} are out',
@@ -62,6 +83,13 @@ export const en = {
 	'hearts.of': '{name}: {hearts} of {max} hearts',
 	'hearts.out': '{name}: out',
 	'hearts.pair': 'The pair’s hearts: {hearts} of {max}',
+	// As a round of the Zapping, which has no hearts, each one's tally in its place, as a screen reader
+	// says it.
+	'tally.of': '{name}: {made} of {count} made',
+	// With 2, the pair's score beside their hearts, as a screen reader says it.
+	'pair.score': 'The pair’s score: {score}',
+	// Each one's points in the match, on their face, as a screen reader says them.
+	'total.of': '{name}’s points: {count}',
 	// The game's end: how far each one got, who won, or how far the pair got.
 	reached: 'Got to {count}',
 	'over.wins': '{names} wins!',

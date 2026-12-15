@@ -12,13 +12,23 @@ const i18nIn = (locale: Locale): Pick<I18n, 'locale' | 't'> => ({ locale, t: tra
 const en = i18nIn('en');
 const es = i18nIn('es');
 
-/** A fake game, by the name the registry gives it. */
+/**
+ * Fake games, by the names the registry gives them: one whose best is its points, and one whose best
+ * says how far the player got, as ¡Cambio!'s.
+ */
 const GAMES: GameRegistry = {
 	quiz: {
 		name: { en: 'Quick questions', es: '[es] Quick questions', pt: '[pt] Quick questions' },
 		card: fakeCard(),
 		load: () => new Promise(() => {}),
 		available: true,
+	},
+	cambio: {
+		name: { en: 'Switch it', es: '[es] Switch it', pt: '[pt] Switch it' },
+		card: fakeCard(),
+		load: () => new Promise(() => {}),
+		available: true,
+		best: 'reached',
 	},
 };
 
@@ -78,19 +88,23 @@ describe('a game’s name', () => {
 
 describe('a game’s line', () => {
 	it('says how many played and won, and the best score, as the server sent them', () => {
-		expect(gameLine(en, { played: 3, won: 1, best: 2710 })).toBe('3 played · 1 won · best 2,710');
-		expect(gameLine(en, { played: 1, won: 0, best: 0 })).toBe('1 played · 0 won · best 0');
+		expect(gameLine(en, GAMES, { game: 'quiz', played: 3, won: 1, best: 2710 })).toBe(
+			'3 played · 1 won · best 2,710',
+		);
+		expect(gameLine(en, GAMES, { game: 'quiz', played: 1, won: 0, best: 0 })).toBe(
+			'1 played · 0 won · best 0',
+		);
 	});
 
 	it('says it in Spanish from its own texts, the singulars apart', () => {
-		expect(gameLine(es, { played: 3, won: 1, best: 2710 })).toBe(
+		expect(gameLine(es, GAMES, { game: 'quiz', played: 3, won: 1, best: 2710 })).toBe(
 			[
 				es.t('profile.played', { count: 3 }),
 				es.t('profile.wonOne'),
 				es.t('profile.best', { points: 2710 }),
 			].join(' · '),
 		);
-		expect(gameLine(es, { played: 1, won: 2, best: 5 })).toBe(
+		expect(gameLine(es, GAMES, { game: 'quiz', played: 1, won: 2, best: 5 })).toBe(
 			[
 				es.t('profile.playedOne'),
 				es.t('profile.won', { count: 2 }),
@@ -101,7 +115,27 @@ describe('a game’s line', () => {
 	});
 
 	it('writes the best score in the language’s number format', () => {
-		expect(gameLine(es, { played: 3, won: 1, best: 12710 })).toContain('12.710');
+		expect(gameLine(es, GAMES, { game: 'quiz', played: 3, won: 1, best: 12710 })).toContain(
+			'12.710',
+		);
+	});
+
+	it('says the best of a game whose score says how far the player got as the microgame they reached', () => {
+		expect(gameLine(en, GAMES, { game: 'cambio', played: 4, won: 1, best: 21_004 })).toBe(
+			'4 played · 1 won · best: microgame 21',
+		);
+		for (const locale of LOCALES) {
+			const i18n = i18nIn(locale);
+			const line = gameLine(i18n, GAMES, { game: 'cambio', played: 2, won: 0, best: 9_999 });
+			expect(line, locale).toContain(i18n.t('profile.bestReached', { count: 9 }));
+			expect(line, locale).not.toContain(i18n.t('profile.best', { points: 9_999 }));
+		}
+	});
+
+	it('says a game this app doesn’t have’s best as its points', () => {
+		expect(gameLine(en, GAMES, { game: 'karaoke', played: 1, won: 0, best: 21_004 })).toBe(
+			'1 played · 0 won · best 21,004',
+		);
 	});
 });
 

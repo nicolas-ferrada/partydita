@@ -3689,6 +3689,90 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **The chip back on the public card,** as the one control under the Zapping's name and line: a control again on a card where nothing else is pressed, for a way the panel and the settings already offer.
 
+## 2026-12-14 · ¡Cambio!'s second rules: a faster pace on the view's times, a beat, and verdicts for whoever watches
+
+- **Decision:** ¡Cambio! takes the rules' second version (`sim` 2): no Estaciona, speeds from ×1.0 to ×2.0, a shorter order and payoff, and the match over as soon as no person is left standing (`architecture.md` § 3.30). The founder had found that watching bots after falling lasted minutes, that the speed-up didn't show, and that Estaciona couldn't be understood. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **Every step on the view's times,** never a length of the screen's own: the order, the play and the payoff from the schedule, the pause until the next view's `startsAt`. The block before stays on screen until the microgame it shows has had its payoff, never past the next block's start, and only then does the next block's countdown show, "Faster!" over it.
+  - **A beat on the server's clock:** the countdown's `tick`, at half the volume, 90 beats a minute at ×1.0 and in proportion to the speed, 180 at ×2.0; and as each countdown shows, `yourTurn` as the jingle, played `speed` / 10 times as fast, so as much higher, an octave up at ×2.0, and as much shorter, as the pause it plays in is. Both through the game's sound at once or not at all, so neither with the sound off; nothing on screen moves with them. (Amended on 2026-12-14: each microgame's beats are counted back from its play's end, so that the change lands on one, its last three a fuse and the change a hit, "¡Cambio!'s change pays out, and is heard coming".)
+  - **A playback rate in game-kit's sound** (`GameSound.playNow`'s `rate`, Web Audio's `playbackRate`): the one way a game can raise a sound's pitch, open to every game.
+  - **Every screen that watches sees the verdicts,** one who fell, one with no seat and the audience alike, as the API's contract describes `results` for any screen that watches: a check or a cross over each face, said beside the stage as they come.
+- **Why:**
+  - **Read from the view, the pace is whatever the room plays:** a speed or a pause the server changes needs nothing changed here.
+  - **The room answers fast:** it moves on as soon as it has every verdict, usually during the last payoff, which at ×2.0 lasts a fifth of a second. Taking the next block at once would cut the last result to the moment the room took to answer.
+  - **The beat makes the speed heard,** as the header's "×1.5" and "Faster!" make it seen, with the sounds every game already has.
+- **What it costs:**
+  - ¡Cambio!'s chunk stays about the same, Estaciona's drawing out and the beat and the marks in: 19.28 KB brotli and 2.28 KB of style, from 19.3 and 2.4 KB. The entry carries only the sound's rate, a few bytes: 245.18 KB of the 250 KB budget [M: a production build's chunk at brotli's highest quality, and `npm run check:size`, on the branch].
+  - A press while the last result shows goes to the next block, whose countdown takes none, as before.
+- **Rejected alternatives:**
+  - **New sound files, a jingle for each speed:** files to make and license for a prototype, where one rate does it.
+  - **A beat synthesized in the game, as an oscillator:** a second audio context, or the page's handed to the games, against the page's one sound (§ 3.11).
+  - **A visual pulse on each beat:** at 180 beats a minute it would flash three times a second, the limit, and the speed already shows in the header and in "Faster!".
+  - **The verdicts only for one who fell:** the contract gives them to any screen that watches, and the audience watches the same block.
+- [M: unit tests: the version 2 vectors whole, a block at ×2.0 walked on its schedule's times, the last result kept until its payoff ends and never past the next block's start, a `game_over` mid-block drawing the podium, the beat's tempo and the jingle's rate, the beat on the server's clock and a late one let go, the page's sound at a rate and silent with the volume off, and the marks from `results`. `npm run check:a11y`'s `cambio` states, a new one for one who fell among them. Not tested on Discord, on a real phone, or by ear: how the beat and the jingle sound is the founder's to judge.]
+
+## 2026-12-14 · ¡Cambio!'s third rules: on past each goal, everyone's points side by side
+
+- **Decision:** the founder's call, "Sigue hasta el cambio". ¡Cambio! takes the rules' third version (`sim` 3): each microgame's goal is its first few moments, passing it keeps the heart, and the microgame plays on until its play ends, each moment cleared past the goal a point; a miss past it ends the run alone, never costing a heart. The view counts the points (`extra`, `last.extra`, `points`), the pair's score (`pairScore`) and scores in thousands (`architecture.md` § 3.30). The founder had found that doing well meant waiting: in Infla and Apila, about 40 % of each microgame. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **One goal mark for every microgame** (`parts/Tally.svelte`), over the scene from its order on: a dot for each of the goal's moments, filled as each is cleared, a flag at its end raised once it's met, and the points past it in a yellow "+2" that pops in as each is made. It replaces each scene's own dots.
+  - **Its sounds:** the goal met plays the pass (`correct`), each point a `pop`, and only a failure the miss (`wrong`); a run that ends past the goal sounds nothing more.
+  - **A miss past the goal:** the star shows the miss, as the scene does, the check stays, the square doesn't shake, the strip keeps the heart, and "Missed, but no heart lost!" shows over the scene.
+  - **Everyone's points under the strip's faces,** from a microgame's payoff until the next one's play starts; the block's last one through the wait after the block and the next countdown, from `last.extra`.
+  - **The pair's score beside their hearts, always,** by a star.
+  - **The podium:** the microgame reached, the score's thousands, with each player's points in the game under their name.
+- **Why:**
+  - **One mark reads the same in each microgame,** and each scene's own dots couldn't hold Infla's 12 balloons or Apila's boxes without end.
+  - **The points stay long enough to be read:** the payoff alone lasts a fifth of a second at ×2.0.
+  - **A miss past the goal is still a miss to see,** what the scene shows; what it costs, nothing, the check and the line say.
+  - **The pair's score is what the pair plays for:** shown all along, as the hearts are.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 1.27 KB, 19.28 to 20.55 KB brotli, and its style by 0.32 KB, 2.28 to 2.6 KB: the mark, the points and the goal's rules. The entry stays at 245.15 KB of the 250 KB budget [M: a production build's chunk at brotli's highest quality, and `npm run check:size`, on the branch].
+- **Rejected alternatives:**
+  - **A scoreboard over the square at the payoff:** it would hide the scene it follows, and a fifth of a second at ×2.0 is too short to read it.
+  - **The points only at the payoff:** too short at the fastest speeds.
+  - **Joy for a miss past the goal:** the scene shows the crash, the pop or the fall; the star cheering over it would contradict it.
+  - **A dot for every moment, the goal's and past it:** Infla's 12 balloons and Apila's boxes without end don't fit.
+  - **The pair's score only at the payoff:** the pair plays for it all along.
+- [M: unit tests: the version 3 vectors whole and untouched, each microgame's goal and points from its `tally`, a microgame played past its goal and a miss past it ending the run alone, the result sent only when the play or the run ends, the sounds in order, the goal mark per microgame, the kept heart and its line, everyone's points from the payoff through the next order, the pair's score, and the podium's thousands. `npm run check:a11y`'s `cambio` states, two new ones for the points after a block, alone and in a pair. Not tested on Discord, on a real phone, against the test build's server, or by ear: how the goal and the points sound is the founder's to judge.]
+
+## 2026-12-14 · ¡Cambio!'s fifth rules: the tower that is cut, the bridge and the charged jump
+
+- **Decision:** the founder asked for ¡Cambio!'s next release to bring viral one-touch mechanics. ¡Cambio! takes the rules' fifth version (`sim` 5), with the fourth's changes in it, which the app never carried alone: Apila's tower is cut where each crate overhangs the one under it, and two new microgames, El puente ("¡Cruza!"), held to grow a stick and let go to drop it across a gap, and El salto ("¡Brinca!"), held to charge a jump and let go to jump (`architecture.md` § 3.30). The view doesn't change: everything the screen draws comes from the state it already replays. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **The cut piece falls in sight and stays:** it drops from where it was cut to the ground beside the tower, behind it, and lies there until the microgame ends. The base is the first crate's width, with no lip, so that the first cut shows against it.
+  - **A perfect glows and sings,** in Apila and El salto: the top crate, or the post landed on, glows yellow behind it while the streak lasts, and an eighth note rises over it, drawn higher with each perfect in a row up to the fifth. Its sound is the point's `pop` played faster, so higher, up a major scale, an octave at the eighth in a row, in place of the point's `pop`; the goal met still plays `correct`.
+  - **El salto marks each post's middle** in mint, as wide as a perfect's reach; El puente marks none, since its rules have no perfect.
+  - **Both scroll a world to the right,** the star always a quarter of the way across, on ¡Cambio!'s own cliffs and posts, in its colors. Held, the star strains, as in Infla; in El salto it also squashes, flatter as it charges, which is the charge's only gauge. One who falls drops behind the cliffs into the gap, or into the water with a splash.
+  - **The verbs:** "Cross!" and "Leap!" in English, "¡Cruza!" and "¡Brinca!" in Spanish, as the ticket names them, and "Atravessa!" and "Salta!" in Portuguese.
+  - **game-kit's one button names the controller's events** (`PAD_PRESS`, `PAD_RELEASE`, `ui`'s), which a game can't import from `ui`, so that a game's tests play a hold with the controller's A as they play one by touch, the mouse and the keyboard.
+- **Why:**
+  - **A cut seen teaches the rule:** a piece that vanished wouldn't say why the next crate is narrower.
+  - **A rising note rewards a streak by ear,** with a sound every game already has, as the beat does with the rate.
+  - **A middle that shows is one to aim for:** a perfect's reach is a small part of a post.
+  - **A squash is a gauge on the star itself,** as Infla's balloon is its own, read from the screen with nothing to explain.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 3.06 KB, 20.55 to 23.61 KB brotli, and its style by 0.34 KB, 2.6 to 2.94 KB: two scenes, the note, the cut tower and the rules' new parts. The entry stays where `dev` has it, 245.25 KB of the 250 KB budget, 245.26 KB on `dev`'s last CI run [M: a production build's chunk at brotli's highest quality, and `npm run check:size`, on the branch].
+- **Rejected alternatives:**
+  - **A sound file of its own for the note:** one more file to make and license, where a rate on one the game has does it.
+  - **A cut piece that vanishes, or one that falls in front of the tower:** vanishing hides why the next crate is narrower; in front, it would hide the crate landing.
+  - **A charge meter for El salto:** a gauge to read, where the squash shows the charge on the star.
+  - **A middle mark on El puente's cliffs:** its rules judge only whether the stick reaches, so the mark would promise something that isn't there.
+- [M: unit tests: the version 5 vectors whole and untouched; Apila's cut, its piece on the ground past the tower and the perfect's glow and note, from the replayed state; El puente's stick standing, falling, laid across a gap and short or long, the star walking and falling; El salto's squash, arc, landing, hop in place, perfect zone and fall; both microgames' verb, hold ring, goal mark and points, with the player's own character; a hold let go by touch, the mouse, the keyboard and a controller's A, each passing the simulation; the note's scale and its place among the sounds. `npm run check:a11y`'s `cambio` states, two new ones for El puente and El salto. Headless Chromium on the scenes drawn to HTML, for the eye. Not tested on Discord, on a real phone, against the test build's server, or by ear: how the note sounds is the founder's to judge.]
+
+## 2026-12-14 · A stopped room pauses under a layer over the whole screen [D]
+
+- **Decision:** the founder's call, as the server allows each account one device in a room, and closes the old device's socket as `replaced` without it coming back by itself: a stay that stopped pauses the room under a layer over the whole screen (`architecture.md` § 3.6, "The pause"), with the room as it last was frozen and dimmed behind it. Another device's says "You opened this room on another device" / "Abriste esta sala en otro dispositivo" / "Você abriu esta sala em outro dispositivo", over "It's paused here." / "Aquí quedó en pausa." / "Aqui ficou em pausa.", with "Play here" / "Jugar aquí" / "Jogar aqui", which opens the room here, so the other device shows the same; every other stop, the room with no place, the servers full, the door's time out, the connection lost or failed, says what it said before, with its "Try again". Under the primary, "Leave" / "Salir" / "Sair". Nothing opens the room again by itself, and Escape and B don't close it, as the maintenance screen.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **"Leave" never opens this room again, nor sends `room.leave`:** where leaving goes somewhere else (`leaveGoesSomewhere`), a public room, others in the room or a home this page found elsewhere, it goes home without asking, as the leaving dialog's "Leave" does after it; where it would land in this same room, the player's own room alone or the Activity's, the platform closes the app quietly if it can, which only Discord can, its Activity closed with the normal code so that it shows no message (`Platform.close`); on the web and in the Android app, which can't close the tab or the app the player opened, there's no "Leave" there, and the primary is the one way on.
+  - **The layer stays while the room opens again,** the primary saying "Joining…" / "Entrando…" / "Entrando…" and busy, until the player is in or it stops anew, so the room under it never shows as playable before it is.
+  - **The plaza, the table and a game keep the room as it last was** under it, the player seated where they were: standing them up, as before, would move them for a stop they didn't choose, and the layer already covers it all.
+  - **One place says why:** the room's panel's note and Friends opening by itself for a stop go, since the layer says it over everything.
+  - **Its texts:** "Play here", "Try again", "Leave" and "Joining…" are the keys the app already had; the title takes `room.replaced`'s key, whose old line "You’re playing in this room on another tab or device." it replaces, and the body is new (`room.pausedHere`).
+- **Why:** a socket closed as `replaced` that came back by itself would take the room back from the other device, and the two would fight over it; and a note in a panel the player may not have open leaves a plaza that looks alive but isn't. A layer over the whole screen says where the stay stands, and leaves the choice to the player.
+- **What it amends:** 2026-11-12's "Friends opens by itself", where a stay that stopped no longer opens it.
+- **Rejected alternatives:**
+  - **"Leave" opening the same room again, or telling it the player left:** the room the player just left on another device would take them back, or the other device would lose its place there.
+  - **Escape or B putting the layer away:** behind it, nothing works until the room opens again, so the plaza would only look alive.
+- [M: unit tests: the stops and their texts, the pause over the last room, busy while it tries and stopped anew, "Leave" going home, closing or absent, and never opening the room again nor leaving it; the plaza, the table and a game kept under it; Discord's `close` with its normal code. `npm run check:a11y`'s `room/paused/replaced`, `room/paused/servers-full` and `room/paused/table`. Not tested in Discord or on a real phone.]
+
 ## 2026-12-14 · Inside a Discord Activity, a private room's panel offers public rooms too [D]
 
 - **Decision:** the founder's call, after playing inside the Activity on a computer with other people in it and finding no way to a public room: the only one there was the public offer's card, which shows only after 20 seconds with nobody else in the Activity. The way to public rooms is now the same on every platform, with friends in the call too (`architecture.md` § 3.6):
@@ -3710,6 +3794,65 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Going at once alone, as on the web:** Discord asks for the confirmation before the name shows to other servers, alone too.
   - **The offer's card as the question:** a card among the notices, away from the press in the panel, which Friends would cover.
   - **A platform check for Discord:** where home is already says it, and only `platform/` may ask which platform it runs on.
+
+## 2026-12-14 · ¡Cambio!'s sixth rules: the log and the tower that turn
+
+- **Decision:** the last two of the viral one-touch microgames the founder chose for ¡Cambio!'s release. ¡Cambio! takes the rules' sixth version (`sim` 6), with two new microgames, each played for 5 s at ×1.0 so that there's room for points past the goal: Clavar en el tronco ("¡Clava!"), a tap to throw each knife into a turning log, and Bajar rompiendo ("¡Rompe!"), held to smash down through a turning tower of rings, let go before a black ring and pressed again when its gap comes round (`architecture.md` § 3.30). (Amended on 2026-12-14: Bajar rompiendo goes, and its calls below with it, "¡Cambio!'s seventh rules: Bajar rompiendo goes, and each control comes from the rules".) The view doesn't change: everything the screen draws comes from the state it already replays. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **The star throws from under the log,** straight up, so that the angle under the throw is the log's bottom, and a knife sticks where it lands there and turns with the log, which jolts. The knives the log came with have ink handles, the player's own sky ones.
+  - **The next knife grows into the star's hand** while it comes, from the handle up, and is gone again on a tap too early.
+  - **Arrows beside the log** show which way it turns, and turn around with it at level 3, where each knife that sticks reverses it.
+  - **The knives left stand on the ground** beside the star, the one in hand not among them.
+  - **A bounce is a spark where the knife hit,** and the knife falling, spinning, to the ground beside the star, which takes the blow.
+  - **In Bajar rompiendo, the star is the ball:** it stands on the tower and smashes down feet first, the rules' ball where its feet are. Winding up, it crouches, flatter as the wind-up goes; smashing, it stretches, with speed lines over its head. A break knocks it back up onto the black ring, in a red burst.
+  - **The tower is seen a little from above,** the top ring's face drawn all round, so that a black ring's gap shows wherever it is, behind the pole too, and lights up while it's under the star. Seams down its front and across its top turn with it, so that rings of one color still show it turning.
+  - **Each ring broken flies off in pieces** of its color, and the tower goes up past the star, which stays where it stands on the screen.
+  - **The verbs:** "¡Clava!" and "¡Rompe!" in Spanish, as the ticket names them, and "Throw!" and "Smash!" in English, "Crava!" and "Quebra!" in Portuguese.
+- **Why:**
+  - **A knife that grows into the hand shows the wait between throws:** mashing visibly sends it back, read from the screen with nothing to explain.
+  - **Handles by who threw them** tell the player's knives, the ones that count, from those the log came with.
+  - **From above, the gap is never out of sight:** seen straight from the side, it would be behind the tower half of each turn.
+  - **The star as the ball** keeps the player's own character the one who plays, as in every microgame.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 4.03 KB, 23.66 to 27.69 KB brotli, and its style by 0.36 KB, 2.94 to 3.30 KB: two scenes, their looks and the rules' two new microgames. The entry doesn't grow: 246.05 KB of the 250 KB budget, against 246.12 KB on `dev`'s CI run just before [M: `npm run check:size` on the branch, and on `dev`'s CI].
+- **Rejected alternatives:**
+  - **A ball apart from the star:** the player's character would only stand by and watch.
+  - **The tower straight from the side:** its gaps would hide behind it half the time.
+  - **A gauge for the knife's wait or the wind-up:** something more to read, where the hand and the crouch show it on the star.
+  - **Every knife drawn alike:** the player couldn't tell which ones they threw.
+- [M: unit tests: the version 6 vectors whole and untouched; the log's knives turning with it, the knife in hand growing and sent back, one thrown, stuck and bounced, the arrows turning around at level 3, from the replayed state; the tower's rings, black parts and gaps where the rules put them over its turn, the gap lit under the star, the crouch and stretch, the rings scrolling as they break, and the star knocked out on a black part; both microgames' verb, control's icon, goal mark and points, with the player's own character; a tap and a hold by touch, the mouse, the keyboard and a controller's A, each passing the simulation. `npm run check:a11y`'s `cambio` states, two new ones for the log and the tower. Headless Chromium on the scenes drawn to HTML, for the eye. Not tested on Discord, on a real phone, or against the test build's server.]
+
+## 2026-12-14 · ¡Cambio! for everyone: in production, on the Zapping's wheel and as a round of it
+
+- **Decision:** ¡Cambio! leaves the games a build lists only where it offers them. Every build lists it now, production's too, last in the lobby before the night's awards. It has no quick-pace pick, since it has no options. It joins the Zapping's wheel with its line and its card, and plays as a round of the Zapping in the view's third mode, `zapping`, which the server sends (`architecture.md` § 3.30). A profile says its best as how far the player got. These are the agent's calls within the ticket, which the founder may still change:
+  - **The wheel's line:** "Up to 3 microgames, one button: pass them all!" / "Hasta 3 microjuegos, un botón: ¡pásalos todos!" / "Até 3 microjogos, um botão: passe todos!". It says what a round is, and the one button tells it apart from the other games.
+  - **The round keeps the game's own screen, with what a round changes:**
+    - no title over the stage, since the banner names it;
+    - the speed still shows;
+    - the rules say that each microgame made counts, that extras break ties, and that there are no hearts;
+    - the countdown says how many microgames come, "3 microgames: make them all!";
+    - nobody is out.
+  - **The microgames are listed as a count and a pip each, not by name:** the countdown's count, and a pip per microgame in everyone's tally. The order still names each one as it comes, as in the other modes.
+  - **A tally in the hearts' place:** each player's face and a pip per microgame. A ring is one still to come, a dot one made and a cross one missed. The player's own row comes first, from their private verdict. Everyone sees who is making it, as hearts show who is still in. A screen reader hears "Ana: 2 of 3 made".
+  - **The profile's best:** "best: microgame 21" / "mejor: microjuego 21" / "recorde: microjogo 21". It's the score's thousands, as the podium's "Got to 21" reads it. The colon keeps it from reading as the best microgame.
+  - **Teal for the wheel's eighth slice:** the card's six colors, then lilac, then teal. A wheel of all eight then has no two slices of one color side by side, the last and the first included.
+  - **Its table, `tv`:** every game the lobby lists wears a look of its own at the plaza's table, so ¡Cambio! gets one. It's an orange cloth, an old TV set in the middle, as its card draws it, and a remote with one red button at each seat. The TV stands toward the open side, as Rate Them's big 10 does, so that it covers no face.
+  - **The way for extra games stays, empty:** `EXTRA_GAMES` and `VITE_EXTRA_GAMES` stay for the next game that wants the dev environment first. No build names one, and the accessibility check no longer adds ¡Cambio!.
+  - **How far a score got lives in the protocol** (`cambioReachedOf`), read by the podium and the profile alike, since the client doesn't import a game's own code.
+- **Why:** the founder chose ¡Cambio!, with its viral microgames, for the next release. A public room plays only the Zapping, with all its games, so the wheel is where most players will meet it.
+- **What it amends:** 2026-12-09's "¡Cambio!'s prototype, offered per build and drawn on its one button", whose "Offered per build" goes. Its other calls stand.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 0.12–0.16 KB brotli, 27.69 to 27.81–27.85 KB, and its style by 0.04 KB, 3.32 to 3.36 KB.
+  - The entry stays about where it was with its line on the wheel and its registry line: 246.03–246.18 KB of its 250 KB, against 246.04 KB on `dev`. The commit it names moves it by a tenth of a KB (`architecture.md` § 7.49).
+  - The TV is a dressing chunk of its own, 0.63–0.64 KB. [M: `npm run check:size` on the `dev` this starts from and three times on the branch.]
+- **Rejected alternatives:**
+  - **Hearts in a round, as in mode `last`:** a round has none, since everyone plays every microgame. Hearts would show something that never changes.
+  - **The microgames by name before the block:** the other modes never name what comes, and each order names its microgame as it comes.
+  - **A podium of its own before the standings:** no round game shows its own, and the standings already rank the round.
+  - **The best as points:** a score of 21,004 reads as points nobody scored.
+  - **A pick of its own:** there's nothing to pick, so the room's defaults are the game.
+  - **The plain table for it:** the table would look as it does for the Zapping, and wouldn't say which game it's set for.
+  - **Removing the way for extra games:** the next game that wants the dev environment first would need it back.
+- [M: unit tests: the registry's order in every build, production's too, the pick at the room's defaults, the wheel's line in every language and its rounds, the eight slices' colors, the round's tally, made, missed and to come, the private verdict first, those who left, the audience, no hearts and nobody out, the standings after a round of it, and the profile's best in every language. `npm run check:a11y`'s `cambio/ready/zapping`, `cambio/playing/zapping` and `shuffle/round/cambio` states. Headless Chromium on the test build, the room faked, the 3D plaza on the GPU: the table in `tv` during a game of it. Not tested on Discord, on a real phone, or against the test build's server.]
 
 ## 2026-12-14 · Walkers stroll in step on every screen
 
@@ -3734,21 +3877,81 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Walkers that step off people, or go round them:** each screen's player stands somewhere of their own, so each screen would set its walkers apart from the others'.
 - [M: unit tests: two screens' plazas, one built 40 s after the other, drew each walker within 1e-9 m of the other for 2 minutes; a screen built mid-walk put the walker where the other had it; per walker, 30 minutes of its stroll never faster than its pace nor off free ground, 10 minutes off the seats, each walk ended before the next set off, and one path search a walk; walkers led by the crowd, passing through people and stepping aside for one another only. Not tested on real devices, on Discord, or with two phones in one room.]
 
-## 2026-12-14 · A stopped room pauses under a layer over the whole screen [D]
+## 2026-12-14 · ¡Cambio!'s change pays out, and is heard coming
 
-- **Decision:** the founder's call, as the server allows each account one device in a room, and closes the old device's socket as `replaced` without it coming back by itself: a stay that stopped pauses the room under a layer over the whole screen (`architecture.md` § 3.6, "The pause"), with the room as it last was frozen and dimmed behind it. Another device's says "You opened this room on another device" / "Abriste esta sala en otro dispositivo" / "Você abriu esta sala em outro dispositivo", over "It's paused here." / "Aquí quedó en pausa." / "Aqui ficou em pausa.", with "Play here" / "Jugar aquí" / "Jogar aqui", which opens the room here, so the other device shows the same; every other stop, the room with no place, the servers full, the door's time out, the connection lost or failed, says what it said before, with its "Try again". Under the primary, "Leave" / "Salir" / "Sair". Nothing opens the room again by itself, and Escape and B don't close it, as the maintenance screen.
-- **How,** the agent's calls within it, which the founder may still change:
-  - **"Leave" never opens this room again, nor sends `room.leave`:** where leaving goes somewhere else (`leaveGoesSomewhere`), a public room, others in the room or a home this page found elsewhere, it goes home without asking, as the leaving dialog's "Leave" does after it; where it would land in this same room, the player's own room alone or the Activity's, the platform closes the app quietly if it can, which only Discord can, its Activity closed with the normal code so that it shows no message (`Platform.close`); on the web and in the Android app, which can't close the tab or the app the player opened, there's no "Leave" there, and the primary is the one way on.
-  - **The layer stays while the room opens again,** the primary saying "Joining…" / "Entrando…" / "Entrando…" and busy, until the player is in or it stops anew, so the room under it never shows as playable before it is.
-  - **The plaza, the table and a game keep the room as it last was** under it, the player seated where they were: standing them up, as before, would move them for a stop they didn't choose, and the layer already covers it all.
-  - **One place says why:** the room's panel's note and Friends opening by itself for a stop go, since the layer says it over everything.
-  - **Its texts:** "Play here", "Try again", "Leave" and "Joining…" are the keys the app already had; the title takes `room.replaced`'s key, whose old line "You’re playing in this room on another tab or device." it replaces, and the body is new (`room.pausedHere`).
-- **Why:** a socket closed as `replaced` that came back by itself would take the room back from the other device, and the two would fight over it; and a note in a panel the player may not have open leaves a plaza that looks alive but isn't. A layer over the whole screen says where the stay stands, and leaves the choice to the player.
-- **What it amends:** 2026-11-12's "Friends opens by itself", where a stay that stopped no longer opens it.
+- **Decision:** the founder played the whole of ¡Cambio! on the test build and found the change between microgames unsatisfying: it always came mid-count, what was built vanished, and the points past the goal were paid out nowhere to be seen. Their call: the change pays out, and is heard coming. Neither the view nor the rules change, nor any time of the schedule: everything fits in the order and the payoff the server times. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+  - **Each face carries the match's total** (`total.ts`, `parts/Total.svelte`): the view's `points`, the blocks over, and the block's `extra` as each result comes, the player's own first from their private view. The app only adds the server's numbers up to show them. It sits over the face's top left corner, a small cream pill with a star and the number, since the verdict takes the top right and the result's "+2" the foot. The strip's faces stand further apart for it, 8 px by 12 px from 4 by 8, and a pair's two faces 16 px from 2. As a round of the Zapping, it sits with each one's tally, the same.
+  - **The payout:** as a face's total grows, the result's "+2" pops at the face's foot and flies up into the total, in the first 0.17 s, and the total then counts up to its new value, one by one, bumping as each lands, in the rest of 0.42 s. It follows the numbers as they come, so a player whose result comes late is paid late: the screen never pays ahead of the server.
+  - **The freeze:** as each play ends, the payoff's first 0.15 s, or half the payoff where that's shorter, 0.1 s at ×2.0, holds the stage still: every animation of the scene pauses under a light cream veil, and goes on from there. The payoff lasts as long as before.
+  - **The pulse lands on the change.** The beat was counted from the block's start, so the change fell anywhere in a beat: a 4 s microgame's slot is 7.35 beats at every speed. Each microgame's beats are now counted back from the end of its play, so that the change always lands on one. The 4 s and 6 s microgames' plays are 6 and 9 beats, so their play starts on a beat too; the 5 s ones' are 7.5, so one of their beats falls in their order. From the change, the beat rests until the next microgame's first beat, across the payoff and order between them, 1.35 beats before a 4 s microgame and 0.85 before a 5 s one.
+  - **The fuse:** the last 3 beats before the change tick the beat's own `tick` at the full volume, rising from its own pitch up a major chord, 0, 4 and 7 semitones, and the time bar burns, red to orange with a cream spark at its end. It changes once and flashes nothing. Where the play lasts 2.5 s or less, a 4 s microgame from ×1.6 and a 5 s one at ×2.0, the beats come 0.42 s apart or closer, and only the bar burns: those beats tick as any other.
+  - **The hit:** the change itself plays `basta`, the set's short low thud, on its beat, at every change, whatever the points.
+  - **With less motion asked for,** nothing freezes, flies, counts or bumps: the total shows its new value at once. The bar still burns, and every sound plays.
+  - **Screen readers** hear each one's total with their hearts, their tally or the pair's ("Ana: 3 of 4 hearts. Ana’s points: 7"), and with each result ("Ana: 2 extra, 7 in all").
+- **Why:**
+  - **The total is what doing well builds:** each microgame's points go somewhere that stays, rather than vanish with it.
+  - **Counted back from the change, the beat leads to it,** whatever the microgame's length: no tempo makes every slot a whole number of beats, 4.9, 5.9 and 6.9 s at ×1.0.
+  - **The freeze and the payout fit the payoff:** the server's times stay the only ones, and the next order comes when it always did.
+- **What it amends:** 2026-12-14's "¡Cambio!'s second rules": the beat counted from each microgame's play's end, not the block's start, resting between microgames. That entry gets a note.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 0.86 KB brotli, 27.82 to 28.68 KB, and its style by 0.32 KB, 3.35 to 3.67 KB. The entry's main script is the same 365.10 KB before compression on both, as nothing new rides with it; compressed it reads 246.42 KB of its 250 KB against 246.22 KB on `dev`, as the names of the commit and the chunks it carries move it [M: `npm run check:size`, on the branch and on the `dev` it starts from].
+  - One more sound file, `basta`'s 2.2 KB, fetched as the game mounts.
+  - The beat no longer keeps a steady pulse across a change: it rests a beat or so after each hit.
 - **Rejected alternatives:**
-  - **"Leave" opening the same room again, or telling it the player left:** the room the player just left on another device would take them back, or the other device would lose its place there.
-  - **Escape or B putting the layer away:** behind it, nothing works until the room opens again, so the plaza would only look alive.
-- [M: unit tests: the stops and their texts, the pause over the last room, busy while it tries and stopped anew, "Leave" going home, closing or absent, and never opening the room again nor leaving it; the plaza, the table and a game kept under it; Discord's `close` with its normal code. `npm run check:a11y`'s `room/paused/replaced`, `room/paused/servers-full` and `room/paused/table`. Not tested in Discord or on a real phone.]
+  - **The points flying from the scene's mark into the player's face:** across the square into the strip, measured on every layout, for what each face already shows by its own "+2".
+  - **A beat that never rests,** the last microgame's carried through the payoff: it would stutter against the next one's, a fraction of a beat apart.
+  - **A spark that flickers:** at 180 beats a minute, the fuse's pace at ×2.0, it would flash more than three times a second.
+  - **The fuse's ticks at every speed:** at ×2.0 they come 0.33 s apart, a rattle that says nothing the bar doesn't.
+  - **New sound files for the fuse and the hit:** files to make and license, where the set's tick at a higher pitch and its thud do it.
+  - **The total under the hearts or beside the face:** a chip taller than the 44 px slot under the square, or wider than it beside the square.
+- [M: unit tests: the totals from `points` and `extra`, the player's own first, growing at each change, holding as a block closes, in a round of the Zapping too; the count paid in after the flight; each change on a beat at ×1.0, ×1.3 and ×2.0, the beats evenly back from it, the last three the fuse rising to the hit, a rest between microgames, only beats where the play is 2.5 s or less, a late beat let go, the jingle; the bar burning in the last three beats; the stage held still from the change for 0.15 s or half the payoff; each face's total drawn and said, the payout's words. `npm run check:a11y`'s `cambio` states, two new ones for the payout, alone and as a round of the Zapping. Not tested on Discord, on a real phone, or by ear: how the fuse, the hit and the freeze feel is the founder's to judge.]
+
+## 2026-12-14 · ¡Cambio!'s seventh rules: Bajar rompiendo goes, and each control comes from the rules [D]
+
+- **Decision:** the founder took Bajar rompiendo ("¡Rompe!") out of ¡Cambio! on 2026-12-14, as Estaciona went before. ¡Cambio! takes the rules' eighth version (`sim` 8): the seventh's rules, without it, and each microgame's control named in them, a tap or a hold (`MICROGAME[id].control`). Its scene, its look, its verb in every language, its accessibility state and its tests go (`architecture.md` § 3.30). The server now opens a match with a block of the four tapped microgames, each once, and the next with a held one, which needs nothing here. The agent's calls within the ticket, which the founder may still change:
+  - **The order's icon and the words a screen reader hears with it read the rules' control,** and the app's own list of controls goes. The icon looks as before. (Amended on 2026-12-14: the order's finger moves, a hold's pressing down as its ring fills and a tap's tapping twice, each with its sound, "¡Cambio! says hold one way, and a tap on a hold fails where it shows".)
+  - **The first block's fixture is the four tapped microgames, each once,** as the server now opens a match. The second block's still opens on La cuerda, as the API contract's own example does.
+- **Why:**
+  - **It didn't read.** The founder played it several times and still couldn't tell how to play it:
+    - two things to judge at once;
+    - a press that showed nothing for a while;
+    - and a drawing that read opposite to its rule.
+  - **One source for each microgame's control:** the rules name it now, and a list of the app's own could fall behind them with the next microgame.
+- **What it amends:** 2026-12-14's "¡Cambio!'s sixth rules: the log and the tower that turn", whose calls on Bajar rompiendo go. That entry gets a note.
+- **What it costs:** nothing; it saves. ¡Cambio!'s chunk shrinks by 2.13 KB brotli, 28.64 to 26.51 KB, and its style by 0.18 KB, 3.66 to 3.48 KB. The entry stays at 246.21 KB of its 250 KB [M: `npm run check:size` on the branch, against CI's on the head it starts from].
+- **Rejected alternatives:**
+  - **The app's list kept, and tested against the rules:** two places for one fact, where reading the rules leaves one.
+- [M: unit tests: the version 8 vectors whole and untouched, the copy the server's file by file by git blob hash; each microgame's order drawn and said with its rules' control, in English and Spanish, a hold's finger in a ring and a tap's alone; the log played by touch, the mouse, the keyboard and a controller's A, passing the simulation. `npm run check:a11y`'s `cambio` states, the tower's gone. Not tested on Discord, on a real phone, or against the test build's server.]
+
+## 2026-12-14 · ¡Cambio! says hold one way, and a tap on a hold fails where it shows
+
+- **Decision:** the founder found that some microgames are played by tapping and others by holding, and that it took several tries to tell them apart. The mix-up only goes one way: a tap microgame acts on the press, so holding never hurts it, and the mistake is tapping a hold microgame. Their call: one fixed hold signal in every hold microgame's order, the press answered in its first frame, and a tap on a hold failing where it shows why; the server's draw teaches the taps first. The rules don't change: this is drawing and sound only, and the server decides every outcome. The agent's calls within the ticket, which the founder may still change:
+  - **The order** (`order.ts`, `parts/Scene.svelte`): the same finger, in the same place and at the same size for both, presses down at a tenth of the way through the order, into the screen, 0.9 times its size from its wrist, in 40 ms. A hold's stays down while a yellow ring fills around its tip, clockwise from the top, full at nine tenths; a tap's lifts at three tenths, presses again at half way and lifts at seven tenths. At ×1.0 the order is 0.5 s: the press at 50 ms, a tap's second at 250 ms, a hold's ring full at 450 ms; at ×2.0, half of each.
+  - **Drawn from the server's clock, frame by frame** (the runner's `orderAt`), rather than by CSS keyframes, so that one set of times serves the drawing and the sounds, and each press lands with its sound.
+  - **With less motion asked for,** nothing moves: a hold's finger shows down in its full ring, and a tap's up, with none. It's read once as each microgame comes.
+  - **The sounds, from the set:** a hold's press plays the reveal (`reveal`), a rising sweep of 0.42 s, `speed` / 10 times as fast as the jingle is, so that it lasts about as long as the ring takes to fill at every speed, an octave up at ×2.0; each of a tap's two presses plays the tap (`tap`), the sound the player's own press makes. One sweep against two clicks. Both on the server's clock, once each, a press a frame finds 60 ms late or more let go, as the beat's are, for whoever sees the order, one who watches included; with less motion asked for too.
+  - **Infla's balloon swells in the press's first frame:** the simulation grows it 3,000 millionths in its first step at ×1.0, 0.2 of the square's units, unseen. It's now drawn up to 60,000 ahead of its size as a hold starts, a lead that runs out at half the growth's pace, so that it never stops growing, gone once the balloon has grown 120,000, about 0.35 s at ×1.0; and never more than half the way to the good zone's edge, so that it's never drawn in the zone before it's there. At the goal's start at ×1.0, the first frame's balloon is 30% bigger: 40 units tall, from 31.
+  - **El puente's stick shows as a stub in the press's first frame:** the simulation's first step grows it 7,000 millionths, 2.5 units, under its own 5 of width. It's now drawn up to 33,000 ahead, about 12 units, gone once it has grown 66,000, about 24 units and 0.16 s at ×1.0, long before the shortest gap's 126,000.
+  - **El salto's star crouches in the press's first frame:** the first step's charge squashed it by 0.4%. Its charge is now drawn 150,000 of reach ahead, a third of the way to its deepest squash: 89% of its height at once, deeper with the charge as before, exact from 300,000. With less motion asked for, it holds that crouch, still, while it's held, where it showed no charge at all.
+  - **Every press snaps to its first frame,** never drawn between the step before it and its own; the star's face strains at once, as it did.
+  - **A tap's failures:** in El puente, a stub of 12 units or more falls across the gap, short, and the star walks to its tip and falls, where a tap of one step drew 2.5 units, and one whose press and release came in the same step, nothing. In Infla, a balloon let go short sags back: it shrinks to 80%, wobbles, and slumps flat onto its mouth, 1.15 times as wide and 0.3 times as tall, in 0.6 s, under the empty outline, where a flat ellipse took its place at once; with less motion asked for, it lies flat at once. In El salto, a tap is a hop in place, as before.
+- **Why:**
+  - **Microgame collections that mixed inputs taught each one first, then mixed them with one fixed cue,** and a failure that shows why teaches best; floating hands and arrows teach worst. So the cue is small and binary, one look and one sound for each control, and the scene itself answers the press and the tap.
+  - **A lead, not a floor:** a floor would stall the drawing until the simulation caught up with it; the lead keeps it growing, and is gone before anything a hold is judged on.
+- **What it amends:** 2026-12-14's "¡Cambio!'s seventh rules": the order's icon moves. That entry gets a note.
+- **What it costs:**
+  - ¡Cambio!'s chunk grows by 0.47 KB brotli, 26.51 to 26.98 KB, and its style by 0.09 KB, 3.48 to 3.57 KB. The entry reads 246.29 KB of its 250 KB against 246.21 KB on `dev`, as the names of the commit and the chunks it carries move it: nothing new rides with it [M: `npm run check:size`, 2026-12-14, on the branch, against the last measured on `dev`].
+  - No new sound file: the reveal's 5.4 KB is fetched as the game mounts, with the others.
+  - The drawing leads the simulation by up to 60,000 millionths of a balloon, 12 units of a stick and a third of a crouch in a hold's first moments.
+- **Rejected alternatives:**
+  - **The order by CSS keyframes:** their percentages can't come from the times the sounds play at, two places for one timing.
+  - **A hand or an arrow over the scene:** what teaches worst.
+  - **New sound files,** as a held tone: files to make and license, where the set's sweep and tap tell the two apart.
+  - **A hold's press heard as a tap, then a tone:** both would start the same, the difference only after.
+  - **A one-shot CSS puff on the balloon:** it shrinks back to the balloon's size, shows nothing with less motion asked for, and can't be kept out of the good zone.
+  - **The outline lit on a short release:** one more signal, where the empty outline over the flat balloon says it.
+  - **An accessibility state for each order:** an order lasts 0.5 s at most on the server's clock, which the check's faked server runs in real time; holding one still would stop the page's clock, which the controller's walk polls on.
+- [M: unit tests: the order's finger pressed at the same moment for both, a hold's down as its ring fills evenly, full before the play, a tap's twice with no ring, still with less motion asked for, the hold's down in its full ring and the tap's up with none; drawn so through the order at ×1.1; the sweep once and the tap twice, on each press, at ×1.0, ×1.1 and ×2.0, a late one let go; the runner's `orderAt`; in every hold microgame, at each level, at ×1.0, ×1.5 and ×2.0, the press's first frame 3 units bigger, a stick of 6 units or more, a crouch to 90% or less; never a balloon in its zone nor a stick across a gap before the simulation; a tap of four steps a stub short of half the gap, a flat balloon short of its zone, a hop in place. Not tested on Discord, on a real phone, or by ear: how the order and the sag feel is the founder's to judge.]
 
 ## Open
 

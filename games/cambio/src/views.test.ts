@@ -1,10 +1,29 @@
 // What the screen reads from the views: whether this device plays the block, the strip of hearts in
-// both modes, what changed as a block comes, and how the game's end reads.
-import { readCambioGame, type CambioPrivateView, type CambioView } from '@partydita/protocol';
+// both modes, and a round of the Zapping's tally in their place; everyone's points by their faces
+// once a microgame ends, what changed as a block comes, and how the game's end reads.
+import {
+	cambioReachedOf,
+	readCambioGame,
+	type CambioPrivateView,
+	type CambioView,
+} from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { endingOf } from './ending';
-import { ANA, BETO, CARO, DANI, DUO_VIEWS, VIEWS, ZOE } from './fixtures';
-import { heartsBy, heartsLost, stripOf, unshownFails } from './hearts';
+import { endedAt, extrasOf } from './extras';
+import {
+	ANA,
+	BETO,
+	CARO,
+	DANI,
+	DUO_VIEWS,
+	FELL,
+	PLAYED,
+	VIEWS,
+	ZAPPING_VIEWS,
+	ZOE,
+} from './fixtures';
+import { heartsBy, heartsLost, madeOf, stripOf, unshownFails } from './hearts';
+import { marksOf } from './marks';
 import { followNews, newsOf } from './news';
 import { playsOf } from './plays';
 import { SIM_VERSION } from './sim';
@@ -74,7 +93,10 @@ describe('the strip of hearts', () => {
 	});
 
 	it('takes the heart for the player’s own failure at once, as their private view says it first', () => {
-		const own: CambioPrivateView = { block: 2, results: [{ ok: false, precision: 0 }, null] };
+		const own: CambioPrivateView = {
+			block: 2,
+			results: [{ ok: false, precision: 0, extra: 0 }, null],
+		};
 		expect(unshownFails(playing, own, BETO)).toBe(1);
 		const strip = stripOf(playing, own, BETO);
 		expect(strip.mode === 'last' && strip.rows[0]).toMatchObject({ id: BETO, hearts: 2 });
@@ -89,13 +111,20 @@ describe('the strip of hearts', () => {
 	});
 
 	it('takes every heart for a failure in sudden death', () => {
-		const own: CambioPrivateView = { block: 2, results: [{ ok: false, precision: 0 }] };
+		const own: CambioPrivateView = { block: 2, results: [{ ok: false, precision: 0, extra: 0 }] };
 		const strip = stripOf({ ...playing, sudden: true }, own, BETO);
 		expect(strip.mode === 'last' && strip.rows[0]).toMatchObject({ hearts: 0, out: true });
 	});
 
+	it('keeps the heart for a miss past the goal, which the room passes', () => {
+		const own: CambioPrivateView = { block: 2, results: [{ ok: true, precision: 640, extra: 0 }] };
+		expect(unshownFails(playing, own, BETO)).toBe(0);
+		const strip = stripOf(playing, own, BETO);
+		expect(strip.mode === 'last' && strip.rows[0]).toMatchObject({ id: BETO, hearts: 3 });
+	});
+
 	it('ignores a private view of another block', () => {
-		const own: CambioPrivateView = { block: 1, results: [{ ok: false, precision: 0 }] };
+		const own: CambioPrivateView = { block: 1, results: [{ ok: false, precision: 0, extra: 0 }] };
 		expect(unshownFails(playing, own, BETO)).toBe(0);
 	});
 
@@ -104,6 +133,98 @@ describe('the strip of hearts', () => {
 			[BETO]: 2,
 		});
 		expect(heartsLost({ pair: 4 }, { pair: 3 })).toEqual({ pair: 1 });
+	});
+
+	it('gives each one their tally in a round of the Zapping, the player first, with no hearts', () => {
+		const zapping = read('playing', ZAPPING_VIEWS.playing);
+		const strip = stripOf(zapping, null, BETO);
+		expect(strip).toEqual({
+			mode: 'zapping',
+			rows: [
+				{ id: BETO, verdicts: [null, null, null], you: true },
+				{ id: ANA, verdicts: [1, null, null], you: false },
+				{ id: CARO, verdicts: [null, null, null], you: false },
+				{ id: DANI, verdicts: [0, null, null], you: false },
+			],
+		});
+		expect(heartsBy(strip)).toEqual({});
+		expect(strip.mode === 'zapping' && strip.rows.map(madeOf)).toEqual([0, 1, 0, 0]);
+	});
+
+	it('takes the player’s own verdicts in a round’s tally from their private view first', () => {
+		const zapping = read('playing', ZAPPING_VIEWS.playing);
+		const own: CambioPrivateView = {
+			block: 1,
+			results: [
+				{ ok: false, precision: 0, extra: 0 },
+				{ ok: true, precision: 900, extra: 2 },
+			],
+		};
+		const strip = stripOf(zapping, own, BETO);
+		expect(strip.mode === 'zapping' && strip.rows[0]?.verdicts).toEqual([0, 1, null]);
+		// Nobody else's.
+		expect(strip.mode === 'zapping' && strip.rows[1]?.verdicts).toEqual([1, null, null]);
+	});
+});
+
+describe('the marks over the faces', () => {
+	const fell = read('playing', FELL);
+
+	it('give each player’s verdict on the microgame on screen, as soon as the view has it', () => {
+		expect(marksOf(fell, 0)).toEqual({ [ANA]: 1, [CARO]: 0 });
+		expect(marksOf(fell, 1)).toEqual({});
+	});
+
+	it('give one the room decided before the others, as a bot’s', () => {
+		const results = { ...fell.results, [CARO]: [null, null, null, null] as const };
+		expect(marksOf({ ...fell, results }, 0)).toEqual({ [ANA]: 1 });
+	});
+
+	it('give none for one not in the block, nor a microgame the view hasn’t', () => {
+		expect(marksOf({ ...fell, in: [ANA] }, 0)).toEqual({ [ANA]: 1 });
+		expect(marksOf(fell, 9)).toEqual({});
+	});
+});
+
+describe('the points by the faces', () => {
+	const played = read('playing', PLAYED);
+	const order = (i: number) => ({ kind: 'order', i }) as const;
+
+	it('show a microgame’s from its payoff until the next one’s play', () => {
+		expect(endedAt(playing, playing, { kind: 'payoff', i: 0 })).toEqual({ block: 2, i: 0 });
+		expect(endedAt(playing, playing, order(1))).toEqual({ block: 2, i: 0 });
+		expect(endedAt(playing, playing, order(0))).toBeNull();
+		expect(endedAt(playing, playing, { kind: 'play', i: 1, tick: 5 })).toBeNull();
+		expect(endedAt(played, played, { kind: 'after' })).toEqual({ block: 2, i: 3 });
+	});
+
+	it('show the last block’s last one through the countdown to the next, and none before the first', () => {
+		expect(endedAt(playing, playing, { kind: 'before' })).toEqual({ block: 1, i: 3 });
+		expect(endedAt(playing, { last: null }, { kind: 'before' })).toBeNull();
+	});
+
+	it('give each player’s, side by side, where the view has them', () => {
+		expect(extrasOf(played, null, BETO, { block: 2, i: 3 })).toEqual({
+			[ANA]: 1,
+			[BETO]: 2,
+			[CARO]: 0,
+		});
+		expect(extrasOf(playing, null, BETO, { block: 2, i: 0 })).toEqual({ [ANA]: 2 });
+	});
+
+	it('read the last block’s from `last.extra` once it closed, none where one had fallen', () => {
+		expect(extrasOf(playing, null, BETO, { block: 1, i: 3 })).toEqual({
+			[ANA]: 1,
+			[BETO]: 0,
+			[CARO]: 0,
+		});
+		expect(extrasOf(playing, null, BETO, { block: 7, i: 0 })).toEqual({});
+	});
+
+	it('give the player’s own from their private view first', () => {
+		const own: CambioPrivateView = { block: 2, results: [{ ok: true, precision: 700, extra: 3 }] };
+		expect(extrasOf(playing, own, BETO, { block: 2, i: 0 })).toEqual({ [ANA]: 2, [BETO]: 3 });
+		expect(extrasOf(playing, own, BETO, { block: 2, i: 1 })).toEqual({});
 	});
 });
 
@@ -141,7 +262,14 @@ describe('the game’s end', () => {
 
 	it('says how far the pair got, against its record, with 2', () => {
 		const view = { ...read('game_over', DUO_VIEWS.game_over), endReason: 'completed' as const };
-		expect(endingOf(view)).toEqual({ kind: 'pair', together: 12, record: 9, newRecord: true });
+		expect(endingOf(view)).toEqual({ kind: 'pair', score: 21, record: 9, newRecord: true });
+	});
+
+	it('reads how far each one got from their score, under which the points of those who fell are', () => {
+		const view = read('game_over', VIEWS.game_over);
+		expect(Object.values(view.scores).map(cambioReachedOf)).toEqual([21, 19, 14, 3]);
+		expect(cambioReachedOf(999)).toBe(0);
+		expect(cambioReachedOf(33_000)).toBe(33);
 	});
 
 	it('says it ended early for too few people', () => {

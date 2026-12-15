@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { readCambioGame, type CambioView } from './cambioView';
+import { cambioReachedOf, readCambioGame, type CambioView } from './cambioView';
 import { ProtocolError } from './parse';
 
 /** The API contract's own example of a block being played. */
 const VIEW = {
-	sim: 1,
+	sim: 8,
 	mode: 'last',
 	players: ['u1', 'u2', '@bot:1'],
 	maxHearts: 4,
 	block: 2,
 	otra: 0,
 	seed: 2860486313,
-	list: ['cuerda', 'infla', 'estaciona', 'infla'],
+	list: ['cuerda', 'infla', 'carril', 'infla'],
 	first: 5,
 	speed: 11,
 	level: 1,
@@ -25,12 +25,24 @@ const VIEW = {
 		u2: [0, null, null, null],
 		'@bot:1': [null, null, null, null],
 	},
+	extra: {
+		u1: [2, null, null, null],
+		u2: [0, null, null, null],
+		'@bot:1': [null, null, null, null],
+	},
 	out: {},
 	passed: { u1: 4, u2: 4, '@bot:1': 2 },
+	points: { u1: 5, u2: 3, '@bot:1': 1 },
 	together: 0,
+	pairScore: 0,
 	record: 0,
 	newRecord: false,
-	last: { block: 1, lost: { '@bot:1': 2 }, out: [] },
+	last: {
+		block: 1,
+		lost: { '@bot:1': 2 },
+		out: [],
+		extra: { u1: [1, 2, 1, 1], u2: [1, 0, 1, 1], '@bot:1': [1, 0, 0, 0] },
+	},
 	scores: {},
 	winners: [],
 	endReason: null,
@@ -48,7 +60,7 @@ describe('readCambioGame', () => {
 		expect(readCambioGame({ phase: 'playing', view })?.view.list).toEqual(view.list);
 	});
 
-	it('reads the pair’s shared hearts and record in mode duo', () => {
+	it('reads the pair’s shared hearts, score and record in mode duo', () => {
 		const view = {
 			...VIEW,
 			mode: 'duo',
@@ -57,20 +69,53 @@ describe('readCambioGame', () => {
 			hearts: {},
 			shared: 3,
 			together: 6,
+			pairScore: 14,
 			record: 9,
 		};
 		expect(readCambioGame({ phase: 'ready', view })?.view).toMatchObject({
 			mode: 'duo',
 			shared: 3,
 			together: 6,
+			pairScore: 14,
 			record: 9,
 		});
+	});
+
+	it('reads a round of the Zapping: one block of 1 to 3 microgames, at the first level, with no hearts', () => {
+		const view = {
+			...VIEW,
+			mode: 'zapping',
+			players: ['u1', 'u2'],
+			in: ['u1', 'u2'],
+			maxHearts: 0,
+			block: 1,
+			first: 1,
+			list: ['apila', 'tronco', 'salto'],
+			speed: 12,
+			hearts: { u1: 0, u2: 0 },
+			results: { u1: [1, 0, null], u2: [null, null, null] },
+			extra: { u1: [3, 0, null], u2: [null, null, null] },
+			passed: { u1: 0, u2: 0 },
+			points: { u1: 0, u2: 0 },
+			last: null,
+		};
+		expect(readCambioGame({ phase: 'playing', view })?.view).toMatchObject({
+			mode: 'zapping',
+			maxHearts: 0,
+			hearts: { u1: 0, u2: 0 },
+			shared: null,
+			list: ['apila', 'tronco', 'salto'],
+		});
+	});
+
+	it('reads how far a player got from a score, its thousands, as the contract does', () => {
+		expect([17_000, 9_003, 999, 0, 33_000].map(cambioReachedOf)).toEqual([17, 9, 0, 0, 33]);
 	});
 
 	it('reads the podium, which always says why it ended', () => {
 		const over = {
 			...VIEW,
-			scores: { u1: 17, u2: 9, '@bot:1': 9 },
+			scores: { u1: 17_000, u2: 9_003, '@bot:1': 9_001 },
 			winners: ['u1'],
 			endReason: 'completed',
 		};
@@ -90,6 +135,11 @@ describe('readCambioGame', () => {
 			{ ...VIEW, sudden: 'no' },
 			{ ...VIEW, startsAt: undefined },
 			{ ...VIEW, last: { block: 1, lost: {} } },
+			{ ...VIEW, last: { block: 1, lost: {}, out: [] } },
+			{ ...VIEW, extra: { u1: ['2'] } },
+			{ ...VIEW, extra: undefined },
+			{ ...VIEW, points: undefined },
+			{ ...VIEW, pairScore: null },
 		]) {
 			expect(() => readCambioGame({ phase: 'playing', view })).toThrow(ProtocolError);
 		}

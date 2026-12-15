@@ -37,15 +37,21 @@ describe('a board', () => {
 	});
 
 	it('logs nothing past the play’s end, nor once it’s decided', () => {
-		const board = createBoard('estaciona', 7, 1, 10);
+		const board = createBoard('infla', 7, 1, 10);
 		board.start(false);
 		board.input('down', board.ticks);
 		expect(board.log).toEqual([]);
+		// Let go at once, the balloon goes flat: decided long before its time is up.
 		board.input('down', 5);
-		board.finish();
+		board.input('up', 8);
+		board.advanceTo(20);
+		expect(board.tick).toBe(9);
 		expect(board.over).toBe(true);
-		board.input('up', 6);
-		expect(board.log).toEqual([[5, 'down']]);
+		board.input('down', 12);
+		expect(board.log).toEqual([
+			[5, 'down'],
+			[8, 'up'],
+		]);
 	});
 
 	it('logs at most the room’s cap of inputs: mashing never helps', () => {
@@ -63,11 +69,31 @@ describe('a board', () => {
 		board.advanceTo(board.ticks + 50);
 		expect(board.tick).toBe(board.ticks);
 		expect(board.over).toBe(true);
-		expect(board.outcome()).toEqual({ passed: false, precision: 0 });
+		expect(board.outcome()).toEqual({ passed: false, precision: 0, extra: 0 });
+	});
+
+	it('plays on past its goal until its time is up: the goal met isn’t its end', () => {
+		const board = createBoard('infla', 7, 1, 10);
+		board.start(false);
+		board.input('down', 0);
+		while (board.state.size < (board.state.targets[0] ?? 0)) board.advanceTo(board.tick + 1);
+		board.input('up', board.tick);
+		board.advanceTo(board.tick + 1);
+		expect(MICROGAME.infla.tally(board.state)).toEqual({ goal: 1, cleared: 1 });
+		expect(board.outcome()).toMatchObject({ passed: true, extra: 0 });
+		expect(board.over).toBe(false);
+		// Past the goal, presses still go into the log. Held on, the next balloon pops: that ends the
+		// run, and the microgame stays passed.
+		board.input('down', board.tick);
+		expect(board.log).toHaveLength(3);
+		board.finish();
+		expect(board.over).toBe(true);
+		expect(board.tick).toBeLessThan(board.ticks);
+		expect(board.outcome()).toMatchObject({ passed: true, extra: 0 });
 	});
 
 	it('keeps the step before its last, which a frame draws between', () => {
-		const board = createBoard('estaciona', 7, 1, 10);
+		const board = createBoard('carril', 7, 1, 10);
 		board.start(false);
 		board.advanceTo(3);
 		expect(board.before).not.toBe(board.state);
@@ -95,6 +121,7 @@ describe('a board', () => {
 			const played = run(id, vector.seed, level, vector.speed, board.log);
 			expect(board.log, `${id} ${vector.seed}`).toEqual(log.slice(0, board.log.length));
 			expect(board.outcome().passed).toBe(vector.passed);
+			expect(board.outcome().extra).toBe(vector.extra);
 			expect(played.passed).toBe(vector.passed);
 			expect(hashOf(MICROGAME[id].fields(board.state as never))).toBe(played.hash);
 		}

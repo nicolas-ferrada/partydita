@@ -1,7 +1,10 @@
 // What every game shares: the ids the room names its games by, the audience's seat, the podium every
 // game ends in, and the codes several games' actions may be refused with.
 
-/** The games, in the order the lobby lists them. */
+/**
+ * The games, in the order the lobby lists them. The night's awards come last, after every game the
+ * night plays, since they close it: a new game goes before them.
+ */
 export const GAME_IDS = [
 	'shuffle',
 	'impostor',
@@ -11,8 +14,8 @@ export const GAME_IDS = [
 	'hidden_word',
 	'quiz',
 	'twenty_one',
-	'awards',
 	'cambio',
+	'awards',
 ] as const;
 
 export type GameId = (typeof GAME_IDS)[number];
@@ -34,8 +37,8 @@ export const GAME_MIN_PLAYERS: Readonly<Record<GameId, number>> = {
 	hidden_word: 2,
 	quiz: 2,
 	twenty_one: 2,
-	awards: 1,
 	cambio: 2,
+	awards: 1,
 };
 
 /**
