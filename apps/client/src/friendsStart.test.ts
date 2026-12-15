@@ -1,4 +1,9 @@
-import type { RoomConnection } from '@partydita/core';
+import {
+	UNAVAILABLE,
+	type Platform,
+	type PreferenceStorage,
+	type RoomConnection,
+} from '@partydita/core';
 import type { RoomRef } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { createFriendsStart } from './friendsStart';
@@ -33,9 +38,23 @@ function fakeRooms() {
 	};
 }
 
-function setUp() {
+/** A tab's storage that keeps what it's told, by key, as a page that comes back to the tab finds it. */
+function tabStorage(): PreferenceStorage & { readonly available: true } {
+	const kept = new Map<string, string>();
+	return {
+		available: true,
+		get: (key) => kept.get(key),
+		set: (key, value) => {
+			kept.set(key, value);
+			return true;
+		},
+	};
+}
+
+/** The page's start, with the tab's storage the test gives it, as a page that comes back finds it. */
+function setUp(tab: Platform['storage'] = tabStorage()) {
 	const friends = createMenu();
-	const start = createFriendsStart(friends);
+	const start = createFriendsStart(friends, tab);
 	const rooms = fakeRooms();
 	start.follow(rooms.rooms);
 	/** The start, as the rooms run it once the player may play: its room found as it says. */
@@ -109,5 +128,46 @@ describe('the entry’s way with friends', () => {
 			rooms.tell(IN_MINE);
 			expect(friends.open).toBe(false);
 		}
+	});
+});
+
+describe('the way with friends through a provider’s sign-in', () => {
+	it('comes back with the page the provider sends back to the tab, and opens Friends there', () => {
+		const tab = tabStorage();
+		const left = setUp(tab);
+		left.start.choose(true);
+		// The provider took the whole page away: the page that comes back starts anew in the tab.
+		const back = setUp(tab);
+		expect(back.start.chosen).toBe(true);
+		expect(back.run()).toBe(false);
+		expect(back.friends.open).toBe(true);
+		expect(back.start.state).toBe(true);
+	});
+
+	it('is spent by the start: a reload after it starts in a public room', () => {
+		const tab = tabStorage();
+		setUp(tab).start.choose(true);
+		expect(setUp(tab).run()).toBe(false);
+		const reloaded = setUp(tab);
+		expect(reloaded.start.chosen).toBe(false);
+		expect(reloaded.run()).toBe(true);
+		expect(reloaded.friends.open).toBe(false);
+	});
+
+	it('takes the last press’s way across pages too', () => {
+		const tab = tabStorage();
+		const first = setUp(tab);
+		first.start.choose(true);
+		// Back from the provider without signing in, the next press goes as "Play"'s.
+		const back = setUp(tab);
+		back.start.choose(false);
+		expect(setUp(tab).run()).toBe(true);
+	});
+
+	it('starts as "Play"’s where the tab can’t keep it, and still within the page', () => {
+		const left = setUp(UNAVAILABLE);
+		left.start.choose(true);
+		expect(setUp(UNAVAILABLE).run()).toBe(true);
+		expect(left.run()).toBe(false);
 	});
 });

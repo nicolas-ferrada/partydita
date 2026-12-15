@@ -1,6 +1,7 @@
 // Whether the entry shows and which room it says the player was invited to; and the entry drawn
 // to HTML, whose title says so, and asks what to call the player without a link, where it offers a
-// room with friends under "Play", which a link's entry doesn't.
+// room with friends under "Play", and to a provider's sign-in by a switch, which a link's entry
+// doesn't.
 import {
 	LOCALES,
 	translator,
@@ -87,11 +88,22 @@ describe('the entry drawn', () => {
 		throw new Error('drawing the entry does nothing');
 	};
 
+	/** What the providers' sign-in gives the entry besides, where the platform has one. */
+	interface Providers {
+		readonly toAccount?: boolean;
+		readonly friendsChosen?: boolean;
+	}
+
 	/**
 	 * The entry as HTML, in `locale`, invited to the room `invited` names, if any, with its way with
-	 * friends where the app gives it one.
+	 * friends where the app gives it one, and the providers' buttons where `providers` says.
 	 */
-	function entryIn(locale: Locale, invited: string | undefined, withFriends = true): string {
+	function entryIn(
+		locale: Locale,
+		invited: string | undefined,
+		withFriends = true,
+		providers?: Providers,
+	): string {
 		const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 		return render(Entry, {
 			props: {
@@ -100,13 +112,14 @@ describe('the entry drawn', () => {
 				invited,
 				openPage: undefined,
 				top: 0,
-				signInWith: undefined,
+				signInWith: providers && unexpected,
 				signInFailure: undefined,
 				pickUpAgain: undefined,
 				onMaintenance: unexpected,
 				onOutdated: unexpected,
 				relaunch: UNAVAILABLE,
 				chooseStart: withFriends ? unexpected : undefined,
+				...providers,
 			},
 		}).body.replace(/<!--.*?-->/gs, '');
 	}
@@ -152,6 +165,41 @@ describe('the entry drawn', () => {
 	it('offers no room with friends where the app gives the entry no way to one', () => {
 		const t = translator('en');
 		expect(buttonsOf(entryIn('en', undefined, false))).not.toContain(t('entry.withFriends'));
+	});
+
+	/** The providers' switch to the way with friends, the words that name it and whether it's on. */
+	const friendsSwitchOf = (html: string): { name: string; on: boolean } | undefined => {
+		const button = /<button[^>]*role="switch"[^>]*>/.exec(html)?.[0];
+		if (button === undefined) return undefined;
+		const labelledBy = /aria-labelledby="([^"]+)"/.exec(button)?.[1] ?? '';
+		const name = new RegExp(`id="${labelledBy}"[^>]*>([^<]*)<`).exec(html)?.[1] ?? '';
+		return { name, on: button.includes('aria-checked="true"') };
+	};
+
+	it.each(LOCALES)(
+		'offers the way with friends to a provider’s sign-in too, by a switch over its buttons, off, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = entryIn(locale, undefined, true, {});
+			expect(friendsSwitchOf(html)).toEqual({ name: t('entry.withFriends'), on: false });
+			// Over the providers' buttons, which its press goes by.
+			expect(html.indexOf('role="switch"')).toBeLessThan(
+				html.indexOf(t('entry.continueWith', { provider: t('provider.discord') })),
+			);
+		},
+	);
+
+	it('starts the switch on where the tab’s last press chose the way with friends', () => {
+		const html = entryIn('en', undefined, true, { friendsChosen: true });
+		expect(friendsSwitchOf(html)?.on).toBe(true);
+	});
+
+	it('offers no switch on a link’s entry, on the way to the account screen, nor without the way', () => {
+		expect(friendsSwitchOf(entryIn('en', 'KMRT', true, {}))).toBeUndefined();
+		expect(friendsSwitchOf(entryIn('en', undefined, true, { toAccount: true }))).toBeUndefined();
+		expect(friendsSwitchOf(entryIn('en', undefined, false, {}))).toBeUndefined();
+		// Nor where the platform signs in with no provider.
+		expect(friendsSwitchOf(entryIn('en', undefined))).toBeUndefined();
 	});
 
 	/** The entry's title: the sheet's heading, which names it. */

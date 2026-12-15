@@ -15,9 +15,12 @@
 	// "Try again" presses the same way again. Where the platform signs in with a provider by
 	// redirect, a button for each, under them, as that provider's rules draw it, sends the whole
 	// page there, and says so while it goes. Why one couldn't, or why the sign-in that came back
-	// failed, shows under them, with "Try again" where picking up its session may still work. Where
-	// the page goes on to the account screen once the player is in, a line over the buttons says so,
-	// and their sign-in comes back to it. After the player deleted their account, a line under the
+	// failed, shows under them, with "Try again" where picking up its session may still work. Over
+	// them, where the entry offers the way with friends, a switch with its words says whether their
+	// start goes that way, which comes back with the page (friendsStart.ts), and starts as the tab's
+	// last press chose. Where the page goes on to the account screen once the player is in, a line
+	// over the buttons says so in its place, and their sign-in comes back to it. After the player
+	// deleted their account, a line under the
 	// heading says it's done. The language's small switch sits at its top's end; a language whose
 	// texts couldn't come says so under the heading, with "Try again", or that a new version is
 	// ready, with the platform's relaunch, where a newer build took them away. It opens with the
@@ -40,10 +43,12 @@
 		Field,
 		LanguageFailure,
 		LanguageSwitch,
+		Row,
+		Rows,
 		Sheet,
 		type I18n,
 	} from '@partydita/ui';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import Consent from './Consent.svelte';
 	import { enterAsGuest, type GuestEntry, type Refusal } from './guest';
 	import { SIGN_IN_START } from './linkedAccounts';
@@ -70,6 +75,7 @@
 		onOutdated,
 		relaunch,
 		chooseStart,
+		friendsChosen = false,
 	}: {
 		i18n: I18n;
 		/** Keeps the guest's session once the server answers it. */
@@ -101,10 +107,15 @@
 		/** The platform's way to leave this version for the newer one, where a language's texts are gone. */
 		relaunch: Platform['relaunch'];
 		/**
-		 * Says which way the start goes as a press gets the player in: to their own room, with
-		 * friends, or as "Play"'s. None, no way with friends.
+		 * Says which way the start goes as a press gets the player in, a provider's too: to their own
+		 * room, with friends, or as "Play"'s. None, no way with friends.
 		 */
 		chooseStart?: ((withFriends: boolean) => void) | undefined;
+		/**
+		 * Whether the last press chose the way with friends, in this tab, and no start spent it yet,
+		 * as a provider's sign-in that came back failed: the providers' switch starts on.
+		 */
+		friendsChosen?: boolean;
 	} = $props();
 
 	const id = $props.id();
@@ -123,14 +134,20 @@
 	const busy = $derived(pressed !== undefined);
 	// The way with friends, where the entry wasn't opened from a room's link, which goes to its room.
 	const friendsWay = $derived(chooseStart !== undefined && invited === undefined);
+	// The providers' way with friends, a switch over their buttons, which their press goes by: where
+	// their sign-in doesn't come back to the account screen.
+	const friendsSwitch = $derived(friendsWay && !toAccount);
+	let accountWithFriends = $state(untrack(() => friendsChosen));
 	let refused = $state<Refusal>();
 	let failure = $state.raw<Exclude<GuestEntry, { kind: 'in' | 'maintenance' | 'refused' }>>();
 	let field = $state<HTMLInputElement>();
 
-	// The providers' buttons, which wait while the guest's entry is on its way.
+	// The providers' buttons, which wait while the guest's entry is on its way. A press that goes
+	// says the way the start goes once the provider sends the page back.
 	const signIn = createSignInPress({
 		signInWith: () => signInWith,
 		busy: () => busy,
+		onPress: () => chooseStart?.(friendsSwitch && accountWithFriends),
 		onMaintenance: (step) => onMaintenance(step),
 	});
 	// The text under the providers' buttons, but a failure with "Try again": why the last press
@@ -318,6 +335,15 @@
 				<p class="or">{i18n.t('entry.or')}</p>
 				{#if toAccount}
 					<p class="to-account">{i18n.t('entry.toAccount')}</p>
+				{:else if friendsSwitch}
+					<Rows>
+						<Row
+							icon="friends"
+							title={i18n.t('entry.withFriends')}
+							on={accountWithFriends}
+							onchange={(on) => (accountWithFriends = on)}
+						/>
+					</Rows>
 				{/if}
 				<div class="providers" aria-busy={signIn.leaving !== undefined}>
 					{#each WEB_SIGN_IN_PROVIDERS as provider (provider)}

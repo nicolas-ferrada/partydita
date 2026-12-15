@@ -518,7 +518,7 @@
 		 * The entry's way with friends, which its press chooses, and whether Friends opened for the
 		 * player to invite, which puts its Invite first.
 		 */
-		friendsStart: Pick<FriendsStart, 'subscribe' | 'state' | 'choose'>;
+		friendsStart: Pick<FriendsStart, 'subscribe' | 'state' | 'choose' | 'chosen'>;
 		/**
 		 * Play: it sits the player at their room's table, while it's on its way too, as a tap on the
 		 * table and the 2D plaza's button do through it.
@@ -1926,6 +1926,7 @@
 			onOutdated={() => version.outdated()}
 			relaunch={platform.relaunch}
 			chooseStart={friendsStart.choose}
+			friendsChosen={friendsStart.chosen}
 		/>
 	</div>
 {:else if asker}

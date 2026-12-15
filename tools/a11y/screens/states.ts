@@ -516,6 +516,12 @@ const SHELL: readonly State[] = [
 		answers: guestEntryAnswers(),
 		steps: [press('entry.withFriends'), { send: changeTo(OWN_ROOM) }],
 	}),
+	// The same way for a provider's sign-in: the switch over the providers' buttons, turned on, which
+	// their press would go by. The provider's round trip itself leaves the page.
+	stateOf('entry/friends-account', '[role="switch"][aria-checked="true"]', {
+		account: null,
+		steps: [{ press: '[role="switch"]' }],
+	}),
 	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'noTerms' }),
 	// A session that accepted earlier terms: the same, saying they changed.
 	stateOf('before-you-play/updated', named('beforeYouPlay.updatedTitle'), {
