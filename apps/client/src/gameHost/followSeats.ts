@@ -3,7 +3,8 @@
 // watch it with no seat, and back to their plaza as it ends. The same game started again from its
 // podium is a new game, which takes them there again. At that table, they move as their seat
 // changes, as when someone ahead of them leaves. Every screen does the same for its own player, so
-// that the strip shows everyone in their seat.
+// that the strip shows everyone in their seat. A public room plays with those at its table alone:
+// whoever it didn't seat in its game is never taken anywhere, and watches it from where they are.
 import type { RoomSnapshot } from '@partydita/core';
 import { followStay } from '../followStay';
 import type { Rooms } from '../rooms';
@@ -11,6 +12,16 @@ import type { Views } from '../views';
 import { playedAgain } from './again';
 import type { GameRegistry } from './registry';
 import { gameSeat, gameTable } from './seating';
+
+/**
+ * Whether the room seated the player in its game: in a public room, only as one who plays it, since
+ * whoever sat at its table does; in any other room, as a member, who plays it or watches it from a
+ * seat.
+ */
+function seatedIn(room: RoomSnapshot): boolean {
+	if (room.view.public !== true) return true;
+	return room.view.players.some((player) => player.id === room.you && player.role === 'player');
+}
 
 /** For as long as the page lives. Returns the function that stops it. */
 export function seatAtGames(
@@ -37,11 +48,14 @@ export function seatAtGames(
 			return;
 		}
 		const { view } = views.state;
+		const there = view.kind === 'table' && view.table === seat.table;
 		// Out of the audience into a seat, as into a new game.
 		const starts = another(game.id, game.phase) || last?.seat === null;
-		const moves =
-			!starts && last?.seat !== seat.seat && view.kind === 'table' && view.table === seat.table;
+		const moves = !starts && last?.seat !== seat.seat && there;
 		last = { game: game.id, phase: game.phase, seat: seat.seat };
+		// Whoever a public room didn't seat in its game isn't taken to it; at its table already, they
+		// take their place there.
+		if (starts && !there && !seatedIn(room)) return;
 		if (starts || moves) views.seatAt(seat.table, seat.seat);
 	};
 

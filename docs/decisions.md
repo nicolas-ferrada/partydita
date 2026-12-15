@@ -3555,6 +3555,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The last seconds in a disc,** 128 px, the seconds in the primary on the surface tone, centered across the screen and a little over its middle: big enough to read at a glance on the founder's phone, about 339×660, and covering the plaza for those 3 s alone. Each second pops in from bigger and clear, and changes in place with less motion. It takes no press, and shows only where the bar does: never at a table, where the lobby counts, and hidden with a phone's bar under a sheet.
   - **Screen readers hear it once:** a timer inside a polite status that's always there, as the lobby's foot holds its countdown, so that the countdown is heard as it comes and who arrived as they do, never each second. The big seconds are for the eyes alone, since the status said when. Play isn't described by the countdown, as it is by the tip: a description that changes every second would be read stale.
 - **Why:** a newcomer should see what's about to happen to them, and have the time to look around the plaza first, rather than be taken to a game already playing.
+- **Amended on 2026-12-15,** by "A public room never takes the player from the plaza: Play joins the game", below: nobody is taken to the table anymore, so the countdown becomes a chip that joins the game, "Zapping in 12 s · Join", and the last seconds' disc goes. Who arrived stays.
 - **Rejected alternatives:**
   - **The countdown in the tip's pink bubble:** it would read as a tip to close, and the tip's color is for tips and the urgent timer.
   - **A notice among the notices at the top:** far from Play, where the player is taken, and stacked with the others.
@@ -4005,6 +4006,31 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Bots spared in the count but not in the looks:** a walker would still change as a bot in its look came or went.
   - **Walkers sent away as the room comes, walking off rather than shrinking:** they'd still change before the player's eyes.
 - [M: unit tests: with the wait on, no walker came while members joined; once it ended, the next frame brought as many as the people there left, small as they came and whole a second later, each within 1e-9 m of where a plaza that never waited had it for 30 s; with less motion they came at once; once come, they never waited again; three bots, one in a walker's look, sent none away and skipped none, while a person sent one; the client's rule said a room is on its way through every state of the stay and the sign-ins. Not tested on real devices or on Discord.]
+
+## 2026-12-15 · A public room never takes the player from the plaza: Play joins the game [D]
+
+- **Decision:** the founder's call (2026-12-14), on the team's research. A public room's lobby counted down and started its game by itself, and at zero the app took everyone in the room to the table from wherever they were, the Shop or Emotes open too: a player looking at skins was taken into a game, though only two people were there. More seconds were tried already and didn't fix it. In games with a plaza, the plaza never moves anyone: you play if you join. The server now keeps a public room's table: whoever sits at it plays, the countdown runs only while someone is there, and its bots fill it up to four; whoever is in the plaza watches the game, or not, and plays from the next round only if they sit. Now (`architecture.md` § 3.2, § 3.3, § 3.6):
+  - **Play in a public room sits the player at its table,** and going back to the plaza stands them up (`room.sit`). Leaving, going away and a move keep the server's rules.
+  - **Nobody is taken from the plaza:** as a game starts, the app takes the player to its table only where the room seated them in it.
+  - **The chip over Play** reads "Zapping in 12 s · Join" / "Zapping en 12 s · Sumarme" / "Zapping em 12 s · Entrar", its press the same as Play. The last-3-seconds disc goes: nobody is taken anymore, so there's nothing to warn of.
+  - **With a game running,** a player in the plaza sees "Join the next round" / "Entrar en la próxima ronda" / "Entrar na próxima rodada", whose press sits them: they play from its next round, as a late arrival does.
+  - **The lobby lists who's at the table,** as the room's view says (`atTable`).
+  - **Between games, whoever stays at the table stays in:** the podium, "Play again" and the lobby's countdown as before.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The table follows the screen** (`publicTable.ts`): the player is at the table while their screen shows it, by Play, the chip or a tap on the table, and the room is told wherever its view says otherwise, once for each choice on a socket. A socket opened again tells it again, since going away stood them up, as the API's contract asks. One rule covers every way to the table and back, rather than a message on each press.
+  - **The chip is a button,** the same chip, lifted, its words in the primary, pressed smaller, with the focus ring the keyboard and a controller show. Screen readers hear it once as it comes, from the status it's in, its seconds a timer, and the button is named by its two parts, since a timer gives its words to no button.
+  - **Only the room's members see it,** since its press sits, which the room's audience can't. The audience is still taken to watch a game as it starts, as before.
+  - **"Join the next round" shows while any game runs** and the room doesn't have the player at its table, one who stood up mid-game too: they play that game to its end, and the next round only if they sit again. Its press takes them to the table, where they watch until the room seats them.
+  - **The lobby lists the table alone, as the view says:** the player's own face comes as the room has them, a moment after Play.
+  - **"Beto arrived" stays:** whoever comes in lands in the plaza, and the line still says the room is filling.
+- **Why:** a player in the plaza chose to be there. Taking them to a game breaks what they were doing, and a game started for someone who isn't looking plays without them anyway.
+- **What it amends:** 2026-12-13's "A public room's countdown in the plaza": its countdown becomes the chip's, which joins, and its last seconds go. That entry gets a note.
+- **What it costs:** the entry carries the table's follower, the chip's press and two texts in each language's first part, and loses the last seconds' word; the disc's chunk goes. The entry grows 0.35 KB brotli, 247.10 to 247.45 KB of its 250 [M: `npm run check:size`, against `dev` at 4f0e9b37].
+- **Rejected alternatives:**
+  - **More seconds before the game:** tried; whoever looks away is still taken.
+  - **"Join" beside the countdown, a control of its own:** two things over Play where one press does.
+  - **Telling the room on each press alone:** a reconnection, or the room standing the player up as they went away, would leave the screen and the room apart.
+- [M: unit tests: Play sits and the plaza stands up, once for each choice on a socket, again as the room opens again, and nothing in a private room or from the audience; in a public room, a game takes the player only where the room seated them, never from the plaza, and moves one who sat mid-game to their seat as the room seats them; the chip's countdown with "Join" and its next round, in each language, and nothing in a private room or the audience; the public lobby lists those at its table. `npm run check:a11y`'s `room/public/countdown`, `room/public/countdown/join`, `room/public/next-round` and `room/public/next-round/join`. Not tested on a real phone, inside Discord, or with strangers in the test build's public rooms.]
 
 ## Open
 

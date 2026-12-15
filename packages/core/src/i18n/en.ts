@@ -474,10 +474,12 @@ export const en = {
 	'bar.profile': 'Profile',
 	'bar.playTip': 'Start here',
 	'bar.playTipClose': 'Close the tip',
-	// In a public room counting down to start the game picked by itself, in the tip's place over Play:
-	// which game, and in how many seconds; and its last seconds, big, then this as the room starts it.
+	// In a public room, in the tip's place over Play, a chip whose press is Play's, which sits the
+	// player at the table: counting down to start the game picked by itself, which game and in how
+	// many seconds, then the word that joins it; and while a game runs, the way into its next round.
 	'bar.startsIn': '{game} in {seconds} s',
-	'bar.go': 'Go!',
+	'bar.join': 'Join',
+	'bar.nextRound': 'Join the next round',
 	// On a computer, the key that presses Play beside its word, while the keyboard is in use, and a
 	// controller's button, while one is.
 	'bar.keyEnter': 'Enter',

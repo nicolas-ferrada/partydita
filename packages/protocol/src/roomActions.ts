@@ -285,11 +285,27 @@ export type StartGameErrorCode = (typeof START_GAME_ERROR_CODES)[number];
 
 /**
  * Starts the game picked, seating the players who are connected and the bots that play it. The rest
- * watch. While a public room counts down to start it by itself (`RoomView.startAt`), it starts it
- * now.
+ * watch. In a public room, it seats those at its table (`RoomPlayer.atTable`), and sits whoever
+ * sends it there first; while it counts down to start it by itself (`RoomView.startAt`), it starts
+ * it now.
  */
 export function startGame(): Action<StartGameErrorCode> {
 	return { type: 'room.start', errors: START_GAME_ERROR_CODES };
+}
+
+/** `bad_option`: `on` isn't a boolean. */
+export const SIT_ERROR_CODES = ['bad_option'] as const;
+
+export type SitErrorCode = (typeof SIT_ERROR_CODES)[number];
+
+/**
+ * In a public room (`RoomView.public`), sits the player at its table, "Play", or stands them up,
+ * back to the plaza: only those at it play its next game (`RoomPlayer.atTable`). Mid-game it changes
+ * only who plays the next one, or the Zapping's next round. A change comes back as a `state`; the
+ * same again, and anything in another room, where everyone plays, as an `ack`.
+ */
+export function sitAtTable(on: boolean): Action<SitErrorCode> {
+	return { type: 'room.sit', payload: { on }, errors: SIT_ERROR_CODES };
 }
 
 /**
@@ -318,9 +334,10 @@ export type AgainErrorCode = (typeof AGAIN_ERROR_CODES)[number];
 
 /**
  * "Play again", from a game's podium: the room starts the same game again at once, with the same
- * options, with no lobby between, its `game_ended` and then its `game_started` in one `state`. On
- * the night's final (`RoomSession.final`), it opens the awards instead. A refused one changes
- * nothing, and the podium goes on.
+ * options, with no lobby between, its `game_ended` and then its `game_started` in one `state`. In a
+ * public room, it sits whoever sends it at the table too. On the night's final
+ * (`RoomSession.final`), it opens the awards instead. A refused one changes nothing, and the podium
+ * goes on.
  */
 export function playAgain(): Action<AgainErrorCode> {
 	return { type: 'room.again', errors: AGAIN_ERROR_CODES };

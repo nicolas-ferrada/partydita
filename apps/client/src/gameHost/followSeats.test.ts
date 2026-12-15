@@ -39,6 +39,8 @@ interface RoomOptions {
 	readonly game?: GameState | null;
 	readonly players?: readonly RoomPlayer[];
 	readonly audience?: true;
+	/** A public room, where only those it seats in its game play it. */
+	readonly public?: true;
 }
 
 /** Ana, Beto (the player) and Cata, with `game` running. */
@@ -46,6 +48,7 @@ function roomWith({
 	game = IMPOSTOR,
 	players = [member('ana'), member('beto'), member('cata')],
 	audience,
+	public: open,
 }: RoomOptions = {}): RoomSnapshot {
 	return {
 		you: 'beto',
@@ -55,8 +58,9 @@ function roomWith({
 			code: ROOM.code,
 			seq: 1,
 			step: 1,
-			hostId: 'ana',
+			hostId: open ? null : 'ana',
 			contentLocale: 'en',
+			...(open ? { public: true } : {}),
 			players,
 			selectedGame: null,
 			game,
@@ -295,6 +299,50 @@ describe('seatAtGames, from the room’s audience', () => {
 		stay.in(roomWith({ game: null }));
 		stay.in(roomWith());
 		expect(watched).toEqual([]);
+		expect(seated).toEqual(['games 1']);
+	});
+});
+
+describe('seatAtGames, in a public room', () => {
+	const PLAYING = [member('ana'), member('beto'), member('cata')];
+	const WATCHING = [member('ana'), member('beto', 'spectator'), member('cata')];
+
+	it('takes the player to the game as it starts where the room seated them in it', () => {
+		const { seated, enter } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ public: true, game: null }));
+		stay.in(roomWith({ public: true, players: PLAYING }));
+		expect(seated).toEqual(['games 1']);
+	});
+
+	it('never takes one it didn’t seat from the plaza, as the game starts or as its rounds go on', () => {
+		const { seated, view, enter } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ public: true, game: null }));
+		stay.in(roomWith({ public: true, players: WATCHING }));
+		stay.in(roomWith({ public: true, players: WATCHING, game: { ...IMPOSTOR, phase: 'clues' } }));
+		enter().in(roomWith({ public: true, players: WATCHING }));
+		expect(seated).toEqual([]);
+		expect(view()).toEqual({ kind: 'plaza' });
+	});
+
+	it('moves one who sat at its table mid-game to their seat as the room seats them', () => {
+		const { seated, enter, sit } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ public: true, players: WATCHING }));
+		sit('games');
+		stay.in(roomWith({ public: true, players: WATCHING }));
+		expect(seated).toEqual([]);
+		stay.in(roomWith({ public: true, players: PLAYING }));
+		expect(seated).toEqual(['games 1']);
+	});
+
+	it('leaves one who stood up mid-game in the plaza as the next round goes on without them', () => {
+		const { seated, enter, back } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ public: true, players: PLAYING }));
+		back();
+		stay.in(roomWith({ public: true, players: WATCHING }));
 		expect(seated).toEqual(['games 1']);
 	});
 });

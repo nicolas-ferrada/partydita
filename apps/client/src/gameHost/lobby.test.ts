@@ -284,6 +284,24 @@ describe('the room’s lobby, as a game’s lobby draws it', () => {
 		const audience = { ...roomWith(open), you: 'p-sky', audience: { points: 0 } };
 		expect(lobbySnapshot(audience, 'quiz', CONTENT).mayStart).toBe(false);
 	});
+
+	it('lists those at a public room’s table alone, as its view says, and everyone elsewhere', () => {
+		const players = [
+			{ ...player(SOL, 'Sol'), atTable: true as const },
+			player(LUNA, 'Luna'),
+			{ ...player(BOT, 'Robotina', 'bot'), atTable: true as const },
+		];
+		const names = (room: RoomSnapshot): readonly string[] =>
+			lobbySnapshot(room, 'quiz', CONTENT).members.map(({ name }) => name);
+		expect(names(roomWith({ public: true, hostId: null, players }))).toEqual(['Sol', 'Robotina']);
+		const seated = players.map((each) => ({ ...each, atTable: true as const }));
+		expect(names(roomWith({ public: true, hostId: null, players: seated }))).toEqual([
+			'Sol',
+			'Luna',
+			'Robotina',
+		]);
+		expect(names(roomWith({ players }))).toEqual(['Sol', 'Luna', 'Robotina']);
+	});
 });
 
 describe('a game’s lobby where it’s launched from', () => {
