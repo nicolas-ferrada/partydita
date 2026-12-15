@@ -3918,9 +3918,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
     - and a drawing that read opposite to its rule.
   - **One source for each microgame's control:** the rules name it now, and a list of the app's own could fall behind them with the next microgame.
 - **What it amends:** 2026-12-14's "¡Cambio!'s sixth rules: the log and the tower that turn", whose calls on Bajar rompiendo go. That entry gets a note.
+- **What it costs:** nothing; it saves. ¡Cambio!'s chunk shrinks by 2.13 KB brotli, 28.64 to 26.51 KB, and its style by 0.18 KB, 3.66 to 3.48 KB. The entry stays at 246.21 KB of its 250 KB [M: `npm run check:size` on the branch, against CI's on the head it starts from].
 - **Rejected alternatives:**
   - **The app's list kept, and tested against the rules:** two places for one fact, where reading the rules leaves one.
-- [M: unit tests: the version 8 vectors whole and untouched, the copy the server's file by file by git blob hash; each microgame's order drawn and said with its rules' control, in English and Spanish, a hold's finger in a ring and a tap's alone; the log played by touch, the mouse, the keyboard and a controller's A, passing the simulation. Not tested on Discord, on a real phone, or against the test build's server.]
+- [M: unit tests: the version 8 vectors whole and untouched, the copy the server's file by file by git blob hash; each microgame's order drawn and said with its rules' control, in English and Spanish, a hold's finger in a ring and a tap's alone; the log played by touch, the mouse, the keyboard and a controller's A, passing the simulation. `npm run check:a11y`'s `cambio` states, the tower's gone. Not tested on Discord, on a real phone, or against the test build's server.]
 
 ## Open
 
