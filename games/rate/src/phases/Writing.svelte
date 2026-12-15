@@ -14,10 +14,10 @@
 	// holds goes as `but.ts` says. A refused but gives the field the focus back, its words selected
 	// where they're still the ones sent, but not the one that went by itself as the time ran out. B or
 	// Escape first leaves the field. Send taps as it's pressed. One who watches, or has no number this
-	// round, is told they play from the next round. In streamer mode, the number shows only in the
-	// secret card: a line in its box's place says so, the tip asks for a but for "your number", and
-	// the line over the keyboard has none. Someone in the audience, whose seat has no number and
-	// writes no but, reads under the card that it only votes.
+	// round, is told they play from the next round, as a round of a match only that they watch. In
+	// streamer mode, the number shows only in the secret card: a line in its box's place says so, the
+	// tip asks for a but for "your number", and the line over the keyboard has none. Someone in the
+	// audience, whose seat has no number and writes no but, reads under the card that it only votes.
 	// On a computer, the field and Send lie in one row, and how many have written is the table's row's
 	// to say, under the header.
 	import {
@@ -32,6 +32,7 @@
 		takeTip,
 		TextField,
 		Tip,
+		watchingLineOf,
 		type AskNote,
 	} from '@partydita/game-kit';
 	import {
@@ -160,7 +161,7 @@
 	<ButCard prompt={view.prompt} aside={writer && !screen.streamerMode ? number : undefined} />
 	{#if writes === false}
 		<div class="watching">
-			<Panel><p>{play.t('watching')}</p></Panel>
+			<Panel><p>{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 		</div>
 		{@render note()}
 	{:else if screen.inAudience}

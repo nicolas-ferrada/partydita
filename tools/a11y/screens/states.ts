@@ -369,6 +369,12 @@ const WATCHED_ROLE_REVEAL: Pick<Room, 'game' | 'viewer'> = {
 	viewer: 'audience',
 };
 
+/**
+ * The public room playing the Impostor, full, as Zoe comes into it: its audience, in her plaza, which
+ * the game doesn't take her from.
+ */
+const PUBLIC_WATCHED: Room = { ...PUBLIC_ROOM, ...WATCHED_ROLE_REVEAL };
+
 /** Beto's own answer to a GET, still on its way, which the state shows the wait for. */
 function heldGet(path: string): Answer {
 	const answer = sessionAnswers(BETO, 'account').find((each) => each.path === path);
@@ -509,6 +515,12 @@ const SHELL: readonly State[] = [
 		room: OWN_ROOM,
 		answers: guestEntryAnswers(),
 		steps: [press('entry.withFriends'), { send: changeTo(OWN_ROOM) }],
+	}),
+	// The same way for a provider's sign-in: the switch over the providers' buttons, turned on, which
+	// their press would go by. The provider's round trip itself leaves the page.
+	stateOf('entry/friends-account', '[role="switch"][aria-checked="true"]', {
+		account: null,
+		steps: [{ press: '[role="switch"]' }],
 	}),
 	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'noTerms' }),
 	// A session that accepted earlier terms: the same, saying they changed.
@@ -846,9 +858,20 @@ const ROOM: readonly State[] = [
 	// The public room playing, Beto in its plaza, who isn't taken to the game: "Join the next round"
 	// over Play, whose press is Play's.
 	stateOf('room/public/next-round', PLAZA_JOIN, { room: PUBLIC_PLAYING, storage: TIP_SEEN }),
-	// Its press: Beto at the table, watching the game from his seat until the next round seats him.
-	stateOf('room/public/next-round/join', GAME, {
+	// Its press: Beto at the table, watching the game from his seat until the next round seats him:
+	// "You're watching" at the top, and where the Impostor played alone has its controls, its own
+	// line, which says when he plays.
+	stateOf('room/public/next-round/join', `${GAME} p.watching`, {
 		room: PUBLIC_PLAYING,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
+	}),
+	// The same room, full, Zoe in its audience in her plaza, who isn't taken to the game: "Room full ·
+	// Watch the game" over Play, whose press is Play's.
+	stateOf('room/public/watch', PLAZA_JOIN, { room: PUBLIC_WATCHED, storage: TIP_SEEN }),
+	// Its press: Zoe watching the game from the audience, the whole screen its.
+	stateOf('room/public/watch/press', GAME, {
+		room: PUBLIC_WATCHED,
 		storage: TIP_SEEN,
 		steps: [{ press: PLAZA_JOIN }],
 	}),
@@ -1765,6 +1788,13 @@ const SHUFFLE_MORE = [
 	// table, he watches until the next spin seats him, "You're watching · You play next round" at the
 	// top, and under the banner, whom he follows among the round's people, each face a button.
 	stateOf('shuffle/round/watching', '.head .follow', {
+		room: ZAPPING_WATCHED,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
+	}),
+	// The same, by the question's own place: over the dimmed options, only "You're watching", in the
+	// table's words, since the top says when he plays, never Trivia's own "from the next question".
+	stateOf('shuffle/round/watching/line', named('table.watching', 'text'), {
 		room: ZAPPING_WATCHED,
 		storage: TIP_SEEN,
 		steps: [{ press: PLAZA_JOIN }],

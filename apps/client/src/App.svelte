@@ -518,7 +518,7 @@
 		 * The entry's way with friends, which its press chooses, and whether Friends opened for the
 		 * player to invite, which puts its Invite first.
 		 */
-		friendsStart: Pick<FriendsStart, 'subscribe' | 'state' | 'choose'>;
+		friendsStart: Pick<FriendsStart, 'subscribe' | 'state' | 'choose' | 'chosen'>;
 		/**
 		 * Play: it sits the player at their room's table, while it's on its way too, as a tap on the
 		 * table and the 2D plaza's button do through it.
@@ -1048,7 +1048,8 @@
 	);
 	const tipState = $derived(fromStore(playTip));
 	const countdownState = $derived(fromStore(countdown));
-	// In a public room, the way to its game over Play: its countdown, or its next round.
+	// In a public room, the way to its game over Play: its countdown, or its game running, to join or,
+	// from its audience, to watch.
 	const join = $derived(plazaJoin(stayRoom, countdownState.current));
 	// The room's chip: its code, and who's in it once the stay has the room, and whether it's public,
 	// with the online dot while the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
@@ -1925,6 +1926,7 @@
 			onOutdated={() => version.outdated()}
 			relaunch={platform.relaunch}
 			chooseStart={friendsStart.choose}
+			friendsChosen={friendsStart.chosen}
 		/>
 	</div>
 {:else if asker}

@@ -118,6 +118,12 @@ describe('screenRoomOf', () => {
 		expect(seats.get(ANA.id)?.name).toBe('Ana');
 		expect(seats.get('p-gone')).toBeUndefined();
 	});
+
+	it('says whether the game plays as a round of a match: not where the snapshot leaves it out', () => {
+		expect(screenRoomOf(snapshotOf()).asRound).toBe(false);
+		expect(screenRoomOf(snapshotOf({ asRound: false })).asRound).toBe(false);
+		expect(screenRoomOf(snapshotOf({ asRound: true })).asRound).toBe(true);
+	});
 });
 
 describe('privateViewOf', () => {

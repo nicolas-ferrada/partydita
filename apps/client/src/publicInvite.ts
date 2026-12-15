@@ -1,6 +1,8 @@
-// Invite in a public room, the bar's and the room's panel's alike: it invites to the player's own
-// room, never the public one, which would put the friends among strangers and the room's bots, and
-// takes the player there, as the family card does. The own room is asked for while the player
+// Invite in a public room, the bar's, the room's panel's and a game's lobby's (+) alike: it
+// invites to the player's own room, never the public one, which would put the friends among
+// strangers and the room's bots, and takes the player there, as the family card does. The lobby's
+// note of how it went shows among the plaza's notices, in the room it invited to, as the bar's
+// does, since the move takes the lobby away. The own room is asked for while the player
 // stays, as the public room first has them, and again as Invite comes back within reach, so that the
 // press shares its link at once, as a browser asks, and the room is still theirs: an unused room
 // doesn't wait forever. With a game running, the press still shares at once, and the move waits for
@@ -188,4 +190,37 @@ export function createPublicInvite({
 			});
 		},
 	};
+}
+
+/**
+ * A game's lobby's (+), the invite game-kit's lobby calls straight from its press: where Invite
+ * goes to the own room, its press (`go`), the lobby saying nothing of how it went, which the plaza
+ * says; elsewhere, `here`, to the room the player is in, which settles with what the lobby says.
+ * While the own room is on its way, which the (+) can't show as the bar's Invite does, the press
+ * waits for it, rather than put the friends among strangers: a browser may then refuse to share,
+ * past the press, and the note says the room's code.
+ */
+export function lobbyInvite(
+	publicInvite: Pick<PublicInvite, 'subscribe' | 'state' | 'go'>,
+	here: () => Promise<string>,
+): () => Promise<string> {
+	const press = (): Promise<string> => {
+		const way = publicInvite.state.kind;
+		if (way === 'coming') return comingOver(publicInvite).then(press);
+		if (way === 'here') return here();
+		publicInvite.go();
+		return Promise.resolve('');
+	};
+	return press;
+}
+
+/** Settles once the own room is no longer on its way, which it is as this is called. */
+function comingOver(way: Pick<PublicInvite, 'subscribe'>): Promise<void> {
+	return new Promise((resolve) => {
+		const stop = way.subscribe((now) => {
+			if (now.kind === 'coming') return;
+			stop();
+			resolve();
+		});
+	});
 }

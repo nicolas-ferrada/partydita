@@ -477,15 +477,21 @@ export const en = {
 	// In a public room, in the tip's place over Play, a chip whose press is Play's, which sits the
 	// player at the table: counting down to start the game picked by itself, which game and in how
 	// many seconds, then the word that joins it; and while a game runs, the way into it, where the
-	// player watches until the room seats them at its next round.
+	// player watches until the room seats them at its next round. To the room's audience, while a
+	// game runs, the way to watch it, after why they can't play it where the room has no seat to give.
 	'bar.startsIn': '{game} in {seconds} s',
 	'bar.join': 'Join',
 	'bar.nextRound': 'Join the game',
+	'bar.roomFull': 'Room full',
 	// On a computer, the key that presses Play beside its word, while the keyboard is in use, and a
 	// controller's button, while one is.
 	'bar.keyEnter': 'Enter',
 	'bar.keyPad': 'A',
 	'friends.close': 'Close',
+
+	// To someone in the room's audience, in the plaza while a game runs: the way to it, which they
+	// watch with no seat at its table, in the room's panel and on a public room's chip over Play.
+	'audienceGame.watch': 'Watch the game',
 
 	// The plaza's table, where every game is played.
 	'table.name': 'Game table',
@@ -501,7 +507,8 @@ export const en = {
 	'table.showPlaza': 'Show plaza',
 	// At the top of a game's table while the player only watches the game, as one who came in
 	// mid-game: that they watch, and where the room seats them at its next round, as the Zapping's
-	// next spin does, that they play then.
+	// next spin does, that they play then. The first also where a round's game's controls would be,
+	// since the top says when they play (game-kit's `watchingLineOf`).
 	'table.watching': 'You’re watching',
 	'table.watchingNext': 'You play next round',
 

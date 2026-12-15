@@ -2,9 +2,9 @@
 // the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
 // they host, lead the room's flow, play or watch, whether the room is live, its step, the phase's
 // deadline, who's who, whether the player is in the audience, playing as its seat, the room's
-// audience as everyone sees it, and whether the player's streamer mode is on. And what follows from
-// it alike in every game: whether the game's host controls are the player's, and its controls that
-// move it on, and the total the header's chip shows.
+// audience as everyone sees it, whether the player's streamer mode is on, and whether the game plays
+// as a round of a match. And what follows from it alike in every game: whether the game's host
+// controls are the player's, and its controls that move it on, and the total the header's chip shows.
 import { ProtocolError } from '@partydita/protocol';
 import type { GameCrowd, GameSeat, GameSnapshot } from './context';
 
@@ -58,6 +58,11 @@ export interface ScreenRoom {
 	readonly deadline: number | null;
 	/** Who plays, by id. */
 	readonly seats: ReadonlyMap<string, GameSeat>;
+	/**
+	 * The game plays as one round of a match, as the Zapping's (`GameSnapshot.asRound`), whose banner
+	 * says which round it is, and the table when one who watches plays.
+	 */
+	readonly asRound: boolean;
 }
 
 export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
@@ -72,6 +77,7 @@ export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
 		step: snapshot.step,
 		deadline: snapshot.deadline,
 		seats: new Map(snapshot.seats.map((seat) => [seat.id, seat])),
+		asRound: snapshot.asRound === true,
 	};
 }
 

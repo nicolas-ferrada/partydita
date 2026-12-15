@@ -9,7 +9,15 @@
 	// On a computer, the players are a grid of cards, three to a row, each with their points where
 	// the game shows them, and the field, or whose turn it is, right under them.
 	// Someone in the audience, whose seat gives no clue, reads in the card's place that it only votes.
-	import { AudienceWait, GameButton, hostSeated, Panel, takeTip, Tip } from '@partydita/game-kit';
+	import {
+		AudienceWait,
+		GameButton,
+		hostSeated,
+		Panel,
+		takeTip,
+		Tip,
+		watchingLineOf,
+	} from '@partydita/game-kit';
 	import {
 		impostorSkipTurn,
 		impostorSubmitClue,
@@ -59,7 +67,7 @@
 
 <div class="phase">
 	{#if screen.watching}
-		<Panel><p class="watching">{play.t('watching')}</p></Panel>
+		<Panel><p class="watching">{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 	{:else if screen.detective}
 		<AudienceWait text={play.t('audience.detective')} />
 	{:else}

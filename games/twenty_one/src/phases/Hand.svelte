@@ -32,6 +32,7 @@
 		namesList,
 		Panel,
 		Pop,
+		watchingLineOf,
 		type ChoiceTap,
 		type PlaceFocus,
 	} from '@partydita/game-kit';
@@ -186,7 +187,7 @@
 <div class="hand">
 	<div class="main">
 		{#if mine === null}
-			<Panel><p class="watching">{play.t('watching')}</p></Panel>
+			<Panel><p class="watching">{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 		{:else}
 			<Panel highlight={open}>
 				<div class="top">

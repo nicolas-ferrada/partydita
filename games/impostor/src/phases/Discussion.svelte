@@ -7,7 +7,13 @@
 	// vote at once. Someone in the audience, whose seat
 	// neither points nor says it's ready, reads in the card's place that it only votes, and has the
 	// rows as one who watches does. On a computer, the players are a grid of cards, three to a row.
-	import { AudienceWait, BigCountdown, GameButton, hostSeated } from '@partydita/game-kit';
+	import {
+		AudienceWait,
+		BigCountdown,
+		GameButton,
+		hostSeated,
+		watchingLineOf,
+	} from '@partydita/game-kit';
 	import {
 		impostorMarkSuspect,
 		impostorReadyToVote,
@@ -66,7 +72,11 @@
 		/>
 	</div>
 	{#if !screen.detective}
-		<p class="who">{play.t(screen.watching ? 'watching' : 'discussion.who')}</p>
+		<p class="who">
+			{screen.watching
+				? watchingLineOf(screen, play.t('watching'), play.kit)
+				: play.t('discussion.who')}
+		</p>
 	{/if}
 	<ul class="rows">
 		{#each view.players as id (id)}

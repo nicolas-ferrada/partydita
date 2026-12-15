@@ -219,8 +219,6 @@ export const esLater: LaterMessages = {
 	'table.nightPlayed': '{count} partidas jugadas',
 	'table.nightPlayedOne': '1 partida jugada',
 
-	'audienceGame.watch': 'Ver la partida',
-
 	'lobby.players': 'Jugadores ({count})',
 	'lobby.addBot': 'Agregar un bot',
 	'lobby.invite': 'Invitar amigos',

@@ -327,9 +327,12 @@ export const es: FirstMessages = {
 	'bar.startsIn': '{game} en {seconds} s',
 	'bar.join': 'Sumarme',
 	'bar.nextRound': 'Entrar a jugar',
+	'bar.roomFull': 'Sala llena',
 	'bar.keyEnter': 'Enter',
 	'bar.keyPad': 'A',
 	'friends.close': 'Cerrar',
+
+	'audienceGame.watch': 'Ver la partida',
 
 	'table.name': 'Mesa de juegos',
 	'table.sit': 'Sentarse a la mesa de juegos',

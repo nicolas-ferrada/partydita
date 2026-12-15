@@ -1,13 +1,15 @@
 <script lang="ts">
-	// What the plaza offers a member of a public room, in the place of the first-time tip over Play,
-	// its press Play's, which sits them at the room's table (plazaJoin.ts): while the room counts down
+	// What the plaza offers in a public room, in the place of the first-time tip over Play, its press
+	// Play's (plazaJoin.ts). To a member, whom it sits at the room's table: while the room counts down
 	// to start the game picked by itself, "Zapping in 15 s · Join", on the server's clock, in digits of
 	// one width, so that nothing moves as they count, and over it, for a few seconds, who arrived
 	// while it counts, "Beto arrived", out of its flow, so that nothing moves as it comes and goes;
-	// and while a game runs, "Join the next round". A chip over the plaza with its words in the
-	// primary, as the lobby's foot writes them. Screen readers hear it once, as it comes, and who
-	// arrived as they do: its seconds are a timer, which they read only when they reach it. A timer
-	// gives no button its words, so the countdown's names it by its two parts.
+	// and while a game runs, "Join the game". To the room's audience, whom it takes to watch the game
+	// running: "Room full · Watch the game", or "Watch the game" alone where the room has a seat to
+	// give. A chip over the plaza with its words in the primary, as the lobby's foot writes them.
+	// Screen readers hear it once, as it comes, and who arrived as they do: its seconds are a timer,
+	// which they read only when they reach it. A timer gives no button its words, so the countdown's
+	// names it by its two parts.
 	import { secondsLeft } from '@partydita/game-kit/countdown';
 	import { serverNow } from '@partydita/game-kit/serverNow';
 	import { Icon, type I18n } from '@partydita/ui';
@@ -22,7 +24,7 @@
 		i18n: I18n;
 		/** What the chip offers, or nothing. */
 		join: PlazaJoin | undefined;
-		/** Its press: Play. */
+		/** Its press: Play, which sits a member and takes the audience to watch. */
 		onJoin: () => void;
 	} = $props();
 
@@ -50,6 +52,18 @@
 		<button type="button" class="chip" onclick={onJoin}>
 			<Icon name="play" small filled />
 			<span>{i18n.t('bar.nextRound')}</span>
+		</button>
+	{:else if join?.kind === 'watch'}
+		<button type="button" class="chip" onclick={onJoin}>
+			<Icon name="eye" small />
+			{#if join.full}
+				<span>
+					<span class="part">{i18n.t('bar.roomFull')}&nbsp;·</span>
+					<span class="part">{i18n.t('audienceGame.watch')}</span>
+				</span>
+			{:else}
+				<span>{i18n.t('audienceGame.watch')}</span>
+			{/if}
 		</button>
 	{/if}
 </div>
@@ -96,6 +110,11 @@
 
 	.chip :global(svg) {
 		flex: none;
+	}
+
+	/* Words that wrap between their two parts first, as why before what. */
+	.part {
+		display: inline-block;
 	}
 
 	.chip:active {
