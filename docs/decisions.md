@@ -3941,7 +3941,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Why:** friends who play together are the players who come back. A public room is right for a player alone, but a detour for one whose friends are beside them, and a public room's Invite that brought the friends among strangers and bots turned a night with friends into a public game.
 - **What it amends:** 2026-11-20's "A player who arrives alone enters a public room", whose start the way with friends skips; and 2026-11-19's "One Invite: the bar's Friends becomes Invite, and the room's chip opens the room", whose Invite in a public room now shares the own room.
 - **What it leaves:** a public room's lobby's (+) still invites to the public room; an own room asked for while the player idles in the plaza, in the foreground, may run out before Invite shares it.
-- **What it costs:** the entry carries the two helpers and five texts in each language's first part: ENTRY_SIZE [M: `npm run check:size` on the branch].
+- **What it costs:** the entry carries the two helpers and three texts in each language's first part: the entry grows 0.69 KB brotli, 246.31 to 247.00 KB of its 250 [M: `npm run check:size`, against `dev` at 8ad0be4e].
 - **Rejected alternatives:**
   - **Sharing on the entry's press:** the browser counts the press only right after it, and the own room comes later, so the share would be refused where it isn't waited for.
   - **Asking for the own room on Invite's press:** the same, as the family card found.
