@@ -6,8 +6,10 @@ import {
 } from '@partydita/game-kit/oneButton';
 import { readCambioGame, type CambioPrivateView, type CambioView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { beatMsOf } from './beat';
 import { seedAt } from './block';
 import { VIEWS } from './fixtures';
+import { FREEZE_MS } from './freeze';
 import { createRunner, type Result } from './runner';
 import {
 	MICROGAME,
@@ -347,6 +349,28 @@ describe('the runner', () => {
 		});
 		expect(runner.shown(START + 60_000)?.moment.kind).toBe('after');
 	});
+
+	it('burns the time bar in the play’s last three beats, its microgame’s place shown', () => {
+		const { runner } = setUp();
+		const every = beatMsOf(10);
+		expect(runner.shown(START + 100)).toMatchObject({ slot: SLOTS[0], lit: false });
+		expect(runner.shown(endAt(0) - 3 * every - 1)?.lit).toBe(false);
+		expect(runner.shown(endAt(0) - 3 * every)?.lit).toBe(true);
+		expect(runner.shown(endAt(0) - 1)?.lit).toBe(true);
+		expect(runner.shown(endAt(0))?.lit).toBe(false);
+		expect(runner.shown(START - 500)).toMatchObject({ slot: null, lit: false, frozen: false });
+	});
+
+	it('holds the stage still for the payoff’s first instant, as the change lands', () => {
+		const { runner } = setUp();
+		expect(runner.shown(endAt(0) - 1)?.frozen).toBe(false);
+		expect(runner.shown(endAt(0))?.frozen).toBe(true);
+		expect(runner.shown(endAt(0) + FREEZE_MS - 1)?.frozen).toBe(true);
+		expect(runner.shown(endAt(0) + FREEZE_MS)).toMatchObject({
+			moment: { kind: 'payoff', i: 0 },
+			frozen: false,
+		});
+	});
 });
 
 describe('a block at ×2.0, on the view’s times alone', () => {
@@ -366,6 +390,11 @@ describe('a block at ×2.0, on the view’s times alone', () => {
 			expect(runner.shown(at(slot.play + slot.ticks))?.moment).toEqual({ kind: 'payoff', i });
 			expect(runner.shown(at(slot.end) - 1)?.moment).toEqual({ kind: 'payoff', i });
 			expect(runner.shown(at(slot.at))?.orderMs).toBe(at(slot.play) - at(slot.at));
+			// How far through its order, which the order's finger and sounds follow.
+			expect(runner.shown(at(slot.at))?.orderAt).toBe(0);
+			const middle = (at(slot.at) + at(slot.play)) / 2;
+			expect(runner.shown(middle)?.orderAt).toBeCloseTo(0.5);
+			expect(runner.shown(at(slot.play))?.orderAt).toBe(1);
 		}
 		expect(runner.shown(at(last.end))?.moment.kind).toBe('after');
 		// Half of ×1.0's: a quarter of a second for each order, a fifth for each payoff.
@@ -544,14 +573,11 @@ describe('a hold let go', () => {
 	});
 });
 
-// Clavar en el tronco, tapped, then Bajar rompiendo, held and let go, at ×1.0, level 1, from 10 s on
-// the server's clock.
-const TURNS = ['tronco', 'bajar'] as const;
-const TURN_SLOTS = schedule(TURNS, 1, 10);
+// Clavar en el tronco, tapped, at ×1.0, level 1, from 10 s on the server's clock.
+const [LOG_SLOT] = schedule(['tronco'], 1, 10);
 
-/** The server's time of microgame `i`'s step `tick` in the block of turning things. */
-const turnAt = (i: number, tick: number): number =>
-	START + msOf((TURN_SLOTS[i]?.play ?? 0) + tick) + 1;
+/** The server's time of the log's step `tick`. */
+const logAt = (tick: number): number => START + msOf((LOG_SLOT?.play ?? 0) + tick) + 1;
 
 /** The steps at which a tap throws a knife that sticks, the first at each, for the goal's knives. */
 function tapsFor(seed: number): number[] {
@@ -573,58 +599,27 @@ function tapsFor(seed: number): number[] {
 	return taps;
 }
 
-/**
- * The presses and releases that take the ball through the goal's black rings: each pressed at the
- * first step from which it gets through the next one, and let go as soon as it did.
- */
-function holdsFor(seed: number): Entry[] {
-	const game = MICROGAME.bajar;
-	let state = game.init(seed, 1, 10);
-	const log: Entry[] = [];
-	while (state.n < state.goal) {
-		let held = game.step(state, ['down']);
-		while (held.n === state.n && !game.done(held)) held = game.step(held, []);
-		if (held.n === state.n) {
-			state = game.step(state, []);
-			continue;
-		}
-		log.push([state.tick, 'down'], [held.tick, 'up']);
-		state = game.step(held, ['up']);
-	}
-	return log;
-}
-
-describe('a tap and a hold on something that turns', () => {
+describe('a tap on something that turns', () => {
 	for (const [way, { press: down, release: up }] of Object.entries(WAYS)) {
-		it(`plays Clavar en el tronco and Bajar rompiendo by ${way}, each logged on the server’s clock`, () => {
-			const { sent, view, until, send } = setUpStage(TURNS);
+		it(`plays Clavar en el tronco by ${way}, each tap logged on the server’s clock`, () => {
+			const { sent, view, until, send } = setUpStage(['tronco']);
 			const taps = tapsFor(seedAt(view, 0));
 			for (const tick of taps) {
-				until(turnAt(0, tick));
+				until(logAt(tick));
 				send(down);
-				until(turnAt(0, tick + 1));
+				until(logAt(tick + 1));
 				send(up);
 			}
-			const holds = holdsFor(seedAt(view, 1));
-			until(turnAt(1, 0));
-			for (const [tick, kind] of holds) {
-				until(turnAt(1, tick));
-				send(kind === 'down' ? down : up);
-			}
-			until(START + msOf(TURN_SLOTS[1]?.end ?? 0));
-			const logs = [
+			until(START + msOf(LOG_SLOT?.end ?? 0));
+			const result = sent.find((sent) => sent.i === 0);
+			expect(result?.log).toEqual(
 				taps.flatMap((tick): Entry[] => [
 					[tick, 'down'],
 					[tick + 1, 'up'],
 				]),
-				holds,
-			];
-			for (const [i, id] of TURNS.entries()) {
-				const result = sent.find((sent) => sent.i === i);
-				expect(result?.log, id).toEqual(logs[i]);
-				expect(result?.saw, id).toBe(true);
-				expect(run(id, seedAt(view, i), 1, 10, result?.log ?? []).passed, id).toBe(true);
-			}
+			);
+			expect(result?.saw).toBe(true);
+			expect(run('tronco', seedAt(view, 0), 1, 10, result?.log ?? []).passed).toBe(true);
 		});
 	}
 });

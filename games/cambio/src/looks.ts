@@ -11,12 +11,6 @@ import {
 	apilaSway,
 	apilaTop,
 	apilaWidth,
-	BAJAR,
-	BAJAR_BROKE,
-	BAJAR_PLAYING,
-	bajarBlack,
-	bajarPos,
-	bajarTurn,
 	CARRIL_CRASHED,
 	CARRIL_RIDING,
 	CUERDA_CLEARED,
@@ -24,6 +18,7 @@ import {
 	INFLA,
 	INFLA_POPPED,
 	INFLA_SHORT,
+	inflaStart,
 	PUENTE,
 	PUENTE_LONG,
 	PUENTE_SHORT,
@@ -36,7 +31,6 @@ import {
 	TRONCO_HIT,
 	TRONCO_PLAYING,
 	type ApilaState,
-	type BajarState,
 	type CarrilState,
 	type CuerdaState,
 	type InflaState,
@@ -49,6 +43,16 @@ import {
 export const STAGE_VIEW = '0 -60 360 360';
 
 const lerp = (from: number, to: number, alpha: number): number => from + (to - from) * alpha;
+
+/**
+ * What a hold has grown, `grown` from where it started, drawn `lead` ahead as it starts, so that the
+ * press shows in the very next frame, though the simulation grows it little at first: the lead runs
+ * out at half the growth's pace, so that what's drawn never stops growing, and it's gone once the
+ * hold has grown twice the lead, long before anything a hold is judged on.
+ */
+export function ahead(grown: number, lead: number): number {
+	return grown + Math.max(0, lead - grown / 2);
+}
 
 /** The balloon's mouth, on the hose's end: a balloon grows up and out from it. */
 export const MOUTH = { x: 262, y: 192 } as const;
@@ -91,9 +95,30 @@ export interface InflaLook {
 	readonly count: number;
 }
 
+/** How far ahead of its size a balloon is drawn as a hold starts, in the simulation's millionths. */
+const PUFF = 60_000;
+
+/**
+ * The size balloon `state` is drawn at: its own, but while it's held, and once a hold let it go
+ * short, up to `PUFF` ahead of it as the hold starts, so that it swells as the button goes down,
+ * and never in the good zone before it's there.
+ */
+function drawnSize(state: InflaState): number {
+	const { size, n } = state;
+	if (!state.held && state.status !== INFLA_SHORT) return size;
+	const start = inflaStart(state, n);
+	const low = (state.targets[n] ?? INFLA.target) - state.band;
+	return Math.min(start + ahead(size - start, PUFF), Math.max(size, (size + low) / 2));
+}
+
 export function inflaLook(before: InflaState, state: InflaState, alpha: number): InflaLook {
-	// A new balloon starts at its own size at once, never shrinking from the last one.
-	const size = before.n === state.n ? lerp(before.size, state.size, alpha) : state.size;
+	// A new balloon starts at its own size at once, never shrinking from the last one, and a press
+	// swells the balloon at once, never between the step before it and its own.
+	const pressed = state.held && !before.held;
+	const size =
+		before.n === state.n && !pressed
+			? lerp(drawnSize(before), drawnSize(state), alpha)
+			: drawnSize(state);
 	const target = state.targets[Math.min(state.n, state.targets.length - 1)] ?? INFLA.target;
 	return {
 		scale: scaleOf(size),
@@ -423,6 +448,16 @@ export interface PuenteLook {
 	readonly fell: { readonly walk: number } | null;
 }
 
+/**
+ * How far ahead of its length a stick is drawn as its hold starts, in the simulation's millionths:
+ * about 12 of the square's units, so that the press shows as a stub at once, and a tap's stick falls
+ * short where it can be seen. It runs out long before the shortest gap.
+ */
+const STICK_LEAD = 33_000;
+
+/** A stick `length` long, from its hold, as drawn across the square. */
+const stickOf = (length: number): number => across(ahead(length, STICK_LEAD));
+
 export function puenteLook(before: PuenteState, state: PuenteState, alpha: number): PuenteLook {
 	const { n } = state;
 	// The hero's place in the world: on the edge it stands at, or along the bridge it walks.
@@ -435,31 +470,35 @@ export function puenteLook(before: PuenteState, state: PuenteState, alpha: numbe
 	}
 	const on = (x: number): number => HERO_AT + across(x - hero);
 	const missed = state.status === PUENTE_SHORT || state.status === PUENTE_LONG;
-	const grown = before.held && state.held ? lerp(before.length, state.length, alpha) : state.length;
+	// A press shows its stub at once, never between the step before it and its own.
+	const grown =
+		before.held && state.held
+			? lerp(stickOf(before.length), stickOf(state.length), alpha)
+			: stickOf(state.length);
 	let stick: PuenteLook['stick'] = null;
 	if (state.held) {
-		stick = { x: on(puenteEdge(state, n)), length: across(grown), angle: 0 };
+		stick = { x: on(puenteEdge(state, n)), length: grown, angle: 0 };
 	} else if (state.falling > 0) {
 		// From standing up to lying across, faster and faster.
 		const from = before.falling > 0 ? before.falling : state.fallTicks;
 		const fallen = 1 - lerp(from, state.falling, alpha) / state.fallTicks;
 		stick = {
 			x: on(puenteEdge(state, n)),
-			length: across(state.length),
+			length: stickOf(state.length),
 			angle: 90 * fallen * fallen,
 		};
 	} else if (missed) {
-		stick = { x: on(puenteEdge(state, n)), length: across(state.length), angle: 90 };
+		stick = { x: on(puenteEdge(state, n)), length: stickOf(state.length), angle: 90 };
 	} else if (n > 0 && state.length > 0) {
 		// The bridge just crossed, until the next hold.
-		stick = { x: on(puenteEdge(state, n - 1)), length: across(state.length), angle: 90 };
+		stick = { x: on(puenteEdge(state, n - 1)), length: stickOf(state.length), angle: 90 };
 	}
 	return {
 		platforms: platformsOn(state.lefts, state.widths, hero, HERO_AT),
 		stick,
 		held: state.held,
 		walking: walk && n > 0,
-		fell: missed ? { walk: across(state.length) } : null,
+		fell: missed ? { walk: stickOf(state.length) } : null,
 	};
 }
 
@@ -470,6 +509,20 @@ export const JUMPER_AT = across(SALTO.start);
 /** How far a charge reaches when the jumper is squashed the most, half the stage, and how it's squashed then. */
 const SQUASH_REACH = 500_000;
 const CHARGED = { x: 1.24, y: 0.64 } as const;
+/**
+ * How far ahead of its reach a charge is drawn as its hold starts, in the simulation's millionths:
+ * the jumper crouches as the button goes down, a third of the way to its deepest squash.
+ */
+const CROUCH_LEAD = 150_000;
+
+/** The jumper squashed by a charge that reaches `reach`. */
+function chargedBy(reach: number): Squash {
+	const amount = Math.min(1, reach / SQUASH_REACH);
+	return { x: lerp(1, CHARGED.x, amount), y: lerp(1, CHARGED.y, amount) };
+}
+
+/** How a press crouches the jumper at once: with less motion asked for, as it stays while held. */
+export const CROUCH: Squash = chargedBy(CROUCH_LEAD);
 /** How high a hop in place goes, and a jump at least, and how much higher for each unit it goes. */
 const HOP = 10;
 const LEAP = 18;
@@ -514,9 +567,11 @@ export function saltoLook(before: SaltoState, state: SaltoState, alpha: number):
 		lift = 4 * height * flown * (1 - flown);
 		squash = STRETCH;
 	} else if (state.held) {
-		const charge = before.held ? lerp(before.charge, state.charge, alpha) : state.charge;
-		const amount = Math.min(1, (charge * state.r) / SQUASH_REACH);
-		squash = { x: lerp(1, CHARGED.x, amount), y: lerp(1, CHARGED.y, amount) };
+		// A press crouches at once, never between the step before it and its own.
+		const reach = (charge: number): number => ahead(charge * state.r, CROUCH_LEAD);
+		squash = chargedBy(
+			before.held ? lerp(reach(before.charge), reach(state.charge), alpha) : reach(state.charge),
+		);
 	}
 	return {
 		platforms: platformsOn(state.lefts, state.widths, x, JUMPER_AT).map((platform) => ({
@@ -607,140 +662,4 @@ export function troncoLook(before: TroncoState, state: TroncoState, alpha: numbe
 		left: state.knives - state.n,
 		bounced: state.status === TRONCO_HIT ? degreesOf((state.last + state.rot) % turn, turn) : null,
 	};
-}
-
-/**
- * The tower seen from the front and a little over it: its middle across, its radius, how deep its
- * rings' tops look, as ellipses half as deep as they are wide and less, a ring's height, its pole's
- * radius, and where the star's feet stay, at the front of the top ring, as the tower goes up past it.
- */
-export const TOWER = { x: 180, r: 112, ry: 26, ring: 28, pole: 18, feet: 124 } as const;
-
-/** An arc round the tower, from its start to its end, in radians from under the star the way it turns. */
-export type Arc = readonly [from: number, to: number];
-
-export interface Ring {
-	/** Which, from the top of the tower. */
-	readonly i: number;
-	/**
-	 * Its top and its bottom at the front, under the star: the one the star's feet are in is broken
-	 * down to them.
-	 */
-	readonly top: number;
-	readonly bottom: number;
-	/** A black ring's black part and its gap: null on a coloured ring. */
-	readonly black: Arc | null;
-	readonly gap: Arc | null;
-	/** The black ring to go through next, its gap under the star. */
-	readonly open: boolean;
-}
-
-export interface BajarLook {
-	/** The rings from the star's feet down to the square's foot. */
-	readonly rings: readonly Ring[];
-	/** Where every ring's slices meet, as the tower turns, as angles round it. */
-	readonly seams: readonly number[];
-	/** The ring the star's feet are in. */
-	readonly at: number;
-	/** How the star's squashed, from its feet: winding up, stretched as it smashes, or standing. */
-	readonly squash: Squash;
-	/** It smashes down: held, and wound up. */
-	readonly smashing: boolean;
-	/** It smashed into a black part. */
-	readonly broke: boolean;
-}
-
-/** The slices each ring is cut into, whose seams show the tower turning. */
-const SLICES = 8;
-/** The star wound up the most. */
-const WOUND = { x: 1.2, y: 0.7 } as const;
-
-export function bajarLook(before: BajarState, state: BajarState, alpha: number): BajarLook {
-	const { turn } = BAJAR;
-	const broke = state.status === BAJAR_BROKE;
-	// Broken, the tower stays turned as it was when the ball hit, the step before its last.
-	const [from, to] = broke ? [state.tick - 1, state.tick - 1] : [before.tick, state.tick];
-	const radians = (angle: number): number => (2 * Math.PI * angle) / turn;
-	const depth = lerp(before.depth, state.depth, alpha);
-	const at = Math.floor(depth / 1000);
-	const rings: Ring[] = [];
-	for (let i = at; ; i += 1) {
-		const top = TOWER.feet + ((i * 1000 - depth) * TOWER.ring) / 1000;
-		// Its top's sides are the highest of it.
-		if (top - TOWER.ry >= 300) break;
-		const k = bajarBlack(state, i);
-		let black: Arc | null = null;
-		let gap: Arc | null = null;
-		if (k >= 0) {
-			// Its gap starts `pos` back from under the star, and is `open` long; the rest is black.
-			const pos = turnLerp(bajarPos(state, k, from), bajarPos(state, k, to), alpha, turn);
-			gap = [radians(-pos), radians(state.open - pos)];
-			black = [radians(state.open - pos), radians(turn - pos)];
-		}
-		rings.push({
-			i,
-			top: Math.max(top, TOWER.feet),
-			bottom: top + TOWER.ring,
-			black,
-			gap,
-			open: k >= 0 && k === state.n && bajarPos(state, k, to) < state.open,
-		});
-	}
-	const turned = turnLerp(bajarTurn(state, from), bajarTurn(state, to), alpha, turn);
-	const seams: number[] = [];
-	for (let j = 0; j < SLICES; j += 1) seams.push(radians((j * turn) / SLICES + turned));
-	const playing = state.status === BAJAR_PLAYING;
-	const smashing = playing && state.held && state.lead === 0;
-	let squash: Squash = smashing ? STRETCH : { x: 1, y: 1 };
-	if (playing && state.held && state.lead > 0) {
-		const lead = before.held ? before.lead : state.leadTicks;
-		const amount = 1 - lerp(lead, state.lead, alpha) / state.leadTicks;
-		squash = { x: lerp(1, WOUND.x, amount), y: lerp(1, WOUND.y, amount) };
-	}
-	return { rings, seams, at, squash, smashing, broke };
-}
-
-/**
- * The point at `angle` round the tower, `share` of the way out from its middle, on the top of a
- * ring whose front is at `front`: under the star is its front, and a quarter turn either way its
- * sides.
- */
-export function roundTower(angle: number, front: number, share = 1): readonly [number, number] {
-	return [
-		TOWER.x + share * TOWER.r * Math.sin(angle),
-		front - TOWER.ry + share * TOWER.ry * Math.cos(angle),
-	];
-}
-
-/**
- * The front of a ring from `top` to `bottom`, where `arc` faces it, as a path: one piece, two
- * where its ends come round either side, or none where it's all behind.
- */
-export function bandOf(top: number, bottom: number, [from, to]: Arc): string {
-	const { r, ry } = TOWER;
-	let path = '';
-	// The arc, a turn back or on, where it faces the front: from a quarter turn left to one right.
-	for (const shift of [-2 * Math.PI, 0, 2 * Math.PI]) {
-		const left = Math.max(from + shift, -Math.PI / 2);
-		const right = Math.min(to + shift, Math.PI / 2);
-		if (left >= right) continue;
-		const [x1, y1] = roundTower(left, top);
-		const [x2, y2] = roundTower(right, top);
-		const [, y3] = roundTower(right, bottom);
-		const [, y4] = roundTower(left, bottom);
-		path += `M${x1} ${y1}A${r} ${ry} 0 0 0 ${x2} ${y2}L${x2} ${y3}A${r} ${ry} 0 0 1 ${x1} ${y4}Z`;
-	}
-	return path;
-}
-
-/** The top of a ring whose front is at `front`, round its pole, where `arc` is, as a path. */
-export function faceOf(front: number, [from, to]: Arc): string {
-	const large = to - from > Math.PI ? 1 : 0;
-	const share = TOWER.pole / TOWER.r;
-	const [x1, y1] = roundTower(from, front);
-	const [x2, y2] = roundTower(to, front);
-	const [x3, y3] = roundTower(to, front, share);
-	const [x4, y4] = roundTower(from, front, share);
-	const { r, ry } = TOWER;
-	return `M${x1} ${y1}A${r} ${ry} 0 ${large} 0 ${x2} ${y2}L${x3} ${y3}A${r * share} ${ry * share} 0 ${large} 1 ${x4} ${y4}Z`;
 }

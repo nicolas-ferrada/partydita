@@ -6,7 +6,6 @@
 import type { Scene } from './runner';
 import {
 	APILA_FELL,
-	BAJAR_BROKE,
 	CARRIL_CRASHED,
 	CUERDA_TANGLED,
 	INFLA_POPPED,
@@ -22,7 +21,7 @@ import {
 export interface Run {
 	/**
 	 * The moments the goal asks for: the balloons, the jumps, the obstacles, the boxes, the gaps
-	 * crossed, the platforms reached, the knives stuck or the black rings broken through.
+	 * crossed, the platforms reached or the knives stuck.
 	 */
 	readonly goal: number;
 	/** The moments cleared so far. */
@@ -33,7 +32,7 @@ export interface Run {
 	readonly met: boolean;
 	/**
 	 * The run ended on a miss: a balloon popped or let go short, tangled, crashed, a box fallen, a
-	 * stick short or long, a jump fallen, a knife bounced off, a smash into a black part.
+	 * stick short or long, a jump fallen, a knife bounced off.
 	 */
 	readonly missed: boolean;
 	/**
@@ -86,7 +85,5 @@ export function runOf(scene: Scene): Run {
 			);
 		case 'tronco':
 			return runFrom(MICROGAME.tronco.tally(scene.state), scene.state.status === TRONCO_HIT);
-		case 'bajar':
-			return runFrom(MICROGAME.bajar.tally(scene.state), scene.state.status === BAJAR_BROKE);
 	}
 }

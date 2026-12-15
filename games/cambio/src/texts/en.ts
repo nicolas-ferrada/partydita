@@ -32,7 +32,6 @@ export const en = {
 	'verb.puente': 'Cross!',
 	'verb.salto': 'Leap!',
 	'verb.tronco': 'Throw!',
-	'verb.bajar': 'Smash!',
 	// Its control's icon, as a screen reader says it.
 	'control.tap': 'Tap',
 	'control.hold': 'Hold, then let go',
@@ -46,10 +45,10 @@ export const en = {
 	goal: 'Made it! Keep going for points',
 	// A miss past the goal, which costs no heart: drawn on the stage, and heard.
 	kept: 'Missed, but no heart lost!',
-	// Points past a microgame's goal, drawn by its mark and by each face, and each one's as a screen
-	// reader hears them.
+	// Points past a microgame's goal, drawn by its mark and by each face, flying into their total, and
+	// each one's as a screen reader hears them, with their total in the match.
 	extra: '+{count}',
-	'extra.of': '{name}: {count} extra',
+	'extra.of': '{name}: {count} extra, {total} in all',
 	// How each other player's went, as a screen that watches shows it over their face.
 	'mark.passed': '{name} made it',
 	'mark.failed': '{name} missed',
@@ -89,6 +88,8 @@ export const en = {
 	'tally.of': '{name}: {made} of {count} made',
 	// With 2, the pair's score beside their hearts, as a screen reader says it.
 	'pair.score': 'The pair’s score: {score}',
+	// Each one's points in the match, on their face, as a screen reader says them.
+	'total.of': '{name}’s points: {count}',
 	// The game's end: how far each one got, who won, or how far the pair got.
 	reached: 'Got to {count}',
 	'over.wins': '{names} wins!',

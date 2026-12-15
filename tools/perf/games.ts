@@ -304,7 +304,7 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 		deadline: now + MINUTE,
 		// Half a second into the block's first microgame's order, which every device plays on its own.
 		view: {
-			sim: 6,
+			sim: 8,
 			mode: 'last',
 			players,
 			maxHearts: 4,

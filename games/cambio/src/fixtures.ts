@@ -12,6 +12,7 @@ import {
 	type KitTranslate,
 } from '@partydita/game-kit';
 import type { CambioPhase, Character } from '@partydita/protocol';
+import { msOf, schedule, type MicrogameId } from './sim';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -27,16 +28,16 @@ const FOUR = [ANA, BETO, CARO, DANI];
 const each = <T>(ids: readonly string[], value: T): Record<string, T> =>
 	Object.fromEntries(ids.map((id) => [id, value]));
 
-/** The first block, 3 s before it starts. */
+/** The first block, 3 s before it starts: the four tapped microgames, each once. */
 const ready = {
-	sim: 6,
+	sim: 8,
 	mode: 'last',
 	players: FOUR,
 	maxHearts: 4,
 	block: 1,
 	otra: 0,
 	seed: 2860486313,
-	list: ['infla', 'carril', 'cuerda', 'infla'],
+	list: ['cuerda', 'carril', 'apila', 'tronco'],
 	first: 1,
 	speed: 10,
 	level: 1,
@@ -291,6 +292,44 @@ export const ZAPPING_PLAYED = {
 		[DANI]: [0, 3, 1],
 	},
 };
+
+/**
+ * When a block of `list` at `speed` starts for the server's clock to read `NOW` just into its last
+ * microgame's payoff, as its change lands and the stage holds still.
+ */
+function startForLastChange(list: readonly string[], speed: number): number {
+	const slots = schedule(list as readonly MicrogameId[], 1, speed);
+	const last = slots[slots.length - 1];
+	return NOW - msOf((last?.play ?? 0) + (last?.ticks ?? 0)) - 20;
+}
+
+/** A block's `rows` with its last microgame's not come yet. */
+const withoutLast = (
+	rows: Readonly<Record<string, readonly (number | null)[]>>,
+): Record<string, (number | null)[]> =>
+	Object.fromEntries(Object.entries(rows).map(([id, row]) => [id, [...row.slice(0, -1), null]]));
+
+/**
+ * The second block's last microgame just ended on Beto's screen, the stage holding still as its
+ * change lands, everyone's points in it still on their way; and as they come, `PAID`: each face is
+ * paid them, into its total.
+ */
+export const PAYING = {
+	...PLAYED,
+	startsAt: startForLastChange(PLAYED.list, PLAYED.speed),
+	results: withoutLast(PLAYED.results),
+	extra: withoutLast(PLAYED.extra),
+};
+export const PAID = { ...PLAYED, startsAt: PAYING.startsAt };
+
+/** The same as a round of the Zapping. */
+export const ZAPPING_PAYING = {
+	...ZAPPING_PLAYED,
+	startsAt: startForLastChange(ZAPPING_PLAYED.list, ZAPPING_PLAYED.speed),
+	results: withoutLast(ZAPPING_PLAYED.results),
+	extra: withoutLast(ZAPPING_PLAYED.extra),
+};
+export const ZAPPING_PAID = { ...ZAPPING_PLAYED, startsAt: ZAPPING_PAYING.startsAt };
 
 const seat = (id: string, name: string, character: Character): GameSeat => ({
 	id,

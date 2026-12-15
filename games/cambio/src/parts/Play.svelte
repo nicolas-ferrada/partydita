@@ -6,12 +6,15 @@
 	// last result has had its payoff, however soon the next one comes. The hearts go in the stage's
 	// slot, or as a round of the Zapping, which has none, each one's tally of its microgames, whose
 	// countdown says how many it has; and once a microgame ends, everyone's points in it, side by side,
-	// by their faces, with 2 the pair's score beside their hearts. Where the player watches, each microgame shows still at its
-	// start, and nothing they press goes out, while everyone else's verdicts show over their faces as
-	// they come. A screen reader hears each order, the goal met, how each play ended and everyone's
-	// points, or as it watches, how each other player's did. As the room comes back, what it hasn't
-	// answered goes out again. A beat follows the blocks' speed, a jingle plays between them, and a
-	// perfect's note rises with its streak.
+	// by their faces, with 2 the pair's score beside their hearts. Each face carries its total of the
+	// match, and as a microgame ends, the stage holds still for an instant while the points just made
+	// are paid into it. Where the player watches, each microgame shows still at its start, and
+	// nothing they press goes out, while everyone else's verdicts show over their faces as they come.
+	// A screen reader hears each order, the goal met, how each play ended and everyone's points and
+	// totals, or as it watches, how each other player's did. As the room comes back, what it hasn't
+	// answered goes out again. A beat follows the blocks' speed, its last ticks before each change a
+	// fuse and the change itself a hit, a jingle plays between them, each order's finger is heard as
+	// it presses, and a perfect's note rises with its streak.
 	import {
 		namesList,
 		type GameSeat,
@@ -24,17 +27,28 @@
 	import { startStepLoop } from '@partydita/game-kit/stepLoop';
 	import type { CambioPrivateView, CambioView, Character } from '@partydita/protocol';
 	import { untrack } from 'svelte';
-	import { BEAT_GAIN, BEAT_SOUND, followBeat, JINGLE_SOUND } from '../beat';
+	import {
+		BEAT_GAIN,
+		BEAT_SOUND,
+		followBeat,
+		FUSE_GAIN,
+		fuseRateOf,
+		HIT_SOUND,
+		JINGLE_SOUND,
+	} from '../beat';
 	import { castOf } from '../cast';
 	import { endedAt, extrasOf } from '../extras';
 	import { madeOf, stripOf } from '../hearts';
 	import { marksOf } from '../marks';
-	import { CONTROLS, VERBS } from '../microgames';
+	import { VERBS } from '../microgames';
 	import { followNews } from '../news';
 	import { NOTE_SOUND, noteRateOf } from '../note';
+	import { followOrder, HOLD_SOUND, TAP_SOUND } from '../order';
 	import type { Plays } from '../plays';
 	import { createRunner, type Result, type Shown } from '../runner';
+	import { MICROGAME } from '../sim';
 	import type { en } from '../texts/en';
+	import { totalsOf } from '../total';
 	import Hearts from './Hearts.svelte';
 	import Scene from './Scene.svelte';
 
@@ -76,12 +90,22 @@
 		'wrong',
 		NOTE_SOUND,
 		BEAT_SOUND,
+		HIT_SOUND,
 		JINGLE_SOUND,
+		HOLD_SOUND,
 	]);
-	// The beat and the jingle, at once or not at all, as the device's own play is.
+	// The beat, its fuse, the change's hit and the jingle, at once or not at all, as the device's
+	// own play is.
 	const beat = followBeat({
 		beat: () => audio.playNow?.(SOUND_FILES[BEAT_SOUND], BEAT_GAIN),
+		fuse: (left) => audio.playNow?.(SOUND_FILES[BEAT_SOUND], FUSE_GAIN, fuseRateOf(left)),
+		hit: () => audio.playNow?.(SOUND_FILES[HIT_SOUND]),
 		jingle: (rate) => audio.playNow?.(SOUND_FILES[JINGLE_SOUND], undefined, rate),
+	});
+	// Each order's control, heard as its finger presses, the same way.
+	const order = followOrder({
+		hold: (rate) => audio.playNow?.(SOUND_FILES[HOLD_SOUND], undefined, rate),
+		tap: () => sounds.play(TAP_SOUND),
 	});
 	const runner = createRunner({
 		send: (result) => onresult(result),
@@ -118,7 +142,8 @@
 				now = time;
 				shown = time === null ? null : runner.shown(time);
 				if (time !== null && shown !== null) {
-					beat({ view: shown.view, moment: shown.moment.kind }, time);
+					beat(shown, time);
+					order(shown, time);
 				}
 			},
 		});
@@ -182,7 +207,7 @@
 		if (shown === null || shown.scene === null) return '';
 		const { kind } = shown.moment;
 		if (kind === 'order') {
-			const control = CONTROLS[shown.scene.id];
+			const { control } = MICROGAME[shown.scene.id];
 			return `${verbOf(shown.scene)} ${t(control === 'hold' ? 'control.hold' : 'control.tap')}`;
 		}
 		const points = kind === 'payoff' ? extrasLine : '';
@@ -211,14 +236,19 @@
 		const ended = endedAt(onScreen, view, shown.moment);
 		return ended === null ? {} : extrasOf(view, own, you, ended);
 	});
+	// Each one's points in the match, on their face, as the room's numbers add up: the blocks over,
+	// and this one's as each result comes, the player's own first from their private view.
+	const totals = $derived(totalsOf(view, own, you));
+	const plus = (count: number): string => t('extra', { count });
+	const totalLine = (id: string): string =>
+		t('total.of', { name: nameOf(id), count: totals[id] ?? 0 });
+
 	const extraWords = $derived(
-		Object.fromEntries(
-			Object.entries(extras).map(([id, count]) => [id, t('extra', { count })] as const),
-		),
+		Object.fromEntries(Object.entries(extras).map(([id, count]) => [id, plus(count)] as const)),
 	);
 	const extrasLine = $derived(
 		Object.entries(extras)
-			.map(([id, count]) => t('extra.of', { name: nameOf(id), count }))
+			.map(([id, count]) => t('extra.of', { name: nameOf(id), count, total: totals[id] ?? count }))
 			.join('. '),
 	);
 	const score = $derived(view.mode === 'duo' ? view.pairScore : null);
@@ -231,23 +261,30 @@
 	);
 
 	// The strip of hearts as a screen reader reads it, beside the stage: each one's, or the pair's,
-	// or as a round of the Zapping, each one's tally.
+	// or as a round of the Zapping, each one's tally; and each one's total.
 	const heartLines = $derived.by((): string[] => {
 		if (strip.mode === 'duo') {
 			return [
 				t('hearts.pair', { hearts: strip.hearts, max: strip.max }),
 				t('pair.score', { score: view.pairScore }),
+				...strip.players.map(totalLine),
 			];
 		}
 		if (strip.mode === 'zapping') {
 			return strip.rows.map((row) =>
-				t('tally.of', { name: nameOf(row.id), made: madeOf(row), count: row.verdicts.length }),
+				[
+					t('tally.of', { name: nameOf(row.id), made: madeOf(row), count: row.verdicts.length }),
+					totalLine(row.id),
+				].join('. '),
 			);
 		}
 		return strip.rows.map(({ id, hearts, out }) =>
-			out
-				? t('hearts.out', { name: nameOf(id) })
-				: t('hearts.of', { name: nameOf(id), hearts, max: strip.max }),
+			[
+				out
+					? t('hearts.out', { name: nameOf(id) })
+					: t('hearts.of', { name: nameOf(id), hearts, max: strip.max }),
+				totalLine(id),
+			].join('. '),
 		);
 	});
 </script>
@@ -264,14 +301,16 @@
 			<div class="panel"></div>
 			{#if shown?.scene && shown.run && 'i' in shown.moment}
 				{#key `${onScreen.block}:${shown.moment.i}`}
-					<Scene
-						shown={{ ...shown, scene: shown.scene, run: shown.run }}
-						{t}
-						{side}
-						{star}
-						out={cast.out}
-						{turners}
-					/>
+					<div class={['hold', shown.frozen && 'frozen']}>
+						<Scene
+							shown={{ ...shown, scene: shown.scene, run: shown.run }}
+							{t}
+							{side}
+							{star}
+							out={cast.out}
+							{turners}
+						/>
+					</div>
 				{/key}
 			{/if}
 			<!-- Drawn, not written (`data-words`), and read beside the stage: any text in it would be
@@ -300,7 +339,7 @@
 			{/if}
 		{/snippet}
 		{#snippet side(at)}
-			<Hearts {strip} {at} {marks} extras={extraWords} {score} {seatOf} />
+			<Hearts {strip} {at} {marks} extras={extraWords} {totals} {plus} {score} {seatOf} />
 		{/snippet}
 	</ActionStage>
 	<div class="said">
@@ -330,6 +369,27 @@
 		border-radius: var(--ui-radius-card);
 		background: linear-gradient(rgb(var(--kit-top-rgb) / 60%), rgb(var(--kit-bottom-rgb) / 60%));
 		box-shadow: inset 0 0 0 2px rgb(var(--kit-ink-rgb) / 30%);
+	}
+
+	.hold {
+		position: absolute;
+		inset: 0;
+	}
+
+	/* The change's instant: whatever the scene moves holds where it is, under a light veil, and goes
+	   on from there. With less motion asked for, nothing moves to hold, and nothing veils it. */
+	@media (prefers-reduced-motion: no-preference) {
+		.frozen :global(*) {
+			animation-play-state: paused !important;
+		}
+
+		.frozen::after {
+			position: absolute;
+			inset: 0;
+			background: rgb(var(--ui-prop-cream-rgb) / 22%);
+			content: '';
+			pointer-events: none;
+		}
 	}
 
 	.status {
