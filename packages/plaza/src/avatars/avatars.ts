@@ -97,9 +97,11 @@ export interface Avatars {
 	drawAtMost(count: number): void;
 	/**
 	 * Adds a room member's avatar in `design`, standing at (x, z) at the player's pace, unseen
-	 * until it appears, and a walker gives way to them. Returns its id in the crowd.
+	 * until it appears, and a walker gives way to them, unless they `spareWalkers`, as a room's bots
+	 * do: then the walkers stay as they are, none skipped for wearing their look. Returns its id in
+	 * the crowd.
 	 */
-	join(design: Design, x: number, z: number): number;
+	join(design: Design, x: number, z: number, spareWalkers?: boolean): number;
 	/**
 	 * Shrinks avatar `id` away where it is, then takes it out of the plaza: a member's, and a walker
 	 * comes back in their place.
@@ -136,7 +138,8 @@ export interface Avatars {
 	poseOf(id: number): Readonly<Pose> | undefined;
 	/**
 	 * Draws avatar `id` in `design` from the next frame on, where it is and as it moves: only its
-	 * colors and what it wears change. A walker who wears it gives way, the next one taking its place.
+	 * colors and what it wears change. A walker who wears it gives way, the next one taking its place,
+	 * unless it's a member who spares the walkers (join).
 	 */
 	redress(id: number, design: Design): void;
 	/** Whether avatar `id` is drawn: there, and among the most avatars the quality draws. */
@@ -163,6 +166,8 @@ interface Entry {
 	leaving: boolean;
 	/** How much of it the close-up on the player sets aside, from 0 to 1 (setAside). */
 	readonly aside: Blend;
+	/** Whether the walkers stay as they are for it, as for a room's bot (join). */
+	readonly sparesWalkers: boolean;
 }
 
 /** Whether two designs draw the same. */
@@ -183,10 +188,12 @@ interface Walker {
  * own obstacles, as a season's pieces take it. They pass through whoever is in their way, nobody
  * steps aside for them, and standing, they step aside only for one another, so that nothing a
  * screen holds of its own moves them; with less motion, each stands where its stroll had it as it
- * came. One walker gives way to each member who
- * joins, and comes back as they leave, and none wears what the player or a member wears
- * (giveWay.ts): one who gives way shrinks away where it is, and one who comes back grows in where
- * its stroll has it.
+ * came. One walker gives way to each member who joins, but a bot (join), and comes back as they
+ * leave, and none wears what the player or such a member wears (giveWay.ts): one who gives way
+ * shrinks away where it is, and one who comes back grows in where its stroll has it. While `wait`
+ * says so, as while the player is on their way into a room, none comes yet: from the first frame
+ * it doesn't, they come, as many as the members there leave, grown in where their strolls have
+ * them, and never wait again.
  */
 export function buildAvatars(
 	kit: Pick<SceneKit, 'materials' | 'outline' | 'onFrame' | 'reducedMotion'>,
@@ -194,6 +201,7 @@ export function buildAvatars(
 	walkers: number,
 	now: () => number,
 	ground: readonly Obstacle[] = [],
+	wait: () => boolean = () => false,
 ): Avatars {
 	const random = createRandom(SEED);
 	const grid = createPlazaGrid();
@@ -210,7 +218,7 @@ export function buildAvatars(
 	const meshes = createAvatarMeshes(kit, 'far');
 	parent.add(meshes.group);
 
-	const entryOf = (avatar: AvatarView, rank: number): Entry => ({
+	const entryOf = (avatar: AvatarView, rank: number, sparesWalkers = false): Entry => ({
 		avatar,
 		rank,
 		design: avatar.design,
@@ -222,6 +230,7 @@ export function buildAvatars(
 		presence: blendAt(1),
 		leaving: false,
 		aside: blendAt(0),
+		sparesWalkers,
 	});
 	// In the order they're drawn: by rank, and within one, in the order they came.
 	const order: Entry[] = crowd.avatars.map((a) => entryOf(a, RANK.player));
@@ -231,6 +240,8 @@ export function buildAvatars(
 	};
 	/** Each walker of the cast while it strolls the plaza, by its place in the cast. */
 	const strollers = new Map<number, Walker>();
+	/** Whether the walkers still wait to come (`wait`). */
+	let waiting = wait();
 	let poses: Pose[] = [];
 	let limit = Number.POSITIVE_INFINITY;
 	/**
@@ -273,10 +284,12 @@ export function buildAvatars(
 	};
 	/**
 	 * Sends away the walkers who give way to the player and the members there now, and brings back
-	 * those who no longer do, grown in, or with `atOnce`, there already. Says whether any came.
+	 * those who no longer do, grown in, or with `atOnce`, there already: none while they wait. Says
+	 * whether any came.
 	 */
 	const giveWay = (atOnce = false): boolean => {
-		const here = order.filter((e) => e.rank < RANK.walker && !e.leaving);
+		if (waiting) return false;
+		const here = order.filter((e) => e.rank < RANK.walker && !e.leaving && !e.sparesWalkers);
 		const worn = here.map((e) => e.design);
 		const strolls = strolling(cast, walkers, here.length - 1, worn);
 		let came = false;
@@ -381,6 +394,12 @@ export function buildAvatars(
 	// Not only for show: it moves the player too, so it runs whatever the motion preference. The
 	// walkers' strolls are only for show: with less motion, they stand still.
 	kit.onFrame((dt, time) => {
+		// Read on the frame rather than as it changes, so that the walkers come once the members a
+		// room came with have joined, whichever was told first.
+		if (waiting && !wait()) {
+			waiting = false;
+			if (giveWay()) reassign();
+		}
 		if (!kit.reducedMotion) leadWalkers();
 		crowd.step(dt, time);
 		pop(dt);
@@ -406,7 +425,7 @@ export function buildAvatars(
 			limit = Math.max(LOCAL_PLAYER + 1, count);
 			meshes.drawFirst(limit);
 		},
-		join(design, x, z) {
+		join(design, x, z, spareWalkers = false) {
 			const avatar = crowd.add({
 				design,
 				x,
@@ -415,7 +434,7 @@ export function buildAvatars(
 				wanders: false,
 				gait: PLAYER_GAIT,
 			});
-			const joined = entryOf(avatar, RANK.member);
+			const joined = entryOf(avatar, RANK.member, spareWalkers);
 			joined.presence.value = joined.presence.goal = 0;
 			insert(joined);
 			giveWay();

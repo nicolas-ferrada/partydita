@@ -316,6 +316,8 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 	const givesUp = new Map<string, boolean | undefined>();
 	// Whether each member strolls on their own, off the tables' seats, as the plaza was last told it.
 	const strolls = new Map<string, boolean | undefined>();
+	// Whether the plaza's walkers stay as they are for each member, as the plaza was last told it.
+	const spares = new Map<string, boolean | undefined>();
 	// The mark by each member's name, and the icon before it, as the plaza was last told them.
 	const marks = new Map<string, string | undefined>();
 	const icons = new Map<string, string | undefined>();
@@ -334,6 +336,7 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 			characters.set(id, member.character);
 			givesUp.set(id, member.givesUpSeat);
 			strolls.set(id, member.strolls);
+			spares.set(id, member.sparesWalkers);
 			marks.set(id, member.mark);
 			icons.set(id, member.icon);
 		},
@@ -355,6 +358,7 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 		latest,
 		givesUp,
 		strolls,
+		spares,
 		marks,
 		icons,
 		/** The player's walk changes, as the plaza tells it. */
@@ -1774,6 +1778,29 @@ describe('createPlazaRoom: the room’s bots', () => {
 		const room = enter();
 		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', 'cata'] }));
 		expect(Object.fromEntries(plaza.givesUp)).toEqual({ ana: false, '@bot:1': true, cata: false });
+	});
+
+	it('says whether a plaza is attached, the room drawn in it, until it lets it go', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto'] }));
+		expect(plazaRoom.attached).toBe(false);
+		const plaza = fakePlaza();
+		const letGo = plazaRoom.attach(plaza.plaza);
+		// Attached, the room's members are in it already.
+		expect(plazaRoom.attached).toBe(true);
+		expect(plaza.calls).toContainEqual(['set', 'ana', expect.any(String), false]);
+		letGo();
+		expect(plazaRoom.attached).toBe(false);
+	});
+
+	it('tells the plaza that its walkers stay as they are for each bot, and for nobody else', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', 'cata'] }));
+		expect(Object.fromEntries(plaza.spares)).toEqual({ ana: false, '@bot:1': true, cata: false });
 	});
 
 	it('tells the plaza that each bot, and nobody else, strolls on its own, off the tables’ seats', () => {

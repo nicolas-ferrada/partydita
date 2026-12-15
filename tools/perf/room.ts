@@ -12,6 +12,8 @@ const OTHER = 'p-other';
 const BOTS = Array.from({ length: 10 }, (_, i) => `@bot:${i + 1}`);
 /** The room's members: the player, the other person, then the bots. */
 export const MEMBERS = [ME, OTHER, ...BOTS];
+/** The room's people besides the player, each of whom takes a plaza walker's place, as no bot does. */
+export const OTHER_PEOPLE = [OTHER];
 const NAMES = [
 	'Perf',
 	'Other',

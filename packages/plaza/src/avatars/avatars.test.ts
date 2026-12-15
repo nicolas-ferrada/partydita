@@ -34,9 +34,15 @@ const NOW = Date.UTC(2026, 11, 14, 12);
 
 /**
  * Builds the avatars with `walkers`, as a plaza built at `start` on the clock every screen shares,
- * which moves on with each frame `run` draws, 30 a second.
+ * which moves on with each frame `run` draws, 30 a second, the walkers waiting while `wait` says.
  */
-function build(walkers: number, reducedMotion: boolean, parent = new THREE.Group(), start = NOW) {
+function build(
+	walkers: number,
+	reducedMotion: boolean,
+	parent = new THREE.Group(),
+	start = NOW,
+	wait?: () => boolean,
+) {
 	const tickers: Ticker[] = [];
 	const kit = {
 		materials: createMaterials(),
@@ -45,7 +51,7 @@ function build(walkers: number, reducedMotion: boolean, parent = new THREE.Group
 		reducedMotion,
 	};
 	const clock = { now: start };
-	const avatars = buildAvatars(kit, parent, walkers, () => clock.now);
+	const avatars = buildAvatars(kit, parent, walkers, () => clock.now, [], wait);
 	let time = 0;
 	const frame = (): void => {
 		time += 1 / 30;
@@ -523,6 +529,100 @@ describe('buildAvatars', () => {
 			// And the first, as the player changes theirs.
 			avatars.redress(LOCAL_PLAYER, PLAYER);
 			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4]);
+		});
+
+		it('has none give way to a bot, nor skips one in its look, while a person still takes one', () => {
+			const { avatars, run } = build(6, false);
+			const [, second] = cast;
+			if (!second) throw new Error('No cast');
+			// Three bots, one dressed as the second walker.
+			const bots = [
+				avatars.join(designFor('@bot:1'), 6, -1, true),
+				avatars.join({ ...second, mood: 'grin' }, 6, -1, true),
+				avatars.join(designFor('@bot:3'), 6, -1, true),
+			];
+			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4, 5]);
+			const ana = avatars.join(designFor('ana'), 6, -1);
+			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4]);
+			for (const bot of bots) avatars.leave(bot);
+			run(1);
+			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4]);
+			avatars.leave(ana);
+			expect(strolling(avatars)).toEqual([0, 1, 2, 3, 4, 5]);
+		});
+	});
+
+	describe('the walkers waiting for the room', () => {
+		const cast = walkerDesigns(7, createRandom(0));
+		const wandering = (avatars: Avatars) => avatars.crowd.avatars.filter((a) => a.wanders);
+
+		it('come once the wait is over, as many as the members leave, where a plaza that never waited has them', () => {
+			const parent = new THREE.Group();
+			let onItsWay = true;
+			const waited = build(6, false, parent, NOW, () => onItsWay);
+			const plain = build(6, false);
+			const lockstep = (seconds: number): void => {
+				for (let t = 0; t < seconds; t += 1 / 30) {
+					waited.frame();
+					plain.frame();
+				}
+			};
+			lockstep(1);
+			expect(wandering(waited.avatars)).toHaveLength(0);
+			// The room comes, with a person and a bot, and the wait goes on until the next frame.
+			waited.avatars.join(designFor('ana'), 6, -1);
+			waited.avatars.join(designFor('@bot:1'), 6, -1, true);
+			lockstep(1);
+			expect(wandering(waited.avatars)).toHaveLength(0);
+			onItsWay = false;
+			expect(wandering(waited.avatars)).toHaveLength(0);
+			lockstep(1 / 30);
+			expect(walkersOf(waited.avatars, cast).size).toBe(5);
+			// Drawn after the player and the two members, small as they come, and whole soon after.
+			const size = new THREE.Vector3();
+			const sizeOf = (drawn: number): number => size.setFromMatrixScale(matrixOf(parent, drawn)).x;
+			const full = sizeOf(LOCAL_PLAYER);
+			expect(sizeOf(3)).toBeLessThan(full / 2);
+			lockstep(1);
+			expect(sizeOf(3)).toBeGreaterThan(full * 0.9);
+			// Each where it would have been had they never waited: a walker steps aside only for one
+			// earlier in the cast, so the sixth, gone, moves none of the five.
+			for (let frame = 0; frame < 30 * 30; frame++) {
+				lockstep(1 / 30);
+				const there = walkersOf(plain.avatars, cast);
+				for (const [place, at] of walkersOf(waited.avatars, cast)) {
+					const other = there.get(place) ?? { x: NaN, z: NaN };
+					expect(Math.hypot(at.x - other.x, at.z - other.z)).toBeLessThan(1e-9);
+				}
+			}
+		});
+
+		it('come at once with less motion, and with no wait asked for, with the plaza', () => {
+			const parent = new THREE.Group();
+			let onItsWay = true;
+			const { avatars, frame } = build(6, true, parent, NOW, () => onItsWay);
+			frame();
+			expect(wandering(avatars)).toHaveLength(0);
+			onItsWay = false;
+			frame();
+			expect(wandering(avatars)).toHaveLength(6);
+			const size = new THREE.Vector3();
+			const sizeOf = (drawn: number): number => size.setFromMatrixScale(matrixOf(parent, drawn)).x;
+			expect(sizeOf(1)).toBeGreaterThan(sizeOf(LOCAL_PLAYER) * 0.9);
+			expect(wandering(build(6, false, new THREE.Group(), NOW, () => false).avatars)).toHaveLength(
+				6,
+			);
+		});
+
+		it('never wait again once they came', () => {
+			let onItsWay = false;
+			const { avatars, run } = build(6, false, new THREE.Group(), NOW, () => onItsWay);
+			onItsWay = true;
+			run(1);
+			expect(wandering(avatars)).toHaveLength(6);
+			avatars.join(designFor('ana'), 6, -1);
+			run(1);
+			expect(wandering(avatars)).toHaveLength(5);
 		});
 	});
 });
