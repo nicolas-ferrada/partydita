@@ -261,6 +261,28 @@ describe('Invite from a public room', () => {
 		expect(rooms.moves).toEqual([]);
 	});
 
+	it('keeps the move to the room shared when an ask on its way answers after the press', async () => {
+		let answer: RoomRef = MINE;
+		let answers: ((found: Found) => void)[] = [];
+		const { invite, rooms, stay, invited } = setUp({
+			found: () => new Promise((resolve) => answers.push(resolve)),
+		});
+		stay.set(MID_GAME);
+		for (const resolve of answers) resolve({ room: answer });
+		answers = [];
+		await settle();
+		answer = LATER;
+		invite.refresh();
+		await settle();
+		invite.go();
+		for (const resolve of answers) resolve({ room: answer });
+		await settle();
+		expect(invited).toEqual([MINE.code]);
+		expect(invite.state).toEqual({ kind: 'mine', room: MINE, after: true });
+		stay.set(AT_PODIUM);
+		expect(rooms.moves).toEqual([[MINE, 'mine']]);
+	});
+
 	it('drops a waiting move as the stay ends some other way', async () => {
 		const { invite, rooms, stay } = setUp();
 		stay.set(MID_GAME);

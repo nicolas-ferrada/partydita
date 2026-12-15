@@ -171,8 +171,15 @@ export function createPublicInvite({
 			// First, with nothing before it, as a browser shares or copies only right after a press.
 			invited.follow(to.code, invite(to.code));
 			onGo();
-			if (room !== undefined && gameRunning(room)) way.set({ kind: 'mine', room: to, after: true });
-			else leave(to);
+			if (room === undefined || !gameRunning(room)) {
+				leave(to);
+				return;
+			}
+			// The move goes to the room just shared: an ask still on its way would put another in its
+			// place, and with it, drop the move.
+			generation += 1;
+			asking = false;
+			way.set({ kind: 'mine', room: to, after: true });
 		},
 		refresh() {
 			const from = stay;
