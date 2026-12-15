@@ -369,6 +369,12 @@ const WATCHED_ROLE_REVEAL: Pick<Room, 'game' | 'viewer'> = {
 	viewer: 'audience',
 };
 
+/**
+ * The public room playing the Impostor, full, as Zoe comes into it: its audience, in her plaza, which
+ * the game doesn't take her from.
+ */
+const PUBLIC_WATCHED: Room = { ...PUBLIC_ROOM, ...WATCHED_ROLE_REVEAL };
+
 /** Beto's own answer to a GET, still on its way, which the state shows the wait for. */
 function heldGet(path: string): Answer {
 	const answer = sessionAnswers(BETO, 'account').find((each) => each.path === path);
@@ -851,6 +857,15 @@ const ROOM: readonly State[] = [
 	// line, which says when he plays.
 	stateOf('room/public/next-round/join', `${GAME} p.watching`, {
 		room: PUBLIC_PLAYING,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
+	}),
+	// The same room, full, Zoe in its audience in her plaza, who isn't taken to the game: "Room full ·
+	// Watch the game" over Play, whose press is Play's.
+	stateOf('room/public/watch', PLAZA_JOIN, { room: PUBLIC_WATCHED, storage: TIP_SEEN }),
+	// Its press: Zoe watching the game from the audience, the whole screen its.
+	stateOf('room/public/watch/press', GAME, {
+		room: PUBLIC_WATCHED,
 		storage: TIP_SEEN,
 		steps: [{ press: PLAZA_JOIN }],
 	}),

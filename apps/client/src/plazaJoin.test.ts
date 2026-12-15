@@ -1,6 +1,6 @@
 // What the plaza's chip over Play offers, from fake views of the room: a public room's countdown in
-// its lobby, its next round while a game runs to one who isn't at its table, and nothing in a
-// private room or the room's audience.
+// its lobby, its game while one runs to one who isn't at its table, the way to watch it to its
+// audience, and nothing in a private room.
 import type { RoomSnapshot } from '@partydita/core';
 import type { GameState, RoomPlayer } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
@@ -20,6 +20,8 @@ interface RoomOptions {
 	readonly seated?: boolean;
 	readonly public?: boolean;
 	readonly audience?: true;
+	/** The seats the room has to give its audience. */
+	readonly seats?: number;
 }
 
 function roomWith({
@@ -27,6 +29,7 @@ function roomWith({
 	seated = false,
 	public: open = true,
 	audience,
+	seats = 0,
 }: RoomOptions = {}): RoomSnapshot {
 	const beto: RoomPlayer = {
 		id: 'beto',
@@ -61,7 +64,7 @@ function roomWith({
 				first: false,
 				count: 0,
 				hands: [],
-				seats: 0,
+				seats,
 				hostPicks: false,
 			},
 		},
@@ -83,11 +86,20 @@ describe('plazaJoin', () => {
 		expect(plazaJoin(roomWith({ game: SHUFFLE, seated: true }), null)).toBeUndefined();
 	});
 
-	it('offers nothing in a private room, in the room’s audience, or out of a room', () => {
+	it('offers its audience the game to watch while one runs, saying whether the room is full', () => {
+		const watch = (seats: number) =>
+			plazaJoin(roomWith({ audience: true, game: SHUFFLE, seats }), null);
+		expect(watch(0)).toEqual({ kind: 'watch', full: true });
+		expect(watch(1)).toEqual({ kind: 'watch', full: false });
+		expect(plazaJoin(roomWith({ audience: true }), COUNTDOWN)).toBeUndefined();
+	});
+
+	it('offers nothing in a private room, its audience’s included, or out of a room', () => {
 		expect(plazaJoin(roomWith({ public: false }), COUNTDOWN)).toBeUndefined();
 		expect(plazaJoin(roomWith({ public: false, game: SHUFFLE }), null)).toBeUndefined();
-		expect(plazaJoin(roomWith({ audience: true }), COUNTDOWN)).toBeUndefined();
-		expect(plazaJoin(roomWith({ audience: true, game: SHUFFLE }), null)).toBeUndefined();
+		expect(
+			plazaJoin(roomWith({ public: false, audience: true, game: SHUFFLE }), null),
+		).toBeUndefined();
 		expect(plazaJoin(undefined, COUNTDOWN)).toBeUndefined();
 	});
 });

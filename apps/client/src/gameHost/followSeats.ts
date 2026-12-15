@@ -4,23 +4,29 @@
 // podium is a new game, which takes them there again. At that table, they move as their seat
 // changes, as when someone ahead of them leaves. Every screen does the same for its own player, so
 // that the strip shows everyone in their seat. A public room plays with those at its table alone:
-// whoever it didn't seat in its game is never taken anywhere, and watches it from where they are.
+// whoever it didn't seat in its game, its audience too, is never taken anywhere, neither to a game
+// nor back from it, and watches it from where they are, or from its table where they went to it.
 import type { RoomSnapshot } from '@partydita/core';
 import { followStay } from '../followStay';
 import type { Rooms } from '../rooms';
+import { isMember } from '../roomMembers';
 import type { Views } from '../views';
 import { playedAgain } from './again';
 import type { GameRegistry } from './registry';
 import { gameSeat, gameTable } from './seating';
 
 /**
- * Whether the room seated the player in its game: in a public room, only as one who plays it, since
- * whoever sat at its table does; in any other room, as a member, who plays it or watches it from a
- * seat.
+ * Whether the room's game takes the player to it, and its end back to the plaza: in a public room,
+ * only one it seated in it as one who plays, since whoever sat at its table does, and the others,
+ * its audience too, go to it by themselves; in any other room, every member, who plays it or watches
+ * it from a seat, and its audience.
  */
-function seatedIn(room: RoomSnapshot): boolean {
+function takenBy(room: RoomSnapshot): boolean {
 	if (room.view.public !== true) return true;
-	return room.view.players.some((player) => player.id === room.you && player.role === 'player');
+	return (
+		isMember(room) &&
+		room.view.players.some((player) => player.id === room.you && player.role === 'player')
+	);
 }
 
 /** For as long as the page lives. Returns the function that stops it. */
@@ -53,9 +59,9 @@ export function seatAtGames(
 		const starts = another(game.id, game.phase) || last?.seat === null;
 		const moves = !starts && last?.seat !== seat.seat && there;
 		last = { game: game.id, phase: game.phase, seat: seat.seat };
-		// Whoever a public room didn't seat in its game isn't taken to it; at its table already, they
-		// take their place there.
-		if (starts && !there && !seatedIn(room)) return;
+		// Whoever the game doesn't take isn't taken to it; at its table already, they take their place
+		// there.
+		if (starts && !there && !takenBy(room)) return;
 		if (starts || moves) views.seatAt(seat.table, seat.seat);
 	};
 
@@ -65,14 +71,16 @@ export function seatAtGames(
 		const { view } = views.state;
 		if (game === null || table === undefined) {
 			// The game they watched ended: the audience's card is in their plaza.
-			if (view.kind === 'table' && view.audience) views.back();
+			if (view.kind === 'table' && view.audience && takenBy(room)) views.back();
 			last = null;
 			return;
 		}
 		// Out of a seat into the audience, as into a new game.
 		const starts = another(game.id, game.phase) || last?.seat !== null;
 		last = { game: game.id, phase: game.phase, seat: null };
-		if (starts) views.watch(table);
+		// Whoever the game doesn't take isn't taken to it; at its table already, they watch it there.
+		const there = view.kind === 'table' && view.table === table;
+		if (starts && (there || takenBy(room))) views.watch(table);
 	};
 
 	return followStay(rooms, (state) => {

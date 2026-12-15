@@ -151,6 +151,9 @@ function setUp() {
 		/** The player sits at the table in their own plaza, as no game asks. */
 		sit: (table: TableId) =>
 			void (view = { kind: 'table', table, plazaHidden: false, audience: false }),
+		/** The player goes to watch the game at the table from the room's audience, as Play does. */
+		watch: (table: TableId) =>
+			void (view = { kind: 'table', table, plazaHidden: false, audience: true }),
 	};
 }
 
@@ -344,5 +347,60 @@ describe('seatAtGames, in a public room', () => {
 		back();
 		stay.in(roomWith({ public: true, players: WATCHING }));
 		expect(seated).toEqual(['games 1']);
+	});
+});
+
+describe('seatAtGames, from a public room’s audience', () => {
+	// A full room's newcomer: in its audience, not one of its members.
+	const MEMBERS = [member('ana'), member('cata')];
+	const audience = (game: GameState | null = IMPOSTOR) =>
+		roomWith({ public: true, audience: true, players: MEMBERS, game });
+
+	it('never takes them to a game, as it starts, as they come in, or as the next one starts', () => {
+		const { seated, watched, view, enter } = setUp();
+		const stay = enter();
+		stay.in(audience(null));
+		stay.in(audience());
+		stay.in(audience({ ...IMPOSTOR, phase: 'clues' }));
+		stay.in(audience({ ...IMPOSTOR, phase: GAME_OVER_PHASE }));
+		stay.in(audience());
+		stay.in(audience(null));
+		stay.in(audience());
+		enter().in(audience());
+		expect(watched).toEqual([]);
+		expect(seated).toEqual([]);
+		expect(view()).toEqual({ kind: 'plaza' });
+	});
+
+	it('leaves one who went to watch at its table there as the game ends, for the next one', () => {
+		const { sentBack, view, enter, watch } = setUp();
+		const watching = { kind: 'table', table: 'games', plazaHidden: false, audience: true };
+		const stay = enter();
+		stay.in(audience());
+		watch('games');
+		stay.in(audience(null));
+		expect(sentBack()).toBe(0);
+		expect(view()).toEqual(watching);
+		stay.in(audience());
+		expect(view()).toEqual(watching);
+	});
+
+	it('has one at its table in their own plaza watch the game as it starts there', () => {
+		const { watched, enter, sit } = setUp();
+		const stay = enter();
+		stay.in(audience(null));
+		sit('games');
+		stay.in(audience());
+		expect(watched).toEqual(['games']);
+	});
+
+	it('still takes a private room’s audience to each game, and back from it', () => {
+		const { watched, sentBack, enter } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ audience: true, players: MEMBERS }));
+		stay.in(roomWith({ audience: true, players: MEMBERS, game: null }));
+		stay.in(roomWith({ audience: true, players: MEMBERS }));
+		expect(watched).toEqual(['games', 'games']);
+		expect(sentBack()).toBe(1);
 	});
 });
