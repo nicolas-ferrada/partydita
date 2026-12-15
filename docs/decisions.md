@@ -4092,7 +4092,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The table's "You're watching" chip and the Zapping's follow stay a member's:** the audience plays as the audience's seat, which votes, rather than waiting for a seat, and its screen says so already. Unchanged here.
 - **Why:** in a public room the plaza moves nobody. A full room's newcomer looking at skins shouldn't be taken into a game they can't play, and one who chose to watch shouldn't be sent away between two games that start by themselves.
 - **What it amends:** today's "A public room never takes the player from the plaza: Play joins the game", whose chip the members alone saw, the audience still taken to each game. That entry gets a note.
-- **What it costs:** the entry carries the chip's third offer and "Room full" in each language's first part, and "Watch the game", which moves there from after it: 247.75 to 247.80 KB brotli of its 250 [M: `npm run check:size`, against `dev` at fc5c9bb2].
+- **What it costs:** the entry carries the chip's third offer and "Room full" in each language's first part, and "Watch the game", which moves there from after it: 247.75 to 247.80 KB brotli of its 250, and 247.84 KB on top of the entry before, "Inside the Zapping, a game's watching line says only that you watch" [M: `npm run check:size`, against `dev` at fc5c9bb2, then on 425bec4d].
 - **Rejected alternatives:**
   - **The room's panel alone, which offers "Watch the game" already:** a press further, and the plaza would say nothing of the game running.
   - **Back to the plaza as each game ends, as a private room's audience is:** a public room starts its next game by itself seconds later, so whoever watches would press again for every game.
