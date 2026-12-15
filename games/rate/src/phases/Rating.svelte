@@ -6,12 +6,13 @@
 	// their view of the but coming again does. Another tap changes it until the reveal. Its author is
 	// told it's theirs, with their number, or in streamer mode without it, which only the secret card
 	// shows then, and has nothing to pick, and so has one who watches or has no number this round,
-	// who is told they play from the next. How many of those who may guess it did shows for everyone,
-	// as the view counts them: the author is secret, so it's never counted here. Someone in the
-	// audience guesses as a player does, once the view seats it, their tap staying theirs.
+	// who is told they play from the next, as a round of a match only that they watch. How many of
+	// those who may guess it did shows for everyone, as the view counts them: the author is secret, so
+	// it's never counted here. Someone in the audience guesses as a player does, once the view seats
+	// it, their tap staying theirs.
 	// On a computer, the numbers lie in one row, as wide as the column, and how many guessed is the
 	// table's row's to say, under the header.
-	import { Panel, type AskNote, type ChoiceTap } from '@partydita/game-kit';
+	import { Panel, watchingLineOf, type AskNote, type ChoiceTap } from '@partydita/game-kit';
 	import { RATE_GUESS_POINTS, rateGuess, type RatePhaseViews } from '@partydita/protocol';
 	import type { AskKind } from '../asks';
 	import ButCard from '../parts/ButCard.svelte';
@@ -61,7 +62,7 @@
 	</div>
 	{#if part === 'watching'}
 		<div class="part">
-			<Panel><p class="panel">{play.t('watching')}</p></Panel>
+			<Panel><p class="panel">{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 		</div>
 	{:else if part === 'own' && screen.number !== null}
 		<div class="part">

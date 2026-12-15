@@ -14,7 +14,8 @@
 	// the audience answers as its seat, each answer a vote: theirs shows at once, as the screen keeps
 	// it, the rest stay open, and another press changes it until answering closes, which the line
 	// under "Answer sent" says, its place kept as that one's. One who watches reads that they play
-	// from the next question, over dimmed options they can't press. No question takes the focus.
+	// from the next question, as a round of a match only that they watch, over dimmed options they
+	// can't press. No question takes the focus.
 	import {
 		AnswerTile,
 		answerKeys,
@@ -24,6 +25,7 @@
 		Panel,
 		Pop,
 		TableRow,
+		watchingLineOf,
 		type ChoiceTap,
 	} from '@partydita/game-kit';
 	import { quizAnswer, type QuizPhaseViews } from '@partydita/protocol';
@@ -137,7 +139,7 @@
 		<div class={{ kept: true, unseen: reading }} inert={reading}>
 			{#if !playing}
 				<div class="watching">
-					<Panel><p>{play.t('watching')}</p></Panel>
+					<Panel><p>{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 				</div>
 			{/if}
 			<ul class="options">

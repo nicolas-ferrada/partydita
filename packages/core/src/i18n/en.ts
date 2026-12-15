@@ -501,7 +501,8 @@ export const en = {
 	'table.showPlaza': 'Show plaza',
 	// At the top of a game's table while the player only watches the game, as one who came in
 	// mid-game: that they watch, and where the room seats them at its next round, as the Zapping's
-	// next spin does, that they play then.
+	// next spin does, that they play then. The first also where a round's game's controls would be,
+	// since the top says when they play (game-kit's `watchingLineOf`).
 	'table.watching': 'You’re watching',
 	'table.watchingNext': 'You play next round',
 

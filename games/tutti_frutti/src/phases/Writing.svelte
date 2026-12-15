@@ -12,13 +12,13 @@
 	// field and STOP!'s bar stay in what it leaves, as the game's root follows it. Enter goes to the
 	// next empty field, Ctrl or Cmd with Enter calls STOP!, and Tab reaches it after the fields. With
 	// a field focused, Back (Escape, a controller's B) leaves the field first. One who watches is told
-	// they'll play from the next round.
+	// they'll play from the next round, as a round of a match only that they watch.
 	//
 	// Someone in the audience writes its seat's sheet, each save of theirs their vote, in a round the
 	// seat plays, as a player writes theirs, with what plays of it at the foot in place of STOP!,
 	// which the audience never calls. The room keeps no view of it, so the device keeps it for the
 	// round, which a reload brings back.
-	import { leaveOnBack, Panel, serverNow } from '@partydita/game-kit';
+	import { leaveOnBack, Panel, serverNow, watchingLineOf } from '@partydita/game-kit';
 	import {
 		tuttiFruttiCallBasta,
 		tuttiFruttiSaveAnswers,
@@ -199,7 +199,7 @@
 {#if screen.watching}
 	{@render table?.()}
 	<BesideLetter letter={view.letter} {play}>
-		<Panel><p class="watching">{play.t('watching')}</p></Panel>
+		<Panel><p class="watching">{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 		{@render note()}
 	</BesideLetter>
 {:else if intro}
