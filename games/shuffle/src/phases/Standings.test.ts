@@ -5,7 +5,7 @@
 // scored. Every place, point and total on it is the view's. Each row is a group's row tall, as
 // game-kit gives the theme's, and slides by it, with a line between each two.
 import type { GameSnapshot, OtherGames } from '@partydita/game-kit';
-import { AUDIENCE_SEAT, SHUFFLE_PLACE_POINTS } from '@partydita/protocol';
+import { AUDIENCE_SEAT, SHUFFLE_PLACE_POINTS, type ShufflePhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -16,12 +16,14 @@ import {
 	DANI,
 	gamesOf,
 	kit,
+	SEATS,
 	snapshotOf,
 	translatorOf,
 	VIEWS,
 	ZOE,
 } from '../fixtures';
 import Game from '../Game.svelte';
+import Standings from './Standings.svelte';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
 
@@ -241,5 +243,33 @@ describe('the standings', () => {
 		expect(rows.join()).not.toContain('Zoe');
 		// Caro left: the view keeps her points, the ranking leaves her out.
 		expect(rowsOf(standings({ players: [ANA, BETO, DANI] })).join()).not.toContain('Caro');
+	});
+});
+
+describe('the standings after a round the player watched', () => {
+	const drawn = (follow: { id: string; line: string } | null): string =>
+		render(Standings, {
+			props: {
+				t,
+				kit,
+				view: VIEWS.standings as unknown as ShufflePhaseViews['standings'],
+				game: 'Trivia night',
+				seatOf: (id: string) => SEATS.find((seat) => seat.id === id),
+				labelOf: (id: string) => id,
+				points: (count: number) => `${count} pts`,
+				follow,
+			},
+		}).body.replace(/<!--.*?-->/g, '');
+
+	it('say how the one they followed did, by their face, under the title', () => {
+		const html = drawn({ id: CARO, line: 'Caro came 2nd' });
+		const line = /<p class="followed[^"]*">(.*?)<\/p>/s.exec(html)?.[1] ?? '';
+		expect(said(line)).toBe('Caro came 2nd');
+		expect(line).toContain('class="face');
+		expect(html.indexOf('class="title')).toBeLessThan(html.indexOf('class="followed'));
+	});
+
+	it('say nothing of it where they followed nobody', () => {
+		expect(drawn(null)).not.toContain('class="followed');
 	});
 });

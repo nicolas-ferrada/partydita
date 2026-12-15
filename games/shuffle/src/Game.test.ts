@@ -259,3 +259,37 @@ describe('a round', () => {
 		}
 	});
 });
+
+describe('a round, as one who watches it', () => {
+	const NAMES = ['Ana', 'Beto', 'Caro', 'Dani'];
+
+	/** The follow under the banner: whom it says the player watches, and its faces' buttons. */
+	const followOf = (html: string) => {
+		const follow = /<div class="follow[^"]*">(.*?)<\/ul><\/div>/s.exec(html)?.[1];
+		if (follow === undefined) return null;
+		const buttons = [...follow.matchAll(/<button\b([^>]*)>/g)].map(([, attributes = '']) => ({
+			label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? '',
+			pressed: /aria-pressed="true"/.test(attributes),
+		}));
+		return { who: /<p class="who[^"]*">([^<]*)<\/p>/.exec(follow)?.[1] ?? '', buttons };
+	};
+
+	it('follows one of the round’s people, never the player, and names them, in each language', () => {
+		for (const language of ['en', 'es'] as const) {
+			const t = translatorOf(LANGUAGES[language]);
+			const follow = followOf(draw(snapshotOf('round', { you: ZOE }), language));
+			expect(follow?.buttons.map(({ label }) => label)).toEqual(
+				NAMES.map((name) => t('follow.switch', { name })),
+			);
+			const pressed = follow?.buttons.flatMap(({ pressed }, i) => (pressed ? [NAMES[i]] : []));
+			expect(pressed, language).toHaveLength(1);
+			expect(follow?.who, language).toBe(t('follow.watching', { name: pressed?.[0] ?? '' }));
+		}
+	});
+
+	it('follows nobody for one who plays, or between rounds', () => {
+		expect(followOf(draw(snapshotOf('round')))).toBeNull();
+		for (const phase of ['spin', 'standings', 'game_over'] as const)
+			expect(followOf(draw(snapshotOf(phase, { you: ZOE }))), phase).toBeNull();
+	});
+});

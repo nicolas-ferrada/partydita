@@ -5,7 +5,8 @@
 	// before the round to where they stand now while the points count up. Each row has its place in
 	// the round, blank where it placed them nowhere, and what the round gave them, beating in, or that
 	// it gave them nothing. The place is the round's; the order is the match's. Every number is the
-	// view's.
+	// view's. For one who watched the round following someone, how that one did in it, by their face,
+	// under the title.
 	import {
 		Face,
 		Pop,
@@ -30,6 +31,7 @@
 		seatOf,
 		labelOf,
 		points,
+		follow = null,
 	}: {
 		t: GameTranslate<typeof en>;
 		kit: KitTranslate;
@@ -40,6 +42,8 @@
 		/** Who `id` is, as the ranking names them, as with "(you)". */
 		labelOf: (id: string) => string;
 		points: PointsFormat;
+		/** Whom the player followed in the round, by id, and the line of how they did; or none. */
+		follow?: { readonly id: string; readonly line: string } | null;
 	} = $props();
 
 	const last = $derived(lastRoundOf(view));
@@ -49,6 +53,12 @@
 
 <div class="standings">
 	<h3 class="title">{t('roundResult', { n: view.stage, game })}</h3>
+	{#if follow !== null}
+		<p class="followed">
+			<Face seat={seatOf(follow.id)} id={follow.id} size={28} />
+			<span>{follow.line}</span>
+		</p>
+	{/if}
 	<div class="ranked" style:--row="{SIZES.row}px">
 		<RankedList {ids} {before} after={view.scores} rowHeight={SIZES.row}>
 			{#snippet row(id, total)}
@@ -87,6 +97,18 @@
 		font: var(--ui-text-heading);
 		text-align: center;
 		overflow-wrap: anywhere;
+	}
+
+	/* How the one followed did: their face and the line, centered under the title, in the primary. */
+	.followed {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-2);
+		margin: var(--ui-space-2) 0 0;
+		color: var(--ui-primary);
+		font: var(--ui-text-label);
+		text-align: center;
 	}
 
 	.by-place {
