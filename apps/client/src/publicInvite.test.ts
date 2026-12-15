@@ -12,7 +12,7 @@ import {
 	type RoomView,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { createPublicInvite, gameRunning } from './publicInvite';
+import { createPublicInvite, gameRunning, lobbyInvite } from './publicInvite';
 import type { Found, Home, Rooms, RoomsState, Way } from './rooms';
 
 const LUNA = 'p-5b0f3c2e';
@@ -372,6 +372,88 @@ describe('Invite from a public room', () => {
 			invite.go();
 			expect(invite.state).toEqual({ kind: 'here' });
 			expect(rooms.looks()).toBe(0);
+			expect(rooms.moves).toEqual([]);
+		}
+	});
+});
+
+describe('a game’s lobby’s (+)', () => {
+	/** The lobby's (+), its invite to the room the player is in saying `words`. */
+	function lobbyOf(invite: ReturnType<typeof setUp>['invite']) {
+		const here: string[] = [];
+		const press = lobbyInvite(invite, () => {
+			here.push('here');
+			return Promise.resolve('words');
+		});
+		return { press, here };
+	}
+
+	it('invites to the own room from a public room’s lobby, takes the player there, and says nothing in the lobby', async () => {
+		const { invite, rooms, stay, invited, notes, order, shared } = setUp();
+		stay.set(IN_LOBBY);
+		await settle();
+		const lobby = lobbyOf(invite);
+		const said = lobby.press();
+		expect(invited).toEqual([MINE.code]);
+		expect(order).toEqual(['invite', 'go', 'back']);
+		// The plaza's note, in the own room.
+		expect(notes).toEqual([[MINE.code, shared]]);
+		expect(rooms.moves).toEqual([[MINE, 'mine']]);
+		expect(lobby.here).toEqual([]);
+		expect(await said).toBe('');
+	});
+
+	it('shares at once with a game running, and moves only once it ends, as Invite does', async () => {
+		const { invite, rooms, stay, invited } = setUp();
+		stay.set(MID_GAME);
+		await settle();
+		void lobbyOf(invite).press();
+		expect(invited).toEqual([MINE.code]);
+		expect(rooms.moves).toEqual([]);
+		stay.set(AT_PODIUM);
+		expect(rooms.moves).toEqual([[MINE, 'mine']]);
+	});
+
+	it('waits for the own room while it’s on its way, then goes there', async () => {
+		let answer: (found: Found) => void = () => {};
+		const { invite, rooms, stay, invited } = setUp({
+			found: () => new Promise((resolve) => (answer = resolve)),
+		});
+		stay.set(IN_LOBBY);
+		expect(invite.state).toEqual({ kind: 'coming' });
+		const lobby = lobbyOf(invite);
+		const said = lobby.press();
+		await settle();
+		expect(invited).toEqual([]);
+		answer({ room: MINE });
+		expect(await said).toBe('');
+		expect(invited).toEqual([MINE.code]);
+		expect(rooms.moves).toEqual([[MINE, 'mine']]);
+		expect(lobby.here).toEqual([]);
+	});
+
+	it('invites to the room the player is in where the own room doesn’t come, saying how in the lobby', async () => {
+		const { invite, rooms, stay, invited } = setUp({
+			found: () => Promise.resolve({ failure: 'failure.offline' }),
+		});
+		stay.set(IN_LOBBY);
+		const lobby = lobbyOf(invite);
+		const said = lobby.press();
+		expect(await said).toBe('words');
+		expect(lobby.here).toEqual(['here']);
+		expect(invited).toEqual([]);
+		expect(rooms.moves).toEqual([]);
+	});
+
+	it('invites to the room the player is in out of a public room and inside an Activity', async () => {
+		for (const options of [{}, { home: 'activity' }] as const) {
+			const { invite, rooms } = setUp(options);
+			const linked = fakeStay({ phase: 'in', room: room({ isPublic: false }) });
+			rooms.enter(linked.connection, 'code');
+			await settle();
+			const lobby = lobbyOf(invite);
+			expect(await lobby.press()).toBe('words');
+			expect(lobby.here).toEqual(['here']);
 			expect(rooms.moves).toEqual([]);
 		}
 	});
