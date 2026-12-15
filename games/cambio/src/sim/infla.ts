@@ -80,6 +80,7 @@ export function inflaStart(s: InflaState, n: number): number {
 
 export const infla: Microgame<InflaState> = {
 	id: 'infla',
+	control: 'hold',
 
 	ticks: (_level, speed) => scale(INFLA.ticks, speed),
 

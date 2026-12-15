@@ -32,7 +32,6 @@ export const en = {
 	'verb.puente': 'Cross!',
 	'verb.salto': 'Leap!',
 	'verb.tronco': 'Throw!',
-	'verb.bajar': 'Smash!',
 	// Its control's icon, as a screen reader says it.
 	'control.tap': 'Tap',
 	'control.hold': 'Hold, then let go',

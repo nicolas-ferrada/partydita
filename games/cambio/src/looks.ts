@@ -11,12 +11,6 @@ import {
 	apilaSway,
 	apilaTop,
 	apilaWidth,
-	BAJAR,
-	BAJAR_BROKE,
-	BAJAR_PLAYING,
-	bajarBlack,
-	bajarPos,
-	bajarTurn,
 	CARRIL_CRASHED,
 	CARRIL_RIDING,
 	CUERDA_CLEARED,
@@ -36,7 +30,6 @@ import {
 	TRONCO_HIT,
 	TRONCO_PLAYING,
 	type ApilaState,
-	type BajarState,
 	type CarrilState,
 	type CuerdaState,
 	type InflaState,
@@ -607,140 +600,4 @@ export function troncoLook(before: TroncoState, state: TroncoState, alpha: numbe
 		left: state.knives - state.n,
 		bounced: state.status === TRONCO_HIT ? degreesOf((state.last + state.rot) % turn, turn) : null,
 	};
-}
-
-/**
- * The tower seen from the front and a little over it: its middle across, its radius, how deep its
- * rings' tops look, as ellipses half as deep as they are wide and less, a ring's height, its pole's
- * radius, and where the star's feet stay, at the front of the top ring, as the tower goes up past it.
- */
-export const TOWER = { x: 180, r: 112, ry: 26, ring: 28, pole: 18, feet: 124 } as const;
-
-/** An arc round the tower, from its start to its end, in radians from under the star the way it turns. */
-export type Arc = readonly [from: number, to: number];
-
-export interface Ring {
-	/** Which, from the top of the tower. */
-	readonly i: number;
-	/**
-	 * Its top and its bottom at the front, under the star: the one the star's feet are in is broken
-	 * down to them.
-	 */
-	readonly top: number;
-	readonly bottom: number;
-	/** A black ring's black part and its gap: null on a coloured ring. */
-	readonly black: Arc | null;
-	readonly gap: Arc | null;
-	/** The black ring to go through next, its gap under the star. */
-	readonly open: boolean;
-}
-
-export interface BajarLook {
-	/** The rings from the star's feet down to the square's foot. */
-	readonly rings: readonly Ring[];
-	/** Where every ring's slices meet, as the tower turns, as angles round it. */
-	readonly seams: readonly number[];
-	/** The ring the star's feet are in. */
-	readonly at: number;
-	/** How the star's squashed, from its feet: winding up, stretched as it smashes, or standing. */
-	readonly squash: Squash;
-	/** It smashes down: held, and wound up. */
-	readonly smashing: boolean;
-	/** It smashed into a black part. */
-	readonly broke: boolean;
-}
-
-/** The slices each ring is cut into, whose seams show the tower turning. */
-const SLICES = 8;
-/** The star wound up the most. */
-const WOUND = { x: 1.2, y: 0.7 } as const;
-
-export function bajarLook(before: BajarState, state: BajarState, alpha: number): BajarLook {
-	const { turn } = BAJAR;
-	const broke = state.status === BAJAR_BROKE;
-	// Broken, the tower stays turned as it was when the ball hit, the step before its last.
-	const [from, to] = broke ? [state.tick - 1, state.tick - 1] : [before.tick, state.tick];
-	const radians = (angle: number): number => (2 * Math.PI * angle) / turn;
-	const depth = lerp(before.depth, state.depth, alpha);
-	const at = Math.floor(depth / 1000);
-	const rings: Ring[] = [];
-	for (let i = at; ; i += 1) {
-		const top = TOWER.feet + ((i * 1000 - depth) * TOWER.ring) / 1000;
-		// Its top's sides are the highest of it.
-		if (top - TOWER.ry >= 300) break;
-		const k = bajarBlack(state, i);
-		let black: Arc | null = null;
-		let gap: Arc | null = null;
-		if (k >= 0) {
-			// Its gap starts `pos` back from under the star, and is `open` long; the rest is black.
-			const pos = turnLerp(bajarPos(state, k, from), bajarPos(state, k, to), alpha, turn);
-			gap = [radians(-pos), radians(state.open - pos)];
-			black = [radians(state.open - pos), radians(turn - pos)];
-		}
-		rings.push({
-			i,
-			top: Math.max(top, TOWER.feet),
-			bottom: top + TOWER.ring,
-			black,
-			gap,
-			open: k >= 0 && k === state.n && bajarPos(state, k, to) < state.open,
-		});
-	}
-	const turned = turnLerp(bajarTurn(state, from), bajarTurn(state, to), alpha, turn);
-	const seams: number[] = [];
-	for (let j = 0; j < SLICES; j += 1) seams.push(radians((j * turn) / SLICES + turned));
-	const playing = state.status === BAJAR_PLAYING;
-	const smashing = playing && state.held && state.lead === 0;
-	let squash: Squash = smashing ? STRETCH : { x: 1, y: 1 };
-	if (playing && state.held && state.lead > 0) {
-		const lead = before.held ? before.lead : state.leadTicks;
-		const amount = 1 - lerp(lead, state.lead, alpha) / state.leadTicks;
-		squash = { x: lerp(1, WOUND.x, amount), y: lerp(1, WOUND.y, amount) };
-	}
-	return { rings, seams, at, squash, smashing, broke };
-}
-
-/**
- * The point at `angle` round the tower, `share` of the way out from its middle, on the top of a
- * ring whose front is at `front`: under the star is its front, and a quarter turn either way its
- * sides.
- */
-export function roundTower(angle: number, front: number, share = 1): readonly [number, number] {
-	return [
-		TOWER.x + share * TOWER.r * Math.sin(angle),
-		front - TOWER.ry + share * TOWER.ry * Math.cos(angle),
-	];
-}
-
-/**
- * The front of a ring from `top` to `bottom`, where `arc` faces it, as a path: one piece, two
- * where its ends come round either side, or none where it's all behind.
- */
-export function bandOf(top: number, bottom: number, [from, to]: Arc): string {
-	const { r, ry } = TOWER;
-	let path = '';
-	// The arc, a turn back or on, where it faces the front: from a quarter turn left to one right.
-	for (const shift of [-2 * Math.PI, 0, 2 * Math.PI]) {
-		const left = Math.max(from + shift, -Math.PI / 2);
-		const right = Math.min(to + shift, Math.PI / 2);
-		if (left >= right) continue;
-		const [x1, y1] = roundTower(left, top);
-		const [x2, y2] = roundTower(right, top);
-		const [, y3] = roundTower(right, bottom);
-		const [, y4] = roundTower(left, bottom);
-		path += `M${x1} ${y1}A${r} ${ry} 0 0 0 ${x2} ${y2}L${x2} ${y3}A${r} ${ry} 0 0 1 ${x1} ${y4}Z`;
-	}
-	return path;
-}
-
-/** The top of a ring whose front is at `front`, round its pole, where `arc` is, as a path. */
-export function faceOf(front: number, [from, to]: Arc): string {
-	const large = to - from > Math.PI ? 1 : 0;
-	const share = TOWER.pole / TOWER.r;
-	const [x1, y1] = roundTower(from, front);
-	const [x2, y2] = roundTower(to, front);
-	const [x3, y3] = roundTower(to, front, share);
-	const [x4, y4] = roundTower(from, front, share);
-	const { r, ry } = TOWER;
-	return `M${x1} ${y1}A${r} ${ry} 0 ${large} 0 ${x2} ${y2}L${x3} ${y3}A${r * share} ${ry * share} 0 ${large} 1 ${x4} ${y4}Z`;
 }

@@ -37,7 +37,6 @@ import Scene from './parts/Scene.svelte';
 import { runOf } from './run';
 import type { Shown } from './runner';
 import {
-	BAJAR_BROKE,
 	INFLA_SHORT,
 	MICROGAME,
 	MICROGAMES,
@@ -175,11 +174,8 @@ describe('Game', () => {
 		}
 	});
 
-	it('orders the log with a tap and the tower with a hold, by their verbs, in every language', () => {
-		for (const [id, control] of [
-			['tronco', 'tap'],
-			['bajar', 'hold'],
-		] as const) {
+	it('orders the log with a tap, by its verb, in every language', () => {
+		for (const [id, control] of [['tronco', 'tap']] as const) {
 			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
 			for (const words of Object.values(LANGUAGES)) {
 				const html = draw(snapshotOf('playing', { view }), view.startsAt + 100, words);
@@ -190,7 +186,7 @@ describe('Game', () => {
 		}
 	});
 
-	it('plays the log and the tower with the player’s own character', () => {
+	it('plays the log with the player’s own character', () => {
 		const log = { ...VIEWS.playing, list: ['tronco', 'infla', 'cuerda', 'infla'] };
 		const throwing = draw(snapshotOf('playing', { view: log }), log.startsAt + 1500);
 		expect(throwing).toMatch(/class="time[ "]/);
@@ -198,12 +194,6 @@ describe('Game', () => {
 		// The knives the log came with, and the one coming to the star's hand.
 		expect(countOf(throwing, 'ink came')).toBeGreaterThanOrEqual(1);
 		expect(countOf(throwing, 'star')).toBe(1);
-		const tower = { ...VIEWS.playing, list: ['bajar', 'infla', 'cuerda', 'infla'] };
-		const smashing = draw(snapshotOf('playing', { view: tower }), tower.startsAt + 1500);
-		expect(smashing).toMatch(/class="time[ "]/);
-		expect(countOf(smashing, 'ring')).toBeGreaterThanOrEqual(5);
-		expect(countOf(smashing, 'black')).toBeGreaterThanOrEqual(1);
-		expect(countOf(smashing, 'star')).toBe(1);
 	});
 
 	it('shows the play with its time left once the order is over', () => {
@@ -514,28 +504,19 @@ describe('the scene', () => {
 		}
 	});
 
-	it('counts the knives stuck and the black rings gone through past their goal as points', () => {
+	it('counts the knives stuck past their goal as points', () => {
 		const tronco = { ...MICROGAME.tronco.init(1, 1, 10), n: 3 };
-		const bajar = { ...MICROGAME.bajar.init(1, 1, 10), n: 4 };
-		for (const [html, count] of [
-			[drawPlaying({ id: 'tronco', state: tronco, before: tronco }), 1],
-			[drawPlaying({ id: 'bajar', state: bajar, before: bajar }), 2],
-		] as const) {
-			expect(countOf(html, 'dot')).toBe(2);
-			expect(countOf(html, 'tally met')).toBe(1);
-			expect(html).toContain(`data-words="${t('extra', { count })}"`);
-		}
+		const html = drawPlaying({ id: 'tronco', state: tronco, before: tronco });
+		expect(countOf(html, 'dot')).toBe(2);
+		expect(countOf(html, 'tally met')).toBe(1);
+		expect(html).toContain(`data-words="${t('extra', { count: 1 })}"`);
 	});
 
-	it('draws a knife bounced off the log, and the star knocked out on a black ring', () => {
+	it('draws a knife bounced off the log', () => {
 		const tronco = { ...MICROGAME.tronco.init(1, 1, 10), status: TRONCO_HIT, last: 0 };
 		const bounced = drawPlaying({ id: 'tronco', state: tronco, before: tronco });
 		expect(countOf(bounced, 'ink spark')).toBe(1);
 		expect(countOf(bounced, 'bounced')).toBe(1);
-		const bajar = { ...MICROGAME.bajar.init(1, 1, 10), status: BAJAR_BROKE, tick: 30 };
-		const broke = drawPlaying({ id: 'bajar', state: bajar, before: bajar });
-		expect(countOf(broke, 'ink burst')).toBe(1);
-		expect(countOf(broke, 'bonk')).toBe(1);
 	});
 
 	it('drops what Apila’s landing cut off beside the tower, and narrows the tower', () => {

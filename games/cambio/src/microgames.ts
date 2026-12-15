@@ -7,10 +7,7 @@ export const CAMBIO: GameId = 'cambio';
 
 export type Control = 'tap' | 'hold';
 
-/**
- * Each microgame's control: Infla, El puente, El salto and Bajar rompiendo are held and let go, the
- * others tapped.
- */
+/** Each microgame's control: Infla, El puente and El salto are held and let go, the others tapped. */
 export const CONTROLS: { readonly [Id in MicrogameId]: Control } = {
 	infla: 'hold',
 	cuerda: 'tap',
@@ -19,7 +16,6 @@ export const CONTROLS: { readonly [Id in MicrogameId]: Control } = {
 	puente: 'hold',
 	salto: 'hold',
 	tronco: 'tap',
-	bajar: 'hold',
 };
 
 /** Each microgame's verb, its order's one word, by its texts' key. */
@@ -31,5 +27,4 @@ export const VERBS = {
 	puente: 'verb.puente',
 	salto: 'verb.salto',
 	tronco: 'verb.tronco',
-	bajar: 'verb.bajar',
 } as const satisfies { readonly [Id in MicrogameId]: `verb.${Id}` };

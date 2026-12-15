@@ -28,16 +28,16 @@ const FOUR = [ANA, BETO, CARO, DANI];
 const each = <T>(ids: readonly string[], value: T): Record<string, T> =>
 	Object.fromEntries(ids.map((id) => [id, value]));
 
-/** The first block, 3 s before it starts. */
+/** The first block, 3 s before it starts: the four tapped microgames, each once. */
 const ready = {
-	sim: 6,
+	sim: 8,
 	mode: 'last',
 	players: FOUR,
 	maxHearts: 4,
 	block: 1,
 	otra: 0,
 	seed: 2860486313,
-	list: ['infla', 'carril', 'cuerda', 'infla'],
+	list: ['cuerda', 'carril', 'apila', 'tronco'],
 	first: 1,
 	speed: 10,
 	level: 1,

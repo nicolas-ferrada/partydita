@@ -188,6 +188,7 @@ function landed(s: ApilaState, mid: number, width: number, precision: number): A
 
 export const apila: Microgame<ApilaState> = {
 	id: 'apila',
+	control: 'tap',
 
 	ticks: (_level, speed) => scale(APILA.ticks, speed),
 

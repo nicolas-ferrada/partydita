@@ -109,6 +109,7 @@ export function saltoPrecision(s: SaltoState, k: number, off: number): number {
 
 export const salto: Microgame<SaltoState> = {
 	id: 'salto',
+	control: 'hold',
 
 	ticks: (_level, speed) => scale(SALTO.ticks, speed),
 

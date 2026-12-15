@@ -125,6 +125,7 @@ export function troncoRoom(w: number): number {
 
 export const tronco: Microgame<TroncoState> = {
 	id: 'tronco',
+	control: 'tap',
 
 	ticks: (_level, speed) => scale(TRONCO.ticks, speed),
 
