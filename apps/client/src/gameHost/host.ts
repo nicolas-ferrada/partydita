@@ -2,7 +2,7 @@
 // members or in its audience, its module loads by itself, a chunk of its own, and the game is
 // mounted in the stage under the strip, given the room as far as it needs it, and Back while a
 // layer of its own shows. It stays mounted through the room's changes and its reconnections, and
-// a stay that stopped, as it was under the pause, and is mounted anew as the player moves to the
+// a stay that stopped, as it was under the pause but not live, and is mounted anew as the player moves to the
 // audience; it's taken away, once its exit has played, when the game ends or the stay does. The same game started again from its podium is a new game,
 // mounted anew in the place of the one it ends, which goes at once, out of sight while its exit
 // plays. Someone in the audience has no seat at the table, and their game never has the strip. The
@@ -581,7 +581,13 @@ export function createGameHost({
 
 	const see = (now: RoomConnectionState | undefined, connection: RoomConnection | undefined) => {
 		listen(connection);
-		if (now && holdsRoom(now) && current?.connection === connection) return;
+		if (now && holdsRoom(now) && current?.connection === connection) {
+			// The game keeps its last views under the pause, but not live, as through a dropped
+			// connection: what it does as its room comes back, such as sending a held draft again, runs
+			// when "Play here" brings the room back.
+			if (current?.room.state.live) current.room.set({ ...current.room.state, live: false });
+			return;
+		}
 		const room = now && 'room' in now ? now.room : undefined;
 		const game = room?.view.game ?? null;
 		const entry = game ? gameEntry(registry, game.id) : undefined;

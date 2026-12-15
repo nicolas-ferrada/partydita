@@ -983,6 +983,23 @@ describe('createGameHost: the end', () => {
 		expect(context.room.state.step).toBe(9);
 	});
 
+	it('gives the game under the pause its room not live, and live again once it’s back in the same step', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const seen: boolean[] = [];
+		context.room.subscribe((room) => seen.push(room.live));
+		stay.stopped();
+		expect(context.room.state).toMatchObject({ live: false, step: 3 });
+		stay.in(roomWith());
+		expect(context.room.state).toMatchObject({ live: true, step: 3 });
+		// Once off as it stops, and on as it's back: what a game does as its room comes back runs once.
+		expect(seen.slice(-2)).toEqual([false, true]);
+		expect(seen.filter((live) => !live)).toHaveLength(1);
+	});
+
 	it('takes a game away whose exit never settles, once the limit has passed', async () => {
 		const { host, game, clock, enter, loaded } = setUp();
 		const stay = enter();
