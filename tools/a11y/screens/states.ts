@@ -846,8 +846,10 @@ const ROOM: readonly State[] = [
 	// The public room playing, Beto in its plaza, who isn't taken to the game: "Join the next round"
 	// over Play, whose press is Play's.
 	stateOf('room/public/next-round', PLAZA_JOIN, { room: PUBLIC_PLAYING, storage: TIP_SEEN }),
-	// Its press: Beto at the table, watching the game from his seat until the next round seats him.
-	stateOf('room/public/next-round/join', GAME, {
+	// Its press: Beto at the table, watching the game from his seat until the next round seats him:
+	// "You're watching" at the top, and where the Impostor played alone has its controls, its own
+	// line, which says when he plays.
+	stateOf('room/public/next-round/join', `${GAME} p.watching`, {
 		room: PUBLIC_PLAYING,
 		storage: TIP_SEEN,
 		steps: [{ press: PLAZA_JOIN }],
@@ -1765,6 +1767,13 @@ const SHUFFLE_MORE = [
 	// table, he watches until the next spin seats him, "You're watching · You play next round" at the
 	// top, and under the banner, whom he follows among the round's people, each face a button.
 	stateOf('shuffle/round/watching', '.head .follow', {
+		room: ZAPPING_WATCHED,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
+	}),
+	// The same, by the question's own place: over the dimmed options, only "You're watching", in the
+	// table's words, since the top says when he plays, never Trivia's own "from the next question".
+	stateOf('shuffle/round/watching/line', named('table.watching', 'text'), {
 		room: ZAPPING_WATCHED,
 		storage: TIP_SEEN,
 		steps: [{ press: PLAZA_JOIN }],

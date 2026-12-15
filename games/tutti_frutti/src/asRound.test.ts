@@ -3,6 +3,8 @@
 // which the match's banner over it holds, and everything else as on its own, the round's letter and
 // the host's end of the game included; no start line, since the round's snapshot says it didn't
 // start on its own. On its own, the header shows both, as it always did.
+// One who watches reads only that they do in a round, since the table says when they play, at
+// the match's next round, and on its own the game's own line, which says when.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import {
 	readTuttiFruttiGame,
@@ -12,7 +14,16 @@ import {
 } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { ANA, contextOf, INPUT_OPENS_AT, kit, snapshotOf, translatorOf, VIEWS } from './fixtures';
+import {
+	ANA,
+	contextOf,
+	INPUT_OPENS_AT,
+	kit,
+	snapshotOf,
+	translatorOf,
+	VIEWS,
+	ZOE,
+} from './fixtures';
 import Game from './Game.svelte';
 import { headerOf } from './header';
 import { en } from './texts/en';
@@ -112,6 +123,38 @@ describe('Game on its own', () => {
 					const said = `${language} ${phase}`;
 					expect(html, said).toContain(t('round', { round: 2, total: 3 }));
 					expect(html, said).toContain(CHIP);
+				}
+			}
+		}
+	});
+});
+
+describe('one who watches', () => {
+	const WATCHED = ['category_write', 'writing'] as const;
+	/** Zoe's screen, who came in mid-game, in `phase`. */
+	const watched = (phase: (typeof WATCHED)[number]): GameSnapshot => at(phase, { you: ZOE });
+	/** The line in the controls' place that says only that they watch, in the table's words. */
+	const ONLY = `>${kit('table.watching')}<`;
+
+	it('reads only that they watch as a round of a match, never from which round they play', () => {
+		for (const [language, t] of Object.entries(LANGUAGES)) {
+			for (const phase of WATCHED) {
+				const html = draw(round(watched(phase)), t);
+				const said = `${language} ${phase}`;
+				expect(html, said).toContain(ONLY);
+				expect(html, said).not.toContain(escaped(t('watching')));
+			}
+		}
+	});
+
+	it('reads the game’s own line on its own, which says when they play', () => {
+		for (const [language, t] of Object.entries(LANGUAGES)) {
+			for (const phase of WATCHED) {
+				for (const room of [watched(phase), { ...watched(phase), asRound: false }]) {
+					const html = draw(room, t);
+					const said = `${language} ${phase}`;
+					expect(html, said).toContain(escaped(t('watching')));
+					expect(html, said).not.toContain(ONLY);
 				}
 			}
 		}

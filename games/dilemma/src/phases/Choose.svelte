@@ -2,10 +2,10 @@
 	// The pick, as the production client lays it out in the place it fills, under the header that asks
 	// the question: to one who plays, how a match scores, then, once they picked, that they can
 	// change, unless the place is tight; to one who watches, first, that they play from the next
-	// dilemma, on a card, or in a quieter line where the place is tight; the two halves under them,
-	// taking the rest of the height; and who has picked, with their faces, never what, in the table's
-	// row, which on a computer draws first, under the header, with everyone's points, and how a
-	// match scores goes under the halves.
+	// dilemma, as a round of a match only that they watch, on a card, or in a quieter line where the
+	// place is tight; the two halves under them, taking the rest of the height; and who has picked,
+	// with their faces, never what, in the table's row, which on a computer draws first, under the
+	// header, with everyone's points, and how a match scores goes under the halves.
 	// A press on a half picks it, as do the page's keys by its place (pick.ts) and a controller's A,
 	// and the side already the player's sends nothing. The pick shows at once, until the room says
 	// otherwise: one it refused or didn't answer shows the one it holds, as a newer private view does,
@@ -13,7 +13,13 @@
 	// Someone in the audience picks as its seat, each pick a vote, which shows as the screen keeps it.
 	// One who watches can't press a half, and their halves fade. As a new dilemma comes, the half in
 	// the place of the one that last had the focus takes it.
-	import { Panel, TableRow, type ChoiceTap, type PlaceFocus } from '@partydita/game-kit';
+	import {
+		Panel,
+		TableRow,
+		watchingLineOf,
+		type ChoiceTap,
+		type PlaceFocus,
+	} from '@partydita/game-kit';
 	import { DILEMMA_POINTS, type DilemmaPhaseViews, type DilemmaSide } from '@partydita/protocol';
 	import type { AskNote } from '../asks';
 	import { halfLabel } from '../duel';
@@ -73,6 +79,7 @@
 		play.send('pick', action);
 	};
 
+	const watchingLine = $derived(watchingLineOf(screen, play.t('watching'), play.kit));
 	const yours = $derived(play.t('choose.yourPick'));
 	const table = $derived(chooseTable(view, { seatOf: play.seatOf, you: play.you }));
 	const labelOf = (side: DilemmaSide): string => {
@@ -86,10 +93,10 @@
 <div class="phase" {@attach pickKeys(pick, () => !screen.watching)} {@attach focus.restore}>
 	{#if screen.watching}
 		{#if layout.tight}
-			<p class="watching muted">{play.t('watching')}</p>
+			<p class="watching muted">{watchingLine}</p>
 		{:else}
 			<div class="watching">
-				<Panel><p class="said">{play.t('watching')}</p></Panel>
+				<Panel><p class="said">{watchingLine}</p></Panel>
 			</div>
 		{/if}
 	{:else if !layout.tight}

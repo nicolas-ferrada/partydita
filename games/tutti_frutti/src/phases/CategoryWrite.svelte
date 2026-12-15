@@ -9,8 +9,8 @@
 	// A refused category gives the field the focus back, its words selected to fix, with why under
 	// it; the field, "Done" and what the room said stay in sight while the phone's keyboard is open.
 	// After the room opens again, an empty field takes back what the player wrote. B or Escape first
-	// leaves the field. One who watches is told they'll play from the next round, and someone in the
-	// audience that it writes no category.
+	// leaves the field. One who watches is told they'll play from the next round, as a round of a
+	// match only that they watch, and someone in the audience that it writes no category.
 	import {
 		AudienceWait,
 		followKeyboard,
@@ -18,6 +18,7 @@
 		leaveOnBack,
 		Panel,
 		TextField,
+		watchingLineOf,
 	} from '@partydita/game-kit';
 	import {
 		TUTTI_FRUTTI_CATEGORY_NAME,
@@ -105,7 +106,7 @@
 		{@render table?.()}
 		<p class="help">{play.t('category.help')}</p>
 		<div class="watching">
-			<Panel><p>{play.t('watching')}</p></Panel>
+			<Panel><p>{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 		</div>
 		{@render note()}
 	{:else}

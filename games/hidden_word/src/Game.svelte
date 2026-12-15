@@ -363,6 +363,7 @@
 				view={game.view}
 				{play}
 				watching={screen.watching}
+				{asRound}
 				mine={yours}
 				audience={screen.inAudience}
 				{voted}

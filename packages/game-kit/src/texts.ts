@@ -48,7 +48,7 @@ export type WheelLine = { readonly [Each in Locale]: string };
  * who's in the room, and why the room refused one of its actions, its Start shows the keys that
  * press it as Play's does, the game's end offers sharing its result, says why the room didn't
  * play it again, as that the servers are full, and asks whether the player plays with their family,
- * in the words the app's own screens use.
+ * and a round of a match tells one who watches that they do, in the words the app's own screens use.
  */
 export type KitKey = Extract<
 	MessageKey,
@@ -72,6 +72,7 @@ export type KitKey = Extract<
 	| 'family.invite'
 	| 'family.close'
 	| 'room.serversFull'
+	| 'table.watching'
 	| 'bar.keyEnter'
 	| 'bar.keyPad'
 >;

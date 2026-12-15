@@ -17,6 +17,7 @@
 		shownChoice,
 		takeTip,
 		Tip,
+		watchingLineOf,
 		type ChoiceTap,
 	} from '@partydita/game-kit';
 	import { impostorCastVote, type ImpostorPhaseViews } from '@partydita/protocol';
@@ -104,7 +105,7 @@
 		take={() => takeTip(play.memory, 'vote', screen)}
 	/>
 	{#if screen.watching}
-		<p class="watching">{play.t('watching')}</p>
+		<p class="watching">{watchingLineOf(screen, play.t('watching'), play.kit)}</p>
 	{:else}
 		<ul class="choices">
 			{#each choices as id (id)}

@@ -9,10 +9,10 @@
 	// Under them, to the player whose turn it is, how each move scores, in one line on a short place,
 	// or while they risk the word, how many letters it still needs; on the seat's turn, to someone in
 	// the audience, that their letter is a vote, or which one they voted for; to one who watches, that
-	// they play from the next word. Each of these lines has its place kept from the word's start,
-	// unseen until it's said, so that nothing moves as the turn goes on. The keys are the frame's
-	// foot (`Keys.svelte`).
-	import { AudienceLine, Enter, Panel } from '@partydita/game-kit';
+	// they play from the next word, as a round of a match only that they watch. Each of these lines
+	// has its place kept from the word's start, unseen until it's said, so that nothing moves as the
+	// turn goes on. The keys are the frame's foot (`Keys.svelte`).
+	import { AudienceLine, Enter, Panel, watchingLineOf } from '@partydita/game-kit';
 	import {
 		AUDIENCE_SEAT,
 		HIDDEN_WORD_POINTS,
@@ -30,6 +30,7 @@
 		view,
 		play,
 		watching,
+		asRound = false,
 		mine,
 		audience = false,
 		voted = null,
@@ -41,6 +42,8 @@
 		play: Play;
 		/** The player has no seat this word. */
 		watching: boolean;
+		/** The game plays as a round of a match. */
+		asRound?: boolean;
 		/** It's the player's own turn: in the audience, its seat's. */
 		mine: boolean;
 		/** The player is in the audience, whose seat only asks for letters, each of its members' a vote. */
@@ -126,7 +129,7 @@
 	<p class={{ tried: true, unseen: tried === '' }}>{t('tried', { words: tried })}</p>
 	<div class="then">
 		{#if watching}
-			<Panel><p class="watching">{t('watching')}</p></Panel>
+			<Panel><p class="watching">{watchingLineOf({ asRound }, t('watching'), play.kit)}</p></Panel>
 		{:else if audience}
 			<p class={{ vote: true, unseen: !mine }}>
 				{voted === null ? t('audience.turn') : t('audience.voted', { letter: voted.toUpperCase() })}
