@@ -10,10 +10,11 @@
 	import type { GameTranslate } from '@partydita/game-kit';
 	import type { Character } from '@partydita/protocol';
 	import { FINGER } from '../icons';
-	import { CONTROLS, VERBS } from '../microgames';
+	import { VERBS } from '../microgames';
 	import { poseOf, reactionOf } from '../reaction';
 	import type { Run } from '../run';
 	import type { Shown } from '../runner';
+	import { MICROGAME } from '../sim';
 	import type { en } from '../texts/en';
 	import Apila from './Apila.svelte';
 	import Carril from './Carril.svelte';
@@ -46,7 +47,7 @@
 
 	const scene = $derived(shown.scene);
 	const run = $derived(shown.run);
-	const control = $derived(CONTROLS[scene.id]);
+	const control = $derived(MICROGAME[scene.id].control);
 	// Holding the button strains where holding plays: blowing up a balloon, growing a stick, charging
 	// a jump.
 	const held = $derived('held' in scene.state && scene.state.held);

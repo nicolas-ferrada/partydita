@@ -149,14 +149,21 @@ describe('Game', () => {
 		}
 	});
 
-	it('orders the bridge and the jump with their verb and a hold’s ring, in every language', () => {
-		for (const id of ['puente', 'salto'] as const) {
+	it('orders each microgame with its verb and the control its rules give, drawn and said, in every language', () => {
+		// The rules have both controls, so that both icons and both words are seen.
+		expect(new Set(MICROGAMES.map((id) => MICROGAME[id].control))).toEqual(
+			new Set(['tap', 'hold']),
+		);
+		for (const id of MICROGAMES) {
+			const { control } = MICROGAME[id];
 			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
 			for (const words of Object.values(LANGUAGES)) {
 				const html = draw(snapshotOf('playing', { view }), view.startsAt + 100, words);
 				expect(html, id).toContain(`data-words="${words(`verb.${id}`)}"`);
-				expect(html, id).toMatch(/class="control hold[ "]/);
-				expect(saidOf(html), id).toBe(`${words(`verb.${id}`)} ${words('control.hold')}`);
+				expect(html, id).toMatch(new RegExp(`class="control ${control}[ "]`));
+				// A hold's finger is in a ring; a tap's is alone.
+				expect(countOf(html, 'ring'), id).toBe(control === 'hold' ? 1 : 0);
+				expect(saidOf(html), id).toBe(`${words(`verb.${id}`)} ${words(`control.${control}`)}`);
 			}
 		}
 	});
@@ -171,18 +178,6 @@ describe('Game', () => {
 			expect(html, id).toMatch(/class="time[ "]/);
 			expect(countOf(html, platform), id).toBeGreaterThanOrEqual(2);
 			expect(countOf(html, 'star'), id).toBe(1);
-		}
-	});
-
-	it('orders the log with a tap, by its verb, in every language', () => {
-		for (const [id, control] of [['tronco', 'tap']] as const) {
-			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
-			for (const words of Object.values(LANGUAGES)) {
-				const html = draw(snapshotOf('playing', { view }), view.startsAt + 100, words);
-				expect(html, id).toContain(`data-words="${words(`verb.${id}`)}"`);
-				expect(html, id).toMatch(new RegExp(`class="control ${control}[ "]`));
-				expect(saidOf(html), id).toBe(`${words(`verb.${id}`)} ${words(`control.${control}`)}`);
-			}
 		}
 	});
 

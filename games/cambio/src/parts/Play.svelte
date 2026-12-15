@@ -40,11 +40,12 @@
 	import { endedAt, extrasOf } from '../extras';
 	import { madeOf, stripOf } from '../hearts';
 	import { marksOf } from '../marks';
-	import { CONTROLS, VERBS } from '../microgames';
+	import { VERBS } from '../microgames';
 	import { followNews } from '../news';
 	import { NOTE_SOUND, noteRateOf } from '../note';
 	import type { Plays } from '../plays';
 	import { createRunner, type Result, type Shown } from '../runner';
+	import { MICROGAME } from '../sim';
 	import type { en } from '../texts/en';
 	import { totalsOf } from '../total';
 	import Hearts from './Hearts.svelte';
@@ -196,7 +197,7 @@
 		if (shown === null || shown.scene === null) return '';
 		const { kind } = shown.moment;
 		if (kind === 'order') {
-			const control = CONTROLS[shown.scene.id];
+			const { control } = MICROGAME[shown.scene.id];
 			return `${verbOf(shown.scene)} ${t(control === 'hold' ? 'control.hold' : 'control.tap')}`;
 		}
 		const points = kind === 'payoff' ? extrasLine : '';
