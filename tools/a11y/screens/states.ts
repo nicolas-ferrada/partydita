@@ -1695,6 +1695,43 @@ const SHUFFLE_SPIN: Phase = {
 	deadline: shuffle.DEADLINE,
 	host: true,
 };
+/** The Zapping's players while Beto watches it: everyone but him, until the next spin seats him. */
+const WATCHED_PLAYERS = [ANA, CARO, DANI];
+/** The public room in its Zapping's Trivia round, Beto in its plaza, as he came in mid-game. */
+const ZAPPING_WATCHED: Room = {
+	...PUBLIC_ROOM,
+	game: {
+		id: 'shuffle',
+		phase: shuffle.ROOM_PHASES.round,
+		deadline: quiz.DEADLINE,
+		view: { ...(shuffleView('round') as object), players: WATCHED_PLAYERS },
+	},
+	people: shuffle.SEATS,
+	clock: QUIZ_CLOCK,
+	plaza: [BETO],
+};
+/** Its standings after that round: Ana won it, Caro came second, Dani got nothing. */
+const ZAPPING_WATCHED_STANDINGS: Room = {
+	...ZAPPING_WATCHED,
+	game: {
+		id: 'shuffle',
+		phase: shuffle.ROOM_PHASES.standings,
+		deadline: QUIZ_CLOCK + 5_000,
+		view: {
+			...shuffle.VIEWS.standings,
+			players: WATCHED_PLAYERS,
+			history: [
+				...shuffle.VIEWS.standings.history.slice(0, 1),
+				{
+					game: 'quiz',
+					places: { [ANA]: 1, [CARO]: 2, [DANI]: null },
+					points: { [ANA]: 10, [CARO]: 7, [DANI]: 0 },
+					double: false,
+				},
+			],
+		},
+	},
+};
 const SHUFFLE_MORE = [
 	phase('shuffle', 'spin', { ...SHUFFLE_SPIN, variant: 'host' }),
 	phase(
@@ -1723,6 +1760,20 @@ const SHUFFLE_MORE = [
 		clock: cambio.NOW,
 		deadline: cambio.NOW + 60_000,
 		variant: 'cambio',
+	}),
+	// Beto came into the public room in its Zapping's Trivia round, and joined from its plaza: at the
+	// table, he watches until the next spin seats him, "You're watching · You play next round" at the
+	// top, and under the banner, whom he follows among the round's people, each face a button.
+	stateOf('shuffle/round/watching', '.head .follow', {
+		room: ZAPPING_WATCHED,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }],
+	}),
+	// The round over, its standings say how the one he followed did in it.
+	stateOf('shuffle/standings/watching', '.standings .followed', {
+		room: ZAPPING_WATCHED,
+		storage: TIP_SEEN,
+		steps: [{ press: PLAZA_JOIN }, { send: changeTo(ZAPPING_WATCHED_STANDINGS) }],
 	}),
 ];
 

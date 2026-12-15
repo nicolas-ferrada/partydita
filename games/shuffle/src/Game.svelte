@@ -13,7 +13,8 @@
 	// by the app, and one this version doesn't have is "a game". The standings and the podium play
 	// their sounds as news. The match asks for the screen's height from its first spin to its podium,
 	// and the strip over it is glad for each round's first at the standings, and for the match's
-	// winners on the podium.
+	// winners on the podium. One who watches a round follows one of its people, under the banner,
+	// and the standings say how that one did in it (follow.ts).
 	import {
 		ActionNote,
 		chipTotalOf,
@@ -45,8 +46,10 @@
 	import { askShuffle, type AskKind } from './asks';
 	import { bannerOf, enterOf, gameNameOf, labelOf, type Banner as Shown } from './banner';
 	import { cueStrip } from './cues';
+	import { followable, followLineOf, followNow, followResultOf, followTap } from './follow';
 	import { needsHeight } from './height';
 	import Banner from './parts/Banner.svelte';
+	import Follow from './parts/Follow.svelte';
 	import SkipDialog from './parts/SkipDialog.svelte';
 	import GameOver from './phases/GameOver.svelte';
 	import Round from './phases/Round.svelte';
@@ -157,6 +160,34 @@
 			cramped = visible.cramped;
 		});
 
+	// Whom the player follows while they watch a round: drawn as the screen comes, and kept, or drawn
+	// anew, as the room changes, from the one last followed; or whom a tap on a face asks for.
+	let kept: string | null = null;
+	let followed = $derived.by(() => {
+		kept = followNow(kept, screen, game, Math.random);
+		return kept;
+	});
+	const people = $derived(
+		followed !== null && game?.phase === 'round' ? followable(game.view.players, screen) : [],
+	);
+	const follow = (id: string): void => {
+		kept = followTap(kept, id, people);
+		followed = kept;
+	};
+	// How the one followed did in the round just played, at its standings.
+	const followLine = $derived(
+		followed !== null && game?.phase === 'standings'
+			? {
+					id: followed,
+					line: followLineOf(
+						t,
+						names.nameOf(followed),
+						followResultOf(lastRoundOf(game.view), followed),
+					),
+				}
+			: null,
+	);
+
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
@@ -238,6 +269,16 @@
 						{@attach inertWhile(covered.current)}
 					>
 						{@render bannerOver(banner)}
+						{#if followed !== null && people.length > 0}
+							<Follow
+								{t}
+								{people}
+								{followed}
+								seatOf={who.seatOf}
+								nameOf={names.nameOf}
+								onfollow={follow}
+							/>
+						{/if}
 					</header>
 					<div class="place">
 						<Round rounds={given.rounds} room={given.room} />
@@ -321,6 +362,7 @@
 					seatOf={who.seatOf}
 					labelOf={(id) => names.labelOf(id, { away: false })}
 					{points}
+					follow={followLine}
 				/>
 			{:else if game.phase === 'game_over'}
 				<GameOver

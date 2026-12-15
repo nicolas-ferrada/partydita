@@ -4,10 +4,11 @@
 // button, while anyone is. And the night's final's mark, which beside the plaza's band is for
 // screen readers alone. And the way back, the sound and the plaza's eye named by their words, the
 // eye crossed out to hide the plaza and open to show it; and where they go, as the plaza beside the
-// game says. And a game whose module didn't come: why, with "Try again", or, where a newer build
-// took it away, that a new version is ready, with the platform's relaunch. Whether a computer shows
-// the way back's words is the page's layout, which only a browser can tell: the headless checks
-// measure it.
+// game says. While the player only watches the game, the chip that says so, under the buttons, and
+// that they play at the next round where the room seats them then, gone while they play. And a game
+// whose module didn't come: why, with "Try again", or, where a newer build took it away, that a new
+// version is ready, with the platform's relaunch. Whether a computer shows the way back's words is
+// the page's layout, which only a browser can tell: the headless checks measure it.
 import { LOCALES, translator, type Locale, type Platform } from '@partydita/core';
 import { ICONS, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -36,6 +37,8 @@ function screenIn(
 		strip = 'wide' as Strip,
 		audience = 0,
 		final = false,
+		watching = false,
+		nextRound = false,
 		plazaHidden = false,
 		muted = false,
 		kind = 'playing' as 'playing' | 'failed' | 'outdated',
@@ -54,6 +57,8 @@ function screenIn(
 			live,
 			audience,
 			final,
+			watching,
+			nextRound,
 			muted,
 			soundOpen: false,
 			onBack() {},
@@ -238,5 +243,54 @@ describe('a game’s screen’s buttons', () => {
 		for (const strip of ['band', null] as const)
 			for (const button of buttonsOf(toolsOf(screenIn('en', { strip }))))
 				expect(button, `${strip}`).not.toMatch(/floating/);
+	});
+});
+
+/** What the chip at the top of the game's place says while the player watches, as one line of words. */
+const watchingOf = (html: string): string | undefined =>
+	/<div class="watching[^"]*" role="status">(.*?)<\/div>/s
+		.exec(html)?.[1]
+		?.replace(/<svg.*?<\/svg>/gs, '')
+		.replace(/<[^>]+>/g, '')
+		.replace(/&nbsp;|\u00a0/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** The chip's own HTML, its icon included. */
+const chipOf = (html: string): string => /<p class="watch[^"]*">(.*?)<\/p>/s.exec(html)?.[1] ?? '';
+
+describe('a game’s screen while the player watches', () => {
+	it.each(LOCALES)('says they watch, with the eye, wherever the plaza is, in %s', (locale) => {
+		const t = translator(locale);
+		for (const strip of STRIPS) {
+			const html = screenIn(locale, { watching: true, strip });
+			expect(watchingOf(html), `${strip}`).toBe(t('table.watching'));
+			expect(draws(chipOf(html), 'eye'), `${strip}`).toBe(true);
+		}
+	});
+
+	it.each(LOCALES)(
+		'says they play at the next round where the room seats them then, in %s',
+		(locale) => {
+			const t = translator(locale);
+			for (const strip of STRIPS)
+				expect(
+					watchingOf(screenIn(locale, { watching: true, nextRound: true, strip })),
+					`${strip}`,
+				).toBe(`${t('table.watching')} · ${t('table.watchingNext')}`);
+		},
+	);
+
+	it('shows it under the buttons, over the game', () => {
+		const html = screenIn('en', { watching: true });
+		expect(html.indexOf('class="tools')).toBeLessThan(html.indexOf('class="watching'));
+		expect(html.indexOf('class="watching')).toBeLessThan(html.indexOf('class="stage'));
+	});
+
+	it('keeps its status empty while the player plays, as once the room seats them', () => {
+		for (const strip of STRIPS) {
+			expect(watchingOf(screenIn('en', { strip })), `${strip}`).toBe('');
+			expect(watchingOf(screenIn('en', { strip, nextRound: true })), `${strip}`).toBe('');
+		}
 	});
 });

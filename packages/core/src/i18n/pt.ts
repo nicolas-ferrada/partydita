@@ -330,7 +330,7 @@ export const pt: FirstMessages = {
 	'bar.playTipClose': 'Fechar a dica',
 	'bar.startsIn': '{game} em {seconds} s',
 	'bar.join': 'Entrar',
-	'bar.nextRound': 'Entrar na próxima rodada',
+	'bar.nextRound': 'Entrar para jogar',
 	'bar.keyEnter': 'Enter',
 	'bar.keyPad': 'A',
 	'friends.close': 'Fechar',
@@ -344,6 +344,8 @@ export const pt: FirstMessages = {
 	'table.back': 'Voltar à praça',
 	'table.hidePlaza': 'Ocultar praça',
 	'table.showPlaza': 'Mostrar praça',
+	'table.watching': 'Você está assistindo',
+	'table.watchingNext': 'Você joga na próxima rodada',
 
 	'game.unknown': 'um jogo',
 

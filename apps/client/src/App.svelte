@@ -1817,6 +1817,8 @@
 			live={roomLive}
 			audience={audienceCount}
 			final={finalOn}
+			watching={game?.watching ?? false}
+			nextRound={game?.nextRound ?? false}
 			muted={volume.current === 'off'}
 			{soundOpen}
 			bind:typing
