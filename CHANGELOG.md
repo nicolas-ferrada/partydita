@@ -2,6 +2,13 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.71.0
+
+- **Sign in with your account and start with friends.** Above the Discord and Google buttons, a "Create a room with friends" switch takes you to your own room once you're signed in, with Friends open and one press from sharing it. Left off, you start in a public room as before.
+- **The (+) in a public room's lobby invites to your own room,** like Invite on the bar: friends never land among strangers.
+- **A full public room leaves you where you are.** When a public room is full, you no longer get pulled into each game as it starts, wherever you were. Over Play, "Room full · Watch the game" takes you to the table to watch.
+- **Watching in Shuffle says it once.** Inside a round, the line where the game's controls would be just says "You're watching"; the top of the table already says when you play. Played on their own, games still say when you join.
+
 ## 0.70.0
 
 - **In a public room, you play when you join.** The game no longer pulls you in from the plaza, the Shop or your emotes when its countdown ends. The countdown runs only while someone is at the table, and the chip over Play shows it, "Shuffle in 12 s · Join": press it, or Play, to sit down. With a game running, "Join the game" sits you, and you play from its next round. Go back to the plaza to stand up.
