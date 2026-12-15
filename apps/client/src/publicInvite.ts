@@ -8,12 +8,7 @@
 // invites to the room the player is in, as it always did, until the next ask. Never where home
 // isn't the player's own room, as inside an Activity, whose invite is the call's, nor where the
 // platform can't invite.
-import type {
-	InviteOutcome,
-	RoomConnection,
-	RoomConnectionState,
-	RoomSnapshot,
-} from '@partydita/core';
+import type { InviteOutcome, RoomConnection, RoomSnapshot } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import { GAME_OVER_PHASE, type RoomRef } from '@partydita/protocol';
 import { followStay } from './followStay';
