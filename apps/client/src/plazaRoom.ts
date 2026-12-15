@@ -159,8 +159,9 @@ export function createPlazaRoom({
 		for (const { id, name, away, you, team, crown } of roster) {
 			// A key this app can't draw counts as none: the member wears their id's.
 			const character = readCharacterKey(characters.get(id) ?? null);
-			// A bot gives its seat up to a person, and every screen then moves it on; and it strolls
-			// on its own, off the tables' seats.
+			// A bot gives its seat up to a person, and every screen then moves it on; it strolls on
+			// its own, off the tables' seats; and the plaza's walkers stay as they are with it there,
+			// so that a public room's table of bots doesn't empty the plaza.
 			const bot = isBot.has(id);
 			const mark = team ? { mark: teamMark() } : {};
 			const icon = crown ? { icon: CROWN } : {};
@@ -173,6 +174,7 @@ export function createPlazaRoom({
 					character,
 					givesUpSeat: bot,
 					strolls: bot,
+					sparesWalkers: bot,
 				});
 			}
 		}
