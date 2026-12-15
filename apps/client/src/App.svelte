@@ -18,7 +18,9 @@
 	// in use, which stay in view under a panel or a question, out of reach. Invite, where the player
 	// may invite, as the room's panel's, invites friends to the room at once, the platform's own way,
 	// waiting out of reach while the room isn't there, and a note among the notices says how it went
-	// where the platform doesn't. Friends, the room's panel from the room's chip, or where home
+	// where the platform doesn't; from a public room, to the player's own room, which it takes them
+	// to, waiting out of reach while that room comes, and with a game running, once the game ends,
+	// which a notice says meanwhile. Friends, the room's panel from the room's chip, or where home
 	// couldn't come, why, with the ways into a room, in a sheet, opens by itself where they say what
 	// the player has to see. Play sits the player at their room's table from anywhere in the plaza,
 	// as a tap on it does, at once while the room is still on its way, which the table's panel says,
@@ -50,7 +52,8 @@
 	// Where the platform
 	// signs a player in on an entry and there's no session, the entry, a sheet that stays until
 	// they're in, sits over the plaza under the gear, which holds still behind it: on a computer, a
-	// title screen's card at the left, the plaza alive at its right. Where the platform
+	// title screen's card at the left, the plaza alive at its right; its way with friends takes the
+	// player to their own room, where Friends opens on Invite. Where the platform
 	// signs the player in by itself, a notice says how it goes until they're in, and "Before you
 	// play" sits over the plaza as the entry does while the sign-in waits for the terms. Where a provider's sign-in takes the whole page there and
 	// back, the page that comes back says the same while it picks up the session, or waits for the
@@ -172,6 +175,7 @@
 	import Entry from './Entry.svelte';
 	import { hasEntry, invitedRoom, showsEntry } from './entry';
 	import Friends from './Friends.svelte';
+	import type { FriendsStart } from './friendsStart';
 	// The app's own Roboto, the page's type below and every game's.
 	import './fonts/roboto.css';
 	import type GameLobbyType from './gameHost/GameLobby.svelte';
@@ -221,6 +225,7 @@
 	import MoveNotice from './MoveNotice.svelte';
 	import { moveFor, moveText } from './publicMove';
 	import PlatformFailed from './PlatformFailed.svelte';
+	import type { PublicInvite } from './publicInvite';
 	import type { PeopleWatch } from './publicPeople';
 	import type { PublicWays } from './publicWays';
 	import type { PublicOffer } from './publicOffer';
@@ -349,6 +354,7 @@
 		leaving,
 		blockedLink,
 		friends,
+		friendsStart,
 		play,
 		playTip,
 		countdown,
@@ -508,6 +514,11 @@
 		/** Whether Friends is open: the room's panel, or where home couldn't come, the ways in. */
 		friends: Menu;
 		/**
+		 * The entry's way with friends, which its press chooses, and whether Friends opened for the
+		 * player to invite, which puts its Invite first.
+		 */
+		friendsStart: Pick<FriendsStart, 'subscribe' | 'state' | 'choose'>;
+		/**
 		 * Play: it sits the player at their room's table, while it's on its way too, as a tap on the
 		 * table and the 2D plaza's button do through it.
 		 */
@@ -538,6 +549,8 @@
 			readonly lastRoom: LastRoom;
 			/** A code typed for another room, and the question before going there. */
 			readonly move: RoomMove;
+			/** How Invite goes from a public room: to the player's own room, which it takes them to. */
+			readonly publicInvite: PublicInvite;
 		};
 		/** What a game gave the player and who else went up a level, for its card. */
 		afterGame: AfterGame;
@@ -1082,26 +1095,43 @@
 		if (goingBack !== undefined) return i18n.t('activity.returnTitle');
 		return offer ? i18n.t('activity.offerTitle') : '';
 	});
+	// How Invite goes from the room: from a public room, to the player's own, the press taking them
+	// there, which the bar's and the room's panel's share.
+	const inviteWay = $derived(fromStore(inRoom.publicInvite));
+	// Whether Friends opened for the player to invite, as after the entry's way with friends.
+	const inviteFirst = $derived(fromStore(friendsStart));
+	// The player's own room a move waits for a game's end to take them to, after Invite's press.
+	const movingTo = $derived(
+		inviteWay.current.kind === 'mine' && inviteWay.current.after
+			? inviteWay.current.room
+			: undefined,
+	);
 	// The bar's Invite, in a room, where the platform invites and the player may, as the room's
 	// panel's: called straight from the press, which a browser needs to share or copy, its note
 	// showing how it went.
 	const inviteFromBar = $derived.by(() => {
-		const { invite, invited, lastRoom } = inRoom;
+		const { invite, invited, lastRoom, publicInvite } = inRoom;
 		if (roomsNow.kind !== 'room' || !stayState || !invite) return undefined;
 		const room = stayRoom ?? lastRoom.of(roomsNow.connection);
 		if (!offersInvite(stayState.current.phase, room)) return undefined;
+		const way = inviteWay.current.kind;
+		if (way === 'mine') return publicInvite.go;
+		if (way === 'coming') return undefined;
 		const { code } = roomsNow.room;
 		return () => invited.follow(code, invite(code));
 	});
 	// Invite waits, out of reach, while the player's room isn't there, so that nothing in the bar moves
-	// as it comes.
-	const inviteWaits = $derived(inRoom.invite !== undefined && roomsNow.kind !== 'room');
+	// as it comes, and from a public room, while their own room comes.
+	const inviteWaits = $derived(
+		inRoom.invite !== undefined &&
+			(roomsNow.kind !== 'room' || inviteWay.current.kind === 'coming'),
+	);
 	const invitedState = $derived(fromStore(inRoom.invited));
-	// How it went, among the notices, while the player is in the room it invited to, and not at a
-	// table, where the notices hide.
+	// How it went, among the notices, while the player is in the room it invited to, or waits to go
+	// there, and not at a table, where the notices hide.
 	const invitedNote = $derived.by(() => {
 		const note = invitedState.current;
-		return note && !atTable && note.code === chipRoom?.code
+		return note && !atTable && (note.code === chipRoom?.code || note.code === movingTo?.code)
 			? inviteWords(i18n, note.outcome, note.code)
 			: '';
 	});
@@ -1655,7 +1685,10 @@
 	{#if teamText && !atTable}
 		<Notice aria-hidden="true" icon="party" title={teamText} />
 	{/if}
-	{#if invitedNote}
+	{#if movingTo && !atTable}
+		<!-- Until the game ends, where Invite's move goes, over how the invite went. -->
+		<Notice icon="lock" title={i18n.t('room.inviteAfterGame')} line={invitedNote || undefined} />
+	{:else if invitedNote}
 		<Notice icon="share" title={invitedNote} />
 	{/if}
 	{#if missingGame && !atTable && !asking}
@@ -1883,6 +1916,7 @@
 			onMaintenance={(step) => maintenance.report(step)}
 			onOutdated={() => version.outdated()}
 			relaunch={platform.relaunch}
+			chooseStart={friendsStart.choose}
 		/>
 	</div>
 {:else if asker}
@@ -1941,6 +1975,8 @@
 					{games}
 					invite={inRoom.invite}
 					copyLink={inRoom.copyLink}
+					publicInvite={inRoom.publicInvite}
+					inviteFirst={inviteFirst.current}
 					profile={inRoom.profile}
 					lastRoom={inRoom.lastRoom}
 					{community}

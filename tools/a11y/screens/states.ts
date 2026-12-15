@@ -45,6 +45,7 @@ import {
 	dailyPlayed,
 	FRIENDS_CODE,
 	FRIENDS_ID,
+	guestEntryAnswers,
 	HOME_ROOM,
 	OWN_ROOM,
 	PEOPLE,
@@ -492,6 +493,15 @@ const SHELL: readonly State[] = [
 		account: null,
 		room: {},
 	}),
+	// Its way with friends: in as a guest, in Beto's own room, where Friends opens by itself, its
+	// Invite taking the focus. Once the room has him, so that the last step opened nothing: the entry
+	// that took the press is gone.
+	stateOf('entry/friends', '[role="dialog"] .invite button:focus', {
+		account: null,
+		room: OWN_ROOM,
+		answers: guestEntryAnswers(),
+		steps: [press('entry.withFriends'), { send: changeTo(OWN_ROOM) }],
+	}),
 	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'noTerms' }),
 	// A session that accepted earlier terms: the same, saying they changed.
 	stateOf('before-you-play/updated', named('beforeYouPlay.updatedTitle'), {
@@ -829,6 +839,24 @@ const ROOM: readonly State[] = [
 	stateOf('room/public/family', named('family.invite', 'button'), {
 		room: PUBLIC_PODIUM,
 		answers: [FAMILY_ROOM],
+	}),
+	// The bar's Invite in the public room, within reach once Beto's own room, which it invites to,
+	// has come; and its panel's, alone, with no QR code or link of the public room's.
+	stateOf('room/public/invite', 'button.tab.invite:not([disabled])', {
+		room: PUBLIC_ROOM,
+		answers: [FAMILY_ROOM],
+	}),
+	stateOf('room/public/invite-panel', '[role="dialog"] .invite button:not([disabled])', {
+		room: PUBLIC_ROOM,
+		answers: [FAMILY_ROOM],
+		steps: [OPEN_ROOM],
+	}),
+	// Pressed in the plaza with a game running, Beto up from the table: the notice that he goes to
+	// his own room once it ends.
+	stateOf('room/public/invite-after-game', named('room.inviteAfterGame', 'text'), {
+		room: { ...PUBLIC_ROOM, ...ROLE_REVEAL },
+		answers: [FAMILY_ROOM],
+		steps: [press('table.back'), { press: 'button.tab.invite:not([disabled])' }],
 	}),
 	// In the public room, in English, the language switched in the settings to another, the first
 	// not on screen, so that each look switches: under the choices, the room's language, and the way

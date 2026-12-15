@@ -1,5 +1,6 @@
 // Whether the entry shows and which room it says the player was invited to; and the entry drawn
-// to HTML, whose title says so, and asks what to call the player without a link.
+// to HTML, whose title says so, and asks what to call the player without a link, where it offers a
+// room with friends under "Play", which a link's entry doesn't.
 import {
 	LOCALES,
 	translator,
@@ -86,8 +87,11 @@ describe('the entry drawn', () => {
 		throw new Error('drawing the entry does nothing');
 	};
 
-	/** The entry as HTML, in `locale`, invited to the room `invited` names, if any. */
-	function entryIn(locale: Locale, invited: string | undefined): string {
+	/**
+	 * The entry as HTML, in `locale`, invited to the room `invited` names, if any, with its way with
+	 * friends where the app gives it one.
+	 */
+	function entryIn(locale: Locale, invited: string | undefined, withFriends = true): string {
 		const i18n: I18n = { locale, offered: LOCALES, t: translator(locale), setLocale() {} };
 		return render(Entry, {
 			props: {
@@ -102,9 +106,53 @@ describe('the entry drawn', () => {
 				onMaintenance: unexpected,
 				onOutdated: unexpected,
 				relaunch: UNAVAILABLE,
+				chooseStart: withFriends ? unexpected : undefined,
 			},
 		}).body.replace(/<!--.*?-->/gs, '');
 	}
+
+	/** The buttons' words, in the order they show. */
+	const buttonsOf = (html: string): string[] =>
+		[...html.matchAll(/<button[^>]*>(?:<svg[^>]*>.*?<\/svg>)?\s*([^<]*?)\s*<\/button>/gs)].map(
+			([, words]) => words ?? '',
+		);
+
+	/** The consent's line, its links' tags left out. */
+	const consentOf = (html: string): string =>
+		(/<p class="consent[^"]*"[^>]*>(.*?)<\/p>/s.exec(html)?.[1] ?? '').replace(/<[^>]+>/g, '');
+
+	it.each(LOCALES)(
+		'offers a room with friends under "Play" without a link, the consent naming both, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = entryIn(locale, undefined);
+			const buttons = buttonsOf(html);
+			const play = buttons.indexOf(t('entry.play'));
+			expect(play).toBeGreaterThan(-1);
+			expect(buttons[play + 1]).toBe(t('entry.withFriends'));
+			const consent = consentOf(html);
+			expect(consent).toContain(
+				t('entry.playOrFriends', { play: t('entry.play'), friends: t('entry.withFriends') }),
+			);
+			// Both are described by what pressing them accepts.
+			const accepting = /aria-describedby="([^"]+-accepting)"/.exec(html)?.[1];
+			expect(accepting).toBeDefined();
+			expect(html.split(`aria-describedby="${accepting}"`)).toHaveLength(3);
+		},
+	);
+
+	it.each(LOCALES)('offers no room with friends on a link’s entry, in %s', (locale) => {
+		const t = translator(locale);
+		const html = entryIn(locale, 'KMRT');
+		expect(buttonsOf(html)).not.toContain(t('entry.withFriends'));
+		expect(consentOf(html)).not.toContain(t('entry.withFriends'));
+		expect(consentOf(html)).toContain(t('entry.play'));
+	});
+
+	it('offers no room with friends where the app gives the entry no way to one', () => {
+		const t = translator('en');
+		expect(buttonsOf(entryIn('en', undefined, false))).not.toContain(t('entry.withFriends'));
+	});
 
 	/** The entry's title: the sheet's heading, which names it. */
 	const titleOf = (html: string): string => /<h2[^>]*>([^<]*)<\/h2>/.exec(html)?.[1] ?? '';
