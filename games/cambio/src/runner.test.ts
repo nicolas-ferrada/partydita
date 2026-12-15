@@ -6,8 +6,10 @@ import {
 } from '@partydita/game-kit/oneButton';
 import { readCambioGame, type CambioPrivateView, type CambioView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { beatMsOf } from './beat';
 import { seedAt } from './block';
 import { VIEWS } from './fixtures';
+import { FREEZE_MS } from './freeze';
 import { createRunner, type Result } from './runner';
 import {
 	MICROGAME,
@@ -346,6 +348,28 @@ describe('the runner', () => {
 			passed: false,
 		});
 		expect(runner.shown(START + 60_000)?.moment.kind).toBe('after');
+	});
+
+	it('burns the time bar in the play’s last three beats, its microgame’s place shown', () => {
+		const { runner } = setUp();
+		const every = beatMsOf(10);
+		expect(runner.shown(START + 100)).toMatchObject({ slot: SLOTS[0], lit: false });
+		expect(runner.shown(endAt(0) - 3 * every - 1)?.lit).toBe(false);
+		expect(runner.shown(endAt(0) - 3 * every)?.lit).toBe(true);
+		expect(runner.shown(endAt(0) - 1)?.lit).toBe(true);
+		expect(runner.shown(endAt(0))?.lit).toBe(false);
+		expect(runner.shown(START - 500)).toMatchObject({ slot: null, lit: false, frozen: false });
+	});
+
+	it('holds the stage still for the payoff’s first instant, as the change lands', () => {
+		const { runner } = setUp();
+		expect(runner.shown(endAt(0) - 1)?.frozen).toBe(false);
+		expect(runner.shown(endAt(0))?.frozen).toBe(true);
+		expect(runner.shown(endAt(0) + FREEZE_MS - 1)?.frozen).toBe(true);
+		expect(runner.shown(endAt(0) + FREEZE_MS)).toMatchObject({
+			moment: { kind: 'payoff', i: 0 },
+			frozen: false,
+		});
 	});
 });
 

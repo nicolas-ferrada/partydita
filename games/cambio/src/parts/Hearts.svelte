@@ -4,7 +4,8 @@
 	// just lost shows broken for a moment, and only once: nothing blinks. Where the screen watches, each
 	// player's verdict on the microgame on screen shows over their face as soon as the room has it, a
 	// check or a cross by its shape and not only its color. Once a microgame ends, each player's points
-	// in it show under their face, side by side; with 2, the pair's score shows beside their hearts.
+	// in it show under their face, side by side, and fly up into their total of the match, which each
+	// face carries over its corner all along; with 2, the pair's score shows beside their hearts.
 	// As a round of the Zapping, which has no hearts, each face is over its tally instead: a mark for
 	// each of the round's microgames, a ring until the room decides it, then a dot where it was made or
 	// a cross where it was missed, by shape and not only color. It lines up along the square, in a row
@@ -15,12 +16,15 @@
 	import { heartsBy, heartsLost, type HeartStrip } from '../hearts';
 	import { HEART, HEART_BROKEN } from '../icons';
 	import type { Mark } from '../marks';
+	import Total from './Total.svelte';
 
 	let {
 		strip,
 		at,
 		marks,
 		extras,
+		totals,
+		plus,
 		score,
 		seatOf,
 	}: {
@@ -31,6 +35,10 @@
 		marks: Readonly<Record<string, Mark>>;
 		/** Each player's points in the microgame that ended last, in words, by id, where known. */
 		extras: Readonly<Record<string, string>>;
+		/** Each player's points in the match so far, by id. */
+		totals: Readonly<Record<string, number>>;
+		/** Points paid, in words, as "+2". */
+		plus: (count: number) => string;
 		/** With 2, the pair's score; null with 3 or more. */
 		score: number | null;
 		seatOf: (id: string) => GameSeat | undefined;
@@ -76,13 +84,14 @@
 	{/if}
 {/snippet}
 
-{#snippet extra(id: string)}
+{#snippet points(id: string)}
 	{@const words = extras[id]}
 	{#if words !== undefined}
 		{#key words}
 			<span class="extra" data-words={words}></span>
 		{/key}
 	{/if}
+	<Total value={totals[id] ?? 0} {plus} />
 {/snippet}
 
 {#snippet hearts(id: string, count: number, max: number, size: number)}
@@ -110,7 +119,7 @@
 					<span class="face">
 						<Face seat={seatOf(id)} {id} size={24} />
 						{@render mark(id)}
-						{@render extra(id)}
+						{@render points(id)}
 					</span>
 				{/each}
 			</span>
@@ -128,7 +137,7 @@
 				<span class="face">
 					<Face seat={seatOf(row.id)} id={row.id} size={24} />
 					{@render mark(row.id)}
-					{@render extra(row.id)}
+					{@render points(row.id)}
 				</span>
 				<span class="verdicts">
 					{#each row.verdicts as verdict, k (k)}
@@ -159,7 +168,7 @@
 						</svg>
 					{/if}
 					{@render mark(row.id)}
-					{@render extra(row.id)}
+					{@render points(row.id)}
 				</span>
 				{@render hearts(row.id, row.hearts, strip.max, 7)}
 			</li>
@@ -168,12 +177,14 @@
 </ul>
 
 <style>
+	/* Its faces far enough apart that each one's total, over its corner, clears its neighbor's
+	   verdict, points and hearts. */
 	.strip {
 		display: flex;
 		flex-wrap: wrap;
 		align-content: center;
 		justify-content: center;
-		gap: var(--ui-space-1) var(--ui-space-2);
+		gap: var(--ui-space-2) var(--ui-space-3);
 		width: 100%;
 		height: 100%;
 		margin: 0;
@@ -211,9 +222,10 @@
 		display: inline-flex;
 	}
 
+	/* Far enough apart that one's total, over its corner, clears the other's verdict and points. */
 	.faces {
 		display: flex;
-		gap: 2px;
+		gap: var(--ui-space-4);
 	}
 
 	.beside .faces {
