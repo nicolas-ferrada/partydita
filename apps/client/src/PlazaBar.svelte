@@ -7,10 +7,10 @@
 	// while the player may not play yet. The first time on the device, a tip over Play says to start
 	// there, which screen readers hear with it, and closes for good from its X. In a public room, the
 	// way to its game takes the tip's place over Play, the first time too, its press Play's
-	// (PlazaJoin): its countdown, "Zapping in 12 s · Join", or with a game running, "Join the next
-	// round". In a room the player is one of the members of, Emotes opens the gestures and quick
-	// phrases, and while they stand within reach of the piñata, "Hit it!" swings at it. The plaza
-	// shows through around them.
+	// (PlazaJoin): its countdown, "Zapping in 12 s · Join", or with a game running, "Join the game",
+	// and from its audience, "Room full · Watch the game". In a room the player is one of the members
+	// of, Emotes opens the gestures and quick phrases, and while they stand within reach of the
+	// piñata, "Hit it!" swings at it. The plaza shows through around them.
 	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, whether
 	//   Invite shows or not, Profile's level and coins in its word's place, Emotes round over the
 	//   bar's end, its word for screen readers alone, and "Hit it!" over its other end.
@@ -68,7 +68,7 @@
 		tip: boolean;
 		/**
 		 * In a public room, the way to its game the chip over Play offers, which takes the tip's place:
-		 * its countdown, or its next round. None otherwise.
+		 * its countdown, or its game running, to join or, from its audience, to watch. None otherwise.
 		 */
 		join?: Join | undefined;
 		/**

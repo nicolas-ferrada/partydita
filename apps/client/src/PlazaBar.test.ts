@@ -6,7 +6,7 @@
 // and the coins in words; the place the coins hold before they come; and each time it's drawn, the
 // numbers it's given then. In a public room, the chip over Play, in the first-time tip's place: the
 // game picked and its seconds, then the word that joins it, who arrived while it counts, and with a
-// game running, the way into its next round.
+// game running, the way into it, or from the room's audience, the way to watch it.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ICONS, type Layout } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -253,8 +253,21 @@ describe('a public room’s chip over Play', () => {
 		expect(chip).not.toContain('role="timer"');
 	});
 
+	it.each(LOCALES)(
+		'offers the room’s audience the game to watch, after why where the room is full, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const full = chipOf(draw({ locale, join: { kind: 'watch', full: true } }));
+			expect(wordsOf(full)).toBe(`${t('bar.roomFull')} · ${t('audienceGame.watch')}`);
+			expect(full).toMatch(/<svg[^>]*aria-hidden="true"/);
+			expect(full).not.toContain('role="timer"');
+			const seat = chipOf(draw({ locale, join: { kind: 'watch', full: false } }));
+			expect(wordsOf(seat)).toBe(t('audienceGame.watch'));
+		},
+	);
+
 	it('takes the first-time tip’s place, Play described by nothing meanwhile', () => {
-		for (const join of [inMs(15_000), NEXT_ROUND]) {
+		for (const join of [inMs(15_000), NEXT_ROUND, { kind: 'watch', full: true } as const]) {
 			const html = draw({ tip: true, join });
 			expect(html).not.toContain(translator('en')('bar.playTip'));
 			expect(playOf(html)).not.toContain('aria-describedby');

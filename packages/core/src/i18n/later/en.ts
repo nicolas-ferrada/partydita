@@ -294,10 +294,6 @@ export const enLater = {
 	'table.nightPlayed': '{count} games played',
 	'table.nightPlayedOne': '1 game played',
 
-	// To someone in the room's audience, in the plaza while a game runs: the way to it, which they
-	// watch with no seat at its table.
-	'audienceGame.watch': 'Watch the game',
-
 	// Every game's lobby, from game-kit: who's in the room, the host's bots, and that a game alone
 	// with bots is practice, or in a public room, whose bots are its own, that bots play with the
 	// player while people arrive. Then why the room refused one of the lobby's actions. Each game
