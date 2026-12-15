@@ -63,7 +63,7 @@
 	}
 
 	.who {
-		flex: 1 1 10rem;
+		flex: 1 1 auto;
 		min-width: 0;
 		margin: 0;
 		font: var(--ui-text-label);
