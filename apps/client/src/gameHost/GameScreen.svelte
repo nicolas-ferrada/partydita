@@ -4,8 +4,8 @@
 	// for being too slow, over the stage the host mounts the game in. While anyone in the room streams,
 	// the room's mark says it's live after the way back, and while anyone is in the room's audience,
 	// the audience's counter says how many are in it before the sound's button, and while the game is
-	// the night's final, its mark, "Final · ×2", in the primary's yellow, after the room's. For one of
-	// the room's
+	// the night's final, its mark, "Final · ×2", in the primary's yellow, after the room's, but beside
+	// the strip's slim band, for screen readers alone. For one of the room's
 	// members, the gestures and quick phrases' button comes before the sound's, but beside the strip's
 	// slim band, which has room for two buttons on a side, and which shows while the game needs the
 	// screen's height or the player types: there it waits for the strip to grow back. Where the buttons go
@@ -192,13 +192,8 @@
 					</span>
 				{/if}
 				{#if final}
-					<span class="final">
-						<Chip
-							text={i18n.t('night.final')}
-							label={i18n.t('night.finalLabel')}
-							primary
-							inline={strip === 'band'}
-						/>
+					<span class={['final', { unseen: strip === 'band' }]}>
+						<Chip text={i18n.t('night.final')} label={i18n.t('night.finalLabel')} primary />
 					</span>
 				{/if}
 				{#if audience > 0}
@@ -507,13 +502,16 @@
 		left: var(--ui-space-1);
 	}
 
-	/* The final's mark, beside the band, at its foot in the middle, over the plaza's band and clear of
-	   the buttons on both sides of it. */
-	.band .final {
+	/* The final's mark, beside the band, for screen readers alone: the band's sides are narrower than
+	   its words, so wherever it went it would cover the plaza's players, and the night's card already
+	   said the final was next. */
+	.final.unseen {
 		position: absolute;
-		bottom: var(--ui-space-1);
-		left: 50%;
-		transform: translateX(-50%);
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 
 	.band .crowd {

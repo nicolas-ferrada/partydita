@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.68.3
+
+- **The night's final no longer covers the plaza on a phone.** While a game takes the whole screen and the plaza shrinks to a thin strip at the top, the "Final · ×2" mark no longer sits over the players at the table. The night's card still says when the final is next.
+
 ## 0.68.2
 
 - **A room plays on one device at a time.** Open the same room with your account somewhere else, on your phone and in Discord or in two tabs, and the newest takes your place. The other one pauses: the room stays as it was, frozen behind a notice that says you opened it on another device, with "Play here" to take it back. Before, everyone vanished from that screen with no word why, and the table kept loading.
