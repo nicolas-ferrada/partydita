@@ -585,7 +585,7 @@ export function createGameHost({
 			// The game keeps its last views under the pause, but not live, as through a dropped
 			// connection: what it does as its room comes back, such as sending a held draft again, runs
 			// when "Play here" brings the room back.
-			if (current.room.state.live) current.room.set({ ...current.room.state, live: false });
+			if (current?.room.state.live) current.room.set({ ...current.room.state, live: false });
 			return;
 		}
 		const room = now && 'room' in now ? now.room : undefined;
