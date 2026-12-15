@@ -108,7 +108,7 @@ import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
 import { followCountdown } from './publicCountdown';
-import { createPublicInvite } from './publicInvite';
+import { createPublicInvite, lobbyInvite } from './publicInvite';
 import { sitAsShown } from './publicTable';
 import { createPeopleWatch } from './publicPeople';
 import { createPublicWays } from './publicWays';
@@ -569,8 +569,9 @@ const publicWays = createPublicWays({
 const publicPeople = createPeopleWatch({ session, timers: window });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
 // Start Enter and A, its picture, its card's scene whole, and its invite, to the room the player is
-// in, saying how it went where the platform doesn't. Where the game's module didn't come, the
-// version watch checks at once, for the lobby to say whether a new version is ready.
+// in, saying how it went where the platform doesn't, or from a public room, as the bar's Invite, to
+// the player's own room. Where the game's module didn't come, the version watch checks at once, for
+// the lobby to say whether a new version is ready.
 const lobbyLayers = lobbyBack();
 const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
@@ -589,11 +590,11 @@ const launchLobby = lobbyLauncher({
 		return () => void unmount(art);
 	},
 	...(invite && {
-		invite: () => {
+		invite: lobbyInvite(publicInvite, () => {
 			const code = rooms.state.kind === 'room' ? rooms.state.room.code : undefined;
 			if (code === undefined) return Promise.resolve('');
 			return invite(code).then((outcome) => inviteWords(i18n, outcome, code));
-		},
+		}),
 	}),
 });
 seatAtGames(rooms, games, views);
