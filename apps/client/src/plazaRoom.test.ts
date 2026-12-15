@@ -1780,6 +1780,20 @@ describe('createPlazaRoom: the room’s bots', () => {
 		expect(Object.fromEntries(plaza.givesUp)).toEqual({ ana: false, '@bot:1': true, cata: false });
 	});
 
+	it('says whether a plaza is attached, the room drawn in it, until it lets it go', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto'] }));
+		expect(plazaRoom.attached).toBe(false);
+		const plaza = fakePlaza();
+		const letGo = plazaRoom.attach(plaza.plaza);
+		// Attached, the room's members are in it already.
+		expect(plazaRoom.attached).toBe(true);
+		expect(plaza.calls).toContainEqual(['set', 'ana', expect.any(String), false]);
+		letGo();
+		expect(plazaRoom.attached).toBe(false);
+	});
+
 	it('tells the plaza that its walkers stay as they are for each bot, and for nobody else', () => {
 		const { plazaRoom, enter } = setup();
 		const plaza = fakePlaza();

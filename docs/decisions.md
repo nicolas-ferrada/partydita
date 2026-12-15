@@ -3962,6 +3962,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   These are the main agent's calls within it, which the founder may still change:
   - **On its way** means with no press of the player's: a sign-in that gets them in by itself, the platform's or one back from a provider, a way in, or a room whose socket hasn't let them in yet. Not nobody signed in, the terms waiting, a room's door asking first, or no room able to come: those wait on the player, and the walkers don't wait with them.
   - **Read on every frame, not as it changes,** so that the walkers come on the first frame after the room lets the player in, once the members it came with have joined, whichever the plaza was told first.
+  - **Not before the room is drawn in the plaza:** the client attaches the plaza to the room only once it's built, after its first frame, so a room that let the player in while the plaza loaded would have had the walkers come before its members (`PlazaRoom.attached`).
   - **No time limit:** a room on its way comes or fails, and a time limit would only bring back the change it's for, on a slow network.
   - **They never wait again:** leaving a room, or moving to another, takes none away; they change only as people come and go.
   - **A bot may wear a walker's look:** then two avatars there wear the same one, a bot and a walker. The bots wear the looks their ids give them, and none of `@bot:1` to `@bot:12` wears a walker's today [M: a unit-test run of their looks against the cast's seven].

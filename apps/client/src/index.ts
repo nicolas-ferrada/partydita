@@ -902,8 +902,11 @@ void i18n.ready.then(() => {
 				// draws them alike, as it does the room's bots.
 				sharedNow: () => stayNow()?.clock.now() ?? null,
 				// And they come once the room the player is on their way into says who's in it, as many as
-				// it leaves, on its clock, rather than change as it comes.
+				// it leaves, on its clock, rather than change as it comes. Not before the room is drawn in
+				// the plaza either, which it's attached to only once built, after its first frame: a room
+				// in already would have them come before its members.
 				walkersWait: () =>
+					!plazaRoom.attached ||
 					roomOnItsWay({
 						rooms: rooms.state,
 						ready: ready.state,
