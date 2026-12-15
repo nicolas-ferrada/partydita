@@ -3797,7 +3797,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-12-14 · ¡Cambio!'s sixth rules: the log and the tower that turn
 
-- **Decision:** the last two of the viral one-touch microgames the founder chose for ¡Cambio!'s release. ¡Cambio! takes the rules' sixth version (`sim` 6), with two new microgames, each played for 5 s at ×1.0 so that there's room for points past the goal: Clavar en el tronco ("¡Clava!"), a tap to throw each knife into a turning log, and Bajar rompiendo ("¡Rompe!"), held to smash down through a turning tower of rings, let go before a black ring and pressed again when its gap comes round (`architecture.md` § 3.30). The view doesn't change: everything the screen draws comes from the state it already replays. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
+- **Decision:** the last two of the viral one-touch microgames the founder chose for ¡Cambio!'s release. ¡Cambio! takes the rules' sixth version (`sim` 6), with two new microgames, each played for 5 s at ×1.0 so that there's room for points past the goal: Clavar en el tronco ("¡Clava!"), a tap to throw each knife into a turning log, and Bajar rompiendo ("¡Rompe!"), held to smash down through a turning tower of rings, let go before a black ring and pressed again when its gap comes round (`architecture.md` § 3.30). (Amended on 2026-12-14: Bajar rompiendo goes, and its calls below with it, "¡Cambio!'s seventh rules: Bajar rompiendo goes, and each control comes from the rules".) The view doesn't change: everything the screen draws comes from the state it already replays. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
   - **The star throws from under the log,** straight up, so that the angle under the throw is the log's bottom, and a knife sticks where it lands there and turns with the log, which jolts. The knives the log came with have ink handles, the player's own sky ones.
   - **The next knife grows into the star's hand** while it comes, from the handle up, and is gone again on a tap too early.
   - **Arrows beside the log** show which way it turns, and turn around with it at level 3, where each knife that sticks reverses it.
@@ -3905,6 +3905,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **New sound files for the fuse and the hit:** files to make and license, where the set's tick at a higher pitch and its thud do it.
   - **The total under the hearts or beside the face:** a chip taller than the 44 px slot under the square, or wider than it beside the square.
 - [M: unit tests: the totals from `points` and `extra`, the player's own first, growing at each change, holding as a block closes, in a round of the Zapping too; the count paid in after the flight; each change on a beat at ×1.0, ×1.3 and ×2.0, the beats evenly back from it, the last three the fuse rising to the hit, a rest between microgames, only beats where the play is 2.5 s or less, a late beat let go, the jingle; the bar burning in the last three beats; the stage held still from the change for 0.15 s or half the payoff; each face's total drawn and said, the payout's words. `npm run check:a11y`'s `cambio` states, two new ones for the payout, alone and as a round of the Zapping. Not tested on Discord, on a real phone, or by ear: how the fuse, the hit and the freeze feel is the founder's to judge.]
+
+## 2026-12-14 · ¡Cambio!'s seventh rules: Bajar rompiendo goes, and each control comes from the rules [D]
+
+- **Decision:** the founder took Bajar rompiendo ("¡Rompe!") out of ¡Cambio! on 2026-12-14, as Estaciona went before. ¡Cambio! takes the rules' eighth version (`sim` 8): the seventh's rules, without it, and each microgame's control named in them, a tap or a hold (`MICROGAME[id].control`). Its scene, its look, its verb in every language, its accessibility state and its tests go (`architecture.md` § 3.30). The server now opens a match with a block of the four tapped microgames, each once, and the next with a held one, which needs nothing here. The agent's calls within the ticket, which the founder may still change:
+  - **The order's icon and the words a screen reader hears with it read the rules' control,** and the app's own list of controls goes. The icon looks as before.
+  - **The first block's fixture is the four tapped microgames, each once,** as the server now opens a match. The second block's still opens on La cuerda, as the API contract's own example does.
+- **Why:**
+  - **It didn't read.** The founder played it several times and still couldn't tell how to play it:
+    - two things to judge at once;
+    - a press that showed nothing for a while;
+    - and a drawing that read opposite to its rule.
+  - **One source for each microgame's control:** the rules name it now, and a list of the app's own could fall behind them with the next microgame.
+- **What it amends:** 2026-12-14's "¡Cambio!'s sixth rules: the log and the tower that turn", whose calls on Bajar rompiendo go. That entry gets a note.
+- **Rejected alternatives:**
+  - **The app's list kept, and tested against the rules:** two places for one fact, where reading the rules leaves one.
+- [M: unit tests: the version 8 vectors whole and untouched, the copy the server's file by file by git blob hash; each microgame's order drawn and said with its rules' control, in English and Spanish, a hold's finger in a ring and a tap's alone; the log played by touch, the mouse, the keyboard and a controller's A, passing the simulation. Not tested on Discord, on a real phone, or against the test build's server.]
 
 ## Open
 
