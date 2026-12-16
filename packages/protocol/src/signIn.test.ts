@@ -55,6 +55,24 @@ describe('the sign-ins', () => {
 		});
 	});
 
+	it('send where a guest plays and the link’s source with the nickname, only where it has them', () => {
+		expect(signInAsGuest('Luna', { platform: 'android', from: 'ad-tiktok' }).body).toStrictEqual({
+			nickname: 'Luna',
+			consent: CONSENT_VERSION,
+			platform: 'android',
+			from: 'ad-tiktok',
+		});
+		expect(signInAsGuest('Luna', { platform: 'web' }).body).toStrictEqual({
+			nickname: 'Luna',
+			consent: CONSENT_VERSION,
+			platform: 'web',
+		});
+		expect(signInAsGuest('Luna').body).toStrictEqual({
+			nickname: 'Luna',
+			consent: CONSENT_VERSION,
+		});
+	});
+
 	it('send the Activity’s code with no session, and a native app’s with the guest’s', () => {
 		expect(signInWithDiscordActivity('code')).toMatchObject({
 			path: '/api/auth/discord',

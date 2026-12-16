@@ -73,6 +73,22 @@ describe('accepting the terms', () => {
 		});
 	});
 
+	it('says where the player plays and the link’s source, only where it has them', () => {
+		expect(
+			acceptPendingSignIn('p.q.r', { platform: 'discord-mobile', from: 'streamer' }).body,
+		).toStrictEqual({
+			consent: CONSENT_VERSION,
+			pending: 'p.q.r',
+			platform: 'discord-mobile',
+			from: 'streamer',
+		});
+		expect(acceptPendingSignIn(undefined, { platform: 'web' }).body).toStrictEqual({
+			consent: CONSENT_VERSION,
+			platform: 'web',
+		});
+		expect(acceptPendingSignIn().body).toStrictEqual({ consent: CONSENT_VERSION });
+	});
+
 	it('sends the version with the session', () => {
 		expect(acceptConsent()).toMatchObject({
 			path: '/api/account/consent',

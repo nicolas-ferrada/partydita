@@ -1,5 +1,6 @@
 // Accepting the terms of use and the privacy policy: finishing a pending sign-in, or a session's.
 import type { SessionClaims } from './claims';
+import type { Arrival } from './linkSource';
 import { noContent, type ApiRequest } from './request';
 import { parseAuthResult, type AuthResult } from './session';
 
@@ -30,7 +31,7 @@ export function termsChanged(claims: SessionClaims): boolean {
 	return claims.consent !== undefined && claims.consent < CONSENT_VERSION;
 }
 
-export interface PendingAccept {
+export interface PendingAccept extends Partial<Arrival> {
 	/** The token from the `consent_required` error, left out on the web, which keeps it in a cookie. */
 	readonly pending?: string;
 	readonly consent: string;
@@ -47,12 +48,17 @@ export type PendingErrorCode = (typeof PENDING_ERROR_CODES)[number];
 /**
  * "Accept" on a sign-in that waited for it: creates the account, or converts or merges the guest
  * into it, and records the acceptance. Pass the pending token in the Activity and the native
- * apps, and none on the web.
+ * apps, and none on the web. `arrival` says where the player plays and the source of the link that
+ * brought them, which the server only counts.
  */
-export function acceptPendingSignIn(pending?: string): ApiRequest<AuthResult, PendingErrorCode> {
+export function acceptPendingSignIn(
+	pending?: string,
+	arrival?: Arrival,
+): ApiRequest<AuthResult, PendingErrorCode> {
 	const body: PendingAccept = {
 		consent: CONSENT_VERSION,
 		...(pending === undefined ? {} : { pending }),
+		...arrival,
 	};
 	return {
 		method: 'POST',
