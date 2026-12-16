@@ -694,6 +694,7 @@ export {
 } from './roomTiming';
 export {
 	PLAYER_ROLES,
+	type CommunityNight,
 	type GameState,
 	type LastResult,
 	type PlayerRole,

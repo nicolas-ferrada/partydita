@@ -53,6 +53,7 @@ import { createBlockedLink } from './blockedLink';
 import { carryPreviousOver } from './carryOver';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
+import { createNightCloses } from './communityNight';
 import { checkConsentAfterStart } from './consentCheck';
 import { activityInstance } from './daily/activityInstance';
 import { createDailyChannel } from './daily/dailyChannel';
@@ -740,10 +741,12 @@ const profile = followProfile({ session, rooms });
 const afterGame = followAfterGame({ rooms, session, shop: gestureShop, timers: window });
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
-// good on the device, each shown in one room per page.
+// good on the device, each shown in one room per page; and its game night's bubble over Play,
+// closed on the device for one night and one phase at a time.
 const community = {
 	cards: createCommunityCards(platform.storage),
 	links: communityLinks(platform.externalLinks, import.meta.env.VITE_DISCORD_CLIENT_ID),
+	night: createNightCloses(platform.storage),
 };
 // A provider's sign-in takes the whole page away, and the address with it: it comes back to the room
 // the player is in, or waits to get into, from the entry and the account screen alike.
