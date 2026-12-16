@@ -23,6 +23,7 @@ import {
 	startWebSignIn,
 	WEB_SIGN_IN_START_ERROR_CODES,
 	type ApiRequest,
+	type Arrival,
 	type LoginErrorCode,
 	type LoginReturn,
 	type OAuthRedirect,
@@ -125,6 +126,8 @@ export interface WebSignInOptions {
 	readonly session: Pick<Session, 'state' | 'send' | 'renew' | 'replaceWith'>;
 	/** The platform's way to the provider and back. */
 	readonly redirect: SignInRedirect;
+	/** Where the player plays and the source of the link that brought them, which "Accept" sends. */
+	readonly arrival: Arrival;
 	/** A step met the server's maintenance: its screen shows, and its "Try again" runs `step` again. */
 	readonly onMaintenance: (step: Step) => void;
 }
@@ -173,7 +176,12 @@ const START_REFUSALS: Record<OwnCode<WebSignInStartErrorCode>, WebSignInFailure>
 
 const UNAUTHORIZED = 'unauthorized' satisfies WebSignInStartErrorCode;
 
-export function createWebSignIn({ session, redirect, onMaintenance }: WebSignInOptions): WebSignIn {
+export function createWebSignIn({
+	session,
+	redirect,
+	arrival,
+	onMaintenance,
+}: WebSignInOptions): WebSignIn {
 	let state: WebSignInState = IDLE;
 	let destination: Destination = {};
 	const runs = new Set<(state: WebSignInState) => void>();
@@ -282,7 +290,7 @@ export function createWebSignIn({ session, redirect, onMaintenance }: WebSignInO
 		async accept() {
 			if (state.kind !== 'terms') return EXPIRED;
 			// On the web, the sign-in that waits is in a cookie, not in a token here.
-			const accepted = await acceptTerms(session, acceptPendingSignIn());
+			const accepted = await acceptTerms(session, acceptPendingSignIn(undefined, arrival));
 			if (accepted.kind === 'in') set(IDLE);
 			else if (accepted.kind === 'expired') set(failed('signIn.expired'));
 			return accepted;

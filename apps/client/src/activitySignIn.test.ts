@@ -6,7 +6,7 @@ import {
 	type Fetch,
 	type SessionStore,
 } from '@partydita/core';
-import { CONSENT_VERSION, type PublicUser } from '@partydita/protocol';
+import { CONSENT_VERSION, type Arrival, type PublicUser } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { createActivitySignIn, type SignInState } from './activitySignIn';
 import type { Step } from './maintenance';
@@ -45,6 +45,17 @@ function sessionToken(): string {
 // Discord's own token, which a sign-in answers along with the session.
 const DISCORD_TOKEN = 'discord-access-token';
 const PENDING = 'pending-sign-in-token';
+
+// Where the player plays, and the source of the link that launched the Activity.
+const ARRIVAL: Arrival = { platform: 'discord-mobile', from: 'streamer' };
+
+/** What "Accept" sends for the pending sign-in `pending`. */
+const acceptance = (pending: string) => ({
+	pending,
+	consent: CONSENT_VERSION,
+	platform: 'discord-mobile',
+	from: 'streamer',
+});
 
 const SIGN_IN = '/api/auth/discord';
 const PENDING_ACCEPT = '/api/auth/pending';
@@ -133,6 +144,7 @@ function setup(saved?: string, { opens = false }: { readonly opens?: boolean } =
 				? { available: true, authenticate: (token) => void handed.push(token) }
 				: UNAVAILABLE,
 		},
+		arrival: ARRIVAL,
 		onMaintenance: (step) => steps.push(step),
 	});
 	const states: SignInState[] = [];
@@ -258,7 +270,7 @@ describe('an account that hasn’t accepted the terms', () => {
 		expect(flow.session.state).toBeNull();
 	});
 
-	it('is signed in once the player accepts, with the pending sign-in and this version’s terms', async () => {
+	it('is signed in once the player accepts, with the pending sign-in, this version’s terms, where they play and the link’s source', async () => {
 		const flow = setup();
 		flow.authorize(CODE('the-code'));
 		flow.answer(SIGN_IN, termsRequired);
@@ -267,7 +279,7 @@ describe('an account that hasn’t accepted the terms', () => {
 		flow.answer(PENDING_ACCEPT, accepted(token));
 		await expect(flow.signIn.accept()).resolves.toEqual({ kind: 'in' });
 		expect(flow.callsTo(PENDING_ACCEPT)).toEqual([
-			{ path: PENDING_ACCEPT, body: { pending: PENDING, consent: CONSENT_VERSION } },
+			{ path: PENDING_ACCEPT, body: acceptance(PENDING) },
 		]);
 		expect(flow.signIn.state).toEqual({ kind: 'in' });
 		expect(flow.kept()).toBe(token);
@@ -299,8 +311,8 @@ describe('an account that hasn’t accepted the terms', () => {
 		});
 		expect(flow.signIn.state).toEqual({ kind: 'terms' });
 		expect(flow.callsTo(PENDING_ACCEPT).map((call) => call.body)).toEqual([
-			{ pending: PENDING, consent: CONSENT_VERSION },
-			{ pending: PENDING, consent: CONSENT_VERSION },
+			acceptance(PENDING),
+			acceptance(PENDING),
 		]);
 	});
 
@@ -317,9 +329,7 @@ describe('an account that hasn’t accepted the terms', () => {
 		expect(flow.signIn.state).toEqual({ kind: 'terms' });
 		flow.answer(PENDING_ACCEPT, accepted(sessionToken()));
 		await flow.signIn.accept();
-		expect(flow.callsTo(PENDING_ACCEPT).map((call) => call.body)).toEqual([
-			{ pending: 'newer', consent: CONSENT_VERSION },
-		]);
+		expect(flow.callsTo(PENDING_ACCEPT).map((call) => call.body)).toEqual([acceptance('newer')]);
 	});
 });
 

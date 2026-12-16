@@ -5,9 +5,12 @@ import {
 	type HttpRequest,
 	type SessionStore,
 } from '@partydita/core';
-import { CONSENT_VERSION, type PublicUser } from '@partydita/protocol';
+import { CONSENT_VERSION, type Arrival, type PublicUser } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { enterAsGuest } from './guest';
+
+/** A player in a browser, whom no link said where they came from. */
+const WEB: Arrival = { platform: 'web' };
 
 const USER: PublicUser = {
 	id: '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11',
@@ -68,18 +71,31 @@ describe('enterAsGuest', () => {
 	it('creates a guest with the nickname and this version’s consent, and keeps the session', async () => {
 		const { session, calls, kept } = setup(200, { session: TOKEN, user: USER });
 		expect(calls).toEqual([]);
-		await expect(enterAsGuest(session, 'Dancing Taco')).resolves.toEqual({ kind: 'in' });
+		await expect(enterAsGuest(session, 'Dancing Taco', WEB)).resolves.toEqual({ kind: 'in' });
 		expect(calls).toHaveLength(1);
 		const [call] = calls;
 		expect(call?.path).toBe('/api/auth/guest');
 		expect(call?.request.method).toBe('POST');
 		expect(call?.request.headers.Authorization).toBeUndefined();
-		expect(JSON.parse(call?.request.body ?? '')).toEqual({
+		expect(JSON.parse(call?.request.body ?? '')).toStrictEqual({
 			nickname: 'Dancing Taco',
 			consent: CONSENT_VERSION,
+			platform: 'web',
 		});
 		expect(session.state).toMatchObject({ user: USER, consent: true });
 		expect(kept()).toBe(TOKEN);
+	});
+
+	it('says where the guest plays and the source of the link that brought them, as it accepts', async () => {
+		const { session, calls } = setup(200, { session: TOKEN, user: USER });
+		const arrival: Arrival = { platform: 'android', from: 'ad-tiktok' };
+		await expect(enterAsGuest(session, 'Luna', arrival)).resolves.toEqual({ kind: 'in' });
+		expect(JSON.parse(calls[0]?.request.body ?? '')).toStrictEqual({
+			nickname: 'Luna',
+			consent: CONSENT_VERSION,
+			platform: 'android',
+			from: 'ad-tiktok',
+		});
 	});
 
 	it('says why the server refused the nickname, and keeps nothing', async () => {
@@ -88,7 +104,7 @@ describe('enterAsGuest', () => {
 			['blocked_word', 'entry.blockedWord'],
 		]) {
 			const { session, kept } = setup(400, { error: code });
-			await expect(enterAsGuest(session, ' ')).resolves.toEqual({ kind: 'refused', text });
+			await expect(enterAsGuest(session, ' ', WEB)).resolves.toEqual({ kind: 'refused', text });
 			expect(session.state).toBeNull();
 			expect(kept()).toBeUndefined();
 		}
@@ -96,12 +112,12 @@ describe('enterAsGuest', () => {
 
 	it('says this version is out of date when the server asks for the consent it sent', async () => {
 		const { session } = setup(409, { error: 'consent_required' });
-		await expect(enterAsGuest(session, 'Luna')).resolves.toEqual({ kind: 'outdated' });
+		await expect(enterAsGuest(session, 'Luna', WEB)).resolves.toEqual({ kind: 'outdated' });
 	});
 
 	it('asks to wait a moment after too many new guests, with no "Try again"', async () => {
 		const { session } = setup(429, { error: 'too_many_logins' });
-		await expect(enterAsGuest(session, 'Luna')).resolves.toEqual({
+		await expect(enterAsGuest(session, 'Luna', WEB)).resolves.toEqual({
 			kind: 'note',
 			text: 'failure.wait',
 			retry: false,
@@ -110,12 +126,12 @@ describe('enterAsGuest', () => {
 
 	it('shows the maintenance screen while the server is in maintenance', async () => {
 		const { session } = setup(503, { error: 'maintenance' });
-		await expect(enterAsGuest(session, 'Luna')).resolves.toEqual({ kind: 'maintenance' });
+		await expect(enterAsGuest(session, 'Luna', WEB)).resolves.toEqual({ kind: 'maintenance' });
 	});
 
 	it('offers "Try again" with no connection and after an unexpected failure', async () => {
 		const offline = setup(undefined);
-		await expect(enterAsGuest(offline.session, 'Luna')).resolves.toEqual({
+		await expect(enterAsGuest(offline.session, 'Luna', WEB)).resolves.toEqual({
 			kind: 'note',
 			text: 'failure.offline',
 			retry: true,
@@ -126,7 +142,7 @@ describe('enterAsGuest', () => {
 			[200, { session: 'not a session', user: USER }],
 		] as const) {
 			const { session, kept } = setup(status, body);
-			await expect(enterAsGuest(session, 'Luna')).resolves.toEqual({
+			await expect(enterAsGuest(session, 'Luna', WEB)).resolves.toEqual({
 				kind: 'note',
 				text: 'failure.unexpected',
 				retry: true,

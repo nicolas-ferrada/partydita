@@ -363,6 +363,7 @@ function setUp({
 			: createWebSignIn({
 					session,
 					redirect: { go: () => {}, takeReturn: () => back },
+					arrival: { platform: 'web' },
 					onMaintenance: (step) => steps.push(step),
 				});
 	void webSignIn?.start();

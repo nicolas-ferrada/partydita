@@ -29,7 +29,7 @@ import {
 	preferenceStorage,
 } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
-import { dailyLocale, type DailyLocale, type RoomRef } from '@partydita/protocol';
+import { arrivalFrom, dailyLocale, type DailyLocale, type RoomRef } from '@partydita/protocol';
 import {
 	applyScale,
 	applyTheme,
@@ -160,6 +160,10 @@ const platform = pickPlatform(
 	import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
 errorReports.setPlatform(platform.id);
+// Where the player plays, and the source of the link that opened the page, which the platform read
+// as it was created, from the page's query before anything takes parameters out of the address, or
+// from its launch: in memory only, sent as a player accepts the terms and on every room's socket.
+const arrival = arrivalFrom(platform.roomPlatform, platform.linkSource);
 // The room the page was opened with, and whether it was opened for the Daily Trivia, read before a
 // provider's sign-in that came back with it takes its parameters out of the address.
 const linked = roomInAddress(window.location.search);
@@ -300,6 +304,7 @@ const signIn =
 		? createActivitySignIn({
 				session,
 				platform: platform.identity.signIn,
+				arrival,
 				onMaintenance: (step) => maintenance.report(step),
 			})
 		: undefined;
@@ -314,6 +319,7 @@ const webSignIn =
 		? createWebSignIn({
 				session,
 				redirect: platform.identity.redirect,
+				arrival,
 				onMaintenance: (step) => maintenance.report(step),
 			})
 		: undefined;
@@ -365,7 +371,8 @@ const openRoom = (room: RoomRef, live: () => boolean) =>
 	createRoomConnection({
 		room,
 		session,
-		platform: platform.roomPlatform,
+		platform: arrival.platform,
+		from: arrival.from,
 		openSocket,
 		timers: window,
 		now: () => performance.now(),
@@ -995,6 +1002,7 @@ void i18n.ready.then(() => {
 			showSplash: splash ? splashShow(splash, window, MOTION.fade) : () => {},
 			version,
 			session,
+			arrival,
 			consent,
 			signIn,
 			webSignIn,

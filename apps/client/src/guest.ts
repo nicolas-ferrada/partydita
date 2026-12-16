@@ -1,7 +1,12 @@
 // "Accept and play" on the entry: creates a guest with the player's nickname, in the press that
 // accepts the terms, and keeps its session. A failure says what the entry shows instead.
 import { describeFailure, type Failure, type MessageKey, type Session } from '@partydita/core';
-import { GUEST_ERROR_CODES, signInAsGuest, type GuestErrorCode } from '@partydita/protocol';
+import {
+	GUEST_ERROR_CODES,
+	signInAsGuest,
+	type Arrival,
+	type GuestErrorCode,
+} from '@partydita/protocol';
 
 /** Why the server refused a nickname, as the field says it. */
 const REFUSALS = {
@@ -28,15 +33,17 @@ const IN: GuestEntry = { kind: 'in' };
 const OUTDATED: GuestEntry = { kind: 'outdated' };
 
 /**
- * Signs in as a guest named `nickname`, with the version of the terms the player accepts, and keeps
- * the new session. Never rejects: a failure comes back as what it shows.
+ * Signs in as a guest named `nickname`, with the version of the terms the player accepts, where they
+ * play and the source of the link that brought them (`arrival`), and keeps the new session. Never
+ * rejects: a failure comes back as what it shows.
  */
 export async function enterAsGuest(
 	session: Pick<Session, 'replaceWith'>,
 	nickname: string,
+	arrival: Arrival,
 ): Promise<GuestEntry> {
 	try {
-		await session.replaceWith(signInAsGuest(nickname));
+		await session.replaceWith(signInAsGuest(nickname, arrival));
 		return IN;
 	} catch (error) {
 		const failure = describeFailure(error, GUEST_ERROR_CODES);

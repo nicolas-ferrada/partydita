@@ -50,6 +50,11 @@ export interface RoomConnectionOptions {
 	readonly session: RoomSession;
 	/** Where the player plays, as the room shows it to the others. */
 	readonly platform: RoomPlatform;
+	/**
+	 * The source of the link that brought the player (`Platform.linkSource`), which every try's
+	 * socket says (`from=`). None where it's missing.
+	 */
+	readonly from?: string | undefined;
 	readonly openSocket: OpenSocket;
 	readonly timers: Timers;
 	/** A clock in milliseconds that never goes back, such as `performance.now()`. */
@@ -163,6 +168,7 @@ export function createRoomConnection({
 	room,
 	session,
 	platform,
+	from,
 	openSocket,
 	timers,
 	now,
@@ -436,6 +442,7 @@ export function createRoomConnection({
 
 	const open = (mine: number, ticket: string): void => {
 		const path = roomSocketPath(room.roomId, ticket, platform, {
+			from,
 			live: live(),
 			audience: inAudience,
 		});
