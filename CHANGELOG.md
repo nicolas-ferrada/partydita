@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.72.0
+
+- **The next Noche Partydita shows over Play.** From a week before the community's monthly game night on Discord, a bubble over Play, in public and private rooms alike, gives its date in your own time, with Join to get there. While it runs, it says Now instead, and once it ends it goes away. Close it with its X and it stays closed until the night starts, then shows once more.
+
 ## 0.71.0
 
 - **Sign in with your account and start with friends.** Above the Discord and Google buttons, a "Create a room with friends" switch takes you to your own room once you're signed in, with Friends open and one press from sharing it. Left off, you start in a public room as before.
