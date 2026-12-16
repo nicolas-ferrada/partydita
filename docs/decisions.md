@@ -4124,6 +4124,33 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Inviting to the public room while the own room comes:** the friends among strangers, which is what this ends.
 - [M: unit tests: the lobby's (+) from a public room's lobby, the share before the move and nothing said in the lobby; mid-game, the share at once and the move at the game's end; waiting for the own room on its way, then going there; the room the player is in where the own room doesn't come, out of a public room and inside an Activity; the choice kept in the tab and back with the page the provider sends back, Friends opening there, spent by the start, the last press's across pages, and as "Play"'s where the tab can't keep it; the entry's switch over the providers' buttons in each language, off, on where the tab's last press chose, and absent on a link's entry, on the way to the account screen, without the way or without providers. `npm run check:a11y`'s `entry` and `entry/friends-account`. Not tested on a real phone, inside Discord, with a real provider's round trip, nor with friends joining by the link.]
 
+## 2026-12-16 · The community night over Play [D]
+
+- **Decision:** the founder's call (2026-12-16). The community's monthly game night in its Discord server, "Noche Partydita" ("Noite Partydita" in Portuguese, the same name in English), was announced only by the room panel's cards, inside Friends, which few players open. Now the game says it where every player looks, in a bubble over the plaza's Play, in public and private rooms alike (`architecture.md` § 3.1, § 3.3, § 3.6):
+  - **The server says when:** the room's view carries the night (`communityNight`, its start and end on the server's clock) from a week before it starts until it ends, the same in every room, during a game and to its audience too. A server that doesn't send it shows nothing.
+  - **Before it starts:** its name, its date and time in the player's language and time zone, a short line that everyone plays together on Discord with a prize for the winner, "Join" and a close.
+  - **While it's on:** "Now" in the date's place, with "Join"; and nothing once it ends, by the server's clock, without waiting for another view.
+  - **"Join"** opens the community's invite as the room panel's cards do, through the platform where a plain link can't.
+  - **A close is remembered on the device per night and per phase:** closed before the night, the bubble shows once more as the night starts; a night with another start shows again.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **Last in the place over Play:** the way to a public room's game and the first-time tip go first, since both lead to a game here and now; the night's bubble waits for them.
+  - **Its use closes it too,** as the room panel's cards' does: whoever pressed "Join" has seen it, and the night's start shows it again.
+  - **One value on the device,** the night's start and the phase last closed: closing the night's "Now" leaves nothing of it to show, and another night's start never matches.
+  - **"Join" is the plaza's chip's word** ("Sumarme" in Spanish), with Discord's symbol before it, so that it says where it leads with no new text.
+  - **The date in the device's time zone** and the language on screen, by `Intl` (weekday, day, month, hour and minutes): players are in many time zones, and the server sends a moment, never a zone.
+  - **Its phase on the server's clock,** read only while the view carries a night, a few times a second, as a countdown on screen reads it, its words recomputed only as the night or the language changes.
+  - **Not announced as it comes:** a region screen readers read where it stands, before the bar, "Join" described by its words. A week's notice isn't news, and a status would talk over the room.
+  - **Not on a page laid out 500 px tall or less,** as the tip, as a phone on its side: it waits for a taller one.
+  - **In the entry,** since it's over the plaza from the first screen: its code and its texts are in the entry's part.
+- **Why:** the community's night is where the players who come back meet, and the plaza is where every player is; Friends' cards reach the few who open it.
+- **What it costs:** 1.00 KB brotli of the entry, 248.05 to 249.05 KB of its 250 [M: `npm run check:size`, against `dev` at b3cd9841, then on ae79fd1b].
+- **Rejected alternatives:**
+  - **The room panel's cards alone,** as before: few open Friends.
+  - **Public rooms alone:** a private room's friends are as likely to come to the night.
+  - **A fixed time zone,** the server's or the founder's: a player elsewhere would read the wrong hour.
+  - **Hiding it for good on a close,** as the cards: the night's start is the moment that matters most, so it shows once more then.
+- [M: unit tests: the view's night read where it comes, left out where it doesn't and refused off its shape; its phase before, at and after its start and end, and nothing before the server's clock is known; a close kept per night and phase on the device, for the page's life without storage, the night's start and another night shown again; its date in English, Spanish and Portuguese in four time zones, the day moving with them; the bubble drawn in each language on a phone and a computer, "Now" in its date's place, its close named before "Join", "Join" by the community's invite and described by its words, and giving way to the public room's chip and to the tip. `npm run check:a11y`'s `room/night-bubble`, `room/night-bubble/now`, `room/night-bubble/public` and `room/night-bubble/audience`; and at 339×660, the founder's phone, in Spanish and English, the bubble clear of Play. Not tested on a real phone, inside Discord, in the Android app, nor against a server that sends the night.]
+
 ## Open
 
 - **The final license,** when the repo opens.
