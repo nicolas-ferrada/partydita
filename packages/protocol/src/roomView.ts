@@ -151,6 +151,17 @@ export interface RoomMove {
 	readonly stay: readonly string[];
 }
 
+/**
+ * The community's monthly game night in its Discord server, which players join through the
+ * community's public invite.
+ */
+export interface CommunityNight {
+	/** When it starts, on the server's clock in ms. */
+	readonly at: number;
+	/** When it ends, on the server's clock in ms. */
+	readonly ends: number;
+}
+
 /** What everyone in the room may see. Parts no screen reads yet are left out. */
 export interface RoomView {
 	/** The room's id. */
@@ -210,6 +221,12 @@ export interface RoomView {
 	readonly audience: RoomAudience;
 	/** Only in the lobby. */
 	readonly bots?: RoomBots;
+	/**
+	 * The community's next game night, from a week before it starts until it ends, the same in every
+	 * room, during a game and to its audience too, and left out otherwise. A view carries it as it's
+	 * sent, so a screen that says it's on stops by itself once the server's clock passes `ends`.
+	 */
+	readonly communityNight?: CommunityNight;
 }
 
 const roomPlayer: Reader<RoomPlayer> = object((player) => ({
@@ -268,6 +285,11 @@ const roomMove: Reader<RoomMove> = object((move) => ({
 	stay: move.required('stay', arrayOf(string)),
 }));
 
+const communityNight: Reader<CommunityNight> = object((night) => ({
+	at: night.required('at', number),
+	ends: night.required('ends', number),
+}));
+
 export const roomView: Reader<RoomView> = object((view) => ({
 	id: view.required('id', string),
 	code: view.required('code', nullable(string)),
@@ -285,4 +307,5 @@ export const roomView: Reader<RoomView> = object((view) => ({
 	session: view.required('session', roomSession),
 	audience: view.required('audience', roomAudience),
 	...view.optional('bots', roomBots),
+	...view.optional('communityNight', communityNight),
 }));
