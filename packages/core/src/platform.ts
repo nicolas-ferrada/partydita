@@ -216,6 +216,12 @@ export interface Platform {
 	readonly activityChannel: ActivityChannel | undefined;
 	/** Where the player plays, as a room shows it to the others. */
 	readonly roomPlatform: RoomPlatform;
+	/**
+	 * The source of the link that opened the app, cleaned as it's sent (protocol's `linkSource`): read
+	 * once, as the platform's created, and kept in memory only, never on the device. Undefined where
+	 * no link said one.
+	 */
+	readonly linkSource: string | undefined;
 	/** How to turn hardware acceleration on wherever the player is. */
 	readonly hardwareAccelerationHelp: MessageKey;
 

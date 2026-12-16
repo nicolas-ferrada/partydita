@@ -12,7 +12,7 @@ import {
 	type TextShareOutcome,
 	type Timers,
 } from '@partydita/core';
-import type { ActivityChannel, RoomPlatform } from '@partydita/protocol';
+import { linkSource, type ActivityChannel, type RoomPlatform } from '@partydita/protocol';
 import { createDiscordClipboard } from './copy';
 import type { DiscordFetch } from './moment';
 import { createPeopleReports } from './people';
@@ -108,8 +108,8 @@ export interface DiscordOptions {
 	/** The Discord app's client id, or undefined when the build has none: the SDK then can't start. */
 	readonly clientId: string | undefined;
 	/**
-	 * The page's query, where Discord says which kind of device it runs on, and which server's
-	 * channel the Activity runs in.
+	 * The page's query, where Discord says which kind of device it runs on, which server's channel
+	 * the Activity runs in, and the launch's custom id.
 	 */
 	readonly query: URLSearchParams;
 	/** Loads the SDK. Only tests pass one. */
@@ -147,6 +147,9 @@ const SHARE_FAILED: TextShareOutcome = 'failed';
 const IMAGE_SHARE_FAILED: ImageShareOutcome = 'failed';
 
 const pageFetch: DiscordFetch = (url, init) => window.fetch(url, init);
+
+/** The query parameter Discord opens the Activity with the launch's custom id in. */
+const CUSTOM_ID_PARAM = 'custom_id';
 
 /** Where the player plays, as a room shows it, on each kind of device Discord names. */
 const ROOM_PLATFORMS = {
@@ -218,6 +221,9 @@ export function createDiscordPlatform({
 		activityChannel: channelIn(query),
 		// Discord's app on a computer or on a phone, where Discord names which, and else just Discord.
 		roomPlatform: device === undefined ? 'discord' : ROOM_PLATFORMS[device],
+		// The launch's custom id, which a link to the Activity may carry: as the query names it, where
+		// its SDK reads `customId` from, read as the platform's created, without waiting for the SDK.
+		linkSource: linkSource(query.get(CUSTOM_ID_PARAM)),
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.discord',
 		// The Activity signs the player in with their Discord account by itself: no entry. Its page
 		// can't leave Discord's frame for a provider's sign-in.
