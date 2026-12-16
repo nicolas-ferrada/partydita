@@ -122,6 +122,26 @@ describe('roomView', () => {
 		}
 	});
 
+	it('reads the community’s game night in any room, and leaves it missing otherwise', () => {
+		const communityNight = { at: 1797634800000, ends: 1797645600000 };
+		expect(read({ ...lobby, communityNight })).toEqual({ ...lobby, communityNight });
+		expect(read({ ...lobby, public: true, communityNight }).communityNight).toEqual(communityNight);
+		expect(read(lobby)).not.toHaveProperty('communityNight');
+		for (const off of [
+			null,
+			true,
+			1797634800000,
+			{ at: 1797634800000 },
+			{ ends: 1797645600000 },
+			{ ...communityNight, at: '1797634800000' },
+			{ ...communityNight, ends: null },
+		]) {
+			expect(() => read({ ...lobby, communityNight: off }), JSON.stringify(off)).toThrow(
+				ProtocolError,
+			);
+		}
+	});
+
 	it('reads the names of those who left, with the last result', () => {
 		const lastResult = { ...lobby.lastResult, names: { gone: 'Beto' } };
 		expect(read({ ...lobby, lastResult }).lastResult).toEqual(lastResult);

@@ -137,6 +137,7 @@
 	} from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
+	import { serverNow } from '@partydita/game-kit/serverNow';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { stayInRoom, type Character, type PlazaGesture } from '@partydita/protocol';
 	import {
@@ -212,6 +213,7 @@
 	import PauseLayer from './PauseLayer.svelte';
 	import type { CommunityCards } from './communityCards';
 	import type { CommunityLinks } from './communityLinks';
+	import { nightBubble, nightPhase, type NightCloses } from './communityNight';
 	import type { ActivityInstance } from './daily/activityInstance';
 	import type { DailyChannel } from './daily/dailyChannel';
 	import DailyChip from './daily/DailyChip.svelte';
@@ -572,8 +574,15 @@
 		portraits: PagePortraits;
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
-		/** The ways to the community: its links, and the room's cards, which the device closes. */
-		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
+		/**
+		 * The ways to the community: its links, and the room's cards and the bubble of its game night,
+		 * which the device closes.
+		 */
+		community: {
+			readonly cards: CommunityCards;
+			readonly links: CommunityLinks;
+			readonly night: NightCloses;
+		};
 	} = $props();
 
 	// How long the views take to move, and how, which the styles below read, from their one source,
@@ -1051,6 +1060,25 @@
 	// In a public room, the way to its game over Play: its countdown, or its game running, to join or,
 	// from its audience, to watch.
 	const join = $derived(plazaJoin(stayRoom, countdownState.current));
+	// The community's game night over Play, while the room's view carries it, in any room: its phase
+	// on the server's clock, which is read only then, and so changes only as the night starts or
+	// ends; and nothing where the device closed it in that phase.
+	const night = $derived(stayRoom?.view.communityNight);
+	const nightClock = serverNow({
+		now: () => (roomsNow.kind === 'room' ? roomsNow.connection.clock.now() : null),
+	});
+	const nightNow = $derived(night && nightPhase(night, nightClock.now));
+	const nightClosed = $derived(fromStore(community.night));
+	const nightOver = $derived.by(() => {
+		const bubble = nightBubble(night, nightNow, nightClosed.current);
+		return (
+			bubble && {
+				bubble,
+				links: community.links,
+				onClose: () => community.night.close(bubble),
+			}
+		);
+	});
 	// The room's chip: its code, and who's in it once the stay has the room, and whether it's public,
 	// with the online dot while the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
 	// chip's markup is a phone's and a computer's alike, but a phone, which shows no faces, mounts
@@ -1765,6 +1793,7 @@
 				busy={playing}
 				tip={tipState.current}
 				{join}
+				night={nightOver}
 				invite={inviteFromBar}
 				{inviteWaits}
 				{profileOpen}

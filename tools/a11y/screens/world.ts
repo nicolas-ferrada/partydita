@@ -7,6 +7,7 @@ import {
 	CONSENT_VERSION,
 	DAILY_QUESTIONS,
 	type AuthResult,
+	type CommunityNight,
 	type DiscordActivityLogin,
 	type DailyQuestion,
 	type DailyResult,
@@ -470,6 +471,8 @@ export interface Room {
 	readonly plaza?: readonly string[];
 	/** What the night's session adds to two games played, as its points and its final. */
 	readonly session?: Partial<RoomSession>;
+	/** The community's game night, which the view carries from a week before it until it ends. */
+	readonly communityNight?: CommunityNight;
 	/** Which room it is, where it isn't the one at `ROOM_ID` and `CODE`. */
 	readonly at?: RoomRef;
 }
@@ -523,6 +526,7 @@ function viewOf(room: Room, seq: number): RoomView {
 			...room.audience,
 		},
 		...(room.bots && !room.game ? { bots: room.bots } : {}),
+		...(room.communityNight ? { communityNight: room.communityNight } : {}),
 	};
 }
 

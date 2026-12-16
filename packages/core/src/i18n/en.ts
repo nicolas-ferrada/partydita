@@ -483,6 +483,13 @@ export const en = {
 	'bar.join': 'Join',
 	'bar.nextRound': 'Join the game',
 	'bar.roomFull': 'Room full',
+	// Over Play where neither the tip nor that chip shows, from a week before it, the community's game
+	// night in its Discord server: its name, the same in English and Spanish; once it started, that
+	// it's on, in its date's place; what it is; and the bubble's close. Its "Join" is the chip's.
+	'bar.night': 'Noche Partydita',
+	'bar.nightNow': 'Now',
+	'bar.nightLine': 'All together on Discord, with a prize for the winner.',
+	'bar.nightClose': 'Close the invitation',
 	// On a computer, the key that presses Play beside its word, while the keyboard is in use, and a
 	// controller's button, while one is.
 	'bar.keyEnter': 'Enter',

@@ -281,6 +281,24 @@ const TIP_SEEN = { 'partydita.playTip': 'seen' };
 /** The chip over Play in the plaza, which joins a public room's game. */
 const PLAZA_JOIN = '.over .join button.chip';
 
+// The community's game night, as the view carries it two days before it starts, on a Friday at
+// 23:00 on the server's clock, for three hours; and as it's on, an hour after it started.
+const HOUR_MS = 3_600_000;
+const NIGHT_AT = Date.UTC(2026, 11, 18, 23);
+const COMMUNITY_NIGHT = { at: NIGHT_AT, ends: NIGHT_AT + 3 * HOUR_MS };
+const BEFORE_NIGHT: Room = {
+	...LOBBY_ROOM,
+	communityNight: COMMUNITY_NIGHT,
+	clock: NIGHT_AT - 48 * HOUR_MS,
+};
+const NIGHT_ON: Room = { ...BEFORE_NIGHT, clock: NIGHT_AT + HOUR_MS };
+/**
+ * The night's bubble over Play, with `then` in it, which a page laid out too short for it leaves
+ * out, as it does the first-time tip.
+ */
+const nightBubble = (then = '') =>
+	`html:not([data-short~='500']) .over section.night ${then}, html[data-short~='500'] button.play`;
+
 /** The same public room at the Impostor's podium, Beto seated in the game. */
 const PUBLIC_PODIUM: Room = {
 	...PUBLIC_ROOM,
@@ -1180,6 +1198,22 @@ const ROOM: readonly State[] = [
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 		steps: [OPEN_ROOM],
+	}),
+	// The community's game night over Play, in the plaza of a private room, by a player who sat at a
+	// table before: its date and time, what it is, its close and "Join". And while it's on, "Now" in
+	// its date's place; in a public room, Beto in its plaza; and to the room's audience.
+	stateOf('room/night-bubble', nightBubble('.join'), { room: BEFORE_NIGHT, storage: TIP_SEEN }),
+	stateOf('room/night-bubble/now', nightBubble('.when .chip'), {
+		room: NIGHT_ON,
+		storage: TIP_SEEN,
+	}),
+	stateOf('room/night-bubble/public', nightBubble('.join'), {
+		room: { ...BEFORE_NIGHT, public: true, plaza: [BETO] },
+		storage: TIP_SEEN,
+	}),
+	stateOf('room/night-bubble/audience', nightBubble('.join'), {
+		room: { ...BEFORE_NIGHT, viewer: 'audience' },
+		storage: TIP_SEEN,
 	}),
 	// The host at a table whose room holds no game: the strip, once the recommended game's pick has
 	// gone, which the faked room takes without holding it, and the table's shape with it.
