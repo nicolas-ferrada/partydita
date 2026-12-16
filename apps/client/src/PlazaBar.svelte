@@ -8,9 +8,12 @@
 	// there, which screen readers hear with it, and closes for good from its X. In a public room, the
 	// way to its game takes the tip's place over Play, the first time too, its press Play's
 	// (PlazaJoin): its countdown, "Zapping in 12 s · Join", or with a game running, "Join the game",
-	// and from its audience, "Room full · Watch the game". In a room the player is one of the members
-	// of, Emotes opens the gestures and quick phrases, and while they stand within reach of the
-	// piñata, "Hit it!" swings at it. The plaza shows through around them.
+	// and from its audience, "Room full · Watch the game". Where neither shows, from a week before
+	// it, the community's game night takes their place over Play, in any room (NightBubble): when it
+	// starts, or that it's on, and "Join", which leads to the community's Discord server, its close
+	// and its use remembered on the device. In a room the player is one of the members of, Emotes
+	// opens the gestures and quick phrases, and while they stand within reach of the piñata, "Hit it!"
+	// swings at it. The plaza shows through around them.
 	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, whether
 	//   Invite shows or not, Profile's level and coins in its word's place, Emotes round over the
 	//   bar's end, its word for screen readers alone, and "Hit it!" over its other end.
@@ -24,6 +27,9 @@
 	// one as a panel it opened closes. Invite is the same button while it waits and once it invites,
 	// so that nothing moves as the player's room comes.
 	import { Avatar, Chip, Icon, TipBubble, type I18n, type Layout } from '@partydita/ui';
+	import type { CommunityLinks } from './communityLinks';
+	import type { NightBubble as Night } from './communityNight';
+	import NightBubble from './NightBubble.svelte';
 	import PlazaJoin from './PlazaJoin.svelte';
 	import Coins from './profile/Coins.svelte';
 	import type { PlazaJoin as Join } from './plazaJoin';
@@ -38,6 +44,7 @@
 		busy,
 		tip,
 		join,
+		night,
 		invite,
 		inviteWaits = false,
 		profileOpen,
@@ -72,6 +79,18 @@
 		 */
 		join?: Join | undefined;
 		/**
+		 * The community's game night, which takes the place over Play where neither the way to a public
+		 * room's game nor the tip shows: the bubble, the community's links it joins by, and its close,
+		 * which the device remembers. None while the room's view carries no night, nor once it ended.
+		 */
+		night?:
+			| {
+					readonly bubble: Night;
+					readonly links: Pick<CommunityLinks, 'invite' | 'open'>;
+					readonly onClose: () => void;
+			  }
+			| undefined;
+		/**
 		 * Invites friends to the room the player is in, called straight from the press, which a
 		 * browser needs to share or copy: none out of a room, nor where the player may not invite,
 		 * which leaves Invite out.
@@ -101,14 +120,17 @@
 
 	const id = $props.id();
 	let tipElement: HTMLElement | undefined = $state();
+	let nightElement: HTMLElement | undefined = $state();
 
-	// A focus on the tip's X goes to Play as the X goes, so that Tab and the d-pad go on from what the
-	// tip was about rather than from the page's start.
-	const closeTip = () => {
-		const hadFocus = tipElement?.contains(document.activeElement) ?? false;
-		onCloseTip();
+	// A focus in the tip, or the night's bubble, goes to Play as it goes, so that Tab and the d-pad go
+	// on from what's over Play rather than from the page's start.
+	const thenPlay = (over: HTMLElement | undefined, close: () => void): void => {
+		const hadFocus = over?.contains(document.activeElement) ?? false;
+		close();
 		if (hadFocus) playElement?.focus();
 	};
+	const closeTip = () => thenPlay(tipElement, onCloseTip);
+	const closeNight = () => thenPlay(nightElement, () => night?.onClose());
 	const computer = $derived(layout === 'computer');
 	// Play between the two on a phone, and after them on a computer, at the screen's other end;
 	// Emotes last on a phone, over the bar's end, and in the dock on a computer, before Play; and the
@@ -118,10 +140,12 @@
 			? (['invite', 'profile', 'moments', 'pinata', 'play'] as const)
 			: (['pinata', 'invite', 'play', 'profile', 'moments'] as const),
 	);
-	// The tip, while no way to a public room's game takes its place.
+	// The tip, while no way to a public room's game takes its place; and the night's bubble, while
+	// neither does.
 	const tipShows = $derived(tip && join === undefined);
-	// Over a phone's bar, Emotes takes room of its own over it, which the tip or the chip, where
-	// either shows, has.
+	const nightShows = $derived(night !== undefined && join === undefined && !tipShows);
+	// Over a phone's bar, Emotes takes room of its own over it, which the tip, the chip or the night's
+	// bubble, where any shows, has.
 	const saying = $derived(moments !== undefined);
 </script>
 
@@ -236,11 +260,12 @@
 		controls: true,
 		computer,
 		saying,
-		roomy: saying && !tipShows && join === undefined,
+		roomy: saying && !tipShows && !nightShows && join === undefined,
 		swinging: pinata !== undefined,
 	}}
 >
-	<!-- Over Play: the way to a public room's game, or else the first-time tip. -->
+	<!-- Over Play: the way to a public room's game, or else the first-time tip, or else the community's
+	     game night. -->
 	<div class="over">
 		<PlazaJoin {i18n} {join} onJoin={onPlay} />
 		{#if tipShows}
@@ -250,6 +275,16 @@
 					text={i18n.t('bar.playTip')}
 					close={i18n.t('bar.playTipClose')}
 					onClose={closeTip}
+				/>
+			</div>
+		{:else if night && nightShows}
+			<div class="night" bind:this={nightElement}>
+				<NightBubble
+					{i18n}
+					bubble={night.bubble}
+					invite={night.links.invite}
+					open={night.links.open}
+					onDone={closeNight}
 				/>
 			</div>
 		{/if}
@@ -298,10 +333,20 @@
 		align-self: stretch;
 	}
 
-	/* Not on a screen too short for it beside the plaza, as a phone turned sideways or a page zoomed
-	   in: it waits for a taller one, as it shows until the player first sits. The page's root says
-	   how short it lays out, as a media query can't where the interface draws bigger. */
-	:global(html[data-short~='500']) .tip {
+	/* The night's bubble in the middle of the controls' width, which it may take a part of. */
+	.night {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		align-self: stretch;
+	}
+
+	/* Neither on a screen too short for it beside the plaza, as a phone turned sideways or a page
+	   zoomed in: each waits for a taller one, as the tip shows until the player first sits, and the
+	   night's bubble until it ends. The page's root says how short it lays out, as a media query
+	   can't where the interface draws bigger. */
+	:global(html[data-short~='500']) .tip,
+	:global(html[data-short~='500']) .night {
 		display: none;
 	}
 

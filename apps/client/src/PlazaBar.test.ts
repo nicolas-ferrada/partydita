@@ -6,11 +6,15 @@
 // and the coins in words; the place the coins hold before they come; and each time it's drawn, the
 // numbers it's given then. In a public room, the chip over Play, in the first-time tip's place: the
 // game picked and its seconds, then the word that joins it, who arrived while it counts, and with a
-// game running, the way into it, or from the room's audience, the way to watch it.
+// game running, the way into it, or from the room's audience, the way to watch it. Where neither
+// shows, the community's game night: its name, when it starts or that it's on, what it is, its
+// close and "Join", which leads to the community's invite.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ICONS, type Layout } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { COMMUNITY_INVITE } from './communityLinks';
+import { nightWhen, type NightBubble } from './communityNight';
 import PlazaBar from './PlazaBar.svelte';
 import type { PlazaJoin } from './plazaJoin';
 import type { PublicCountdown } from './publicCountdown';
@@ -32,6 +36,8 @@ interface Drawn {
 	/** Whether the first-time tip shows: not unless told. */
 	readonly tip?: boolean;
 	readonly join?: PlazaJoin;
+	/** The community night's bubble over Play, which nothing closes: none unless told. */
+	readonly night?: NightBubble;
 }
 
 function draw(drawn: Drawn = {}): string {
@@ -47,6 +53,13 @@ function draw(drawn: Drawn = {}): string {
 			busy: false,
 			tip: drawn.tip ?? false,
 			...(drawn.join && { join: drawn.join }),
+			...(drawn.night && {
+				night: {
+					bubble: drawn.night,
+					links: { invite: COMMUNITY_INVITE, open: undefined },
+					onClose() {},
+				},
+			}),
 			invite: first === 'invite' ? () => {} : undefined,
 			inviteWaits: first === 'waiting',
 			profileOpen: false,
@@ -300,5 +313,85 @@ describe('a public room’s chip over Play', () => {
 
 	it('shows nothing of the countdown before the server’s clock is known', () => {
 		expect(statusOf(draw({ join: inMs(2_000, { clock: { now: () => null } }) }))).toBe('');
+	});
+});
+
+describe('the community night’s bubble over Play', () => {
+	// Friday 2026-12-18 at 23:00 UTC.
+	const AT = Date.UTC(2026, 11, 18, 23, 0);
+	const UPCOMING: NightBubble = { phase: 'upcoming', at: AT };
+	const NOW: NightBubble = { phase: 'now', at: AT };
+	/** The bubble, as drawn, or ''. */
+	const bubbleOf = (html: string): string =>
+		/<section class="night[^"]*"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+	/** Its words, as screen readers read them before its close and "Join". */
+	const wordsIn = (html: string): string =>
+		wordsOf(/<p class="words[^"]*"[^>]*>[\s\S]*?<\/p>/.exec(bubbleOf(html))?.[0] ?? '');
+	/** Its "Join", a link. */
+	const joinOf = (html: string): string =>
+		/<a[^>]*class="join[\s\S]*?<\/a>/.exec(bubbleOf(html))?.[0] ?? '';
+
+	it.each(LOCALES)(
+		'says the night’s name, its date and time, and what it is, before it starts, in %s',
+		(locale) => {
+			const t = translator(locale);
+			for (const layout of ['phone', 'computer'] as const) {
+				const html = draw({ locale, layout, night: UPCOMING });
+				expect(wordsIn(html)).toBe(
+					`${t('bar.night')} ${nightWhen(locale, AT)} ${t('bar.nightLine')}`,
+				);
+			}
+		},
+	);
+
+	it.each(LOCALES)('says it’s on now in its date’s place, from its start, in %s', (locale) => {
+		const t = translator(locale);
+		const html = draw({ locale, night: NOW });
+		expect(wordsIn(html)).toBe(`${t('bar.night')} ${t('bar.nightNow')} ${t('bar.nightLine')}`);
+		expect(wordsIn(html)).not.toContain(nightWhen(locale, AT));
+	});
+
+	it.each(LOCALES)(
+		'closes from a named button, then joins by the community’s invite, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const bubble = bubbleOf(draw({ locale, night: UPCOMING }));
+			expect(bubble).toMatch(
+				new RegExp(`<button type="button" class="close[^"]*" aria-label="${t('bar.nightClose')}"`),
+			);
+			expect(bubble.indexOf('class="close')).toBeLessThan(bubble.indexOf('class="join'));
+			const join = joinOf(draw({ locale, night: UPCOMING }));
+			expect(join).toContain(`href="${COMMUNITY_INVITE}"`);
+			expect(join).toContain('target="_blank"');
+			expect(wordsOf(join)).toBe(t('bar.join'));
+		},
+	);
+
+	it('names itself by the night, and describes "Join" by its words', () => {
+		const bubble = bubbleOf(draw({ night: UPCOMING }));
+		const [, name] = /aria-labelledby="([^"]+)"/.exec(bubble) ?? [];
+		expect(bubble).toMatch(new RegExp(`id="${name}"[^>]*>[\\s\\S]*?Noche Partydita</span>`));
+		const [, words] = /aria-describedby="([^"]+)"/.exec(joinOf(draw({ night: UPCOMING }))) ?? [];
+		expect(bubble).toMatch(new RegExp(`<p class="words[^"]*" id="${words}"`));
+	});
+
+	it('gives way to a public room’s chip and to the first-time tip', () => {
+		const html = draw({ night: UPCOMING, tip: true });
+		expect(bubbleOf(html)).toBe('');
+		expect(html).toContain(translator('en')('bar.playTip'));
+		for (const join of [{ kind: 'nextRound' }, { kind: 'watch', full: true }] as const) {
+			expect(bubbleOf(draw({ night: UPCOMING, join }))).toBe('');
+			expect(bubbleOf(draw({ night: UPCOMING, join, tip: true }))).toBe('');
+		}
+		expect(bubbleOf(draw({ night: UPCOMING }))).not.toBe('');
+	});
+
+	it('leaves Play described by nothing', () => {
+		const html = draw({ night: UPCOMING });
+		expect(/<button[^>]*class="play[^>]*>/.exec(html)?.[0]).not.toContain('aria-describedby');
+	});
+
+	it('shows nothing where the view carries no night', () => {
+		expect(bubbleOf(draw())).toBe('');
 	});
 });
