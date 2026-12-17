@@ -47,6 +47,11 @@ interface ImportMetaEnv {
 	 */
 	readonly VITE_ACTION_DEMO?: string;
 	/**
+	 * 1 lets the link that opens the app ask for the demo of the drawing pad by its source, alone on
+	 * the whole screen, for trying it by hand in a browser and inside Discord: the test build sets it.
+	 */
+	readonly VITE_DRAW_DEMO?: string;
+	/**
 	 * The languages offered besides Spanish and English, which the app carries complete, by their codes
 	 * split by commas, as `pt`: the test build and the dev server set it, and production leaves it
 	 * empty until the founder turns one on.

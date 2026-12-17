@@ -50,6 +50,7 @@ import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
 import { createBlockedLink } from './blockedLink';
+import { isDrawDemo } from './drawDemo/address';
 import { carryPreviousOver } from './carryOver';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
@@ -912,6 +913,11 @@ if (film) document.documentElement.dataset.film = '';
 // address ask for it carries none of it.
 const actionDemo = import.meta.env.VITE_ACTION_DEMO === '1' && actionDemoIn(window.location.search);
 
+// The test build's demo of the drawing pad, where the link that opened the app asks for it, from a
+// browser or inside Discord: the page shows it alone, as the action game's. Known as the client
+// builds, as that one is.
+const drawDemo = import.meta.env.VITE_DRAW_DEMO === '1' && isDrawDemo(platform.linkSource);
+
 // The splash stays under the first screen as its look, which the first screen shows and hides, and
 // is the look until the first screen's texts come: it never shows a text of another language, or
 // a key. Screen readers hear the first screen's heading from then on, rather than the splash's
@@ -927,6 +933,19 @@ void i18n.ready.then(() => {
 				props: { i18n, sound, volume, relaunch: platform.relaunch },
 			}),
 		);
+		return;
+	}
+	if (drawDemo) {
+		if (splash) splash.hidden = true;
+		// Its tools are named in the texts that come after the first screen.
+		void i18n
+			.withLaterTexts(() => import('./drawDemo/DrawDemo.svelte'))()
+			.then(({ default: DrawDemo }) =>
+				mount(DrawDemo, {
+					target: document.body,
+					props: { i18n, volume, relaunch: platform.relaunch },
+				}),
+			);
 		return;
 	}
 	mount(App, {
