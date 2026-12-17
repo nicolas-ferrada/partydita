@@ -141,6 +141,10 @@ const MESSAGES: { readonly [T in ServerMessage['t']]: { good: object; offShape: 
 		good: { t: 'moved', room: { roomId: 'a'.repeat(64), code: 'BCDF' } },
 		offShape: { t: 'moved', room: { roomId: 'a'.repeat(64) } },
 	},
+	blob: {
+		good: { t: 'blob', cid: 'k3j9x0aa', id: '0:1', value: 'AQA=' },
+		offShape: { t: 'blob', cid: 'k3j9x0aa', id: '0:1', value: null },
+	},
 	plaza: {
 		good: { t: 'plaza', id: beto, kind: 'phrase', phrase: 'one_more' },
 		offShape: { t: 'plaza', id: beto, kind: 'hit', hits: '3', of: 12 },

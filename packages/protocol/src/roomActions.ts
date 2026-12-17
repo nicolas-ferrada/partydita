@@ -421,3 +421,20 @@ export type RemoveBotErrorCode = (typeof REMOVE_BOT_ERROR_CODES)[number];
 export function removeBot(player: string): Action<RemoveBotErrorCode> {
 	return { type: 'room.remove_bot', payload: { player }, errors: REMOVE_BOT_ERROR_CODES };
 }
+
+/**
+ * - `not_allowed`: the game doesn't let the player read that blob now, whether or not it exists.
+ * - `unknown_blob`: one it lets them read that isn't there.
+ */
+export const READ_BLOB_ERROR_CODES = ['not_allowed', 'unknown_blob'] as const;
+
+export type ReadBlobErrorCode = (typeof READ_BLOB_ERROR_CODES)[number];
+
+/**
+ * Asks for one of the running game's blobs, by the id its view names it by: the answer is a `blob`
+ * message with the action's `cid`, to this socket alone. Reading changes nothing, and counts toward
+ * the actions' rate as any other: what was read is kept for the game's life, never asked again.
+ */
+export function readBlob(id: string): Action<ReadBlobErrorCode> {
+	return { type: 'room.blob', payload: { id }, errors: READ_BLOB_ERROR_CODES };
+}
