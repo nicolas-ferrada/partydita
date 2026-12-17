@@ -125,6 +125,7 @@ async function startFromScreen(kind: AccountKind, provider: WebSignInProvider) {
 	const webSignIn = createWebSignIn({
 		session,
 		redirect: { go: (url) => void sentTo.push(url), takeReturn: () => undefined },
+		arrival: { platform: 'web' },
 		onMaintenance: () => {},
 	});
 	const offer = accountsOffer(me(kind, kind === 'guest' ? [] : [DISCORD]), true);

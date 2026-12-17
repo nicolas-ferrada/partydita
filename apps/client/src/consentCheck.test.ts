@@ -178,6 +178,7 @@ describe('checkConsentAfterStart', () => {
 				authorize: async () => codes.shift() ?? Promise.reject(new Error('no code')),
 				account: UNAVAILABLE,
 			},
+			arrival: { platform: 'discord' },
 			onMaintenance: () => {},
 		});
 		answer(REFRESH, 'offline', signedIn(false));
@@ -217,6 +218,7 @@ describe('checkConsentAfterStart', () => {
 				authorize: async () => ({ kind: 'code', code: 'discord-code' }),
 				account: UNAVAILABLE,
 			},
+			arrival: { platform: 'discord' },
 			onMaintenance: () => {},
 		});
 		answer('/api/auth/discord', {
@@ -237,6 +239,7 @@ describe('checkConsentAfterStart', () => {
 		const signIn = createActivitySignIn({
 			session,
 			platform: { authorize: () => Promise.reject(new Error('no code')), account: UNAVAILABLE },
+			arrival: { platform: 'discord' },
 			onMaintenance: () => {},
 		});
 		answer(REFRESH, { status: 500, body: { error: 'internal' } });

@@ -17,6 +17,7 @@ import {
 	acceptPendingSignIn,
 	DISCORD_ACTIVITY_ERROR_CODES,
 	signInWithDiscordActivity,
+	type Arrival,
 	type DiscordActivityErrorCode,
 	type DiscordActivityLogin,
 } from '@partydita/protocol';
@@ -73,6 +74,8 @@ export interface ActivitySignInOptions {
 	readonly session: Pick<Session, 'subscribe' | 'state' | 'start' | 'renew' | 'replaceWith'>;
 	/** The platform's own sign-in, which gives the code. */
 	readonly platform: PlatformSignIn;
+	/** Where the player plays and the source of the link that brought them, which "Accept" sends. */
+	readonly arrival: Arrival;
 	/** A step met the server's maintenance: its screen shows, and its "Try again" runs `step` again. */
 	readonly onMaintenance: (step: Step) => void;
 }
@@ -101,6 +104,7 @@ const CODE_REFUSED = 'discord_exchange_failed' satisfies DiscordActivityErrorCod
 export function createActivitySignIn({
 	session,
 	platform,
+	arrival,
 	onMaintenance,
 }: ActivitySignInOptions): ActivitySignIn {
 	let state: SignInState = SIGNING_IN;
@@ -234,7 +238,7 @@ export function createActivitySignIn({
 		async accept() {
 			const token = pending;
 			if (token === undefined) return EXPIRED;
-			const accepted = await acceptTerms(session, acceptPendingSignIn(token));
+			const accepted = await acceptTerms(session, acceptPendingSignIn(token, arrival));
 			if (accepted.kind === 'in') {
 				pending = undefined;
 				set(IN);

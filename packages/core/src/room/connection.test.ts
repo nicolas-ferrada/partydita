@@ -281,6 +281,8 @@ interface SetUpOptions {
 	readonly audience?: boolean;
 	/** Whether the player's streamer mode is on, as each try reads it. */
 	readonly live?: () => boolean;
+	/** The source of the link that brought the player. */
+	readonly from?: string;
 }
 
 /** A connection to ROOM, and everything the test drives it with. */
@@ -292,6 +294,7 @@ async function setUp({
 	onError,
 	audience,
 	live,
+	from,
 }: SetUpOptions = {}) {
 	const clock = fakeClock();
 	const sockets = fakeSockets();
@@ -333,6 +336,7 @@ async function setUp({
 		random,
 		...(audience === undefined ? {} : { audience }),
 		...(live === undefined ? {} : { live }),
+		from,
 	});
 	const states: RoomConnectionState[] = [];
 	connection.subscribe((value) => states.push(value));
@@ -1147,6 +1151,30 @@ describe('createRoomConnection', () => {
 			expect(off.sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-1', 'discord-mobile'));
 			const none = await setUp();
 			expect(none.sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-1', 'discord-mobile'));
+		});
+	});
+
+	describe('the link’s source', () => {
+		const from = (ticket: string, audience = false) =>
+			roomSocketPath(ROOM_ID, ticket, 'discord-mobile', { from: 'streamer', audience });
+
+		it('says it on every socket, reconnections included', async () => {
+			const { sockets, advance, enter } = await setUp({ from: 'streamer' });
+			expect(sockets.last().path).toBe(from('tkt-1'));
+			expect(new URL(sockets.last().path, 'wss://x').searchParams.get('from')).toBe('streamer');
+			sockets.last().close(1006);
+			await advance(firstMs * 2);
+			expect(sockets.last().path).toBe(from('tkt-2'));
+			enter(welcome(5, { audience: { points: 40 } }));
+			sockets.last().close(4000, 'silent');
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(from('tkt-3', true));
+		});
+
+		it('says nothing of it without one', async () => {
+			const { sockets } = await setUp();
+			expect(sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-1', 'discord-mobile'));
+			expect(sockets.last().path).not.toContain('from');
 		});
 	});
 

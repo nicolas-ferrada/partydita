@@ -16,18 +16,18 @@ const PROXY = 'https://123.discordsays.com';
 describe('roomLinker', () => {
 	it('links to the room at the site’s public origin, not the page’s own', () => {
 		const link = roomLinker('https://dev.partydita.com', PROXY);
-		expect(link('ABCD', 'es')).toBe('https://dev.partydita.com/?room=ABCD&lang=es');
+		expect(link('ABCD', 'es')).toBe('https://dev.partydita.com/?room=ABCD&lang=es&from=invite');
 	});
 
 	it('keeps only the origin of the site’s setting', () => {
 		const link = roomLinker('https://partydita.com/somewhere/', PROXY);
-		expect(link('ABCD', 'en')).toBe('https://partydita.com/?room=ABCD&lang=en');
+		expect(link('ABCD', 'en')).toBe('https://partydita.com/?room=ABCD&lang=en&from=invite');
 	});
 
 	it('links at the page’s own origin where the build has no valid site origin', () => {
 		for (const site of [undefined, '', 'not a url']) {
 			const link = roomLinker(site, 'http://localhost:5173');
-			expect(link('WXYZ', 'en')).toBe('http://localhost:5173/?room=WXYZ&lang=en');
+			expect(link('WXYZ', 'en')).toBe('http://localhost:5173/?room=WXYZ&lang=en&from=invite');
 		}
 	});
 });
@@ -83,7 +83,7 @@ describe('roomInvites', () => {
 			expect(rooms).toEqual([
 				{
 					code: 'KMRT',
-					link: `${SITE}/?room=KMRT&lang=${locale}`,
+					link: `${SITE}/?room=KMRT&lang=${locale}&from=invite`,
 					message: translator(locale)('room.inviteMessage', { code: 'KMRT' }),
 				},
 			]);
@@ -97,8 +97,8 @@ describe('roomInvites', () => {
 		i18n.setLocale('es');
 		await inviteTo?.('KMRT');
 		expect(rooms[0]?.message).toBe(translator('es')('room.inviteMessage', { code: 'KMRT' }));
-		expect(rooms[0]?.link).toBe(`${SITE}/?room=KMRT&lang=es`);
-		expect(linkTo('KMRT')).toBe(`${SITE}/?room=KMRT&lang=es`);
+		expect(rooms[0]?.link).toBe(`${SITE}/?room=KMRT&lang=es&from=invite`);
+		expect(linkTo('KMRT')).toBe(`${SITE}/?room=KMRT&lang=es&from=invite`);
 	});
 
 	it('gives the QR code the link the invite sends', async () => {
@@ -116,7 +116,7 @@ describe('roomInvites', () => {
 		);
 		expect(invite).toBeUndefined();
 		expect(copyLink).toBeUndefined();
-		expect(linkTo('KMRT')).toBe(`${SITE}/?room=KMRT&lang=en`);
+		expect(linkTo('KMRT')).toBe(`${SITE}/?room=KMRT&lang=en&from=invite`);
 	});
 
 	it('copies the link the invite sends alone, in the language on screen, and nothing else', async () => {
@@ -125,7 +125,7 @@ describe('roomInvites', () => {
 		const { copyLink, linkTo } = roomInvites(invite, roomLinker(SITE, PROXY), i18n);
 		i18n.setLocale('es');
 		await expect(copyLink?.('KMRT')).resolves.toBe(true);
-		expect(links).toEqual([`${SITE}/?room=KMRT&lang=es`]);
+		expect(links).toEqual([`${SITE}/?room=KMRT&lang=es&from=invite`]);
 		expect(links[0]).toBe(linkTo('KMRT'));
 		expect(rooms).toEqual([]);
 	});

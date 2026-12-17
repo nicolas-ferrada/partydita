@@ -2,11 +2,12 @@
 // and with Google in a native app. A provider account that hasn't accepted terms the server takes
 // answers `consent_required` with a pending token (`acceptPendingSignIn`).
 import { CONSENT_VERSION } from './consent';
+import type { Arrival } from './linkSource';
 import { object, parser, string, type Parse } from './parse';
 import type { ApiRequest } from './request';
 import { authResult, parseAuthResult, type AuthResult } from './session';
 
-export interface GuestRequest {
+export interface GuestRequest extends Partial<Arrival> {
 	/** Cleaned and cut by the server (`NICKNAME_MAX_LENGTH`). */
 	readonly nickname: string;
 	readonly consent: string;
@@ -30,10 +31,14 @@ export type GuestErrorCode = (typeof GUEST_ERROR_CODES)[number];
 
 /**
  * Creates a guest with the nickname the player chose, in the click that accepts the terms. The
- * session carries the consent.
+ * session carries the consent. `arrival` says where the player plays and the source of the link
+ * that brought them, which the server only counts.
  */
-export function signInAsGuest(nickname: string): ApiRequest<AuthResult, GuestErrorCode> {
-	const body: GuestRequest = { nickname, consent: CONSENT_VERSION };
+export function signInAsGuest(
+	nickname: string,
+	arrival?: Arrival,
+): ApiRequest<AuthResult, GuestErrorCode> {
+	const body: GuestRequest = { nickname, consent: CONSENT_VERSION, ...arrival };
 	return {
 		method: 'POST',
 		path: '/api/auth/guest',

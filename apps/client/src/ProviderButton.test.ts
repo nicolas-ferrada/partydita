@@ -170,6 +170,7 @@ describe.each(LOCALES)('the providers’ buttons on every screen, in %s', (local
 			draw(Entry, {
 				i18n,
 				session,
+				arrival: { platform: 'web' },
 				invited: undefined,
 				openPage: undefined,
 				top: 0,

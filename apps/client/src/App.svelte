@@ -139,7 +139,7 @@
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import { serverNow } from '@partydita/game-kit/serverNow';
 	import type { Plaza, TableId } from '@partydita/plaza';
-	import { stayInRoom, type Character, type PlazaGesture } from '@partydita/protocol';
+	import { stayInRoom, type Arrival, type Character, type PlazaGesture } from '@partydita/protocol';
 	import {
 		borderHeight,
 		ChunkFailureNote,
@@ -337,6 +337,7 @@
 		showSplash,
 		version,
 		session,
+		arrival,
 		consent,
 		signIn,
 		webSignIn,
@@ -454,6 +455,8 @@
 		version: VersionWatch;
 		/** The signed-in player, or none, and their sign-in. */
 		session: Session;
+		/** Where the player plays and the source of the link that brought them, which a guest's sends. */
+		arrival: Arrival;
 		/** Asking a signed-in session that doesn't carry the current terms to accept them. */
 		consent: SessionConsent;
 		/** Where the platform signs the player in by itself, that sign-in. */
@@ -1943,6 +1946,7 @@
 		<Entry
 			{i18n}
 			{session}
+			{arrival}
 			invited={invitedRoom(roomsNow)}
 			{openPage}
 			top={barHeight + noticeHeight}

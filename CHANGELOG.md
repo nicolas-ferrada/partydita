@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.72.1
+
+- **A link can say where it was shared, and nothing more.** A link to Partydita can carry where it came from, like an ad, a profile or an invite. The app passes it on as you accept the terms and as you join a room, so we can count how many people each place brings, without knowing who. It's never kept on your device or with your profile.
+
 ## 0.72.0
 
 - **The next Noche Partydita shows over Play.** From a week before the community's monthly game night on Discord, a bubble over Play, in public and private rooms alike, gives its date in your own time, with Join to get there. While it runs, it says Now instead, and once it ends it goes away. Close it with its X and it stays closed until the night starts, then shows once more.
