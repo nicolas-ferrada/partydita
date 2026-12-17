@@ -1,0 +1,57 @@
+import type { DoodlePace, DoodleStep } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { litIn, onScreenAt, stepLength } from './reveal';
+
+const PACE: DoodlePace = { text: 3000, drawing: 3000, hold: 1500 };
+const text = (value: string): DoodleStep => ({
+	kind: 'text',
+	by: 'p-a',
+	filled: false,
+	text: value,
+	link: null,
+});
+const drawing: DoodleStep = { kind: 'drawing', by: 'p-b', filled: false, drawing: '0:1' };
+
+const ALBUM: DoodleStep[] = [
+	text('un gato con botas'),
+	drawing,
+	{
+		kind: 'text',
+		by: 'p-c',
+		filled: false,
+		text: 'gato elegante',
+		link: { from: [1], to: [0], points: 2 },
+	},
+	drawing,
+];
+
+describe('the reveal', () => {
+	it('gives a text its time, and a drawing its replay and its hold', () => {
+		expect(stepLength(text('un gato'), PACE)).toBe(3000);
+		expect(stepLength(drawing, PACE)).toBe(4500);
+	});
+
+	it('shows each step in turn from the one it started at', () => {
+		const reveal = { album: 0, from: 0, at: 10_000 };
+		expect(onScreenAt(ALBUM, reveal, PACE, 10_000)).toEqual({ step: 0, since: 10_000 });
+		expect(onScreenAt(ALBUM, reveal, PACE, 12_999)).toEqual({ step: 0, since: 10_000 });
+		expect(onScreenAt(ALBUM, reveal, PACE, 13_000)).toEqual({ step: 1, since: 13_000 });
+		expect(onScreenAt(ALBUM, reveal, PACE, 17_500)).toEqual({ step: 2, since: 17_500 });
+		expect(onScreenAt(ALBUM, reveal, PACE, 20_500)).toEqual({ step: 3, since: 20_500 });
+		// The last step stays.
+		expect(onScreenAt(ALBUM, reveal, PACE, 99_000)).toEqual({ step: 3, since: 20_500 });
+	});
+
+	it('starts where the host hurried it to', () => {
+		const reveal = { album: 0, from: 2, at: 50_000 };
+		expect(onScreenAt(ALBUM, reveal, PACE, 50_100)).toEqual({ step: 2, since: 50_000 });
+		expect(onScreenAt(ALBUM, reveal, PACE, null)).toEqual({ step: 2, since: 50_000 });
+	});
+
+	it('lights the words a description rescued, once it shows', () => {
+		expect(litIn(ALBUM, 1).size).toBe(0);
+		const lit = litIn(ALBUM, 2);
+		expect([...(lit.get(0) ?? [])]).toEqual([1]);
+		expect([...(lit.get(2) ?? [])]).toEqual([0]);
+	});
+});
