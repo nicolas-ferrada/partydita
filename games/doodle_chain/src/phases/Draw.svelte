@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A drawing turn: the phrase to draw over the pad, or in streamer mode a line that says it's in
-	// the secret card; the draw kit's pad, as big as the screen leaves it, and its tools under it;
-	// "Listo"; who's done; and what the room said. Each stroke, once done, and each undo, changes the
+	// the secret card; the draw kit's pad, as big as the screen leaves it; and under it, or beside it
+	// on a screen wider than tall, its tools, "Listo", who's done and what the room said. Each stroke, once done, and each undo, changes the
 	// work, which goes as `work.ts` says. A stroke that would make the drawing more than the room
 	// takes doesn't go in, and a line says to undo one. Once the time ran out, the pad takes nothing
 	// more.
@@ -116,30 +116,35 @@
 			oncommit={commit}
 		/>
 	</div>
-	{#if full}
-		<p class="full" role="status">{play.t('draw.full')}</p>
-	{/if}
-	<DrawTools
-		kit={play.kit}
-		{ink}
-		{thickness}
-		{eraser}
-		canUndo={drawing.length > 0 && !ended}
-		onink={(next) => {
-			ink = next;
-			eraser = false;
-		}}
-		onthickness={(next) => (thickness = next)}
-		oneraser={(next) => (eraser = next)}
-		onundo={undo}
-	/>
-	<Deliver {play} isIn={deliverable.isIn} {ended} disabled={!may} ondeliver={deliver} />
-	{@render note()}
-	<Progress {view} {play} />
+	<div class="side">
+		{#if full}
+			<p class="full" role="status">{play.t('draw.full')}</p>
+		{/if}
+		<DrawTools
+			kit={play.kit}
+			{ink}
+			{thickness}
+			{eraser}
+			canUndo={drawing.length > 0 && !ended}
+			onink={(next) => {
+				ink = next;
+				eraser = false;
+			}}
+			onthickness={(next) => (thickness = next)}
+			oneraser={(next) => (eraser = next)}
+			onundo={undo}
+		/>
+		<Deliver {play} isIn={deliverable.isIn} {ended} disabled={!may} ondeliver={deliver} />
+		{@render note()}
+		<Progress {view} {play} />
+	</div>
 </div>
 
 <style>
-	/* A column the height of the place, the pad taking what the rest leaves. */
+	/* A column the height of the place, the pad taking what the rest leaves, and the rest under it.
+	   Where that's less than the pad's least, as at 200% zoom, the column scrolls within itself,
+	   since the frame that it fills never scrolls; it does so too out from under streamer mode's
+	   secret card (--under). Its padding keeps the focus rings in it. */
 	.turn {
 		box-sizing: border-box;
 		display: flex;
@@ -150,6 +155,27 @@
 		min-height: 0;
 		max-width: var(--kit-piece);
 		margin-inline: auto;
+		padding: var(--ui-space-1) var(--ui-space-1) max(var(--ui-space-1), var(--under, 0px));
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scroll-padding-bottom: var(--under, 0px);
+	}
+
+	/* On a screen wider than tall, as a computer's or a phone turned sideways, the rest goes beside
+	   the pad, which grows: as wide as the column, the tools then sit under the header's help, which
+	   the d-pad reaches from them, since a press on the pad moves its pen. Taller than the pad's
+	   row, they go past its foot, and the column scrolls to them, the pad keeping to what shows. */
+	@media (orientation: landscape) {
+		.turn {
+			display: grid;
+			grid-template:
+				'phrase phrase' auto
+				'pad side' minmax(120px, 1fr)
+				/ minmax(0, 1fr) var(--side-width);
+			gap: var(--ui-space-2) var(--ui-space-4);
+			max-width: none;
+			--side-width: 300px;
+		}
 	}
 
 	p {
@@ -160,6 +186,7 @@
 	.phrase {
 		display: flex;
 		flex-direction: column;
+		grid-area: phrase;
 		align-items: center;
 		color: var(--ui-text);
 		text-align: center;
@@ -177,8 +204,10 @@
 	/* In streamer mode, where the phrase would be: that it's in the secret card. */
 	.elsewhere {
 		display: flex;
+		grid-area: phrase;
 		align-items: center;
 		align-self: center;
+		justify-self: center;
 		gap: var(--ui-space-2);
 		padding: var(--ui-space-2) var(--ui-space-4);
 		border-radius: var(--ui-radius-chip);
@@ -188,9 +217,19 @@
 		text-align: center;
 	}
 
+	/* Never so small that the paper can't be drawn on, nor so big that, zoomed in, it can't show
+	   whole above the secret card. */
 	.pad {
 		flex: 1;
-		min-height: 160px;
+		grid-area: pad;
+		min-height: 120px;
+	}
+
+	.side {
+		display: flex;
+		flex-direction: column;
+		grid-area: side;
+		gap: var(--ui-space-2);
 	}
 
 	.full {
