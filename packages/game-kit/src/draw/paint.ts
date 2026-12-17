@@ -1,7 +1,12 @@
 // A drawing painted on a 2D canvas whose transform maps the square's units onto its pixels: each
-// stroke a smooth line through its points' midpoints, with round ends and joints, and a single point
-// as a dot. The same painting for the pad, its replay and a picture to share, so that a drawing looks
-// the same wherever it shows.
+// stroke straight from point to point, with round ends and joints, and a single point as a dot. The
+// same painting for the pad, its replay and a picture to share, so that a drawing looks the same
+// wherever it shows.
+//
+// Straight, not curved through the points' midpoints: a stroke is thinned out as it ends, and a curve
+// through the few points left would round its corners off, moving them under the player's finger.
+// Straight, the thinned stroke stays within the thinning's tolerance of the one drawn, and a finger's
+// points come close enough together for its curves to look round.
 import { colorOf, coordOf as c, type Drawing, PAPER, SIDE, type Stroke, widthOf } from './drawing';
 
 /** The part of a canvas's 2D context the painting uses. */
@@ -14,7 +19,6 @@ export interface Pen {
 	beginPath(): void;
 	moveTo(x: number, y: number): void;
 	lineTo(x: number, y: number): void;
-	quadraticCurveTo(cpx: number, cpy: number, x: number, y: number): void;
 	arc(x: number, y: number, radius: number, startAngle: number, endAngle: number): void;
 	fill(): void;
 	stroke(): void;
@@ -44,13 +48,7 @@ export function paintStroke(pen: Pen, stroke: Stroke): void {
 	pen.lineCap = 'round';
 	pen.lineJoin = 'round';
 	pen.moveTo(c(points, 0), c(points, 1));
-	// Each point but the ends bends the line on its way to the middle of it and the next.
-	for (let i = 1; i < count - 1; i++) {
-		const x = c(points, i * 2);
-		const y = c(points, i * 2 + 1);
-		pen.quadraticCurveTo(x, y, (x + c(points, i * 2 + 2)) / 2, (y + c(points, i * 2 + 3)) / 2);
-	}
-	pen.lineTo(c(points, count * 2 - 2), c(points, count * 2 - 1));
+	for (let i = 1; i < count; i++) pen.lineTo(c(points, i * 2), c(points, i * 2 + 1));
 	pen.stroke();
 }
 
