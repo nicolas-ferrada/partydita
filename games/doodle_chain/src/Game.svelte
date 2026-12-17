@@ -1,0 +1,275 @@
+<script lang="ts">
+	// Garabato en cadena's screen: in its frame, under a header with the phase's title, which turn or
+	// album, the turn's timer and the rules, the phase the room is in, drawn from its public view and
+	// the player's own private one alone. Each turn mounts its work afresh. The host ends the game
+	// from the header, asked first. While the room opens again, a banner says so and nothing goes
+	// out. A game that started while the player was in the room shows its line over its first phase.
+	// What the room refused says why under the phase, or in a turn, under "Listo". A turn needs the
+	// screen's height, and a drawing turn fills it, the pad taking what's left. Its sounds play as
+	// the room's news comes. In streamer mode, the phrase to draw shows only in the secret card.
+	import {
+		ActionNote,
+		EndGameButton,
+		EndGameDialog,
+		Frame,
+		Header,
+		IconButton,
+		ICONS,
+		namesOf,
+		RulesDialog,
+		SecretCard,
+		type GameContext,
+		type Timers,
+	} from '@partydita/game-kit';
+	import { endGame, readBlob } from '@partydita/protocol';
+	import { untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
+	import { fade } from 'svelte/transition';
+	import { createDoodleAsks, type AskKind } from './asks';
+	import { createBlobs } from './blobs';
+	import { enterOf, headerOf } from './header';
+	import Watching from './parts/Watching.svelte';
+	import Describe from './phases/Describe.svelte';
+	import Draw from './phases/Draw.svelte';
+	import GameOver from './phases/GameOver.svelte';
+	import Reveal from './phases/Reveal.svelte';
+	import Write from './phases/Write.svelte';
+	import type { Play } from './play';
+	import { sayRefusal } from './refusals';
+	import { screenOf } from './screen';
+	import { doodleSounds } from './sounds';
+	import type { en } from './texts/en';
+
+	let { context }: { context: GameContext<typeof en> } = $props();
+
+	// Actions that its turn or album guards go without the step: a turn's clock brought forward
+	// moves the step, and the work must land anyway.
+	const AT_STEP: readonly AskKind[] = ['finish', 'end'];
+
+	// The game's for as long as it's mounted.
+	const given = untrack(() => context);
+	const { t, kit } = given;
+	const room = fromStore(given.room);
+	const asks = createDoodleAsks(given.act);
+	const asked = fromStore(asks);
+	const blobs = createBlobs((id) => given.act(readBlob(id)));
+
+	const screen = $derived(screenOf(room.current));
+	const game = $derived(screen.game);
+	const heading = $derived(game && headerOf(game, screen.deadline));
+	const turn = $derived(
+		game?.phase === 'write' || game?.phase === 'draw' || game?.phase === 'describe',
+	);
+	// The phrase the player draws, which streamer mode keeps in the secret card alone.
+	const phrase = $derived(
+		game?.phase === 'draw' && screen.own?.prev?.kind === 'text' ? screen.own.prev.text : null,
+	);
+	const secret = $derived(screen.streamerMode && phrase !== null);
+
+	const sounds = doodleSounds(given.sound, given.clock);
+	$effect(() => sounds.hear(screen));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen), 250);
+		return () => window.clearInterval(timer);
+	});
+
+	// A turn's field, the phone's keyboard and the pad need the screen's height.
+	$effect(() => (turn ? given.claimHeight() : undefined));
+
+	const timers: Timers = {
+		setTimeout: (run, ms) => window.setTimeout(run, ms),
+		clearTimeout: (id) => window.clearTimeout(id),
+	};
+
+	const play: Play = {
+		t,
+		kit,
+		clock: given.clock,
+		timers,
+		get you() {
+			return screen.you;
+		},
+		seatOf: (id) => screen.seats.get(id),
+		...namesOf(kit, () => screen),
+		points: (count) => t('points', { count }),
+		send(kind, action) {
+			if (!screen.live) return Promise.resolve(null);
+			return asks.send(kind, action, screen.step, { atStep: AT_STEP.includes(kind) });
+		},
+		act: (action) => given.act(action),
+		blobs,
+		claimBack: (onBack, claim) => given.claimBack(onBack, claim),
+		sound: sounds,
+	};
+
+	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	const startLine = $derived(room.current.started);
+
+	// A layer of the game's own over its screen: the rules, or the end of the game asked.
+	let layer = $state<'rules' | 'end' | null>(null);
+	const close = (): void => {
+		layer = null;
+	};
+
+	// The game fades out as it ends, unless the player asks for less motion.
+	const exit = (): number =>
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+</script>
+
+{#snippet note()}
+	<ActionNote
+		{kit}
+		note={asked.current.note}
+		step={screen.step}
+		say={(refusal) => sayRefusal(t, kit, refusal)}
+		onretry={asks.retry}
+	/>
+{/snippet}
+
+{#snippet secretCard()}
+	<SecretCard {kit} memory={given.kitMemory}>
+		<span class="phrase">
+			<span>{t('draw.card')}</span>
+			<strong>{phrase}</strong>
+		</span>
+	</SecretCard>
+{/snippet}
+
+<div class="doodle" out:fade={{ duration: exit() }}>
+	<Frame
+		{kit}
+		live={screen.live}
+		crowd={screen.crowd}
+		share={given.share}
+		again={given.again}
+		family={given.family}
+		enter={game ? enterOf(game) : ''}
+		startLine={startLine ? t('startLine') : null}
+		covered={layer !== null}
+		fill={game?.phase === 'draw' && !screen.watching && screen.own !== null}
+		secret={secret ? secretCard : undefined}
+	>
+		{#snippet header()}
+			<Header
+				{kit}
+				title={heading ? t(heading.title) : ''}
+				aside={heading?.count
+					? t(heading.count.key, { n: heading.count.n, total: heading.count.total })
+					: ''}
+				deadline={heading?.deadline ?? null}
+				urgentUnder={heading?.urgentUnder ?? 0}
+				clock={play.clock}
+			>
+				{#snippet help()}
+					<IconButton
+						icon={ICONS.help}
+						label={kit('kit.rules')}
+						haspopup="dialog"
+						onclick={() => (layer = 'rules')}
+					/>
+					{#if screen.hosting}
+						<EndGameButton
+							{kit}
+							disabled={!screen.live || waiting('end')}
+							onclick={() => (layer = 'end')}
+						/>
+					{/if}
+				{/snippet}
+			</Header>
+		{/snippet}
+
+		{#snippet layers()}
+			{#if layer === 'rules'}
+				<RulesDialog
+					{kit}
+					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					claimBack={play.claimBack}
+					onclose={close}
+				/>
+			{:else if layer === 'end'}
+				<EndGameDialog
+					{kit}
+					disabled={!screen.live}
+					claimBack={play.claimBack}
+					onclose={close}
+					onend={() => play.send('end', endGame())}
+				/>
+			{/if}
+		{/snippet}
+
+		{#if game === null}
+			<p class="unknown">{t('unknown')}</p>
+		{:else if game.phase === 'reveal'}
+			<Reveal
+				view={game.view}
+				{screen}
+				{play}
+				liking={waiting('like')}
+				hurrying={waiting('next')}
+			/>
+		{:else if game.phase === 'game_over'}
+			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
+		{:else if screen.watching || screen.own === null}
+			<Watching view={game.view} {screen} {play} />
+		{:else}
+			{#key game.view.turn}
+				{#if game.phase === 'write'}
+					<Write
+						view={game.view}
+						{screen}
+						{play}
+						sending={waiting('done')}
+						asking={waiting('idea')}
+						{note}
+					/>
+				{:else if game.phase === 'draw'}
+					<Draw view={game.view} {screen} {play} sending={waiting('done')} {note} />
+				{:else}
+					<Describe view={game.view} {screen} {play} sending={waiting('done')} {note} />
+				{/if}
+			{/key}
+		{/if}
+		<!-- A turn's work says it under "Listo". -->
+		{#if !turn || screen.watching || screen.own === null}
+			{@render note()}
+		{/if}
+	</Frame>
+</div>
+
+<style>
+	/* The game's whole place under the strip, which its frame fills. */
+	.doodle {
+		height: 100%;
+	}
+
+	.unknown {
+		margin: 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
+		text-align: center;
+	}
+
+	/* In the secret card, the phrase to draw, big in the card's middle, each size a share of the
+	   card's width. */
+	.phrase {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: calc(var(--card) * 0.03) calc(var(--card) * 0.08);
+		border-radius: var(--ui-radius-field);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font-size: max(12px, calc(var(--card) * 0.075));
+		font-weight: 700;
+		line-height: 1.2;
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+
+	.phrase strong {
+		font-size: max(14px, calc(var(--card) * 0.1));
+		font-weight: 700;
+		line-height: 1.15;
+	}
+</style>

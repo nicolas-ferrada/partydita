@@ -8,6 +8,7 @@ import {
 	leaveRoom,
 	openAwards,
 	playAgain,
+	readBlob,
 	removeBot,
 	removePlayer,
 	renameInRoom,
@@ -24,6 +25,7 @@ import {
 	transferHost,
 	type AgainErrorCode,
 	type OpenAwardsErrorCode,
+	type ReadBlobErrorCode,
 	type RemovePlayerErrorCode,
 	type ReportReason,
 	type StartGameErrorCode,
@@ -201,5 +203,17 @@ describe('the room’s actions for games', () => {
 		const lobby: AgainErrorCode = 'in_game';
 		expect(playAgain().errors).toContain(full);
 		expect(playAgain().errors).not.toContain(lobby);
+	});
+});
+
+describe('reading a game’s blob', () => {
+	it('names it by its id, and lists what the room may answer besides any action’s', () => {
+		expect(readBlob('0:1')).toEqual({
+			type: 'room.blob',
+			payload: { id: '0:1' },
+			errors: ['not_allowed', 'unknown_blob'],
+		});
+		const code: ReadBlobErrorCode = 'unknown_blob';
+		expect(readBlob('2:3').errors).toContain(code);
 	});
 });

@@ -127,7 +127,7 @@ describe('GAMES', () => {
 		expect(secretCardGames(GAMES).map(({ id }) => id)).toEqual(['impostor', 'rate', 'twenty_one']);
 		for (const { id, entry } of listedGames(ALL_GAMES)) {
 			expect(entry.secretCard, id).toBe(
-				['impostor', 'rate', 'twenty_one'].includes(id) ? true : undefined,
+				['impostor', 'rate', 'twenty_one', 'doodle_chain'].includes(id) ? true : undefined,
 			);
 		}
 	});
@@ -234,9 +234,12 @@ describe('GAMES', () => {
 });
 
 describe('the extra games', () => {
-	it('are none today: ¡Cambio!, the first, is one of every build’s games now', () => {
-		expect(EXTRA_GAMES).toEqual({});
-		expect(ALL_GAMES).toEqual(GAMES);
+	it('are Garabato en cadena alone today, which the dev environment’s server plays', () => {
+		expect(Object.keys(EXTRA_GAMES)).toEqual(['doodle_chain']);
+		expect(ALL_GAMES).toEqual({ ...GAMES, ...EXTRA_GAMES });
+		expect(secretCardGames(offeredGames('doodle_chain')).map(({ id }) => id)).toContain(
+			'doodle_chain',
+		);
 	});
 
 	it('are listed by no build whose setting names none, as production’s', () => {

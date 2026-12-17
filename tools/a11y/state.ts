@@ -93,6 +93,11 @@ export interface FakedRoom {
 	 * so, then closes as refused, with the code as its reason, and no `welcome` comes.
 	 */
 	readonly refused?: string;
+	/**
+	 * The drawings a game keeps, by their blob id, as `room.blob` answers them: any other action is
+	 * answered with an `ack`.
+	 */
+	readonly blobs?: Readonly<Record<string, string>>;
 }
 
 export interface State {
