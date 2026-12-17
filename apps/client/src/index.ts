@@ -86,6 +86,7 @@ import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
 import { leaveBehind } from './leaveBehind';
 import { followLevels } from './levels';
+import { dropLinkSourceFromAddress } from './linkSourceAddress';
 import { followLiveEnd } from './liveEnd';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
@@ -164,6 +165,9 @@ errorReports.setPlatform(platform.id);
 // as it was created, from the page's query before anything takes parameters out of the address, or
 // from its launch: in memory only, sent as a player accepts the terms and on every room's socket.
 const arrival = arrivalFrom(platform.roomPlatform, platform.linkSource);
+// Once read, the source leaves the address: it reads clean for the stay, and an address copied from
+// the bar doesn't pass it on.
+dropLinkSourceFromAddress(window);
 // The room the page was opened with, and whether it was opened for the Daily Trivia, read before a
 // provider's sign-in that came back with it takes its parameters out of the address.
 const linked = roomInAddress(window.location.search);
