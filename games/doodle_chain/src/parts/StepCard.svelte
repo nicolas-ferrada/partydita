@@ -180,7 +180,7 @@
 
 	/* A drawing as tall as a phone's height leaves room for the step around it. */
 	.drawing {
-		width: min(100%, 48dvh);
+		width: min(100%, calc(48dvh / var(--ui-scale)));
 		margin-inline: auto;
 	}
 

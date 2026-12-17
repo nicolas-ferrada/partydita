@@ -85,7 +85,7 @@
 <style>
 	/* As wide as the column, but never taller than a phone's height leaves room for the field. */
 	.drawing {
-		width: min(100%, 52dvh);
+		width: min(100%, calc(52dvh / var(--ui-scale)));
 		margin-inline: auto;
 	}
 </style>
