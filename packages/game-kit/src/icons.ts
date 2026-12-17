@@ -3,7 +3,9 @@
 // @material-design-icons/svg package, version 0.14.15, under its license in
 // material-icons-license.txt beside this file. The timer and the bot are its outlined set's, as the
 // production client's are. Each is the path of a 24-unit square, filled. The crowd and the star are
-// modules of their own, which the app draws without the rest.
+// modules of their own, which the app draws without the rest. The eraser isn't in that set: it's
+// Material Symbols' rounded, filled one (@material-symbols/svg-400, version 0.51.0), under the same
+// license, in that set's own square.
 import { CROWD } from './crowdIcon';
 import { STAR } from './starIcon';
 
@@ -84,6 +86,16 @@ export const ICONS = {
 	openWith: shape(
 		'M10.5 9h3c.28 0 .5-.22.5-.5V6h1.79c.45 0 .67-.54.35-.85l-3.79-3.79c-.2-.2-.51-.2-.71 0L7.85 5.15a.5.5 0 0 0 .36.85H10v2.5c0 .28.22.5.5.5zm-2 1H6V8.21c0-.45-.54-.67-.85-.35l-3.79 3.79c-.2.2-.2.51 0 .71l3.79 3.79a.5.5 0 0 0 .85-.36V14h2.5c.28 0 .5-.22.5-.5v-3c0-.28-.22-.5-.5-.5zm14.15 1.65-3.79-3.79a.501.501 0 0 0-.86.35V10h-2.5c-.28 0-.5.22-.5.5v3c0 .28.22.5.5.5H18v1.79c0 .45.54.67.85.35l3.79-3.79c.2-.19.2-.51.01-.7zM13.5 15h-3c-.28 0-.5.22-.5.5V18H8.21c-.45 0-.67.54-.35.85l3.79 3.79c.2.2.51.2.71 0l3.79-3.79a.5.5 0 0 0-.35-.85H14v-2.5c0-.28-.22-.5-.5-.5z',
 	),
+	undo: shape(
+		'M12.5 8c-2.65 0-5.05.99-6.9 2.6L3.71 8.71C3.08 8.08 2 8.52 2 9.41V15c0 .55.45 1 1 1h5.59c.89 0 1.34-1.08.71-1.71l-1.91-1.91c1.39-1.16 3.16-1.88 5.12-1.88 3.16 0 5.89 1.84 7.19 4.5.27.56.91.84 1.5.64.71-.23 1.07-1.04.75-1.72C20.23 10.42 16.65 8 12.5 8z',
+	),
+	replay: shape(
+		'M12 5V2.21c0-.45-.54-.67-.85-.35l-3.8 3.79c-.2.2-.2.51 0 .71l3.79 3.79c.32.31.86.09.86-.36V7c3.73 0 6.68 3.42 5.86 7.29-.47 2.27-2.31 4.1-4.57 4.57-3.57.75-6.75-1.7-7.23-5.01a1 1 0 0 0-.98-.85c-.6 0-1.08.53-1 1.13.62 4.39 4.8 7.64 9.53 6.72 3.12-.61 5.63-3.12 6.24-6.24C20.84 9.48 16.94 5 12 5z',
+	),
+	eraser: {
+		d: 'M678-220h173q13 0 21.5 8.5T881-190q0 13-8.5 21.5T851-160H618l60-60Zm-486 60q-6 0-11.5-2t-10.5-7l-72-75q-18-17-17.5-41.5T97-327l458-498q16-17 40.5-17t41.5 17l205 215q17 17 18 42t-16 42L512-170q-5 5-10.5 7.5T490-160H192Z',
+		viewBox: '0 -960 960 960',
+	},
 } as const satisfies Readonly<Record<string, IconShape>>;
 
 export type KitIcon = keyof typeof ICONS;
