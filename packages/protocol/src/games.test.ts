@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isErrorCode } from './errors';
-import { GAME_IDS, GAME_MIN_PLAYERS, readGameId, STALE_ERROR_CODES, type GameId } from './games';
+import {
+	GAME_IDS,
+	GAME_MIN_PERSONS,
+	GAME_MIN_PLAYERS,
+	readGameId,
+	STALE_ERROR_CODES,
+	type GameId,
+} from './games';
 
 describe('GAME_IDS', () => {
 	it('ends with the night’s awards, which close the night after every game it plays', () => {
@@ -33,10 +40,17 @@ describe('GAME_MIN_PLAYERS', () => {
 			hidden_word: 2,
 			quiz: 2,
 			twenty_one: 2,
+			doodle_chain: 3,
 			awards: 1,
 			cambio: 2,
 		});
 		expect(Object.keys(GAME_MIN_PLAYERS).sort()).toEqual([...GAME_IDS].sort());
+	});
+});
+
+describe('GAME_MIN_PERSONS', () => {
+	it('gives the persons a game needs besides its fewest players, as the API’s games table does', () => {
+		expect(GAME_MIN_PERSONS).toEqual({ doodle_chain: 3 });
 	});
 });
 
