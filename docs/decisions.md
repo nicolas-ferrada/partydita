@@ -4163,7 +4163,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Start counts persons:** the protocol's `GAME_MIN_PERSONS` (3 here), which the lobby's Start and the app's wait for players both read, with a line that bots play but don't count.
   - **The tools beside the pad on a screen wider than tall:** the pad grows, and the d-pad reaches the header's help from the tools, since a press on the pad moves its pen.
 - **Why:** each one keeps a player's work, or keeps the game fair, with nothing the contract doesn't say.
-- **What it costs:** 0.51 KB brotli of the entry, 249.28 to 249.79 KB of its 250, by the game's name and card, which every build carries, `room.blob`'s reading and the persons a game needs [M: `npm run check:size`, at `dev`'s 505ef5e9 and on this branch]. 0.21 KB is left.
+- **What it costs:** 0.53 KB brotli of the entry, 249.29 to 249.82 KB of its 250, by the game's name and card, which every build carries, `room.blob`'s reading and the persons a game needs [M: CI's `npm run check:size`, at `dev`'s 505ef5e9 and on this branch]. 0.17 KB is left.
 - **Rejected alternatives:**
   - **Everything secret in streamer mode,** the phrases and descriptions too: a field the player types in can't be face down, and the secret card holds one thing.
   - **A draft on each key or each point of a stroke:** many more messages for the same work, which the contract's pause asks against.
