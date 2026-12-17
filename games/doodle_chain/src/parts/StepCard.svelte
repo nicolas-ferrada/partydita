@@ -28,6 +28,7 @@
 		step,
 		index,
 		play,
+		live,
 		replay,
 		lit,
 		rescued,
@@ -37,6 +38,8 @@
 		/** Its place in the album, from 0: the first is the phrase written. */
 		index: number;
 		play: Play;
+		/** The room is live: a drawing it didn't give is asked for again as it comes back. */
+		live: boolean;
 		/** For a drawing on screen, when its replay started and how long it takes; null for whole. */
 		replay: { readonly since: number; readonly ms: number } | null;
 		/** Its words lit up. */
@@ -55,7 +58,7 @@
 	let drawing = $state.raw<Drawing | undefined>();
 	$effect(() => {
 		const id = blob;
-		if (id === null) return;
+		if (id === null || !live) return;
 		let gone = false;
 		void play.blobs.get(id).then((got) => {
 			if (!gone) drawing = got;

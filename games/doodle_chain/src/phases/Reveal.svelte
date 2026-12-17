@@ -96,6 +96,7 @@
 					{step}
 					index={at}
 					{play}
+					live={screen.live}
 					replay={at === on.step ? { since: on.since, ms: view.pace.drawing } : null}
 					lit={lit.get(at)}
 					rescued={rescuedOf(step, at)}
