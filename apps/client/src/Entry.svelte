@@ -34,6 +34,7 @@
 	import {
 		NICKNAME_MAX_LENGTH,
 		WEB_SIGN_IN_PROVIDERS,
+		type Arrival,
 		type OAuthStart,
 		type WebSignInProvider,
 	} from '@partydita/protocol';
@@ -63,6 +64,7 @@
 	let {
 		i18n,
 		session,
+		arrival,
 		invited,
 		openPage,
 		top,
@@ -80,6 +82,8 @@
 		i18n: I18n;
 		/** Keeps the guest's session once the server answers it. */
 		session: Pick<Session, 'replaceWith'>;
+		/** Where the player plays and the source of the link that brought them, which the guest's sends. */
+		arrival: Arrival;
 		/** The code of the room the page's link invites the player to, if any. */
 		invited: string | undefined;
 		/** Opens the terms outside the app, where a plain link can't. */
@@ -174,7 +178,7 @@
 		refused = undefined;
 		failure = undefined;
 		chooseStart?.(friends);
-		const entered = await enterAsGuest(session, nickname);
+		const entered = await enterAsGuest(session, nickname, arrival);
 		pressed = undefined;
 		if (entered.kind === 'maintenance') onMaintenance(() => enter(friends));
 		else if (entered.kind === 'refused') {

@@ -109,6 +109,7 @@ describe('the entry drawn', () => {
 			props: {
 				i18n,
 				session: { replaceWith: unexpected },
+				arrival: { platform: 'web' },
 				invited,
 				openPage: undefined,
 				top: 0,

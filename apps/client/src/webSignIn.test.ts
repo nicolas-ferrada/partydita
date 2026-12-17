@@ -124,6 +124,7 @@ function setup({ saved, back }: { saved?: string; back?: LoginReturn } = {}) {
 	const webSignIn = createWebSignIn({
 		session,
 		redirect,
+		arrival: { platform: 'android', from: 'bio' },
 		onMaintenance: (step) => steps.push(step),
 	});
 	const states: WebSignInState[] = [];
@@ -417,14 +418,18 @@ describe('an account that hasn’t accepted the terms', () => {
 		expect(flow.calls).toEqual([]);
 	});
 
-	it('is signed in once the player accepts, with this version’s terms and no token', async () => {
+	it('is signed in once the player accepts, with this version’s terms, no token, where they play and the link’s source', async () => {
 		const token = sessionToken('user');
 		const flow = setup({ back });
 		await flow.webSignIn.start();
 		flow.answer(PENDING_ACCEPT, signedIn(token));
 		await expect(flow.webSignIn.accept()).resolves.toEqual({ kind: 'in' });
 		expect(flow.calls).toEqual([
-			{ path: PENDING_ACCEPT, body: { consent: CONSENT_VERSION }, session: undefined },
+			{
+				path: PENDING_ACCEPT,
+				body: { consent: CONSENT_VERSION, platform: 'android', from: 'bio' },
+				session: undefined,
+			},
 		]);
 		expect(flow.webSignIn.state).toEqual({ kind: 'idle' });
 		expect(flow.kept()).toBe(token);

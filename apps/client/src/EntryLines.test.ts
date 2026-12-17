@@ -43,6 +43,7 @@ function drawn(
 		props: {
 			i18n: i18nIn(locale),
 			session: { replaceWith: unexpected },
+			arrival: { platform: 'web' },
 			openPage: undefined,
 			top: 0,
 			invited,

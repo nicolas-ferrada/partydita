@@ -10,6 +10,21 @@ describe('roomSocketPath', () => {
 		);
 	});
 
+	it('says the source of the link that brought the player next to the platform, only with one', () => {
+		expect(roomSocketPath(roomId, 'tkt', 'web', { from: 'ad-tiktok' })).toBe(
+			`/api/rooms/${roomId}/ws?ticket=tkt&platform=web&from=ad-tiktok`,
+		);
+		expect(
+			roomSocketPath(roomId, 'tkt', 'android', { from: 'invite', live: true, audience: true }),
+		).toBe(`/api/rooms/${roomId}/ws?ticket=tkt&platform=android&from=invite&live=1&audience=1`);
+		expect(roomSocketPath(roomId, 'tkt', 'web', { from: undefined })).toBe(
+			roomSocketPath(roomId, 'tkt', 'web'),
+		);
+		expect(roomSocketPath(roomId, 'tkt', 'web')).not.toContain('from');
+		const sly = roomSocketPath(roomId, 'a&from=bio', 'web');
+		expect(new URLSearchParams(sly.split('?')[1]).has('from')).toBe(false);
+	});
+
 	it('asks to go back to the audience only for a player who was in it', () => {
 		expect(roomSocketPath(roomId, 'tkt', 'web', { audience: true })).toBe(
 			`/api/rooms/${roomId}/ws?ticket=tkt&platform=web&audience=1`,

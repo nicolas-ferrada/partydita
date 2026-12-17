@@ -70,6 +70,7 @@ const SCREENS = {
 			draw(Entry, {
 				i18n,
 				session: { replaceWith: unexpected },
+				arrival: { platform: 'web' },
 				invited: undefined,
 				openPage: undefined,
 				top: 0,

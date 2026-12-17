@@ -9,5 +9,5 @@ export function pickPlatform(
 ): Platform {
 	return isDiscordActivity(query)
 		? createDiscordPlatform({ clientId: discordClientId, query, timers: window })
-		: createWebPlatform();
+		: createWebPlatform(query);
 }

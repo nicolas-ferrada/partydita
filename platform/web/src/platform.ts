@@ -1,5 +1,6 @@
 // The web platform, created from what the browser offers.
 import { identityStorage, preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
+import { FROM_PARAM, linkSource } from '@partydita/protocol';
 import { createWebClipboard } from './copy';
 import { createWebImageShare } from './imageShare';
 import { createWebInvite } from './invite';
@@ -11,7 +12,8 @@ import { createWebTextShare } from './textShare';
 const pageReferrer = (): string | undefined =>
 	typeof document === 'undefined' ? undefined : document.referrer;
 
-export function createWebPlatform(): Platform {
+/** The web platform, for a page whose query was `query` as it started: none in tests. */
+export function createWebPlatform(query: URLSearchParams = new URLSearchParams()): Platform {
 	const clipboard = createWebClipboard(() => window);
 	return {
 		id: 'web',
@@ -29,6 +31,11 @@ export function createWebPlatform(): Platform {
 			pageReferrer(),
 			preferenceStorage(() => window.sessionStorage),
 		),
+		// The address's `?from=`, in a browser and in the Google Play app alike, which opens the site.
+		// Read from the query as the page started, before anything takes parameters out of the
+		// address, and kept in memory only: a provider's sign-in, which comes back to an address of
+		// its own, doesn't bring it back.
+		linkSource: linkSource(query.get(FROM_PARAM)),
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.web',
 		// A player with no session signs in on the entry: as a guest, or with Discord or Google,
 		// whose sign-ins take the whole page there and back. A browser has no account of its own to

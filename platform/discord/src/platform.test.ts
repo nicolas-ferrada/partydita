@@ -328,6 +328,44 @@ describe('createDiscordPlatform', () => {
 		expect(roomPlatformFor(undefined)).toBe('discord');
 	});
 
+	it('reads the source of the link that launched it from the launch’s custom id, cleaned', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const sourceFor = (customId: string | undefined) => {
+			const query = new URLSearchParams(QUERY);
+			if (customId !== undefined) query.set('custom_id', customId);
+			return createDiscordPlatform({ timers: STILL, clientId: '123', query, loadSdk }).linkSource;
+		};
+		expect(sourceFor('streamer')).toBe('streamer');
+		expect(sourceFor('Discord-Server')).toBe('discord-server');
+		expect(sourceFor('a b/c')).toBe('abc');
+		expect(sourceFor('')).toBeUndefined();
+		expect(sourceFor(undefined)).toBeUndefined();
+		// The web's parameter means nothing in the Activity, whose address Discord writes.
+		const query = new URLSearchParams({ ...Object.fromEntries(QUERY), from: 'bio' });
+		expect(
+			createDiscordPlatform({ timers: STILL, clientId: '123', query, loadSdk }).linkSource,
+		).toBeUndefined();
+	});
+
+	it('keeps the launch’s custom id in memory only, writing nothing to the page’s storage', () => {
+		const written: string[] = [];
+		const store = {
+			getItem: () => null,
+			setItem: (key: string) => void written.push(key),
+			removeItem: () => {},
+		};
+		vi.stubGlobal('window', { localStorage: store, sessionStorage: store });
+		try {
+			const { loadSdk } = fakeSdk(() => Promise.resolve());
+			const query = new URLSearchParams({ ...Object.fromEntries(QUERY), custom_id: 'streamer' });
+			const platform = createDiscordPlatform({ timers: STILL, clientId: '123', query, loadSdk });
+			expect(platform.linkSource).toBe('streamer');
+			expect(written).toEqual([]);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	// Its SDK reads Discord's locale only once authenticated with a token not every sign-in gives.
 	it('reports no locale', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());

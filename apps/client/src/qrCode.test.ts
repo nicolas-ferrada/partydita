@@ -35,7 +35,7 @@ describe('qrSquares', () => {
 		});
 		qrSquares(linkTo('KMRT'));
 		expect(vi.mocked(encode).mock.calls.map(([text]) => text)).toEqual([
-			`${SITE}/?room=KMRT&lang=es`,
+			`${SITE}/?room=KMRT&lang=es&from=invite`,
 		]);
 	});
 
@@ -56,8 +56,12 @@ describe('qrSquares', () => {
 	});
 
 	it('fits a room’s link in a small code, at medium error correction', () => {
-		const { size } = qrSquares(`${SITE}/?room=KMRT&lang=es`);
-		// Version 3, 29 modules a side, and the border.
-		expect(size).toBe(29 + 2 * QUIET_ZONE);
+		const { linkTo } = roomInvites(UNAVAILABLE, roomLinker(SITE, PROXY), {
+			locale: 'es',
+			t: translator('es'),
+		});
+		const { size } = qrSquares(linkTo('KMRT'));
+		// Version 4, 33 modules a side, and the border.
+		expect(size).toBe(33 + 2 * QUIET_ZONE);
 	});
 });
