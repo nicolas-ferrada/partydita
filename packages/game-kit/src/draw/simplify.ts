@@ -6,7 +6,10 @@ import { coordOf as c } from './drawing';
 /** How far a point may stray from the line and still go, in units: about a pixel on a phone. */
 export const SIMPLIFY_TOLERANCE = 1;
 
-/** The square of the distance from point `i` to the line through points `a` and `b`. */
+/**
+ * The square of the distance from point `i` to the segment between points `a` and `b`. The segment,
+ * not its whole line: a stroke that doubles back along its line, past an end, strays from it.
+ */
 function strayOf(points: readonly number[], i: number, a: number, b: number): number {
 	const ax = c(points, a * 2);
 	const ay = c(points, a * 2 + 1);
@@ -15,9 +18,11 @@ function strayOf(points: readonly number[], i: number, a: number, b: number): nu
 	const px = c(points, i * 2) - ax;
 	const py = c(points, i * 2 + 1) - ay;
 	const length = dx * dx + dy * dy;
-	if (length === 0) return px * px + py * py;
-	const cross = px * dy - py * dx;
-	return (cross * cross) / length;
+	// How far along the segment the point falls, from 0 at `a` to 1 at `b`, kept on it.
+	const along = length === 0 ? 0 : Math.min(1, Math.max(0, (px * dx + py * dy) / length));
+	const ox = px - along * dx;
+	const oy = py - along * dy;
+	return ox * ox + oy * oy;
 }
 
 /** `points`, x then y, without the ones the stroke can do without, first and last always kept. */

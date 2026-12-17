@@ -22,6 +22,11 @@ describe('simplify', () => {
 		expect(simplify([0, 0, 5, 2, 10, 0])).toEqual([0, 0, 5, 2, 10, 0]);
 	});
 
+	it('keeps a stroke that doubles back along its own line, past where it ends', () => {
+		expect(simplify([100, 100, 400, 100, 200, 100])).toEqual([100, 100, 400, 100, 200, 100]);
+		expect(simplify([100, 100, 50, 100, 200, 100])).toEqual([100, 100, 50, 100, 200, 100]);
+	});
+
 	it('keeps a circle round with far fewer points', () => {
 		const circle = Array.from({ length: 400 }, (_, i) => {
 			const angle = (i / 400) * Math.PI * 2;
