@@ -5,6 +5,8 @@ import {
 	readCambioPrivate,
 	readDilemmaGame,
 	readDilemmaPrivate,
+	readDoodleChainGame,
+	readDoodleChainPrivate,
 	readHiddenWordGame,
 	readImpostorGame,
 	readImpostorPrivate,
@@ -42,6 +44,7 @@ const READERS: Readonly<
 	hidden_word: { game: readHiddenWordGame },
 	quiz: { game: readQuizGame, own: readQuizPrivate },
 	twenty_one: { game: readTwentyOneGame, own: readTwentyOnePrivate },
+	doodle_chain: { game: readDoodleChainGame, own: readDoodleChainPrivate },
 	awards: { game: readAwardsGame },
 	cambio: { game: readCambioGame, own: readCambioPrivate },
 };

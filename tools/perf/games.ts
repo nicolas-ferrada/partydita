@@ -247,6 +247,35 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 		},
 		own: { hand: 1, cards: [CARDS[0], '7D'], done: false },
 	}),
+	doodle_chain: (players, now) => ({
+		id: 'doodle_chain',
+		phase: 'draw',
+		deadline: now + MINUTE,
+		// Halfway through the first drawing turn, half the table done.
+		view: {
+			turn: 1,
+			turns: Math.min(players.length, 6),
+			seats: players,
+			players,
+			startedAt: now - 45_000,
+			endsAt: now + 45_000,
+			delivered: players.slice(1, Math.ceil(players.length / 2)),
+			albums: [],
+			reveal: null,
+			pace: { text: 3000, drawing: 3000, hold: 1500 },
+			likes: [],
+			scores: null,
+			winners: [],
+			endReason: null,
+			options: { timeScale: 1 },
+		},
+		own: {
+			role: 'player',
+			turn: 1,
+			chain: players.length - 1,
+			prev: { kind: 'text', text: 'A cat riding a bicycle' },
+		},
+	}),
 	shuffle: (players, now) => ({
 		id: 'shuffle',
 		phase: 'spin',
@@ -384,6 +413,12 @@ export const GAME_OVERS: Readonly<Record<string, GameOf>> = {
 	hidden_word: over('hidden_word', ended),
 	quiz: over('quiz', (players) => ({ ...ended(players), history: [] })),
 	twenty_one: over('twenty_one', ended),
+	doodle_chain: over('doodle_chain', (players) => ({
+		...ended(players),
+		startedAt: null,
+		endsAt: null,
+		delivered: [],
+	})),
 	shuffle: over('shuffle', ended),
 	awards: over(
 		'awards',
