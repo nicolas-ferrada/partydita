@@ -153,12 +153,22 @@ export async function fakeServer(
 			welcomesOf(undefined).welcomed();
 		};
 		socket.onMessage((frame) => {
-			const message = JSON.parse(String(frame)) as { t?: string; cid?: string };
+			const message = JSON.parse(String(frame)) as {
+				t?: string;
+				cid?: string;
+				type?: string;
+				payload?: { id?: string };
+			};
+			const blob =
+				message.type === 'room.blob' ? room.blobs?.[message.payload?.id ?? ''] : undefined;
 			if (message.t === 'hb') socket.send(JSON.stringify({ t: 'hb_ack' }));
 			else if (message.t === 'ping')
 				socket.send(JSON.stringify({ t: 'pong', cid: message.cid, now: serverNow() }));
 			else if (message.t === 'hello' || message.t === 'join') welcome();
-			else if (message.t === 'act') socket.send(JSON.stringify({ t: 'ack', cid: message.cid }));
+			else if (message.t === 'act' && blob !== undefined) {
+				const id = message.payload?.id;
+				socket.send(JSON.stringify({ t: 'blob', cid: message.cid, id, value: blob }));
+			} else if (message.t === 'act') socket.send(JSON.stringify({ t: 'ack', cid: message.cid }));
 		});
 		socket.onClose(() => sockets.delete(socket));
 		sockets.set(socket, room.id);
