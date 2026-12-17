@@ -4151,6 +4151,26 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Hiding it for good on a close,** as the cards: the night's start is the moment that matters most, so it shows once more then.
 - [M: unit tests: the view's night read where it comes, left out where it doesn't and refused off its shape; its phase before, at and after its start and end, and nothing before the server's clock is known; a close kept per night and phase on the device, for the page's life without storage, the night's start and another night shown again; its date in English, Spanish and Portuguese in four time zones, the day moving with them; the bubble drawn in each language on a phone and a computer, "Now" in its date's place, its close named before "Join", "Join" by the community's invite and described by its words, and giving way to the public room's chip and to the tip. `npm run check:a11y`'s `room/night-bubble`, `room/night-bubble/now`, `room/night-bubble/public` and `room/night-bubble/audience`; and at 339×660, the founder's phone, in Spanish and English, the bubble clear of Play. Not tested on a real phone, inside Discord, in the Android app, nor against a server that sends the night.]
 
+## 2026-12-17 · Garabato en cadena's screens
+
+- **Decision:** the agent's calls in building the drawing game's screens on the API's contract, which the founder may still change (`architecture.md` § 3.31):
+  - **Only where the dev environment's server plays it:** listed by `VITE_EXTRA_GAMES`, in the test build and the dev server, never production, until the server plays it there.
+  - **Streamer mode puts the phrase to draw in the secret card,** and a line where it would show says it's there. It's the one secret that breaks the game if the stream sees it: anyone in the chat could tell the describer. The phrase being written and the description being typed stay on screen, since a field can't go face down; the drawing received is the describer's to show.
+  - **A draft once the work stays the same for 1.5 s,** the contract's pause, after each change to the words, each stroke's end and each undo; never while a stroke is drawn, nor on each key.
+  - **What's on screen goes once more at the view's `endsAt`,** by itself, on the server's clock, even after "Done", which the room takes within its grace: a player who drew on to the last second, or whose earlier draft was lost, keeps their work. The pad and the field then take nothing more.
+  - **Only what the player made on this screen goes:** one who came back mid-turn, with nothing on screen, sends nothing over what the room holds of theirs.
+  - **No `at_step` on the game's actions** but "End game" and the podium's way back: the hurry moves the room's step under a player's work, and the server would refuse a draft, "Done", a like or the host's "Next" sent a moment before it.
+  - **Start counts persons:** the protocol's `GAME_MIN_PERSONS` (3 here), which the lobby's Start and the app's wait for players both read, with a line that bots play but don't count.
+  - **The tools beside the pad on a screen wider than tall:** the pad grows, and the d-pad reaches the header's help from the tools, since a press on the pad moves its pen.
+- **Why:** each one keeps a player's work, or keeps the game fair, with nothing the contract doesn't say.
+- **What it costs:** 0.51 KB brotli of the entry, 249.28 to 249.79 KB of its 250, by the game's name and card, which every build carries, `room.blob`'s reading and the persons a game needs [M: `npm run check:size`, at `dev`'s 505ef5e9 and on this branch]. 0.21 KB is left.
+- **Rejected alternatives:**
+  - **Everything secret in streamer mode,** the phrases and descriptions too: a field the player types in can't be face down, and the secret card holds one thing.
+  - **A draft on each key or each point of a stroke:** many more messages for the same work, which the contract's pause asks against.
+  - **No send at `endsAt` after "Done":** a draft that didn't arrive would leave the game to fill the step.
+  - **`at_step` on every action:** a hurry would make the room refuse work the player sent in time.
+- [M: a whole game on the dev environment's server, 2026-12-17, three guests in headless tabs: a phrase typed and never sent with "Done" went by itself at the hurried `endsAt` and opened its chain.]
+
 ## Open
 
 - **The final license,** when the repo opens.
