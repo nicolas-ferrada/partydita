@@ -1,7 +1,8 @@
+import { MOST_FILLS } from '@partydita/game-kit/draw/encode';
 import { type Drawing, FILL, type Stroke } from '@partydita/game-kit/draw/drawing';
 import { DOODLE_DRAWING_MAX_BYTES } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { fits, fromWire, toWire } from './wire';
+import { fromWire, overflowOf, toWire } from './wire';
 
 const stroke = (points: number[]): Stroke => ({
 	ink: 2,
@@ -32,19 +33,17 @@ describe('a drawing on the wire', () => {
 	});
 
 	it('fits while its bytes are within what the room takes', () => {
-		expect(fits([stroke([1, 1, 2, 2])])).toBe(true);
+		expect(overflowOf([stroke([1, 1, 2, 2])])).toBeNull();
 		// Every point a big step from the one before takes a few bytes.
 		const points = Array.from({ length: DOODLE_DRAWING_MAX_BYTES }, (_, i) =>
 			Math.floor(i / 2) % 2 ? 0 : 512,
 		);
-		expect(fits([stroke(points)])).toBe(false);
+		expect(overflowOf([stroke(points)])).toBe('size');
 	});
 
-	it('counts a fill’s bytes too', () => {
-		// A fill at 5, 5 takes 5 bytes, after the version and the count's 2.
+	it('fits 32 fills and no more, whatever their bytes', () => {
 		const fill: Stroke = { ink: 1, thickness: FILL, eraser: false, points: [5, 5], ms: 0 };
-		const most = Math.floor((DOODLE_DRAWING_MAX_BYTES - 3) / 5);
-		expect(fits(Array.from({ length: most }, () => fill))).toBe(true);
-		expect(fits(Array.from({ length: most + 1 }, () => fill))).toBe(false);
+		expect(overflowOf(Array.from({ length: MOST_FILLS }, () => fill))).toBeNull();
+		expect(overflowOf(Array.from({ length: MOST_FILLS + 1 }, () => fill))).toBe('fills');
 	});
 });

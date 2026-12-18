@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type Drawing, FILL } from './drawing';
-import { decodeDrawing, encodeDrawing } from './encode';
+import { type Drawing, FILL, type Stroke } from './drawing';
+import { decodeDrawing, encodeDrawing, MOST_FILLS } from './encode';
 
 const drawing: Drawing = [
 	{ ink: 0, thickness: 0, eraser: false, points: [0, 0], ms: 0 },
@@ -63,6 +63,22 @@ describe('a drawing in bytes', () => {
 		expect(decodeDrawing(Uint8Array.from([1, 1, 0xb0, 0, 1, 5, 5]))).toBeUndefined();
 		expect(decodeDrawing(Uint8Array.from([1, 1, 0x30, 0, 2, 5, 5, 0, 0]))).toBeUndefined();
 		expect(decodeDrawing(Uint8Array.from([1, 1, 0x30, 0, 0]))).toBeUndefined();
+	});
+
+	it('reads 32 fills and refuses a 33rd, with strokes past them still fine', () => {
+		const fills = (n: number): Stroke[] =>
+			Array.from({ length: n }, (_, i) => ({
+				ink: i % 2,
+				thickness: FILL,
+				eraser: false,
+				points: [5, 5],
+				ms: 0,
+			}));
+		const line: Stroke = { ink: 0, thickness: 0, eraser: false, points: [1, 1], ms: 0 };
+		expect(MOST_FILLS).toBe(32);
+		expect(decodeDrawing(encodeDrawing(fills(MOST_FILLS)))).toHaveLength(32);
+		expect(decodeDrawing(encodeDrawing([...fills(MOST_FILLS), line]))).toHaveLength(33);
+		expect(decodeDrawing(encodeDrawing(fills(MOST_FILLS + 1)))).toBeUndefined();
 	});
 
 	it('reads a drawing from before the fill as it did', () => {

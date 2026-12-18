@@ -21,7 +21,7 @@
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 	import { deliverableOf, mayDeliver, turnWorkOf } from '../turnWork';
-	import { fits, toWire } from '../wire';
+	import { overflowOf, type Overflow, toWire } from '../wire';
 
 	let {
 		view,
@@ -60,8 +60,8 @@
 	let ink = $state(0);
 	let thickness = $state(1);
 	let tool = $state<DrawTool>('pen');
-	// The last stroke didn't go in: the drawing is as big as the room takes.
-	let full = $state(false);
+	// Why the last stroke didn't go in: the drawing holds as many fills, or bytes, as the room takes.
+	let full = $state<Overflow | null>(null);
 
 	const ended = $derived(done.current.ended);
 	const deliverable = $derived(
@@ -82,13 +82,13 @@
 	const commit = (stroke: Stroke): void => {
 		if (ended) return;
 		const next = [...drawing, stroke];
-		full = !fits(next);
+		full = overflowOf(next);
 		if (!full) set(next);
 	};
 
 	const undo = (): void => {
 		if (ended) return;
-		full = false;
+		full = null;
 		set(drawing.slice(0, -1));
 	};
 
@@ -131,7 +131,7 @@
 	</div>
 	<div class="side">
 		{#if full}
-			<p class="full" role="status">{play.t('draw.full')}</p>
+			<p class="full" role="status">{play.t(full === 'fills' ? 'draw.fullFills' : 'draw.full')}</p>
 		{/if}
 		<DrawTools
 			kit={play.kit}

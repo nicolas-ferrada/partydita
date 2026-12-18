@@ -17,6 +17,12 @@ export const MS_STEP = 10;
 const MOST_STROKES = 4096;
 const MOST_POINTS = 65_536;
 
+/**
+ * A drawing's most fills: few, since every screen that shows the drawing works each one out, and a
+ * 90-second drawing seldom fills more than 15 areas.
+ */
+export const MOST_FILLS = 32;
+
 // The style byte: the eraser in its top bit, then the thickness in two bits, `FILL` the last of
 // them, and the ink in four.
 const ERASER_BIT = 0x80;
@@ -74,7 +80,7 @@ function readVarint(reader: Reader): number | undefined {
 
 const onSquare = (n: number): boolean => n >= 0 && n <= SIDE;
 
-function readStroke(reader: Reader, budget: { points: number }): Stroke | undefined {
+function readStroke(reader: Reader, budget: { points: number; fills: number }): Stroke | undefined {
 	const style = reader.bytes[reader.at++];
 	if (style === undefined) return undefined;
 	const ink = style & INK_MASK;
@@ -90,7 +96,7 @@ function readStroke(reader: Reader, budget: { points: number }): Stroke | undefi
 	if (steps === undefined || count === undefined || count < 1 || count > budget.points) {
 		return undefined;
 	}
-	if (thickness === FILL && count !== 1) return undefined;
+	if (thickness === FILL && (count !== 1 || budget.fills-- === 0)) return undefined;
 	budget.points -= count;
 	const x = readVarint(reader);
 	const y = readVarint(reader);
@@ -112,7 +118,7 @@ export function decodeDrawing(bytes: Uint8Array): Drawing | undefined {
 	if (bytes[reader.at++] !== VERSION) return undefined;
 	const strokes = readVarint(reader);
 	if (strokes === undefined || strokes > MOST_STROKES) return undefined;
-	const budget = { points: MOST_POINTS };
+	const budget = { points: MOST_POINTS, fills: MOST_FILLS };
 	const drawing: Stroke[] = [];
 	for (let i = 0; i < strokes; i++) {
 		const stroke = readStroke(reader, budget);

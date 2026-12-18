@@ -4,7 +4,9 @@
 // canvas fills at its own size (`outline.ts`). A fill is kept by its place in the drawing for as
 // long as the strokes before it are the same ones, so that an undo, a resize or a replay's every
 // frame paints it again without working it out again. The raster keeps the drawing painted up to the
-// last fill worked out, so that the next one paints only the strokes since.
+// last fill worked out, so that the next one paints only the strokes since. A fill keeps its outline
+// and not its area, which is a quarter of a megabyte for one over the whole paper: where the raster
+// has to be painted again from the paper, as after an undo, it works the area out again.
 //
 // A plain canvas, made as needed: no worker, which the page's CSP keeps out, and no
 // `OffscreenCanvas`, which an old iPhone's Safari has only in part.
@@ -13,7 +15,7 @@ import { type Area, colorsOf, fillRegion, recolor, type Rgb, rgbOf } from './flo
 import { traceOutline } from './outline';
 import { type FillPainter, paintPaper, paintStroke } from './paint';
 
-/** A fill worked out: its area, outline and color, and what it was worked out from. */
+/** A fill worked out: its outline and color, and what it was worked out from. */
 interface Kept {
 	/** The drawing it was worked out in, whose strokes before it must be the same for it to hold. */
 	readonly basis: Drawing;
@@ -22,8 +24,6 @@ interface Kept {
 	readonly ink: number;
 	readonly color: string;
 	readonly rgb: Rgb;
-	/** What it covers of the raster, for the next fill to start from; none where it covers nothing. */
-	readonly area: Area | undefined;
 	/** Its outline, for the screen. */
 	readonly outline: Path2D | null;
 }
@@ -81,37 +81,52 @@ export function createFills(
 			const i = raster.upTo;
 			const stroke = drawing[i];
 			// A fill before this one is worked out first, on the raster as it stands at its place.
-			if (stroke && isFill(stroke)) stamp(raster.pen, fillAt(drawing, i));
+			if (stroke && isFill(stroke)) settle(raster.pen, drawing, i);
 			else if (stroke) paintStroke(raster.pen, stroke);
 			raster.upTo = i + 1;
 		}
 		return raster.pen;
 	}
 
-	/** The fill at `index` of `drawing`, as kept, or worked out now. */
-	function fillAt(drawing: Drawing, index: number): Kept | undefined {
-		const known = keptAt(drawing, index);
-		if (known) return known;
+	/**
+	 * The fill at `index` of `drawing` worked out on `pen`, the raster as it stands at its place, and
+	 * left on it: its area, which isn't kept, and its outline, made only where it isn't kept already.
+	 */
+	function settle(
+		pen: CanvasRenderingContext2D,
+		drawing: Drawing,
+		index: number,
+	): Kept | undefined {
 		const fill = drawing[index];
-		const pen = rasterAt(drawing, index);
-		if (!fill || !pen) return undefined;
+		if (!fill) return undefined;
 		const x = c(fill.points, 0);
 		const y = c(fill.points, 1);
 		const pixels = pen.getImageData(0, 0, SIDE, SIDE).data;
 		const area = fillRegion(pixels, x, y, colorsOf(drawing.slice(0, index)));
-		const outline = area ? pathOf(area) : null;
 		const color = colorOf(fill);
-		const made: Kept = {
+		const made: Kept = keptAt(drawing, index) ?? {
 			basis: drawing,
 			x,
 			y,
 			ink: fill.ink,
 			color,
 			rgb: rgbOf(color),
-			area,
-			outline,
+			outline: area ? pathOf(area) : null,
 		};
+		if (area) stamp(pen, area, made.rgb);
 		kept.set(index, made);
+		return made;
+	}
+
+	/** The fill at `index` of `drawing`, as kept, or worked out now. */
+	function fillAt(drawing: Drawing, index: number): Kept | undefined {
+		const known = keptAt(drawing, index);
+		if (known) return known;
+		const pen = rasterAt(drawing, index);
+		if (!pen || !raster) return undefined;
+		const made = settle(pen, drawing, index);
+		// The raster now holds this fill too.
+		raster.upTo = index + 1;
 		return made;
 	}
 
@@ -146,11 +161,9 @@ function pathOf(area: Area): Path2D {
 	return new Path2D(parts.join(''));
 }
 
-/** A fill on the raster, its pixels as it leaves them (`recolor`). */
-function stamp(pen: CanvasRenderingContext2D, fill: Kept | undefined): void {
-	const area = fill?.area;
-	if (!fill || !area) return;
+/** A fill's `area` on the raster in `rgb`, its pixels as it leaves them (`recolor`). */
+function stamp(pen: CanvasRenderingContext2D, area: Area, rgb: Rgb): void {
 	const box = pen.getImageData(area.left, area.top, area.width, area.height);
-	recolor(box.data, area, fill.rgb);
+	recolor(box.data, area, rgb);
 	pen.putImageData(box, area.left, area.top);
 }
