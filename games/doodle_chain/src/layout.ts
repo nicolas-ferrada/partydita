@@ -1,7 +1,8 @@
 // How a drawing turn lays out in the game's own place, never the window's, which the strip shares:
-// on a place wider than tall, as a computer's or a phone turned sideways, the pad beside the rest,
-// as tall as the place leaves it; and on a short place, as a short phone's or one turned sideways,
-// tight, so that the pad keeps the height: the header in one row and the phrase in one line.
+// on a place wider than tall, as a computer's or a phone turned sideways, the phrase across the top
+// and under it the pad beside the rest, as tall as the place leaves it; and on a short place, as a
+// short phone's or one turned sideways, tight, so that the pad keeps the height: the header in one
+// row and the phrase in one line.
 
 /**
  * Under this, in CSS pixels, the place is short: the production client's short screen, a window
@@ -17,7 +18,10 @@ export const SHORT_UNDER = 644;
 const BESIDE_RATIO = 1.2;
 
 export interface DrawLayout {
-	/** The pad beside the phrase and the tools, rather than under the one and over the others. */
+	/**
+	 * The phrase across the top and the pad beside the tools under it, rather than the pad under the
+	 * one and over the others.
+	 */
 	readonly beside: boolean;
 	/** The header in one row and the phrase in one line, with less room between the parts. */
 	readonly tight: boolean;
