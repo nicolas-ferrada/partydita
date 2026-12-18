@@ -4171,6 +4171,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **`at_step` on every action:** a hurry would make the room refuse work the player sent in time.
 - [M: a whole game on the dev environment's server, 2026-12-17, three guests in headless tabs: a phrase typed and never sent with "Done" went by itself at the hurried `endsAt` and opened its chain.]
 
+## 2026-12-18 · Garabato en cadena's pad takes the screen
+
+- **Decision:** the drawing turn lays out as the game's own place is (`architecture.md` § 3.31), after the founder found the pad too small on a computer and on a short phone:
+  - **Beside, on a place at least 1.2 times as wide as tall,** the phase grows wider than the column, and the pad is as tall as the turn, the phrase over the tools at its right.
+  - **Tight, on a place under 644 px tall,** the header goes in one row with which turn of how many in the title's place, and "Draw this:" and the phrase share a line.
+  - **The phrase is never cut:** a long one wraps under "Draw this:".
+  - **Beside, the pad keeps its size under streamer mode's secret card,** which starts over the tools: the column scrolls the pad's foot out from under it where the player moves the card there.
+- **Why:** the pad is the game. On a 1920×1080 screen it was 549 px in a column 980 px wide, and on a 339×660 phone 224 px of the column's 299; it's now 876 and 299. The title "Draw it" says what the phrase under it already says, and the turn's count fits where it was.
+- **What it costs:** nothing on the entry: the layout is the game's chunk's.
+- **Rejected alternatives:**
+  - **The phrase on one line with an ellipsis:** it would hide words the player has to draw.
+  - **A one-row look of game-kit's `Header` on a phone:** a piece every game shares, for one turn of one game; Dilemma's tight header already builds its row of game-kit's pieces in the game.
+  - **The pad shrinking for the secret card's room beside:** a quarter of the pad lost for a card that sits over the tools.
+
 ## Open
 
 - **The final license,** when the repo opens.

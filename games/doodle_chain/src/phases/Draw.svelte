@@ -1,10 +1,12 @@
 <script lang="ts">
-	// A drawing turn: the phrase to draw over the pad, or in streamer mode a line that says it's in
-	// the secret card; the draw kit's pad, as big as the screen leaves it; and under it, or beside it
-	// on a screen wider than tall, its tools, "Listo", who's done and what the room said. Each stroke, once done, and each undo, changes the
-	// work, which goes as `work.ts` says. A stroke that would make the drawing more than the room
-	// takes doesn't go in, and a line says to undo one. Once the time ran out, the pad takes nothing
-	// more.
+	// A drawing turn: the phrase to draw, or in streamer mode a line that says it's in the secret
+	// card; the draw kit's pad, as big as the place leaves it; and its tools, "Listo", who's done and
+	// what the room said. As the place lays it out (`layout.ts`): the phrase over the pad and the rest
+	// under it, or on a place wider than tall, the pad as tall as the place and the rest beside it,
+	// the phrase on top; on a short place, the phrase in one line. Each stroke, once done, and each
+	// undo, changes the work, which goes as `work.ts` says. A stroke that would make the drawing more
+	// than the room takes doesn't go in, and a line says to undo one. Once the time ran out, the pad
+	// takes nothing more.
 	import { Icon, ICONS } from '@partydita/game-kit';
 	import type { Drawing, Stroke } from '@partydita/game-kit/draw/drawing';
 	import DrawingPad from '@partydita/game-kit/DrawingPad';
@@ -14,6 +16,7 @@
 	import { fromStore } from 'svelte/store';
 	import Deliver from '../parts/Deliver.svelte';
 	import Progress from '../parts/Progress.svelte';
+	import type { DrawLayout } from '../layout';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 	import { deliverableOf, mayDeliver, turnWorkOf } from '../turnWork';
@@ -23,12 +26,14 @@
 		view,
 		screen,
 		play,
+		layout,
 		sending,
 		note,
 	}: {
 		view: DoodleChainPhaseViews['draw'];
 		screen: Screen;
 		play: Play;
+		layout: DrawLayout;
 		/** The drawing is on its way. */
 		sending: boolean;
 		/** What the room said, drawn where it shows. */
@@ -91,9 +96,16 @@
 		play.sound.play('tap');
 		work.deliver();
 	};
+
+	// The turn's height, which the pad's side follows beside the rest.
+	let tall = $state(0);
 </script>
 
-<div class="turn">
+<div
+	class={{ turn: true, beside: layout.beside, tight: layout.tight }}
+	bind:clientHeight={tall}
+	style:--tall={layout.beside && tall > 0 ? `${tall}px` : undefined}
+>
 	{#if screen.streamerMode}
 		<p class="elsewhere">
 			<Icon icon={ICONS.visibilityOff} size={18} />
@@ -146,6 +158,7 @@
 	   since the frame that it fills never scrolls; it does so too out from under streamer mode's
 	   secret card (--under). Its padding keeps the focus rings in it. */
 	.turn {
+		--foot-room: max(var(--ui-space-1), var(--under, 0px));
 		box-sizing: border-box;
 		display: flex;
 		flex: 1;
@@ -155,27 +168,39 @@
 		min-height: 0;
 		max-width: var(--kit-piece);
 		margin-inline: auto;
-		padding: var(--ui-space-1) var(--ui-space-1) max(var(--ui-space-1), var(--under, 0px));
+		padding: var(--ui-space-1) var(--ui-space-1) var(--foot-room);
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scroll-padding-bottom: var(--under, 0px);
 	}
 
-	/* On a screen wider than tall, as a computer's or a phone turned sideways, the rest goes beside
-	   the pad, which grows: as wide as the column, the tools then sit under the header's help, which
-	   the d-pad reaches from them, since a press on the pad moves its pen. Taller than the pad's
-	   row, they go past its foot, and the column scrolls to them, the pad keeping to what shows. */
-	@media (orientation: landscape) {
-		.turn {
-			display: grid;
-			grid-template:
-				'phrase phrase' auto
-				'pad side' minmax(120px, 1fr)
-				/ minmax(0, 1fr) var(--side-width);
-			gap: var(--ui-space-2) var(--ui-space-4);
-			max-width: none;
-			--side-width: 300px;
-		}
+	/* Beside, the pad on the left, as tall as the turn (--tall) within its padding, or as wide as the
+	   tools leave it, and on the right the phrase over the rest, which sit under the header's help:
+	   the d-pad reaches it from them, since a press on the pad moves its pen. Taller than the pad,
+	   they go past its foot, and the column scrolls to them, the pad keeping its size; it keeps it
+	   too under streamer mode's secret card, which sits over the rest unless the player moves it,
+	   and the column scrolls the pad's foot out from under it then. */
+	.turn.beside {
+		--side-width: 300px;
+		display: grid;
+		grid-template:
+			'pad phrase' auto
+			'pad side' 1fr
+			/ max(
+				120px,
+				min(var(--tall, 0px) - 2 * var(--ui-space-1), 100% - var(--side-width) - var(--ui-space-4))
+			)
+			var(--side-width);
+		align-content: start;
+		justify-content: center;
+		gap: var(--ui-space-2) var(--ui-space-4);
+		max-width: none;
+	}
+
+	/* Tight, less room between the parts, so that the pad keeps the height. */
+	.turn.tight,
+	.tight .side {
+		row-gap: var(--ui-space-1);
 	}
 
 	p {
@@ -201,6 +226,15 @@
 		font: var(--ui-text-subheading);
 	}
 
+	/* Tight, what to do and the phrase share a line, which a long phrase wraps under it: the phrase
+	   is never cut, since it's what the player draws. */
+	.tight .phrase {
+		flex-flow: row wrap;
+		justify-content: center;
+		align-items: baseline;
+		column-gap: var(--ui-space-1);
+	}
+
 	/* In streamer mode, where the phrase would be: that it's in the secret card. */
 	.elsewhere {
 		display: flex;
@@ -223,6 +257,12 @@
 		flex: 1;
 		grid-area: pad;
 		min-height: 120px;
+	}
+
+	/* Beside, as tall as it's wide, whatever room the column leaves at its foot. */
+	.beside .pad {
+		align-self: start;
+		aspect-ratio: 1;
 	}
 
 	.side {
