@@ -4174,7 +4174,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-12-18 · Garabato en cadena's pad takes the screen
 
 - **Decision:** the drawing turn lays out as the game's own place is (`architecture.md` § 3.31), after the founder found the pad too small on a computer and on a short phone:
-  - **Beside, on a place at least 1.2 times as wide as tall,** the phase grows wider than the column, and the pad is as tall as the turn, the phrase over the tools at its right.
+  - **Beside, on a place at least 1.2 times as wide as tall,** the phase grows wider than the column, and the pad is as tall as the turn, the phrase over the tools at its right. (Superseded the same day where it put the phrase over the tools: it goes across the top, over the pad and the tools, "Garabato en cadena's phrase across the top, beside".)
   - **Tight, on a place under 644 px tall,** the header goes in one row with which turn of how many in the title's place, and "Draw this:" and the phrase share a line.
   - **The phrase is never cut:** a long one wraps under "Draw this:".
   - **Beside, the pad keeps its size under streamer mode's secret card,** which starts over the tools: the column scrolls the pad's foot out from under it where the player moves the card there.
@@ -4205,6 +4205,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Growing the area a pixel or two into everything around it:** it eats a line by as much each time its area is filled again.
   - **A worker or an `OffscreenCanvas`:** the page's CSP keeps workers out, and an old iPhone's Safari has `OffscreenCanvas` only in part; a fill is worked out once, under 13 ms on a computer, and kept.
   - **A flood fill of our own over the strokes as shapes, without a raster:** a line's round caps, joins and the eraser's strokes make the area's edge as hard to work out as the canvas already draws it.
+
+## 2026-12-18 · Garabato en cadena's phrase across the top, beside [D]
+
+- **Decision:** the founder's call (2026-12-18), after playing the drawing turn full screen on a computer, where the phrase over the colors looked bad. Beside, on a place at least 1.2 times as wide as tall, the phrase goes in one row across the top of the turn, over the pad and the tools and centered on them, "Draw this:" and the phrase on one line as on a short place, a long phrase wrapping, never cut; the pad and the tools go under it. Streamer mode's line that the phrase is in the secret card takes the same row (`architecture.md` § 3.31).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The pad's side takes off the row and the gap under it:** the turn measures the row's height, as it already measures its own, so that the pad still fits the height with no scrolling, and it keeps its least, 120 px, and its bound by the tools' column.
+  - **Stacked, on a place taller than that, nothing changes.**
+- **Why:** in the tools' 300 px column the phrase read as one of the tools and wrapped sooner; across the top, it heads the turn as it does on a phone, over what the player draws.
+- **What it costs:** the pad loses the row's height: at 1920×1080 its side is 837 px rather than 876, and at 1280×720 539 rather than 568 (`architecture.md` § 3.31). Nothing on the entry: the layout is the game's chunk's.
+- **Rejected alternatives:**
+  - **The phrase over the pad alone:** off the turn's middle, and shorter, so that a long phrase wraps sooner.
+  - **The phrase in the header's row:** game-kit's `Header` is every game's, for one turn of one game.
 
 ## Open
 
