@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { INKS, PAPER, SIDE, type Stroke, THICKNESSES } from './drawing';
-import { type Pen, paintDrawing, paintStroke } from './paint';
+import { type Drawing, FILL, INKS, PAPER, SIDE, type Stroke, THICKNESSES } from './drawing';
+import { type FillPainter, type Pen, paintDrawing, paintStroke } from './paint';
 import { SIMPLIFY_TOLERANCE, simplify } from './simplify';
 
 /** A pen that writes down what it's asked to do. */
@@ -21,11 +21,22 @@ function recorder(): { pen: Pen; calls: string[] } {
 		moveTo: note('moveTo'),
 		lineTo: note('lineTo'),
 		arc: note('arc'),
-		fill: note('fill'),
+		fill: (path?: Path2D) => {
+			calls.push(path ? 'fill(path)' : 'fill()');
+		},
 		stroke: note('stroke'),
 		fillRect: note('fillRect'),
 	} satisfies Pen;
 	return { pen, calls };
+}
+
+/** A painter of fills that writes down which it's asked to paint, among the calls. */
+function fillsInto(calls: string[]): FillPainter {
+	return {
+		paint: (_pen: Pen, drawing: Drawing, index: number) => {
+			calls.push(`fill#${index}of${drawing.length}`);
+		},
+	};
 }
 
 const stroke = (points: number[], over: Partial<Stroke> = {}): Stroke => ({
@@ -74,9 +85,22 @@ describe('painting a drawing', () => {
 
 	it('starts a drawing on fresh paper over the whole square', () => {
 		const { pen, calls } = recorder();
-		paintDrawing(pen, [stroke([1, 1])]);
+		paintDrawing(pen, [stroke([1, 1])], fillsInto(calls));
 		expect(calls[0]).toBe(`fillRect(0,0,${SIDE},${SIDE})`);
 		expect(calls).toContain('fill()');
+	});
+
+	it('paints each fill in its place among the strokes, by its painter, and never as a line', () => {
+		const { pen, calls } = recorder();
+		const fill = stroke([40, 40], { thickness: FILL });
+		paintStroke(pen, fill);
+		expect(calls).toEqual([]);
+		paintDrawing(pen, [stroke([1, 1]), fill, stroke([2, 2])], fillsInto(calls));
+		expect(calls.filter((call) => call === 'fill()' || call.startsWith('fill#'))).toEqual([
+			'fill()',
+			'fill#1of3',
+			'fill()',
+		]);
 	});
 });
 

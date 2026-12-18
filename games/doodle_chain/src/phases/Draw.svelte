@@ -9,6 +9,7 @@
 	// takes nothing more.
 	import { Icon, ICONS } from '@partydita/game-kit';
 	import type { Drawing, Stroke } from '@partydita/game-kit/draw/drawing';
+	import type { DrawTool } from '@partydita/game-kit/draw/tool';
 	import DrawingPad from '@partydita/game-kit/DrawingPad';
 	import DrawTools from '@partydita/game-kit/DrawTools';
 	import type { DoodleChainPhaseViews } from '@partydita/protocol';
@@ -58,7 +59,7 @@
 	let drawing = $state.raw<Drawing>([]);
 	let ink = $state(0);
 	let thickness = $state(1);
-	let eraser = $state(false);
+	let tool = $state<DrawTool>('pen');
 	// The last stroke didn't go in: the drawing is as big as the room takes.
 	let full = $state(false);
 
@@ -122,7 +123,7 @@
 			{drawing}
 			{ink}
 			{thickness}
-			{eraser}
+			{tool}
 			label={play.kit('kit.drawPad')}
 			disabled={ended}
 			oncommit={commit}
@@ -134,16 +135,10 @@
 		{/if}
 		<DrawTools
 			kit={play.kit}
-			{ink}
-			{thickness}
-			{eraser}
+			bind:ink
+			bind:thickness
+			bind:tool
 			canUndo={drawing.length > 0 && !ended}
-			onink={(next) => {
-				ink = next;
-				eraser = false;
-			}}
-			onthickness={(next) => (thickness = next)}
-			oneraser={(next) => (eraser = next)}
 			onundo={undo}
 		/>
 		<Deliver {play} isIn={deliverable.isIn} {ended} disabled={!may} ondeliver={deliver} />

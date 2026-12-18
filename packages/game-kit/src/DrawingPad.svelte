@@ -1,11 +1,12 @@
 <script lang="ts">
 	// The square a player draws on. A finger, the mouse or a stylus draws a stroke from its press until
-	// it's let go, in the ink and thickness picked, or erases; the arrows or a gamepad's d-pad move a
-	// pen of the pad's own, which draws while Space, Enter or A is held. Each stroke, once done, goes
-	// to whoever holds the drawing, thinned out; the pad paints the drawing it's given, and only the
-	// stroke being drawn of its own. It takes the biggest square its place has, and paints at the
-	// screen's pixels up to twice the page's: plenty for a doodle, and lighter on a cheap phone. The
-	// page doesn't scroll, zoom or open a menu under a finger on it.
+	// it's let go, in the ink and thickness picked, or erases; with the bucket, its press fills the
+	// closed area under it in the ink, and a drag draws nothing. The arrows or a gamepad's d-pad move a
+	// pen of the pad's own, which draws while Space, Enter or A is held, or fills where they're
+	// pressed. Each stroke, once done, goes to whoever holds the drawing, thinned out; the pad paints
+	// the drawing it's given, and only the stroke being drawn of its own. It takes the biggest square
+	// its place has, and paints at the screen's pixels up to twice the page's: plenty for a doodle, and
+	// lighter on a cheap phone. The page doesn't scroll, zoom or open a menu under a finger on it.
 	import { PAD_PRESS, PAD_RELEASE, type PadButton } from '@partydita/ui';
 	import { zoomOf } from '@partydita/ui/zoom';
 	import { untrack } from 'svelte';
@@ -21,14 +22,16 @@
 		unitsAt,
 		widthOf,
 	} from './draw/drawing';
-	import { paintDrawing, paintStroke } from './draw/paint';
+	import { createFills } from './draw/fills';
+	import { paintAt, paintDrawing, paintStroke } from './draw/paint';
 	import { simplify } from './draw/simplify';
+	import { type DrawTool, styleOf } from './draw/tool';
 
 	let {
 		drawing,
 		ink,
 		thickness,
-		eraser,
+		tool,
 		label,
 		disabled = false,
 		oncommit,
@@ -38,8 +41,8 @@
 		/** The ink and the thickness of the next stroke, by their index (`INKS`, `THICKNESSES`). */
 		ink: number;
 		thickness: number;
-		/** Whether the next stroke erases. */
-		eraser: boolean;
+		/** Whether the next press draws, erases or fills. */
+		tool: DrawTool;
 		/** The pad's name for screen readers, with how to draw on it. */
 		label: string;
 		/** Whether it takes no stroke, as while it replays. */
@@ -64,6 +67,9 @@
 	let base: CanvasRenderingContext2D | null = null;
 	let live: CanvasRenderingContext2D | null = null;
 	let painted: Drawing = [];
+	// The fills' areas, kept while the strokes before each stay the same.
+	const fills = createFills();
+	$effect(() => () => fills.clear());
 	let stroke: Live | undefined;
 	// Where the pointer's square sits on the screen, read as a stroke starts.
 	let box: Box = { left: 0, top: 0, width: 1, height: 1 };
@@ -120,8 +126,8 @@
 		const last = next[next.length - 1];
 		const grown =
 			next.length === painted.length + 1 && painted.every((each, i) => each === next[i]);
-		if (grown && last) paintStroke(base, last);
-		else paintDrawing(base, next);
+		if (grown && last) paintAt(base, next, next.length - 1, fills);
+		else paintDrawing(base, next, fills);
 		painted = next;
 	}
 
@@ -152,7 +158,7 @@
 
 	$effect(() => () => cancelAnimationFrame(frame));
 
-	const currentStyle = (): Live['style'] => ({ ink, thickness, eraser });
+	const currentStyle = (): Live['style'] => styleOf(tool, ink, thickness);
 
 	const strokeOf = (from: Live, ms: number): Stroke => ({ ...from.style, points: from.points, ms });
 
@@ -163,6 +169,11 @@
 
 	function add(x: number, y: number): void {
 		if (stroke && movedFrom(stroke.points, x, y)) stroke.points.push(x, y);
+	}
+
+	/** A fill where the player pressed, at once: it's done as it lands. */
+	function fill([x, y]: readonly [number, number]): void {
+		oncommit({ ...currentStyle(), points: [x, y], ms: 0 });
 	}
 
 	function finish(): void {
@@ -178,14 +189,20 @@
 		if (disabled || stroke || !event.isPrimary || event.button !== 0) return;
 		event.preventDefault();
 		const paper = event.currentTarget as HTMLElement;
+		box = paper.getBoundingClientRect();
+		keyed = false;
+		const at = unitsAt(event.clientX, event.clientY, box);
+		if (tool === 'fill') {
+			schedule();
+			fill(at);
+			return;
+		}
 		try {
 			paper.setPointerCapture(event.pointerId);
 		} catch {
 			// The pointer is already gone: its up still ends the stroke.
 		}
-		box = paper.getBoundingClientRect();
-		keyed = false;
-		begin(event.pointerId, unitsAt(event.clientX, event.clientY, box));
+		begin(event.pointerId, at);
 	}
 
 	function move(event: PointerEvent): void {
@@ -213,7 +230,13 @@
 
 	function penDown(): void {
 		keyed = true;
-		if (!stroke) begin(KEYS, cursor);
+		if (stroke) return;
+		if (tool === 'fill') {
+			schedule();
+			fill(cursor);
+		} else {
+			begin(KEYS, cursor);
+		}
 	}
 
 	function keydown(event: KeyboardEvent): void {

@@ -3,9 +3,11 @@
 	// as wide as its place, at the screen's pixels up to twice the page's. With a replay, it draws
 	// again stroke by stroke from when the replay started on the server's clock, over its time, so
 	// that every screen draws the same stroke at the same moment; with less motion, or once it's
-	// over, the whole drawing. Before the drawing comes, blank paper with what's said of it.
+	// over, the whole drawing. Before the drawing comes, blank paper with what's said of it. The
+	// bucket's fills are worked out once each, and kept for every frame and every resize after.
 	import { lessMotion, zoomOf, type ServerClock } from '@partydita/game-kit';
 	import { type Drawing, PAPER, SIDE } from '@partydita/game-kit/draw/drawing';
+	import { createFills } from '@partydita/game-kit/draw/fills';
 	import { paintDrawing, paintPaper } from '@partydita/game-kit/draw/paint';
 	import { planReplay, replayAt } from '@partydita/game-kit/draw/replay';
 
@@ -32,6 +34,8 @@
 
 	let side = $state(0);
 	let canvas = $state<HTMLCanvasElement>();
+	const fills = createFills();
+	$effect(() => () => fills.clear());
 
 	const fit = (place: HTMLElement): (() => void) => {
 		const observer = new ResizeObserver(([entry]) => {
@@ -51,14 +55,14 @@
 		pen.setTransform(canvas.width / SIDE, 0, 0, canvas.width / SIDE, 0, 0);
 		const shown = drawing;
 		if (shown === undefined) return paintPaper(pen);
-		if (replay === null || lessMotion()) return paintDrawing(pen, shown);
+		if (replay === null || lessMotion()) return paintDrawing(pen, shown, fills);
 		const plan = planReplay(shown, replay.ms);
 		const { since } = replay;
 		let frame = 0;
 		const paint = (): void => {
 			const now = clock.now();
 			const ms = now === null ? 0 : now - since;
-			paintDrawing(pen, ms >= plan.length ? shown : replayAt(plan, Math.max(0, ms)));
+			paintDrawing(pen, ms >= plan.length ? shown : replayAt(plan, Math.max(0, ms)), fills);
 			if (ms < plan.length) frame = requestAnimationFrame(paint);
 		};
 		paint();
