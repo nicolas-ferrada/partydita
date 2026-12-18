@@ -1,8 +1,10 @@
 <script lang="ts">
 	// The tools beside a drawing pad: the inks in a row, each a swatch of its color named for screen
-	// readers; then the pen's thicknesses, each a dot of its width, the eraser, and undo. The ink and
-	// the thickness picked show pressed; picking an ink puts the eraser down.
+	// readers; then the pen's thicknesses, each a dot of its width, the eraser, the bucket, and undo.
+	// The ink, the thickness and the eraser or the bucket picked show pressed, as `draw/tool.ts` says
+	// they follow one another: an ink puts the eraser down and keeps the bucket, in that ink.
 	import { INKS, THICKNESSES } from './draw/drawing';
+	import { type DrawTool, toolAfterInk, toolAfterPress, toolAfterThickness } from './draw/tool';
 	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
 	import { ICONS } from './icons';
@@ -10,26 +12,28 @@
 
 	let {
 		kit,
-		ink,
-		thickness,
-		eraser,
+		ink = $bindable(),
+		thickness = $bindable(),
+		tool = $bindable(),
 		canUndo,
-		onink,
-		onthickness,
-		oneraser,
 		onundo,
 	}: {
 		kit: KitTranslate;
+		/** The ink and the thickness picked, by their index (`INKS`, `THICKNESSES`). */
 		ink: number;
 		thickness: number;
-		eraser: boolean;
+		/** The pen, the eraser or the bucket. */
+		tool: DrawTool;
 		/** Whether there's a stroke to undo. */
 		canUndo: boolean;
-		onink: (ink: number) => void;
-		onthickness: (thickness: number) => void;
-		oneraser: (eraser: boolean) => void;
 		onundo: () => void;
 	} = $props();
+
+	// The tools a press takes or puts down, in their order on the row.
+	const MODES = [
+		{ tool: 'eraser', icon: ICONS.eraser, name: 'kit.drawEraser' },
+		{ tool: 'fill', icon: ICONS.formatColorFill, name: 'kit.drawFill' },
+	] as const;
 
 	// The widest dot, in CSS pixels: the others are as wide against it as their pens.
 	const WIDEST_DOT = 22;
@@ -43,9 +47,12 @@
 				type="button"
 				class="ink"
 				aria-label={kit(each.name)}
-				aria-pressed={!eraser && ink === i}
+				aria-pressed={tool !== 'eraser' && ink === i}
 				style:--ink={each.color}
-				onclick={() => onink(i)}
+				onclick={() => {
+					ink = i;
+					tool = toolAfterInk(tool);
+				}}
 			></button>
 		{/each}
 	</div>
@@ -56,8 +63,11 @@
 					type="button"
 					class="tool"
 					aria-label={kit(each.name)}
-					aria-pressed={thickness === i}
-					onclick={() => onthickness(i)}
+					aria-pressed={tool !== 'fill' && thickness === i}
+					onclick={() => {
+						thickness = i;
+						tool = toolAfterThickness(tool);
+					}}
 				>
 					<span
 						class="dot"
@@ -66,15 +76,17 @@
 				</button>
 			{/each}
 		</div>
-		<button
-			type="button"
-			class="tool"
-			aria-label={kit('kit.drawEraser')}
-			aria-pressed={eraser}
-			onclick={() => oneraser(!eraser)}
-		>
-			<Icon icon={ICONS.eraser} />
-		</button>
+		{#each MODES as mode (mode.tool)}
+			<button
+				type="button"
+				class="tool"
+				aria-label={kit(mode.name)}
+				aria-pressed={tool === mode.tool}
+				onclick={() => (tool = toolAfterPress(tool, mode.tool))}
+			>
+				<Icon icon={mode.icon} />
+			</button>
+		{/each}
 		<IconButton
 			icon={ICONS.undo}
 			label={kit('kit.drawUndo')}
@@ -116,11 +128,13 @@
 		box-shadow: 0 0 0 3px var(--ui-text);
 	}
 
+	/* Close enough to hold its six buttons in a short phone's column, and wrapping on a narrower one. */
 	.row {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--ui-space-2);
+		gap: var(--ui-space-1);
 	}
 
 	.thicknesses {

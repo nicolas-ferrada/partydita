@@ -4185,6 +4185,27 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A one-row look of game-kit's `Header` on a phone:** a piece every game shares, for one turn of one game; Dilemma's tight header already builds its row of game-kit's pieces in the game.
   - **The pad shrinking for the secret card's room beside:** a quarter of the pad lost for a card that sits over the tools.
 
+## 2026-12-18 · The bucket's fill
+
+- **Decision:** the draw kit's tools get a bucket, after the founder's playtest of Garabato en cadena asked for one to paint an area a color (`architecture.md` § 3.2, "The draw kit"):
+  - **A fill is a stroke of thickness 3** (`FILL`), the one value the style byte's two bits of thickness had left: exactly one point, the one pressed, its own ink, never the eraser. The format keeps its version, 1, and the server reads a fill as the client does, refusing one with the eraser's bit or with other than one point.
+  - **Its area is worked out on a raster a pixel a unit,** 512 a side, whatever size the drawing shows at: the pixels joined to the one pressed, side by side, within 16 of its color in each of red, green and blue; then a pixel further into a line's soft edge, never a pixel of a color drawn, with how much of it the filled color was.
+  - **On screen, it's its outline in units,** a quarter of a unit under the line around it, which every canvas fills at its own size; on the raster, the fill recolors the soft edge rather than painting over it.
+  - **Kept by its place** while the strokes before it are the same, on a plain canvas, on the page's own thread.
+- **Why:**
+  - **Thickness 3 rather than a version 2 of the format:** every drawing kept and every client already out reads the same, and a fill costs 5 to 7 bytes of the drawing's 16 KB. A version 2 would make each side tell the two apart for one tool.
+  - **The square's own raster rather than the screen's:** an area worked out on the screen's pixels would differ between a phone's pad, a computer's and every screen of the room, and a line's soft edge, a pixel at a phone's size, could close a gap on one screen and leave it open on another. At a pixel a unit, every screen fills the same area, and working it out costs the same everywhere: under 13 ms on a computer.
+  - **The tolerance, 16:** under half the least gap between two inks, orange and red, 70 apart, and room for the noise some browsers add to what a canvas reads back. From 8 to 48, every tolerance held at a closed line, went through a gap of a unit and left the same seam at a line's edge.
+  - **A pixel into the soft edge, never a color drawn:** without it, a light seam showed along 2% of a line's edge on a 1030 css px pad and 9% on a 160 css px sketch; with it, none and 3%, a hint of a blend; a second pixel changed nothing. Taking only what's none of the colors drawn so far keeps a fill off the line itself, however often its area is filled again, and keeps a line's soft edge, which can come close to an ink nobody drew, as black's on white to gray, from passing for that ink.
+  - **An outline rather than the raster's pixels scaled up:** scaled to a 1030 css px pad, the pixels showed a stair at every slanted edge and a bead at every turn of a line. The outline follows the line's edge to 0.04 units at any angle, and a quarter of a unit under it leaves no light hairline on a computer's screen while the line keeps its width.
+- **What it costs:** Garabato en cadena's chunk grows 2.7 KB brotli, and the entry nothing: the bucket is game-kit's, in the chunk of each game that draws.
+- **Rejected alternatives:**
+  - **A version 2 of the format, or a kind of stroke of its own:** as above.
+  - **Closing small gaps in a line before filling:** a fill that stops where the drawing shows a gap surprises as much as one that leaks; the bucket fills as a paint program's does, and a line drawn closed holds it.
+  - **Growing the area a pixel or two into everything around it:** it eats a line by as much each time its area is filled again.
+  - **A worker or an `OffscreenCanvas`:** the page's CSP keeps workers out, and an old iPhone's Safari has `OffscreenCanvas` only in part; a fill is worked out once, under 13 ms on a computer, and kept.
+  - **A flood fill of our own over the strokes as shapes, without a raster:** a line's round caps, joins and the eraser's strokes make the area's edge as hard to work out as the canvas already draws it.
+
 ## Open
 
 - **The final license,** when the repo opens.

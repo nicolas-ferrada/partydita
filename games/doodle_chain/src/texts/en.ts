@@ -49,6 +49,7 @@ export const en = {
 	'draw.inCard': 'The phrase to draw is in your secret card',
 	'draw.card': 'Draw',
 	'draw.full': 'The drawing is full. Undo a stroke to keep drawing.',
+	'draw.fullFills': 'No more fills fit. Undo one to fill again.',
 
 	// The description: the drawing before, as it comes, and the field.
 	'describe.help': 'Describe this drawing. You don’t see the phrase: guess it!',

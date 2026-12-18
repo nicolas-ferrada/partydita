@@ -1,9 +1,10 @@
 // A drawing as a game keeps it, sends it and replays it: strokes on a square of `SIDE` units, each a
-// line of whole-unit points in one ink and one thickness, or the eraser's, with how long it took to
-// draw. Units rather than pixels, so that a drawing made on a phone shows the same on a computer.
-// The inks and the thicknesses are part of the format, by their place in the lists: a drawing names
-// its ink by its index, so a list only ever grows at its end, and a color is never changed once a
-// drawing may name it. That's why they live here, and not in the theme.
+// line of whole-unit points in one ink and one thickness, or the eraser's, or the bucket's fill of the
+// closed area around one point, with how long it took to draw. Units rather than pixels, so that a
+// drawing made on a phone shows the same on a computer. The inks and the thicknesses are part of the
+// format, by their place in the lists: a drawing names its ink by its index, so a list only ever
+// grows at its end, and a color is never changed once a drawing may name it. That's why they live
+// here, and not in the theme.
 import type { KitKey } from '../texts';
 
 /** The square's side, in units. */
@@ -45,16 +46,25 @@ export const THICKNESSES = [
 	{ units: 32, name: 'kit.drawThick' },
 ] as const satisfies readonly Thickness[];
 
+/**
+ * The thickness index that makes a stroke the bucket's fill rather than a line: the one after the
+ * pen's. A fill has exactly one point, where the player pressed, and is never the eraser's.
+ */
+export const FILL = THICKNESSES.length;
+
 /** How much wider the eraser is than the pen at the same thickness: it clears what a pen drew. */
 export const ERASER_SCALE = 2;
 
 export interface Stroke {
 	/** Its ink's index in `INKS`, which the eraser's stroke keeps but doesn't paint with. */
 	readonly ink: number;
-	/** Its thickness's index in `THICKNESSES`. */
+	/** Its thickness's index in `THICKNESSES`, or `FILL` for the bucket's. */
 	readonly thickness: number;
 	readonly eraser: boolean;
-	/** Its points, x then y, in whole units from the square's top left corner: one point at least. */
+	/**
+	 * Its points, x then y, in whole units from the square's top left corner: one point at least, and
+	 * a fill's exactly one.
+	 */
 	readonly points: readonly number[];
 	/** How long it took to draw, in whole milliseconds, which its replay follows. */
 	readonly ms: number;
@@ -62,13 +72,19 @@ export interface Stroke {
 
 export type Drawing = readonly Stroke[];
 
-/** The color a stroke paints in. */
-export function colorOf(stroke: Stroke): string {
-	return stroke.eraser ? PAPER : (INKS[stroke.ink] ?? INKS[0]).color;
+/** Whether a stroke is the bucket's fill rather than a line. */
+export function isFill(stroke: Pick<Stroke, 'thickness'>): boolean {
+	return stroke.thickness === FILL;
 }
 
-/** A stroke's width, in units. */
+/** The color a stroke paints in: a fill's is its ink, since a fill never erases. */
+export function colorOf(stroke: Stroke): string {
+	return stroke.eraser && !isFill(stroke) ? PAPER : (INKS[stroke.ink] ?? INKS[0]).color;
+}
+
+/** A stroke's width, in units: none for a fill, which covers an area instead. */
 export function widthOf(stroke: Stroke): number {
+	if (isFill(stroke)) return 0;
 	const { units } = THICKNESSES[stroke.thickness] ?? THICKNESSES[0];
 	return stroke.eraser ? units * ERASER_SCALE : units;
 }

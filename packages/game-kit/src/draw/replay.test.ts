@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Drawing, Stroke } from './drawing';
+import { type Drawing, FILL, type Stroke } from './drawing';
 import { planReplay, replayAt, STROKE_GAP_MS, STROKE_LEAST_MS } from './replay';
 
 const line = (ms: number): Stroke => ({
@@ -36,6 +36,17 @@ describe('a drawing’s replay', () => {
 		expect(replayAt(plan, 200)[0]?.points).toEqual([0, 0, 10, 0]);
 		expect(replayAt(plan, 400)).toEqual([drawing[0]]);
 		expect(replayAt(plan, plan.length)).toEqual(drawing);
+	});
+
+	it('shows a fill whole from its moment, over the strokes before it', () => {
+		const fill: Stroke = { ink: 5, thickness: FILL, eraser: false, points: [100, 100], ms: 0 };
+		const drawing: Drawing = [line(400), fill, line(400)];
+		const plan = planReplay(drawing, 10_000);
+		const at = plan.starts[1] ?? 0;
+		expect(replayAt(plan, at - 1)).toHaveLength(1);
+		expect(replayAt(plan, at)).toEqual([drawing[0], fill]);
+		// The strokes done are the drawing's own, so that a fill's area kept for them still holds.
+		expect(replayAt(plan, plan.ends[1] ?? 0)[0]).toBe(drawing[0]);
 	});
 
 	it('replays an empty drawing at once', () => {

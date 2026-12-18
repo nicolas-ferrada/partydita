@@ -1,8 +1,10 @@
 // A drawing in bytes, as small as it can be sent: each stroke's style in one byte, its time, its
 // first point, and every other point as the step from the one before, in variable-length integers
 // (one byte for a step under 64 units either way). A drawing read from bytes is checked whole, since
-// it may come from someone else: anything off, and it isn't a drawing.
-import { coordOf as c, type Drawing, INKS, SIDE, type Stroke, THICKNESSES } from './drawing';
+// it may come from someone else: anything off, and it isn't a drawing. A fill is a stroke of the
+// thickness after the pen's, so that the format and its version stayed as they were when the bucket
+// came: a drawing made before reads the same.
+import { coordOf as c, type Drawing, FILL, INKS, SIDE, type Stroke } from './drawing';
 
 /** The format's version, the first byte, for a later one to tell itself apart. */
 const VERSION = 1;
@@ -15,7 +17,14 @@ export const MS_STEP = 10;
 const MOST_STROKES = 4096;
 const MOST_POINTS = 65_536;
 
-// The style byte: the eraser in its top bit, then the thickness in two bits and the ink in four.
+/**
+ * A drawing's most fills: few, since every screen that shows the drawing works each one out, and a
+ * 90-second drawing seldom fills more than 15 areas.
+ */
+export const MOST_FILLS = 32;
+
+// The style byte: the eraser in its top bit, then the thickness in two bits, `FILL` the last of
+// them, and the ink in four.
 const ERASER_BIT = 0x80;
 const THICKNESS_SHIFT = 4;
 const THICKNESS_MASK = 0x3;
@@ -71,19 +80,23 @@ function readVarint(reader: Reader): number | undefined {
 
 const onSquare = (n: number): boolean => n >= 0 && n <= SIDE;
 
-function readStroke(reader: Reader, budget: { points: number }): Stroke | undefined {
+function readStroke(reader: Reader, budget: { points: number; fills: number }): Stroke | undefined {
 	const style = reader.bytes[reader.at++];
 	if (style === undefined) return undefined;
 	const ink = style & INK_MASK;
 	const thickness = (style >> THICKNESS_SHIFT) & THICKNESS_MASK;
-	if (ink >= INKS.length || thickness >= THICKNESSES.length) return undefined;
+	const eraser = (style & ERASER_BIT) !== 0;
+	if (ink >= INKS.length || thickness > FILL) return undefined;
 	if ((style & ~(ERASER_BIT | (THICKNESS_MASK << THICKNESS_SHIFT) | INK_MASK)) !== 0)
 		return undefined;
+	// A fill is where one press landed, in an ink: never the eraser's.
+	if (thickness === FILL && eraser) return undefined;
 	const steps = readVarint(reader);
 	const count = readVarint(reader);
 	if (steps === undefined || count === undefined || count < 1 || count > budget.points) {
 		return undefined;
 	}
+	if (thickness === FILL && (count !== 1 || budget.fills-- === 0)) return undefined;
 	budget.points -= count;
 	const x = readVarint(reader);
 	const y = readVarint(reader);
@@ -96,7 +109,7 @@ function readStroke(reader: Reader, budget: { points: number }): Stroke | undefi
 		if (!onSquare(value)) return undefined;
 		points.push(value);
 	}
-	return { ink, thickness, eraser: (style & ERASER_BIT) !== 0, points, ms: steps * MS_STEP };
+	return { ink, thickness, eraser, points, ms: steps * MS_STEP };
 }
 
 /** The drawing in `bytes`, or undefined where they aren't one, whole and nothing more. */
@@ -105,7 +118,7 @@ export function decodeDrawing(bytes: Uint8Array): Drawing | undefined {
 	if (bytes[reader.at++] !== VERSION) return undefined;
 	const strokes = readVarint(reader);
 	if (strokes === undefined || strokes > MOST_STROKES) return undefined;
-	const budget = { points: MOST_POINTS };
+	const budget = { points: MOST_POINTS, fills: MOST_FILLS };
 	const drawing: Stroke[] = [];
 	for (let i = 0; i < strokes; i++) {
 		const stroke = readStroke(reader, budget);

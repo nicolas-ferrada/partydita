@@ -1,6 +1,8 @@
 // A drawing drawn again stroke by stroke, as it was made: each stroke takes the time it took, with a
 // short pause between strokes, all of it sped up to fit in the time the replay has. A stroke held
-// for long, as one drawn with the keys, would otherwise take the replay's whole time.
+// for long, as one drawn with the keys, would otherwise take the replay's whole time. A fill, a single
+// point, shows whole as its moment comes. The strokes done are the drawing's own, never copies, so
+// that what a painter keeps for them (`fills.ts`) holds frame after frame.
 import type { Drawing, Stroke } from './drawing';
 
 /** The pause between one stroke and the next, before any speeding up. */

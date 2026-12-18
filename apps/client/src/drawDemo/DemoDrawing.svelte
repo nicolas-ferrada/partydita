@@ -6,6 +6,7 @@
 	import { type Drawing, pointCount } from '@partydita/game-kit/draw/drawing';
 	import { encodeDrawing } from '@partydita/game-kit/draw/encode';
 	import { planReplay, replayAt } from '@partydita/game-kit/draw/replay';
+	import type { DrawTool } from '@partydita/game-kit/draw/tool';
 	import DrawingPad from '@partydita/game-kit/DrawingPad';
 	import DrawTools from '@partydita/game-kit/DrawTools';
 	import IconButton from '@partydita/game-kit/IconButton';
@@ -20,7 +21,7 @@
 	let drawing = $state.raw<Drawing>([]);
 	let ink = $state(0);
 	let thickness = $state(1);
-	let eraser = $state(false);
+	let tool = $state<DrawTool>('pen');
 	// The drawing as the replay shows it, while it plays.
 	let replaying = $state.raw<Drawing | undefined>();
 	let frame = 0;
@@ -53,7 +54,7 @@
 				drawing={replaying ?? drawing}
 				{ink}
 				{thickness}
-				{eraser}
+				{tool}
 				label={kit('kit.drawPad')}
 				disabled={replaying !== undefined}
 				oncommit={(stroke) => (drawing = [...drawing, stroke])}
@@ -61,16 +62,10 @@
 		</div>
 		<DrawTools
 			{kit}
-			{ink}
-			{thickness}
-			{eraser}
+			bind:ink
+			bind:thickness
+			bind:tool
 			canUndo={drawing.length > 0 && replaying === undefined}
-			onink={(next) => {
-				ink = next;
-				eraser = false;
-			}}
-			onthickness={(next) => (thickness = next)}
-			oneraser={(next) => (eraser = next)}
 			onundo={() => (drawing = drawing.slice(0, -1))}
 		/>
 		<div class="readout">

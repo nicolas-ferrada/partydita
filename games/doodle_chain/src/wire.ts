@@ -1,7 +1,7 @@
 // A drawing as it goes to the room and comes from it: the draw kit's bytes in standard base64, and
 // whether a drawing still fits in what the room takes.
-import type { Drawing } from '@partydita/game-kit/draw/drawing';
-import { decodeDrawing, encodeDrawing } from '@partydita/game-kit/draw/encode';
+import { type Drawing, isFill } from '@partydita/game-kit/draw/drawing';
+import { decodeDrawing, encodeDrawing, MOST_FILLS } from '@partydita/game-kit/draw/encode';
 import { DOODLE_DRAWING_MAX_BYTES } from '@partydita/protocol';
 
 // How many bytes go into one call of `String.fromCharCode`, well under any engine's argument limit.
@@ -29,7 +29,11 @@ export function fromWire(text: string): Drawing | undefined {
 	return decodeDrawing(bytes);
 }
 
-/** Whether `drawing` is within what the room takes. */
-export function fits(drawing: Drawing): boolean {
-	return encodeDrawing(drawing).length <= DOODLE_DRAWING_MAX_BYTES;
+/** Why `drawing` is past what the room takes: too many fills, or too many bytes. */
+export type Overflow = 'fills' | 'size';
+
+/** What `drawing` is past of what the room takes, or null where it's within it. */
+export function overflowOf(drawing: Drawing): Overflow | null {
+	if (drawing.filter(isFill).length > MOST_FILLS) return 'fills';
+	return encodeDrawing(drawing).length > DOODLE_DRAWING_MAX_BYTES ? 'size' : null;
 }

@@ -315,6 +315,7 @@ export const esLater: LaterMessages = {
 	'kit.drawMedium': 'Medio',
 	'kit.drawThick': 'Grueso',
 	'kit.drawEraser': 'Borrador',
+	'kit.drawFill': 'Rellenar',
 	'kit.drawUndo': 'Deshacer',
 	'kit.inkBlack': 'Negro',
 	'kit.inkRed': 'Rojo',

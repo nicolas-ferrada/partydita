@@ -42,6 +42,7 @@ export const es: GameTranslation<typeof en> = {
 	'draw.inCard': 'La frase que dibujas está en tu carta secreta',
 	'draw.card': 'Dibuja',
 	'draw.full': 'El dibujo está lleno. Deshaz un trazo para seguir dibujando.',
+	'draw.fullFills': 'No caben más rellenos. Deshaz uno para volver a rellenar.',
 
 	'describe.help': 'Describe este dibujo. No ves la frase: ¡adivínala!',
 	'describe.hint': '¿qué ves?…',

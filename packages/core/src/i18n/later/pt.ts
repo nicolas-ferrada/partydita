@@ -317,6 +317,7 @@ export const ptLater: LaterMessages = {
 	'kit.drawMedium': 'Médio',
 	'kit.drawThick': 'Grosso',
 	'kit.drawEraser': 'Borracha',
+	'kit.drawFill': 'Preencher',
 	'kit.drawUndo': 'Desfazer',
 	'kit.inkBlack': 'Preto',
 	'kit.inkRed': 'Vermelho',

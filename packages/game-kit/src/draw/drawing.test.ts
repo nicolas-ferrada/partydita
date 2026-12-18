@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	colorOf,
 	ERASER_SCALE,
+	FILL,
 	INKS,
+	isFill,
 	movedFrom,
 	PAPER,
 	pointCount,
@@ -23,9 +25,10 @@ const stroke = (over: Partial<Stroke> = {}): Stroke => ({
 });
 
 describe('a drawing’s format', () => {
-	it('fits its inks and thicknesses in a stroke’s style byte', () => {
+	it('fits its inks, its thicknesses and the fill in a stroke’s style byte', () => {
 		expect(INKS.length).toBeLessThanOrEqual(16);
-		expect(THICKNESSES.length).toBeLessThanOrEqual(4);
+		expect(FILL).toBe(THICKNESSES.length);
+		expect(FILL).toBeLessThanOrEqual(3);
 	});
 
 	it('paints a stroke in its ink, and the eraser’s in the paper', () => {
@@ -33,13 +36,21 @@ describe('a drawing’s format', () => {
 		expect(colorOf(stroke({ eraser: true }))).toBe(PAPER);
 	});
 
-	it('makes the eraser wider than the pen at the same thickness', () => {
-		expect(widthOf(stroke())).toBe(THICKNESSES[1].units);
-		expect(widthOf(stroke({ eraser: true }))).toBe(THICKNESSES[1].units * ERASER_SCALE);
+	it('tells a fill from a line, and paints it in its ink', () => {
+		expect(isFill(stroke({ thickness: FILL }))).toBe(true);
+		expect(isFill(stroke())).toBe(false);
+		expect(colorOf(stroke({ thickness: FILL }))).toBe(INKS[1].color);
 	});
 
-	it('counts every stroke’s points', () => {
+	it('makes the eraser wider than the pen at the same thickness, and a fill no line', () => {
+		expect(widthOf(stroke())).toBe(THICKNESSES[1].units);
+		expect(widthOf(stroke({ eraser: true }))).toBe(THICKNESSES[1].units * ERASER_SCALE);
+		expect(widthOf(stroke({ thickness: FILL }))).toBe(0);
+	});
+
+	it('counts every stroke’s points, a fill’s one too', () => {
 		expect(pointCount([stroke({ points: [1, 1, 2, 2] }), stroke()])).toBe(3);
+		expect(pointCount([stroke({ thickness: FILL })])).toBe(1);
 	});
 });
 

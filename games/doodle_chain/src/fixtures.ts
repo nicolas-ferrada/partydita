@@ -10,7 +10,7 @@ import {
 	type GameTranslate,
 	type KitTranslate,
 } from '@partydita/game-kit';
-import type { Drawing } from '@partydita/game-kit/draw/drawing';
+import { type Drawing, FILL } from '@partydita/game-kit/draw/drawing';
 import type { DoodleChainPhase } from '@partydita/protocol';
 import type { en } from './texts/en';
 import { toWire } from './wire';
@@ -24,10 +24,22 @@ export const BOT = '@bot:1';
 /** The server's time on the tests' clock. */
 export const NOW = 1_000_000;
 
-/** A drawing as the room keeps it: two strokes, a line and a dot. */
+/**
+ * A drawing as the room keeps it: a square, the bucket's red inside it and blue on the paper around
+ * it, then a line over both and a dot.
+ */
 export const DRAWING: Drawing = [
+	{
+		ink: 0,
+		thickness: 1,
+		eraser: false,
+		points: [128, 128, 384, 128, 384, 384, 128, 384, 128, 128],
+		ms: 800,
+	},
+	{ ink: 1, thickness: FILL, eraser: false, points: [256, 256], ms: 0 },
+	{ ink: 5, thickness: FILL, eraser: false, points: [32, 32], ms: 0 },
 	{ ink: 0, thickness: 1, eraser: false, points: [64, 64, 256, 256, 448, 128], ms: 600 },
-	{ ink: 3, thickness: 2, eraser: false, points: [256, 400], ms: 0 },
+	{ ink: 3, thickness: 2, eraser: false, points: [256, 440], ms: 0 },
 ];
 
 /** The drawing as it travels. */
