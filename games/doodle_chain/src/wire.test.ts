@@ -1,4 +1,4 @@
-import type { Drawing, Stroke } from '@partydita/game-kit/draw/drawing';
+import { type Drawing, FILL, type Stroke } from '@partydita/game-kit/draw/drawing';
 import { DOODLE_DRAWING_MAX_BYTES } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { fits, fromWire, toWire } from './wire';
@@ -19,6 +19,13 @@ describe('a drawing on the wire', () => {
 		expect(fromWire(wire)).toEqual(drawing);
 	});
 
+	// The same fill the server's contract tests, as it goes on the wire.
+	it('sends the bucket’s fill as the contract writes it', () => {
+		const fill: Drawing = [{ ink: 4, thickness: FILL, eraser: false, points: [256, 300], ms: 0 }];
+		expect(toWire(fill)).toBe('AQE0AAGAAqwC');
+		expect(fromWire('AQE0AAGAAqwC')).toEqual(fill);
+	});
+
 	it('reads nothing from what isn’t a drawing', () => {
 		expect(fromWire('not base64!')).toBeUndefined();
 		expect(fromWire(btoa('nope'))).toBeUndefined();
@@ -31,5 +38,13 @@ describe('a drawing on the wire', () => {
 			Math.floor(i / 2) % 2 ? 0 : 512,
 		);
 		expect(fits([stroke(points)])).toBe(false);
+	});
+
+	it('counts a fill’s bytes too', () => {
+		// A fill at 5, 5 takes 5 bytes, after the version and the count's 2.
+		const fill: Stroke = { ink: 1, thickness: FILL, eraser: false, points: [5, 5], ms: 0 };
+		const most = Math.floor((DOODLE_DRAWING_MAX_BYTES - 3) / 5);
+		expect(fits(Array.from({ length: most }, () => fill))).toBe(true);
+		expect(fits(Array.from({ length: most + 1 }, () => fill))).toBe(false);
 	});
 });
