@@ -84,6 +84,15 @@ describe('Game', () => {
 		expect(html).toContain(kit('kit.drawUndo'));
 	});
 
+	it('offers the bucket beside the eraser, the pen picked at first', () => {
+		const html = draw(at('draw'));
+		const button = (name: string): string =>
+			html.match(new RegExp(`<button[^>]*aria-label="${kit(name)}"[^>]*>`))?.[0] ?? '';
+		expect(button('kit.drawEraser')).toContain('aria-pressed="false"');
+		expect(button('kit.drawFill')).toContain('aria-pressed="false"');
+		expect(html.indexOf(kit('kit.drawFill'))).toBeGreaterThan(html.indexOf(kit('kit.drawEraser')));
+	});
+
 	it('says the turn hurries once more than half are done', () => {
 		expect(draw(at('write'))).not.toContain(escaped(t('turn.hurry')));
 		expect(
