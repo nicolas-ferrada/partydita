@@ -6,7 +6,7 @@
 // frame paints it again without working it out again. The raster keeps the drawing painted up to the
 // last fill worked out, so that the next one paints only the strokes since.
 //
-// A plain canvas, made as needed: no worker, which Discord's rules for the page keep out, and no
+// A plain canvas, made as needed: no worker, which the page's CSP keeps out, and no
 // `OffscreenCanvas`, which an old iPhone's Safari has only in part.
 import { colorOf, coordOf as c, type Drawing, isFill, SIDE } from './drawing';
 import { type Area, colorsOf, fillRegion, recolor, type Rgb, rgbOf } from './flood';

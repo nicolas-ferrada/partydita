@@ -31,7 +31,7 @@ function raster(side: number, at: (x: number, y: number) => Rgb): Uint8ClampedAr
 	return pixels;
 }
 
-/** `rows` of a mask, as strings of 0 and 1, `side` wide. */
+/** `rows` of a mask, as strings of its marks, `side` wide. */
 function picture(mask: Uint8Array, side: number): string[] {
 	const rows: string[] = [];
 	for (let y = 0; y < mask.length / side; y++)

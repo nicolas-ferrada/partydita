@@ -13,17 +13,18 @@ import { colorOf, type Drawing, PAPER, SIDE } from './drawing';
  * How far, in any one of red, green and blue (0 to 255), a pixel's color may be from the pressed
  * one's and still be filled. Well under half the least gap between two of the drawing's colors
  * (orange and red, 70 apart), so that a fill never crosses from one into another, and with room for
- * the slight noise some browsers add to what a canvas reads back. Tried from 8 to 48, the seam
- * left at a line's edge grows with it, since a soft edge then passes for a color drawn: at 16 it's
- * about 1% of the edge's pixels, at 48 twice that.
+ * the slight noise some browsers add to what a canvas reads back. Tried from 8 to 48, each held at
+ * a closed line, went through a gap of a unit and left the same seam at a line's edge: 16 is the
+ * middle of what's safe.
  */
 export const FILL_TOLERANCE = 16;
 
 /**
  * How many pixels deep a fill takes in the mixed colors at its edge, past its tolerance: a line's
- * soft edge is one pixel deep. Without it, a light seam shows along every line, 7% to 10% of the
- * edge's pixels; with it, about 1%, and a second pixel changed nothing. It never takes a pixel of a
- * color drawn, so a fill doesn't eat into a line, however often its area is filled again.
+ * soft edge is one pixel deep. Without it, a light seam shows along every line, at 2% of the edge's
+ * pixels on a computer's pad and 9% on a phone's sketch; with it, none and 3%, a hint of a blend,
+ * and a second pixel changed nothing. It never takes a pixel of a color drawn, so a fill doesn't
+ * eat into a line, however often its area is filled again.
  */
 export const FILL_TUCK = 1;
 
