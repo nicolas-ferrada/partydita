@@ -5,8 +5,11 @@
 	// from the header, asked first. While the room opens again, a banner says so and nothing goes
 	// out. A game that started while the player was in the room shows its line over its first phase.
 	// What the room refused says why under the phase, or in a turn, under "Listo". A turn needs the
-	// screen's height, and a drawing turn fills it, the pad taking what's left. Its sounds play as
-	// the room's news comes. In streamer mode, the phrase to draw shows only in the secret card.
+	// screen's height, and a drawing turn fills it, the pad taking what's left, as its place says
+	// (`layout.ts`): on a place wider than tall, the phase wider than the column, the pad beside the
+	// rest; on a short one, under a header in one row, which turn of how many in the title's place,
+	// since the phrase under it says what to do. Its sounds play as the room's news comes. In
+	// streamer mode, the phrase to draw shows only in the secret card.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -18,6 +21,7 @@
 		namesOf,
 		RulesDialog,
 		SecretCard,
+		Timer,
 		type GameContext,
 		type Timers,
 	} from '@partydita/game-kit';
@@ -28,6 +32,7 @@
 	import { createDoodleAsks, type AskKind } from './asks';
 	import { createBlobs } from './blobs';
 	import { enterOf, headerOf } from './header';
+	import { drawLayoutOf } from './layout';
 	import Watching from './parts/Watching.svelte';
 	import Describe from './phases/Describe.svelte';
 	import Draw from './phases/Draw.svelte';
@@ -60,6 +65,14 @@
 	const turn = $derived(
 		game?.phase === 'write' || game?.phase === 'draw' || game?.phase === 'describe',
 	);
+	const count = $derived(
+		heading?.count ? t(heading.count.key, { n: heading.count.n, total: heading.count.total }) : '',
+	);
+	// A drawing turn of the player's own, laid out as the game's place is, under the strip.
+	const drawing = $derived(game?.phase === 'draw' && !screen.watching && screen.own !== null);
+	let width = $state<number>();
+	let height = $state<number>();
+	const layout = $derived(drawLayoutOf({ width, height }));
 	// The phrase the player draws, which streamer mode keeps in the secret card alone.
 	const phrase = $derived(
 		game?.phase === 'draw' && screen.own?.prev?.kind === 'text' ? screen.own.prev.text : null,
@@ -127,6 +140,22 @@
 	/>
 {/snippet}
 
+{#snippet help()}
+	<IconButton
+		icon={ICONS.help}
+		label={kit('kit.rules')}
+		haspopup="dialog"
+		onclick={() => (layer = 'rules')}
+	/>
+	{#if screen.hosting}
+		<EndGameButton
+			{kit}
+			disabled={!screen.live || waiting('end')}
+			onclick={() => (layer = 'end')}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet secretCard()}
 	<SecretCard {kit} memory={given.kitMemory}>
 		<span class="phrase">
@@ -136,7 +165,12 @@
 	</SecretCard>
 {/snippet}
 
-<div class="doodle" out:fade={{ duration: exit() }}>
+<div
+	class="doodle"
+	out:fade={{ duration: exit() }}
+	bind:clientWidth={width}
+	bind:clientHeight={height}
+>
 	<Frame
 		{kit}
 		live={screen.live}
@@ -147,36 +181,34 @@
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
-		fill={game?.phase === 'draw' && !screen.watching && screen.own !== null}
+		fill={drawing}
+		wide={drawing && layout.beside}
+		short={drawing && layout.tight}
 		secret={secret ? secretCard : undefined}
 	>
 		{#snippet header()}
-			<Header
-				{kit}
-				title={heading ? t(heading.title) : ''}
-				aside={heading?.count
-					? t(heading.count.key, { n: heading.count.n, total: heading.count.total })
-					: ''}
-				deadline={heading?.deadline ?? null}
-				urgentUnder={heading?.urgentUnder ?? 0}
-				clock={play.clock}
-			>
-				{#snippet help()}
-					<IconButton
-						icon={ICONS.help}
-						label={kit('kit.rules')}
-						haspopup="dialog"
-						onclick={() => (layer = 'rules')}
+			{#if drawing && layout.tight}
+				<div class="row">
+					<h2 class="count">{count}</h2>
+					<Timer
+						{kit}
+						deadline={heading?.deadline ?? null}
+						urgentUnder={heading?.urgentUnder ?? 0}
+						clock={play.clock}
 					/>
-					{#if screen.hosting}
-						<EndGameButton
-							{kit}
-							disabled={!screen.live || waiting('end')}
-							onclick={() => (layer = 'end')}
-						/>
-					{/if}
-				{/snippet}
-			</Header>
+					{@render help()}
+				</div>
+			{:else}
+				<Header
+					{kit}
+					title={heading ? t(heading.title) : ''}
+					aside={count}
+					deadline={heading?.deadline ?? null}
+					urgentUnder={heading?.urgentUnder ?? 0}
+					clock={play.clock}
+					{help}
+				/>
+			{/if}
 		{/snippet}
 
 		{#snippet layers()}
@@ -224,7 +256,7 @@
 						{note}
 					/>
 				{:else if game.phase === 'draw'}
-					<Draw view={game.view} {screen} {play} sending={waiting('done')} {note} />
+					<Draw view={game.view} {screen} {play} {layout} sending={waiting('done')} {note} />
 				{:else}
 					<Describe view={game.view} {screen} {play} sending={waiting('done')} {note} />
 				{/if}
@@ -241,6 +273,22 @@
 	/* The game's whole place under the strip, which its frame fills. */
 	.doodle {
 		height: 100%;
+	}
+
+	/* A drawing turn's header on a short place: one row, as tall as a round button, which turn of how
+	   many taking what the timer and the rules leave; what doesn't fit wraps under it. */
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--ui-space-2);
+		min-height: var(--ui-size-round);
+	}
+
+	.count {
+		flex: 1 0 auto;
+		margin: 0;
+		font: var(--ui-text-subheading);
 	}
 
 	.unknown {
