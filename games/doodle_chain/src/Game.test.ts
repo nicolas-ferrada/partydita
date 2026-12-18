@@ -3,7 +3,7 @@
 // each turn's work for the player; the line for one who watches and for the audience; streamer
 // mode's secret card; and what a phase this version can't draw says.
 import { AUDIENCE_SEAT, DOODLE_CHAIN_PHASES, type DoodleChainPhase } from '@partydita/protocol';
-import type { GameSnapshot } from '@partydita/game-kit';
+import type { GameSnapshot, KitKey } from '@partydita/game-kit';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { ANA, contextOf, kit, NOW, PRIVATE, snapshotOf, translatorOf, VIEWS } from './fixtures';
@@ -86,7 +86,7 @@ describe('Game', () => {
 
 	it('offers the bucket beside the eraser, the pen picked at first', () => {
 		const html = draw(at('draw'));
-		const button = (name: string): string =>
+		const button = (name: KitKey): string =>
 			html.match(new RegExp(`<button[^>]*aria-label="${kit(name)}"[^>]*>`))?.[0] ?? '';
 		expect(button('kit.drawEraser')).toContain('aria-pressed="false"');
 		expect(button('kit.drawFill')).toContain('aria-pressed="false"');
