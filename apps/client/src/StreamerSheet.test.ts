@@ -78,7 +78,7 @@ describe('streamer mode’s sheet', () => {
 			const t = translator(locale);
 			const html = sheetIn(locale, true);
 			const names = secretCardGames(GAMES).map(({ entry }) => entry.name[locale]);
-			expect(names).toHaveLength(3);
+			expect(names).toHaveLength(4);
 			expect(switchesIn(html)).toEqual([
 				{ name: t('streamer.title'), on: true },
 				...names.map((name) => ({ name, on: true })),
@@ -104,6 +104,7 @@ describe('streamer mode’s sheet', () => {
 			true,
 			true,
 			false,
+			true,
 			true,
 		]);
 	});

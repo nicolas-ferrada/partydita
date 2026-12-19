@@ -4154,7 +4154,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-12-17 · Garabato en cadena's screens
 
 - **Decision:** the agent's calls in building the drawing game's screens on the API's contract, which the founder may still change (`architecture.md` § 3.31):
-  - **Only where the dev environment's server plays it:** listed by `VITE_EXTRA_GAMES`, in the test build and the dev server, never production, until the server plays it there.
+  - **Only where the dev environment's server plays it:** listed by `VITE_EXTRA_GAMES`, in the test build and the dev server, never production, until the server plays it there. (Superseded on 2026-12-19: "Garabato en cadena for everyone".)
   - **Streamer mode puts the phrase to draw in the secret card,** and a line where it would show says it's there. It's the one secret that breaks the game if the stream sees it: anyone in the chat could tell the describer. The phrase being written and the description being typed stay on screen, since a field can't go face down; the drawing received is the describer's to show.
   - **A draft once the work stays the same for 1.5 s,** the contract's pause, after each change to the words, each stroke's end and each undo; never while a stroke is drawn, nor on each key.
   - **What's on screen goes once more at the view's `endsAt`,** by itself, on the server's clock, even after "Done", which the room takes within its grace: a player who drew on to the last second, or whose earlier draft was lost, keeps their work. The pad and the field then take nothing more.
@@ -4234,6 +4234,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A fourth numbered rule for the credit:** it isn't a rule.
   - **A link to the license, through the app:** it would take a new way in game-kit's context, on every platform, for one line.
   - **Removing `GAME_MIN_PERSONS`:** the contract still lets a game need persons besides its minimum.
+
+## 2026-12-19 · Garabato en cadena for everyone [D]
+
+- **Decision:** the founder's call (2026-12-19), after the test build's playtests: Garabato en cadena leaves the games a build lists only where it offers them. Every build lists it now, production's too, in the lobby's order, after 21 and before ¡Cambio! (`architecture.md` § 3.31).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **No quick-pace pick:** its one option, the time, starts at Normal, and the API's contract has no presets for it, so the host's press picks it at the room's defaults, as ¡Cambio!'s does.
+  - **No line on the Zapping's wheel:** the contract never plays it in the Zapping nor in a public room.
+  - **Its table, `sketch`:** every game the lobby lists wears a look of its own at the plaza's table, as ¡Cambio! got `tv` when it joined every build. It's a sky cloth, the one bright color no other cloth wears, a pink cup of crayons in the middle, toward the open side, and at each seat a sheet with a doodled sun, as its card draws it, and a crayon, each seat's its own color.
+  - **The way for extra games stays, empty,** as after ¡Cambio!: `EXTRA_GAMES` and `VITE_EXTRA_GAMES` stay for the next game that wants the dev environment first. No build names one, and the accessibility check no longer adds it.
+- **Why:** the game plays with bots from one person now ("Garabato en cadena with bots"), and its screens passed the founder's playtests on the test build.
+- **What it costs:** next to nothing on the entry, which every build already carried the game's name and card in: 249.87 KB brotli of its 250, against 249.85 KB with the game among the extra games, as the chunks' names move it; 249.77 KB before its dressing [M: `npm run check:size`, 2026-12-19, the three builds naming the same commit]. `sketch` is a dressing chunk of its own, 0.82 KB brotli. The game's chunk is the one the test build already fetched.
+- **What it waits for:** production's release of it goes with, or after, the server's release that plays it in production; until then, production's server would answer `unknown_game` to its pick.
+- **Rejected alternative:** **production naming it in `VITE_EXTRA_GAMES`:** that setting is for a game production's server doesn't play yet, and production always leaves it empty.
 
 ## Open
 
