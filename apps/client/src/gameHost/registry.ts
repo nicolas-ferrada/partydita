@@ -277,6 +277,16 @@ export const GAMES: GameRegistry = {
 		secretCard: true,
 		dressing: 'felt',
 	},
+	// Garabato en cadena: never in the Zapping, and no pick of its own, so the host's press picks it
+	// at the room's defaults.
+	doodle_chain: {
+		name: doodleChainName,
+		card: doodleChainCard,
+		load: async () => (await import('@partydita/doodle_chain')).default,
+		available: true,
+		secretCard: true,
+		dressing: 'sketch',
+	},
 	// No pick of its own: it has no options, so the host's press picks it at the room's defaults.
 	cambio: {
 		name: cambioName,
@@ -302,19 +312,9 @@ export const GAMES: GameRegistry = {
 /**
  * The games this app has that a build lists only where it offers them, by their ids in its setting
  * (`VITE_EXTRA_GAMES`, split by commas), as one only the dev environment's server plays yet:
- * production lists none of them.
+ * production lists none of them. None today: Garabato en cadena, the last, plays everywhere now.
  */
-export const EXTRA_GAMES: GameRegistry = {
-	// Garabato en cadena: never in the Zapping, and no pick of its own, so the host's press picks it
-	// at the room's defaults.
-	doodle_chain: {
-		name: doodleChainName,
-		card: doodleChainCard,
-		load: async () => (await import('@partydita/doodle_chain')).default,
-		available: true,
-		secretCard: true,
-	},
-};
+export const EXTRA_GAMES: GameRegistry = {};
 
 /** Every game this app has, the extra ones included. */
 export const ALL_GAMES: GameRegistry = { ...GAMES, ...EXTRA_GAMES };

@@ -85,12 +85,8 @@ async function main(): Promise<boolean> {
 	const states = await loadStates(values.state);
 	console.log('Building the client...');
 	// Production's build, offering Portuguese besides, as the test build does, so that a look can be in
-	// it, and every language picker lists it; and the games only the dev environment's server plays,
-	// so that their screens are audited too.
-	const { files } = readBuild(ROOT, undefined, {
-		VITE_EXTRA_LOCALES: 'pt',
-		VITE_EXTRA_GAMES: 'doodle_chain',
-	});
+	// it, and every language picker lists it.
+	const { files } = readBuild(ROOT, undefined, { VITE_EXTRA_LOCALES: 'pt' });
 	const server = await serve(files, DISCORD_CSP_HEADER);
 	try {
 		console.log(
