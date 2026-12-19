@@ -84,11 +84,13 @@ describe('waitsForPlayers', () => {
 		expect(waitsForPlayers(lobby({ players: three, game: 'impostor', bots: 2 }))).toBe(false);
 	});
 
-	it('waits for the persons a game needs, which its bots never make up', () => {
-		const two = [person('luna'), person('sol'), bot('@bot:1')];
-		expect(waitsForPlayers(lobby({ players: two, game: 'doodle_chain', bots: 1 }))).toBe(true);
-		const three = [person('luna'), person('sol'), person('caro')];
-		expect(waitsForPlayers(lobby({ players: three, game: 'doodle_chain' }))).toBe(false);
+	it('counts the bots toward Garabato en cadena’s seats, from one person', () => {
+		const alone = [person('luna'), bot('@bot:1')];
+		expect(waitsForPlayers(lobby({ players: alone, game: 'doodle_chain', bots: 1 }))).toBe(true);
+		const withBots = [...alone, bot('@bot:2')];
+		expect(waitsForPlayers(lobby({ players: withBots, game: 'doodle_chain', bots: 2 }))).toBe(
+			false,
+		);
 	});
 
 	it('counts only the people here: someone away isn’t', () => {

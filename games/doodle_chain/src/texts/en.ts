@@ -11,16 +11,18 @@ export const en = {
 	'count.turn': 'Turn {n}/{total}',
 	'count.album': 'Album {n}/{total}',
 	points: '{count} pts',
-	// The game in a line, as it starts and in its lobby, and its rules in three, behind the "?".
+	// The game in a line, as it starts and in its lobby, its rules in three, behind the "?", and the
+	// credit for the bots' doodles under them.
 	startLine: 'Write, draw, guess: see what your phrase turns into!',
 	description:
 		'Everyone writes a phrase, and it goes around: one draws it, the next describes the drawing, each seeing only the step before. Rescue the words to score, and laugh at how it ends.',
 	rule1:
 		'Write a phrase. It passes on: the next player draws it, the one after describes the drawing, and so on.',
 	rule2:
-		'You only see the step before yours. A description that rescues the phrase’s words scores for you and whoever drew it.',
+		'You only see the step before yours. A description that rescues the phrase’s words scores for you, and for whoever drew it unless a bot did.',
 	rule3:
 		'At the end, every album is shown step by step. Give an “I love it” to your favorite of each.',
+	credit: 'Bots’ doodles: Quick, Draw! by Google, CC BY 4.0, adapted.',
 	// A phase this version of the app can't draw, as a newer server's.
 	unknown: 'This part of the game doesn’t show in this version of the app. It goes on anyway.',
 	// One with no seat in the game, and someone in the audience, while everyone works.
@@ -59,8 +61,8 @@ export const en = {
 	'describe.missing': 'The drawing didn’t come. Describe what you imagine!',
 	'describe.blank': 'Nothing was drawn. Make something up!',
 
-	// The reveal: whose album, each step with who made it, the words rescued and their points, the
-	// "I love it" and the host's "Next".
+	// The reveal: whose album, each step with who made it, the words rescued and their points, to
+	// whoever described alone where a bot drew, the "I love it" and the host's "Next".
 	'reveal.whose': '{name}’s album',
 	'reveal.wrote': '{name} wrote',
 	'reveal.drew': '{name} drew',
@@ -70,6 +72,7 @@ export const en = {
 	'reveal.blank': 'Nothing was drawn',
 	'reveal.drawing': 'Drawing by {name}',
 	'reveal.rescued': '+{points} pts for {drew} and {saw}',
+	'reveal.rescuedBy': '+{points} pts for {saw}',
 	'reveal.like': 'I love it',
 	'reveal.likeOf': 'I love it: {step}',
 	'reveal.likes': '{count} love it',
@@ -90,9 +93,8 @@ export const en = {
 	'refused.ownStep': 'Not your own: give it to someone else’s step.',
 	'refused.badStep': 'That step doesn’t take an “I love it”: pick a person’s step.',
 
-	// The lobby: the time, and the persons it needs.
+	// The lobby: the game to pick, and the time.
 	'lobby.pickGame': 'Pick a game',
-	'lobby.persons': 'It takes {count} people: bots play, but don’t count.',
 	'option.time': 'Time',
 	'option.time.1': 'Normal',
 	'option.time.1.5': 'Relaxed',

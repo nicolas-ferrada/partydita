@@ -42,8 +42,8 @@ export type DoodleChainEndReason = (typeof DOODLE_CHAIN_END_REASONS)[number];
 
 /**
  * A description that rescued words of the phrase drawn, the step two before it: the indexes of the
- * words to light up in each text, split on single spaces, and the points it gave to whoever drew and
- * whoever described.
+ * words to light up in each text, split on single spaces, and the points it gave to whoever
+ * described, and to whoever drew where that's a person, never a bot.
  */
 export interface DoodleLink {
 	/** Into the phrase drawn. */

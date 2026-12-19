@@ -2,9 +2,10 @@
 	// The reveal: the album on screen, whose it is, and its steps one under the other as the server
 	// paces them (`reveal.ts`), the newest one scrolled into view: a text shows, a drawing is drawn
 	// again stroke by stroke, then stays. A description that rescued words lights them up, in it and
-	// in the phrase drawn, with what they gave. A seated person gives one "me encanta" per album,
-	// which they may move, to another person's step shown. The host's "Next" hurries the album on.
-	// The album's drawings are asked of the room as it comes on screen, ahead of their steps.
+	// in the phrase drawn, with what they gave, and to whom: who described, and who drew where a
+	// person did. A seated person gives one "me encanta" per album, which they may move, to another
+	// person's step shown. The host's "Next" hurries the album on. The album's drawings are asked of
+	// the room as it comes on screen, ahead of their steps.
 	import { GameButton, lessMotion, serverNow } from '@partydita/game-kit';
 	import {
 		doodleLike,
@@ -16,7 +17,7 @@
 	import { likeable, likes } from '../likes';
 	import StepCard from '../parts/StepCard.svelte';
 	import type { Play } from '../play';
-	import { litIn, onScreenAt } from '../reveal';
+	import { drewByPerson, litIn, onScreenAt } from '../reveal';
 	import type { Screen } from '../screen';
 
 	let {
@@ -62,14 +63,18 @@
 	const nameOf = (step: DoodleStep | undefined): string =>
 		step?.by == null ? play.t('reveal.game') : play.nameOf(step.by);
 
-	/** What a description rescued, as a line: its points, to who drew and who described. */
+	/**
+	 * What a description rescued, as a line: its points, to who drew and who described, or to who
+	 * described alone where a bot drew, as the server scores them.
+	 */
 	const rescuedOf = (step: DoodleStep, at: number): string | null => {
 		if (step.kind !== 'text' || step.link === null) return null;
-		return play.t('reveal.rescued', {
-			points: step.link.points,
-			drew: nameOf(album[at - 1]),
-			saw: nameOf(step),
-		});
+		const drawing = album[at - 1];
+		const { points } = step.link;
+		const saw = nameOf(step);
+		return drewByPerson(drawing, play.seatOf)
+			? play.t('reveal.rescued', { points, drew: nameOf(drawing), saw })
+			: play.t('reveal.rescuedBy', { points, saw });
 	};
 
 	const like = (step: number): void => {
