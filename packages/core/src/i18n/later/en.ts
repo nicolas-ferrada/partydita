@@ -411,6 +411,29 @@ export const enLater = {
 	'kit.secretMove': 'Move the secret card',
 	'kit.secretMoving': 'Moving the secret card: use the arrows, then Enter to leave it there.',
 	'kit.secretPlaced': 'Secret card placed.',
+	// The square a game's player draws on, for screen readers, with how to draw on it without a
+	// pointer; and its tools: the inks by their colors, the pen's thicknesses, the eraser, the bucket
+	// that fills an area in an ink, and undo.
+	'kit.drawPad':
+		'Drawing. Draw with a finger or the mouse, or move the pen with the arrows and hold Space to draw.',
+	'kit.drawInks': 'Colors',
+	'kit.drawThicknesses': 'Thickness',
+	'kit.drawThin': 'Thin',
+	'kit.drawMedium': 'Medium',
+	'kit.drawThick': 'Thick',
+	'kit.drawEraser': 'Eraser',
+	'kit.drawFill': 'Fill',
+	'kit.drawUndo': 'Undo',
+	'kit.inkBlack': 'Black',
+	'kit.inkRed': 'Red',
+	'kit.inkOrange': 'Orange',
+	'kit.inkYellow': 'Yellow',
+	'kit.inkGreen': 'Green',
+	'kit.inkBlue': 'Blue',
+	'kit.inkPurple': 'Purple',
+	'kit.inkPink': 'Pink',
+	'kit.inkBrown': 'Brown',
+	'kit.inkGray': 'Gray',
 	// The presets, by what each one's icon shows.
 	'avatar.paw': 'Paw',
 	'avatar.rabbit': 'Rabbit',

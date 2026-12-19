@@ -14,6 +14,7 @@ export const GAME_IDS = [
 	'hidden_word',
 	'quiz',
 	'twenty_one',
+	'doodle_chain',
 	'cambio',
 	'awards',
 ] as const;
@@ -37,9 +38,18 @@ export const GAME_MIN_PLAYERS: Readonly<Record<GameId, number>> = {
 	hidden_word: 2,
 	quiz: 2,
 	twenty_one: 2,
+	doodle_chain: 3,
 	cambio: 2,
 	awards: 1,
 };
+
+/**
+ * The persons a game needs besides its fewest players, where it needs any, as the API's games table
+ * gives them: the room's bots it seats count toward its fewest players, never toward these. Only for
+ * what a screen shows: whether a game can start is the server's answer (`not_enough_players`). The
+ * table names none now, and the API keeps the way open for a game that will.
+ */
+export const GAME_MIN_PERSONS: Readonly<Partial<Record<GameId, number>>> = {};
 
 /**
  * A game's id as the room gives it, or null for one this app doesn't know, as a newer server's:

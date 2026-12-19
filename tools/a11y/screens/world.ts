@@ -475,6 +475,8 @@ export interface Room {
 	readonly communityNight?: CommunityNight;
 	/** Which room it is, where it isn't the one at `ROOM_ID` and `CODE`. */
 	readonly at?: RoomRef;
+	/** The drawings its game keeps, by their blob id, as the room gives them (`room.blob`). */
+	readonly blobs?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -556,6 +558,7 @@ export function roomOf(room: Room): FakedRoom {
 		...(door.length > 0 ? { door: door.map(({ name }) => name) } : {}),
 		...(room.refused === undefined ? {} : { refused: room.refused }),
 		...(room.mine ? { mine: true } : {}),
+		...(room.blobs ? { blobs: room.blobs } : {}),
 	};
 }
 

@@ -10,6 +10,7 @@ import {
 	NORMAL_CLOSE,
 	OPENING_STEP_MS,
 	OVERDUE_NUDGE,
+	readBlob,
 	RECONNECT_BACKOFF,
 	renameInRoom,
 	reportPlayer,
@@ -1467,6 +1468,25 @@ describe('createRoomConnection', () => {
 			expect(changed.outcome).toEqual({ ok: true, answer: transferred });
 			expect(shown.outcome).toEqual({ ok: true, answer: marked });
 			expect(acked.outcome).toEqual({ ok: true, answer: { t: 'ack', cid: d } });
+		});
+
+		it('settles a blob asked for on the blob with its id, which changes nothing of the room', async () => {
+			const { sockets, connection, enter } = await setUp();
+			enter();
+			const room = connection.state;
+			const read = follow(connection.act(readBlob('0:1')));
+			const [cid] = acts(sockets.last()).map((act) => act.cid);
+			expect(acts(sockets.last())[0]).toMatchObject({ type: 'room.blob', payload: { id: '0:1' } });
+			// Another socket's answer, or one with no id, settles nothing.
+			sockets.last().receive({ t: 'blob', cid: 'another-1', id: '0:1', value: 'AQA=' });
+			sockets.last().receive({ t: 'blob', id: '0:1', value: 'AQA=' });
+			await settle();
+			expect(read.outcome).toBeUndefined();
+			const blob = { t: 'blob', cid, id: '0:1', value: 'AQA=' };
+			sockets.last().receive(blob);
+			await settle();
+			expect(read.outcome).toEqual({ ok: true, answer: blob });
+			expect(connection.state).toBe(room);
 		});
 
 		it('settles once, on the err, when a state with the same id follows it', async () => {

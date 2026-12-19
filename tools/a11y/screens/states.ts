@@ -23,6 +23,7 @@ import {
 import * as awards from '../../../games/awards/src/fixtures.ts';
 import * as cambio from '../../../games/cambio/src/fixtures.ts';
 import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
+import * as doodleChain from '../../../games/doodle_chain/src/fixtures.ts';
 import * as hiddenWord from '../../../games/hidden_word/src/fixtures.ts';
 import * as impostor from '../../../games/impostor/src/fixtures.ts';
 import * as quiz from '../../../games/quiz/src/fixtures.ts';
@@ -1381,6 +1382,8 @@ interface Phase {
 	readonly public?: boolean;
 	/** What the night's session adds, as its final. */
 	readonly session?: Room['session'];
+	/** The drawings the game keeps, by their blob id. */
+	readonly blobs?: Room['blobs'];
 }
 
 /** What a game's state adds to its phase: the device's storage, steps, and what shows then. */
@@ -1413,6 +1416,7 @@ function phase(id: string, name: string, play: Phase, more: More = {}): State {
 			...(play.audience ? { viewer: 'audience' } : {}),
 			...(play.crowd ? { audience: play.crowd } : {}),
 			...(play.session ? { session: play.session } : {}),
+			...(play.blobs ? { blobs: play.blobs } : {}),
 		},
 	});
 }
@@ -1934,6 +1938,7 @@ const LOBBIES = [
 	'twenty_one',
 	'shuffle',
 	'cambio',
+	'doodle_chain',
 ].map(lobby);
 
 /** Every option a room's lobby holds for the Impostor, each in the range the API documents. */
@@ -2054,6 +2059,51 @@ const CAMBIO_MORE = [
 			clock: cambio.NOW,
 			variant: first,
 		}),
+	),
+];
+
+// Garabato en cadena: Beto at each phase, with his own part of it, the room giving the drawings it
+// keeps; Zoe watching a drawing turn from the room's audience; the phrase Beto draws in the secret
+// card, in streamer mode; and the rules from the header's "?", with the credit for the bots' doodles.
+const DOODLE_PLAY = {
+	clock: doodleChain.NOW,
+	people: doodleChain.SEATS,
+	blobs: Object.fromEntries(
+		['0:1', '0:3', '1:1', '3:1'].map((id) => [id, doodleChain.DRAWING_WIRE]),
+	),
+};
+const DOODLE_OWN: Readonly<Record<string, unknown>> = {
+	write: doodleChain.PRIVATE.write,
+	draw: doodleChain.PRIVATE.draw,
+	describe: doodleChain.PRIVATE.describe,
+	reveal: doodleChain.PRIVATE.likes,
+	game_over: doodleChain.PRIVATE.likes,
+};
+const DOODLE_CHAIN = [
+	...Object.keys(doodleChain.VIEWS).map((name) =>
+		phase('doodle_chain', name, {
+			...DOODLE_PLAY,
+			view: viewOf(doodleChain.VIEWS, name),
+			own: DOODLE_OWN[name],
+		}),
+	),
+	phase('doodle_chain', 'draw', { ...DOODLE_PLAY, view: doodleChain.VIEWS.draw, audience: true }),
+	phase(
+		'doodle_chain',
+		'draw',
+		{
+			...DOODLE_PLAY,
+			view: doodleChain.VIEWS.draw,
+			own: doodleChain.PRIVATE.draw,
+			variant: 'secret-card',
+		},
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	phase(
+		'doodle_chain',
+		'write',
+		{ ...DOODLE_PLAY, view: doodleChain.VIEWS.write, own: DOODLE_OWN.write, variant: 'rules' },
+		{ steps: [press('kit.rules')], shows: named('kit.rules', 'dialog') },
 	),
 ];
 
@@ -2331,6 +2381,7 @@ const GAMES: readonly State[] = [
 	...AWARDS_MORE,
 	...CAMBIO,
 	...CAMBIO_MORE,
+	...DOODLE_CHAIN,
 ];
 
 export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];

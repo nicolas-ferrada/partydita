@@ -52,9 +52,28 @@ describe('GAMES', () => {
 			'hidden_word',
 			'quiz',
 			'twenty_one',
+			'doodle_chain',
 			'cambio',
 			'awards',
 		]);
+	});
+
+	it('lists Garabato en cadena in every build, production’s too, before ¡Cambio!', () => {
+		for (const offer of [undefined, '', 'doodle_chain']) {
+			const ids = listedGames(offeredGames(offer)).map(({ id }) => id);
+			expect(ids.slice(-3), String(offer)).toEqual(['doodle_chain', 'cambio', 'awards']);
+		}
+		const doodle = gameEntry(GAMES, 'doodle_chain');
+		expect(doodle?.available).toBe(true);
+		expect(doodle?.opens).toBeUndefined();
+	});
+
+	it('picks Garabato en cadena at the room’s defaults, with no pick of its own', () => {
+		const doodle = gameEntry(GAMES, 'doodle_chain');
+		expect(doodle?.pick).toBeUndefined();
+		expect(doodle && pickGame({ id: 'doodle_chain', entry: doodle })).toEqual(
+			selectGame('doodle_chain'),
+		);
 	});
 
 	it('lists ¡Cambio! in every build, production’s too, last before the night’s awards', () => {
@@ -112,7 +131,7 @@ describe('GAMES', () => {
 			twenty_one: TWENTY_ONE_PRESETS.quick,
 		};
 		const picked = listedGames(GAMES).filter(
-			({ id, entry }) => entry.opens === undefined && id !== 'cambio',
+			({ id, entry }) => entry.opens === undefined && id !== 'cambio' && id !== 'doodle_chain',
 		);
 		expect(picked.map(({ id }) => id).sort()).toEqual(Object.keys(quick).sort());
 		for (const game of picked) {
@@ -124,10 +143,15 @@ describe('GAMES', () => {
 	});
 
 	it('marks the games with secrets for the secret card, and lists them in the lobby’s order', () => {
-		expect(secretCardGames(GAMES).map(({ id }) => id)).toEqual(['impostor', 'rate', 'twenty_one']);
+		expect(secretCardGames(GAMES).map(({ id }) => id)).toEqual([
+			'impostor',
+			'rate',
+			'twenty_one',
+			'doodle_chain',
+		]);
 		for (const { id, entry } of listedGames(ALL_GAMES)) {
 			expect(entry.secretCard, id).toBe(
-				['impostor', 'rate', 'twenty_one'].includes(id) ? true : undefined,
+				['impostor', 'rate', 'twenty_one', 'doodle_chain'].includes(id) ? true : undefined,
 			);
 		}
 	});
@@ -234,7 +258,7 @@ describe('GAMES', () => {
 });
 
 describe('the extra games', () => {
-	it('are none today: ¡Cambio!, the first, is one of every build’s games now', () => {
+	it('are none today: Garabato en cadena, the last, is one of every build’s games now', () => {
 		expect(EXTRA_GAMES).toEqual({});
 		expect(ALL_GAMES).toEqual(GAMES);
 	});

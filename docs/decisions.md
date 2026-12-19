@@ -4151,6 +4151,103 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Hiding it for good on a close,** as the cards: the night's start is the moment that matters most, so it shows once more then.
 - [M: unit tests: the view's night read where it comes, left out where it doesn't and refused off its shape; its phase before, at and after its start and end, and nothing before the server's clock is known; a close kept per night and phase on the device, for the page's life without storage, the night's start and another night shown again; its date in English, Spanish and Portuguese in four time zones, the day moving with them; the bubble drawn in each language on a phone and a computer, "Now" in its date's place, its close named before "Join", "Join" by the community's invite and described by its words, and giving way to the public room's chip and to the tip. `npm run check:a11y`'s `room/night-bubble`, `room/night-bubble/now`, `room/night-bubble/public` and `room/night-bubble/audience`; and at 339×660, the founder's phone, in Spanish and English, the bubble clear of Play. Not tested on a real phone, inside Discord, in the Android app, nor against a server that sends the night.]
 
+## 2026-12-17 · Garabato en cadena's screens
+
+- **Decision:** the agent's calls in building the drawing game's screens on the API's contract, which the founder may still change (`architecture.md` § 3.31):
+  - **Only where the dev environment's server plays it:** listed by `VITE_EXTRA_GAMES`, in the test build and the dev server, never production, until the server plays it there. (Superseded on 2026-12-19: "Garabato en cadena for everyone".)
+  - **Streamer mode puts the phrase to draw in the secret card,** and a line where it would show says it's there. It's the one secret that breaks the game if the stream sees it: anyone in the chat could tell the describer. The phrase being written and the description being typed stay on screen, since a field can't go face down; the drawing received is the describer's to show.
+  - **A draft once the work stays the same for 1.5 s,** the contract's pause, after each change to the words, each stroke's end and each undo; never while a stroke is drawn, nor on each key.
+  - **What's on screen goes once more at the view's `endsAt`,** by itself, on the server's clock, even after "Done", which the room takes within its grace: a player who drew on to the last second, or whose earlier draft was lost, keeps their work. The pad and the field then take nothing more.
+  - **Only what the player made on this screen goes:** one who came back mid-turn, with nothing on screen, sends nothing over what the room holds of theirs.
+  - **No `at_step` on the game's actions** but "End game" and the podium's way back: the hurry moves the room's step under a player's work, and the server would refuse a draft, "Done", a like or the host's "Next" sent a moment before it.
+  - **Start counts persons:** the protocol's `GAME_MIN_PERSONS` (3 here), which the lobby's Start and the app's wait for players both read, with a line that bots play but don't count. (Superseded on 2026-12-19, when the server's contract counted the room's bots toward the game's seats: "Garabato en cadena with bots".)
+  - **The tools beside the pad on a screen wider than tall:** the pad grows, and the d-pad reaches the header's help from the tools, since a press on the pad moves its pen.
+- **Why:** each one keeps a player's work, or keeps the game fair, with nothing the contract doesn't say.
+- **What it costs:** 0.53 KB brotli of the entry, 249.29 to 249.82 KB of its 250, by the game's name and card, which every build carries, `room.blob`'s reading and the persons a game needs [M: CI's `npm run check:size`, at `dev`'s 505ef5e9 and on this branch]. 0.17 KB is left.
+- **Rejected alternatives:**
+  - **Everything secret in streamer mode,** the phrases and descriptions too: a field the player types in can't be face down, and the secret card holds one thing.
+  - **A draft on each key or each point of a stroke:** many more messages for the same work, which the contract's pause asks against.
+  - **No send at `endsAt` after "Done":** a draft that didn't arrive would leave the game to fill the step.
+  - **`at_step` on every action:** a hurry would make the room refuse work the player sent in time.
+- [M: a whole game on the dev environment's server, 2026-12-17, three guests in headless tabs: a phrase typed and never sent with "Done" went by itself at the hurried `endsAt` and opened its chain.]
+
+## 2026-12-18 · Garabato en cadena's pad takes the screen
+
+- **Decision:** the drawing turn lays out as the game's own place is (`architecture.md` § 3.31), after the founder found the pad too small on a computer and on a short phone:
+  - **Beside, on a place at least 1.2 times as wide as tall,** the phase grows wider than the column, and the pad is as tall as the turn, the phrase over the tools at its right. (Superseded the same day where it put the phrase over the tools: it goes across the top, over the pad and the tools, "Garabato en cadena's phrase across the top, beside".)
+  - **Tight, on a place under 644 px tall,** the header goes in one row with which turn of how many in the title's place, and "Draw this:" and the phrase share a line.
+  - **The phrase is never cut:** a long one wraps under "Draw this:".
+  - **Beside, the pad keeps its size under streamer mode's secret card,** which starts over the tools: the column scrolls the pad's foot out from under it where the player moves the card there.
+- **Why:** the pad is the game. On a 1920×1080 screen it was 549 px in a column 980 px wide, and on a 339×660 phone 224 px of the column's 299; it's now 876 and 299. The title "Draw it" says what the phrase under it already says, and the turn's count fits where it was.
+- **What it costs:** nothing on the entry: the layout is the game's chunk's.
+- **Rejected alternatives:**
+  - **The phrase on one line with an ellipsis:** it would hide words the player has to draw.
+  - **A one-row look of game-kit's `Header` on a phone:** a piece every game shares, for one turn of one game; Dilemma's tight header already builds its row of game-kit's pieces in the game.
+  - **The pad shrinking for the secret card's room beside:** a quarter of the pad lost for a card that sits over the tools.
+
+## 2026-12-18 · The bucket's fill
+
+- **Decision:** the draw kit's tools get a bucket, after the founder's playtest of Garabato en cadena asked for one to paint an area a color (`architecture.md` § 3.2, "The draw kit"):
+  - **A fill is a stroke of thickness 3** (`FILL`), the one value the style byte's two bits of thickness had left: exactly one point, the one pressed, its own ink, never the eraser. The format keeps its version, 1, and the server reads a fill as the client does, refusing one with the eraser's bit or with other than one point.
+  - **Its area is worked out on a raster a pixel a unit,** 512 a side, whatever size the drawing shows at: the pixels joined to the one pressed, side by side, within 16 of its color in each of red, green and blue; then a pixel further into a line's soft edge, never a pixel of a color drawn, with how much of it the filled color was.
+  - **On screen, it's its outline in units,** a quarter of a unit under the line around it, which every canvas fills at its own size; on the raster, the fill recolors the soft edge rather than painting over it.
+  - **Kept by its place** while the strokes before it are the same, on a plain canvas, on the page's own thread.
+- **Why:**
+  - **Thickness 3 rather than a version 2 of the format:** every drawing kept and every client already out reads the same, and a fill costs 5 to 7 bytes of the drawing's 16 KB. A version 2 would make each side tell the two apart for one tool.
+  - **The square's own raster rather than the screen's:** an area worked out on the screen's pixels would differ between a phone's pad, a computer's and every screen of the room, and a line's soft edge, a pixel at a phone's size, could close a gap on one screen and leave it open on another. At a pixel a unit, every screen fills the same area, and working it out costs the same everywhere: under 13 ms on a computer.
+  - **The tolerance, 16:** under half the least gap between two inks, orange and red, 70 apart, and room for the noise some browsers add to what a canvas reads back. From 8 to 48, every tolerance held at a closed line, went through a gap of a unit and left the same seam at a line's edge.
+  - **A pixel into the soft edge, never a color drawn:** without it, a light seam showed along 2% of a line's edge on a 1030 css px pad and 9% on a 160 css px sketch; with it, none and 3%, a hint of a blend; a second pixel changed nothing. Taking only what's none of the colors drawn so far keeps a fill off the line itself, however often its area is filled again, and keeps a line's soft edge, which can come close to an ink nobody drew, as black's on white to gray, from passing for that ink.
+  - **An outline rather than the raster's pixels scaled up:** scaled to a 1030 css px pad, the pixels showed a stair at every slanted edge and a bead at every turn of a line. The outline follows the line's edge to 0.04 units at any angle, and a quarter of a unit under it leaves no light hairline on a computer's screen while the line keeps its width.
+- **What it costs:** Garabato en cadena's chunk grows 2.7 KB brotli, and the entry nothing: the bucket is game-kit's, in the chunk of each game that draws.
+- **Rejected alternatives:**
+  - **A version 2 of the format, or a kind of stroke of its own:** as above.
+  - **Closing small gaps in a line before filling:** a fill that stops where the drawing shows a gap surprises as much as one that leaks; the bucket fills as a paint program's does, and a line drawn closed holds it.
+  - **Growing the area a pixel or two into everything around it:** it eats a line by as much each time its area is filled again.
+  - **A worker or an `OffscreenCanvas`:** the page's CSP keeps workers out, and an old iPhone's Safari has `OffscreenCanvas` only in part; a fill is worked out once, under 13 ms on a computer, and kept.
+  - **A flood fill of our own over the strokes as shapes, without a raster:** a line's round caps, joins and the eraser's strokes make the area's edge as hard to work out as the canvas already draws it.
+
+## 2026-12-18 · Garabato en cadena's phrase across the top, beside [D]
+
+- **Decision:** the founder's call (2026-12-18), after playing the drawing turn full screen on a computer, where the phrase over the colors looked bad. Beside, on a place at least 1.2 times as wide as tall, the phrase goes in one row across the top of the turn, over the pad and the tools and centered on them, "Draw this:" and the phrase on one line as on a short place, a long phrase wrapping, never cut; the pad and the tools go under it. Streamer mode's line that the phrase is in the secret card takes the same row (`architecture.md` § 3.31).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The pad's side takes off the row and the gap under it:** the turn measures the row's height, as it already measures its own, so that the pad still fits the height with no scrolling, and it keeps its least, 120 px, and its bound by the tools' column.
+  - **Stacked, on a place taller than that, nothing changes.**
+- **Why:** in the tools' 300 px column the phrase read as one of the tools and wrapped sooner; across the top, it heads the turn as it does on a phone, over what the player draws.
+- **What it costs:** the pad loses the row's height: at 1920×1080 its side is 837 px rather than 876, and at 1280×720 539 rather than 568 (`architecture.md` § 3.31). Nothing on the entry: the layout is the game's chunk's.
+- **Rejected alternatives:**
+  - **The phrase over the pad alone:** off the turn's middle, and shorter, so that a long phrase wraps sooner.
+  - **The phrase in the header's row:** game-kit's `Header` is every game's, for one turn of one game.
+
+## 2026-12-19 · Garabato en cadena with bots [D]
+
+- **Decision:** the founder's call (2026-12-19), so that one person, or a group of two, can play the drawing game with the room's bots, as every other game: the server's contract now counts the room's bots toward the game's 3 seats from 1 person, a description of a bot's doodle scores for whoever described alone, and the contract asks a client that offers the game for a credit for the bots' doodles, which come from *Quick, Draw!* by Google, under CC BY 4.0 (`architecture.md` § 3.31).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The lobby's Start follows the room as every game's,** with no line on persons: the protocol's `GAME_MIN_PERSONS` names no game now, and stays for one that will, as the contract keeps the way for it.
+  - **The reveal names whoever scored:** "+3 pts for Ana and Beto" where a person drew, and "+3 pts for Beto" alone where a bot did, the room's or the game's, by the drawing's `by`, as the contract says a client shows it. One who left still counts as the person they were.
+  - **The credit is a line under the rules,** in the lobby's "How to play" and the header's "?", in each language, by game-kit's `RulesDialog`, which takes an optional `credit` for any game that needs one.
+  - **Text alone, with no link to the license:** game-kit gives a game no way to open an external link, and the contract asks for one only where a client can. The license's name and version say which it is.
+  - **The second rule says it too:** a description scores for whoever drew it unless a bot did.
+- **Why:** a person alone, or two, couldn't play the game at all, and every other game plays with bots.
+- **What it costs:** the entry only loses the game's line in `GAME_MIN_PERSONS`; the credit and the reveal's line are the game's chunk's and game-kit's.
+- **Rejected alternatives:**
+  - **The credit in the lobby's description:** it's the game in a line, and on a phone it's what stays on screen; the rules are where the game is explained, in the lobby and while it's played.
+  - **A fourth numbered rule for the credit:** it isn't a rule.
+  - **A link to the license, through the app:** it would take a new way in game-kit's context, on every platform, for one line.
+  - **Removing `GAME_MIN_PERSONS`:** the contract still lets a game need persons besides its minimum.
+
+## 2026-12-19 · Garabato en cadena for everyone [D]
+
+- **Decision:** the founder's call (2026-12-19), after the test build's playtests: Garabato en cadena leaves the games a build lists only where it offers them. Every build lists it now, production's too, in the lobby's order, after 21 and before ¡Cambio! (`architecture.md` § 3.31).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **No quick-pace pick:** its one option, the time, starts at Normal, and the API's contract has no presets for it, so the host's press picks it at the room's defaults, as ¡Cambio!'s does.
+  - **No line on the Zapping's wheel:** the contract never plays it in the Zapping nor in a public room.
+  - **Its table, `sketch`:** every game the lobby lists wears a look of its own at the plaza's table, as ¡Cambio! got `tv` when it joined every build. It's a sky cloth, the one bright color no other cloth wears, a pink cup of crayons in the middle, toward the open side, and at each seat a sheet with a doodled sun, as its card draws it, and a crayon, each seat's its own color.
+  - **The way for extra games stays, empty,** as after ¡Cambio!: `EXTRA_GAMES` and `VITE_EXTRA_GAMES` stay for the next game that wants the dev environment first. No build names one, and the accessibility check no longer adds it.
+- **Why:** the game plays with bots from one person now ("Garabato en cadena with bots"), and its screens passed the founder's playtests on the test build.
+- **What it costs:** next to nothing on the entry, which every build already carried the game's name and card in: 249.87 KB brotli of its 250, against 249.85 KB with the game among the extra games, as the chunks' names move it; 249.77 KB before its dressing [M: `npm run check:size`, 2026-12-19, the three builds naming the same commit]. `sketch` is a dressing chunk of its own, 0.82 KB brotli. The game's chunk is the one the test build already fetched.
+- **What it waits for:** production's release of it goes with, or after, the server's release that plays it in production; until then, production's server would answer `unknown_game` to its pick.
+- **Rejected alternative:** **production naming it in `VITE_EXTRA_GAMES`:** that setting is for a game production's server doesn't play yet, and production always leaves it empty.
+
 ## Open
 
 - **The final license,** when the repo opens.

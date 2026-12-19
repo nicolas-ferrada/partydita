@@ -1,6 +1,6 @@
 // The games only the dev environment's server plays yet: production's settings list none of them,
 // as its server doesn't have them, and the test build and the dev server list none today, since
-// ¡Cambio!, the first, plays everywhere now.
+// Garabato en cadena, the last, plays everywhere now.
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

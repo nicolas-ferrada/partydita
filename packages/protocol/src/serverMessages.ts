@@ -179,6 +179,18 @@ export interface MovedMessage {
 /** Where another member is in the plaza now. It never comes back to the sender's own sockets. */
 export type WalkMessage = { readonly t: 'walk'; readonly id: string } & Walk;
 
+/**
+ * One of the running game's blobs, to this socket alone: the answer to the `act` that asked for it
+ * (`readBlob`), by its `cid`, in the game's own format, as each game says it.
+ */
+export interface BlobMessage {
+	readonly t: 'blob';
+	readonly cid?: string;
+	/** The id the game's view names it by. */
+	readonly id: string;
+	readonly value: string;
+}
+
 export type ServerMessage =
 	| Welcome
 	| StateMessage
@@ -196,6 +208,7 @@ export type ServerMessage =
 	| ViewMessage
 	| WalkMessage
 	| MovedMessage
+	| BlobMessage
 	| PlazaMessage;
 
 const ids = arrayOf(string);
@@ -299,6 +312,13 @@ const moved: Reader<MovedMessage> = object((message) => ({
 	room: message.required('room', roomRef),
 }));
 
+const blob: Reader<BlobMessage> = object((message) => ({
+	t: 'blob',
+	...message.optional('cid', string),
+	id: message.required('id', string),
+	value: message.required('value', string),
+}));
+
 const walkMessage: Reader<WalkMessage> = (value, at) => ({
 	t: 'walk',
 	...object((message) => ({ id: message.required('id', string) }))(value, at),
@@ -325,6 +345,7 @@ const READERS: {
 	view,
 	walk: walkMessage,
 	moved,
+	blob,
 	plaza: plazaMessage,
 };
 

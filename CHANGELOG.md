@@ -2,6 +2,13 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.73.0
+
+- **A new game: Doodle Chain.** It's the telephone game, with drawings. Everyone writes a phrase, then the chains pass from hand to hand, all at once: some draw the phrase they got, others describe the drawing without seeing the phrase. Every word of the phrase a description gets back scores, for whoever described it and whoever drew it; a list of things in the hope that some are right scores less than saying what's drawn. At the end, each album is revealed step by step, every drawing replayed stroke by stroke, and you can give an "I love it" to the best step of each album. In private rooms, from 3 to 12 players.
+- **Play it with bots, even alone.** The room's bots count toward its 3 players: one person with 2 or 3 bots plays it as practice. The bots draw real people's doodles from *Quick, Draw!* by Google, and describing one scores for you. A bot that describes your drawing doesn't look at it, so it gives no points.
+- **The drawing pad:** 10 inks, three pen sizes, an eraser, a bucket that fills an area with its ink, and undo. It takes as much of the screen as it can, with the phrase to draw over it.
+- **The table dresses for it** in the plaza, with crayons and a sheet at every seat.
+
 ## 0.72.2
 
 - **A clean address.** Once the app opens, the address no longer shows where the link came from: it reads `partydita.com`, or `partydita.com/?room=…` in a room. An address you copy to a friend no longer passes it on.

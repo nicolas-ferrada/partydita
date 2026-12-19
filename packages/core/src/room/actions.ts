@@ -6,6 +6,7 @@ import {
 	type AckMessage,
 	type Action,
 	type ActMessage,
+	type BlobMessage,
 	type FxMessage,
 	type ServerMessage,
 	type StateMessage,
@@ -19,8 +20,11 @@ export interface ActOptions {
 
 /** How an action went. */
 export type ActionOutcome =
-	/** Done: the `state` or `fx` that shows what it did, or an `ack` when there's nothing to show. */
-	| { readonly ok: true; readonly answer: StateMessage | FxMessage | AckMessage }
+	/**
+	 * Done: the `state` or `fx` that shows what it did, an `ack` when there's nothing to show, or
+	 * the `blob` it asked for.
+	 */
+	| { readonly ok: true; readonly answer: StateMessage | FxMessage | AckMessage | BlobMessage }
 	/**
 	 * Refused with a code: one of the action's `errors` or `ACTION_ERROR_CODES`, or one this app
 	 * doesn't know. The room changed nothing, and trying again is a new action.
@@ -64,7 +68,7 @@ interface Pending {
 }
 
 /**
- * Each action waits for the first `err`, `state` or `fx` with its id, or `ack`, for at most
+ * Each action waits for the first `err`, `state`, `fx` or `blob` with its id, or `ack`, for at most
  * `ACTION_TIMEOUT_MS`. What comes with its id after that, as a `state` behind its `err`, is
  * ignored.
  */
@@ -120,6 +124,9 @@ export function createActions({ timers, newCid, send, timedOut }: ActionsOptions
 					return;
 				case 'ack':
 					settle(message.cid, { ok: true, answer: message });
+					return;
+				case 'blob':
+					if (message.cid !== undefined) settle(message.cid, { ok: true, answer: message });
 					return;
 			}
 		},

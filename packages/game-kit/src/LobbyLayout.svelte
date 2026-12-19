@@ -4,7 +4,8 @@
 	// - Its head: "Recommended" for the game the table recommends to start with, with a star; where
 	//   the host alone picks, for everyone else, who picked the game; the game's name in large letters
 	//   and its card's line, as the app gives them; its picture, its card's scene whole; and its
-	//   description, in the game's own words, with "How to play", which opens its rules over it.
+	//   description, in the game's own words, with "How to play", which opens its rules over it, and
+	//   the game's credit under them where it has one.
 	// - The game's options, as the game draws them, and why an ask didn't go through.
 	// - Its foot, always in sight (StartBar): who's in the room, by their faces and how many, which
 	//   opens the list of them over it, where the host takes a bot out; its (+), which invites friends
@@ -54,6 +55,7 @@
 		busy,
 		description,
 		rules,
+		credit,
 		note,
 		onRetry,
 		onAddBot,
@@ -82,6 +84,8 @@
 		description: string;
 		/** Its rules in a few numbered lines, in its own words, which "How to play" opens. */
 		rules: readonly string[];
+		/** A line under its rules for what the game uses that others made, where it has one. */
+		credit?: string | undefined;
 		/** Why the room refused an ask, or that it got no answer, until the next one. */
 		note: LobbyNote | undefined;
 		/** Sends again the ask that got no answer. */
@@ -279,6 +283,7 @@
 			<RulesDialog
 				{kit}
 				{rules}
+				{credit}
 				top={shown}
 				claimBack={context.claimBack}
 				onclose={() => (shown = null)}
