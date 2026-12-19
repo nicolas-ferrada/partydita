@@ -18,8 +18,9 @@ export const pt: GameTranslation<typeof en> = {
 	rule1:
 		'Escreva uma frase. Ela passa adiante: o próximo desenha, o seguinte descreve o desenho, e assim por diante.',
 	rule2:
-		'Você só vê o passo anterior ao seu. Se sua descrição resgata palavras da frase, pontuam você e quem desenhou.',
+		'Você só vê o passo anterior ao seu. Se sua descrição resgata palavras da frase, você pontua, e quem desenhou também, se não for um bot.',
 	rule3: 'No final, cada álbum aparece passo a passo. Dê um “amei” ao seu favorito de cada um.',
+	credit: 'Rabiscos dos bots: Quick, Draw! do Google, CC BY 4.0, adaptados.',
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua mesmo assim.',
 	watching: 'Você está assistindo: joga na próxima partida.',
 	'audience.turn': 'A plateia assiste: os álbuns aparecem no final.',
@@ -60,6 +61,7 @@ export const pt: GameTranslation<typeof en> = {
 	'reveal.blank': 'Ninguém desenhou nada',
 	'reveal.drawing': 'Desenho de {name}',
 	'reveal.rescued': '+{points} pts para {drew} e {saw}',
+	'reveal.rescuedBy': '+{points} pts para {saw}',
 	'reveal.like': 'Amei',
 	'reveal.likeOf': 'Amei: {step}',
 	'reveal.likes': '{count} com “amei”',
@@ -79,7 +81,6 @@ export const pt: GameTranslation<typeof en> = {
 	'refused.badStep': 'Esse passo não recebe “amei”: escolha o de uma pessoa.',
 
 	'lobby.pickGame': 'Escolha um jogo',
-	'lobby.persons': 'São necessárias {count} pessoas: os bots jogam, mas não contam.',
 	'option.time': 'Tempo',
 	'option.time.1': 'Normal',
 	'option.time.1.5': 'Com calma',

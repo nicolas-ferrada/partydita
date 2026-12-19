@@ -1,6 +1,7 @@
+import type { GameSeat } from '@partydita/game-kit';
 import type { DoodlePace, DoodleStep } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { litIn, onScreenAt, stepLength } from './reveal';
+import { drewByPerson, litIn, onScreenAt, stepLength } from './reveal';
 
 const PACE: DoodlePace = { text: 3000, drawing: 3000, hold: 1500 };
 const text = (value: string): DoodleStep => ({
@@ -53,5 +54,30 @@ describe('the reveal', () => {
 		const lit = litIn(ALBUM, 2);
 		expect([...(lit.get(0) ?? [])]).toEqual([1]);
 		expect([...(lit.get(2) ?? [])]).toEqual([0]);
+	});
+});
+
+describe('who a description’s points went to', () => {
+	const seat = (id: string, bot = false): GameSeat => ({
+		id,
+		name: id,
+		avatar: null,
+		character: { body: 'pink', accessory: 'none', accent: 'pink' },
+		bot,
+		away: false,
+	});
+	const seats = new Map([seat('p-b'), seat('@bot:1', true)].map((each) => [each.id, each]));
+	const seatOf = (id: string): GameSeat | undefined => seats.get(id);
+	const drawnBy = (by: string | null): DoodleStep => ({ ...drawing, by });
+
+	it('says whoever drew too where a person did, one who left included', () => {
+		expect(drewByPerson(drawnBy('p-b'), seatOf)).toBe(true);
+		expect(drewByPerson(drawnBy('p-gone'), seatOf)).toBe(true);
+	});
+
+	it('says whoever described alone where a bot drew, the room’s or the game’s', () => {
+		expect(drewByPerson(drawnBy('@bot:1'), seatOf)).toBe(false);
+		expect(drewByPerson(drawnBy(null), seatOf)).toBe(false);
+		expect(drewByPerson(undefined, seatOf)).toBe(false);
 	});
 });

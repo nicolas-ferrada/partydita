@@ -1,7 +1,8 @@
 // The reveal as the server paces it: which step of the album on screen shows at a moment, from the
 // step it started at and since when, each step lasting its own time, a text's, or a drawing's replay
-// and then its hold; and the words each description lights up, its own and the phrase's it rescued,
-// once it shows.
+// and then its hold; the words each description lights up, its own and the phrase's it rescued,
+// once it shows; and whether its points went to whoever drew too.
+import type { GameSeat } from '@partydita/game-kit';
 import type { DoodlePace, DoodleReveal, DoodleStep } from '@partydita/protocol';
 
 /** How long `step` shows: a text's time, or a drawing's replay and its hold. */
@@ -57,4 +58,17 @@ export function litIn(
 		light(index - 2, step.link.from);
 	});
 	return lit;
+}
+
+/**
+ * Whether a person drew `drawing`, the step before a description, whose points then went to them
+ * too: never the game's bot nor one of the room's. One who left, whose seat is gone, still counts
+ * as the person they were.
+ */
+export function drewByPerson(
+	drawing: DoodleStep | undefined,
+	seatOf: (id: string) => GameSeat | undefined,
+): boolean {
+	if (drawing?.by == null) return false;
+	return seatOf(drawing.by)?.bot !== true;
 }

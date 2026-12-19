@@ -1,10 +1,10 @@
 <script lang="ts">
 	// Garabato en cadena's lobby, wherever it's launched from, before a game: the words' language and
 	// the time every turn takes, which whoever may start the game picks (the lobby's `mayStart`), and
-	// everyone else reads. Their "Start" stays at the foot, dimmed while fewer persons are here than
-	// the game needs, with a line that says bots don't count toward them. Every choice is an action
-	// the room decides on: what shows is the room's lobby, and a refusal says why, with "Try again"
-	// for one that got no answer.
+	// everyone else reads; its rules, with the credit for the bots' doodles under them. Their "Start"
+	// stays at the foot, as every game's, the room's bots counting toward its seats. Every choice is
+	// an action the room decides on: what shows is the room's lobby, and a refusal says why, with
+	// "Try again" for one that got no answer.
 	import {
 		createLobbyRequests,
 		ICONS,
@@ -17,7 +17,6 @@
 	import {
 		addBot,
 		DOODLE_CHAIN_TIME_SCALES,
-		GAME_MIN_PERSONS,
 		removeBot,
 		setRoomLocale,
 		startGame,
@@ -26,15 +25,12 @@
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { en } from '../texts/en';
-	import { changeDoodle, DOODLE_CHAIN, doodleOptionsOf, personsIn } from './options';
+	import { changeDoodle, DOODLE_CHAIN, doodleOptionsOf } from './options';
 
 	let { context }: { context: LobbyContext<typeof en> } = $props();
 
 	/** What the lobby asks the room for. */
 	type Ask = 'options' | 'locale' | 'bots' | 'start';
-
-	// The persons the game needs, as the API's games table gives them.
-	const PERSONS = GAME_MIN_PERSONS.doodle_chain ?? 0;
 
 	// The lobby's for as long as it's mounted.
 	const given = untrack(() => context);
@@ -43,7 +39,6 @@
 	const options = $derived(doodleOptionsOf(lobby.current));
 	const picked = $derived(lobby.current.selected?.id === DOODLE_CHAIN);
 	const mayStart = $derived(lobby.current.mayStart);
-	const fewer = $derived(personsIn(lobby.current) < PERSONS);
 	const requests = createLobbyRequests<Ask>((action) => given.act(action));
 	const asked = fromStore(requests);
 	const starting = $derived(asked.current.waiting.includes('start'));
@@ -86,11 +81,12 @@
 	busy={asked.current.waiting.length > 0}
 	description={t('description')}
 	rules={[t('rule1'), t('rule2'), t('rule3')]}
+	credit={t('credit')}
 	note={asked.current.note}
 	onRetry={requests.retry}
 	onAddBot={() => requests.send('bots', addBot)}
 	onRemoveBot={(bot) => requests.send('bots', () => removeBot(bot))}
-	startDisabled={!picked || starting || fewer}
+	startDisabled={!picked || starting}
 	onstart={start}
 >
 	{#snippet settings()}
@@ -112,8 +108,6 @@
 	{#snippet reason()}
 		{#if !picked}
 			<p class="reason">{t('lobby.pickGame')}</p>
-		{:else if fewer}
-			<p class="reason">{t('lobby.persons', { count: PERSONS })}</p>
 		{/if}
 	{/snippet}
 </LobbyLayout>

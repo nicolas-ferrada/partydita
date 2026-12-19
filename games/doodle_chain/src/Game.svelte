@@ -1,8 +1,8 @@
 <script lang="ts">
 	// Garabato en cadena's screen: in its frame, under a header with the phase's title, which turn or
-	// album, the turn's timer and the rules, the phase the room is in, drawn from its public view and
-	// the player's own private one alone. Each turn mounts its work afresh. The host ends the game
-	// from the header, asked first. While the room opens again, a banner says so and nothing goes
+	// album, the turn's timer and the rules, with the credit for the bots' doodles under them, the
+	// phase the room is in, drawn from its public view and the player's own private one alone. Each
+	// turn mounts its work afresh. The host ends the game from the header, asked first. While the room opens again, a banner says so and nothing goes
 	// out. A game that started while the player was in the room shows its line over its first phase.
 	// What the room refused says why under the phase, or in a turn, under "Listo". A turn needs the
 	// screen's height, and a drawing turn fills it, the pad taking what's left, as its place says
@@ -216,6 +216,7 @@
 				<RulesDialog
 					{kit}
 					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					credit={t('credit')}
 					claimBack={play.claimBack}
 					onclose={close}
 				/>

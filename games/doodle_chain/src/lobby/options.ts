@@ -1,5 +1,4 @@
-// Garabato en cadena's options as the room's lobby holds them, a change to them as an action, and
-// how many of the room's members here are persons, which its start needs, bots never counting.
+// Garabato en cadena's options as the room's lobby holds them, and a change to them as an action.
 import type { LobbySnapshot } from '@partydita/game-kit';
 import {
 	readDoodleChainOptions,
@@ -33,9 +32,4 @@ export function changeDoodle(
 	change: Partial<DoodleChainOptions>,
 ): Action<SelectGameErrorCode> | null {
 	return selectDoodleChain({ ...doodleOptionsOf(lobby), ...change });
-}
-
-/** How many of the room's members here are persons: not bots, not away, not watching. */
-export function personsIn(lobby: LobbySnapshot): number {
-	return lobby.members.filter((member) => !member.bot && !member.away && !member.watching).length;
 }

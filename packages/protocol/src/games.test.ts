@@ -49,8 +49,8 @@ describe('GAME_MIN_PLAYERS', () => {
 });
 
 describe('GAME_MIN_PERSONS', () => {
-	it('gives the persons a game needs besides its fewest players, as the API’s games table does', () => {
-		expect(GAME_MIN_PERSONS).toEqual({ doodle_chain: 3 });
+	it('gives no game persons it needs besides its fewest players, as the API’s games table does', () => {
+		expect(GAME_MIN_PERSONS).toEqual({});
 	});
 });
 

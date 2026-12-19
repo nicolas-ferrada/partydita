@@ -4160,7 +4160,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **What's on screen goes once more at the view's `endsAt`,** by itself, on the server's clock, even after "Done", which the room takes within its grace: a player who drew on to the last second, or whose earlier draft was lost, keeps their work. The pad and the field then take nothing more.
   - **Only what the player made on this screen goes:** one who came back mid-turn, with nothing on screen, sends nothing over what the room holds of theirs.
   - **No `at_step` on the game's actions** but "End game" and the podium's way back: the hurry moves the room's step under a player's work, and the server would refuse a draft, "Done", a like or the host's "Next" sent a moment before it.
-  - **Start counts persons:** the protocol's `GAME_MIN_PERSONS` (3 here), which the lobby's Start and the app's wait for players both read, with a line that bots play but don't count.
+  - **Start counts persons:** the protocol's `GAME_MIN_PERSONS` (3 here), which the lobby's Start and the app's wait for players both read, with a line that bots play but don't count. (Superseded on 2026-12-19, when the server's contract counted the room's bots toward the game's seats: "Garabato en cadena with bots".)
   - **The tools beside the pad on a screen wider than tall:** the pad grows, and the d-pad reaches the header's help from the tools, since a press on the pad moves its pen.
 - **Why:** each one keeps a player's work, or keeps the game fair, with nothing the contract doesn't say.
 - **What it costs:** 0.53 KB brotli of the entry, 249.29 to 249.82 KB of its 250, by the game's name and card, which every build carries, `room.blob`'s reading and the persons a game needs [M: CI's `npm run check:size`, at `dev`'s 505ef5e9 and on this branch]. 0.17 KB is left.
@@ -4217,6 +4217,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **The phrase over the pad alone:** off the turn's middle, and shorter, so that a long phrase wraps sooner.
   - **The phrase in the header's row:** game-kit's `Header` is every game's, for one turn of one game.
+
+## 2026-12-19 · Garabato en cadena with bots [D]
+
+- **Decision:** the founder's call (2026-12-19), so that one person, or a group of two, can play the drawing game with the room's bots, as every other game: the server's contract now counts the room's bots toward the game's 3 seats from 1 person, a description of a bot's doodle scores for whoever described alone, and the contract asks a client that offers the game for a credit for the bots' doodles, which come from *Quick, Draw!* by Google, under CC BY 4.0 (`architecture.md` § 3.31).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The lobby's Start follows the room as every game's,** with no line on persons: the protocol's `GAME_MIN_PERSONS` names no game now, and stays for one that will, as the contract keeps the way for it.
+  - **The reveal names whoever scored:** "+3 pts for Ana and Beto" where a person drew, and "+3 pts for Beto" alone where a bot did, the room's or the game's, by the drawing's `by`, as the contract says a client shows it. One who left still counts as the person they were.
+  - **The credit is a line under the rules,** in the lobby's "How to play" and the header's "?", in each language, by game-kit's `RulesDialog`, which takes an optional `credit` for any game that needs one.
+  - **Text alone, with no link to the license:** game-kit gives a game no way to open an external link, and the contract asks for one only where a client can. The license's name and version say which it is.
+  - **The second rule says it too:** a description scores for whoever drew it unless a bot did.
+- **Why:** a person alone, or two, couldn't play the game at all, and every other game plays with bots.
+- **What it costs:** the entry only loses the game's line in `GAME_MIN_PERSONS`; the credit and the reveal's line are the game's chunk's and game-kit's.
+- **Rejected alternatives:**
+  - **The credit in the lobby's description:** it's the game in a line, and on a phone it's what stays on screen; the rules are where the game is explained, in the lobby and while it's played.
+  - **A fourth numbered rule for the credit:** it isn't a rule.
+  - **A link to the license, through the app:** it would take a new way in game-kit's context, on every platform, for one line.
+  - **Removing `GAME_MIN_PERSONS`:** the contract still lets a game need persons besides its minimum.
 
 ## Open
 

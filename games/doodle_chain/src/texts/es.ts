@@ -17,9 +17,10 @@ export const es: GameTranslation<typeof en> = {
 	rule1:
 		'Escribe una frase. Pasa al siguiente, que la dibuja; el que sigue describe el dibujo, y así.',
 	rule2:
-		'Solo ves el paso anterior al tuyo. Si tu descripción rescata palabras de la frase, suman tú y quien la dibujó.',
+		'Solo ves el paso anterior al tuyo. Si tu descripción rescata palabras de la frase, sumas tú, y también quien la dibujó si no es un bot.',
 	rule3:
 		'Al final se muestra cada álbum paso a paso. Dale un “me encanta” a tu favorito de cada uno.',
+	credit: 'Garabatos de los bots: Quick, Draw! de Google, CC BY 4.0, adaptados.',
 	unknown: 'Esta parte del juego no se ve en esta versión de la app. El juego sigue igual.',
 	watching: 'Estás mirando: juegas en la próxima partida.',
 	'audience.turn': 'El público mira: los álbumes se muestran al final.',
@@ -60,6 +61,7 @@ export const es: GameTranslation<typeof en> = {
 	'reveal.blank': 'No dibujaron nada',
 	'reveal.drawing': 'Dibujo de {name}',
 	'reveal.rescued': '+{points} pts para {drew} y {saw}',
+	'reveal.rescuedBy': '+{points} pts para {saw}',
 	'reveal.like': 'Me encanta',
 	'reveal.likeOf': 'Me encanta: {step}',
 	'reveal.likes': '{count} con “me encanta”',
@@ -79,7 +81,6 @@ export const es: GameTranslation<typeof en> = {
 	'refused.badStep': 'Ese paso no recibe “me encanta”: elige el de una persona.',
 
 	'lobby.pickGame': 'Elige un juego',
-	'lobby.persons': 'Se necesitan {count} personas: los bots juegan, pero no cuentan.',
 	'option.time': 'Tiempo',
 	'option.time.1': 'Normal',
 	'option.time.1.5': 'Con calma',

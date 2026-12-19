@@ -2063,8 +2063,8 @@ const CAMBIO_MORE = [
 ];
 
 // Garabato en cadena: Beto at each phase, with his own part of it, the room giving the drawings it
-// keeps; Zoe watching a drawing turn from the room's audience; and the phrase Beto draws in the
-// secret card, in streamer mode.
+// keeps; Zoe watching a drawing turn from the room's audience; the phrase Beto draws in the secret
+// card, in streamer mode; and the rules from the header's "?", with the credit for the bots' doodles.
 const DOODLE_PLAY = {
 	clock: doodleChain.NOW,
 	people: doodleChain.SEATS,
@@ -2098,6 +2098,12 @@ const DOODLE_CHAIN = [
 			variant: 'secret-card',
 		},
 		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	phase(
+		'doodle_chain',
+		'write',
+		{ ...DOODLE_PLAY, view: doodleChain.VIEWS.write, own: DOODLE_OWN.write, variant: 'rules' },
+		{ steps: [press('kit.rules')], shows: named('kit.rules', 'dialog') },
 	),
 ];
 

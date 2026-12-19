@@ -1,5 +1,5 @@
 // The game's lobby drawn to HTML from fake snapshots of the room's lobby: the host picks the time
-// from a chip and starts it from the foot once three persons are here, bots never counting.
+// from a chip and starts it from the foot, the room's bots counting toward its seats.
 import {
 	FORGETFUL,
 	type LobbyContext,
@@ -66,12 +66,8 @@ describe('the lobby', () => {
 		expect(draw(lobbyOf([], 1.5))).toContain(t('option.time.1.5'));
 	});
 
-	it('holds the start until three persons are here, bots never counting', () => {
-		const few = draw(lobbyOf([member('p-luna'), member('@bot:1', { bot: true })]));
-		expect(few).toContain(t('lobby.persons', { count: 3 }));
-		expect(startOf(few)).toContain('disabled');
-		const enough = draw(lobbyOf([member('p-luna'), member('p-caro')]));
-		expect(enough).not.toContain(t('lobby.persons', { count: 3 }));
-		expect(startOf(enough)).not.toContain('disabled');
+	it('lets one person start it with bots, as every game', () => {
+		const bots = [member('@bot:1', { bot: true }), member('@bot:2', { bot: true })];
+		expect(startOf(draw(lobbyOf(bots)))).not.toContain('disabled');
 	});
 });
