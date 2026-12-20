@@ -102,7 +102,7 @@ describe('the rooms’ calls', () => {
 
 	it('answer the own room’s codes only where it creates one', () => {
 		expect(myRoom('en').errors).toBe(CREATE_ROOM_ERROR_CODES);
-		expect(CREATE_ROOM_ERROR_CODES).toEqual(['too_many_rooms', 'servers_full']);
+		expect(CREATE_ROOM_ERROR_CODES).toEqual(['too_many_rooms', 'servers_full', 'banned']);
 	});
 
 	it('ask for a public room in the player’s language, never asking for their own', () => {
@@ -132,7 +132,12 @@ describe('the rooms’ calls', () => {
 
 	it('list a public room’s codes: a skip that isn’t a room’s id, asking too often, servers full', () => {
 		expect(publicRoom('en').errors).toBe(PUBLIC_ROOM_ERROR_CODES);
-		expect(PUBLIC_ROOM_ERROR_CODES).toEqual(['bad_room', 'too_many_rooms', 'servers_full']);
+		expect(PUBLIC_ROOM_ERROR_CODES).toEqual([
+			'bad_room',
+			'too_many_rooms',
+			'servers_full',
+			'banned',
+		]);
 		const badSkip: PublicRoomErrorCode = 'bad_room';
 		// @ts-expect-error: a public room is never looked up by a code.
 		const notPublic: PublicRoomErrorCode = 'room_not_found';
@@ -180,8 +185,15 @@ describe('the rooms’ calls', () => {
 		const byCode: RoomByCodeErrorCode = 'too_many_attempts';
 		expect([create, notCreate, byCode]).toHaveLength(3);
 		expect(ROOM_BY_CODE_ERROR_CODES).toContain('room_not_found');
+		// A suspended account still finds a room by its code: its ticket is what's refused.
+		expect(ROOM_BY_CODE_ERROR_CODES).not.toContain('banned');
 		expect(ACTIVITY_ROOM_ERROR_CODES).toContain('not_in_instance');
-		expect(getRoomTicket(room.roomId).errors).toEqual(['bad_room', 'too_many_tickets']);
+		expect(getRoomTicket(room.roomId).errors).toEqual([
+			'bad_room',
+			'too_many_tickets',
+			'banned',
+			'session_revoked',
+		]);
 	});
 
 	it('list the Activity’s room’s codes, asking for it too often lately among them', () => {
@@ -192,6 +204,7 @@ describe('the rooms’ calls', () => {
 			'instance_check_failed',
 			'instance_check_unavailable',
 			'too_many_rooms',
+			'banned',
 		]);
 		const tooOften: ActivityRoomErrorCode = 'too_many_rooms';
 		// @ts-expect-error: the Activity's room never answers it.

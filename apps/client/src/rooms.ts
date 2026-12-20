@@ -18,10 +18,13 @@
 // connection, until the player leaves, the session that got them in ends, or it ends as above. A
 // stay that meets the server's maintenance shows its screen, whose "Try again" opens the room
 // again, and any other end that doesn't take the player home pauses the room under a layer that
-// says why (roomPause.ts).
+// says why (roomPause.ts). Wherever a way in, or a stay's ticket, meets the player's suspension, the
+// stay, or the way in, ends, and the suspended screen shows instead of the room until the session
+// ends: nothing asks for a room again meanwhile.
 import {
 	ApiError,
 	describeFailure,
+	suspensionOf,
 	type ActivityRoom,
 	type Capability,
 	type MessageKey,
@@ -33,12 +36,14 @@ import {
 import {
 	findRoomByCode,
 	getActivityRoom,
+	BANNED,
 	isErrorCode,
 	myRoom,
 	publicRoom,
 	roomCode,
 	type ActivityRoomErrorCode,
 	type ApiRequest,
+	type Ban,
 	type ContentLocale,
 	type CreateRoomErrorCode,
 	type PublicRoomErrorCode,
@@ -112,6 +117,8 @@ export type StayOutcome =
 	  }
 	/** The server's maintenance: its screen, whose "Try again" opens the room again. */
 	| { readonly kind: 'maintenance' }
+	/** The player's suspension: the suspended screen, instead of the room. */
+	| { readonly kind: 'suspended'; readonly ban: Ban }
 	/** A public room moved the player to a fuller one, `room`: the stay goes on there. */
 	| { readonly kind: 'moved'; readonly room: RoomRef };
 
@@ -169,6 +176,8 @@ export function stayEnd(exit: RoomExit): StayOutcome | undefined {
 			);
 		case 'moved':
 			return { kind: 'moved', room: exit.room };
+		case 'banned':
+			return { kind: 'suspended', ban: exit.ban };
 	}
 }
 
@@ -194,6 +203,11 @@ export type RoomsState =
 	 * leaving, or a code they typed here found no room. Says why, for "Try again", which goes home.
 	 */
 	| { readonly kind: 'failed'; readonly failure: RoomNote }
+	/**
+	 * In no room: the player's account is suspended, as a way in or a stay's ticket said. The
+	 * suspended screen shows instead of the room, with nothing that asks for one again.
+	 */
+	| { readonly kind: 'suspended'; readonly ban: Ban }
 	/**
 	 * In a room: the way in, the connection the stay lives in, which says how it goes, and why the
 	 * player was taken home, where this is home and they didn't choose to come.
@@ -230,7 +244,8 @@ export interface Rooms {
 	 * Looks for a public room in the player's language, or in `locale` where it's given, as the way to
 	 * a room in another language asks before that language's texts have come, leaving the player
 	 * where they are: the room it finds, why it found none, or the server's maintenance. Never
-	 * rejects.
+	 * rejects. The player's suspension, as any of these three meets it, takes them out of the room to
+	 * the suspended screen.
 	 */
 	findPublic(locale?: ContentLocale): Promise<Found>;
 	/**
@@ -286,9 +301,10 @@ export interface RoomsOptions {
 
 /**
  * What each way's own codes say, the `too_many_*` among them, which any other call shows as a
- * plain wait. Each way has its own, since the same code can mean another thing on another way.
+ * plain wait. Each way has its own, since the same code can mean another thing on another way. A
+ * suspension says no words where the way was: the suspended screen shows instead.
  */
-type Refusals<Code extends string> = Readonly<Record<Code, RoomFailure>>;
+type Refusals<Code extends string> = Readonly<Record<Exclude<Code, typeof BANNED>, RoomFailure>>;
 
 const MINE_REFUSALS: Refusals<CreateRoomErrorCode> = {
 	too_many_rooms: 'room.tooManyRooms',
@@ -323,9 +339,15 @@ const ACTIVITY_REFUSALS: Refusals<ActivityRoomErrorCode> = {
 	too_many_rooms: 'room.activityTooOften',
 };
 
-/** What a way in came to: the room, why it failed, or the server's maintenance. */
+/**
+ * What a way in came to: the room, why it failed, the server's maintenance, or the player's
+ * suspension, which the suspended screen shows in place of anything else.
+ */
 export type Found =
-	{ readonly room: RoomRef } | { readonly failure: RoomFailure } | { readonly maintenance: true };
+	| { readonly room: RoomRef }
+	| { readonly failure: RoomFailure }
+	| { readonly maintenance: true }
+	| { readonly suspended: Ban };
 
 /** A room the player was in, and who they were. */
 export interface KeptRoom {
@@ -419,6 +441,7 @@ export function createRooms({
 	 * back into that room. One that meets the server's maintenance shows its screen. A public room
 	 * that moved the player takes them on to the fuller one. Where they were moved into this one and
 	 * it sends them home before they ever got in, as gone, it finds them another public room instead.
+	 * One whose ticket met the player's suspension shows the suspended screen.
 	 */
 	const follow = (connection: RoomConnection, roomId: string, movedIn = false): void => {
 		let following = true;
@@ -430,6 +453,8 @@ export function createRooms({
 			if (outcome?.kind === 'maintenance') {
 				// A stay that ended meanwhile, as with the session, stays over: nothing would follow it.
 				onMaintenance(() => (staying(connection) ? reopen(connection) : undefined));
+			} else if (outcome?.kind === 'suspended') {
+				suspend(outcome.ban);
 			} else if (outcome?.kind === 'moved') {
 				stopFollowing();
 				enter(outcome.room, 'public', undefined, true);
@@ -458,12 +483,15 @@ export function createRooms({
 		try {
 			return { room: await session.send(request) };
 		} catch (error) {
+			const ban = suspensionOf(error);
+			if (ban) return { suspended: ban };
 			if (
 				refusals !== undefined &&
 				error instanceof ApiError &&
 				isErrorCode(request.errors, error.code)
 			) {
-				return { failure: refusals[error.code] };
+				// The suspension went above, as no words where the way was.
+				return { failure: refusals[error.code as Exclude<Code, typeof BANNED>] };
 			}
 			const failure = describeFailure(error);
 			if (failure.kind === 'maintenance') return MAINTENANCE;
@@ -550,6 +578,8 @@ export function createRooms({
 			enter(found.room, way, back);
 		} else if ('failure' in found) {
 			failed(found.failure);
+		} else if ('suspended' in found) {
+			suspend(found.suspended);
 		} else {
 			onMaintenance(() => (mine === generation ? again() : undefined));
 		}
@@ -638,6 +668,27 @@ export function createRooms({
 	};
 
 	/**
+	 * Where a way in, or the stay's ticket, met the player's suspension: the stay ends, telling the
+	 * room, as does any way in on its way, and the suspended screen shows instead. Not once the
+	 * session that asked has ended, as for an answer that comes after.
+	 */
+	const suspend = (ban: Ban): void => {
+		if (state.kind === 'waiting') return;
+		drop();
+		set({ kind: 'suspended', ban });
+	};
+
+	/** A way in the player asks for in a room, whose suspension, if it meets one, shows instead. */
+	const lookFrom = async <Code extends string>(
+		request: ApiRequest<RoomRef, Code>,
+		refusals: Refusals<Code>,
+	): Promise<Found> => {
+		const found = await send(request, refusals);
+		if ('suspended' in found) suspend(found.suspended);
+		return found;
+	};
+
+	/**
 	 * Leaves the room the player was last in, as a link takes them into `to`, where that's another
 	 * room and the player is the one who was there: rather than keep them away there, with nothing
 	 * said. The room left is told once its socket lets the player in, which `to` doesn't wait for.
@@ -682,9 +733,9 @@ export function createRooms({
 			if (code === undefined) fail('room.badCode');
 			else await findByCode(code, fail);
 		},
-		find: (code) => send(findRoomByCode(code), CODE_REFUSALS),
-		findPublic: (wanted = locale()) => send(publicRoom(wanted), PUBLIC_REFUSALS),
-		findMine: () => send(myRoom(locale()), MINE_REFUSALS),
+		find: (code) => lookFrom(findRoomByCode(code), CODE_REFUSALS),
+		findPublic: (wanted = locale()) => lookFrom(publicRoom(wanted), PUBLIC_REFUSALS),
+		findMine: () => lookFrom(myRoom(locale()), MINE_REFUSALS),
 		move(room, way = 'code') {
 			if (state.kind !== 'room') return;
 			drop();
@@ -708,7 +759,7 @@ export function createRooms({
 
 	ready.subscribe((now) => {
 		if (!now) {
-			if (state.kind === 'failed') set(WAITING);
+			if (state.kind === 'failed' || state.kind === 'suspended') set(WAITING);
 			return;
 		}
 		if (state.kind !== 'waiting') return;
@@ -732,6 +783,7 @@ export function addressedRoom(state: RoomsState): string | undefined {
 		case 'waiting':
 			return state.code;
 		case 'failed':
+		case 'suspended':
 			return undefined;
 	}
 }
