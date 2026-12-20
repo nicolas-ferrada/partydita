@@ -1064,6 +1064,34 @@ describe('createRoomConnection', () => {
 			expect(setup.server.callsTo(TICKET)).toBe(1);
 		});
 
+		it('ends the stay as banned, saying until when and why, and nothing asks again', async () => {
+			const until = Date.UTC(2026, 11, 21, 17, 31);
+			const setup = await setUpWithTicket({
+				status: 403,
+				body: { error: 'banned', until, reason: 'drawing' },
+			});
+			expect(setup.connection.state).toEqual({
+				phase: 'out',
+				exit: { why: 'banned', ban: { until, reason: 'drawing' } },
+			});
+			await setup.advance(60_000);
+			expect(setup.server.callsTo(TICKET)).toBe(1);
+		});
+
+		it('ends a stay as banned where its reconnection’s ticket is refused', async () => {
+			const { server, sockets, advance, enter, connection } = await setUp();
+			enter();
+			server.answer(TICKET, { status: 403, body: { error: 'banned', until: null, reason: 'other' } });
+			sockets.last().close(1006);
+			await advance(maxMs);
+			expect(connection.state).toEqual({
+				phase: 'out',
+				exit: { why: 'banned', ban: { until: null, reason: 'other' } },
+			});
+			await advance(maxMs * 4);
+			expect(server.callsTo(TICKET)).toBe(2);
+		});
+
 		it('ends the stay for the maintenance screen', async () => {
 			const { connection } = await setUpWithTicket({ status: 503, body: { error: 'maintenance' } });
 			expect(connection.state).toEqual({

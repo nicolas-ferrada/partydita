@@ -62,6 +62,7 @@ function afterFailure(session: RoomSession, error: unknown): TicketOutcome {
 	// The session was forgotten on the way, as when it was dead or its account no longer exists.
 	if (session.state === null) return { exit: { why: 'signed_out' } };
 	if (error instanceof ApiError) {
+		if (error.ban) return { exit: { why: 'banned', ban: error.ban } };
 		if (error.status >= 500 && error.code !== 'maintenance') return { retry: true };
 		return { exit: { why: 'failed', failure: describeFailure(error) } };
 	}

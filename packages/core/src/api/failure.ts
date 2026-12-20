@@ -1,6 +1,7 @@
 // What a failed call shows the player, the same on every screen: the maintenance screen, or a text
-// where the action was. An endpoint's own codes are its caller's to show.
-import { isErrorCode } from '@partydita/protocol';
+// where the action was. An endpoint's own codes are its caller's to show. And the suspension a way
+// into a room met, which shows a screen of its own instead of the room.
+import { isErrorCode, type Ban } from '@partydita/protocol';
 import type { MessageKey } from '../i18n/messages';
 import { ApiError, NetworkError } from './errors';
 
@@ -61,4 +62,13 @@ export function describeErrorCode<Code extends string = never>(
 	if (code.startsWith(TOO_MANY)) return WAIT;
 	if (isErrorCode(own, code)) return { kind: 'own', code: code as OwnCode<Code> };
 	return UNEXPECTED;
+}
+
+/**
+ * The player's suspension, where a way into a room or its ticket met it (`banned`): the suspended
+ * screen shows instead of the room, never as a passing failure, and nothing asks again, since it
+ * doesn't change before it ends. Undefined for any other failure.
+ */
+export function suspensionOf(error: unknown): Ban | undefined {
+	return error instanceof ApiError ? error.ban : undefined;
 }
