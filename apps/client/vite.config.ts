@@ -57,6 +57,9 @@ function writeAssetLinks(mode: string): Plugin {
 // theme on the page's root. The dev server asks for it with a query (`?direct`), the build without.
 const SPLASH_STYLE = /\/apps\/client\/src\/splash\.css(\?.*)?$/;
 
+// Svelte's reactive classes, `svelte/reactivity`'s modules, by their path in either separator.
+const SVELTE_REACTIVITY = /[\\/]node_modules[\\/]svelte[\\/]src[\\/]reactivity[\\/]/;
+
 /**
  * Writes the texts the page names by their keys, from the locale files, so that its Spanish stays
  * in the Spanish one, and the colors it names by their roles, from the theme, and the theme's values
@@ -122,5 +125,14 @@ export default defineConfig(({ command, mode }) => ({
 		// the stylesheet, however small. A file of its own also keeps its bytes out of the chunk that
 		// names it, and a font's subset is fetched only for a character in its range.
 		assetsInlineLimit: (file) => (/\.(mp3|woff2)$/.test(file) ? false : undefined),
+		rolldownOptions: {
+			treeshake: {
+				// Svelte's reactive classes define nothing outside themselves, but lowered for Safari 15
+				// their private fields become WeakMaps made as their module loads, which reads as a side
+				// effect and would keep every class `svelte/reactivity` names, the ones no file uses
+				// (SvelteDate, SvelteURL, SvelteURLSearchParams) too. Any other module keeps the default.
+				moduleSideEffects: (id) => (SVELTE_REACTIVITY.test(id) ? false : undefined),
+			},
+		},
 	},
 }));
