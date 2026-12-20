@@ -79,6 +79,19 @@ export const en = {
 	'reveal.next': 'Next',
 	'reveal.loading': 'Bringing the drawing…',
 
+	// A drawing that shouldn't be on the table: the player's report of it and the host's hiding of
+	// it, each named by its step, what each asks first, and what shows in its place once it's gone.
+	'reveal.reportOf': 'Report drawing: {step}',
+	'reveal.hideOf': 'Hide drawing: {step}',
+	'reveal.reported': 'You reported this drawing',
+	'reveal.hidden': 'The host hid this drawing',
+	'report.ask': 'Report this drawing?',
+	'report.means': 'You’ll stop seeing it, and a person will review it.',
+	'report.yes': 'Report',
+	'hide.ask': 'Hide this drawing for everyone?',
+	'hide.means': 'Nobody will see it again this game. The points don’t change.',
+	'hide.yes': 'Hide',
+
 	// The game's end.
 	'over.wins': '{names} wins!',
 	'over.win': '{names} win!',
@@ -92,6 +105,8 @@ export const en = {
 	'refused.noIdeasLeft': 'No more phrases this game: write your own.',
 	'refused.ownStep': 'Not your own: give it to someone else’s step.',
 	'refused.badStep': 'That step doesn’t take an “I love it”: pick a person’s step.',
+	'refused.badTarget':
+		'Only another person’s drawing that’s still shown can be reported. To report its author, find them in the room.',
 
 	// The lobby: the game to pick, and the time.
 	'lobby.pickGame': 'Pick a game',

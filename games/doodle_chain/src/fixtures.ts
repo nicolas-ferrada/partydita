@@ -117,6 +117,15 @@ export const VIEWS = {
 	},
 } as const satisfies { readonly [Phase in DoodleChainPhase]: object };
 
+/** The reveal as in `VIEWS`, once the host hid Caro's drawing in Beto's album. */
+export const HIDDEN_REVEAL = {
+	...VIEWS.reveal,
+	albums: [
+		anas,
+		[betos[0], { kind: 'drawing', by: CARO, drawing: null, hidden: true }, ...betos.slice(2)],
+	],
+};
+
 /** The player's private view, by the phase it's of. */
 export const PRIVATE = {
 	spectator: { role: 'spectator' },

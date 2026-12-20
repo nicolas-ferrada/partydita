@@ -9,7 +9,9 @@
 	// (`layout.ts`): on a place wider than tall, the phase wider than the column, the pad beside the
 	// rest; on a short one, under a header in one row, which turn of how many in the title's place,
 	// since the phrase under it says what to do. Its sounds play as the room's news comes. In
-	// streamer mode, the phrase to draw shows only in the secret card.
+	// streamer mode, the phrase to draw shows only in the secret card. The reveal's report of a
+	// drawing and the host's hiding of one ask first, over the screen; a drawing the player reported
+	// is gone from their screen at once, for as long as the game's screen stays, and kept nowhere else.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -25,7 +27,7 @@
 		type GameContext,
 		type Timers,
 	} from '@partydita/game-kit';
-	import { endGame, readBlob } from '@partydita/protocol';
+	import { doodleHide, doodleReport, endGame, readBlob } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
@@ -33,6 +35,8 @@
 	import { createBlobs } from './blobs';
 	import { enterOf, headerOf } from './header';
 	import { drawLayoutOf } from './layout';
+	import { reportStands } from './moderation';
+	import AskFirst from './parts/AskFirst.svelte';
 	import Watching from './parts/Watching.svelte';
 	import Describe from './phases/Describe.svelte';
 	import Draw from './phases/Draw.svelte';
@@ -119,10 +123,46 @@
 
 	const startLine = $derived(room.current.started);
 
-	// A layer of the game's own over its screen: the rules, or the end of the game asked.
-	let layer = $state<'rules' | 'end' | null>(null);
+	/** A drawing of the reveal, by its album and its step, and its blob for a report. */
+	interface Drawn {
+		readonly album: number;
+		readonly step: number;
+		readonly drawing: string;
+	}
+
+	// A layer of the game's own over its screen: the rules, the end of the game asked, or a drawing's
+	// report or hiding asked.
+	let layer = $state.raw<
+		| 'rules'
+		| 'end'
+		| { readonly ask: 'report'; readonly of: Drawn }
+		| { readonly ask: 'hide'; readonly of: Omit<Drawn, 'drawing'> }
+		| null
+	>(null);
 	const close = (): void => {
 		layer = null;
+	};
+
+	// The drawings the player reported, by blob id: gone from their screen for the rest of the game,
+	// and kept nowhere but here, as the room keeps nothing of it either. A set replaced whole rather
+	// than svelte's reactive one, which the entry would have to share with the game's chunk.
+	let reported = $state.raw<ReadonlySet<string>>(new Set());
+	// The step whose control went with its drawing, which the focus goes on from.
+	let acted = $state.raw<{ readonly album: number; readonly step: number } | null>(null);
+
+	const report = ({ album, step, drawing }: Drawn): void => {
+		play.sound.play('tap');
+		reported = new Set([...reported, drawing]);
+		acted = { album, step };
+		void play.send('report', doodleReport(drawing)).then((outcome) => {
+			if (!reportStands(outcome)) reported = new Set([...reported].filter((id) => id !== drawing));
+		});
+	};
+
+	const hide = (album: number, step: number): void => {
+		play.sound.play('tap');
+		acted = { album, step };
+		void play.send('hide', doodleHide(album, step));
 	};
 
 	// The game fades out as it ends, unless the player asks for less motion.
@@ -228,6 +268,30 @@
 					onclose={close}
 					onend={() => play.send('end', endGame())}
 				/>
+			{:else if layer?.ask === 'report'}
+				{@const of = layer.of}
+				<AskFirst
+					{kit}
+					ask={t('report.ask')}
+					means={t('report.means')}
+					yes={t('report.yes')}
+					disabled={!screen.live}
+					claimBack={play.claimBack}
+					onclose={close}
+					onyes={() => report(of)}
+				/>
+			{:else if layer?.ask === 'hide'}
+				{@const of = layer.of}
+				<AskFirst
+					{kit}
+					ask={t('hide.ask')}
+					means={t('hide.means')}
+					yes={t('hide.yes')}
+					disabled={!screen.live || waiting('hide')}
+					claimBack={play.claimBack}
+					onclose={close}
+					onyes={() => hide(of.album, of.step)}
+				/>
 			{/if}
 		{/snippet}
 
@@ -240,6 +304,12 @@
 				{play}
 				liking={waiting('like')}
 				hurrying={waiting('next')}
+				{reported}
+				hiding={waiting('hide')}
+				{acted}
+				onreport={(drawing, album, step) =>
+					(layer = { ask: 'report', of: { album, step, drawing } })}
+				onhide={(album, step) => (layer = { ask: 'hide', of: { album, step } })}
 			/>
 		{:else if game.phase === 'game_over'}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />

@@ -2079,6 +2079,48 @@ const DOODLE_OWN: Readonly<Record<string, unknown>> = {
 	reveal: doodleChain.PRIVATE.likes,
 	game_over: doodleChain.PRIVATE.likes,
 };
+// Its reveal as Beto hosts it: Caro's drawing with its report and its hiding at its foot, before
+// his "me encanta"; each one's question; the drawing he reported, gone from his screen, the focus on
+// the words in its place; and one the host hid, as Beto, who doesn't host, sees it.
+const DOODLE_HOSTED = {
+	...DOODLE_PLAY,
+	view: doodleChain.VIEWS.reveal,
+	own: DOODLE_OWN.reveal,
+	host: true,
+};
+/** The step's foot's report, then its hiding, by their place: their names follow the language. */
+const DOODLE_REPORT: Step = { press: '.step .foot > button:nth-child(1)' };
+const DOODLE_HIDE: Step = { press: '.step .foot > button:nth-child(2)' };
+/** The question's answer, after its "Cancel". */
+const DOODLE_YES: Step = { press: '[role="dialog"] .actions > button:last-child' };
+const DOODLE_GONE = '.step .gone';
+const DOODLE_MODERATION = [
+	phase('doodle_chain', 'reveal', { ...DOODLE_HOSTED, variant: 'moderate' }),
+	phase(
+		'doodle_chain',
+		'reveal',
+		{ ...DOODLE_HOSTED, variant: 'report-ask' },
+		{ steps: [DOODLE_REPORT], shows: '[role="dialog"]' },
+	),
+	phase(
+		'doodle_chain',
+		'reveal',
+		{ ...DOODLE_HOSTED, variant: 'reported' },
+		{ steps: [DOODLE_REPORT, DOODLE_YES], shows: DOODLE_GONE },
+	),
+	phase(
+		'doodle_chain',
+		'reveal',
+		{ ...DOODLE_HOSTED, variant: 'hide-ask' },
+		{ steps: [DOODLE_HIDE], shows: '[role="dialog"]' },
+	),
+	phase(
+		'doodle_chain',
+		'reveal',
+		{ ...DOODLE_PLAY, view: doodleChain.HIDDEN_REVEAL, own: DOODLE_OWN.reveal, variant: 'hidden' },
+		{ shows: DOODLE_GONE },
+	),
+];
 const DOODLE_CHAIN = [
 	...Object.keys(doodleChain.VIEWS).map((name) =>
 		phase('doodle_chain', name, {
@@ -2105,6 +2147,7 @@ const DOODLE_CHAIN = [
 		{ ...DOODLE_PLAY, view: doodleChain.VIEWS.write, own: DOODLE_OWN.write, variant: 'rules' },
 		{ steps: [press('kit.rules')], shows: named('kit.rules', 'dialog') },
 	),
+	...DOODLE_MODERATION,
 ];
 
 const GAMES: readonly State[] = [

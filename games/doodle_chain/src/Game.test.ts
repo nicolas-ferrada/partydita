@@ -1,12 +1,23 @@
 // The game's screen drawn to HTML in every phase, in English and Spanish: the phase's title, the
 // turn or album, the turn's timer, the rules and the host's end of the game, over the phase's body;
 // each turn's work for the player; the line for one who watches and for the audience; streamer
-// mode's secret card; and what a phase this version can't draw says.
+// mode's secret card; the reveal's report and hiding of a drawing, and one hidden; and what a phase
+// this version can't draw says.
 import { AUDIENCE_SEAT, DOODLE_CHAIN_PHASES, type DoodleChainPhase } from '@partydita/protocol';
 import type { GameSnapshot, KitKey } from '@partydita/game-kit';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { ANA, contextOf, kit, NOW, PRIVATE, snapshotOf, translatorOf, VIEWS } from './fixtures';
+import {
+	ANA,
+	contextOf,
+	HIDDEN_REVEAL,
+	kit,
+	NOW,
+	PRIVATE,
+	snapshotOf,
+	translatorOf,
+	VIEWS,
+} from './fixtures';
 import Game from './Game.svelte';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -141,6 +152,36 @@ describe('Game', () => {
 		expect(html).toContain(
 			escaped(t('reveal.likeOf', { step: t('reveal.drew', { name: 'Caro' }) })),
 		);
+	});
+
+	it('offers a member the report of another person’s drawing, and the host its hiding', () => {
+		const caro = t('reveal.drew', { name: 'Caro' });
+		const report = escaped(t('reveal.reportOf', { step: caro }));
+		const hide = escaped(t('reveal.hideOf', { step: caro }));
+		// Beto plays, and Ana hosts: each asks first.
+		const beto = draw(at('reveal'));
+		expect(beto).toContain(report);
+		expect(beto).not.toContain(hide);
+		expect(beto.match(/aria-haspopup="dialog"/g)).toHaveLength(2);
+		const ana = draw(at('reveal', { you: ANA }));
+		expect(ana).toContain(report);
+		expect(ana).toContain(hide);
+		// One who watches reports too, never the audience.
+		expect(draw(at('reveal', { watching: true, own: PRIVATE.spectator }))).toContain(report);
+		const audience = draw(at('reveal', { you: AUDIENCE_SEAT, inAudience: true, own: null }));
+		expect(audience).not.toContain(report);
+		expect(audience).not.toContain(hide);
+	});
+
+	it('shows a drawing the host hid as such, under who drew it, with nothing to press', () => {
+		const html = draw(at('reveal', { you: ANA, view: HIDDEN_REVEAL }));
+		const caro = t('reveal.drew', { name: 'Caro' });
+		expect(html).toContain(escaped(t('reveal.hidden')));
+		expect(html).toContain(escaped(caro));
+		expect(html).not.toContain(escaped(t('reveal.drawing', { name: 'Caro' })));
+		expect(html).not.toContain(escaped(t('reveal.likeOf', { step: caro })));
+		expect(html).not.toContain(escaped(t('reveal.reportOf', { step: caro })));
+		expect(html).not.toContain(escaped(t('reveal.hideOf', { step: caro })));
 	});
 
 	it('ends on the podium, with who won', () => {

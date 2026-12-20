@@ -18,6 +18,7 @@ const by = (who: string | null, filled = false): DoodleStep => ({
 	by: who,
 	filled,
 	drawing: '0:1',
+	hidden: false,
 });
 
 describe('a "me encanta"', () => {
@@ -37,5 +38,16 @@ describe('a "me encanta"', () => {
 		expect(likeable(by('@bot:1'), 'p-me', seatOf)).toBe(false);
 		expect(likeable(by(null), 'p-me', seatOf)).toBe(false);
 		expect(likeable(by('p-sol', true), 'p-me', seatOf)).toBe(false);
+	});
+
+	it('never goes to a drawing the host hid', () => {
+		const hidden: DoodleStep = {
+			kind: 'drawing',
+			by: 'p-sol',
+			filled: false,
+			drawing: null,
+			hidden: true,
+		};
+		expect(likeable(hidden, 'p-me', seatOf)).toBe(false);
 	});
 });

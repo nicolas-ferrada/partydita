@@ -7,8 +7,10 @@ import {
 	doodleDone,
 	doodleDraft,
 	doodleFinish,
+	doodleHide,
 	doodleLike,
 	doodleNext,
+	doodleReport,
 	type DoodleLikeErrorCode,
 } from './doodleChainActions';
 import {
@@ -60,6 +62,19 @@ describe('Garabato en cadena’s actions', () => {
 		expect(doodleFinish()).toEqual({
 			type: 'game.finish',
 			errors: ['not_in_game', 'wrong_phase', 'stale', 'not_host'],
+		});
+	});
+
+	it('hide a drawing for the host, and report one as the room’s report, with no reason', () => {
+		expect(doodleHide(1, 3)).toEqual({
+			type: 'game.hide',
+			payload: { album: 1, step: 3 },
+			errors: ['not_in_game', 'wrong_phase', 'stale', 'not_host', 'bad_step'],
+		});
+		expect(doodleReport('1:3')).toEqual({
+			type: 'room.report',
+			payload: { drawing: '1:3' },
+			errors: ['bad_target'],
 		});
 	});
 });
