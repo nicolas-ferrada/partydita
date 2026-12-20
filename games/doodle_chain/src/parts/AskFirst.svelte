@@ -28,7 +28,7 @@
 		claimBack: (onBack: () => void) => () => void;
 		/** Closes it, doing nothing. */
 		onclose: () => void;
-		/** Does it, once the question has closed. */
+		/** Does it, then the question closes. */
 		onyes: () => void;
 	} = $props();
 </script>
@@ -42,8 +42,9 @@
 			narrow
 			{disabled}
 			onclick={() => {
-				onclose();
+				// Before it closes: what it asks about is read from the question that shows.
 				onyes();
+				onclose();
 			}}
 		>
 			{yes}
