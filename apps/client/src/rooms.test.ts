@@ -73,13 +73,16 @@ function base64url(text: string): string {
 
 let issued = 0;
 
-/** A new session token for Luna, unlike any other, carrying the terms unless told otherwise. */
-function sessionToken(consent = true): string {
+/**
+ * A new session token, Luna's unless told whose, unlike any other, carrying the terms unless told
+ * otherwise.
+ */
+function sessionToken(consent = true, who = { id: LUNA, name: 'Luna' }): string {
 	issued += 1;
 	const claims = {
 		aud: 'session',
-		sub: LUNA,
-		name: 'Luna',
+		sub: who.id,
+		name: who.name,
 		kind: 'guest',
 		...(consent ? { consent: CONSENT_VERSION } : {}),
 		exp: NOW / 1000 + 24 * HOUR,
@@ -2094,6 +2097,35 @@ describe('a suspended account', () => {
 		session.logOut();
 		await settle();
 		expect(rooms.state).toEqual({ kind: 'waiting' });
+	});
+
+	it('never shows a suspension that answers once another player signed in on the device', async () => {
+		const server = fakeServer();
+		let answer = (): void => {};
+		const held = new Promise<void>((resolve) => (answer = resolve));
+		// A public room asked for, held until the test answers it as banned.
+		const fetch: Fetch = async (path, request) => {
+			if (path !== ROOMS || !request.body?.includes('"public":true')) {
+				return server.fetch(path, request);
+			}
+			await held;
+			return { status: 403, text: async () => JSON.stringify({ error: 'banned', ...BAN }) };
+		};
+		const { rooms, session, sockets } = setUp({ server: { ...server, fetch } });
+		await welcomed(rooms, sockets);
+		const looked = rooms.findPublic();
+		session.logOut();
+		const sol = { id: 'p-9c1d2e3f', name: 'Sol' };
+		server.answer(GUEST, {
+			status: 200,
+			body: { session: sessionToken(true, sol), user: { ...USER, ...sol } },
+		});
+		await session.replaceWith(signInAsGuest('Sol'));
+		const { socket } = await welcomed(rooms, sockets);
+		answer();
+		await expect(looked).resolves.toEqual({ suspended: BAN });
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE });
+		expect(socket.closedWith).toBeUndefined();
 	});
 
 	it('is what a stay whose ticket met it comes to', () => {

@@ -678,13 +678,20 @@ export function createRooms({
 		set({ kind: 'suspended', ban });
 	};
 
-	/** A way in the player asks for in a room, whose suspension, if it meets one, shows instead. */
+	/**
+	 * A way in the player asks for in a room, whose suspension, if it meets one, shows instead: only
+	 * while the player who asked is still the one signed in, never on the screen of whoever signed in
+	 * after them.
+	 */
 	const lookFrom = async <Code extends string>(
 		request: ApiRequest<RoomRef, Code>,
 		refusals: Refusals<Code>,
 	): Promise<Found> => {
+		const asker = session.state?.user.id;
 		const found = await send(request, refusals);
-		if ('suspended' in found) suspend(found.suspended);
+		if ('suspended' in found && asker !== undefined && asker === session.state?.user.id) {
+			suspend(found.suspended);
+		}
 		return found;
 	};
 
