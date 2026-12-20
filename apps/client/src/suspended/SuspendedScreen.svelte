@@ -66,8 +66,7 @@
 		<p class="appeal">
 			{#each texts.appeal as part, index (index)}{#if 'address' in part}<a
 						href="mailto:{part.address}"
-						onclick={(event) => followLink(event, `mailto:${part.address}`, open)}
-						>{part.address}</a
+						onclick={(event) => followLink(event, `mailto:${part.address}`, open)}>{part.address}</a
 					>{:else}{part.text}{/if}{/each}
 		</p>
 		<div class="ways">

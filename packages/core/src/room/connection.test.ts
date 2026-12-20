@@ -1081,7 +1081,10 @@ describe('createRoomConnection', () => {
 		it('ends a stay as banned where its reconnection’s ticket is refused', async () => {
 			const { server, sockets, advance, enter, connection } = await setUp();
 			enter();
-			server.answer(TICKET, { status: 403, body: { error: 'banned', until: null, reason: 'other' } });
+			server.answer(TICKET, {
+				status: 403,
+				body: { error: 'banned', until: null, reason: 'other' },
+			});
 			sockets.last().close(1006);
 			await advance(maxMs);
 			expect(connection.state).toEqual({

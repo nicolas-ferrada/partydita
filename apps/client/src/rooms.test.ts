@@ -1989,7 +1989,10 @@ describe('a session that ends', () => {
 describe('a suspended account', () => {
 	const UNTIL = NOW + 24 * HOUR * 1000;
 	const BAN = { until: UNTIL, reason: 'drawing' } as const;
-	const banned = (ban: object = BAN): Answer => ({ status: 403, body: { error: 'banned', ...ban } });
+	const banned = (ban: object = BAN): Answer => ({
+		status: 403,
+		body: { error: 'banned', ...ban },
+	});
 	const SUSPENDED: RoomsState = { kind: 'suspended', ban: BAN };
 
 	it('shows the suspended screen instead of the player’s own room, and asks nothing again', async () => {
