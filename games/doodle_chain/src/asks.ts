@@ -11,9 +11,10 @@ import { refusalOf, type Refusal } from './refusals';
 
 /**
  * What an action asks for: the work delivered, another idea, the reveal's next step, a "me encanta",
- * the podium's way back to the lobby, or the game's end.
+ * a drawing's report or the host's hiding of one, the podium's way back to the lobby, or the game's
+ * end.
  */
-export type AskKind = 'done' | 'idea' | 'next' | 'like' | 'finish' | 'end';
+export type AskKind = 'done' | 'idea' | 'next' | 'like' | 'report' | 'hide' | 'finish' | 'end';
 
 /** What the screen says of the last action that didn't go through. */
 export type AskNote = KitAskNote<AskKind, Refusal>;

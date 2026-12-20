@@ -13,6 +13,10 @@ describe('a refusal', () => {
 		expect(sayRefusal(t, kit, refusalOf('own_step'))).toBe(en['refused.ownStep']);
 	});
 
+	it('says which drawing a report takes, and how to report its author instead', () => {
+		expect(sayRefusal(t, kit, refusalOf('bad_target'))).toBe(en['refused.badTarget']);
+	});
+
 	it('says those every game says alike in game-kit’s', () => {
 		expect(sayRefusal(t, kit, refusalOf('not_host'))).toBe('kit.refused.notHost');
 	});

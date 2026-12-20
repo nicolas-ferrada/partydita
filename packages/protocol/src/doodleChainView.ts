@@ -78,8 +78,16 @@ export interface DoodleTextStep extends StepBase {
 /** A drawing step. */
 export interface DoodleDrawingStep extends StepBase {
 	readonly kind: 'drawing';
-	/** Its blob's id, which `readBlob` asks for, or null for a blank one, which has none. */
+	/**
+	 * Its blob's id, which `readBlob` asks for, or null for a blank one, which has none, and for one
+	 * the host hid.
+	 */
 	readonly drawing: string | null;
+	/**
+	 * The host hid it (`doodleHide`): nobody reads it again, nor gives it a "me encanta". The ones it
+	 * had stay, and so do its points.
+	 */
+	readonly hidden: boolean;
 }
 
 export type DoodleStep = DoodleTextStep | DoodleDrawingStep;
@@ -180,7 +188,13 @@ const step: Reader<DoodleStep> = object((found) => {
 	const by = found.required('by', nullable(string));
 	const filled = found.optional('filled', oneOf([true])).filled === true;
 	if (kind === 'drawing') {
-		return { kind, by, filled, drawing: found.required('drawing', nullable(string)) };
+		return {
+			kind,
+			by,
+			filled,
+			drawing: found.required('drawing', nullable(string)),
+			hidden: found.optional('hidden', oneOf([true])).hidden === true,
+		};
 	}
 	return {
 		kind,

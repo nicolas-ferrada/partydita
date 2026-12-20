@@ -5,7 +5,9 @@
 	// in the phrase drawn, with what they gave, and to whom: who described, and who drew where a
 	// person did. A seated person gives one "me encanta" per album, which they may move, to another
 	// person's step shown. The host's "Next" hurries the album on. The album's drawings are asked of
-	// the room as it comes on screen, ahead of their steps.
+	// the room as it comes on screen, ahead of their steps, but those the player reported. A member
+	// may report another person's drawing, and the host hide any, each asking first, over the game's
+	// screen; one gone says so in its place.
 	import { GameButton, lessMotion, serverNow } from '@partydita/game-kit';
 	import {
 		doodleLike,
@@ -15,6 +17,7 @@
 	} from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { likeable, likes } from '../likes';
+	import { goneOf, hideable, reportable } from '../moderation';
 	import StepCard from '../parts/StepCard.svelte';
 	import type { Play } from '../play';
 	import { drewByPerson, litIn, onScreenAt } from '../reveal';
@@ -26,6 +29,11 @@
 		play,
 		liking,
 		hurrying,
+		reported,
+		hiding,
+		acted,
+		onreport,
+		onhide,
 	}: {
 		view: DoodleChainPhaseViews['reveal'];
 		screen: Screen;
@@ -34,6 +42,16 @@
 		liking: boolean;
 		/** The host's "Next" is on its way. */
 		hurrying: boolean;
+		/** The drawings the player reported, by blob id, gone from their screen. */
+		reported: ReadonlySet<string>;
+		/** The host's hiding of a drawing is on its way. */
+		hiding: boolean;
+		/** The step the player last reported or hid, whose control went with its drawing. */
+		acted: { readonly album: number; readonly step: number } | null;
+		/** Asks whether to report the drawing with blob id `drawing`, at `step` of `album`. */
+		onreport: (drawing: string, album: number, step: number) => void;
+		/** Asks whether to hide the drawing at `step` of `album`. */
+		onhide: (album: number, step: number) => void;
 	} = $props();
 
 	const clock = serverNow(untrack(() => play.clock));
@@ -51,7 +69,9 @@
 	// The album's drawings, asked for as it comes on screen, so that each is there as its step shows.
 	$effect(() => {
 		for (const step of album) {
-			if (step.kind === 'drawing' && step.drawing !== null) void play.blobs.get(step.drawing);
+			if (step.kind === 'drawing' && step.drawing !== null && !reported.has(step.drawing)) {
+				void play.blobs.get(step.drawing);
+			}
 		}
 	});
 
@@ -112,6 +132,15 @@
 						disabled: !screen.live || liking,
 						onlike: () => like(at),
 					}}
+					gone={goneOf(step, reported)}
+					moderate={{
+						report: reportable(step, screen, play.seatOf)
+							? () => onreport(step.drawing, index, at)
+							: null,
+						hide: hideable(step, screen.hosting) ? () => onhide(index, at) : null,
+						hiding,
+					}}
+					focus={acted?.album === index && acted.step === at}
 				/>
 			</li>
 		{/each}

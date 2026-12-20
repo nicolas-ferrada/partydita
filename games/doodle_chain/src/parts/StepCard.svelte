@@ -3,11 +3,14 @@
 	// for its own bot, and whether the game filled it as their time ran out; then a text, its rescued
 	// words lit up and what they gave, or a drawing, asked of the room and drawn again stroke by
 	// stroke while it's the one on screen; and its "me encanta": how many gave it, and for one who may
-	// give it, the heart, pressed where it's theirs.
-	import { Face, Icon, ICONS as KIT_ICONS } from '@partydita/game-kit';
+	// give it, the heart, pressed where it's theirs. A drawing the player may report, or as the host
+	// hide, has a small button for each at its foot, each asking first. One the host hid, or the
+	// player reported, says so in its place, under who drew it, with no "me encanta".
+	import { Face, Icon, IconButton, ICONS as KIT_ICONS } from '@partydita/game-kit';
 	import type { Drawing } from '@partydita/game-kit/draw/drawing';
 	import type { DoodleStep } from '@partydita/protocol';
 	import { ICONS } from '../icons';
+	import type { Gone } from '../moderation';
 	import type { Play } from '../play';
 	import Sketch from './Sketch.svelte';
 	import Words from './Words.svelte';
@@ -24,6 +27,16 @@
 		readonly onlike: () => void;
 	}
 
+	/** What the player may do about a drawing that shouldn't be on the table: each asks first. */
+	interface Moderate {
+		/** Reports it, where the player may. */
+		readonly report: (() => void) | null;
+		/** Hides it for everyone, where the player hosts. */
+		readonly hide: (() => void) | null;
+		/** A hiding is on its way. */
+		readonly hiding: boolean;
+	}
+
 	let {
 		step,
 		index,
@@ -33,6 +46,9 @@
 		lit,
 		rescued,
 		like,
+		gone = null,
+		moderate = { report: null, hide: null, hiding: false },
+		focus = false,
 	}: {
 		step: DoodleStep;
 		/** Its place in the album, from 0: the first is the phrase written. */
@@ -47,13 +63,23 @@
 		/** What a description rescued, said, or null. */
 		rescued: string | null;
 		like: Like;
+		/** Why its drawing is gone from the player's screen, or null where it shows. */
+		gone?: Gone | null;
+		moderate?: Moderate;
+		/**
+		 * The player's report or hiding of it took the control they pressed away with the drawing:
+		 * the focus goes on from the words in its place.
+		 */
+		focus?: boolean;
 	} = $props();
 
 	const who = $derived(step.by === null ? play.t('reveal.game') : play.nameOf(step.by));
 	const how = $derived(
 		index === 0 ? 'reveal.wrote' : step.kind === 'drawing' ? 'reveal.drew' : 'reveal.saw',
 	);
-	const blob = $derived(step.kind === 'drawing' ? step.drawing : null);
+	const said = $derived(play.t(how, { name: who }));
+	// A drawing gone from the screen is never asked for.
+	const blob = $derived(step.kind === 'drawing' && gone === null ? step.drawing : null);
 
 	let drawing = $state.raw<Drawing | undefined>();
 	$effect(() => {
@@ -73,6 +99,13 @@
 		if (blob === null) return play.t('reveal.blank');
 		return drawing === undefined ? play.t('reveal.loading') : '';
 	});
+
+	// Where the control the player pressed went with the drawing, the focus it had went nowhere: it
+	// goes on from the words in the drawing's place, rather than from the page's top.
+	const takeFocus = (words: HTMLElement): void => {
+		const at = document.activeElement;
+		if (focus && (at === null || at === document.body)) words.focus({ preventScroll: true });
+	};
 </script>
 
 <article class="step">
@@ -92,6 +125,11 @@
 		{#if rescued !== null}
 			<p class="rescued">{rescued}</p>
 		{/if}
+	{:else if gone !== null}
+		<p class="gone" tabindex="-1" {@attach takeFocus}>
+			<Icon icon={gone === 'hidden' ? KIT_ICONS.visibilityOff : ICONS.outlinedFlag} size={22} />
+			<span>{play.t(gone === 'hidden' ? 'reveal.hidden' : 'reveal.reported')}</span>
+		</p>
 	{:else}
 		<div class="drawing">
 			<Sketch
@@ -103,27 +141,51 @@
 			/>
 		</div>
 	{/if}
-	{#if like.may || like.count > 0}
-		<div class="likes">
-			{#if like.may}
-				<button
-					type="button"
-					class={{ heart: true, mine: like.mine }}
-					aria-pressed={like.mine}
-					aria-label={play.t('reveal.likeOf', { step: play.t(how, { name: who }) })}
-					disabled={like.disabled}
-					onclick={like.onlike}
-				>
-					<Icon icon={like.mine ? ICONS.favorite : ICONS.favoriteBorder} size={22} />
-					<span aria-hidden="true">{play.t('reveal.like')}</span>
-				</button>
+	{#if gone === null && (moderate.report || moderate.hide || like.may || like.count > 0)}
+		<div class="foot">
+			{#if moderate.report}
+				<IconButton
+					icon={ICONS.outlinedFlag}
+					size={20}
+					label={play.t('reveal.reportOf', { step: said })}
+					haspopup="dialog"
+					disabled={!live}
+					onclick={moderate.report}
+				/>
 			{/if}
-			{#if like.count > 0}
-				<span class="count">
-					<Icon icon={ICONS.favorite} size={16} />
-					<span class="sr">{play.t('reveal.likes', { count: like.count })}</span>
-					<span aria-hidden="true">{like.count}</span>
-				</span>
+			{#if moderate.hide}
+				<IconButton
+					icon={KIT_ICONS.visibilityOff}
+					size={20}
+					label={play.t('reveal.hideOf', { step: said })}
+					haspopup="dialog"
+					disabled={!live || moderate.hiding}
+					onclick={moderate.hide}
+				/>
+			{/if}
+			{#if like.may || like.count > 0}
+				<div class="likes">
+					{#if like.may}
+						<button
+							type="button"
+							class={{ heart: true, mine: like.mine }}
+							aria-pressed={like.mine}
+							aria-label={play.t('reveal.likeOf', { step: said })}
+							disabled={like.disabled}
+							onclick={like.onlike}
+						>
+							<Icon icon={like.mine ? ICONS.favorite : ICONS.favoriteBorder} size={22} />
+							<span aria-hidden="true">{play.t('reveal.like')}</span>
+						</button>
+					{/if}
+					{#if like.count > 0}
+						<span class="count">
+							<Icon icon={ICONS.favorite} size={16} />
+							<span class="sr">{play.t('reveal.likes', { count: like.count })}</span>
+							<span aria-hidden="true">{like.count}</span>
+						</span>
+					{/if}
+				</div>
 			{/if}
 		</div>
 	{/if}
@@ -187,11 +249,40 @@
 		margin-inline: auto;
 	}
 
+	/* What a drawing went in place of, quieter, on the sheet's tone, as small as its words. */
+	.gone {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-2);
+		padding: var(--ui-space-4) var(--ui-space-3);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-sheet);
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
+		text-align: center;
+	}
+
+	.gone:focus-visible {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
+	}
+
+	/* The report and the hiding at the start of the foot, the "me encanta" at its end, under them
+	   where they don't fit side by side, as zoomed in. */
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--ui-space-1);
+	}
+
 	.likes {
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
 		gap: var(--ui-space-3);
+		margin-inline-start: auto;
 	}
 
 	/* The heart, as big as a finger's press, in the pink of the plaza's love. */
