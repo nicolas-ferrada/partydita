@@ -115,7 +115,7 @@
 		{:else}
 			<Face seat={play.seatOf(step.by)} size={22} />
 		{/if}
-		<span class="who">{play.t(how, { name: who })}</span>
+		<span class="who">{said}</span>
 		{#if step.filled}
 			<span class="filled">{play.t('reveal.filled')}</span>
 		{/if}
