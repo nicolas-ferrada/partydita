@@ -651,4 +651,19 @@ export const enLater = {
 	'shareImage.failed': 'Couldn’t share it: take a screenshot.',
 	'shareImage.screenshot': 'Take a screenshot to share it.',
 	'shareImage.line': 'Play free at partydita.com',
+
+	// A suspended account's screen, instead of the room: until when, the date and time where {when}
+	// goes, or for good; why, by its reason; that a person reviewed it; and how to appeal, the address
+	// where {email} goes.
+	'suspended.title': 'Your account is suspended',
+	'suspended.until': 'Until {when}',
+	'suspended.forever': 'Forever',
+	'suspended.why.name': 'Because of your nickname.',
+	'suspended.why.avatar': 'Because of your photo.',
+	'suspended.why.drawing': 'Because of a drawing you made.',
+	'suspended.why.behavior': 'Because of how you behaved with others.',
+	'suspended.why.other': 'For breaking the rules.',
+	'suspended.reviewed': 'A person on our team reviewed it.',
+	'suspended.appeal':
+		'Think it’s a mistake? Write to {email} with your nickname. We answer within 7 days.',
 } as const satisfies Record<string, string>;

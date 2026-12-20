@@ -515,4 +515,16 @@ export const ptLater: LaterMessages = {
 	'shareImage.failed': 'Não deu pra compartilhar: tire um print.',
 	'shareImage.screenshot': 'Tire um print pra compartilhar.',
 	'shareImage.line': 'Jogue grátis em partydita.com',
+
+	'suspended.title': 'Sua conta está suspensa',
+	'suspended.until': 'Até {when}',
+	'suspended.forever': 'Para sempre',
+	'suspended.why.name': 'Por causa do seu apelido.',
+	'suspended.why.avatar': 'Por causa da sua foto.',
+	'suspended.why.drawing': 'Por causa de um desenho que você fez.',
+	'suspended.why.behavior': 'Por causa de como você se comportou com outras pessoas.',
+	'suspended.why.other': 'Por não respeitar as regras.',
+	'suspended.reviewed': 'Uma pessoa da nossa equipe revisou.',
+	'suspended.appeal':
+		'Acha que foi um engano? Escreva pra {email} com seu apelido. A gente responde em até 7 dias.',
 };
