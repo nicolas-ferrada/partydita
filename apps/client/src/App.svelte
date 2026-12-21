@@ -1985,7 +1985,7 @@
 			chooseStart={friendsStart.choose}
 			friendsChosen={friendsStart.chosen}
 			onPlay={play.pressFromEntry}
-			threeD={!flat}
+			threeD={shown}
 		/>
 	</div>
 {:else if asker}

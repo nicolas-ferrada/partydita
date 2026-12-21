@@ -92,7 +92,7 @@
 		chooseStart,
 		friendsChosen = false,
 		onPlay,
-		threeD = true,
+		threeD = false,
 	}: {
 		i18n: I18n;
 		/** Loads the character over the plaza with the texts it needs. */
@@ -142,7 +142,10 @@
 		 * public room, the player sits at its table.
 		 */
 		onPlay?: (() => void) | undefined;
-		/** Whether the plaza draws in 3D, as the character over it then does: not over the 2D one. */
+		/**
+		 * Whether the 3D plaza shows, as the character over it then draws in 3D: flat while it loads, so
+		 * as not to slow it, and over the 2D one.
+		 */
 		threeD?: boolean;
 	} = $props();
 

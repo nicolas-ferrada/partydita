@@ -1,14 +1,15 @@
 <script lang="ts">
 	// The player's own character over the entry, big, in the middle of what shows of the plaza: on a
-	// phone held upright, the plaza's box over the sheet, under the row of the gear and its notices;
-	// on a computer, the plaza at the right of the title card. It's the character the new guest is
-	// saved wearing as the player gets in (entryLook.ts), told to the entry as it shows, with the
-	// nickname over it as the field has it, as the plaza writes a name over a member's head, which
-	// the field already says to screen readers. It breathes and sways as the plaza's avatars do while
-	// they stand, waves as it first shows and at each `waves`, and with less motion, holds still. It
-	// draws in 3D where the plaza does, on the plaza; over the 2D plaza, flat, on the plaza's dusk,
-	// which covers it. It's out of sight while a phone's keyboard pushes the plaza's box away, and
-	// where what the row and its notices leave is too short for it. Nothing in it takes a press.
+	// phone held upright, the plaza's box over the sheet, beside the gear and under its notices; on a
+	// computer, the plaza at the right of the title card. It's the character the new guest is saved
+	// wearing as the player gets in (entryLook.ts), told to the entry as it shows, with the nickname
+	// over it as the field has it, as the plaza writes a name over a member's head, which the field
+	// already says to screen readers. It breathes and sways as the plaza's avatars do while they
+	// stand, waves as it first shows and at each `waves`, and with less motion, holds still. It draws
+	// in 3D once the 3D plaza shows, on the plaza; until then, so as not to slow its load, and over
+	// the 2D plaza, flat, on the plaza's dusk, which covers it. It's out of sight while a phone's
+	// keyboard pushes the plaza's box away, and where what the gear's row and its notices leave is too
+	// short for it. Nothing in it takes a press.
 	import { lessMotion } from '@partydita/game-kit/motion';
 	import { PORTRAIT_DUSK } from '@partydita/plaza/characters';
 	import type { ApiRequest, AuthResult } from '@partydita/protocol';
@@ -32,7 +33,7 @@
 		nickname: string;
 		/** How much of the screen's top, in pixels, the row of the gear and its notices cover. */
 		top: number;
-		/** Whether the plaza draws in 3D, as the character then does. */
+		/** Whether the 3D plaza shows, as the character then draws in 3D. */
 		threeD: boolean;
 		/** Changed to wave again, as the dice writes another nickname. */
 		waves: number;
