@@ -7,7 +7,9 @@
 	// person's step shown. The host's "Next" hurries the album on. The album's drawings are asked of
 	// the room as it comes on screen, ahead of their steps, but those the player reported. A member
 	// may report another person's drawing, and the host hide any, each asking first, over the game's
-	// screen; one gone says so in its place.
+	// screen; one gone says so in its place. A round of the Zapping shows each album as one card, with
+	// no owner, since its phrase is the deck's: the phrase with the drawing as it replays, then the
+	// description.
 	import { GameButton, lessMotion, serverNow } from '@partydita/game-kit';
 	import {
 		doodleLike,
@@ -59,7 +61,7 @@
 	const index = $derived(view.reveal.album);
 	const album = $derived(view.albums[index] ?? []);
 	const owner = $derived(view.seats[index]);
-	const on = $derived(onScreenAt(album, view.reveal, view.pace, clock.now));
+	const on = $derived(onScreenAt(album, view.reveal, view.pace, clock.now, view.zapping));
 	const shown = $derived(album.slice(0, on.step + 1));
 	const lit = $derived(litIn(album, on.step));
 	const counts = $derived(view.likes[index] ?? []);
@@ -111,9 +113,11 @@
 </script>
 
 <div class="reveal">
-	<p class="whose">
-		{play.t('reveal.whose', { name: owner === undefined ? '' : play.nameOf(owner) })}
-	</p>
+	{#if !view.zapping}
+		<p class="whose">
+			{play.t('reveal.whose', { name: owner === undefined ? '' : play.nameOf(owner) })}
+		</p>
+	{/if}
 	<ol class="steps">
 		{#each shown as step, at (at)}
 			<li {@attach at === on.step ? newest : undefined}>
@@ -141,6 +145,7 @@
 						hiding,
 					}}
 					focus={acted?.album === index && acted.step === at}
+					deck={view.zapping && at === 0}
 				/>
 			</li>
 		{/each}

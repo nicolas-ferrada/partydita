@@ -292,6 +292,7 @@ export const GAMES: Readonly<Record<string, GameOf>> = {
 				'hidden_word',
 				'quiz',
 				'twenty_one',
+				'doodle_chain',
 				'cambio',
 			],
 			players,

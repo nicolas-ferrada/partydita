@@ -1,11 +1,12 @@
 <script lang="ts">
 	// A step of an album in the reveal: who made it and how, "wrote", "drew" or "saw", or the game
-	// for its own bot, and whether the game filled it as their time ran out; then a text, its rescued
-	// words lit up and what they gave, or a drawing, asked of the room and drawn again stroke by
-	// stroke while it's the one on screen; and its "me encanta": how many gave it, and for one who may
-	// give it, the heart, pressed where it's theirs. A drawing the player may report, or as the host
-	// hide, has a small button for each at its foot, each asking first. One the host hid, or the
-	// player reported, says so in its place, under who drew it, with no "me encanta".
+	// for its own bot, or only that it's the phrase, for the deck's phrase that starts a chain of a
+	// Zapping's round, which nobody wrote; and whether the game filled it as their time ran out; then
+	// a text, its rescued words lit up and what they gave, or a drawing, asked of the room and drawn
+	// again stroke by stroke while it's the one on screen; and its "me encanta": how many gave it, and
+	// for one who may give it, the heart, pressed where it's theirs. A drawing the player may report,
+	// or as the host hide, has a small button for each at its foot, each asking first. One the host
+	// hid, or the player reported, says so in its place, under who drew it, with no "me encanta".
 	import { Face, Icon, IconButton, ICONS as KIT_ICONS } from '@partydita/game-kit';
 	import type { Drawing } from '@partydita/game-kit/draw/drawing';
 	import type { DoodleStep } from '@partydita/protocol';
@@ -49,6 +50,7 @@
 		gone = null,
 		moderate = { report: null, hide: null, hiding: false },
 		focus = false,
+		deck = false,
 	}: {
 		step: DoodleStep;
 		/** Its place in the album, from 0: the first is the phrase written. */
@@ -71,13 +73,15 @@
 		 * the focus goes on from the words in its place.
 		 */
 		focus?: boolean;
+		/** It's the deck's phrase that starts a Zapping's round's chain, which nobody wrote. */
+		deck?: boolean;
 	} = $props();
 
 	const who = $derived(step.by === null ? play.t('reveal.game') : play.nameOf(step.by));
 	const how = $derived(
 		index === 0 ? 'reveal.wrote' : step.kind === 'drawing' ? 'reveal.drew' : 'reveal.saw',
 	);
-	const said = $derived(play.t(how, { name: who }));
+	const said = $derived(deck ? play.t('reveal.phrase') : play.t(how, { name: who }));
 	// A drawing gone from the screen is never asked for.
 	const blob = $derived(step.kind === 'drawing' && gone === null ? step.drawing : null);
 
@@ -110,7 +114,9 @@
 
 <article class="step">
 	<header class="by">
-		{#if step.by === null}
+		{#if deck}
+			<!-- Nobody's: no face. -->
+		{:else if step.by === null}
 			<span class="bot"><Icon icon={KIT_ICONS.smartToy} size={22} /></span>
 		{:else}
 			<Face seat={play.seatOf(step.by)} size={22} />

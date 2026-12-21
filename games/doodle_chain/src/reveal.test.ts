@@ -55,6 +55,28 @@ describe('the reveal', () => {
 		expect(onScreenAt(ALBUM, reveal, PACE, null)).toEqual({ step: 2, since: 50_000 });
 	});
 
+	it('shows a Zapping’s card’s phrase with its drawing, then the description, the last staying', () => {
+		const card = ALBUM.slice(0, 3);
+		const pace = { ...PACE, hold: 0 };
+		const reveal = { album: 0, from: 0, at: 10_000 };
+		expect(onScreenAt(card, reveal, pace, 10_000, true)).toEqual({ step: 1, since: 10_000 });
+		expect(onScreenAt(card, reveal, pace, 12_999, true)).toEqual({ step: 1, since: 10_000 });
+		expect(onScreenAt(card, reveal, pace, 13_000, true)).toEqual({ step: 2, since: 13_000 });
+		expect(onScreenAt(card, reveal, pace, 99_000, true)).toEqual({ step: 2, since: 13_000 });
+		// Never the phrase alone, even before the clock is known.
+		expect(onScreenAt(card, reveal, pace, null, true)).toEqual({ step: 1, since: 10_000 });
+		// Hurried to the description.
+		const hurried = { album: 0, from: 2, at: 50_000 };
+		expect(onScreenAt(card, hurried, pace, 50_100, true)).toEqual({ step: 2, since: 50_000 });
+	});
+
+	it('gives the game’s own first step its time, even a phrase nobody wrote', () => {
+		const reveal = { album: 0, from: 0, at: 10_000 };
+		const gone: DoodleStep[] = [{ ...text('un gato'), by: null }, ...ALBUM.slice(1)];
+		expect(onScreenAt(gone, reveal, PACE, 10_000)).toEqual({ step: 0, since: 10_000 });
+		expect(onScreenAt(gone, reveal, PACE, null)).toEqual({ step: 0, since: 10_000 });
+	});
+
 	it('lights the words a description rescued, once it shows', () => {
 		expect(litIn(ALBUM, 1).size).toBe(0);
 		const lit = litIn(ALBUM, 2);
