@@ -645,7 +645,8 @@ views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
 });
 // Play sits the player at their room's table from anywhere in the plaza, at once while the room is
-// on its way, and its tip shows until the player first sits on the device.
+// on its way, the entry's "Play" too where its start looks for a public room, and its tip shows
+// until the player first sits on the device.
 const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
 const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.

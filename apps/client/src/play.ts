@@ -4,8 +4,10 @@
 // the table's panel saying the room is on its way until the room has them; and where home couldn't
 // come, it goes home again meanwhile. A room that doesn't come, or never lets them in, takes them
 // back to the plaza, where Friends says why. Its button presses it, and so do Enter and a
-// controller's A with nothing focused. Nothing happens at a table, nor while something covers the
-// plaza, as when it opens a table, nor before the player may play.
+// controller's A with nothing focused, and the entry's "Play", which says Play already, as the start
+// it gets the player in by looks for a public room: the room's countdown then runs with no other
+// press. Nothing happens at a table, nor while something covers the plaza, as when it opens a
+// table, nor before the player may play.
 import type { RoomConnection } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
 import type { Rooms, RoomsState } from './rooms';
@@ -14,6 +16,13 @@ import type { Views } from './views';
 export interface Play {
 	/** Presses Play: sits the player at Play's table. */
 	press(): void;
+	/**
+	 * The entry's "Play", as it sends its request: presses Play as the start it gets the player in by
+	 * looks for a public room, which is then on its way. A start that goes anywhere else, as to their
+	 * own room or a link's, leaves them in the plaza, as before; so does a press that got nobody in
+	 * before the entry's next one.
+	 */
+	pressFromEntry(): void;
 	/** Sits the player at `table`, as Play does at its own: a tap on it, or the 2D plaza's button. */
 	sit(table: TableId): void;
 	/** Play's own table. */
@@ -99,8 +108,30 @@ export function createPlay({ rooms, views, table, covered }: PlayOptions): Play 
 		waitForRoom();
 	};
 
+	// Stops the entry's press from waiting for the start it gets the player in by, while it does.
+	let stopEntering: (() => void) | undefined;
+
+	const pressFromEntry = (): void => {
+		stopEntering?.();
+		let waiting = true;
+		const stop = (): void => {
+			waiting = false;
+			if (stopEntering === stop) stopEntering = undefined;
+			stopRooms();
+		};
+		const stopRooms = rooms.subscribe((state) => {
+			if (!waiting || state.kind === 'waiting') return;
+			waiting = false;
+			// Later: a subscriber is told the state at once, before its stop is there.
+			queueMicrotask(stop);
+			if (state.kind === 'finding' && state.way === 'public') sit(table);
+		});
+		if (waiting) stopEntering = stop;
+	};
+
 	return {
 		press: () => sit(table),
+		pressFromEntry,
 		sit,
 		table,
 	};
