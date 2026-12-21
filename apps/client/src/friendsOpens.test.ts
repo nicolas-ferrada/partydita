@@ -97,6 +97,14 @@ describe('openFriendsWhenNeeded', () => {
 		expect(opened()).toBe(1);
 	});
 
+	it('closes as the account is suspended, whose screen says why instead of the room', () => {
+		const rooms = store<RoomsState>({ kind: 'failed', failure: 'room.tooManyRooms' });
+		const open: boolean[] = [];
+		openFriendsWhenNeeded(rooms, { setOpen: (now) => void open.push(now) });
+		rooms.set({ kind: 'suspended', ban: { until: null, reason: 'behavior' } });
+		expect(open).toEqual([true, false]);
+	});
+
 	it('stays shut for a stay that goes on, stops, ends at the maintenance screen, or ends with the session', () => {
 		const { stay, enter, opened } = setUp();
 		enter();

@@ -162,6 +162,11 @@ export function createPublicOffer({
 				rooms.move(found.room, 'public');
 				return;
 			}
+			// The player's suspension shows its own screen, instead of the room and its card.
+			if ('suspended' in found) {
+				offer.set(HIDDEN);
+				return;
+			}
 			if ('maintenance' in found) {
 				offer.set(SHOWN);
 				// Looked for again only where the player is still where they asked.

@@ -6,7 +6,8 @@
 	// client's suggestions in the language on screen until the player types, and the dice at the
 	// field's end writes another; the field keeps its limit, and says it once the nickname reaches
 	// it. "Play" creates a guest with
-	// that nickname in the same press, as Enter in the field does, and the consent under it says
+	// that nickname in the same press, as Enter in the field does, and sits them at the table of the
+	// public room it starts them in, and the consent under it says
 	// what that accepts: nothing is sent before it. Under "Play", where the entry wasn't opened from
 	// a room's link, "Create a room with friends" gets the player in the same way, but takes them to
 	// their own room rather than a public one, its Invite one press away (friendsStart.ts), and the
@@ -78,6 +79,7 @@
 		relaunch,
 		chooseStart,
 		friendsChosen = false,
+		onPlay,
 	}: {
 		i18n: I18n;
 		/** Keeps the guest's session once the server answers it. */
@@ -120,6 +122,11 @@
 		 * as a provider's sign-in that came back failed: the providers' switch starts on.
 		 */
 		friendsChosen?: boolean;
+		/**
+		 * "Play"'s press, Enter's in the field too, as it sends its request: where the start goes to a
+		 * public room, the player sits at its table.
+		 */
+		onPlay?: (() => void) | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -178,6 +185,7 @@
 		refused = undefined;
 		failure = undefined;
 		chooseStart?.(friends);
+		if (!friends) onPlay?.();
 		const entered = await enterAsGuest(session, nickname, arrival);
 		pressed = undefined;
 		if (entered.kind === 'maintenance') onMaintenance(() => enter(friends));

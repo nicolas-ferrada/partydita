@@ -1,7 +1,8 @@
 // What a seated player asks of the running Garabato en cadena: a turn's draft and delivery, with the
 // turn they're for, so that one from a turn that's over never lands on the next; another idea; the
 // host's hurry and everyone's "me encanta" in the reveal, with the album and the step they're for;
-// and the podium's end. And the codes each may be refused with.
+// the podium's end; the host's hiding of a drawing; and a member's report of one. And the codes each
+// may be refused with.
 import type { Action } from './roomActions';
 
 /**
@@ -134,4 +135,45 @@ export function doodleLike(album: number, step: number): Action<DoodleLikeErrorC
 /** The host's way from the podium back to the lobby. */
 export function doodleFinish(): Action<DoodleFinishErrorCode> {
 	return { type: 'game.finish', errors: DOODLE_FINISH_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `bad_step`: one that doesn't exist or isn't shown yet, a text, or a blank drawing.
+ */
+export const DOODLE_HIDE_ERROR_CODES = [
+	...DOODLE_CHAIN_ERROR_CODES,
+	'not_host',
+	'bad_step',
+] as const;
+
+export type DoodleHideErrorCode = (typeof DOODLE_HIDE_ERROR_CODES)[number];
+
+/**
+ * The host's hiding of the drawing at `step` of `album`, already shown, in the reveal or on the
+ * podium, also while they watch: for everyone, for the rest of the game. Its view keeps the step,
+ * `hidden`, with no blob, and nobody reads it again nor gives it a "me encanta"; the ones it had
+ * stay, and so do its points. Hiding one already hidden changes nothing.
+ */
+export function doodleHide(album: number, step: number): Action<DoodleHideErrorCode> {
+	return { type: 'game.hide', payload: { album, step }, errors: DOODLE_HIDE_ERROR_CODES };
+}
+
+/**
+ * `bad_target`: a drawing the player may not report: one they may not read now (`readBlob`), their
+ * own, a bot's, one the game filled in, or one the host hid.
+ */
+export const DOODLE_REPORT_ERROR_CODES = ['bad_target'] as const;
+
+export type DoodleReportErrorCode = (typeof DOODLE_REPORT_ERROR_CODES)[number];
+
+/**
+ * A member's report of the drawing with blob id `drawing`, seated or watching, never the audience's:
+ * the server reports its author, for a person to review, with a copy of the drawing. Nothing shows
+ * to the room, and the answer is an `ack`. The player stops seeing it on their own screen at once,
+ * for the rest of the game: the server keeps nothing of that. It's the room's `room.report`, kept
+ * with the game's actions since only its screen sends it, out of the entry's.
+ */
+export function doodleReport(drawing: string): Action<DoodleReportErrorCode> {
+	return { type: 'room.report', payload: { drawing }, errors: DOODLE_REPORT_ERROR_CODES };
 }

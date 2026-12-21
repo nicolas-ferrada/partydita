@@ -645,7 +645,8 @@ views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
 });
 // Play sits the player at their room's table from anywhere in the plaza, at once while the room is
-// on its way, and its tip shows until the player first sits on the device.
+// on its way, the entry's "Play" too where its start looks for a public room, and its tip shows
+// until the player first sits on the device.
 const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
 const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.
@@ -793,6 +794,7 @@ function plazaCovered(): boolean {
 		maintenance.state.shown ||
 		blockedLink.shown !== undefined ||
 		pause.state !== null ||
+		rooms.state.kind === 'suspended' ||
 		menu.open ||
 		soundMenu.open ||
 		friends.open ||
@@ -830,7 +832,8 @@ function plazaCovered(): boolean {
 // Play's do in the plaza. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the pause of a stay that stopped, B and Escape do nothing, and A and Enter open the
 // room again; over the platform's error, B and Escape do nothing, and A and Enter take its way
-// out. Over the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
+// out; over the suspended screen, B and Escape close only what it opened, and A and Enter only press
+// what has the focus. Over the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
 // link's address that a controller pressed comes over all of these, and B and Escape close it first;
 // then the question before streamer mode goes off, over its switch in the settings or the camera's
 // sheet, which they cancel.

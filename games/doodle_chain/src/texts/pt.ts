@@ -68,6 +68,17 @@ export const pt: GameTranslation<typeof en> = {
 	'reveal.next': 'Próximo',
 	'reveal.loading': 'Trazendo o desenho…',
 
+	'reveal.reportOf': 'Denunciar desenho: {step}',
+	'reveal.hideOf': 'Ocultar desenho: {step}',
+	'reveal.reported': 'Você denunciou este desenho',
+	'reveal.hidden': 'O dono da sala ocultou este desenho',
+	'report.ask': 'Denunciar este desenho?',
+	'report.means': 'Você deixa de vê-lo, e uma pessoa vai analisar.',
+	'report.yes': 'Denunciar',
+	'hide.ask': 'Ocultar este desenho para todos?',
+	'hide.means': 'Ninguém mais vai vê-lo nesta partida. Os pontos não mudam.',
+	'hide.yes': 'Ocultar',
+
 	'over.wins': '{names} venceu!',
 	'over.win': '{names} venceram!',
 	'over.nobody': 'Ninguém pontuou desta vez',
@@ -79,6 +90,8 @@ export const pt: GameTranslation<typeof en> = {
 	'refused.noIdeasLeft': 'Não restam mais frases neste jogo: escreva a sua.',
 	'refused.ownStep': 'O seu não: dê para o passo de outra pessoa.',
 	'refused.badStep': 'Esse passo não recebe “amei”: escolha o de uma pessoa.',
+	'refused.badTarget':
+		'Só dá para denunciar o desenho de outra pessoa que ainda esteja à vista. Para denunciar quem fez, procure a pessoa na sala.',
 
 	'lobby.pickGame': 'Escolha um jogo',
 	'option.time': 'Tempo',

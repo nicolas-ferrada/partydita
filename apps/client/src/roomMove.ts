@@ -136,6 +136,8 @@ export function createRoomMove({ rooms, onMove, onMaintenance }: RoomMoveOptions
 				return;
 			}
 			if ('failure' in found) return set({ kind: 'failed', failure: found.failure });
+			// The player's suspension shows its own screen, instead of the room.
+			if ('suspended' in found) return set(IDLE);
 			const stay = from.connection.state;
 			if ('room' in stay && othersHere(stay.room)) set({ kind: 'asking', room: found.room });
 			else moveTo(found.room);

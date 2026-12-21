@@ -1,5 +1,5 @@
 // Where a room connection stands, as the screens read it, and why a stay in a room is over.
-import type { RoomRef } from '@partydita/protocol';
+import type { Ban, RoomRef } from '@partydita/protocol';
 import type { Failure } from '../api/failure';
 import type { RoomSnapshot } from './snapshot';
 
@@ -20,6 +20,11 @@ export type RoomExit =
 	 * for too many tries, or something unexpected.
 	 */
 	| { readonly why: 'failed'; readonly failure: Failure }
+	/**
+	 * The player's account is suspended, as the ticket's answer said: the suspended screen shows instead
+	 * of the room, and nothing asks for a ticket again.
+	 */
+	| { readonly why: 'banned'; readonly ban: Ban }
 	/**
 	 * The server closed the socket, or said it would, with a code that says not to come back by
 	 * itself (`CLOSE_CODES`): its reason, else the code of the `err` that said why, and the close's

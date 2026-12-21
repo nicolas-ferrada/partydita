@@ -1,7 +1,8 @@
 // A stay that ends without the player leaving, as when the host takes them out, brings them back to
 // the plaza from a table too: the panel that says why waits for them to stand up, and a table out of
 // the room has no game to play. One that stopped, as where another tab took over, leaves them where
-// they were: the pause over the whole screen says why, the room paused behind it as it was.
+// they were: the pause over the whole screen says why, the room paused behind it as it was. The
+// player's suspension brings them back too: its screen shows instead of the room.
 import { followStay } from './followStay';
 import { stopOf } from './roomPause';
 import type { Rooms } from './rooms';
@@ -19,7 +20,9 @@ export function standUpWhenStayEnds(
 	const stopHome = rooms.subscribe((state) => {
 		const ended =
 			staying &&
-			(state.kind === 'failed' || (state.kind === 'finding' && state.back !== undefined));
+			(state.kind === 'failed' ||
+				state.kind === 'suspended' ||
+				(state.kind === 'finding' && state.back !== undefined));
 		staying = state.kind === 'room';
 		if (ended) views.back();
 	});

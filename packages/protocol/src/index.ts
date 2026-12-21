@@ -24,6 +24,7 @@ export {
 	type UnlinkErrorCode,
 } from './account';
 export { ACHIEVEMENTS, readAchievementId, type AchievementId } from './achievements';
+export { BAN_REASONS, BANNED, type Ban, type BanReason } from './ban';
 export {
 	AUDIENCE_INVITE_MS,
 	audienceInviteEndsAt,
@@ -267,22 +268,28 @@ export {
 	DOODLE_DRAFT_ERROR_CODES,
 	DOODLE_DRAWING_MAX_BYTES,
 	DOODLE_FINISH_ERROR_CODES,
+	DOODLE_HIDE_ERROR_CODES,
 	DOODLE_IDEA_ERROR_CODES,
 	DOODLE_LIKE_ERROR_CODES,
 	DOODLE_NEXT_ERROR_CODES,
+	DOODLE_REPORT_ERROR_CODES,
 	DOODLE_TEXT,
 	doodleAskIdea,
 	doodleDone,
 	doodleDraft,
 	doodleFinish,
+	doodleHide,
 	doodleLike,
 	doodleNext,
+	doodleReport,
 	type DoodleDoneErrorCode,
 	type DoodleDraftErrorCode,
 	type DoodleFinishErrorCode,
+	type DoodleHideErrorCode,
 	type DoodleIdeaErrorCode,
 	type DoodleLikeErrorCode,
 	type DoodleNextErrorCode,
+	type DoodleReportErrorCode,
 	type DoodleWork,
 } from './doodleChainActions';
 export {

@@ -1,6 +1,6 @@
 // How a call to the server fails, besides an answer off the API's shape (the protocol's
 // ProtocolError). No message carries the session, a player's id or their nickname.
-import type { ErrorBody } from '@partydita/protocol';
+import type { Ban, ErrorBody } from '@partydita/protocol';
 
 /**
  * The server answered an error. The status tells the class, and the code what happened: one of the
@@ -13,15 +13,19 @@ export class ApiError extends Error {
 	readonly code: string;
 	/** The pending sign-in's token, which a provider sign-in's `consent_required` carries. */
 	declare readonly pending?: string;
+	/** The player's suspension, which a way into a room's `banned` carries. */
+	declare readonly ban?: Ban;
 
 	constructor(status: number, body: ErrorBody) {
 		super(`The server answered ${status} ${body.error}`);
 		this.status = status;
 		this.code = body.error;
 		// Not enumerable, so that whatever copies an error's fields, such as an error report, leaves
-		// out the player's token.
-		if (body.pending !== undefined) {
-			Object.defineProperty(this, 'pending', { value: body.pending, enumerable: false });
+		// out the player's token and why their account is suspended.
+		for (const key of ['pending', 'ban'] as const) {
+			if (body[key] !== undefined) {
+				Object.defineProperty(this, key, { value: body[key], enumerable: false });
+			}
 		}
 	}
 }

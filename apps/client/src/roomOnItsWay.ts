@@ -30,6 +30,7 @@ export function roomOnItsWay({ rooms, ready, signIn, webSignIn }: Approach): boo
 		case 'room':
 			return rooms.connection.state.phase === 'connecting';
 		case 'failed':
+		case 'suspended':
 			return false;
 	}
 }

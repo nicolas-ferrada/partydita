@@ -11,7 +11,13 @@ const text = (value: string): DoodleStep => ({
 	text: value,
 	link: null,
 });
-const drawing: DoodleStep = { kind: 'drawing', by: 'p-b', filled: false, drawing: '0:1' };
+const drawing: DoodleStep = {
+	kind: 'drawing',
+	by: 'p-b',
+	filled: false,
+	drawing: '0:1',
+	hidden: false,
+};
 
 const ALBUM: DoodleStep[] = [
 	text('un gato con botas'),

@@ -274,6 +274,11 @@ export function createPublicWays({
 			moveAway(rooms, views, found.room, to === 'mine' ? 'mine' : 'public');
 			return undefined;
 		}
+		// The player's suspension shows its own screen, instead of the room and its ways.
+		if ('suspended' in found) {
+			tell();
+			return undefined;
+		}
 		if ('maintenance' in found) {
 			// Looked for again only where the player still stays where they pressed it, with no
 			// question again: they answered it.

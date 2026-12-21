@@ -443,6 +443,23 @@ const ROOM_REFUSED: Answer = {
 	body: { error: 'too_many_rooms' },
 };
 
+// --- A suspended account -------------------------------------------------------------------------
+
+/**
+ * A suspended account's answer, at every way into a room: until when, in milliseconds, or `null`
+ * for good, and why.
+ */
+const suspendedFor = (path: string, until: number | null, reason: string): Answer => ({
+	method: 'POST',
+	path,
+	status: 403,
+	body: { error: 'banned', until, reason },
+});
+/** In three days, on the page's own clock. */
+const IN_THREE_DAYS = Date.now() + 3 * 86_400_000;
+/** The answer to the room the page asks for at its start, a public one or the player's own. */
+const SUSPENDED: Answer = suspendedFor('/api/rooms', IN_THREE_DAYS, 'drawing');
+
 // --- The Daily Trivia, from the plaza's chip -----------------------------------------------------
 
 // Where the player's own room couldn't come, Friends opens by itself to say why: its "Close" leaves
@@ -525,6 +542,15 @@ const SHELL: readonly State[] = [
 	stateOf('entry/invited', named('entry.invited', 'heading', { code: CODE }), {
 		account: null,
 		room: {},
+	}),
+	// Its "Play": in as a guest, in a public room just opened with its bots, which the start asks
+	// for, and at its table in the same press, with no second one, where the room counts down once he
+	// sits.
+	stateOf('entry/play', named('kit.startNow', 'button'), {
+		account: null,
+		room: { ...PUBLIC_WITH_BOTS, plaza: [BETO], mine: true },
+		answers: guestEntryAnswers(),
+		steps: [press('entry.play'), { send: changeTo({ ...PUBLIC_WITH_BOTS, startAt: 60_000 }) }],
 	}),
 	// Its way with friends: in as a guest, in Beto's own room, where Friends opens by itself, its
 	// Invite taking the focus. Once the room has him, so that the last step opened nothing: the entry
@@ -610,6 +636,33 @@ const SHELL: readonly State[] = [
 				body: { error: 'maintenance' },
 			},
 		],
+	}),
+	// A suspended account: the public room the page asks for at its start is refused as `banned`, so
+	// the suspended screen shows instead of the room, saying until when and why; for good, and for a
+	// reason the app doesn't know, which reads as breaking the rules, too. From it, the account screen
+	// and the Daily Trivia, each over it, and Escape back to it.
+	stateOf('suspended', named('suspended.title'), { answers: [SUSPENDED] }),
+	stateOf('suspended/forever', named('suspended.title'), {
+		answers: [suspendedFor('/api/rooms', null, 'spam')],
+	}),
+	stateOf('suspended/account', named('account.accounts'), {
+		answers: [SUSPENDED],
+		steps: [press('account.title')],
+	}),
+	stateOf('suspended/daily', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
+		answers: [SUSPENDED],
+		steps: [press('daily.title')],
+	}),
+	// By a room's code in the address: the room is found, and its ticket refused.
+	stateOf('suspended/by-code', named('suspended.title'), {
+		room: LOBBY_ROOM,
+		answers: [suspendedFor(`/api/rooms/${ROOM_ID}/ticket`, IN_THREE_DAYS, 'behavior')],
+	}),
+	// Inside a Discord Activity: the call's room is refused.
+	stateOf('suspended/activity', named('suspended.title'), {
+		room: ACTIVITY_ALONE,
+		answers: [suspendedFor('/api/rooms/discord', IN_THREE_DAYS, 'name')],
+		discord: { people: 1 },
 	}),
 	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [OPEN_SETTINGS] }),
 	// Each setting's choices, in the settings' place: Escape goes back to its row.
@@ -2079,6 +2132,48 @@ const DOODLE_OWN: Readonly<Record<string, unknown>> = {
 	reveal: doodleChain.PRIVATE.likes,
 	game_over: doodleChain.PRIVATE.likes,
 };
+// Its reveal as Beto hosts it: Caro's drawing with its report and its hiding at its foot, before
+// his "me encanta"; each one's question; the drawing he reported, gone from his screen, the focus on
+// the words in its place; and one the host hid, as Beto, who doesn't host, sees it.
+const DOODLE_HOSTED = {
+	...DOODLE_PLAY,
+	view: doodleChain.VIEWS.reveal,
+	own: DOODLE_OWN.reveal,
+	host: true,
+};
+/** The step's foot's report, then its hiding, by their place: their names follow the language. */
+const DOODLE_REPORT: Step = { press: '.step .foot > button:nth-child(1)' };
+const DOODLE_HIDE: Step = { press: '.step .foot > button:nth-child(2)' };
+/** The question's answer, after its "Cancel". */
+const DOODLE_YES: Step = { press: '[role="dialog"] .actions > button:last-child' };
+const DOODLE_GONE = '.step .gone';
+const DOODLE_MODERATION = [
+	phase('doodle_chain', 'reveal', { ...DOODLE_HOSTED, variant: 'moderate' }),
+	phase(
+		'doodle_chain',
+		'reveal',
+		{ ...DOODLE_HOSTED, variant: 'report-ask' },
+		{ steps: [DOODLE_REPORT], shows: '[role="dialog"]' },
+	),
+	phase(
+		'doodle_chain',
+		'reveal',
+		{ ...DOODLE_HOSTED, variant: 'reported' },
+		{ steps: [DOODLE_REPORT, DOODLE_YES], shows: DOODLE_GONE },
+	),
+	phase(
+		'doodle_chain',
+		'reveal',
+		{ ...DOODLE_HOSTED, variant: 'hide-ask' },
+		{ steps: [DOODLE_HIDE], shows: '[role="dialog"]' },
+	),
+	phase(
+		'doodle_chain',
+		'reveal',
+		{ ...DOODLE_PLAY, view: doodleChain.HIDDEN_REVEAL, own: DOODLE_OWN.reveal, variant: 'hidden' },
+		{ shows: DOODLE_GONE },
+	),
+];
 const DOODLE_CHAIN = [
 	...Object.keys(doodleChain.VIEWS).map((name) =>
 		phase('doodle_chain', name, {
@@ -2105,6 +2200,7 @@ const DOODLE_CHAIN = [
 		{ ...DOODLE_PLAY, view: doodleChain.VIEWS.write, own: DOODLE_OWN.write, variant: 'rules' },
 		{ steps: [press('kit.rules')], shows: named('kit.rules', 'dialog') },
 	),
+	...DOODLE_MODERATION,
 ];
 
 const GAMES: readonly State[] = [

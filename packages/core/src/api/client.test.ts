@@ -2,7 +2,9 @@ import {
 	checkHealth,
 	CONSENT_VERSION,
 	getMe,
+	getRoomTicket,
 	logOutEverywhere,
+	myRoom,
 	ProtocolError,
 	refreshSession,
 	signInAsGuest,
@@ -106,6 +108,7 @@ describe('createApiClient', () => {
 		expect(error).toBeInstanceOf(ApiError);
 		expect(error).toMatchObject({ status: 503, code: 'maintenance' });
 		expect((error as ApiError).pending).toBeUndefined();
+		expect((error as ApiError).ban).toBeUndefined();
 	});
 
 	it('carries a pending sign-in’s token, but not where an error’s fields are copied', async () => {
@@ -116,6 +119,25 @@ describe('createApiClient', () => {
 		expect((error as ApiError).pending).toBe('pending-token');
 		expect(JSON.stringify(error)).not.toContain('pending-token');
 		expect({ ...(error as ApiError) }).not.toHaveProperty('pending');
+	});
+
+	it('carries a suspension, but not where an error’s fields are copied', async () => {
+		const until = Date.UTC(2026, 11, 21, 17, 31);
+		const error = await answering(403, { error: 'banned', until, reason: 'behavior' })
+			.api.send(myRoom('en'), SESSION)
+			.catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(ApiError);
+		expect(error).toMatchObject({ status: 403, code: 'banned' });
+		expect((error as ApiError).ban).toEqual({ until, reason: 'behavior' });
+		expect(JSON.stringify(error)).not.toContain('behavior');
+		expect({ ...(error as ApiError) }).not.toHaveProperty('ban');
+	});
+
+	it('rejects a banned answer off the API’s shape with a ProtocolError', async () => {
+		const error = await answering(403, { error: 'banned', until: 'tomorrow', reason: 'name' })
+			.api.send(getRoomTicket('room-1'), SESSION)
+			.catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(ProtocolError);
 	});
 
 	it('rejects with a ProtocolError when a success isn’t the API’s shape', async () => {

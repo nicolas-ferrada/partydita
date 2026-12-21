@@ -93,7 +93,7 @@ describe('readDoodleChainGame', () => {
 		const steps: readonly DoodleStep[] | undefined = read('reveal', reveal)?.view.albums[0];
 		expect(steps).toEqual([
 			{ kind: 'text', by: a, filled: false, text: 'a cat on a bike', link: null },
-			{ kind: 'drawing', by: b, filled: false, drawing: '0:1' },
+			{ kind: 'drawing', by: b, filled: false, drawing: '0:1', hidden: false },
 			{
 				kind: 'text',
 				by: c,
@@ -101,8 +101,20 @@ describe('readDoodleChainGame', () => {
 				text: 'cat riding something',
 				link: { from: [1], to: [0], points: 2 },
 			},
-			{ kind: 'drawing', by: null, filled: true, drawing: null },
+			{ kind: 'drawing', by: null, filled: true, drawing: null, hidden: false },
 		]);
+	});
+
+	it('reads a drawing the host hid, with no blob', () => {
+		const hid = [album[0], { kind: 'drawing', by: b, drawing: null, hidden: true }];
+		const steps = read('game_over', { ...gameOver, albums: [hid] })?.view.albums[0];
+		expect(steps?.[1]).toEqual({
+			kind: 'drawing',
+			by: b,
+			filled: false,
+			drawing: null,
+			hidden: true,
+		});
 	});
 
 	it('reads a phase this app doesn’t know as nothing to draw, never as a failure', () => {
@@ -141,6 +153,7 @@ describe('readDoodleChainGame', () => {
 			{ kind: 'drawing', by: a },
 			{ kind: 'text', by: a, text: 'x', filled: false },
 			{ kind: 'text', by: a, text: 'x', link: { from: [0], to: [0] } },
+			{ kind: 'drawing', by: a, drawing: null, hidden: false },
 		]) {
 			expect(() => read('reveal', { ...reveal, albums: [[off]] }), JSON.stringify(off)).toThrow(
 				ProtocolError,

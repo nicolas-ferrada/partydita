@@ -25,6 +25,8 @@ const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	no_ideas_left: 'refused.noIdeasLeft',
 	own_step: 'refused.ownStep',
 	bad_step: 'refused.badStep',
+	// Only a drawing's report is refused with it, as where the host hid the drawing meanwhile.
+	bad_target: 'refused.badTarget',
 };
 
 /**

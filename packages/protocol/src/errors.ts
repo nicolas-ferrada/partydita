@@ -1,4 +1,5 @@
 // The body of every error the server answers, and the error codes any endpoint may answer.
+import { banFields, BANNED, type Ban } from './ban';
 import { object, parser, string, type Parse } from './parse';
 
 /**
@@ -33,13 +34,19 @@ export interface ErrorBody {
 	 * in memory only, and sent back to accept the terms.
 	 */
 	readonly pending?: string;
+	/** The suspension, with a way into a room's `banned` (`BANNED`). */
+	readonly ban?: Ban;
 }
 
 export const parseErrorBody: Parse<ErrorBody> = parser(
-	object((body) => ({
-		error: body.required('error', string),
-		...body.optional('pending', string),
-	})),
+	object((body) => {
+		const error = body.required('error', string);
+		return {
+			error,
+			...body.optional('pending', string),
+			...(error === BANNED ? { ban: banFields(body) } : {}),
+		};
+	}),
 );
 
 /** Whether a code is one of a list's, such as an endpoint's, narrowing it to that list's type. */
