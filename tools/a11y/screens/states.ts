@@ -2177,6 +2177,48 @@ const DOODLE_MODERATION = [
 		{ shows: DOODLE_GONE },
 	),
 ];
+/** A round of Garabato en cadena in a private room's Zapping, its turn's clock closing the phase. */
+const doodleRound = (phase: 'draw' | 'describe' | 'reveal', view: object): object => ({
+	...shuffle.VIEWS.round,
+	current: { game: 'doodle_chain', phase, deadline: doodleChain.NOW + 60_000, view },
+});
+// Garabato en cadena in the Zapping: the wheel landing on it, with its line; Beto drawing the deck's
+// phrase, then describing Ana's drawing, each turn counted of the round's two; and, as he hosts, a
+// card 4 s in, the phrase over Caro's drawing and Dani's description, its rescued words lit, with
+// the drawing's report and hiding, the "me encanta" and "Next".
+const DOODLE_ZAPPING = [
+	phase('shuffle', 'spin', {
+		view: { ...shuffle.VIEWS.spin, next: 'doodle_chain' },
+		roomPhase: shuffle.ROOM_PHASES.spin,
+		people: doodleChain.SEATS,
+		deadline: shuffle.DEADLINE,
+		variant: 'doodle',
+	}),
+	...(
+		[
+			['draw', doodleChain.ZAPPING_VIEWS.draw, doodleChain.PRIVATE.draw],
+			['describe', doodleChain.ZAPPING_VIEWS.describe, doodleChain.PRIVATE.describe],
+		] as const
+	).map(([name, view, own]) =>
+		phase('shuffle', 'round', {
+			...DOODLE_PLAY,
+			view: doodleRound(name, view),
+			roomPhase: `doodle_chain:${name}`,
+			deadline: doodleChain.NOW + 60_000,
+			own,
+			variant: `doodle-${name}`,
+		}),
+	),
+	phase('shuffle', 'round', {
+		...DOODLE_PLAY,
+		view: doodleRound('reveal', doodleChain.ZAPPING_DESCRIBED),
+		roomPhase: 'doodle_chain:reveal',
+		deadline: doodleChain.NOW + 60_000,
+		own: doodleChain.PRIVATE.likes,
+		host: true,
+		variant: 'doodle-card',
+	}),
+];
 const DOODLE_CHAIN = [
 	...Object.keys(doodleChain.VIEWS).map((name) =>
 		phase('doodle_chain', name, {
@@ -2481,6 +2523,7 @@ const GAMES: readonly State[] = [
 	...CAMBIO,
 	...CAMBIO_MORE,
 	...DOODLE_CHAIN,
+	...DOODLE_ZAPPING,
 ];
 
 export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];
