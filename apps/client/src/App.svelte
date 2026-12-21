@@ -52,7 +52,8 @@
 	// Where the platform
 	// signs a player in on an entry and there's no session, the entry, a sheet that stays until
 	// they're in, sits over the plaza under the gear, which holds still behind it: on a computer, a
-	// title screen's card at the left, the plaza alive at its right; its way with friends takes the
+	// title screen's card at the left, the plaza alive at its right; its "Play" sits the player at the
+	// table of the public room it starts them in, and its way with friends takes the
 	// player to their own room, where Friends opens on Invite. Where the platform
 	// signs the player in by itself, a notice says how it goes until they're in, and "Before you
 	// play" sits over the plaza as the entry does while the sign-in waits for the terms. Where a provider's sign-in takes the whole page there and
@@ -1978,6 +1979,7 @@
 			relaunch={platform.relaunch}
 			chooseStart={friendsStart.choose}
 			friendsChosen={friendsStart.chosen}
+			onPlay={play.pressFromEntry}
 		/>
 	</div>
 {:else if asker}

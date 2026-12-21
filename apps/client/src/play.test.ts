@@ -276,6 +276,131 @@ describe('createPlay', () => {
 	});
 });
 
+describe('the entry’s Play', () => {
+	const WAITING: RoomsState = { kind: 'waiting' };
+	const PUBLIC_ON_ITS_WAY: RoomsState = { kind: 'finding', way: 'public' };
+
+	/** The public room the start found, whose stay `stay` drives. */
+	const publicRoom = (stay: ReturnType<typeof fakeConnection>): RoomsState => ({
+		kind: 'room',
+		room: ROOM,
+		way: 'public',
+		connection: stay.connection,
+	});
+
+	it('sits the new player at the public room’s table as their start looks for it', async () => {
+		const stay = fakeConnection();
+		const { play, rooms, calls, view } = setUp(WAITING);
+		// The press sends its request: nobody is in yet.
+		play.pressFromEntry();
+		expect(calls).toEqual([]);
+		rooms.set(PUBLIC_ON_ITS_WAY);
+		// At once, as Play does while the room is on its way: no second press.
+		expect(calls).toEqual(['sit games']);
+		rooms.set(publicRoom(stay));
+		stay.set(IN);
+		await settle();
+		expect(calls).toEqual(['sit games']);
+		expect(view()).toBe('table');
+		expect(rooms.following()).toBe(0);
+		expect(stay.following()).toBe(0);
+	});
+
+	it('leaves every other start in the plaza: with friends, a link, home, or none at all', async () => {
+		for (const start of [
+			// "Create a room with friends", streamer mode or the Daily Trivia's link: their own room.
+			{ kind: 'finding', way: 'mine' },
+			// An entry opened from a room's link: its room.
+			{ kind: 'finding', way: 'code', code: 'KMRT' },
+			{ kind: 'finding', way: 'activity' },
+			REFUSED,
+			{ kind: 'suspended', ban: { reason: 'other', until: null } },
+		] as RoomsState[]) {
+			const { play, rooms, calls, view } = setUp(WAITING);
+			play.pressFromEntry();
+			rooms.set(start);
+			await settle();
+			expect(calls, JSON.stringify(start)).toEqual([]);
+			expect(view()).toBe('plaza');
+			expect(rooms.following()).toBe(0);
+		}
+	});
+
+	it('sits nobody where the entry wasn’t pressed, as a player who comes back signed in', () => {
+		const { rooms, calls } = setUp(WAITING);
+		rooms.set(PUBLIC_ON_ITS_WAY);
+		expect(calls).toEqual([]);
+	});
+
+	it('sits the player once: a later start, as after signing out and in again, leaves them standing', async () => {
+		const { play, rooms, calls, view } = setUp(WAITING);
+		play.pressFromEntry();
+		rooms.set(PUBLIC_ON_ITS_WAY);
+		// The session ended before the room came: back to the plaza, as Play's.
+		rooms.set(WAITING);
+		await settle();
+		expect(calls).toEqual(['sit games', 'back']);
+		rooms.set(PUBLIC_ON_ITS_WAY);
+		await settle();
+		expect(calls).toEqual(['sit games', 'back']);
+		expect(view()).toBe('plaza');
+		expect(rooms.following()).toBe(0);
+	});
+
+	it('takes the player back to the plaza where the public room never lets them in', async () => {
+		const stay = fakeConnection();
+		const { play, rooms, calls, view } = setUp(WAITING);
+		play.pressFromEntry();
+		rooms.set(PUBLIC_ON_ITS_WAY);
+		rooms.set(publicRoom(stay));
+		stay.set({ phase: 'out', exit: { why: 'gone' } } as RoomConnectionState);
+		await settle();
+		expect(calls).toEqual(['sit games', 'back']);
+		expect(view()).toBe('plaza');
+	});
+
+	it('leaves a player who went back meanwhile in the plaza as the room comes', async () => {
+		const stay = fakeConnection();
+		const { play, rooms, calls, view, backToPlaza } = setUp(WAITING);
+		play.pressFromEntry();
+		rooms.set(PUBLIC_ON_ITS_WAY);
+		backToPlaza();
+		rooms.set(publicRoom(stay));
+		stay.set(IN);
+		await settle();
+		expect(calls).toEqual(['sit games']);
+		expect(view()).toBe('plaza');
+	});
+
+	it('sits nobody under a cover as the start begins, nor later', async () => {
+		const { play, rooms, calls, cover } = setUp(WAITING);
+		play.pressFromEntry();
+		cover(true);
+		rooms.set(PUBLIC_ON_ITS_WAY);
+		cover(false);
+		await settle();
+		rooms.set({
+			kind: 'room',
+			room: ROOM,
+			way: 'public',
+			connection: fakeConnection(IN).connection,
+		});
+		await settle();
+		expect(calls).toEqual([]);
+		expect(rooms.following()).toBe(0);
+	});
+
+	it('waits for the start of the last press alone, as after a nickname the server refused', async () => {
+		const { play, rooms, calls } = setUp(WAITING);
+		play.pressFromEntry();
+		play.pressFromEntry();
+		expect(rooms.following()).toBe(1);
+		rooms.set(PUBLIC_ON_ITS_WAY);
+		await settle();
+		expect(calls).toEqual(['sit games']);
+	});
+});
+
 describe('every way to the table', () => {
 	/**
 	 * Play over the views as the page has them, driving a plaza whose table the test taps, and rooms
