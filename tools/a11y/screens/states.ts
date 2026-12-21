@@ -543,6 +543,15 @@ const SHELL: readonly State[] = [
 		account: null,
 		room: {},
 	}),
+	// Its "Play": in as a guest, in a public room just opened with its bots, which the start asks
+	// for, and at its table in the same press, with no second one, where the room counts down once he
+	// sits.
+	stateOf('entry/play', named('kit.startNow', 'button'), {
+		account: null,
+		room: { ...PUBLIC_WITH_BOTS, plaza: [BETO], mine: true },
+		answers: guestEntryAnswers(),
+		steps: [press('entry.play'), { send: changeTo({ ...PUBLIC_WITH_BOTS, startAt: 60_000 }) }],
+	}),
 	// Its way with friends: in as a guest, in Beto's own room, where Friends opens by itself, its
 	// Invite taking the focus. Once the room has him, so that the last step opened nothing: the entry
 	// that took the press is gone.
