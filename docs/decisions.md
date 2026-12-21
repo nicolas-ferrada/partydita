@@ -4283,6 +4283,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Telling a social app's browser by its user agent:** a platform check outside `platform/` (`AGENTS.md`, rule 5), and the link's source already says where the player came from.
 - [M: unit tests: `fromSocialLink` for each ad's and profile's source, and none for `invite`, `discord-server`, `streamer`, `bio` and no source; the entry drawn in each language with no accounts and no switch for `ad-` and `bio-` sources, "Play" and the way with friends kept, and as before for the others. `npm run check:a11y`'s `entry/social`. Not tested on a real phone or inside a social app's browser.]
 
+## 2026-12-21 · Garabato en cadena as a round of a private room's Zapping
+
+- **Decision:** the server's API now plays Garabato en cadena in a private room's Zapping, on its wheel's eighth row, before ¡Cambio!, in a short hand of its own: no writing, a phrase from the deck at the start of each chain, one drawing and one description each, and one card per chain in the reveal, with no podium. The app lists it on the wheel with its line, and plays the round with the game's own screen, as the view's `zapping` says (`architecture.md` § 3.31). These are the agent's calls within the ticket, which the founder may still change:
+  - **The wheel's line:** "Draw a phrase, guess a drawing: rescue the words!" / "Dibuja una frase, adivina un dibujo: ¡rescata las palabras!" / "Desenhe uma frase, adivinhe um desenho: resgate as palavras!". It says the round's two turns and how it scores.
+  - **The round keeps the game's own screen, with what a round changes:**
+    - the turns counted alone, "Turn 1/2" and "Turn 2/2", since the deck's first turn is nobody's;
+    - the reveal titled "The drawings", "Drawing 2/4", with no album's owner, since the phrase is the deck's;
+    - the deck's phrase under "The phrase", with no face, never "The game wrote", which the game's own play keeps for a phrase the game wrote for one who left;
+    - the rules' first and third saying the round's, the second as the game's.
+  - **The card is the album's steps as the game shows them,** the phrase with the drawing from its start, then the description, one under the other, rather than a card of its own: the same parts, the same "me encanta", report and hiding, and nothing new to lay out.
+  - **"Next" sends the step on screen,** as in the game's own play: the drawing, then the description, which the reveal's pace never puts on the phrase alone, even before the clock is known.
+  - **Blue for the wheel's ninth slice:** the card's six, then lilac, teal and blue. A wheel of all nine has no two slices of one color side by side, the last and the first included.
+- **What it costs:** the entry grows by the line in three languages and the wheel's id, 0.08 KB brotli, as every game's line rides with the registry, so that the spin says it without loading the game: 249.63 KB of its 250, against 249.55 KB on `dev` [M: `npm run check:size`, on the branch and on the `dev` it starts from]. The round's screens are the game's chunk.
+- **What it waits for:** production's release of it goes with, or after, the server's release that plays it in production; until then, production's server would refuse a match's list of games that names it, and its public rooms' wheel would show it.
+- **Rejected alternatives:**
+  - **A card of its own for the reveal,** the phrase and the drawing side by side: a second layout for the same steps, which a phone's column has no room for.
+  - **No turn count in a round,** as other games hide their rounds' count: the round has two turns, and the second one's count tells the player there's more to do.
+
 ## Open
 
 - **The final license,** when the repo opens.
