@@ -4,7 +4,8 @@
 	// its own. Until it has drawn, and wherever it can't (no WebGL2, the 3D plaza off or fallen back
 	// to 2D, its code failing to load, or its canvas losing its context), the character is drawn
 	// flat, with the same choices. A gesture asked for plays on whichever shows, once, the flat
-	// drawing moving its whole body as the plaza moves it, and with less motion, held still.
+	// drawing moving its whole body as the plaza moves it, and with less motion, held still. Bare, it
+	// fills its place on whatever is behind it, as over the entry's plaza, with no frame of its own.
 	import { lessMotion } from '@partydita/game-kit/motion';
 	import type { CharacterPreview } from '@partydita/plaza';
 	import { PORTRAIT_DUSK } from '@partydita/plaza/characters';
@@ -21,6 +22,7 @@
 		threeD,
 		gesture = null,
 		gestureKey = 0,
+		bare = false,
 	}: {
 		/** What the preview shows, for screen readers. */
 		label: string;
@@ -37,6 +39,8 @@
 		gesture?: PlazaGesture | null;
 		/** Changed to play `gesture` again from its start, as each time it's picked. */
 		gestureKey?: number;
+		/** Whether it fills its place on what's behind it, rather than in the portrait's own frame. */
+		bare?: boolean;
 	} = $props();
 
 	// The 3D preview once it has drawn, and whether it can't.
@@ -116,7 +120,7 @@
 </script>
 
 <div
-	class="preview"
+	class={{ preview: true, bare }}
 	role="img"
 	aria-label={label}
 	style:--dusk-top={PORTRAIT_DUSK[0]}
@@ -167,5 +171,18 @@
 
 	.canvas.drawn {
 		visibility: visible;
+	}
+
+	/* Bare: as big as its place, on whatever is behind it. */
+	.preview.bare {
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border-radius: 0;
+		background: none;
+	}
+
+	.bare .canvas {
+		inset: 0;
 	}
 </style>

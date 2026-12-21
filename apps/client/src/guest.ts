@@ -1,10 +1,13 @@
 // "Accept and play" on the entry: creates a guest with the player's nickname, in the press that
-// accepts the terms, and keeps its session. A failure says what the entry shows instead.
+// accepts the terms, wearing the character the entry showed them where it showed one, and keeps its
+// session. A failure says what the entry shows instead.
 import { describeFailure, type Failure, type MessageKey, type Session } from '@partydita/core';
 import {
 	GUEST_ERROR_CODES,
 	signInAsGuest,
+	type ApiRequest,
 	type Arrival,
+	type AuthResult,
 	type GuestErrorCode,
 } from '@partydita/protocol';
 
@@ -34,16 +37,19 @@ const OUTDATED: GuestEntry = { kind: 'outdated' };
 
 /**
  * Signs in as a guest named `nickname`, with the version of the terms the player accepts, where they
- * play and the source of the link that brought them (`arrival`), and keeps the new session. Never
- * rejects: a failure comes back as what it shows.
+ * play and the source of the link that brought them (`arrival`), and keeps the new session: where
+ * the entry showed the player a character, once `dressed`, the profile change that saves it, has
+ * saved it on the new account. Never rejects: a failure comes back as what it shows, and the
+ * change's is none, the guest being in, as their id dresses them.
  */
 export async function enterAsGuest(
 	session: Pick<Session, 'replaceWith'>,
 	nickname: string,
 	arrival: Arrival,
+	dressed?: ApiRequest<AuthResult, string>,
 ): Promise<GuestEntry> {
 	try {
-		await session.replaceWith(signInAsGuest(nickname, arrival));
+		await session.replaceWith(signInAsGuest(nickname, arrival), dressed);
 		return IN;
 	} catch (error) {
 		const failure = describeFailure(error, GUEST_ERROR_CODES);
