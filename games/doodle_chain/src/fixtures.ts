@@ -2,6 +2,8 @@
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play. Four seats
 // play four turns: the writing, a drawing, a description and a drawing. Each album is its writer's
 // chain: Ana's goes "a cat riding a bicycle", Beto's drawing, Caro's "cat on a bike", Dani's drawing.
+// A round of the Zapping plays the same seats in two turns, each chain starting with a phrase from
+// the deck.
 import {
 	FORGETFUL,
 	type GameContext,
@@ -126,6 +128,72 @@ export const HIDDEN_REVEAL = {
 	],
 };
 
+/**
+ * A round of the Zapping's cards: each chain the deck's phrase, nobody's, a drawing and a
+ * description. Ana's chain is the first, Beto's drawing and Caro's "cat on a bike"; Beto's the
+ * second, Caro's drawing and Dani's "a dog with a kite", which rescued "dog" and "kite".
+ */
+const CARDS = [
+	[{ kind: 'text', by: null, text: 'a cat riding a bicycle' }, anas[1], anas[2]],
+	[
+		{ kind: 'text', by: null, text: 'a dog flying a kite' },
+		betos[1],
+		{
+			kind: 'text',
+			by: DANI,
+			text: 'a dog with a kite',
+			link: { from: [1, 4], to: [1, 4], points: 2 },
+		},
+	],
+];
+
+/** A round of the Zapping's turn: its first is the deck's, so it draws in turn 1 of 3. */
+const zappingTurn = {
+	...turn,
+	turn: 1,
+	turns: 3,
+	zapping: true,
+	pace: { ...PACE, hold: 0 },
+};
+
+/**
+ * A round of the Zapping's views, in the phases it plays, with no writing and no podium. Beto's own
+ * views in its turns are `PRIVATE`'s drawing and description: the deck's phrase his chain starts
+ * with, then Dani's drawing.
+ */
+export const ZAPPING_VIEWS = {
+	// 15 s into its 45.
+	draw: { ...zappingTurn, startedAt: NOW - 15_000, endsAt: NOW + 30_000, delivered: [CARO] },
+	// 5 s into its 20.
+	describe: {
+		...zappingTurn,
+		turn: 2,
+		startedAt: NOW - 5_000,
+		endsAt: NOW + 15_000,
+		delivered: [],
+	},
+	// The second card, a second in: its phrase over Caro's drawing, which replays.
+	reveal: {
+		...zappingTurn,
+		turn: 2,
+		startedAt: null,
+		endsAt: null,
+		delivered: [],
+		albums: CARDS,
+		reveal: { album: 1, from: 0, at: NOW - 1_000 },
+		likes: [
+			[0, 1, 2],
+			[0, 0, 0],
+		],
+	},
+} as const satisfies Partial<{ readonly [Phase in DoodleChainPhase]: object }>;
+
+/** The second card 4 s in: Dani's description under the drawing, its rescued words lit. */
+export const ZAPPING_DESCRIBED = {
+	...ZAPPING_VIEWS.reveal,
+	reveal: { ...ZAPPING_VIEWS.reveal.reveal, at: NOW - 4_000 },
+};
+
 /** The player's private view, by the phase it's of. */
 export const PRIVATE = {
 	spectator: { role: 'spectator' },
@@ -179,6 +247,7 @@ export function snapshotOf(
 		inAudience,
 		streamerMode,
 		seats = SEATS,
+		asRound,
 	}: {
 		view?: unknown;
 		own?: unknown;
@@ -192,6 +261,8 @@ export function snapshotOf(
 		inAudience?: boolean;
 		streamerMode?: boolean;
 		seats?: readonly GameSeat[];
+		/** A round of the Zapping's, as the match hands it. */
+		asRound?: boolean;
 	} = {},
 ): GameSnapshot {
 	return {
@@ -208,6 +279,7 @@ export function snapshotOf(
 		started,
 		...(inAudience === undefined ? {} : { inAudience }),
 		...(streamerMode === undefined ? {} : { streamerMode }),
+		...(asRound === undefined ? {} : { asRound }),
 	};
 }
 
