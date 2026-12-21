@@ -1,7 +1,9 @@
 // What Garabato en cadena's header says over each phase: the phase's title; in a turn, which turn of
 // how many, and its timer, which counts down to the turn's clock, rather than to the phase's
 // deadline a moment later, and follows it as it comes forward; in the reveal, which album of how
-// many, with no timer, since the host may hurry it; and on the podium, its timer.
+// many, with no timer, since the host may hurry it; and on the podium, its timer. A round of the
+// Zapping counts only the turns someone plays, since its first, the deck's phrase, is nobody's, and
+// its reveal shows each album as one card around its drawing.
 import type { DoodleChainGame, DoodleChainPhase } from '@partydita/protocol';
 
 /** Under how many seconds left a turn's timer turns urgent. */
@@ -9,10 +11,10 @@ export const TURN_URGENT_SECONDS = 10;
 
 export interface HeaderOf {
 	/** The phase's title, by its text's key. */
-	readonly title: `phase.${DoodleChainPhase}`;
+	readonly title: `phase.${DoodleChainPhase}` | 'zapping.reveal';
 	/** Which turn or album of how many, by its text's key, or null for none. */
 	readonly count: {
-		readonly key: 'count.turn' | 'count.album';
+		readonly key: 'count.turn' | 'count.album' | 'count.drawing';
 		readonly n: number;
 		readonly total: number;
 	} | null;
@@ -30,9 +32,11 @@ export function headerOf(game: DoodleChainGame, deadline: number | null): Header
 		case 'draw':
 		case 'describe': {
 			const { view } = game;
+			// A round of the Zapping starts at turn 1: turn 0 is the deck's.
+			const first = view.zapping ? 1 : 0;
 			return {
 				title,
-				count: { key: 'count.turn', n: view.turn + 1, total: view.turns },
+				count: { key: 'count.turn', n: view.turn - first + 1, total: view.turns - first },
 				deadline: view.endsAt,
 				urgentUnder: TURN_URGENT_SECONDS,
 			};
@@ -40,8 +44,12 @@ export function headerOf(game: DoodleChainGame, deadline: number | null): Header
 		case 'reveal': {
 			const { view } = game;
 			return {
-				title,
-				count: { key: 'count.album', n: view.reveal.album + 1, total: view.seats.length },
+				title: view.zapping ? 'zapping.reveal' : title,
+				count: {
+					key: view.zapping ? 'count.drawing' : 'count.album',
+					n: view.reveal.album + 1,
+					total: view.seats.length,
+				},
 				deadline: null,
 				urgentUnder: 0,
 			};

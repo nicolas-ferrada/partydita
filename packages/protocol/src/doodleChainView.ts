@@ -57,7 +57,8 @@ export interface DoodleLink {
 interface StepBase {
 	/**
 	 * Who made it: a seat's id, a person or one of the room's bots, or null for the game's own bot,
-	 * as the last drawing of a game of three.
+	 * as the last drawing of a game of three, and for the deck's phrase that starts a chain in a
+	 * Zapping's round, which nobody wrote.
 	 */
 	readonly by: string | null;
 	/**
@@ -136,6 +137,12 @@ export interface DoodleChainView {
 	/** In the reveal only. */
 	readonly reveal: DoodleReveal | null;
 	readonly pace: DoodlePace;
+	/**
+	 * A round of a private room's Zapping, its short hand: no writing, each chain starting with a
+	 * phrase from the deck as its first step, nobody's, two turns, and each album one card, its
+	 * phrase showing with its drawing. False where a view doesn't say it, as an older server's.
+	 */
+	readonly zapping: boolean;
 	/** By album shown, by step: how many "me encanta" it has. */
 	readonly likes: readonly (readonly number[])[];
 	/** On the podium: every seat's total, who left too. Null before. */
@@ -228,6 +235,7 @@ const doodleChainView: Reader<DoodleChainView> = object((view) => ({
 	albums: view.required('albums', arrayOf(arrayOf(step))),
 	reveal: view.required('reveal', nullable(reveal)),
 	pace: view.required('pace', pace),
+	zapping: view.optional('zapping', oneOf([true, false])).zapping === true,
 	likes: view.required('likes', arrayOf(indexes)),
 	scores: view.required('scores', nullable(recordOf(number))),
 	winners: view.required('winners', ids),

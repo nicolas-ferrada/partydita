@@ -12,6 +12,7 @@
 	// streamer mode, the phrase to draw shows only in the secret card. The reveal's report of a
 	// drawing and the host's hiding of one ask first, over the screen; a drawing the player reported
 	// is gone from their screen at once, for as long as the game's screen stays, and kept nowhere else.
+	// A round of the Zapping's rules say how it plays: nobody writes, and each album is one card.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -122,6 +123,11 @@
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
 	const startLine = $derived(room.current.started);
+	const rules = $derived(
+		game?.view.zapping
+			? [t('zapping.rule1'), t('rule2'), t('zapping.rule3')]
+			: [t('rule1'), t('rule2'), t('rule3')],
+	);
 
 	/** A drawing of the reveal, by its album and its step, and its blob for a report. */
 	interface Drawn {
@@ -255,7 +261,7 @@
 			{#if layer === 'rules'}
 				<RulesDialog
 					{kit}
-					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					{rules}
 					credit={t('credit')}
 					claimBack={play.claimBack}
 					onclose={close}
