@@ -2,6 +2,13 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.74.0
+
+- **Play takes you to the table.** On the first screen, Play now sits you at the public room's table, and its countdown starts at once: no second press of Play once you're in.
+- **Doodle Chain: report a drawing.** In the reveal, anyone in the room can report another person's drawing, after a question to make sure. On your screen it turns at once into "You reported this drawing", and a person on our team reviews it.
+- **Doodle Chain: the host hides a drawing.** The host can hide a drawing for everyone. It then reads "The host hid this drawing", and nobody can give it an "I love it".
+- **A suspended account says so.** If your account is suspended for breaking the rules, you see it instead of a room: until when, why, and how to appeal at hello@partydita.com. The Daily Trivia and your account stay within reach.
+
 ## 0.73.0
 
 - **A new game: Doodle Chain.** It's the telephone game, with drawings. Everyone writes a phrase, then the chains pass from hand to hand, all at once: some draw the phrase they got, others describe the drawing without seeing the phrase. Every word of the phrase a description gets back scores, for whoever described it and whoever drew it; a list of things in the hope that some are right scores less than saying what's drawn. At the end, each album is revealed step by step, every drawing replayed stroke by stroke, and you can give an "I love it" to the best step of each album. In private rooms, from 3 to 12 players.
