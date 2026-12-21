@@ -191,10 +191,11 @@ async function auditOne(
 		// Where a step runs the page's clock on: until then, it runs as the real one.
 		if (state.steps.some((step) => 'later' in step)) await page.clock.install();
 		// The player's own room the page asks for itself, with no room in its address. A Discord
-		// Activity's page comes with Discord's query.
+		// Activity's page comes with Discord's query; a link that says its source, with its `from`.
 		const address = new URL('/', origin);
 		if (state.discord) address.search = discordQuery(look.device.hasTouch === true).toString();
 		if (state.room && !state.room.mine) address.searchParams.set('room', state.room.code);
+		if (state.from) address.searchParams.set('from', state.from);
 		await page.goto(address.href);
 		// Through the debugging protocol, which shoots the page as it's laid out, zoomed in too, where
 		// Playwright's own screenshot would lay it out at the look's size first.
