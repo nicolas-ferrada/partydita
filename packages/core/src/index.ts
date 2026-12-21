@@ -9,7 +9,13 @@ export {
 	type HttpResponse,
 } from './api/client';
 export { ApiError, NetworkError } from './api/errors';
-export { describeErrorCode, describeFailure, type Failure, type OwnCode } from './api/failure';
+export {
+	describeErrorCode,
+	describeFailure,
+	suspensionOf,
+	type Failure,
+	type OwnCode,
+} from './api/failure';
 export { carryOver, type CarryOverTargets } from './carryOver';
 export { fetchChunk, type ChunkFailure, type FetchedChunk, type VersionCheck } from './chunk';
 export { clamp } from './clamp';

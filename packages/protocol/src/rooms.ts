@@ -46,11 +46,13 @@ export interface NewRoom {
 }
 
 /**
- * Only where a room is created now; giving the player's own room back answers neither.
- * - `too_many_rooms`: this player created too many rooms lately.
- * - `servers_full`: no room for new rooms right now. Try again later.
+ * - `too_many_rooms`: this player created too many rooms lately. Only where a room is created now.
+ * - `servers_full`: no room for new rooms right now. Try again later. Only where a room is created
+ *   now.
+ * - `banned` (403): the player's account is suspended (`BANNED`), even where their own room would
+ *   be given back.
  */
-export const CREATE_ROOM_ERROR_CODES = ['too_many_rooms', 'servers_full'] as const;
+export const CREATE_ROOM_ERROR_CODES = ['too_many_rooms', 'servers_full', 'banned'] as const;
 
 export type CreateRoomErrorCode = (typeof CREATE_ROOM_ERROR_CODES)[number];
 
@@ -90,8 +92,14 @@ export interface PublicRoomAsk {
  *   the screen, or go to their own room.
  * - `servers_full`: a new public room had to open, and there's no room for new rooms right now.
  *   Being given one already open never answers it.
+ * - `banned` (403): the player's account is suspended (`BANNED`).
  */
-export const PUBLIC_ROOM_ERROR_CODES = ['bad_room', 'too_many_rooms', 'servers_full'] as const;
+export const PUBLIC_ROOM_ERROR_CODES = [
+	'bad_room',
+	'too_many_rooms',
+	'servers_full',
+	'banned',
+] as const;
 
 export type PublicRoomErrorCode = (typeof PUBLIC_ROOM_ERROR_CODES)[number];
 
@@ -151,6 +159,7 @@ export interface ActivityInstance {
  * - `instance_check_unavailable`: this environment can't check instances.
  * - `too_many_rooms`: this player asked for an instance's room too often lately. Let them try again
  *   from the screen.
+ * - `banned` (403): the player's account is suspended (`BANNED`).
  */
 export const ACTIVITY_ROOM_ERROR_CODES = [
 	'bad_instance',
@@ -159,6 +168,7 @@ export const ACTIVITY_ROOM_ERROR_CODES = [
 	'instance_check_failed',
 	'instance_check_unavailable',
 	'too_many_rooms',
+	'banned',
 ] as const;
 
 export type ActivityRoomErrorCode = (typeof ACTIVITY_ROOM_ERROR_CODES)[number];
@@ -194,8 +204,15 @@ export const parseRoomTicket: Parse<RoomTicket> = parser(
  * - `bad_room`: not a room id.
  * - `too_many_tickets`: too many connections lately. Let the player try again from the screen,
  *   never on a timer.
+ * - `banned` (403): the player's account is suspended (`BANNED`).
+ * - `session_revoked` (401): the session's account no longer exists. Forget the session.
  */
-export const ROOM_TICKET_ERROR_CODES = ['bad_room', 'too_many_tickets'] as const;
+export const ROOM_TICKET_ERROR_CODES = [
+	'bad_room',
+	'too_many_tickets',
+	'banned',
+	'session_revoked',
+] as const;
 
 export type RoomTicketErrorCode = (typeof ROOM_TICKET_ERROR_CODES)[number];
 

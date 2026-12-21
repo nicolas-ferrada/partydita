@@ -292,6 +292,8 @@
 	import type { StreamerMode } from './streamerMode';
 	import StreamerSheet from './StreamerSheet.svelte';
 	import { stripFoot } from './stripFoot';
+	// Its type alone: its code is a chunk of its own, fetched as a suspension first comes (below).
+	import type SuspendedScreenType from './suspended/SuspendedScreen.svelte';
 	import { stripTop } from './stripTop';
 	import { stripShape } from './stripShape';
 	import { dressingOf } from './tableDressing';
@@ -905,6 +907,22 @@
 	$effect(() => {
 		if (shared !== null) untrack(fetchShare);
 	});
+	// The player's suspension, as a way into a room or a stay's ticket said it: its screen covers the
+	// plaza instead of the room, and the sheets it opens go over it. Its code is a chunk of its own,
+	// with the texts after the first screen, fetched as a suspension first comes; where it couldn't
+	// come, a frame in its place says why.
+	const suspension = $derived(roomsNow.kind === 'suspended' ? roomsNow.ban : undefined);
+	const suspendedCode = createChunk(
+		withTexts(
+			(): Promise<{ default: typeof SuspendedScreenType }> =>
+				import('./suspended/SuspendedScreen.svelte'),
+		),
+		versionCheck,
+	);
+	const SuspendedScreen = $derived(suspendedCode.module?.default);
+	$effect(() => {
+		if (suspension) untrack(suspendedCode.fetch);
+	});
 	// Whether the settings menu, the sound menu, streamer mode's sheet, the question before it goes
 	// off, "Your profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
 	// member's menu, the host's audience list, the gestures and quick phrases, the dialog that shares a
@@ -928,9 +946,9 @@
 			shared !== null ||
 			halted,
 	);
-	// Whether any of them, or Friends, covers the screen: what's under it is inert, and the player
-	// stands still.
-	const covered = $derived(layered || friendsOpen);
+	// Whether any of them, Friends or the suspended screen covers the screen: what's under it is
+	// inert, and the player stands still.
+	const covered = $derived(layered || friendsOpen || suspension !== undefined);
 	// Whether the entry or "Before you play" covers the plaza, but not the chip and the gear.
 	const asking = $derived(entry || terms);
 	// The player stands still behind them too.
@@ -2458,6 +2476,31 @@
 	/>
 {/if}
 
+<!-- Over the plaza and its controls, under the sheets and dialogs, which it opens, and kept out of
+     reach while any of them shows. -->
+{#if suspension}
+	<div {@attach inertWhile(layered)}>
+		{#if SuspendedScreen}
+			<SuspendedScreen
+				{i18n}
+				ban={suspension}
+				open={community.links.open}
+				onDaily={dailyState.current.kind === 'today' ? () => daily.screen.setOpen(true) : undefined}
+				onAccount={() => account.setOpen(true)}
+			/>
+		{:else if suspendedCode.failed}
+			<div class="suspended-failed">
+				<ChunkFailureNote
+					{i18n}
+					failed={suspendedCode.failed}
+					relaunch={platform.relaunch}
+					onRetry={suspendedCode.fetch}
+				/>
+			</div>
+		{/if}
+	</div>
+{/if}
+
 {#if down && !failed}
 	<MaintenanceScreen
 		{i18n}
@@ -3150,6 +3193,18 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--ui-space-2);
+	}
+
+	/* Where the suspended screen's code couldn't come: why, in its place, over the plaza and under the
+	   sheets, behind a veil, as the screen is. */
+	.suspended-failed {
+		position: fixed;
+		z-index: 4;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: var(--ui-space-6) var(--ui-size-dialog-side);
+		background: var(--ui-veil);
 	}
 
 	/* Over the bar at the foot, where it shows. */

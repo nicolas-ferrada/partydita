@@ -24,6 +24,7 @@ export {
 	type UnlinkErrorCode,
 } from './account';
 export { ACHIEVEMENTS, readAchievementId, type AchievementId } from './achievements';
+export { BAN_REASONS, BANNED, type Ban, type BanReason } from './ban';
 export {
 	AUDIENCE_INVITE_MS,
 	audienceInviteEndsAt,

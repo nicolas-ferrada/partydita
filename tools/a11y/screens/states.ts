@@ -443,6 +443,23 @@ const ROOM_REFUSED: Answer = {
 	body: { error: 'too_many_rooms' },
 };
 
+// --- A suspended account -------------------------------------------------------------------------
+
+/**
+ * A suspended account's answer, at every way into a room: until when, in milliseconds, or `null`
+ * for good, and why.
+ */
+const suspendedFor = (path: string, until: number | null, reason: string): Answer => ({
+	method: 'POST',
+	path,
+	status: 403,
+	body: { error: 'banned', until, reason },
+});
+/** In three days, on the page's own clock. */
+const IN_THREE_DAYS = Date.now() + 3 * 86_400_000;
+/** The answer to the room the page asks for at its start, a public one or the player's own. */
+const SUSPENDED: Answer = suspendedFor('/api/rooms', IN_THREE_DAYS, 'drawing');
+
 // --- The Daily Trivia, from the plaza's chip -----------------------------------------------------
 
 // Where the player's own room couldn't come, Friends opens by itself to say why: its "Close" leaves
@@ -610,6 +627,33 @@ const SHELL: readonly State[] = [
 				body: { error: 'maintenance' },
 			},
 		],
+	}),
+	// A suspended account: the public room the page asks for at its start is refused as `banned`, so
+	// the suspended screen shows instead of the room, saying until when and why; for good, and for a
+	// reason the app doesn't know, which reads as breaking the rules, too. From it, the account screen
+	// and the Daily Trivia, each over it, and Escape back to it.
+	stateOf('suspended', named('suspended.title'), { answers: [SUSPENDED] }),
+	stateOf('suspended/forever', named('suspended.title'), {
+		answers: [suspendedFor('/api/rooms', null, 'spam')],
+	}),
+	stateOf('suspended/account', named('account.accounts'), {
+		answers: [SUSPENDED],
+		steps: [press('account.title')],
+	}),
+	stateOf('suspended/daily', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
+		answers: [SUSPENDED],
+		steps: [press('daily.title')],
+	}),
+	// By a room's code in the address: the room is found, and its ticket refused.
+	stateOf('suspended/by-code', named('suspended.title'), {
+		room: LOBBY_ROOM,
+		answers: [suspendedFor(`/api/rooms/${ROOM_ID}/ticket`, IN_THREE_DAYS, 'behavior')],
+	}),
+	// Inside a Discord Activity: the call's room is refused.
+	stateOf('suspended/activity', named('suspended.title'), {
+		room: ACTIVITY_ALONE,
+		answers: [suspendedFor('/api/rooms/discord', IN_THREE_DAYS, 'name')],
+		discord: { people: 1 },
 	}),
 	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [OPEN_SETTINGS] }),
 	// Each setting's choices, in the settings' place: Escape goes back to its row.

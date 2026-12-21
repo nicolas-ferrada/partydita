@@ -73,13 +73,16 @@ function base64url(text: string): string {
 
 let issued = 0;
 
-/** A new session token for Luna, unlike any other, carrying the terms unless told otherwise. */
-function sessionToken(consent = true): string {
+/**
+ * A new session token, Luna's unless told whose, unlike any other, carrying the terms unless told
+ * otherwise.
+ */
+function sessionToken(consent = true, who = { id: LUNA, name: 'Luna' }): string {
 	issued += 1;
 	const claims = {
 		aud: 'session',
-		sub: LUNA,
-		name: 'Luna',
+		sub: who.id,
+		name: who.name,
 		kind: 'guest',
 		...(consent ? { consent: CONSENT_VERSION } : {}),
 		exp: NOW / 1000 + 24 * HOUR,
@@ -1983,6 +1986,150 @@ describe('a session that ends', () => {
 		await settle();
 		session.logOut();
 		expect(rooms.state).toEqual({ kind: 'waiting' });
+	});
+});
+
+describe('a suspended account', () => {
+	const UNTIL = NOW + 24 * HOUR * 1000;
+	const BAN = { until: UNTIL, reason: 'drawing' } as const;
+	const banned = (ban: object = BAN): Answer => ({
+		status: 403,
+		body: { error: 'banned', ...ban },
+	});
+	const SUSPENDED: RoomsState = { kind: 'suspended', ban: BAN };
+
+	it('shows the suspended screen instead of the player’s own room, and asks nothing again', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, banned());
+		const { rooms, clock } = setUp({ server });
+		await settle();
+		expect(rooms.state).toEqual(SUSPENDED);
+		expect(addressedRoom(rooms.state)).toBeUndefined();
+		clock.advance(48 * HOUR * 1000);
+		await rooms.retry();
+		await rooms.join('kmrt');
+		await settle();
+		expect(server.waysIn()).toEqual([ROOMS]);
+		expect(rooms.state).toEqual(SUSPENDED);
+	});
+
+	it('carries a suspension for good, and one whose reason this app doesn’t know', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, banned({ until: null, reason: 'spam' }));
+		const { rooms } = setUp({ server });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'suspended', ban: { until: null, reason: 'other' } });
+	});
+
+	it('shows it instead of a public room at the start, rather than the player’s own', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, banned());
+		const { rooms } = setUp({ server, startPublic: () => true });
+		await settle();
+		expect(server.waysIn()).toEqual([ROOMS]);
+		expect(rooms.state).toEqual(SUSPENDED);
+	});
+
+	it('shows it instead of the Activity’s room', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, banned());
+		const { rooms } = setUp({ server, activity: INSTANCE });
+		await settle();
+		expect(server.waysIn()).toEqual([ACTIVITY]);
+		expect(rooms.state).toEqual(SUSPENDED);
+	});
+
+	it('shows it where a link’s room is found but its ticket refused, without a second ticket', async () => {
+		const server = fakeServer();
+		const { rooms, clock } = setUp({ server, linked: ROOM.code });
+		const ticket = `/api/rooms/${ROOM.roomId}/ticket`;
+		server.answer(ticket, banned());
+		await settle();
+		await settle();
+		expect(rooms.state).toEqual(SUSPENDED);
+		clock.advance(60_000);
+		await settle();
+		expect(ticketsOf(server)).toBe(1);
+		expect(server.waysIn()).toEqual([BY_CODE]);
+	});
+
+	it('takes the player out of the room where a reconnection’s ticket is refused', async () => {
+		const server = fakeServer();
+		const { rooms, sockets, clock } = setUp({ server });
+		const { socket, connection } = await welcomed(rooms, sockets);
+		server.answer(`/api/rooms/${MINE.roomId}/ticket`, banned());
+		socket.close(1006, '');
+		clock.advance(RECONNECT_BACKOFF.maxMs);
+		await settle();
+		expect(connection.state).toEqual({ phase: 'out', exit: { why: 'banned', ban: BAN } });
+		expect(rooms.state).toEqual(SUSPENDED);
+		clock.advance(60_000);
+		await settle();
+		expect(ticketsOf(server)).toBe(2);
+		expect(server.waysIn()).toEqual([ROOMS]);
+	});
+
+	it('takes the player out of the room where a way they ask for in it meets it', async () => {
+		const server = fakeServer();
+		const { rooms, sockets } = setUp({ server });
+		const { socket, connection } = await welcomed(rooms, sockets);
+		server.answer(ROOMS, banned());
+		await expect(rooms.findPublic()).resolves.toEqual({ suspended: BAN });
+		expect(socket.closedWith).toBe(NORMAL_CLOSE);
+		expect(connection.state.phase).toBe('out');
+		expect(rooms.state).toEqual(SUSPENDED);
+	});
+
+	it('ends with the session, for the next player to get in', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, banned());
+		const { rooms, session } = setUp({ server });
+		await settle();
+		expect(rooms.state).toEqual(SUSPENDED);
+		session.logOut();
+		expect(rooms.state).toEqual({ kind: 'waiting' });
+	});
+
+	it('drops a suspension that answers once the session that asked ended', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, banned());
+		const { rooms, session } = setUp({ server });
+		session.logOut();
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'waiting' });
+	});
+
+	it('never shows a suspension that answers once another player signed in on the device', async () => {
+		const server = fakeServer();
+		let answer = (): void => {};
+		const held = new Promise<void>((resolve) => (answer = resolve));
+		// A public room asked for, held until the test answers it as banned.
+		const fetch: Fetch = async (path, request) => {
+			if (path !== ROOMS || !request.body?.includes('"public":true')) {
+				return server.fetch(path, request);
+			}
+			await held;
+			return { status: 403, text: async () => JSON.stringify({ error: 'banned', ...BAN }) };
+		};
+		const { rooms, session, sockets } = setUp({ server: { ...server, fetch } });
+		await welcomed(rooms, sockets);
+		const looked = rooms.findPublic();
+		session.logOut();
+		const sol = { id: 'p-9c1d2e3f', name: 'Sol' };
+		server.answer(GUEST, {
+			status: 200,
+			body: { session: sessionToken(true, sol), user: { ...USER, ...sol } },
+		});
+		await session.replaceWith(signInAsGuest('Sol'));
+		const { socket } = await welcomed(rooms, sockets);
+		answer();
+		await expect(looked).resolves.toEqual({ suspended: BAN });
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE });
+		expect(socket.closedWith).toBeUndefined();
+	});
+
+	it('is what a stay whose ticket met it comes to', () => {
+		expect(stayEnd({ why: 'banned', ban: BAN })).toEqual({ kind: 'suspended', ban: BAN });
 	});
 });
 

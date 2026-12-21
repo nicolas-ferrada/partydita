@@ -60,7 +60,11 @@ export function roomMemory(device: Platform['storage'], tab: Platform['storage']
 					stayed = true;
 					const { roomId, code } = state.room;
 					keep(JSON.stringify({ roomId, code, player }));
-				} else if (state.kind === 'failed' || (state.kind === 'waiting' && stayed)) {
+				} else if (
+					state.kind === 'failed' ||
+					state.kind === 'suspended' ||
+					(state.kind === 'waiting' && stayed)
+				) {
 					keep('');
 				}
 			});

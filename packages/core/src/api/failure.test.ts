@@ -10,7 +10,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import { MESSAGES } from '../i18n/dictionaries';
 import type { MessageKey } from '../i18n/messages';
 import { ApiError, NetworkError } from './errors';
-import { describeErrorCode, describeFailure, type Failure } from './failure';
+import { describeErrorCode, describeFailure, suspensionOf, type Failure } from './failure';
 
 const answered = (status: number, error: string): ApiError => new ApiError(status, { error });
 
@@ -131,5 +131,31 @@ describe('describeErrorCode', () => {
 			kind: 'own',
 			code: 'account_in_use',
 		});
+	});
+});
+
+describe('suspensionOf', () => {
+	const until = Date.UTC(2026, 11, 21, 17, 31);
+
+	it('gives the suspension a way into a room met, for good or until when', () => {
+		const dated = new ApiError(403, { error: 'banned', ban: { until, reason: 'drawing' } });
+		expect(suspensionOf(dated)).toEqual({ until, reason: 'drawing' });
+		const forGood = new ApiError(403, { error: 'banned', ban: { until: null, reason: 'other' } });
+		expect(suspensionOf(forGood)).toEqual({ until: null, reason: 'other' });
+	});
+
+	it('gives none for any other failure, maintenance and too many tries included', () => {
+		for (const error of [
+			answered(503, 'maintenance'),
+			answered(429, 'too_many_rooms'),
+			answered(403, 'banned'),
+			answered(500, 'internal'),
+			new NetworkError(),
+			new ProtocolError('body', 'an object'),
+			new Error('banned'),
+			undefined,
+		]) {
+			expect(suspensionOf(error)).toBeUndefined();
+		}
 	});
 });
