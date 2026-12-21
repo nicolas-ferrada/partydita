@@ -224,6 +224,49 @@ describe('createReporter', () => {
 		expect(sent).toHaveLength(2);
 	});
 
+	it('sends nothing from a script injected into the page, and counts none against the page', async () => {
+		const { report, sent } = reporter();
+		const app = 'https://123.discordsays.com/assets/index-abc123.js';
+		// An error whose stack is these frames, innermost first, as V8 writes them.
+		const thrown = (message: string, ...frames: string[]): Error =>
+			Object.assign(new ReferenceError(message), {
+				stack: [`ReferenceError: ${message}`, ...frames.map((frame) => `    at ${frame}`)].join(
+					'\n',
+				),
+			});
+		const uncaught = (error: Error): Caught => ({
+			kind: 'error',
+			error,
+			message: `Uncaught ${error.message}`,
+			file: '',
+			line: 1,
+			column: 1,
+		});
+		// As in-app browsers' scripts throw in Android's WebView.
+		for (let i = 0; i < REPORTS_PER_PAGE; i += 1) {
+			report(uncaught(thrown(`bridge${i} is not defined`, '<anonymous>:1:5803')));
+		}
+		report(
+			uncaught(
+				thrown(
+					'xbrowser is not defined',
+					'execute_auto_fill (<anonymous>:1:226)',
+					'<anonymous>:1:9',
+				),
+			),
+		);
+		report({ kind: 'rejection', reason: thrown('swbrowser is not defined', '<anonymous>:1:1410') });
+		// The app's own, through a native function, and called by an injected script.
+		report(uncaught(thrown('parse failed', 'JSON.parse (<anonymous>)', `read (${app}:1:2)`)));
+		report(uncaught(thrown('tap failed', `onTap (${app}:3:4)`, '<anonymous>:1:9')));
+		await flush();
+
+		expect(sent.map((request) => envelope(request).event.exception.values[0].value)).toEqual([
+			'parse failed',
+			'tap failed',
+		]);
+	});
+
 	it('sends a few a page at most', async () => {
 		const { report, sent } = reporter();
 		for (let i = 0; i < REPORTS_PER_PAGE + 5; i += 1) {

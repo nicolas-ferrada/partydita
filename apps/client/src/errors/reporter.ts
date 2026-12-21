@@ -1,7 +1,12 @@
 // The error reporter, loaded after the first screen: sends each caught error to the server's
-// relay, once, and never retries one. It sends a few a page at most, each error once, and none
-// while the relay says to wait.
-import { errorReportAuth, errorReportEnvelope, errorReportUrl } from '@partydita/protocol';
+// relay, once, and never retries one. It sends a few a page at most, each error once, none from a
+// script injected into the page, and none while the relay says to wait.
+import {
+	errorReportAuth,
+	errorReportEnvelope,
+	errorReportUrl,
+	type ErrorReportFrame,
+} from '@partydita/protocol';
 import { REPORTS_PER_PAGE, type Report } from './catcher';
 import { toEvent, toException, type Device } from './event';
 import { pauseAfter, type Answer } from './pause';
@@ -31,6 +36,19 @@ export interface ReporterOptions {
 	readonly eventId: () => string;
 }
 
+// Where V8 places code that came from no file: a script the browser, or the app that hosts the
+// page, runs in it, as an in-app browser's autofill does. The app's code always comes from its
+// files, and never runs a string as code, which Discord's CSP forbids.
+const NO_FILE = '<anonymous>';
+
+/**
+ * Whether every frame of a stack is in code that came from no file, so that none is the app's.
+ * Native functions' frames, which V8 also places there, are left out of a stack as it's read, and
+ * an error the app's code threw has a frame of its own besides them.
+ */
+const injected = (frames: readonly ErrorReportFrame[]): boolean =>
+	frames.length > 0 && frames.every((frame) => frame.filename === NO_FILE);
+
 export function createReporter(options: ReporterOptions): Report {
 	const { settings, page, send, now } = options;
 	const url = errorReportUrl(settings.project, settings.key);
@@ -43,6 +61,7 @@ export function createReporter(options: ReporterOptions): Report {
 			if (sent >= REPORTS_PER_PAGE || now() < pausedUntil) return;
 			const exception = toException(caught, page);
 			const frames = exception.stacktrace?.frames ?? [];
+			if (injected(frames)) return;
 			const top = frames[frames.length - 1];
 			const fingerprint = JSON.stringify([exception.type, exception.value, top]);
 			if (seen.has(fingerprint)) return;
