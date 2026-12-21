@@ -118,6 +118,8 @@ export interface State {
 	readonly rooms?: readonly FakedRoom[];
 	/** Where the page opens as a Discord Activity, with Discord faked around it (discord.ts). */
 	readonly discord?: FakedDiscord;
+	/** The source of the link that opens the page, its address's `?from=`, where one says it. */
+	readonly from?: string;
 	/** What happens once the page opens, in order. */
 	readonly steps: readonly Step[];
 	/** What shows once the state is reached, by its name or a CSS selector: the audit waits for it. */

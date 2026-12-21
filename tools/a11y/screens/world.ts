@@ -602,6 +602,8 @@ export interface Setup {
 	readonly rooms?: readonly Room[];
 	/** Where the page opens as a Discord Activity, with Discord faked around it. */
 	readonly discord?: FakedDiscord;
+	/** The source of the link that opens the page, where one says it. */
+	readonly from?: string;
 }
 
 /** A screen state: the device, the API and the room, from what it sets up. */
@@ -623,6 +625,7 @@ export function stateOf(name: string, shows: State['shows'], setup: Setup = {}):
 		room: room && roomOf(room),
 		...(setup.rooms ? { rooms: setup.rooms.map(roomOf) } : {}),
 		...(setup.discord ? { discord: setup.discord } : {}),
+		...(setup.from ? { from: setup.from } : {}),
 		steps: setup.steps ?? [],
 		shows,
 		...(setup.opener ? { opener: setup.opener } : {}),

@@ -14,7 +14,9 @@
 	// consent names both. A nickname the server refuses says why under the field, which takes the
 	// focus back; any other failure shows under the buttons, or as the maintenance screen, and its
 	// "Try again" presses the same way again. Where the platform signs in with a provider by
-	// redirect, a button for each, under them, as that provider's rules draw it, sends the whole
+	// redirect, but for a player an ad's or a social profile's link brought, who arrives cold, often
+	// in the social app's browser, where a provider's sign-in doesn't work (socialArrival.ts), a
+	// button for each, under them, as that provider's rules draw it, sends the whole
 	// page there, and says so while it goes. Why one couldn't, or why the sign-in that came back
 	// failed, shows under them, with "Try again" where picking up its session may still work. Over
 	// them, where the entry offers the way with friends, a switch with its words says whether their
@@ -25,8 +27,9 @@
 	// heading says it's done. The language's small switch sits at its top's end; a language whose
 	// texts couldn't come says so under the heading, with "Try again", or that a new version is
 	// ready, with the platform's relaunch, where a newer build took them away. It opens with the
-	// focus on the field, the nickname selected, and keeps "Play" in view under it while a phone's
-	// keyboard is open.
+	// focus on the field, the nickname selected, but for that player, whose field waits for their
+	// tap, since a nickname selected reads as one to type over, and keeps "Play" in view under it
+	// while a phone's keyboard is open.
 	//
 	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
 	// atop it, with the plaza alive at its right, and its language switch pinned at the screen's top
@@ -60,6 +63,7 @@
 	import ProviderButton from './ProviderButton.svelte';
 	import { createSignInPress } from './signInPress.svelte';
 	import type { OpenPage } from './siteLinks';
+	import { fromSocialLink } from './socialArrival';
 	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
@@ -130,6 +134,8 @@
 	} = $props();
 
 	const id = $props.id();
+	// Brought by an ad's or a social profile's link: "Play" alone, and the field left alone.
+	const social = $derived(fromSocialLink(arrival.from));
 	// A key, so that switching the language swaps it for the same one in the other.
 	let suggestion = $state(suggestNickname());
 	// Once the player types, the field is theirs, until the dice writes another suggestion.
@@ -214,13 +220,15 @@
 
 	// The field, focused with its nickname selected in the frame the entry first shows in, which
 	// lays the page out anyway: focused as it mounts, it would hold the page's first task to lay it
-	// all out there.
+	// all out there. Where a social link brought the player, it waits for their tap.
 	const fieldShown = (input: HTMLInputElement) => {
 		field = input;
-		const frame = requestAnimationFrame(() => {
-			input.focus({ preventScroll: true });
-			input.select();
-		});
+		const frame = social
+			? 0
+			: requestAnimationFrame(() => {
+					input.focus({ preventScroll: true });
+					input.select();
+				});
 		return () => {
 			cancelAnimationFrame(frame);
 			field = undefined;
@@ -342,7 +350,7 @@
 				<p class="failed" role="alert">{i18n.t('entry.outdated')}</p>
 			{/if}
 		</div>
-		{#if signInWith}
+		{#if signInWith && !social}
 			<div class="accounts">
 				<p class="or">{i18n.t('entry.or')}</p>
 				{#if toAccount}

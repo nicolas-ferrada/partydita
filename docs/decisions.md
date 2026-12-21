@@ -4266,6 +4266,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Standing the player up where the start falls back to their own room:** a rule of its own for a rare case, where a press of Play on its way already leaves them at the table.
 - [M: unit tests: the entry's Play sits as the start looks for a public room, and nothing for their own room, a link's, the Activity's, none or a suspension; nothing without its press, once only, nothing under a cover, back to the plaza where the room never lets them in, and only the last press's start. `npm run check:a11y`'s `entry/play`. Not tested on a real phone or inside a social app's browser.]
 
+## 2026-12-21 · The entry asks a player from an ad or a social profile for Play alone [D]
+
+- **Decision:** the founder's call (2026-12-21), on the team's research into a new player's first screen. Where the link that opened the page was an ad's or a social profile's, its source starting with `ad-` or `bio-`, the entry offers no accounts, neither "or sign in with your account", its switch with friends, nor the providers' buttons, and its field takes no focus as it opens, its nickname not selected (`architecture.md` § 3.1, the entry). "Play", "Create a room with friends", the language's switch and the consent stay.
+- **Why:**
+  - A tester on an iPhone, inside a social app's browser, opened the entry from the app's profile link: no keyboard came, as browsers don't open one for a focus the page gives before the player touched it, and the nickname showed selected, with the system's handles, as a form waiting to be typed in.
+  - Those browsers are where an ad's and a profile's links open, and Google refuses its sign-in inside them: its OAuth policy has refused embedded web views since 2021 (`disallowed_useragent`). Its button there only fails, and a session made there stays in that app's browser.
+  - Whoever comes that way arrives cold, from a video: the first screen asks them for one press, "Play", which already gets them in and sits them at the table (2026-12-21, "The entry's Play sits the player at the public room's table").
+- **How,** the agent's calls within it, which the founder may still change:
+  - **One rule, by the link's source alone** (`fromSocialLink`, `apps/client/src/socialArrival.ts`): the source the platform already reads, in memory, and nothing new kept. The entry holds both changes on it.
+  - **The field stays as it is,** its nickname written and its dice, and a tap on it focuses it as anywhere: only the focus the page gave by itself goes.
+- **What it leaves:** every other source, `bio` from the site's links page, `invite`, `discord-server` and `streamer` among them, and none, open the entry as before; so does the Discord Activity, which has no entry. A player with an account plays as a guest and signs in later from "Your profile", which keeps what they played.
+- **What it costs:** nothing measurable on the entry: 249.57 KB brotli of its 250 on `dev`, 249.53 KB with it, within the build's noise [M: `npm run check:size`, against `dev` at bda65ab8 and on the branch].
+- **Rejected alternatives:**
+  - **No focus for anyone on a phone:** the founder's call keeps today's entry for everyone but those arrivals, whose numbers this change is measured on.
+  - **Telling a social app's browser by its user agent:** a platform check outside `platform/` (`AGENTS.md`, rule 5), and the link's source already says where the player came from.
+- [M: unit tests: `fromSocialLink` for each ad's and profile's source, and none for `invite`, `discord-server`, `streamer`, `bio` and no source; the entry drawn in each language with no accounts and no switch for `ad-` and `bio-` sources, "Play" and the way with friends kept, and as before for the others. `npm run check:a11y`'s `entry/social`. Not tested on a real phone or inside a social app's browser.]
+
 ## Open
 
 - **The final license,** when the repo opens.
