@@ -73,8 +73,14 @@ export function eyesAt(age: number): number {
 const STEP = { swing: 0.08, hop: 0.05, arms: 0.15 } as const;
 /** How far forward a seated avatar puts its feet, in metres. */
 const SEATED_FEET = 0.12;
-/** The idle sway's roll, in radians. */
+/** The idle sway's roll, in radians, and how fast it goes, in radians of its cycle a second. */
 export const SWAY = 0.035;
+export const SWAY_RATE = 0.9;
+/**
+ * The idle breath: how fast it goes, in radians of its cycle a second, and how far, at its deepest,
+ * it stretches the body up and narrows it, as shares of its size.
+ */
+export const BREATH = { rate: 2.2, up: 0.025, across: 0.015 } as const;
 
 /**
  * Writes the avatar's pose at `time` into `out`. `idle` scales the idle life: 1 as it is, smaller
@@ -90,8 +96,8 @@ export function poseAt(a: AvatarView, time: number, idle: number, out: Pose): vo
 	out.z = a.z;
 	out.facing = a.facing.value;
 	out.lean = a.lean.value;
-	out.sway = still * SWAY * Math.sin(time * 0.9 + a.phase * 1.7);
-	out.breath = still * Math.sin(time * 2.2 + a.phase);
+	out.sway = still * SWAY * Math.sin(time * SWAY_RATE + a.phase * 1.7);
+	out.breath = still * Math.sin(time * BREATH.rate + a.phase);
 	out.hop = gait * Math.abs(swing) * STEP.hop;
 	out.eyes = eyesAt(time - a.blinked);
 	const lift = gait * Math.max(0, swing) * STEP.arms;
