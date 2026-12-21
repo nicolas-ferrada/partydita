@@ -17,6 +17,7 @@ export const SHUFFLE_WHEEL = [
 	'hidden_word',
 	'quiz',
 	'twenty_one',
+	'doodle_chain',
 	'cambio',
 ] as const satisfies readonly SelectableGameId[];
 

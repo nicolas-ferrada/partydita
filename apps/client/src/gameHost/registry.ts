@@ -17,6 +17,7 @@ import { name as dilemmaName } from '@partydita/dilemma/name';
 import { wheelLine as dilemmaWheel } from '@partydita/dilemma/wheelLine';
 import { card as doodleChainCard } from '@partydita/doodle_chain/card';
 import { name as doodleChainName } from '@partydita/doodle_chain/name';
+import { wheelLine as doodleChainWheel } from '@partydita/doodle_chain/wheelLine';
 import type {
 	GameContext,
 	GameModule,
@@ -277,11 +278,12 @@ export const GAMES: GameRegistry = {
 		secretCard: true,
 		dressing: 'felt',
 	},
-	// Garabato en cadena: never in the Zapping, and no pick of its own, so the host's press picks it
-	// at the room's defaults.
+	// Garabato en cadena: on the wheel, which plays it in a private room alone, and no pick of its own,
+	// so the host's press picks it at the room's defaults.
 	doodle_chain: {
 		name: doodleChainName,
 		card: doodleChainCard,
+		wheel: doodleChainWheel,
 		load: async () => (await import('@partydita/doodle_chain')).default,
 		available: true,
 		secretCard: true,
