@@ -613,8 +613,8 @@ seatAtGames(rooms, games, views);
 // In a public room, the player sits at its table as their screen does, by Play or the plaza's chip
 // over it, and stands up as they go back to the plaza: only those at it play its next game.
 sitAsShown(rooms, views);
-// Every game's module, loaded ahead once the plaza has come in a room, where the browser hasn't been
-// asked to save data.
+// Every game's module, loaded ahead once the plaza has come or the player sits at a table, from the
+// entry on, where the browser hasn't been asked to save data.
 const preloadGames = createPreload({
 	registry: games,
 	idle: afterPaintIdle,

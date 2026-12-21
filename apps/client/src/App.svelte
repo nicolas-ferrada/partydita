@@ -1414,13 +1414,17 @@
 		};
 	};
 
-	// Once the player is in a room and the plaza has come, drawn or in 2D, the games' modules load
+	// Once the plaza has come, drawn or in 2D, or the player sits at a table, the games' modules load
 	// ahead, so that none waits for its module as it opens: after the plaza, whose load they'd slow on
-	// a slow network, and only in a room, where games are played.
-	const inStay = $derived(stayRoom !== undefined);
+	// a slow network, unless the player is at a table already, where a game is what they wait for; and
+	// from the entry on, out of a room too, since the entry's Play seats a new player at a table whose
+	// Zapping starts by itself a few seconds later.
 	$effect(() => {
-		if (inStay && plaza.kind !== 'loading') preloadGames();
+		if (plaza.kind !== 'loading' || atTable) preloadGames();
 	});
+
+	// Whether the player is in a room.
+	const inStay = $derived(stayRoom !== undefined);
 
 	// The table's games before one starts, its choice and a game's lobby, a chunk of its own, which
 	// the entry never carries: fetched once the player is in a room or at the table, so that it's
