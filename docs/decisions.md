@@ -4248,6 +4248,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **What it waits for:** production's release of it goes with, or after, the server's release that plays it in production; until then, production's server would answer `unknown_game` to its pick.
 - **Rejected alternative:** **production naming it in `VITE_EXTRA_GAMES`:** that setting is for a game production's server doesn't play yet, and production always leaves it empty.
 
+## 2026-12-21 · The entry's Play sits the player at the public room's table [D]
+
+- **Decision:** the founder's call (2026-12-21), on the team's research into a new player's first screen. A new player who pressed "Play" on the entry landed standing in a public room's plaza, away from the table, with only the tip over the bar's Play, and had to press Play a second time before the room's countdown started, as a tester on a phone, in a social app's browser, found. Now the entry's "Play", where the start it gets the player in by goes to a public room, sits them at that room's table too, as a second press of Play would: the table opens at once, the room on its way, and its countdown runs once the room has them, with no other press (`architecture.md` § 3.1, § 3.8).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **Play's own press, not a way of its own** (`play.ts`, `pressFromEntry`): the entry tells Play as its request goes, and Play presses itself as the start looks for a public room, the table opening while the room is on its way, as 2026-11-14's "Play sits the player at once, and the table says the room is on its way" does for every press. A room that doesn't come, a door, or one that never lets the player in takes them back to the plaza, and nothing sits them under a cover, as for any press.
+  - **At the start, rather than once the room has the player:** the table shows in the frame the entry goes, where waiting for the room would show the plaza, and the tip over Play, for the round trips a phone feels, and leave that while for a press of the player's own to undo.
+  - **Once, for the press that got the player in:** a press the server refused waits for the next, which calls it off; a start that goes anywhere else, and any later start, as after a sign-out, sits nobody.
+  - **Where no public room comes,** as the servers being full, the start takes the player to their own room, as before, and they stay at its table, as a press of Play while that start was on its way leaves them: one rule for every press, rather than a way of its own to stand them up.
+- **Why:** the entry's press already says "Play". 2026-12-15's "A public room never takes the player from the plaza" stays: nobody is taken to a table they didn't ask for, and a player who comes back signed in, or by any other way in, lands in the plaza as before.
+- **What it amends:** 2026-11-20's "A player who arrives alone enters a public room", whose player enters with no press: the entry's press now seats them as well.
+- **What it leaves:** "Create a room with friends", an entry opened from a room's link, a provider's sign-in and its switch, the Discord Activity, and anyone with a session start as before.
+- **What it costs:** next to nothing on the entry, within the build's noise: 249.57 KB brotli of its 250 on `dev`, 249.54 KB with it [M: `npm run check:size`, against `dev` at b76dc1c4 and on the branch].
+- **Rejected alternatives:**
+  - **Sitting the player once the room has them:** the plaza and its tip would show for a moment between the entry and the table, and a press of the player's own meanwhile could be undone by it.
+  - **Sitting every player who starts in a public room:** a player who comes back to the app chose nothing yet, and 2026-12-15's rule keeps them in the plaza.
+  - **Standing the player up where the start falls back to their own room:** a rule of its own for a rare case, where a press of Play on its way already leaves them at the table.
+- [M: unit tests: the entry's Play sits as the start looks for a public room, and nothing for their own room, a link's, the Activity's, none or a suspension; nothing without its press, once only, nothing under a cover, back to the plaza where the room never lets them in, and only the last press's start. `npm run check:a11y`'s `entry/play`. Not tested on a real phone or inside a social app's browser.]
+
 ## Open
 
 - **The final license,** when the repo opens.
