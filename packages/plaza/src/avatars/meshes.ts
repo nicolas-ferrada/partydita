@@ -11,7 +11,7 @@ import type { Design } from './design';
 import type { Detail } from './detail';
 import { JOINTS, PARTS, type Frame, type Look, type PartSpec } from './parts';
 import { patterned } from './patterns';
-import type { Pose } from './pose';
+import { BREATH, type Pose } from './pose';
 
 /**
  * One avatar as the meshes draw it: its design, whether it's dimmed, as one who's away, and whether
@@ -334,7 +334,11 @@ export function createAvatarMeshes(
 				local.compose(
 					at.set(0, p.hop, 0),
 					turn.setFromEuler(tilt),
-					size.set(1 - p.breath * 0.015, 1 + p.breath * 0.025, 1 - p.breath * 0.015),
+					size.set(
+						1 - p.breath * BREATH.across,
+						1 + p.breath * BREATH.up,
+						1 - p.breath * BREATH.across,
+					),
 				);
 				body.multiplyMatrices(root, local);
 				body.toArray(frames.body, i * 16);

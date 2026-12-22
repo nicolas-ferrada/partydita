@@ -5,9 +5,18 @@ import {
 	type HttpRequest,
 	type SessionStore,
 } from '@partydita/core';
-import { CONSENT_VERSION, type Arrival, type PublicUser } from '@partydita/protocol';
+import {
+	characterKey,
+	CONSENT_VERSION,
+	readCharacterKey,
+	type Arrival,
+	type PublicUser,
+} from '@partydita/protocol';
+import { readable } from 'svelte/store';
 import { describe, expect, it } from 'vitest';
+import { pickLook } from './entryLook';
 import { enterAsGuest } from './guest';
+import { dressPlayer } from './playerLook';
 
 /** A player in a browser, whom no link said where they came from. */
 const WEB: Arrival = { platform: 'web' };
@@ -26,17 +35,21 @@ function base64url(text: string): string {
 	return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-/** A guest's session token, which carries the consent as the server's does. */
-const TOKEN = `${base64url('{"alg":"HS256"}')}.${base64url(
-	JSON.stringify({
-		aud: 'session',
-		sub: USER.id,
-		name: USER.name,
-		kind: 'guest',
-		consent: CONSENT_VERSION,
-		exp: 1_784_000_000,
-	}),
-)}.c2ln`;
+/** A guest's session token, which carries the consent as the server's does, and `claims` besides. */
+const tokenOf = (claims: object = {}): string =>
+	`${base64url('{"alg":"HS256"}')}.${base64url(
+		JSON.stringify({
+			aud: 'session',
+			sub: USER.id,
+			name: USER.name,
+			kind: 'guest',
+			consent: CONSENT_VERSION,
+			exp: 1_784_000_000,
+			...claims,
+		}),
+	)}.c2ln`;
+
+const TOKEN = tokenOf();
 
 /**
  * A session with no player yet, on a device that keeps what it's given, whose server answers every
@@ -84,6 +97,54 @@ describe('enterAsGuest', () => {
 		});
 		expect(session.state).toMatchObject({ user: USER, consent: true });
 		expect(kept()).toBe(TOKEN);
+	});
+
+	it('saves the character the entry showed on the new guest, who then wears it in the plaza', async () => {
+		const look = pickLook(() => 0.42);
+		const key = characterKey(look.character);
+		const wearing: PublicUser = { ...USER, character: key };
+		const dressed = tokenOf({ ch: key });
+		const calls: { readonly path: string; readonly request: HttpRequest }[] = [];
+		const fetch: Fetch = async (path, request) => {
+			calls.push({ path, request });
+			const body =
+				path === '/api/auth/guest'
+					? { session: TOKEN, user: USER }
+					: { session: dressed, user: wearing };
+			return { status: 200, text: async () => JSON.stringify(body) };
+		};
+		const session = createSession({
+			api: createApiClient(fetch),
+			identity: { available: false },
+		});
+		const drawn: unknown[] = [];
+		dressPlayer(session, readable(null), { setPlayer: (player) => drawn.push(player) });
+
+		await expect(enterAsGuest(session, 'Dancing Taco', WEB, look.save)).resolves.toEqual({
+			kind: 'in',
+		});
+		expect(calls.map(({ path }) => path)).toEqual(['/api/auth/guest', '/api/account/profile']);
+		expect(calls[1]?.request.headers.Authorization).toBe(`Bearer ${TOKEN}`);
+		expect(JSON.parse(calls[1]?.request.body ?? '')).toStrictEqual({ character: key });
+		// The plaza never drew the guest in anything but the look the entry showed.
+		expect(drawn).toEqual([null, { id: USER.id, character: look.character }]);
+		expect(readCharacterKey(session.state?.user.character ?? null)).toEqual(look.character);
+	});
+
+	it('lets the guest in as their id dresses them where saving the character fails', async () => {
+		const look = pickLook(() => 0.42);
+		const fetch: Fetch = async (path) =>
+			path === '/api/auth/guest'
+				? { status: 200, text: async () => JSON.stringify({ session: TOKEN, user: USER }) }
+				: { status: 503, text: async () => JSON.stringify({ error: 'maintenance' }) };
+		const session = createSession({
+			api: createApiClient(fetch),
+			identity: { available: false },
+		});
+		await expect(enterAsGuest(session, 'Dancing Taco', WEB, look.save)).resolves.toEqual({
+			kind: 'in',
+		});
+		expect(session.state?.user).toEqual(USER);
 	});
 
 	it('says where the guest plays and the source of the link that brought them, as it accepts', async () => {

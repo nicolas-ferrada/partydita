@@ -1968,6 +1968,7 @@
 		<!-- Clear of the gear, and of the notices under it while they show. -->
 		<Entry
 			{i18n}
+			{withLaterTexts}
 			{session}
 			{arrival}
 			invited={invitedRoom(roomsNow)}
@@ -1984,6 +1985,7 @@
 			chooseStart={friendsStart.choose}
 			friendsChosen={friendsStart.chosen}
 			onPlay={play.pressFromEntry}
+			threeD={shown}
 		/>
 	</div>
 {:else if asker}

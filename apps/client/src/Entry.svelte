@@ -34,11 +34,17 @@
 	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
 	// atop it, with the plaza alive at its right, and its language switch pinned at the screen's top
 	// right, beside the gear: the same pieces, which CSS places.
+	//
+	// Over the plaza, the player's own character, with the nickname over it as the field has it: the
+	// one their press saves on the guest it creates (EntryCharacter.svelte), a chunk the entry never
+	// carries, which shows once it comes. It waves at each nickname the dice writes.
 	import type { Failure, Platform, Session } from '@partydita/core';
 	import {
 		NICKNAME_MAX_LENGTH,
 		WEB_SIGN_IN_PROVIDERS,
+		type ApiRequest,
 		type Arrival,
+		type AuthResult,
 		type OAuthStart,
 		type WebSignInProvider,
 	} from '@partydita/protocol';
@@ -52,6 +58,7 @@
 		Rows,
 		Sheet,
 		type I18n,
+		type WithLaterTexts,
 	} from '@partydita/ui';
 	import { tick, untrack } from 'svelte';
 	import Consent from './Consent.svelte';
@@ -68,6 +75,7 @@
 
 	let {
 		i18n,
+		withLaterTexts,
 		session,
 		arrival,
 		invited,
@@ -84,8 +92,11 @@
 		chooseStart,
 		friendsChosen = false,
 		onPlay,
+		threeD = false,
 	}: {
 		i18n: I18n;
+		/** Loads the character over the plaza with the texts it needs. */
+		withLaterTexts: WithLaterTexts;
 		/** Keeps the guest's session once the server answers it. */
 		session: Pick<Session, 'replaceWith'>;
 		/** Where the player plays and the source of the link that brought them, which the guest's sends. */
@@ -131,6 +142,11 @@
 		 * public room, the player sits at its table.
 		 */
 		onPlay?: (() => void) | undefined;
+		/**
+		 * Whether the 3D plaza shows, as the character over it then draws in 3D: flat while it loads, so
+		 * as not to slow it, and over the 2D one.
+		 */
+		threeD?: boolean;
 	} = $props();
 
 	const id = $props.id();
@@ -158,6 +174,10 @@
 	let refused = $state<Refusal>();
 	let failure = $state.raw<Exclude<GuestEntry, { kind: 'in' | 'maintenance' | 'refused' }>>();
 	let field = $state<HTMLInputElement>();
+	// The profile change that saves the character over the plaza on the new guest, once it shows,
+	// and how many nicknames the dice wrote, at each of which it waves.
+	let dressed: ApiRequest<AuthResult, string> | undefined;
+	let rolls = $state(0);
 
 	// The providers' buttons, which wait while the guest's entry is on its way. A press that goes
 	// says the way the start goes once the provider sends the page back.
@@ -192,7 +212,7 @@
 		failure = undefined;
 		chooseStart?.(friends);
 		if (!friends) onPlay?.();
-		const entered = await enterAsGuest(session, nickname, arrival);
+		const entered = await enterAsGuest(session, nickname, arrival, dressed);
 		pressed = undefined;
 		if (entered.kind === 'maintenance') onMaintenance(() => enter(friends));
 		else if (entered.kind === 'refused') {
@@ -214,6 +234,7 @@
 	const roll = () => {
 		suggestion = anotherNickname(suggestion);
 		typed = undefined;
+		rolls += 1;
 		refused = undefined;
 		said = i18n.t(suggestion);
 	};
@@ -388,6 +409,11 @@
 		<!-- There before what it says, so that a screen reader reads each change. -->
 		<p class="spoken" role="status">{said}</p>
 	</Sheet>
+	{#await withLaterTexts(() => import('./EntryCharacter.svelte'))() then { default: Character }}
+		<Character {i18n} {nickname} {top} {threeD} waves={rolls} onLook={(save) => (dressed = save)} />
+	{:catch}
+		<!-- Without it, the entry is as it was. -->
+	{/await}
 </div>
 
 <svelte:window onpageshow={signIn.pageShown} />

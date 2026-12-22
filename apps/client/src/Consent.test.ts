@@ -69,6 +69,7 @@ const SCREENS = {
 		draw: (i18n: I18n) =>
 			draw(Entry, {
 				i18n,
+				withLaterTexts: (load) => load,
 				session: { replaceWith: unexpected },
 				arrival: { platform: 'web' },
 				invited: undefined,

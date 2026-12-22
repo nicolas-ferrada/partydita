@@ -424,6 +424,62 @@ describe('a new session from a call', () => {
 		expect(session.state?.user.name).toBe('Sol');
 	});
 
+	it('changes the new account first, with its session, and keeps the session that change answers', async () => {
+		const guest = sessionToken();
+		const dressed = sessionToken(24, { ch: 'pink.bow.sky' });
+		const { session, server, states, kept } = setup();
+		server.answer('/api/auth/guest', renewed(guest));
+		server.answer('/api/account/profile', renewed(dressed, { ...USER, character: 'pink.bow.sky' }));
+		const login = await session.replaceWith(
+			signInAsGuest('Luna'),
+			changeProfile({ character: 'pink.bow.sky' }),
+		);
+		expect(server.calls).toEqual([
+			{ path: '/api/auth/guest', session: undefined },
+			{ path: '/api/account/profile', session: guest },
+		]);
+		expect(login.session).toBe(guest);
+		expect(kept()).toBe(dressed);
+		// Nothing heard of the account before it wore the change.
+		expect(states.map((state) => state?.user.character ?? null)).toEqual([null, 'pink.bow.sky']);
+		expect(states[0]).toBeNull();
+	});
+
+	it('keeps the new session as it came where the change after it fails, or doesn’t answer a session', async () => {
+		for (const answer of [failed(429, 'too_many_changes'), renewed('not a session')]) {
+			const guest = sessionToken();
+			const { session, server, kept } = setup();
+			server.answer('/api/auth/guest', renewed(guest));
+			server.answer('/api/account/profile', answer);
+			await session.replaceWith(
+				signInAsGuest('Luna'),
+				changeProfile({ character: 'pink.bow.sky' }),
+			);
+			expect(kept()).toBe(guest);
+			expect(session.state?.user).toEqual(USER);
+		}
+		const unreachable = setup();
+		unreachable.server.answer('/api/auth/guest', renewed(sessionToken()));
+		unreachable.server.answer('/api/account/profile', () => {
+			throw new TypeError('Failed to fetch');
+		});
+		await unreachable.session.replaceWith(
+			signInAsGuest('Luna'),
+			changeProfile({ character: 'pink.bow.sky' }),
+		);
+		expect(unreachable.session.state?.user).toEqual(USER);
+	});
+
+	it('sends no change after a call that failed', async () => {
+		const { session, server, kept } = setup();
+		server.answer('/api/auth/guest', failed(400, 'bad_nickname'));
+		await expect(
+			session.replaceWith(signInAsGuest(' '), changeProfile({ character: 'pink.bow.sky' })),
+		).rejects.toMatchObject({ code: 'bad_nickname' });
+		expect(server.callsTo('/api/account/profile')).toEqual([]);
+		expect(kept()).toBeUndefined();
+	});
+
 	it('fails, and keeps the session as it was, when the answer’s token isn’t a session', async () => {
 		const old = sessionToken();
 		const { session, server, kept } = setup(old);

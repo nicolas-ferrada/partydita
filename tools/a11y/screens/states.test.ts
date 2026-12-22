@@ -5,6 +5,7 @@ import {
 	answerDaily,
 	CLOSE_CODES,
 	buyItem,
+	changeProfile,
 	findRoomByCode,
 	getActivityRoom,
 	getDailyStatus,
@@ -49,8 +50,10 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	acceptConsent(),
 	getMe(),
 	getMyProfile(),
-	// Buying, the one change to the profile a state answers.
+	// The changes to the profile a state answers: buying, and the entry's guest saving the character
+	// it showed.
 	buyItem('face:glasses'),
+	changeProfile({ character: 'mint.beanie.pink' }),
 	getDailyStatus('en'),
 	startDaily('en'),
 	...[answerDaily(DAILY_QUESTION, 1)].filter((call) => call !== null),

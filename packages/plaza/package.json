@@ -9,6 +9,7 @@
 		"./gestures": "./src/avatars/gestures.ts",
 		"./palette": "./src/kit/palette.ts",
 		"./pieces": "./src/avatars/pieces.ts",
+		"./pose": "./src/avatars/pose.ts",
 		"./seats": "./src/seatPlaces.ts",
 		"./stroll": "./src/stroll.ts",
 		"./stunts": "./src/stunts/list.ts"

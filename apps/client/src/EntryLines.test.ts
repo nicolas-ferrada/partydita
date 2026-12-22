@@ -54,6 +54,7 @@ function drawn(
 	const html = render(Entry, {
 		props: {
 			i18n: i18nIn(locale),
+			withLaterTexts: (load) => load,
 			session: { replaceWith: unexpected },
 			arrival: arrivalFrom('web', from),
 			chooseStart: friends ? () => {} : undefined,
