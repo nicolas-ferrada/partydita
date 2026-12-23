@@ -4341,6 +4341,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A tap to wave:** above.
 - [M: unit tests: the look shown is the one the guest's press saves, with the guest's session, and the one the session then carries and the plaza is told; the guest plays as their id's character where the save fails; the session keeps the first one where the change fails or answers no session, and sends none after a failed call; the look takes free parts only; the name over it follows the field, trimmed, and shows none for an empty one. `npm run check:a11y`'s entry states. Headless Chromium on the test build at 360×740 by touch, from `/?from=bio-ig` and `/`: the character big in the plaza's box, waving at each dice with the new nickname over it, and the same character at the table after "Play". Not tested on a real phone or inside a social app's browser.]
 
+## 2026-12-23 · A Zapping's round of Garabato writes its phrase again [D]
+
+- **Decision:** the founder's call (2026-12-23), seeing the round on the test build: with no phrase of one's own, the round loses part of its fun, so the writing stays, with less time, and whoever writes nothing gets something generic. The server's API now plays the round's short hand in three turns, as the game on its own does: a phrase in 20 s, with the idea dealt and "Another phrase", a drawing in 45 s and a description in 20 s. Whoever writes nothing plays the idea they were dealt, as one the game filled. The app plays it with the game's own screens, amending 2026-12-21's "Garabato en cadena as a round of a private room's Zapping":
+  - **The turns counted as the game's own,** "Turn 1/3", "2/3" and "3/3" (`header.ts`): the round starts at turn 0 now.
+  - **Each card's phrase under who wrote it,** as any album's first step, or "The game wrote" and "out of time" where the game filled it; it takes a "me encanta" from the card's start, as the drawing does. "The phrase", the look of the deck's phrase nobody wrote (`StepCard`'s `deck`), goes, with its text.
+  - **The rules' first:** "Write a quick phrase. The next player draws it, and the one after describes the drawing without seeing your phrase." / "Escribe una frase rápida. El siguiente la dibuja y el que sigue describe el dibujo, sin ver tu frase." / "Escreva uma frase rápida. O próximo desenha, e o seguinte descreve o desenho sem ver a sua frase."
+  - **The wheel's line:** "Write, draw, guess: rescue the words!" / "Escribe, dibuja, adivina: ¡rescata las palabras!" / "Escreva, desenhe, adivinhe: resgate as palavras!", the game's own start line's three verbs.
+- **What it costs:** nothing new. The wheel's lines are shorter, and the entry is 249.85 KB brotli of its 250 [M: `npm run check:size` on the branch].
+- **What it waits for:** production's release goes together with the server's release that plays the three turns, with nobody connected: an older app would count the writing turn as "Turn 0/2".
+- [M: unit tests: the header's three turns, the writing's idea and clock in a round, the card's phrase under who wrote it and its "me encanta", Beto's own phrase never his to like; `npm test` green; `npm run check:a11y` on the game's and the round's states, the writing's new one included.]
+
 ## Open
 
 - **The final license,** when the repo opens.
