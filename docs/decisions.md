@@ -4433,6 +4433,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - [M, after: the same, a test build of the branch served from the machine, compressed and as slow as the network, against the same server. Fast network: the guest's answer, with the room and its ticket, at 0.83 s, the room's socket at 0.87 s, its welcome at 1.42 s, the player at the table at 1.64 s, the lobby at 1.78 s. Slow network: 0.46 s, 0.52 s, 1.13 s, at the table at 1.34 s, the lobby at 2.56 s. One run each. As before, the table's panel stands blank for 0.2 to 0.3 s as it slides in, and on the slow phone, its plaza not yet drawn, the whole screen with it.]
 - [M: unit tests: the guest's request carries the character and the public room's language only where given; its answer read with and without the room; the start takes a handed room and opens its socket with its ticket, with no other request, asks as before where none came, and drops it where it goes home, never for a later start; no room asked for where the start goes anywhere else; the connection's first try uses a given ticket and every try after asks for its own; the room told the player sits while the entry's Play is on its way, nothing more as the table opens, and stands them up where the entry lets go without it. Not tested on a real phone or inside a social app's browser.]
 
+## 2026-12-23 · The entry's budget is 251 KB [D]
+
+- **Decision:** the founder's call (2026-12-23): the entry's budget goes from 250.5 to 251 KB brotli (`tools/size/budget.ts`, `architecture.md` § 6). It replaces "The entry's budget is 250.5 KB" (above).
+- **Why:** the 0.76.0 release's version bump took the entry over by 0.06 KB with no change to its code. The version and the commit it names are built into the entry, and they move its brotli size by tens of bytes from one build to the next. CI measured 250.50 KB at 4dae0777 and 250.56 KB at the version bump on top of it. A budget with no room left fails on that alone.
+- **Rejected alternatives:**
+  - **Trimming the entry first,** such as moving its join sound or the Google button's font and image into chunks of their own: it would have held the release back for a change with its own review. Making room in the entry is still the lasting fix, and the games' card scenes are still the first thing to move out ("The entry's budget is 250.5 KB", above).
+- **What it costs:** the entry may grow 0.5 KB more before the next call.
+- [M: `npm run check:size` in CI on the 0.76.0 version bump, 250.56 KB against 250.5.]
+
 ## Open
 
 - **The final license,** when the repo opens.
