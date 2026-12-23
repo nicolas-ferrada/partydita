@@ -115,7 +115,7 @@ describe('a phrase’s step', () => {
 		text: 'a dog flying a kite',
 		link: null,
 	};
-	const drawPhrase = (deck: boolean): string =>
+	const drawPhrase = (): string =>
 		render(StepCard, {
 			props: {
 				step: phrase,
@@ -126,21 +126,12 @@ describe('a phrase’s step', () => {
 				lit: undefined,
 				rescued: null,
 				like: NO_LIKE,
-				deck,
 			},
 		}).body.replace(/<!--.*?-->/g, '');
 
-	it('says the deck’s phrase of a Zapping’s round is the phrase, with no face, as nobody wrote it', () => {
-		const html = drawPhrase(true);
-		expect(html).toContain(t('reveal.phrase'));
-		expect(html).toContain('a dog flying a kite');
-		expect(html).not.toContain(t('reveal.wrote', { name: t('reveal.game') }));
-		expect(html).not.toContain('<svg');
-	});
-
-	it('says the game wrote a phrase nobody’s in the game’s own play, as for one who left', () => {
-		const html = drawPhrase(false);
+	it('says the game wrote a phrase nobody’s, as for one who left', () => {
+		const html = drawPhrase();
 		expect(html).toContain(t('reveal.wrote', { name: t('reveal.game') }));
-		expect(html).not.toContain(`>${t('reveal.phrase')}<`);
+		expect(html).toContain('a dog flying a kite');
 	});
 });

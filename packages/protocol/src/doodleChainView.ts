@@ -57,8 +57,7 @@ export interface DoodleLink {
 interface StepBase {
 	/**
 	 * Who made it: a seat's id, a person or one of the room's bots, or null for the game's own bot,
-	 * as the last drawing of a game of three, and for the deck's phrase that starts a chain in a
-	 * Zapping's round, which nobody wrote.
+	 * as the last drawing of a game of three.
 	 */
 	readonly by: string | null;
 	/**
@@ -138,9 +137,9 @@ export interface DoodleChainView {
 	readonly reveal: DoodleReveal | null;
 	readonly pace: DoodlePace;
 	/**
-	 * A round of a private room's Zapping, its short hand: no writing, each chain starting with a
-	 * phrase from the deck as its first step, nobody's, two turns, and each album one card, its
-	 * phrase showing with its drawing. False where a view doesn't say it, as an older server's.
+	 * A round of a private room's Zapping, its short hand: three turns on shorter clocks, a phrase,
+	 * a drawing and a description, and each album one card, its phrase showing with its drawing.
+	 * False where a view doesn't say it, as an older server's.
 	 */
 	readonly zapping: boolean;
 	/** By album shown, by step: how many "me encanta" it has. */

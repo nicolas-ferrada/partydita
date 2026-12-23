@@ -23,15 +23,20 @@ describe('the header', () => {
 		expect(reveal.count).toEqual({ key: 'count.album', n: 2, total: 4 });
 	});
 
-	it('counts a Zapping’s round’s two turns alone, the deck’s first being nobody’s', () => {
-		const draw = headerOf(gameOf('draw', ZAPPING_VIEWS.draw), null);
-		expect(draw.title).toBe('phase.draw');
-		expect(draw.count).toEqual({ key: 'count.turn', n: 1, total: 2 });
-		expect(draw.deadline).toBe(ZAPPING_VIEWS.draw.endsAt);
-		expect(headerOf(gameOf('describe', ZAPPING_VIEWS.describe), null).count).toEqual({
+	it('counts a Zapping’s round’s three turns as the game on its own does, writing first', () => {
+		const write = headerOf(gameOf('write', ZAPPING_VIEWS.write), null);
+		expect(write.title).toBe('phase.write');
+		expect(write.count).toEqual({ key: 'count.turn', n: 1, total: 3 });
+		expect(write.deadline).toBe(ZAPPING_VIEWS.write.endsAt);
+		expect(headerOf(gameOf('draw', ZAPPING_VIEWS.draw), null).count).toEqual({
 			key: 'count.turn',
 			n: 2,
-			total: 2,
+			total: 3,
+		});
+		expect(headerOf(gameOf('describe', ZAPPING_VIEWS.describe), null).count).toEqual({
+			key: 'count.turn',
+			n: 3,
+			total: 3,
 		});
 	});
 
