@@ -81,7 +81,7 @@ describe('readCambioGame', () => {
 		});
 	});
 
-	it('reads a round of the Zapping: one block of 1 to 3 microgames, at the first level, with no hearts', () => {
+	it('reads a round of the Zapping: one block of 4 microgames, at the first level, with no hearts', () => {
 		const view = {
 			...VIEW,
 			mode: 'zapping',
@@ -90,11 +90,11 @@ describe('readCambioGame', () => {
 			maxHearts: 0,
 			block: 1,
 			first: 1,
-			list: ['apila', 'tronco', 'salto'],
+			list: ['apila', 'tronco', 'salto', 'infla'],
 			speed: 12,
 			hearts: { u1: 0, u2: 0 },
-			results: { u1: [1, 0, null], u2: [null, null, null] },
-			extra: { u1: [3, 0, null], u2: [null, null, null] },
+			results: { u1: [1, 0, null, null], u2: [null, null, null, null] },
+			extra: { u1: [3, 0, null, null], u2: [null, null, null, null] },
 			passed: { u1: 0, u2: 0 },
 			points: { u1: 0, u2: 0 },
 			last: null,
@@ -104,7 +104,7 @@ describe('readCambioGame', () => {
 			maxHearts: 0,
 			hearts: { u1: 0, u2: 0 },
 			shared: null,
-			list: ['apila', 'tronco', 'salto'],
+			list: ['apila', 'tronco', 'salto', 'infla'],
 		});
 	});
 

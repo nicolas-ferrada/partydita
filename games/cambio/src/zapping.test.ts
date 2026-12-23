@@ -50,9 +50,9 @@ const stripOf = (html: string): string[] => {
 	return [...list.matchAll(/<li[^>]*>([^<]*)<\/li>/g)].map(([, line]) => line ?? '');
 };
 
-/** One player's tally of the round's 3 microgames, and their points in it, as the strip says them. */
+/** One player's tally of the round's 4 microgames, and their points in it, as the strip says them. */
 const tallied = (name: string, made: number, points: number): string =>
-	[t('tally.of', { name, made, count: 3 }), t('total.of', { name, count: points })].join('. ');
+	[t('tally.of', { name, made, count: 4 }), t('total.of', { name, count: points })].join('. ');
 
 /** How many of the elements of class `name` there are, by their first class. */
 const countOf = (html: string, name: string): number =>
@@ -75,11 +75,11 @@ describe('¡Cambio! as a round of the Zapping', () => {
 
 	it('says before its one block how many microgames it has, in each language', () => {
 		for (const [language, words] of Object.entries(LANGUAGES)) {
-			const three = draw('ready', { words });
-			expect(three, language).toContain(words('news.start'));
-			expect(three, language).toContain(`data-words="${words('zapping.many', { count: 3 })}"`);
-			expect(saidOf(three), language).toBe(
-				[words('news.start'), words('zapping.many', { count: 3 })].join('. '),
+			const four = draw('ready', { words });
+			expect(four, language).toContain(words('news.start'));
+			expect(four, language).toContain(`data-words="${words('zapping.many', { count: 4 })}"`);
+			expect(saidOf(four), language).toBe(
+				[words('news.start'), words('zapping.many', { count: 4 })].join('. '),
 			);
 			const one = draw('ready', { words, view: { ...ZAPPING_VIEWS.ready, list: ['salto'] } });
 			expect(one, language).toContain(`data-words="${words('zapping.one')}"`);
@@ -93,7 +93,7 @@ describe('¡Cambio! as a round of the Zapping', () => {
 		// Ana made the first, Dani missed it, and the rest is to come.
 		expect(countOf(html, 'pip made')).toBe(1);
 		expect(countOf(html, 'pip missed')).toBe(1);
-		expect(countOf(html, 'pip open')).toBe(10);
+		expect(countOf(html, 'pip open')).toBe(14);
 		expect(stripOf(html)).toEqual([
 			tallied('Beto', 0, 0),
 			tallied('Ana', 1, 2),
@@ -111,7 +111,7 @@ describe('¡Cambio! as a round of the Zapping', () => {
 	});
 
 	it('counts the player’s own verdict in their tally as soon as their private view says it', () => {
-		const own = { block: 1, results: [{ ok: true, precision: 700, extra: 1 }, null, null] };
+		const own = { block: 1, results: [{ ok: true, precision: 700, extra: 1 }, null, null, null] };
 		expect(stripOf(draw('playing', { own }))[0]).toBe(tallied('Beto', 1, 1));
 		// Another block's says nothing of this one.
 		const stale = { ...own, block: 2 };
@@ -123,9 +123,9 @@ describe('¡Cambio! as a round of the Zapping', () => {
 		expect(countOf(html, 'extra')).toBe(4);
 		expect(stripOf(html)).toEqual([
 			tallied('Beto', 2, 3),
-			tallied('Ana', 2, 3),
+			tallied('Ana', 3, 3),
 			tallied('Caro', 0, 0),
-			tallied('Dani', 2, 4),
+			tallied('Dani', 3, 4),
 		]);
 		expect(saidOf(html)).toContain(t('waiting'));
 	});

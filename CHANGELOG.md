@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.77.1
+
+- **¡Cambio! in Shuffle is four microgames.** A round used to bring one, two or three at random, and a single one was over before it began. Now it's always four different ones, and the wheel says so.
+
 ## 0.77.0
 
 - **¡Cambio! is all taps.** The microgames where you held and let go are played by tapping too: the balloon, the stick and the jump grow on their own until you tap.

@@ -168,10 +168,10 @@ describe('the strip of hearts', () => {
 		expect(strip).toEqual({
 			mode: 'zapping',
 			rows: [
-				{ id: BETO, verdicts: [null, null, null], you: true },
-				{ id: ANA, verdicts: [1, null, null], you: false },
-				{ id: CARO, verdicts: [null, null, null], you: false },
-				{ id: DANI, verdicts: [0, null, null], you: false },
+				{ id: BETO, verdicts: [null, null, null, null], you: true },
+				{ id: ANA, verdicts: [1, null, null, null], you: false },
+				{ id: CARO, verdicts: [null, null, null, null], you: false },
+				{ id: DANI, verdicts: [0, null, null, null], you: false },
 			],
 		});
 		expect(heartsBy(strip)).toEqual({});
@@ -196,9 +196,9 @@ describe('the strip of hearts', () => {
 			],
 		};
 		const strip = stripOf(zapping, own, BETO);
-		expect(strip.mode === 'zapping' && strip.rows[0]?.verdicts).toEqual([0, 1, null]);
+		expect(strip.mode === 'zapping' && strip.rows[0]?.verdicts).toEqual([0, 1, null, null]);
 		// Nobody else's.
-		expect(strip.mode === 'zapping' && strip.rows[1]?.verdicts).toEqual([1, null, null]);
+		expect(strip.mode === 'zapping' && strip.rows[1]?.verdicts).toEqual([1, null, null, null]);
 	});
 });
 
