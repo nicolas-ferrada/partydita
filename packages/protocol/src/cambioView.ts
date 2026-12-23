@@ -57,12 +57,15 @@ export type CambioMicrogame = (typeof CAMBIO_MICROGAMES)[number];
 /** How hard a block is: its level, from 1 to 3. */
 export type CambioLevel = 1 | 2 | 3;
 
-/** A player's verdict on one microgame of the block: 1 passed, 0 failed, null not yet. */
+/**
+ * A player's verdict on one microgame of the block: 1 passed; 0 failed, by a miss before its goal,
+ * or its goal not reached; null not yet.
+ */
 export type CambioVerdict = 1 | 0 | null;
 
 /**
  * Each player's points in each of a block's microgames, by id and microgame: what they cleared past
- * its goal, 0 for a failure or nothing past it, null not known.
+ * its goal, whether they passed it or not, 0 for nothing past it, null not known.
  */
 export type CambioExtras = Readonly<Record<string, readonly (number | null)[]>>;
 
