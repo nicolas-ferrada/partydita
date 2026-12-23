@@ -2,6 +2,13 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.76.0
+
+- **Your character greets you.** The first screen shows your character big and moving, and you play as that character from your first moment in the plaza. Change it whenever you like.
+- **Play gets you to the table in about a second.** The games load while you pick your name, and tapping Play now takes you straight to your seat. Before, it took about three seconds, with the table still loading after the tap.
+- **Play glows.** Once the first screen has settled, Play pulses three times to show where to start.
+- **A simpler first screen from a video or an ad.** If a link from a profile or an ad brings you in, the keyboard no longer opens on its own, and it asks only for Play, without the Discord and Google sign-ins.
+
 ## 0.75.1
 
 - **The Zapping says when its games need more players.** With 2 people and only the 21 and Doodle Chain picked, every round was the 21, and two games that need 3 ended at once. Now Start waits, saying "Not enough players", and under the options the host reads how many the Zapping needs with these games: add a bot, invite someone or pick other games.
