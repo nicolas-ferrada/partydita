@@ -1,8 +1,8 @@
-import type { RoomConnection, RoomConnectionState } from '@partydita/core';
+import type { RoomConnection, RoomConnectionState, RoomSnapshot, Timers } from '@partydita/core';
 import type { RoomRef } from '@partydita/protocol';
 import type { Plaza, TableId } from '@partydita/plaza';
 import { describe, expect, it } from 'vitest';
-import { createPlay } from './play';
+import { createPlay, ENTRY_WAIT } from './play';
 import type { RoomsState } from './rooms';
 import { createViews, type View } from './views';
 
@@ -33,6 +33,33 @@ function fakeConnection(start: RoomConnectionState = { phase: 'connecting' }) {
 }
 
 const IN = { phase: 'in', room: {} } as unknown as RoomConnectionState;
+
+/** Timers the test runs, the entry's wait among them, which says how long it is. */
+function fakeTimers() {
+	const due = new Map<number, { readonly ms: number; readonly run: () => void }>();
+	let last = 0;
+	const timers: Timers = {
+		setTimeout(run, ms) {
+			due.set(++last, { ms, run });
+			return last;
+		},
+		clearTimeout(id) {
+			due.delete(id);
+		},
+	};
+	return {
+		timers,
+		/** Runs every timer due by then, `ms` after it was set. */
+		pass(ms: number) {
+			for (const [id, timer] of [...due]) {
+				if (timer.ms > ms) continue;
+				due.delete(id);
+				timer.run();
+			}
+		},
+		pending: () => due.size,
+	};
+}
 
 /** The player's own room, whose stay `stay` drives. */
 const home = (stay: ReturnType<typeof fakeConnection>): RoomsState => ({
@@ -80,6 +107,7 @@ function setUp(start: RoomsState) {
 	const rooms = fakeRooms(start, calls);
 	let view: View = { kind: 'plaza' };
 	let covered = false;
+	const clock = fakeTimers();
 	const play = createPlay({
 		rooms,
 		views: {
@@ -99,11 +127,13 @@ function setUp(start: RoomsState) {
 		},
 		table: 'games',
 		covered: () => covered,
+		timers: clock.timers,
 	});
 	return {
 		play,
 		rooms,
 		calls,
+		clock,
 		cover: (on: boolean) => void (covered = on),
 		atTable: () =>
 			void (view = { kind: 'table', table: 'games', plazaHidden: false, audience: false }),
@@ -288,114 +318,210 @@ describe('the entry’s Play', () => {
 		connection: stay.connection,
 	});
 
-	it('sits the new player at the public room’s table as their start looks for it', async () => {
+	/** What the table shows first, loading: the rooms it was asked for, and the hand that settles it. */
+	function tableCode() {
+		const asked: RoomSnapshot[] = [];
+		let settle: () => void = () => {};
+		const ready = (room: RoomSnapshot) => {
+			asked.push(room);
+			return new Promise<void>((resolve) => (settle = resolve));
+		};
+		return { ready, asked, came: () => settle() };
+	}
+
+	/** Whether the entry stays, as Play says it now. */
+	const entering = (play: ReturnType<typeof setUp>['play']) => play.entering.state;
+
+	it('keeps the entry until the public room has the player and its table’s first look came, then sits them', async () => {
 		const stay = fakeConnection();
-		const { play, rooms, calls, view } = setUp(WAITING);
-		// The press sends its request: nobody is in yet.
-		play.pressFromEntry();
-		expect(calls).toEqual([]);
+		const { play, rooms, calls, view, clock } = setUp(WAITING);
+		const code = tableCode();
+		// The press sends its request: nobody is in yet, and the entry stays, pressed.
+		play.pressFromEntry(code.ready);
+		expect(entering(play)).toBe(true);
 		rooms.set(PUBLIC_ON_ITS_WAY);
-		// At once, as Play does while the room is on its way: no second press.
-		expect(calls).toEqual(['sit games']);
 		rooms.set(publicRoom(stay));
+		await settle();
+		expect(calls).toEqual([]);
+		expect(code.asked).toEqual([]);
+		// In: what its table shows first is asked for, for that room, and the entry waits for it.
 		stay.set(IN);
 		await settle();
+		expect(code.asked).toEqual([(IN as { room: RoomSnapshot }).room]);
+		expect(calls).toEqual([]);
+		expect(entering(play)).toBe(true);
+		code.came();
+		await settle();
+		// The entry goes as the player sits: the table opens ready, with no second press.
 		expect(calls).toEqual(['sit games']);
 		expect(view()).toBe('table');
+		expect(entering(play)).toBe(false);
+		expect(clock.pending()).toBe(0);
 		expect(rooms.following()).toBe(0);
 		expect(stay.following()).toBe(0);
 	});
 
-	it('leaves every other start in the plaza: with friends, a link, home, or none at all', async () => {
+	it('sits the player at once where the table’s first look came before the room', async () => {
+		const { play, rooms, calls } = setUp(WAITING);
+		play.pressFromEntry(() => Promise.resolve());
+		rooms.set(publicRoom(fakeConnection(IN)));
+		await settle();
+		expect(calls).toEqual(['sit games']);
+		expect(entering(play)).toBe(false);
+	});
+
+	it('leaves every other start in the plaza, the entry going: with friends, a link, home, or none at all', async () => {
 		for (const start of [
 			// "Create a room with friends", streamer mode or the Daily Trivia's link: their own room.
 			{ kind: 'finding', way: 'mine' },
 			// An entry opened from a room's link: its room.
 			{ kind: 'finding', way: 'code', code: 'KMRT' },
 			{ kind: 'finding', way: 'activity' },
+			{ kind: 'room', room: ROOM, way: 'mine', connection: fakeConnection(IN).connection },
 			REFUSED,
 			{ kind: 'suspended', ban: { reason: 'other', until: null } },
 		] as RoomsState[]) {
-			const { play, rooms, calls, view } = setUp(WAITING);
-			play.pressFromEntry();
+			const { play, rooms, calls, view, clock } = setUp(WAITING);
+			play.pressFromEntry(() => Promise.resolve());
 			rooms.set(start);
 			await settle();
 			expect(calls, JSON.stringify(start)).toEqual([]);
 			expect(view()).toBe('plaza');
+			expect(entering(play)).toBe(false);
+			expect(clock.pending()).toBe(0);
 			expect(rooms.following()).toBe(0);
 		}
 	});
 
-	it('sits nobody where the entry wasn’t pressed, as a player who comes back signed in', () => {
-		const { rooms, calls } = setUp(WAITING);
+	it('keeps the entry through a public room that didn’t come, and sits the player at their own room’s table', async () => {
+		const stay = fakeConnection();
+		const { play, rooms, calls, view } = setUp(WAITING);
+		const code = tableCode();
+		play.pressFromEntry(code.ready);
 		rooms.set(PUBLIC_ON_ITS_WAY);
+		// The servers full, say: the start takes the player to their own room, with nothing said.
+		rooms.set({ kind: 'finding', way: 'mine' });
+		rooms.set({ kind: 'room', room: ROOM, way: 'mine', connection: stay.connection });
+		stay.set(IN);
+		await settle();
 		expect(calls).toEqual([]);
+		expect(entering(play)).toBe(true);
+		code.came();
+		await settle();
+		expect(calls).toEqual(['sit games']);
+		expect(view()).toBe('table');
+		expect(entering(play)).toBe(false);
 	});
 
-	it('sits the player once: a later start, as after signing out and in again, leaves them standing', async () => {
-		const { play, rooms, calls, view } = setUp(WAITING);
-		play.pressFromEntry();
+	it('sits nobody where the entry wasn’t pressed, as a player who comes back signed in', () => {
+		const { play, rooms, calls } = setUp(WAITING);
 		rooms.set(PUBLIC_ON_ITS_WAY);
-		// The session ended before the room came: back to the plaza, as Play's.
-		rooms.set(WAITING);
+		expect(calls).toEqual([]);
+		expect(entering(play)).toBe(false);
+	});
+
+	it('leaves the player in the plaza where the public room never lets them in, or stops at its door', async () => {
+		for (const end of [
+			{ phase: 'out', exit: { why: 'gone' } },
+			{ phase: 'door', streamers: ['Luna'] },
+		] as RoomConnectionState[]) {
+			const stay = fakeConnection();
+			const { play, rooms, calls, view } = setUp(WAITING);
+			play.pressFromEntry(() => Promise.resolve());
+			rooms.set(PUBLIC_ON_ITS_WAY);
+			rooms.set(publicRoom(stay));
+			stay.set(end);
+			await settle();
+			expect(calls, end.phase).toEqual([]);
+			expect(view()).toBe('plaza');
+			expect(entering(play)).toBe(false);
+			expect(stay.following()).toBe(0);
+		}
+	});
+
+	it('opens no table under the entry meanwhile: a tap on the table, or Play', async () => {
+		const stay = fakeConnection();
+		const { play, rooms, calls } = setUp(WAITING);
+		const code = tableCode();
+		play.pressFromEntry(code.ready);
+		rooms.set(publicRoom(stay));
+		play.press();
+		play.sit('games');
+		expect(calls).toEqual([]);
+		stay.set(IN);
+		code.came();
 		await settle();
-		expect(calls).toEqual(['sit games', 'back']);
-		rooms.set(PUBLIC_ON_ITS_WAY);
+		expect(calls).toEqual(['sit games']);
+	});
+
+	it('sits nobody under a cover as the table gets ready, nor later', async () => {
+		const stay = fakeConnection();
+		const { play, rooms, calls, cover } = setUp(WAITING);
+		const code = tableCode();
+		play.pressFromEntry(code.ready);
+		rooms.set(publicRoom(stay));
+		stay.set(IN);
+		cover(true);
+		code.came();
 		await settle();
-		expect(calls).toEqual(['sit games', 'back']);
-		expect(view()).toBe('plaza');
+		cover(false);
+		stay.set({ ...IN });
+		await settle();
+		expect(calls).toEqual([]);
+		expect(entering(play)).toBe(false);
 		expect(rooms.following()).toBe(0);
 	});
 
-	it('takes the player back to the plaza where the public room never lets them in', async () => {
+	it('past its wait, lets the entry go and sits the player as the room is on its way, as any press does', async () => {
 		const stay = fakeConnection();
-		const { play, rooms, calls, view } = setUp(WAITING);
-		play.pressFromEntry();
+		const { play, rooms, calls, clock } = setUp(WAITING);
+		play.pressFromEntry(tableCode().ready);
 		rooms.set(PUBLIC_ON_ITS_WAY);
-		rooms.set(publicRoom(stay));
-		stay.set({ phase: 'out', exit: { why: 'gone' } } as RoomConnectionState);
-		await settle();
-		expect(calls).toEqual(['sit games', 'back']);
-		expect(view()).toBe('plaza');
-	});
-
-	it('leaves a player who went back meanwhile in the plaza as the room comes', async () => {
-		const stay = fakeConnection();
-		const { play, rooms, calls, view, backToPlaza } = setUp(WAITING);
-		play.pressFromEntry();
-		rooms.set(PUBLIC_ON_ITS_WAY);
-		backToPlaza();
+		clock.pass(ENTRY_WAIT - 1);
+		expect(entering(play)).toBe(true);
+		clock.pass(ENTRY_WAIT);
+		expect(entering(play)).toBe(false);
+		// The table at once, the room on its way, as Play's press takes it there.
+		expect(calls).toEqual(['sit games']);
 		rooms.set(publicRoom(stay));
 		stay.set(IN);
 		await settle();
 		expect(calls).toEqual(['sit games']);
-		expect(view()).toBe('plaza');
-	});
-
-	it('sits nobody under a cover as the start begins, nor later', async () => {
-		const { play, rooms, calls, cover } = setUp(WAITING);
-		play.pressFromEntry();
-		cover(true);
-		rooms.set(PUBLIC_ON_ITS_WAY);
-		cover(false);
-		await settle();
-		rooms.set({
-			kind: 'room',
-			room: ROOM,
-			way: 'public',
-			connection: fakeConnection(IN).connection,
-		});
-		await settle();
-		expect(calls).toEqual([]);
 		expect(rooms.following()).toBe(0);
 	});
 
-	it('waits for the start of the last press alone, as after a nickname the server refused', async () => {
-		const { play, rooms, calls } = setUp(WAITING);
-		play.pressFromEntry();
-		play.pressFromEntry();
-		expect(rooms.following()).toBe(1);
+	it('past its wait with the room in, sits the player whatever its table still waits for', async () => {
+		const { play, rooms, calls, clock } = setUp(WAITING);
+		play.pressFromEntry(tableCode().ready);
+		rooms.set(publicRoom(fakeConnection(IN)));
+		await settle();
+		expect(calls).toEqual([]);
+		clock.pass(ENTRY_WAIT);
+		expect(calls).toEqual(['sit games']);
+		expect(entering(play)).toBe(false);
+	});
+
+	it('past its wait before the player is in, lets the entry go, and sits them once their start begins', async () => {
+		const { play, rooms, calls, clock } = setUp(WAITING);
+		play.pressFromEntry(tableCode().ready);
+		clock.pass(ENTRY_WAIT);
+		expect(entering(play)).toBe(false);
+		expect(calls).toEqual([]);
 		rooms.set(PUBLIC_ON_ITS_WAY);
+		await settle();
+		expect(calls).toEqual(['sit games']);
+	});
+
+	it('waits for the start of the last press alone, as after a nickname the server refused', async () => {
+		const { play, rooms, calls, clock } = setUp(WAITING);
+		play.pressFromEntry(tableCode().ready);
+		play.pressFromEntry(() => Promise.resolve());
+		await settle();
+		expect(entering(play)).toBe(true);
+		// Its rooms and its stay, and one wait.
+		expect(rooms.following()).toBe(2);
+		expect(clock.pending()).toBe(1);
+		rooms.set(publicRoom(fakeConnection(IN)));
 		await settle();
 		expect(calls).toEqual(['sit games']);
 	});
@@ -410,7 +536,13 @@ describe('every way to the table', () => {
 	function onThePage(start: RoomsState) {
 		const rooms = fakeRooms(start);
 		const views = createViews(() => false);
-		const play = createPlay({ rooms, views, table: 'games', covered: () => false });
+		const play = createPlay({
+			rooms,
+			views,
+			table: 'games',
+			covered: () => false,
+			timers: fakeTimers().timers,
+		});
 		let tap: (table: TableId) => void = () => {};
 		const plaza = {
 			sitAt() {},

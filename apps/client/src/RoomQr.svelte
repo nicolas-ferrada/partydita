@@ -38,7 +38,7 @@
 	const encoder = untrack(() =>
 		createChunk((): Promise<typeof QrCode> => import('./qrCode'), version),
 	);
-	$effect(() => untrack(encoder.fetch));
+	$effect(() => void untrack(encoder.fetch));
 	const failed = $derived(encoder.failed);
 	const squares = $derived(encoder.module?.qrSquares(link));
 </script>

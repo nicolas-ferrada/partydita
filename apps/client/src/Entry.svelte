@@ -7,7 +7,8 @@
 	// field's end writes another; the field keeps its limit, and says it once the nickname reaches
 	// it. "Play" creates a guest with
 	// that nickname in the same press, as Enter in the field does, and sits them at the table of the
-	// public room it starts them in, and the consent under it says
+	// public room it starts them in, staying pressed until that table is ready (play.ts), and the
+	// consent under it says
 	// what that accepts: nothing is sent before it. Under "Play", where the entry wasn't opened from
 	// a room's link, "Create a room with friends" gets the player in the same way, but takes them to
 	// their own room rather than a public one, its Invite one press away (friendsStart.ts), and the
@@ -139,7 +140,7 @@
 		friendsChosen?: boolean;
 		/**
 		 * "Play"'s press, Enter's in the field too, as it sends its request: where the start goes to a
-		 * public room, the player sits at its table.
+		 * public room, the player sits at its table, the entry staying meanwhile, its "Play" pressed.
 		 */
 		onPlay?: (() => void) | undefined;
 		/**
@@ -213,13 +214,15 @@
 		chooseStart?.(friends);
 		if (!friends) onPlay?.();
 		const entered = await enterAsGuest(session, nickname, arrival, dressed);
+		// In, the entry goes, or stays pressed while Play waits for the public room's table.
+		if (entered.kind === 'in') return;
 		pressed = undefined;
 		if (entered.kind === 'maintenance') onMaintenance(() => enter(friends));
 		else if (entered.kind === 'refused') {
 			refused = entered.text;
 			field?.focus();
 			field?.select();
-		} else if (entered.kind !== 'in') {
+		} else {
 			failure = entered;
 			if (entered.kind === 'outdated') onOutdated();
 		}

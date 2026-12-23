@@ -97,7 +97,7 @@
 	const Screen = $derived(code.module?.default);
 	const Leave = $derived(code.module?.DailyLeave);
 	const failed = $derived(code.failed);
-	$effect(() => untrack(code.fetch));
+	$effect(() => void untrack(code.fetch));
 	// Whether the screen says what it shows is still on its way, today's status: undefined until it
 	// says, as it mounts under the shape.
 	let coming = $state<boolean>();

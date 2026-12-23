@@ -187,6 +187,7 @@
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
 	import {
+		gameEntry,
 		gameNameOf,
 		listedGames,
 		namesMissingGame,
@@ -733,9 +734,13 @@
 	const termsChanged = $derived(
 		asker === consent && consentState.current.kind === 'terms' && consentState.current.changed,
 	);
+	// Whether the entry stays after its Play got the player in, until the table opens ready.
+	const enteringState = $derived(fromStore(play.entering));
 	// Not while a provider's sign-in that came back is still on its way in.
 	const entry = $derived(
-		showsEntry(platform.identity, sessionState.current) && !pickingUp && !terms,
+		(showsEntry(platform.identity, sessionState.current) || enteringState.current) &&
+			!pickingUp &&
+			!terms,
 	);
 	// What the screen says in the player's place until they're in, but under "Before you play".
 	const signingStatus = $derived(
@@ -1198,11 +1203,11 @@
 	};
 
 	// The table whose panel shows, kept while the panel slides away so that it doesn't go blank, and
-	// Play's, as the panel opens unseen to be painted (below).
+	// Play's, as the panel opens unseen to be painted (below), or is there closed under the entry.
 	let lastTable: TableId | null = null;
 	const panelTable = $derived.by(() => {
 		if (view.kind === 'table') lastTable = view.table;
-		else if (warm === 'painting') lastTable ??= play.table;
+		else if (warm === 'painting' || underEntry) lastTable ??= play.table;
 		return lastTable;
 	});
 	const hostState = $derived(fromStore(host));
@@ -1438,6 +1443,27 @@
 	);
 	const GameLobby = $derived(lobbyCode.module?.default);
 	const fetchLobby = lobbyCode.fetch;
+	// The entry's Play: the table's code starts coming with the press, its lobby's and the games',
+	// the Zapping first, rather than once the plaza came, and the entry stays until the room has the
+	// player and the code of what it shows first came, the game it runs or picked, and the table's
+	// panel, closed under the entry, has drawn it, a frame for its game's lobby to mount and one to
+	// spare, so that the table opens on it rather than on its shape. What didn't come shows at the
+	// table, as it would.
+	let underEntry = $state(false);
+	const frame = () => new Promise(requestAnimationFrame);
+	const playFromEntry = (): void => {
+		preloadGames();
+		void fetchLobby();
+		play.pressFromEntry(({ view }) =>
+			Promise.all([
+				fetchLobby(),
+				gameEntry(games, view.game?.id ?? view.selectedGame?.id ?? '')?.load(),
+			]).then(() => {
+				underEntry = true;
+				return frame().then(frame);
+			}),
+		);
+	};
 	// Not again by itself after it failed, but as the table opens.
 	$effect(() => {
 		const opening = atTable;
@@ -1615,7 +1641,12 @@
 		<div class="chips">
 			<!-- While the player's room comes, as their own as the page opens, or as they go home, the
 			     chip's shape holds its place, and the chip fades in where it stood. -->
-			<Wait value={chipRoom} waiting={roomsNow.kind === 'finding'} label={i18n.t('room.loading')}>
+			<!-- Not under the entry, which says the player gets in on its own "Play". -->
+			<Wait
+				value={entry ? undefined : chipRoom}
+				waiting={roomsNow.kind === 'finding' && !entry}
+				label={i18n.t('room.loading')}
+			>
 				{#snippet shape()}
 					<span class="chip-shape">
 						<Skeleton surface height="var(--ui-size-float)" radius="float" />
@@ -1984,7 +2015,7 @@
 			relaunch={platform.relaunch}
 			chooseStart={friendsStart.choose}
 			friendsChosen={friendsStart.chosen}
-			onPlay={play.pressFromEntry}
+			onPlay={playFromEntry}
 			threeD={shown}
 		/>
 	</div>
