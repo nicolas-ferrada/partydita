@@ -81,6 +81,7 @@ describe('Tutti Frutti’s actions', () => {
 			'basta_disabled',
 			'too_early',
 			'basta_incomplete',
+			'blocked_word',
 		]);
 		expect(besides(tuttiFruttiSetObjection(2, 1, 0, true))).toEqual([
 			'wrong_phase',

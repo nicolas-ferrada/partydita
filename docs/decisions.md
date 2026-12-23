@@ -2690,7 +2690,6 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each player stepping aside only on their own screen, the others drawn where they tell:** two who never tell, as a bot or a player in the 2D plaza, stay one inside the other, and every walk that arrives late shows them so meanwhile.
   - **Changing the walk's shape,** to tell who steps aside: the room passes walks on knowing nothing of the plaza, and every screen already has what it needs to work it out.
 
-
 ## 2026-11-18 · A launch is a spring and a run back [D]
 
 - **Decision [D]:** the founder tried the launch to the fountain and found it read as levitation, lifted off the seat and carried back in a hop; they asked for a spring under the pouf that throws the impostor, and the impostor running back to their pouf on foot, wet: the run back is the joke (`architecture.md` § 3.4).
@@ -4451,6 +4450,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternative:** "With bots: no XP", which at 339 CSS px still pushes "Start" to a second row.
 - **What it amends:** 2026-12-12's "A public room seats its own bots", whose kind line stays as it was; only the warning it stands in for is shorter.
 - [M: `table/lobby-practice` in `npm run check:a11y`, and its screenshots at 339×660, 390×844 and 1280×720. Not tested on a real phone or in Discord.]
+
+## 2026-12-23 · Tutti Frutti says a word isn't allowed while it can still be changed [D]
+
+- **Decision:** the founder's call (2026-12-23): instead of letting a player write a word on the moderation list and voiding it in the review, the game doesn't let them send it. The server no longer keeps such an answer, and tells its author alone which text it refused (`blocked` in the private view, `packages/protocol/src/tuttiFruttiPrivate.ts`); the field says "Word not allowed: try another" while it holds that text.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The server decides, the field shows:** the list isn't in the app, since anyone can read this repo and its build, and it's stricter while someone streams. So the mark comes with the save, once the player stops typing for a moment or leaves the field, not at each key.
+  - **The mark is on the text, not on the field:** it goes as the player changes a letter, with nothing to wait for, and comes back if they write the same again.
+  - **It doesn't count toward STOP!,** whose button says how many are left, as with a wrong letter.
+  - **What changed goes before STOP!:** a refused STOP! saves nothing, so the sheet sends what it still held first (`games/tutti_frutti/src/sheet.ts`). Otherwise, on a device whose button doesn't take the focus from the field, the player would read that a word isn't allowed, but not which.
+  - **If time runs out on it,** that category is empty, with nothing said to the others.
+- **Rejected alternatives:**
+  - **Refusing the whole save:** the rest of the sheet would be lost with it, while the clock runs.
+  - **Taking the word out of the field:** the player would see their text vanish without knowing why.
+- **What stays:** the review's "not allowed" line, for an answer kept before the list turned stricter, as someone began to stream mid-round, and for a server from before this change.
+- [M: unit tests: the private view read with and without `blocked`; the mark on the refused text alone, spaces aside, out of the count, and gone once it changes; the sheet sent before STOP! and once; the field drawn with it in English and Spanish. Its state in `npm run check:a11y` (`tutti_frutti/writing/blocked-word`), and its screenshots at 339×660 in English, Spanish and Portuguese. Not tested on a real phone or in Discord.]
 
 ## 2026-12-23 · ¡Cambio! is one tap: nothing is held, a miss never ends the play, and there's time to read it [D]
 

@@ -279,6 +279,13 @@ export const PRIVATE = {
 		role: 'player',
 		answers,
 	}),
+	/** With what the player sent and the server didn't let through. */
+	blocked: (blocked: Readonly<Record<string, string>>) => ({
+		round: 2,
+		role: 'player',
+		answers: { animal: 'Moose' },
+		blocked,
+	}),
 	spectator: (round = 2) => ({ round, role: 'spectator' }),
 };
 

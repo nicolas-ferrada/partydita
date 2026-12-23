@@ -26,6 +26,7 @@ export const es: GameTranslation<typeof en> = {
 	'writing.allWith': 'Todo con {letter}',
 	'writing.hint': '{letter}…',
 	'writing.wrong': 'No empieza con {letter}',
+	'writing.blocked': 'Palabra no permitida: prueba con otra',
 	'writing.article': 'Solo el artículo empieza con {letter}: se vota',
 	'writing.filled': '{filled}/{total}',
 	'writing.basta': '¡BASTA!',

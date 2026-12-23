@@ -35,6 +35,17 @@ describe('markOf', () => {
 		expect(markOf(`el ${decomposed}`, 'E', SPANISH)).toEqual({ filled: true, says: 'article' });
 	});
 
+	it('says a word isn’t allowed while the field holds what the server refused, and only then', () => {
+		const blocked = { filled: false, says: 'blocked' };
+		expect(markOf('Mean word', 'M', ENGLISH, 'Mean word')).toEqual(blocked);
+		// The server takes the spaces out before it compares.
+		expect(markOf('  Mean   word ', 'M', ENGLISH, 'Mean word')).toEqual(blocked);
+		// Before the letter: it's the first thing to change.
+		expect(markOf('Bad word', 'M', ENGLISH, 'Bad word')).toEqual(blocked);
+		expect(markOf('Mean words', 'M', ENGLISH, 'Mean word')).toEqual({ filled: true, says: null });
+		expect(markOf('', 'M', ENGLISH, 'Mean word')).toEqual({ filled: false, says: null });
+	});
+
 	it('agrees with the protocol’s check on every status', () => {
 		for (const answer of ['Mango', 'the Moon', 'the Tower', 'Apple', 'x', '', 'Ñu', 'ñu']) {
 			const status = checkTuttiFruttiLetter(answer, 'M', ENGLISH);
@@ -49,10 +60,17 @@ describe('markOf', () => {
 
 describe('filledOf', () => {
 	it('counts the answers that start with the letter, or only through their article', () => {
-		expect(filledOf(['Monkey', 'the Tiger', 'Dog', '', 'M', 'Mauve'], 'M', ENGLISH)).toBe(2);
-		expect(filledOf(['Monkey', 'the Mars', 'Mauve'], 'M', ENGLISH)).toBe(3);
-		expect(filledOf(['the Apple', 'Tiger', 'Apple'], 'T', ENGLISH)).toBe(2);
-		expect(filledOf([], 'M', ENGLISH)).toBe(0);
+		const filled = (answers: readonly string[], letter: string): number =>
+			filledOf(answers.map((answer) => markOf(answer, letter, ENGLISH)));
+		expect(filled(['Monkey', 'the Tiger', 'Dog', '', 'M', 'Mauve'], 'M')).toBe(2);
+		expect(filled(['Monkey', 'the Mars', 'Mauve'], 'M')).toBe(3);
+		expect(filled(['the Apple', 'Tiger', 'Apple'], 'T')).toBe(2);
+		expect(filled([], 'M')).toBe(0);
+	});
+
+	it('leaves out one the server didn’t let through', () => {
+		const marks = [markOf('Monkey', 'M', ENGLISH), markOf('Mauve', 'M', ENGLISH, 'Mauve')];
+		expect(filledOf(marks)).toBe(1);
 	});
 });
 
