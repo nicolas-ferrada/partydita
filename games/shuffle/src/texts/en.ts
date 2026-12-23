@@ -65,6 +65,11 @@ export const en = {
 
 	// The lobby: the advanced options, which the pace sets too.
 	'lobby.pickGame': 'Pick a game',
+	// With the games on, the Zapping needs more players than the room has: why Start is dimmed, under
+	// it, and over it, under the options, how many it needs and the ways to get there.
+	'lobby.fewShort': 'Not enough players',
+	'lobby.fewest':
+		'With these games, the Zapping needs {count} players. Add a bot, invite someone or pick other games.',
 	// A public room's lobby: its wheel, as screen readers hear it, the games' names joined, and how
 	// the match plays, its rounds from the options the room holds, the last one doubled or not.
 	'lobby.wheelGames': 'A wheel with {games}',

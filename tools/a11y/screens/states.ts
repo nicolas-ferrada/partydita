@@ -1282,6 +1282,19 @@ const ROOM: readonly State[] = [
 		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
+	// The Zapping's lobby as its host reads it with two in the room and games on that need three:
+	// "Start" dimmed, with how many it needs and how to get there under it.
+	stateOf('table/lobby-zapping-short', LOBBY, {
+		room: {
+			...HOSTED_ROOM,
+			people: PEOPLE.filter(({ id }) => id === ANA || id === BETO),
+			selected: {
+				id: 'shuffle',
+				options: { stages: 5, games: ['twenty_one', 'doodle_chain'], doubleLast: true },
+			},
+		},
+		steps: [SIT],
+	}),
 	// The lobby's (+) open, as its host reads it with room for a bot: inviting friends or adding a bot.
 	stateOf('table/lobby-add', '.lobby .adds', {
 		room: {
