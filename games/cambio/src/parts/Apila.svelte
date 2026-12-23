@@ -6,7 +6,8 @@
 	// the tower, and the next crate is as narrow as what stayed. One that lands right on the middle
 	// isn't cut: it glows, and a note rises over it, higher with each one in a row. Landed, the trolley
 	// goes back for the next one at the other end. One with too little of it over the crate below
-	// tumbles down beside the tower. At level 3 the tower sways, more at the top. With less motion
+	// tumbles down beside the tower, and another comes a moment later. At level 3 the tower sways, more
+	// at the top. With less motion
 	// asked for, what was cut off and the crate that fell are simply on the ground, the second tipped
 	// over, and the note stays still.
 	import type { Character } from '@partydita/protocol';

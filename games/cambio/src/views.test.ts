@@ -97,7 +97,7 @@ describe('the strip of hearts', () => {
 			block: 2,
 			results: [{ ok: false, precision: 0, extra: 0 }, null],
 		};
-		expect(unshownFails(playing, own, BETO)).toBe(1);
+		expect(unshownFails(playing, own, BETO, [])).toBe(1);
 		const strip = stripOf(playing, own, BETO);
 		expect(strip.mode === 'last' && strip.rows[0]).toMatchObject({ id: BETO, hearts: 2 });
 		expect(stripOf(duo, own, BETO)).toMatchObject({ hearts: 2 });
@@ -107,7 +107,7 @@ describe('the strip of hearts', () => {
 			hearts: { ...playing.hearts, [BETO]: 2 },
 			results: { ...playing.results, [BETO]: [0, null, null, null] as const },
 		};
-		expect(unshownFails(shown, own, BETO)).toBe(0);
+		expect(unshownFails(shown, own, BETO, [])).toBe(0);
 	});
 
 	it('takes every heart for a failure in sudden death', () => {
@@ -118,14 +118,41 @@ describe('the strip of hearts', () => {
 
 	it('keeps the heart for a miss past the goal, which the room passes', () => {
 		const own: CambioPrivateView = { block: 2, results: [{ ok: true, precision: 640, extra: 0 }] };
-		expect(unshownFails(playing, own, BETO)).toBe(0);
+		expect(unshownFails(playing, own, BETO, [])).toBe(0);
 		const strip = stripOf(playing, own, BETO);
 		expect(strip.mode === 'last' && strip.rows[0]).toMatchObject({ id: BETO, hearts: 3 });
 	});
 
+	it('takes the heart as the device sees the player fail, once, until the room says', () => {
+		const heartsNow = (view: CambioView, own: CambioPrivateView, fails: readonly number[]) =>
+			heartsBy(stripOf(view, own, BETO, fails))[BETO];
+		expect(heartsNow(playing, null, [])).toBe(3);
+		expect(heartsNow(playing, null, [0])).toBe(2);
+		expect(stripOf(duo, null, BETO, [0])).toMatchObject({ hearts: 2 });
+		// The room's verdict, the same: the heart isn't taken twice, as its own view says it or as
+		// everyone's does.
+		const verdict = (ok: boolean): CambioPrivateView => ({
+			block: 2,
+			results: [{ ok, precision: 0, extra: 0 }],
+		});
+		expect(heartsNow(playing, verdict(false), [0])).toBe(2);
+		const told = {
+			...playing,
+			hearts: { ...playing.hearts, [BETO]: 2 },
+			results: { ...playing.results, [BETO]: [0, null, null, null] as const },
+		};
+		expect(heartsNow(told, null, [0])).toBe(2);
+		// The room decides: where it passes what the device saw fail, the heart is back.
+		expect(heartsNow(playing, verdict(true), [0])).toBe(3);
+		// A second one in the same block costs another.
+		expect(heartsNow(told, null, [0, 1])).toBe(1);
+		// Nobody else's change.
+		expect(heartsBy(stripOf(playing, null, BETO, [0]))[ANA]).toBe(4);
+	});
+
 	it('ignores a private view of another block', () => {
 		const own: CambioPrivateView = { block: 1, results: [{ ok: false, precision: 0, extra: 0 }] };
-		expect(unshownFails(playing, own, BETO)).toBe(0);
+		expect(unshownFails(playing, own, BETO, [])).toBe(0);
 	});
 
 	it('tells who lost hearts, and how many', () => {
@@ -148,6 +175,14 @@ describe('the strip of hearts', () => {
 			],
 		});
 		expect(heartsBy(strip)).toEqual({});
+		// The player's own miss marks its microgame as the device sees it.
+		const missed = stripOf(zapping, null, BETO, [1]);
+		expect(missed.mode === 'zapping' && missed.rows.map(({ verdicts }) => verdicts[1])).toEqual([
+			0,
+			null,
+			null,
+			null,
+		]);
 		expect(strip.mode === 'zapping' && strip.rows.map(madeOf)).toEqual([0, 1, 0, 0]);
 	});
 

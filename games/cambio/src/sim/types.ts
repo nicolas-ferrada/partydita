@@ -21,15 +21,9 @@ export const MICROGAMES = ['infla', 'cuerda', 'carril', 'apila', 'puente', 'salt
 export type MicrogameId = (typeof MICROGAMES)[number];
 
 /**
- * How a microgame is played. `tap`: it acts on a finger down alone, so holding on never harms it. `hold`: on a finger
- * down and its up, so how long it was held decides. Neither reads a swipe.
- */
-export type Control = 'tap' | 'hold';
-
-/**
- * How a microgame ended: passed or not (its goal cleared), how well the goal was played (0 to
- * 1000; 0 when it failed), and its points: one for each moment cleared past the goal (0 when it
- * failed). The points never cost a heart (goal.ts).
+ * How a microgame ended: passed or not (its goal cleared, with no miss before it), how well the goal
+ * was played (0 to 1000; 0 when it failed), and its points: one for each moment cleared past the
+ * goal, passed or not. The points never cost a heart (goal.ts).
  */
 export interface Outcome {
 	readonly passed: boolean;
@@ -47,21 +41,29 @@ export interface Tally {
 	readonly cleared: number;
 }
 
+/** What every microgame's state holds besides its own: the tick it is at, and its misses (goal.ts). */
+export interface Playing {
+	readonly tick: number;
+	/** A miss came before the goal was cleared: the microgame is failed, whatever comes after. */
+	readonly missed: boolean;
+	/** Ticks left of the pause a miss leaves (0: none): the world holds still, and a tap does nothing. */
+	readonly hurt: number;
+}
+
 /**
  * One microgame: a pure state machine stepped 60 times a second. [speed] is in tenths (10 is ×1.0,
- * 15 is ×1.5). Every number in a state is an integer. It is played as goal.ts says: a goal that
- * passes it, then more of the same until its time is up.
+ * 14 is ×1.4). Every number in a state is an integer. It is played with taps alone: it reads a
+ * finger down, and nothing else. It goes as goal.ts says: a goal that passes it, then more of the
+ * same until its time is up, and a miss never ends it.
  */
-export interface Microgame<S> {
+export interface Microgame<S extends Playing> {
 	readonly id: MicrogameId;
-	/** How it is played: what a screen shows before it, the same sign for every microgame played the same way. */
-	readonly control: Control;
 	/** How many ticks it is played for at [level] and [speed]. */
 	ticks(level: Level, speed: number): number;
 	init(seed: number, level: Level, speed: number): S;
 	/** The next tick, with the inputs of this tick in order: a new state, never the same object changed. */
 	step(state: S, input: readonly Kind[]): S;
-	/** Over before its time is up (a miss, or every moment there was cleared): further ticks change nothing. */
+	/** Over before its time is up, every moment there was behind: further ticks change nothing. */
 	done(state: S): boolean;
 	outcome(state: S): Outcome;
 	/** Its goal and the moments cleared so far: the mark a screen shows, and the points past it. */

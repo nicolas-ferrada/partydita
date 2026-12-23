@@ -1,9 +1,9 @@
 // One microgame as this device plays it: the shared simulation's state, stepped to the step the
-// server's clock is at, and the log of what the player did, which is what the room plays again to
-// decide. The two are kept the same: every input goes into the log at its step, and the simulation
-// takes it at that step, so that what the screen shows is what the room will find. An input that
-// comes after the simulation already took its step goes in at the next one, a frame late at most;
-// one past the play's end, or past the log's room, goes nowhere, here as in the room.
+// server's clock is at, and the log of the player's taps, which is what the room plays again to
+// decide. The two are kept the same: every tap goes into the log at its step, and the simulation
+// takes it at that step, so that what the screen shows is what the room will find. A tap that comes
+// after the simulation already took its step goes in at the next one, a frame late at most; one past
+// the play's end, or past the log's room, goes nowhere, here as in the room.
 import {
 	MAX_EVENTS,
 	MICROGAME,
@@ -26,23 +26,16 @@ export interface Board<Id extends MicrogameId = MicrogameId> {
 	/** The simulation's state now, and before its last step, which a frame draws between. */
 	readonly state: States[Id];
 	readonly before: States[Id];
-	/** What the player did, in order: the result's log. */
+	/** The player's taps, in order: the result's log. */
 	readonly log: readonly Entry[];
-	/** Its play has started: the button's state then is in the log. */
-	readonly started: boolean;
 	/**
-	 * Its run ended, on a miss or with every moment there was cleared, or its time is up: nothing
-	 * changes it any more. Its goal met isn't its end: it plays on.
+	 * Its time is up, or every moment there was is behind: nothing changes it any more. Neither its
+	 * goal met nor a miss is its end: it plays on.
 	 */
 	readonly over: boolean;
-	/**
-	 * Starts its play, with the button held down already, as through the order, or not: held, the
-	 * log starts with the press.
-	 */
-	start(held: boolean): void;
-	/** Takes an input at step `tick` of the play, as the server's clock placed it. */
-	input(kind: Kind, tick: number): void;
-	/** Steps the simulation on to step `tick`, or to its play's end, or until its run ends. */
+	/** Takes a tap at step `tick` of the play, as the server's clock placed it. */
+	tap(tick: number): void;
+	/** Steps the simulation on to step `tick`, or to its play's end. */
 	advanceTo(tick: number): void;
 	/** Steps it to its play's end, as time ran out: nothing more can come. */
 	finish(): void;
@@ -65,9 +58,8 @@ export function createBoard<Id extends MicrogameId>(
 	let state = game.init(seed, level, speed);
 	let before = state;
 	let tick = 0;
-	let started = false;
 	const log: Entry[] = [];
-	// The log's inputs the simulation hasn't taken yet: from this index on.
+	// The log's taps the simulation hasn't taken yet: from this index on.
 	let next = 0;
 
 	const ended = (): boolean => game.done(state);
@@ -86,24 +78,15 @@ export function createBoard<Id extends MicrogameId>(
 			return before;
 		},
 		log,
-		get started() {
-			return started;
-		},
 		get over() {
 			return over();
 		},
-		start(held) {
-			if (started) return;
-			started = true;
-			if (held) board.input('down', 0);
-		},
-		input(kind, at) {
-			if (!started) board.start(false);
+		tap(at) {
 			if (over() || log.length >= MAX_EVENTS) return;
 			const last = log[log.length - 1];
 			const placed = Math.max(Math.floor(at), tick, last ? last[0] : 0);
 			if (placed >= ticks) return;
-			log.push([placed, kind]);
+			log.push([placed, 'down']);
 		},
 		advanceTo(target) {
 			while (tick < Math.min(target, ticks) && !ended()) {

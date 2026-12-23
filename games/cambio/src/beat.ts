@@ -1,17 +1,15 @@
 // The beat under the blocks: a tick on each beat while a microgame shows, its tempo following the
-// view's speed, twice as fast at ×2.0, on the server's clock so that every device ticks together.
+// view's speed, on the server's clock so that every device ticks together.
 // Each microgame's beats are counted back from the end of its play, the change to the next one, so
 // that the change always lands on a beat: its last few beats are a fuse, louder ticks rising in
-// pitch, and the change itself a hit. Where the play is too short for ticks that close together to
-// be told apart, its fuse is the beat's own tick, and only the time bar burns. The beat rests
-// from the change until the next microgame's first beat, since the order and the payoff around it
-// are no whole number of beats. Between blocks, as each countdown shows, a jingle plays faster and
-// so higher as the speed rises, an octave up at ×2.0, and as much shorter, as the pause it plays
-// in is. The speed and the times are the view's: nothing here knows the room's rules. It's heard
-// only through the game's sound, so never with the sound off.
+// pitch, and the change itself a hit. The beat rests from the change until the next microgame's first
+// beat, since the order and the payoff around it are no whole number of beats. Between blocks, as
+// each countdown shows, a jingle plays faster and so higher as the speed rises, and as much shorter,
+// as the pause it plays in is. The speed and the times are the view's: nothing here knows the room's
+// rules. It's heard only through the game's sound, so never with the sound off.
 import type { SoundEffect } from '@partydita/game-kit';
 import type { CambioView } from '@partydita/protocol';
-import { playEndOf, playStartOf, type Moment } from './block';
+import { playEndOf, type Moment } from './block';
 import { msOf, type Slot } from './sim';
 
 /** The beat's tempo at ×1.0, in beats a minute. */
@@ -33,12 +31,6 @@ export const FUSE_BEATS = 3;
  */
 const FUSE_STEPS = [0, 4, 7] as const;
 
-/**
- * The longest play, in milliseconds, whose fuse only burns, and doesn't tick: a 4 s microgame's at
- * ×1.6, whose beats come 0.42 s apart.
- */
-export const SHORT_PLAY_MS = 2500;
-
 /** What plays as the change lands: a low hit. */
 export const HIT_SOUND: SoundEffect = 'basta';
 
@@ -58,7 +50,7 @@ export function beatMsOf(speed: number): number {
 	return 60_000 / bpmOf(speed);
 }
 
-/** How fast, and so how high, the jingle plays at `speed`: as it is at ×1.0, twice at ×2.0. */
+/** How fast, and so how high, the jingle plays at `speed`: as it is at ×1.0. */
 export function jingleRateOf(speed: number): number {
 	return speed / 10;
 }
@@ -75,11 +67,6 @@ export function beatsLeft(change: number, speed: number, now: number): number {
 /** Whether the fuse burns at `now`: within the last `FUSE_BEATS` beats before the change. */
 export function fuseLit(change: number, speed: number, now: number): boolean {
 	return now < change && beatsLeft(change, speed, now) <= FUSE_BEATS;
-}
-
-/** Whether a play of `playMs` milliseconds is long enough for its fuse to tick. */
-export function fuseTicks(playMs: number): boolean {
-	return playMs > SHORT_PLAY_MS;
 }
 
 /** How fast, and so how high, the fuse's tick `left` beats before the change plays. */
@@ -133,9 +120,8 @@ export function followBeat(sounds: BeatSounds): (at: BeatAt, now: number) => voi
 		const beat = `${view.block}:${moment.i}:${left}`;
 		if (beat !== last && now - at < BEAT_LATE_MS) {
 			if (left === 0) sounds.hit();
-			else if (left <= FUSE_BEATS && fuseTicks(change - playStartOf(slot, view.startsAt))) {
-				sounds.fuse(left);
-			} else sounds.beat();
+			else if (left <= FUSE_BEATS) sounds.fuse(left);
+			else sounds.beat();
 		}
 		last = beat;
 	};

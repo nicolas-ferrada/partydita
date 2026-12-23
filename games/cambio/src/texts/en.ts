@@ -13,28 +13,27 @@ export const en = {
 	// The game in a line, as it starts and in its lobby, and its rules in three, behind the "?".
 	startLine: 'One button, faster and faster!',
 	description: 'One-button microgames, one after another, faster and faster. Keep your hearts!',
-	rule1: 'Each microgame says one word: do it with one button, a tap, or a hold you let go.',
+	rule1: 'Each microgame says one word: do it by tapping at the right moment.',
 	rule2:
-		'Miss a microgame’s goal and you lose a heart; past it, every extra is a point. Every four microgames it gets faster.',
+		'Miss, or fall short of the goal, and you lose a heart but keep playing; past the goal, every extra is a point. Every four microgames it gets faster.',
 	rule3:
 		'With 3 or more, the last one standing wins. With 2, you share the hearts and chase your record.',
 	// As a round of the Zapping, the rules' last two in their place: no hearts, all play it all.
 	'zapping.rule2':
-		'Each microgame you make counts; past its goal, every extra is a point that breaks ties.',
+		'Each microgame you make without a miss counts; past its goal, every extra is a point that breaks ties.',
 	'zapping.rule3': 'No hearts in this round: everyone plays every microgame.',
 	// Under Start in the lobby, while another game is picked.
 	'lobby.pickGame': 'Pick a game',
 	// Each microgame's one word, its order.
-	'verb.infla': 'Pump!',
+	'verb.infla': 'Stop!',
 	'verb.cuerda': 'Jump!',
 	'verb.carril': 'Dodge!',
 	'verb.apila': 'Drop!',
 	'verb.puente': 'Cross!',
 	'verb.salto': 'Leap!',
 	'verb.tronco': 'Throw!',
-	// Its control's icon, as a screen reader says it.
-	'control.tap': 'Tap',
-	'control.hold': 'Hold, then let go',
+	// How it's played, as a screen reader says the finger that taps under it.
+	tap: 'Tap',
 	// The stage, for screen readers: the whole of it is the one button.
 	stage: 'The game: press anywhere on it, or Space',
 	watchStage: 'The game, as you watch it',
@@ -43,8 +42,10 @@ export const en = {
 	failed: 'Missed!',
 	// The goal met while the microgame goes on, as a screen reader hears it: the goal's mark shows it.
 	goal: 'Made it! Keep going for points',
-	// A miss past the goal, which costs no heart: drawn on the stage, and heard.
-	kept: 'Missed, but no heart lost!',
+	// A miss while the microgame goes on, as a screen reader hears it: before the goal, which costs the
+	// microgame, the stage drawing what it cost; and past it, which costs nothing.
+	missed: 'Missed! Keep playing',
+	kept: 'Missed, but you’d already made it!',
 	// Points past a microgame's goal, drawn by its mark and by each face, flying into their total, and
 	// each one's as a screen reader hears them, with their total in the match.
 	extra: '+{count}',

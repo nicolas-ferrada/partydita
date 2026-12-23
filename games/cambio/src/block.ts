@@ -32,7 +32,7 @@ export function slotsOf(
 export type Moment =
 	/** Before its first order, as its countdown. */
 	| { readonly kind: 'before' }
-	/** Microgame `i`'s order: its scene still, its verb and its control. */
+	/** Microgame `i`'s order: its scene still, its verb and the finger that taps. */
 	| { readonly kind: 'order'; readonly i: number }
 	/** Microgame `i`'s play, at its step `tick` from its play's start. */
 	| { readonly kind: 'play'; readonly i: number; readonly tick: number }

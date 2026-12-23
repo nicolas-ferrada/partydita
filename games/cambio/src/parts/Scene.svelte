@@ -1,24 +1,22 @@
 <script lang="ts">
 	// One microgame on the square: its drawing from the simulation's state, its star reacting to how
 	// it goes, and over it, its goal's mark, with the points past it as they come; through its order,
-	// its verb and its control's finger, in the same place and at the same size for both: a tap's
-	// taps twice, and a hold's presses down as a ring fills around it, or with less motion asked for,
-	// a hold's shows down in its full ring, and a tap's up, with none; through its play, the time left
-	// as a bar along the square's foot, which burns as a fuse in the last beats before the change, red
-	// with a spark at its end; and once it ended, a check or a cross in the corner, by its shape and
-	// not only its color, and where the run ended on a miss past the goal, that no heart was lost. It
-	// comes in as a TV changing channel, a single sweep of lines that fades within its order, and not
-	// at all with less motion asked for.
+	// its verb and a finger that taps once, or with less motion asked for, keeps still; through its
+	// play, the time left as a bar along the square's foot, which burns as a fuse in the last beats
+	// before the change, red with a spark at its end, and as a miss costs the microgame, the heart it
+	// cost, broken, for the moment the world holds still, or a cross where there are no hearts, while
+	// the play goes on; and once it ended, a check or a cross in the corner, by its shape and not only
+	// its color. It comes in as a TV changing channel, a single sweep of lines that fades within its
+	// order, and not at all with less motion asked for.
 	import type { GameTranslate } from '@partydita/game-kit';
 	import { lessMotion } from '@partydita/game-kit/motion';
 	import type { Character } from '@partydita/protocol';
-	import { FINGER } from '../icons';
+	import { FINGER, HEART_BROKEN } from '../icons';
 	import { VERBS } from '../microgames';
-	import { orderLook } from '../order';
-	import { poseOf, reactionOf } from '../reaction';
+	import { fingerDown } from '../order';
+	import { growsIn, poseOf, reactionOf } from '../reaction';
 	import type { Run } from '../run';
 	import type { Shown } from '../runner';
-	import { MICROGAME } from '../sim';
 	import type { en } from '../texts/en';
 	import Apila from './Apila.svelte';
 	import Carril from './Carril.svelte';
@@ -51,28 +49,28 @@
 
 	const scene = $derived(shown.scene);
 	const run = $derived(shown.run);
-	const control = $derived(MICROGAME[scene.id].control);
 	// Read as the microgame comes: each one's scene is its own.
 	const still = lessMotion();
-	const cue = $derived(orderLook(control, shown.orderAt, still));
-	// Holding the button strains where holding plays: blowing up a balloon, growing a stick, charging
-	// a jump.
-	const held = $derived('held' in scene.state && scene.state.held);
+	const pressed = $derived(fingerDown(shown.orderAt, still));
 	const pose = $derived(
-		poseOf(reactionOf({ out, passed: shown.passed, missed: run.missed, held }), scene.id),
+		poseOf(
+			reactionOf({ out, passed: shown.passed, hurt: run.hurt, grows: growsIn(scene) }),
+			scene.id,
+		),
 	);
 	const points = $derived(run.extra > 0 ? t('extra', { count: run.extra }) : null);
-	// A miss past the goal ends the run alone: the microgame is passed, and no heart is lost.
-	const kept = $derived(shown.passed === true && run.missed);
+	// The miss that cost the microgame, its first: what it cost shows while the world holds still.
+	const costs = $derived(
+		run.missed && run.hurt && shown.misses === 1 && shown.moment.kind === 'play',
+	);
+	const hearts = $derived(shown.view.mode !== 'zapping');
 
 	/** The channel's sweep, in milliseconds, or the order's whole time where that's shorter. */
 	const CHANNEL_MS = 280;
 	const channel = $derived(Math.min(CHANNEL_MS, shown.orderMs));
 
-	// The hold's ring, round the fingertip as the finger presses down, in the icon's 24 units, and
-	// how long its stroke is, which fills from the top, clockwise.
-	const RING = { x: 11.36, y: 7.25, r: 5.2 } as const;
-	const RING_LENGTH = 2 * Math.PI * RING.r;
+	// The tap's ripple, round the fingertip, in the icon's 24 units.
+	const RIPPLE = { x: 11.36, y: 6.5, r: 5.4 } as const;
 </script>
 
 {#if scene.id === 'infla'}
@@ -96,19 +94,11 @@
 		<!-- Drawn, not written: any text on the stage would be part of its one button's. -->
 		<span class="verb" style:font-size="{Math.round(side * 0.14)}px" data-words={t(VERBS[scene.id])}
 		></span>
-		<svg class={['control', control]} viewBox="0 0 24 24">
-			{#if cue.ring !== null}
-				<circle
-					class="ring"
-					cx={RING.x}
-					cy={RING.y}
-					r={RING.r}
-					transform="rotate(-90 {RING.x} {RING.y})"
-					stroke-dasharray={RING_LENGTH}
-					stroke-dashoffset={RING_LENGTH * (1 - cue.ring)}
-				/>
+		<svg class="control" viewBox="0 0 24 24">
+			{#if pressed}
+				<circle class="ripple" cx={RIPPLE.x} cy={RIPPLE.y} r={RIPPLE.r} />
 			{/if}
-			<path class={['finger', cue.pressed && 'pressed']} d={FINGER} />
+			<path class={['finger', pressed && 'pressed']} d={FINGER} />
 		</svg>
 	</div>
 {:else if shown.moment.kind === 'play'}
@@ -121,10 +111,12 @@
 {/if}
 
 <!-- Over the order too: the order is when the goal is first seen. -->
-<Tally {run} {side} {points} />
+<Tally {run} {side} {points} {hearts} />
 
-{#if kept}
-	<p class="kept" aria-hidden="true" data-words={t('kept')}></p>
+{#if costs}
+	<svg class={['cost', hearts ? 'heart' : 'cross']} viewBox="0 0 24 24" aria-hidden="true">
+		<path d={hearts ? HEART_BROKEN : 'M6 6L18 18M18 6L6 18'} />
+	</svg>
 {/if}
 
 {#if shown.passed !== null}
@@ -175,7 +167,7 @@
 		filter: drop-shadow(0 2px 0 var(--ui-prop-ink));
 	}
 
-	.ring {
+	.ripple {
 		fill: none;
 		stroke: var(--kit-yellow);
 		stroke-width: 1.6;
@@ -239,21 +231,75 @@
 		content: '';
 	}
 
-	.kept {
+	/* What the miss cost, over the middle of the scene, gone as the play goes on. */
+	.cost {
 		position: absolute;
-		inset: auto 6% 20%;
-		margin: 0;
-		padding: var(--ui-space-1) var(--ui-space-2);
-		border-radius: var(--ui-radius-notice);
-		background: rgb(var(--kit-ink-rgb) / 70%);
-		color: var(--ui-prop-cream);
-		font: var(--ui-text-subheading);
-		text-align: center;
+		top: 24%;
+		left: 35%;
+		width: 30%;
+		height: 30%;
+		overflow: visible;
 		pointer-events: none;
 	}
 
-	.kept::before {
-		content: attr(data-words);
+	.cost path {
+		stroke: var(--ui-prop-ink);
+		stroke-width: 1.4;
+		stroke-linejoin: round;
+		paint-order: stroke;
+	}
+
+	.cost.heart path {
+		fill: var(--kit-red);
+	}
+
+	.cost.cross path {
+		fill: none;
+		stroke: var(--kit-red);
+		stroke-width: 4;
+		stroke-linecap: round;
+		filter: drop-shadow(0 1px 0 var(--ui-prop-ink));
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.ripple {
+			animation: ripple 0.2s ease-out;
+		}
+
+		.cost {
+			animation: cost 0.6s ease-out forwards;
+		}
+	}
+
+	@keyframes ripple {
+		from {
+			opacity: 0;
+			transform: scale(0.4);
+			transform-origin: 11.36px 6.5px;
+		}
+
+		to {
+			transform-origin: 11.36px 6.5px;
+		}
+	}
+
+	/* It pops in, holds, and drops away as the play goes on. */
+	@keyframes cost {
+		from {
+			transform: scale(1.7);
+			opacity: 0;
+		}
+
+		25%,
+		70% {
+			transform: none;
+			opacity: 1;
+		}
+
+		to {
+			transform: translateY(40%) rotate(14deg);
+			opacity: 0;
+		}
 	}
 
 	.verdict {

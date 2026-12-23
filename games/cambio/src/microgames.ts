@@ -1,5 +1,5 @@
-// The game's id, and what every microgame's order says besides its picture and its control's icon,
-// which the rules give (`MICROGAME[id].control`): its one word, by its texts' key.
+// The game's id, and what every microgame's order says besides its picture and the finger that taps,
+// the same for all: its one word, by its texts' key.
 import type { GameId } from '@partydita/protocol';
 import type { MicrogameId } from './sim';
 

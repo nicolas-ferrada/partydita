@@ -2,8 +2,8 @@
 	// ¡Salta!: the game's other players turn a rope, up to two, a post holding its end where there's
 	// no one, and the star jumps in the middle as it comes under their feet, stretching as it rises
 	// and squashing as it lands. The rope swings behind them over the top of its turn and in front of
-	// them under it; tangled, it wraps around their legs. With less motion asked for, the star jumps
-	// without stretching or squashing.
+	// them under it; tangled, it wraps around their legs for a moment, then turns on. With less motion
+	// asked for, the star jumps without stretching or squashing.
 	import CharacterFigure from '@partydita/game-kit/CharacterFigure';
 	import type { Character } from '@partydita/protocol';
 	import { cuerdaLook, HANDS, STAGE_VIEW } from '../looks';

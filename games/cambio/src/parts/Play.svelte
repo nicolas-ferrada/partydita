@@ -1,20 +1,21 @@
 <script lang="ts">
 	// The block on the stage, on the server's clock, 60 steps a second: before it, what changed and
-	// its countdown, with who fell in the last one; then each microgame in turn, played from the one
-	// button where the player plays, on past its goal until its play ends, each result sent as its
-	// play or the run ends; after the last one, a wait for the others. The block before stays until its
-	// last result has had its payoff, however soon the next one comes. The hearts go in the stage's
+	// its countdown, with who fell in the last one; then each microgame in turn, played by taps on the
+	// one button where the player plays, on past its goal and past any miss until its play ends, each
+	// result sent as it does; after the last one, a wait for the others. The block before stays until
+	// its last result has had its payoff, however soon the next one comes. The hearts go in the stage's
 	// slot, or as a round of the Zapping, which has none, each one's tally of its microgames, whose
-	// countdown says how many it has; and once a microgame ends, everyone's points in it, side by side,
-	// by their faces, with 2 the pair's score beside their hearts. Each face carries its total of the
-	// match, and as a microgame ends, the stage holds still for an instant while the points just made
-	// are paid into it. Where the player watches, each microgame shows still at its start, and
-	// nothing they press goes out, while everyone else's verdicts show over their faces as they come.
-	// A screen reader hears each order, the goal met, how each play ended and everyone's points and
-	// totals, or as it watches, how each other player's did. As the room comes back, what it hasn't
-	// answered goes out again. A beat follows the blocks' speed, its last ticks before each change a
-	// fuse and the change itself a hit, a jingle plays between them, each order's finger is heard as
-	// it presses, and a perfect's note rises with its streak.
+	// countdown says how many it has; the player's own heart breaks as they miss, while the play goes
+	// on; and once a microgame ends, everyone's points in it, side by side, by their faces, with 2 the
+	// pair's score beside their hearts. Each face carries its total of the match, and as a microgame
+	// ends, the stage holds still for an instant while the points just made are paid into it. Where the
+	// player watches, each microgame shows still at its start, and nothing they press goes out, while
+	// everyone else's verdicts show over their faces as they come. A screen reader hears each order, the
+	// goal met, a miss and that the play goes on, how each play ended and everyone's points and totals,
+	// or as it watches, how each other player's did. As the room comes back, what it hasn't answered
+	// goes out again. A beat follows the blocks' speed, its last ticks before each change a fuse and the
+	// change itself a hit, a jingle plays between them, each order's finger is heard as it taps, and a
+	// perfect's note rises with its streak.
 	import {
 		namesList,
 		type GameSeat,
@@ -43,10 +44,9 @@
 	import { VERBS } from '../microgames';
 	import { followNews } from '../news';
 	import { NOTE_SOUND, noteRateOf } from '../note';
-	import { followOrder, HOLD_SOUND, TAP_SOUND } from '../order';
+	import { followOrder, TAP_SOUND } from '../order';
 	import type { Plays } from '../plays';
 	import { createRunner, type Result, type Shown } from '../runner';
-	import { MICROGAME } from '../sim';
 	import type { en } from '../texts/en';
 	import { totalsOf } from '../total';
 	import Hearts from './Hearts.svelte';
@@ -92,8 +92,9 @@
 		BEAT_SOUND,
 		HIT_SOUND,
 		JINGLE_SOUND,
-		HOLD_SOUND,
 	]);
+	/** How loud a miss that costs nothing more is, against the one that cost the heart. */
+	const FREE_MISS_GAIN = 0.35;
 	// The beat, its fuse, the change's hit and the jingle, at once or not at all, as the device's
 	// own play is.
 	const beat = followBeat({
@@ -102,14 +103,14 @@
 		hit: () => audio.playNow?.(SOUND_FILES[HIT_SOUND]),
 		jingle: (rate) => audio.playNow?.(SOUND_FILES[JINGLE_SOUND], undefined, rate),
 	});
-	// Each order's control, heard as its finger presses, the same way.
-	const order = followOrder({
-		hold: (rate) => audio.playNow?.(SOUND_FILES[HOLD_SOUND], undefined, rate),
-		tap: () => sounds.play(TAP_SOUND),
-	});
+	// Each order's finger, heard as it taps, the same way.
+	const order = followOrder(() => sounds.play(TAP_SOUND));
 	const runner = createRunner({
 		send: (result) => onresult(result),
 		sound: sounds.play,
+		miss: (costs) => {
+			audio.playNow?.(SOUND_FILES.wrong, costs ? SOUND_GAINS.wrong : FREE_MISS_GAIN);
+		},
 		// A perfect's note, higher with each one in a row, at once or not at all as the rest.
 		note: (streak) =>
 			audio.playNow?.(SOUND_FILES[NOTE_SOUND], SOUND_GAINS[NOTE_SOUND], noteRateOf(streak)),
@@ -152,12 +153,14 @@
 
 	const hear = followNews();
 	const news = $derived(hear(view));
-	const strip = $derived(stripOf(view, own, you));
 	const lines = $derived(view.mode !== 'duo' && view.players.length > 6 ? 2 : 1);
 
 	// The block on screen, and how this device took it: the one before, while its last result shows.
 	const onScreen = $derived(shown?.view ?? view);
 	const playsOnScreen = $derived(shown?.plays ?? plays);
+	// The player's own failures in the view's block, as this device sees them, before the room says.
+	const fails = $derived(onScreen.block === view.block ? shown?.fails : undefined);
+	const strip = $derived(stripOf(view, own, you, fails));
 
 	// Who the microgames draw, as each one's seat says what they wear.
 	const cast = $derived(castOf(onScreen, you, playsOnScreen, (id) => seatOf(id) !== undefined));
@@ -197,8 +200,9 @@
 	});
 
 	// What a screen reader hears as it changes, since whatever the stage writes is part of its one
-	// button: what's coming before the block, each order, the goal met, how each play ended, or as it
-	// watches, how each other player's did, everyone's points once it ended, and the wait after.
+	// button: what's coming before the block, each order, the goal met, a miss while the play goes on,
+	// how each play ended, or as it watches, how each other player's did, everyone's points once it
+	// ended, and the wait after.
 	const said = $derived.by(() => {
 		if (now === null) return t('syncing');
 		if (moment === 'before')
@@ -206,15 +210,15 @@
 		if (moment === 'after') return [extrasLine, t('waiting')].filter(Boolean).join('. ');
 		if (shown === null || shown.scene === null) return '';
 		const { kind } = shown.moment;
-		if (kind === 'order') {
-			const { control } = MICROGAME[shown.scene.id];
-			return `${verbOf(shown.scene)} ${t(control === 'hold' ? 'control.hold' : 'control.tap')}`;
-		}
+		if (kind === 'order') return `${verbOf(shown.scene)} ${t('tap')}`;
 		const points = kind === 'payoff' ? extrasLine : '';
 		if (playsOnScreen === 'watch') return [markLine, points].filter(Boolean).join('. ');
-		if (shown.passed === null) return shown.run?.met === true ? t('goal') : '';
-		const ended = shown.passed ? t(shown.run?.missed === true ? 'kept' : 'passed') : t('failed');
-		return [ended, points].filter(Boolean).join('. ');
+		if (shown.passed === null) {
+			if (shown.run?.missed === true) return t('missed');
+			if (shown.run?.met !== true) return '';
+			return t(shown.run.hurt ? 'kept' : 'goal');
+		}
+		return [t(shown.passed ? 'passed' : 'failed'), points].filter(Boolean).join('. ');
 	});
 
 	// Where the screen watches, each player's verdict on the microgame on screen, as the room gives it.
@@ -253,10 +257,10 @@
 	);
 	const score = $derived(view.mode === 'duo' ? view.pairScore : null);
 
-	// The player's own failure shakes the square, once: never with less motion asked for.
+	// Each of the player's own misses shakes the square, once: never with less motion asked for.
 	const shake = $derived(
-		playsOnScreen === 'play' && shown?.passed === false && shown.moment.kind !== 'before'
-			? `${onScreen.block}:${'i' in shown.moment ? shown.moment.i : ''}`
+		shown !== null && shown.misses > 0 && 'i' in shown.moment
+			? `${onScreen.block}:${shown.moment.i}:${shown.misses}`
 			: null,
 	);
 
