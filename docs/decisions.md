@@ -4414,6 +4414,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Bots added by themselves to make the number:** the host picks who plays.
 - [M: the lobby's tests in Vitest, drawn from fake snapshots; its state in `npm run check:a11y` (`table/lobby-zapping-short`), and its screenshots at 390×844 and 1280×720; two test guests against the dev environment's server: the 21 and Doodle Chain refused with 2, started with 2 and a bot. Not tested on a real phone or in Discord.]
 
+## 2026-12-23 · The entry's Play gets the player in with one request [D]
+
+- **Decision:** the founder's call (2026-12-23), on a phone on the test build: after "Play", the entry said "Getting in…" about as long as the table's shape had shown before, and they asked why the table didn't load while the player picks a name. Nothing about the player is sent before "Play", where they accept the terms, so what needs a player, their room, its ticket and its socket, can't start before it. So the guest's own request now asks for all of it: it makes the guest wearing the character the entry showed, and brings the public room the start would ask for, with its socket's ticket (`signInAsGuest`'s `start`; the contract's `character` and `room`). The app opens the room's socket with that ticket at once, and tells the room the player sits at its table as soon as it has them, while the table gets ready under the entry (`architecture.md` § 3.1, § 3.5, § 3.6). It amends 2026-12-21's "The player's own character, big, over the entry", whose save after the guest's request goes into that request.
+- **Why:** after "Play", four requests went one after the other before the room's socket could open, each waiting for the answer before it: the guest, the save of their character, the public room and its ticket [M: below]. Only one of them needs to be waited for.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **One request instead of four,** the guest's. Where its answer brings no room, as when a new public room had to open and the servers are full, the start asks for the public room as before, which then says why. Where the start goes anywhere else, with friends, by a room's link or in streamer mode, the request asks for no room.
+  - **The ticket opens the first socket only:** every try after asks for its own, as before.
+  - **The room is told the player sits as soon as it has them,** while the entry still waits for the table to be ready (2026-12-23, "The entry's Play waits for the table"), so that its answer comes meanwhile rather than after the table opens. Where the entry lets go without the table, they stand up.
+- **Rejected alternatives:**
+  - **Looking for the room before the press, with no player:** no request about a player can go before they accept, and a room alone, with no ticket, saves nothing over asking for it in the guest's request; it would also open a way to ask for rooms with no player at all.
+  - **Keeping the character's save as a request of its own:** one more round trip, one after the other, for what the guest's request can carry.
+  - **Opening the table at once, over its shape:** what the founder saw first (2026-12-23, "The entry's Play waits for the table").
+
 ## Open
 
 - **The final license,** when the repo opens.

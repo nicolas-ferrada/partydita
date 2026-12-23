@@ -372,9 +372,10 @@ const startsPublic = (): boolean => !streamerMode.on;
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
 const lastRoomKept = roomMemory(platform.storage, tabStorage);
-const openRoom = (room: RoomRef, live: () => boolean) =>
+const openRoom = (room: RoomRef, live: () => boolean, ticket?: string) =>
 	createRoomConnection({
 		room,
+		ticket,
 		session,
 		platform: arrival.platform,
 		from: arrival.from,
@@ -401,7 +402,7 @@ const rooms = createRooms({
 			openRoom(room, () => false),
 			window,
 		),
-	connect: (room) => openRoom(room, () => streamerMode.on),
+	connect: (room, ticket) => openRoom(room, () => streamerMode.on, ticket),
 	onMaintenance: (step) => maintenance.report(step),
 });
 audienceRoom.follow(rooms);
@@ -610,9 +611,6 @@ const launchLobby = lobbyLauncher({
 	}),
 });
 seatAtGames(rooms, games, views);
-// In a public room, the player sits at its table as their screen does, by Play or the plaza's chip
-// over it, and stands up as they go back to the plaza: only those at it play its next game.
-sitAsShown(rooms, views);
 // Every game's module, loaded ahead once the plaza has come or the player sits at a table, from the
 // entry on, where the browser hasn't been asked to save data.
 const preloadGames = createPreload({
@@ -648,6 +646,10 @@ views.subscribe(({ view }) => {
 // on its way, the entry's "Play" too where its start looks for a public room, once that table is
 // ready, and its tip shows until the player first sits on the device.
 const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered, timers: window });
+// In a public room, the player sits at its table as their screen does, by Play or the plaza's chip
+// over it, and stands up as they go back to the plaza: only those at it play its next game. The
+// entry's "Play" sits them as soon as the room has them, while the table it waits for gets ready.
+sitAsShown(rooms, views, play.entering);
 const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.
 const lastRoom = keepLastRoom(rooms);

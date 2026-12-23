@@ -40,15 +40,11 @@ export interface Session {
 	send<Response, Code extends string>(request: ApiRequest<Response, Code>): Promise<Response>;
 	/**
 	 * Sends a call whose answer is a new session, a sign-in's or an account change's, and keeps it
-	 * in place of the current one, unless the player logged out on this device meanwhile. With
-	 * `after`, an account change sent with that new session before anything keeps it, as a new
-	 * guest's character, the session that change answers is kept instead, so that nothing sees the
-	 * account before it; where the change fails, the first one is kept, as without it. Resolves with
-	 * the first call's answer.
+	 * in place of the current one, unless the player logged out on this device meanwhile. Resolves
+	 * with the answer.
 	 */
 	replaceWith<Result extends AuthResult, Code extends string>(
 		request: ApiRequest<Result, Code>,
-		after?: ApiRequest<AuthResult, string>,
 	): Promise<Result>;
 	/**
 	 * Before asking for a room ticket: renews the session when too little is left before its `exp`
@@ -191,16 +187,10 @@ export function createSession({ api, identity, now = Date.now }: SessionOptions)
 		},
 		renew,
 		send,
-		async replaceWith(request, after) {
+		async replaceWith(request) {
 			const before = logouts;
 			const result = await send(request);
-			const changed =
-				after &&
-				(await api.send(after, result.session).then(
-					(next) => (signedIn(next.session, next.user) ? next : undefined),
-					() => undefined,
-				));
-			if (logouts === before) keep(changed ?? result);
+			if (logouts === before) keep(result);
 			return result;
 		},
 		async renewBeforeTicket() {

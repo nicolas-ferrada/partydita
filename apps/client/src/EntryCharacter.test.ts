@@ -1,7 +1,6 @@
 // The character over the entry drawn to HTML: the look it shows is the one it tells the entry to
-// save, and the nickname over it is the field's, as the field has it.
+// make the guest wearing, and the nickname over it is the field's, as the field has it.
 import { LOCALES, translator } from '@partydita/core';
-import type { ApiRequest, AuthResult } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -10,9 +9,9 @@ import { pickLook } from './entryLook';
 
 const I18N: I18n = { locale: 'es', offered: LOCALES, t: translator('es'), setLocale() {} };
 
-/** The character drawn with `nickname` in the field, and what it told the entry to save. */
+/** The character drawn with `nickname` in the field, and the key it told the entry. */
 function draw(nickname: string) {
-	const told: (ApiRequest<AuthResult, string> | undefined)[] = [];
+	const told: (string | undefined)[] = [];
 	const { body } = render(EntryCharacter, {
 		props: {
 			i18n: I18N,
@@ -21,16 +20,17 @@ function draw(nickname: string) {
 			threeD: false,
 			waves: 0,
 			random: () => 0.42,
-			onLook: (save) => told.push(save),
+			onLook: (key) => told.push(key),
 		},
 	});
 	return { html: body.replace(/<!--.*?-->/gs, ''), told };
 }
 
 describe('EntryCharacter', () => {
-	it('tells the entry, once, to save the look it shows', () => {
+	it('tells the entry, once, the key of the look it shows', () => {
 		const { html, told } = draw('Taco Bailarín');
-		expect(told).toEqual([pickLook(() => 0.42).save]);
+		expect(told).toEqual([pickLook(() => 0.42).key]);
+		expect(told[0]).toEqual(expect.any(String));
 		expect(html).toContain('role="img"');
 		expect(html).toContain(`aria-label="${I18N.t('account.characterPreview')}"`);
 	});

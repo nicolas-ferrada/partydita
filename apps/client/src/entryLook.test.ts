@@ -15,17 +15,11 @@ const chance = (...values: number[]) => {
 };
 
 describe('pickLook', () => {
-	it('saves exactly the character it shows, by its key, on the new guest', () => {
+	it('gives exactly the character it shows by its key, which the new guest is made wearing', () => {
 		for (let i = 0; i < 50; i += 1) {
 			const look = pickLook(chance(i / 50));
-			const key = characterKey(look.character);
-			expect(look.save).toMatchObject({
-				method: 'POST',
-				path: '/api/account/profile',
-				session: 'required',
-				body: { character: key },
-			});
-			expect(readCharacterKey(key)).toEqual(look.character);
+			expect(look.key).toBe(characterKey(look.character));
+			expect(readCharacterKey(look.key ?? null)).toEqual(look.character);
 		}
 	});
 

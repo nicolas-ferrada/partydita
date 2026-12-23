@@ -2026,6 +2026,7 @@
 			chooseStart={friendsStart.choose}
 			friendsChosen={friendsStart.chosen}
 			onPlay={playFromEntry}
+			{rooms}
 			threeD={shown}
 		/>
 	</div>
