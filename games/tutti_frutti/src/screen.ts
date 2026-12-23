@@ -35,6 +35,11 @@ export interface Screen extends ScreenRoom {
 	readonly category: string | null;
 	/** The player's saved answers, by category id, while the round's writing is open or closing. */
 	readonly answers: Readonly<Record<string, string>> | null;
+	/**
+	 * What the player sent and the server didn't keep, as it has a word that isn't allowed, by
+	 * category id, while the round's writing is open or closing.
+	 */
+	readonly blocked: Readonly<Record<string, string>>;
 }
 
 export function screenOf(snapshot: GameSnapshot): Screen {
@@ -47,15 +52,17 @@ export function screenOf(snapshot: GameSnapshot): Screen {
 	// A seated player's own view of the round on screen: one of the round before is left out.
 	const fresh = !watching && own?.role === 'player' && own.round === game?.view.round ? own : null;
 	const phase = game?.phase;
+	const sheet =
+		(phase === 'writing' || phase === 'closing') && fresh !== null && 'answers' in fresh
+			? fresh
+			: null;
 	return {
 		...screenRoomOf(snapshot),
 		game,
 		watching,
 		category:
 			phase === 'category_write' && fresh !== null && 'category' in fresh ? fresh.category : null,
-		answers:
-			(phase === 'writing' || phase === 'closing') && fresh !== null && 'answers' in fresh
-				? fresh.answers
-				: null,
+		answers: sheet?.answers ?? null,
+		blocked: sheet?.blocked ?? {},
 	};
 }

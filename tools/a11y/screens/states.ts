@@ -1555,6 +1555,26 @@ const TUTTI_FRUTTI = [
 			audience: true,
 		}),
 	]),
+	// A word the server didn't let through, still in its field, which says so.
+	phase(
+		'tutti_frutti',
+		'writing',
+		{
+			view: viewOf(tuttiFrutti.VIEWS, 'writing'),
+			own: tuttiFrutti.PRIVATE.answers(),
+			clock: TUTTI_FRUTTI_CLOCK,
+			variant: 'blocked-word',
+		},
+		{
+			steps: [
+				{ type: { into: '.sheet li:nth-child(2) input', text: 'Mean word' } },
+				{
+					send: { t: 'private', seq: 2, data: tuttiFrutti.PRIVATE.blocked({ color: 'Mean word' }) },
+				},
+			],
+			shows: '.sheet [aria-invalid="true"]',
+		},
+	),
 	// Beto's objection to Ana's answer, ringed as anything picked.
 	phase('tutti_frutti', 'review', {
 		view: tuttiFrutti.OBJECTED_REVIEW,

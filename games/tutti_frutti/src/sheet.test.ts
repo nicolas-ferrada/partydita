@@ -143,7 +143,7 @@ describe('createSheet', () => {
 		expect(saves).toHaveLength(1);
 	});
 
-	it('calls STOP! with the whole sheet, in place of the save it was waiting to send', () => {
+	it('calls STOP! with the whole sheet, once the save it was waiting to send went', () => {
 		const { time, sheet, saves, calls, round } = setUp();
 		sheet.see(round());
 		sheet.type('animal', 'Moose');
@@ -153,18 +153,20 @@ describe('createSheet', () => {
 		expect(calls).toEqual([
 			{ round: 2, answers: { animal: 'Moose', color: 'Mauve', country: 'Mexico' } },
 		]);
+		// Refused, STOP! saves nothing: the server has the sheet all the same, and once.
 		time.advance(SAVE_PAUSE_MS);
-		expect(saves).toEqual([]);
+		sheet.leave();
+		expect(saves).toEqual(calls);
 	});
 
-	it('saves the sheet with the next blur after a STOP! that may not have gone, which saves nothing if refused', () => {
+	it('calls STOP! alone where the server already has the sheet', () => {
 		const { sheet, saves, calls, round } = setUp();
 		sheet.see(round());
 		sheet.type('animal', 'Moose');
-		sheet.basta();
 		sheet.leave();
+		sheet.basta();
 		expect(calls).toHaveLength(1);
-		expect(saves).toEqual([{ round: 2, answers: sheetOf({ animal: 'Moose' }) }]);
+		expect(saves).toHaveLength(1);
 	});
 
 	it('locks as someone calls STOP!, and sends the whole sheet once more, once', () => {
