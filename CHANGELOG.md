@@ -2,6 +2,14 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.77.0
+
+- **¡Cambio! is all taps.** The microgames where you held and let go are played by tapping too: the balloon, the stick and the jump grow on their own until you tap.
+- **A miss no longer stops you in ¡Cambio!** Missing still costs a heart, one per microgame at most, but you keep playing until the change, and what you make past the goal still scores.
+- **¡Cambio! gives you time to understand it.** Each microgame lasts longer, and the pace picks up more gently. A match has fewer of them, so it takes about as long as before.
+- **Tutti Frutti tells you while you write.** If a word isn't allowed, you see it at once, on your screen alone, and can change it before calling Stop! Before, it came out crossed out in the review, in front of everyone.
+- **A shorter note in rooms with bots.** The line saying a game with bots gives no XP takes one short row on a phone.
+
 ## 0.76.0
 
 - **Your character greets you.** The first screen shows your character big and moving, and you play as that character from your first moment in the plaza. Change it whenever you like.
