@@ -4401,6 +4401,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The plaza's Play glowing too:** above.
 - [M: headless Chromium on the test build at 339×660 with touch, from `/?from=bio-ig`: the button's one animation as the entry showed, 2 s twice; none while it was busy; again, from its start, once it wasn't; none 5 s later, the button as it was; none with less motion asked for. Not tested on a real phone or inside a social app's browser.]
 
+## 2026-12-23 · The Zapping's lobby says how many its games need [D]
+
+- **Decision:** the founder's call (2026-12-23), on production with 2 people: a Zapping of the 21 and Doodle Chain gave the 21 every round, since Doodle Chain needs 3, and one of two games that need 3 ended at its first round. The server's API now starts the Zapping only with as many players as two of its games need (contract §16.2), and refuses with `not_enough_players` otherwise. The lobby says it before the press: while the games on need more than would play, "Start" is dimmed, and under it the host reads how many the Zapping needs with these games and the ways to get there, a bot, someone invited or other games (`games/shuffle/src/lobby/fewest.ts`).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **From the contract's table,** each game's fewest players (`GAME_MIN_PLAYERS`), the second fewest of the games on; and who would play as the server seats them: the people here and not watching, and the bots where they play it. Only for what the lobby says: the server still decides.
+  - **Only the host reads the way out,** under their "Start"; everyone else still reads who starts it.
+  - **No mark on each game's chip:** the line under "Start" names the number, and the chips stay as they were. A chip that said "3+" would read as a rule of the chip, not of the room now.
+- **Rejected alternatives:**
+  - **"Start" pressable, and the refusal after it:** the generic "Not enough players to start" reads oddly under a game that says it plays from 2.
+  - **Bots added by themselves to make the number:** the host picks who plays.
+- [M: the lobby's tests in Vitest, drawn from fake snapshots; the server's refusal on the dev environment's server. Not tested on a real phone or in Discord.]
+
 ## Open
 
 - **The final license,** when the repo opens.
