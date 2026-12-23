@@ -20,8 +20,8 @@ export interface OnScreen {
 /**
  * The step of `album` on screen at the server's time `now`, by the reveal: the step it started at
  * until it's over, then each one after in turn, the last one staying. While the clock isn't known,
- * the one it started at. In a round of the Zapping (`zapping`), the first step, the deck's phrase,
- * lasts nothing: it shows with the drawing after it, which is the one on screen from the start.
+ * the one it started at. In a round of the Zapping (`zapping`), the first step, the phrase, lasts
+ * nothing: it shows with the drawing after it, which is the one on screen from the start.
  */
 export function onScreenAt(
 	album: readonly DoodleStep[],

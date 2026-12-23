@@ -2178,14 +2178,14 @@ const DOODLE_MODERATION = [
 	),
 ];
 /** A round of Garabato en cadena in a private room's Zapping, its turn's clock closing the phase. */
-const doodleRound = (phase: 'draw' | 'describe' | 'reveal', view: object): object => ({
+const doodleRound = (phase: 'write' | 'draw' | 'describe' | 'reveal', view: object): object => ({
 	...shuffle.VIEWS.round,
 	current: { game: 'doodle_chain', phase, deadline: doodleChain.NOW + 60_000, view },
 });
-// Garabato en cadena in the Zapping: the wheel landing on it, with its line; Beto drawing the deck's
-// phrase, then describing Ana's drawing, each turn counted of the round's two; and, as he hosts, a
-// card 4 s in, the phrase over Caro's drawing and Dani's description, its rescued words lit, with
-// the drawing's report and hiding, the "me encanta" and "Next".
+// Garabato en cadena in the Zapping: the wheel landing on it, with its line; Beto writing his
+// phrase, with his idea, drawing Ana's, then describing a drawing, each turn counted of the round's
+// three; and, as he hosts, a card 4 s in, Beto's phrase over Caro's drawing and Dani's description,
+// its rescued words lit, with the drawing's report and hiding, the "me encanta" and "Next".
 const DOODLE_ZAPPING = [
 	phase('shuffle', 'spin', {
 		view: { ...shuffle.VIEWS.spin, next: 'doodle_chain' },
@@ -2196,6 +2196,7 @@ const DOODLE_ZAPPING = [
 	}),
 	...(
 		[
+			['write', doodleChain.ZAPPING_VIEWS.write, doodleChain.PRIVATE.write],
 			['draw', doodleChain.ZAPPING_VIEWS.draw, doodleChain.PRIVATE.draw],
 			['describe', doodleChain.ZAPPING_VIEWS.describe, doodleChain.PRIVATE.describe],
 		] as const

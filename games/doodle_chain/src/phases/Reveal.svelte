@@ -8,8 +8,8 @@
 	// the room as it comes on screen, ahead of their steps, but those the player reported. A member
 	// may report another person's drawing, and the host hide any, each asking first, over the game's
 	// screen; one gone says so in its place. A round of the Zapping shows each album as one card, with
-	// no owner, since its phrase is the deck's: the phrase with the drawing as it replays, then the
-	// description.
+	// no owner's line, since its phrase says who wrote it: the phrase with the drawing as it replays,
+	// then the description.
 	import { GameButton, lessMotion, serverNow } from '@partydita/game-kit';
 	import {
 		doodleLike,
@@ -145,7 +145,6 @@
 						hiding,
 					}}
 					focus={acted?.album === index && acted.step === at}
-					deck={view.zapping && at === 0}
 				/>
 			</li>
 		{/each}
