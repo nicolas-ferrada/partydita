@@ -29,7 +29,8 @@
 	// ready, with the platform's relaunch, where a newer build took them away. It opens with the
 	// focus on the field, the nickname selected, but for that player, whose field waits for their
 	// tap, since a nickname selected reads as one to type over, and keeps "Play" in view under it
-	// while a phone's keyboard is open.
+	// while a phone's keyboard is open. "Play" glows softly twice as the entry shows, to invite the
+	// press, with no motion where less is asked for.
 	//
 	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
 	// atop it, with the plaza alive at its right, and its language switch pinned at the screen's top
@@ -466,6 +467,20 @@
 	/* "Play", scrolled into view with some room under it, over a phone's keyboard. */
 	.accept > :global(:first-child) {
 		scroll-margin-bottom: var(--ui-space-3);
+	}
+
+	/* "Play" glows softly twice as the entry shows, to invite the press, and stops once it's
+	   pressed: less than 5 s of motion, so nothing has to stop it, and none with less motion. */
+	@media (prefers-reduced-motion: no-preference) {
+		.accept > :global(:first-child:not([aria-busy])) {
+			animation: invite 2s ease-in-out 2;
+		}
+	}
+
+	@keyframes invite {
+		50% {
+			box-shadow: 0 0 var(--ui-space-4) var(--ui-primary);
+		}
 	}
 
 	.failed {

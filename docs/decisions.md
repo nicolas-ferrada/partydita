@@ -4341,6 +4341,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A tap to wave:** above.
 - [M: unit tests: the look shown is the one the guest's press saves, with the guest's session, and the one the session then carries and the plaza is told; the guest plays as their id's character where the save fails; the session keeps the first one where the change fails or answers no session, and sends none after a failed call; the look takes free parts only; the name over it follows the field, trimmed, and shows none for an empty one. `npm run check:a11y`'s entry states. Headless Chromium on the test build at 360×740 by touch, from `/?from=bio-ig` and `/`: the character big in the plaza's box, waving at each dice with the new nickname over it, and the same character at the table after "Play". Not tested on a real phone or inside a social app's browser.]
 
+## 2026-12-23 · The entry's Play glows to invite the press [D]
+
+- **Decision:** the founder's call (2026-12-23): the entry's "Play" pulses softly. It glows twice as the entry shows, a halo of its own yellow that swells and fades over 2 s, and then holds still (`architecture.md` § 3.1, the entry).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **A glow, not a blink or a swell:** a soft halo around the button, eased in and out, never on and off. The button's own press already scales it a little, which a pulse of its size would fight.
+  - **Twice, 4 s in all, then still:** motion that starts by itself, lasts more than 5 s and plays beside other content needs a way to pause it (WCAG 2.2.2), and the entry's gear has no setting of the app's own for less motion. So the glow stops on its own before that, and never plays where the system asks for less motion.
+  - **It stops as it's pressed,** at once, and stays still while the press is on its way, as long as the button is busy; a press that failed lets it play again, twice, for its "Try again".
+  - **CSS alone,** in the entry's styles: no code, and nothing for a device to run once it stopped.
+  - **The plaza's Play doesn't glow:** its tip already points a first-timer to it, and a player who comes back meets it every time, where motion that never ends would be noise and one that stops would say nothing new. The entry is where a new player decides.
+- **What it costs:** about 0.04 KB brotli of the entry's style, 14.77 KB against 14.73 KB on `dev` [M: `npm run check:size`, on the branch and on the `dev` it starts from: the entry 249.88 against 249.92 KB, as the build's noise moves its code].
+- **Rejected alternatives:**
+  - **A pulse that never stops:** it would need a way to pause it (WCAG 2.2.2), which the entry has no room for.
+  - **The button swelling:** it fights the press's own scale.
+  - **The plaza's Play glowing too:** above.
+- [M: headless Chromium on the test build at 339×660 with touch, from `/?from=bio-ig`: the button's one animation as the entry showed, 2 s twice; none while it was busy; again, from its start, once it wasn't; none 5 s later, the button as it was; none with less motion asked for. Not tested on a real phone or inside a social app's browser.]
+
 ## Open
 
 - **The final license,** when the repo opens.
