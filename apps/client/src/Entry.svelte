@@ -7,14 +7,17 @@
 	// field's end writes another; the field keeps its limit, and says it once the nickname reaches
 	// it. "Play" creates a guest with
 	// that nickname in the same press, as Enter in the field does, and sits them at the table of the
-	// public room it starts them in, and the consent under it says
+	// public room it starts them in, which the same request asks for (guest.ts), staying pressed until
+	// that table is ready (play.ts), and the consent under it says
 	// what that accepts: nothing is sent before it. Under "Play", where the entry wasn't opened from
 	// a room's link, "Create a room with friends" gets the player in the same way, but takes them to
 	// their own room rather than a public one, its Invite one press away (friendsStart.ts), and the
 	// consent names both. A nickname the server refuses says why under the field, which takes the
 	// focus back; any other failure shows under the buttons, or as the maintenance screen, and its
 	// "Try again" presses the same way again. Where the platform signs in with a provider by
-	// redirect, a button for each, under them, as that provider's rules draw it, sends the whole
+	// redirect, but for a player an ad's or a social profile's link brought, who arrives cold, often
+	// in the social app's browser, where a provider's sign-in doesn't work (socialArrival.ts), a
+	// button for each, under them, as that provider's rules draw it, sends the whole
 	// page there, and says so while it goes. Why one couldn't, or why the sign-in that came back
 	// failed, shows under them, with "Try again" where picking up its session may still work. Over
 	// them, where the entry offers the way with friends, a switch with its words says whether their
@@ -25,12 +28,18 @@
 	// heading says it's done. The language's small switch sits at its top's end; a language whose
 	// texts couldn't come says so under the heading, with "Try again", or that a new version is
 	// ready, with the platform's relaunch, where a newer build took them away. It opens with the
-	// focus on the field, the nickname selected, and keeps "Play" in view under it while a phone's
-	// keyboard is open.
+	// focus on the field, the nickname selected, but for that player, whose field waits for their
+	// tap, since a nickname selected reads as one to type over, and keeps "Play" in view under it
+	// while a phone's keyboard is open. "Play" glows three times once the entry has settled, to
+	// invite the press, with no motion where less is asked for.
 	//
 	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
 	// atop it, with the plaza alive at its right, and its language switch pinned at the screen's top
 	// right, beside the gear: the same pieces, which CSS places.
+	//
+	// Over the plaza, the player's own character, with the nickname over it as the field has it: the
+	// one their press makes the guest wearing (EntryCharacter.svelte), a chunk the entry never
+	// carries, which shows once it comes. It waves at each nickname the dice writes.
 	import type { Failure, Platform, Session } from '@partydita/core';
 	import {
 		NICKNAME_MAX_LENGTH,
@@ -49,6 +58,7 @@
 		Rows,
 		Sheet,
 		type I18n,
+		type WithLaterTexts,
 	} from '@partydita/ui';
 	import { tick, untrack } from 'svelte';
 	import Consent from './Consent.svelte';
@@ -58,12 +68,15 @@
 	import type { Step } from './maintenance';
 	import { anotherNickname, suggestNickname } from './nicknames';
 	import ProviderButton from './ProviderButton.svelte';
+	import type { Rooms } from './rooms';
 	import { createSignInPress } from './signInPress.svelte';
 	import type { OpenPage } from './siteLinks';
+	import { fromSocialLink } from './socialArrival';
 	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
 		i18n,
+		withLaterTexts,
 		session,
 		arrival,
 		invited,
@@ -80,8 +93,12 @@
 		chooseStart,
 		friendsChosen = false,
 		onPlay,
+		rooms,
+		threeD = false,
 	}: {
 		i18n: I18n;
+		/** Loads the character over the plaza with the texts it needs. */
+		withLaterTexts: WithLaterTexts;
 		/** Keeps the guest's session once the server answers it. */
 		session: Pick<Session, 'replaceWith'>;
 		/** Where the player plays and the source of the link that brought them, which the guest's sends. */
@@ -124,12 +141,24 @@
 		friendsChosen?: boolean;
 		/**
 		 * "Play"'s press, Enter's in the field too, as it sends its request: where the start goes to a
-		 * public room, the player sits at its table.
+		 * public room, the player sits at its table, the entry staying meanwhile, its "Play" pressed.
 		 */
 		onPlay?: (() => void) | undefined;
+		/**
+		 * The start that gets the player in, which the guest's request asks for the public room it
+		 * looks for, where it looks for one, and is handed it.
+		 */
+		rooms?: Pick<Rooms, 'publicStart' | 'startIn'> | undefined;
+		/**
+		 * Whether the 3D plaza shows, as the character over it then draws in 3D: flat while it loads, so
+		 * as not to slow it, and over the 2D one.
+		 */
+		threeD?: boolean;
 	} = $props();
 
 	const id = $props.id();
+	// Brought by an ad's or a social profile's link: "Play" alone, and the field left alone.
+	const social = $derived(fromSocialLink(arrival.from));
 	// A key, so that switching the language swaps it for the same one in the other.
 	let suggestion = $state(suggestNickname());
 	// Once the player types, the field is theirs, until the dice writes another suggestion.
@@ -152,6 +181,10 @@
 	let refused = $state<Refusal>();
 	let failure = $state.raw<Exclude<GuestEntry, { kind: 'in' | 'maintenance' | 'refused' }>>();
 	let field = $state<HTMLInputElement>();
+	// The key of the character over the plaza, which the new guest is made wearing, once it shows,
+	// and how many nicknames the dice wrote, at each of which it waves.
+	let character: string | undefined;
+	let rolls = $state(0);
 
 	// The providers' buttons, which wait while the guest's entry is on its way. A press that goes
 	// says the way the start goes once the provider sends the page back.
@@ -186,14 +219,16 @@
 		failure = undefined;
 		chooseStart?.(friends);
 		if (!friends) onPlay?.();
-		const entered = await enterAsGuest(session, nickname, arrival);
+		const entered = await enterAsGuest(session, nickname, arrival, { character, rooms });
+		// In, the entry goes, or stays pressed while Play waits for the public room's table.
+		if (entered.kind === 'in') return;
 		pressed = undefined;
 		if (entered.kind === 'maintenance') onMaintenance(() => enter(friends));
 		else if (entered.kind === 'refused') {
 			refused = entered.text;
 			field?.focus();
 			field?.select();
-		} else if (entered.kind !== 'in') {
+		} else {
 			failure = entered;
 			if (entered.kind === 'outdated') onOutdated();
 		}
@@ -208,19 +243,22 @@
 	const roll = () => {
 		suggestion = anotherNickname(suggestion);
 		typed = undefined;
+		rolls += 1;
 		refused = undefined;
 		said = i18n.t(suggestion);
 	};
 
 	// The field, focused with its nickname selected in the frame the entry first shows in, which
 	// lays the page out anyway: focused as it mounts, it would hold the page's first task to lay it
-	// all out there.
+	// all out there. Where a social link brought the player, it waits for their tap.
 	const fieldShown = (input: HTMLInputElement) => {
 		field = input;
-		const frame = requestAnimationFrame(() => {
-			input.focus({ preventScroll: true });
-			input.select();
-		});
+		const frame = social
+			? 0
+			: requestAnimationFrame(() => {
+					input.focus({ preventScroll: true });
+					input.select();
+				});
 		return () => {
 			cancelAnimationFrame(frame);
 			field = undefined;
@@ -342,7 +380,7 @@
 				<p class="failed" role="alert">{i18n.t('entry.outdated')}</p>
 			{/if}
 		</div>
-		{#if signInWith}
+		{#if signInWith && !social}
 			<div class="accounts">
 				<p class="or">{i18n.t('entry.or')}</p>
 				{#if toAccount}
@@ -380,6 +418,11 @@
 		<!-- There before what it says, so that a screen reader reads each change. -->
 		<p class="spoken" role="status">{said}</p>
 	</Sheet>
+	{#await withLaterTexts(() => import('./EntryCharacter.svelte'))() then { default: Character }}
+		<Character {i18n} {nickname} {top} {threeD} waves={rolls} onLook={(key) => (character = key)} />
+	{:catch}
+		<!-- Without it, the entry is as it was. -->
+	{/await}
 </div>
 
 <svelte:window onpageshow={signIn.pageShown} />
@@ -432,6 +475,37 @@
 	/* "Play", scrolled into view with some room under it, over a phone's keyboard. */
 	.accept > :global(:first-child) {
 		scroll-margin-bottom: var(--ui-space-3);
+	}
+
+	/* "Play" glows three times once the entry has settled, to invite the press, and stops once it's
+	   pressed: 4.5 s of motion, under the 5 s past which something would have to stop it, and none
+	   with less motion. The halo is a layer of its own whose opacity alone moves, which the browser
+	   keeps animating off the page's main thread while the plaza loading behind keeps that thread
+	   busy, where an animated shadow is painted again on it every frame. A ring of the button's
+	   yellow, so that it reads against the button's own color, and a wider glow past it. */
+	@media (prefers-reduced-motion: no-preference) {
+		.accept > :global(:first-child) {
+			position: relative;
+		}
+
+		.accept > :global(:first-child:not([aria-busy]))::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			box-shadow:
+				0 0 0 var(--ui-space-1) rgb(var(--ui-primary-rgb) / 90%),
+				0 0 var(--ui-space-5) var(--ui-space-2) rgb(var(--ui-primary-rgb) / 60%);
+			opacity: 0;
+			pointer-events: none;
+			animation: invite 1.5s ease-in-out 1s 3;
+		}
+	}
+
+	@keyframes invite {
+		50% {
+			opacity: 1;
+		}
 	}
 
 	.failed {

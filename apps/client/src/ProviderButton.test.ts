@@ -169,6 +169,7 @@ describe.each(LOCALES)('the providers’ buttons on every screen, in %s', (local
 		const entry = (signIn: boolean) =>
 			draw(Entry, {
 				i18n,
+				withLaterTexts: (load) => load,
 				session,
 				arrival: { platform: 'web' },
 				invited: undefined,

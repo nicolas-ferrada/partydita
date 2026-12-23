@@ -187,6 +187,7 @@
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
 	import {
+		gameEntry,
 		gameNameOf,
 		listedGames,
 		namesMissingGame,
@@ -733,9 +734,13 @@
 	const termsChanged = $derived(
 		asker === consent && consentState.current.kind === 'terms' && consentState.current.changed,
 	);
+	// Whether the entry stays after its Play got the player in, until the table opens ready.
+	const enteringState = $derived(fromStore(play.entering));
 	// Not while a provider's sign-in that came back is still on its way in.
 	const entry = $derived(
-		showsEntry(platform.identity, sessionState.current) && !pickingUp && !terms,
+		(showsEntry(platform.identity, sessionState.current) || enteringState.current) &&
+			!pickingUp &&
+			!terms,
 	);
 	// What the screen says in the player's place until they're in, but under "Before you play".
 	const signingStatus = $derived(
@@ -1198,11 +1203,11 @@
 	};
 
 	// The table whose panel shows, kept while the panel slides away so that it doesn't go blank, and
-	// Play's, as the panel opens unseen to be painted (below).
+	// Play's, as the panel opens unseen to be painted (below), or is there closed under the entry.
 	let lastTable: TableId | null = null;
 	const panelTable = $derived.by(() => {
 		if (view.kind === 'table') lastTable = view.table;
-		else if (warm === 'painting') lastTable ??= play.table;
+		else if (warm === 'painting' || underEntry) lastTable ??= play.table;
 		return lastTable;
 	});
 	const hostState = $derived(fromStore(host));
@@ -1414,13 +1419,17 @@
 		};
 	};
 
-	// Once the player is in a room and the plaza has come, drawn or in 2D, the games' modules load
+	// Once the plaza has come, drawn or in 2D, or the player sits at a table, the games' modules load
 	// ahead, so that none waits for its module as it opens: after the plaza, whose load they'd slow on
-	// a slow network, and only in a room, where games are played.
-	const inStay = $derived(stayRoom !== undefined);
+	// a slow network, unless the player is at a table already, where a game is what they wait for; and
+	// from the entry on, out of a room too, since the entry's Play seats a new player at a table whose
+	// Zapping starts by itself a few seconds later.
 	$effect(() => {
-		if (inStay && plaza.kind !== 'loading') preloadGames();
+		if (plaza.kind !== 'loading' || atTable) preloadGames();
 	});
+
+	// Whether the player is in a room.
+	const inStay = $derived(stayRoom !== undefined);
 
 	// The table's games before one starts, its choice and a game's lobby, a chunk of its own, which
 	// the entry never carries: fetched once the player is in a room or at the table, so that it's
@@ -1434,6 +1443,36 @@
 	);
 	const GameLobby = $derived(lobbyCode.module?.default);
 	const fetchLobby = lobbyCode.fetch;
+	// The entry's Play: the table's code starts coming with the press, its lobby's and the games',
+	// the Zapping first, rather than once the plaza came, and the entry stays until the room has the
+	// player and the code of what it shows first came, the game it runs or picked, and the table's
+	// panel, closed under the entry, shows its lobby, its wait over, so that the table opens on it
+	// rather than on its shape. A game running shows on its own screen, which the panel doesn't wait
+	// for: a frame for it. What didn't come shows at the table, as it would.
+	let underEntry = $state(false);
+	let tableReady = false;
+	let tableCame: (() => void) | undefined;
+	const readyTable = (ready: boolean): void => {
+		tableReady = ready;
+		if (ready) tableCame?.();
+	};
+	const playFromEntry = (): void => {
+		preloadGames();
+		void fetchLobby();
+		play.pressFromEntry(({ view }) =>
+			Promise.all([
+				fetchLobby(),
+				gameEntry(games, view.game?.id ?? view.selectedGame?.id ?? '')?.load(),
+			]).then(() => {
+				underEntry = true;
+				return new Promise<void>((came) => {
+					if (view.game) requestAnimationFrame(() => came());
+					else if (tableReady) came();
+					else tableCame = came;
+				});
+			}),
+		);
+	};
 	// Not again by itself after it failed, but as the table opens.
 	$effect(() => {
 		const opening = atTable;
@@ -1611,7 +1650,12 @@
 		<div class="chips">
 			<!-- While the player's room comes, as their own as the page opens, or as they go home, the
 			     chip's shape holds its place, and the chip fades in where it stood. -->
-			<Wait value={chipRoom} waiting={roomsNow.kind === 'finding'} label={i18n.t('room.loading')}>
+			<!-- Not under the entry, which says the player gets in on its own "Play". -->
+			<Wait
+				value={entry ? undefined : chipRoom}
+				waiting={roomsNow.kind === 'finding' && !entry}
+				label={i18n.t('room.loading')}
+			>
 				{#snippet shape()}
 					<span class="chip-shape">
 						<Skeleton surface height="var(--ui-size-float)" radius="float" />
@@ -1903,6 +1947,7 @@
 				notice={missingGame || roomMove || offer || goingBack !== undefined
 					? atTableNotices
 					: undefined}
+				onReady={readyTable}
 			/>
 		{/if}
 		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
@@ -1964,6 +2009,7 @@
 		<!-- Clear of the gear, and of the notices under it while they show. -->
 		<Entry
 			{i18n}
+			{withLaterTexts}
 			{session}
 			{arrival}
 			invited={invitedRoom(roomsNow)}
@@ -1979,7 +2025,9 @@
 			relaunch={platform.relaunch}
 			chooseStart={friendsStart.choose}
 			friendsChosen={friendsStart.chosen}
-			onPlay={play.pressFromEntry}
+			onPlay={playFromEntry}
+			{rooms}
+			threeD={shown}
 		/>
 	</div>
 {:else if asker}

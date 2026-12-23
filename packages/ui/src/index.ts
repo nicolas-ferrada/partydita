@@ -62,6 +62,7 @@ export { default as SkeletonRows } from './SkeletonRows.svelte';
 export {
 	createSheetRoom,
 	provideSheetRoom,
+	sheetRoomHere,
 	type SheetBox,
 	type SheetRoom,
 	type SheetStand,

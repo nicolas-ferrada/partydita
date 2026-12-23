@@ -1,7 +1,7 @@
 // The player sat at a public room's table as their screen shows them, through a fake stay whose
 // actions the test answers: Play sits them, the plaza stands them up, each choice is told once on
 // a socket, a socket opened again tells it again, and nothing is told in a private room or from the
-// room's audience.
+// room's audience. The entry's Play sits them as soon as the room has them.
 import type {
 	ActionOutcome,
 	RoomConnection,
@@ -101,10 +101,27 @@ function setUp() {
 		viewState = { view };
 		for (const run of [...viewRuns]) run(viewState);
 	};
+	// Whether the entry's Play is on its way to the table.
+	let enteringNow = false;
+	const enteringRuns = new Set<(value: boolean) => void>();
+	const entering = {
+		subscribe(run: (value: boolean) => void) {
+			enteringRuns.add(run);
+			run(enteringNow);
+			return () => void enteringRuns.delete(run);
+		},
+		get state() {
+			return enteringNow;
+		},
+	};
+	const setEntering = (value: boolean): void => {
+		enteringNow = value;
+		for (const run of [...enteringRuns]) run(value);
+	};
 	// Every `room.sit` sent, by what it asked, and the answers still to come.
 	const asked: boolean[] = [];
 	const answers: (() => void)[] = [];
-	sitAsShown(rooms, views);
+	sitAsShown(rooms, views, entering);
 
 	/** The player gets into the room: a stay the test moves from one state to the next. */
 	const enter = () => {
@@ -152,6 +169,7 @@ function setUp() {
 		back: () => show({ kind: 'plaza' }),
 		/** Watching a game from the room's audience, with no seat. */
 		watch: () => show({ kind: 'table', table: 'games', plazaHidden: false, audience: true }),
+		setEntering,
 	};
 }
 
@@ -237,6 +255,34 @@ describe('sitAsShown', () => {
 		expect(asked).toEqual([true]);
 	});
 
+	it('sits the player as the room has them while the entry’s Play is on its way, and asks nothing more as it opens the table', async () => {
+		const { asked, enter, answer, sit, setEntering } = setUp();
+		setEntering(true);
+		const stay = enter();
+		expect(asked).toEqual([]);
+		stay.in(roomWith());
+		expect(asked).toEqual([true]);
+		await answer();
+		stay.in(roomWith({ seated: true }));
+		// As the entry's Play ends its way, it opens the table.
+		setEntering(false);
+		sit();
+		await Promise.resolve();
+		expect(asked).toEqual([true]);
+	});
+
+	it('stands the player up where the entry’s Play ends its way without the table', async () => {
+		const { asked, enter, answer, setEntering } = setUp();
+		setEntering(true);
+		const stay = enter();
+		stay.in(roomWith());
+		await answer();
+		stay.in(roomWith({ seated: true }));
+		setEntering(false);
+		await Promise.resolve();
+		expect(asked).toEqual([true, false]);
+	});
+
 	it('tells nothing in a private room, nor from the room’s audience', () => {
 		const { asked, enter, sit, back, watch } = setUp();
 		enter().in(roomWith({ public: false }));
@@ -246,6 +292,15 @@ describe('sitAsShown', () => {
 		sit();
 		back();
 		watch();
+		expect(asked).toEqual([]);
+	});
+
+	it('tells nothing in a private room, nor from the audience, while the entry’s Play is on its way', async () => {
+		const { asked, enter, setEntering } = setUp();
+		setEntering(true);
+		enter().in(roomWith({ public: false }));
+		enter().in(roomWith({ audience: true }));
+		await Promise.resolve();
 		expect(asked).toEqual([]);
 	});
 });

@@ -46,6 +46,11 @@ export const RESOLVE_AFTER_FAILURES = 3;
 export interface RoomConnectionOptions {
 	/** The room, as the way into it answered. */
 	readonly room: RoomRef;
+	/**
+	 * A ticket for the room's socket that the way into it brought, which the first try opens it with
+	 * rather than ask for one. Every try after asks for its own, as a ticket opens one socket.
+	 */
+	readonly ticket?: string | undefined;
 	/** The player's session, which asks for each ticket. */
 	readonly session: RoomSession;
 	/** Where the player plays, as the room shows it to the others. */
@@ -166,6 +171,7 @@ interface Current {
  */
 export function createRoomConnection({
 	room,
+	ticket: given,
 	session,
 	platform,
 	from,
@@ -484,6 +490,10 @@ export function createRoomConnection({
 			if (mine !== generation) return;
 			if (gone) return end({ why: 'gone' });
 		}
+		// The way in's ticket, spent by this first try, which has had nothing to wait for.
+		const ticket = given;
+		given = undefined;
+		if (ticket !== undefined) return open(mine, ticket);
 		const outcome = await askTicket(session, room.roomId, timers);
 		if (mine !== generation) return;
 		if ('exit' in outcome) end(outcome.exit);

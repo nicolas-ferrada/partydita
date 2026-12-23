@@ -328,12 +328,13 @@ export const DAILY_QUESTION: DailyQuestion = {
 };
 
 /**
- * The entry's press, which gets Beto in as a guest with the current terms, and his session's
- * answers from then on.
+ * The entry's press, which gets Beto in as a guest with the current terms, made wearing the
+ * character the entry showed him, which the server keeps by its key, whichever it was, and his
+ * session's answers from then on. It brings no public room, which the start then asks for.
  */
 export function guestEntryAnswers(): Answer[] {
-	const user = userOf(BETO, 'guest');
-	const entered: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
+	const wearing = userOf(BETO, 'guest', 'mint.beanie.pink');
+	const entered: AuthResult = { session: tokenOf(wearing, CONSENT_VERSION), user: wearing };
 	return [
 		{ method: 'POST', path: '/api/auth/guest', status: 200, body: entered },
 		...sessionAnswers(BETO, 'guest'),
@@ -602,6 +603,8 @@ export interface Setup {
 	readonly rooms?: readonly Room[];
 	/** Where the page opens as a Discord Activity, with Discord faked around it. */
 	readonly discord?: FakedDiscord;
+	/** The source of the link that opens the page, where one says it. */
+	readonly from?: string;
 }
 
 /** A screen state: the device, the API and the room, from what it sets up. */
@@ -623,6 +626,7 @@ export function stateOf(name: string, shows: State['shows'], setup: Setup = {}):
 		room: room && roomOf(room),
 		...(setup.rooms ? { rooms: setup.rooms.map(roomOf) } : {}),
 		...(setup.discord ? { discord: setup.discord } : {}),
+		...(setup.from ? { from: setup.from } : {}),
 		steps: setup.steps ?? [],
 		shows,
 		...(setup.opener ? { opener: setup.opener } : {}),

@@ -40,7 +40,8 @@ export interface Session {
 	send<Response, Code extends string>(request: ApiRequest<Response, Code>): Promise<Response>;
 	/**
 	 * Sends a call whose answer is a new session, a sign-in's or an account change's, and keeps it
-	 * in place of the current one, unless the player logged out on this device meanwhile.
+	 * in place of the current one, unless the player logged out on this device meanwhile. Resolves
+	 * with the answer.
 	 */
 	replaceWith<Result extends AuthResult, Code extends string>(
 		request: ApiRequest<Result, Code>,

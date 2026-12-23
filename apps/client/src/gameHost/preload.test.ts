@@ -18,15 +18,17 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /**
  * A registry of `ids`, each game's load waiting until the test settles it, with what's happened so
- * far: an idle moment, and each load as it starts.
+ * far: an idle moment, and each load as it starts. `marks` gives a game its registry line's marks,
+ * as the one that plays rounds or one with a line on the wheel.
  */
-function games(ids: readonly string[]) {
+function games(ids: readonly string[], marks: Readonly<Record<string, object>> = {}) {
 	const said: string[] = [];
 	const loads = new Map<string, ReturnType<typeof deferred<unknown>>>();
 	const registry = Object.fromEntries(
 		ids.map((id) => [
 			id,
 			{
+				...marks[id],
 				load: () => {
 					said.push(`load ${id}`);
 					const load = deferred<unknown>();
@@ -64,6 +66,27 @@ describe('createPreload', () => {
 		loads.get('rate')?.resolve({});
 		await settle();
 		expect(said).toEqual(['idle', 'load impostor', 'idle', 'load quiz', 'idle', 'load rate']);
+	});
+
+	it('loads the game that plays rounds first, then the games on its wheel, then the rest', async () => {
+		const wheel = { wheel: { en: '', es: '', pt: '' } };
+		const { registry, idle, said, loads } = games(['awards', 'quiz', 'shuffle', 'rate'], {
+			quiz: wheel,
+			shuffle: { playsRounds: true },
+			rate: wheel,
+		});
+		createPreload({ registry, idle, saveData: () => false })();
+		for (const id of ['shuffle', 'quiz', 'rate', 'awards']) {
+			await settle();
+			loads.get(id)?.resolve({});
+		}
+		await settle();
+		expect(said.filter((step) => step !== 'idle')).toEqual([
+			'load shuffle',
+			'load quiz',
+			'load rate',
+			'load awards',
+		]);
 	});
 
 	it('starts once, however often it is asked', async () => {

@@ -1,9 +1,10 @@
 // The entry drawn to HTML, in English and Spanish: on a page on its way to the account screen, the
 // line that says so over the providers' buttons, only where there are any; once the player deleted
 // their account, the line that says it's done, under the heading; and the brand's logo over the
-// title, the same title card on a phone and a computer, marked where a phone shows it too.
-// Drawing it sends nothing.
+// title, the same title card on a phone and a computer, marked where a phone shows it too. Opened
+// by an ad's or a social profile's link, it offers "Play" and no accounts. Drawing it sends nothing.
 import { LOCALES, translator, UNAVAILABLE, type Locale } from '@partydita/core';
+import { arrivalFrom } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -37,13 +38,26 @@ function drawn(
 		toAccount = false,
 		deleted = false,
 		invited,
-	}: { providers?: boolean; toAccount?: boolean; deleted?: boolean; invited?: string | undefined },
+		friends = false,
+		from,
+	}: {
+		providers?: boolean;
+		toAccount?: boolean;
+		deleted?: boolean;
+		invited?: string | undefined;
+		/** Whether it offers the way with friends. */
+		friends?: boolean;
+		/** The source of the link that opened the page. */
+		from?: string | undefined;
+	},
 ) {
 	const html = render(Entry, {
 		props: {
 			i18n: i18nIn(locale),
+			withLaterTexts: (load) => load,
 			session: { replaceWith: unexpected },
-			arrival: { platform: 'web' },
+			arrival: arrivalFrom('web', from),
+			chooseStart: friends ? () => {} : undefined,
 			openPage: undefined,
 			top: 0,
 			invited,
@@ -107,6 +121,28 @@ describe.each(LOCALES)('the entry in %s', (locale) => {
 			expect(brand?.[1]?.includes('invited')).toBe(invited !== undefined);
 			expect(html.indexOf('class="brand')).toBeLessThan(html.indexOf('<h2'));
 			expect(html).toMatch(/class="sheet[^"]* card/);
+		}
+	});
+
+	it('offers no accounts where an ad’s or a social profile’s link opened it, and “Play” as before', () => {
+		for (const from of ['ad-ig', 'ad-tiktok', 'bio-ig', 'bio-yt']) {
+			const { html } = drawn(locale, { friends: true, from });
+			const text = textOf(html);
+			expect(html).not.toContain('class="accounts');
+			expect(html).not.toContain('class="providers');
+			expect(html).not.toContain('role="switch"');
+			expect(text).not.toContain(t('entry.or'));
+			expect(text).toContain(t('entry.play'));
+			expect(text).toContain(t('entry.withFriends'));
+		}
+	});
+
+	it('offers them, with their switch, where any other link opened it, or none did', () => {
+		for (const from of [undefined, 'invite', 'discord-server', 'streamer', 'bio']) {
+			const { html, beforeButtons } = drawn(locale, { friends: true, from });
+			expect(html).toContain('class="accounts');
+			expect(html.match(/role="switch"/g)).toHaveLength(1);
+			expect(beforeButtons).toBe(t('entry.withFriends'));
 		}
 	});
 });

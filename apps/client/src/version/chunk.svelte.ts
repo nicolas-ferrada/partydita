@@ -13,9 +13,10 @@ export interface Chunk<Module> {
 	/**
 	 * Fetches it, as the place first needs it and on "Try again": nothing once it came or while it's
 	 * on its way, nor once a newer build took it away, which only the platform's relaunch gets, so
-	 * that what says so never turns back into the wait for a fetch that can't work.
+	 * that what says so never turns back into the wait for a fetch that can't work. Settles once it
+	 * came or didn't, at once where it's there or gone, and never rejects.
 	 */
-	fetch(): void;
+	fetch(): Promise<void>;
 }
 
 /** A chunk that `load`, its dynamic import, fetches, fetched once something asks for it. */
@@ -25,7 +26,7 @@ export function createChunk<Module>(
 ): Chunk<Module> {
 	let module = $state.raw<Module>();
 	let failed = $state<ChunkFailure>();
-	let fetching = false;
+	let fetching: Promise<void> | undefined;
 	return {
 		get module() {
 			return module;
@@ -34,14 +35,14 @@ export function createChunk<Module>(
 			return failed;
 		},
 		fetch() {
-			if (fetching || module !== undefined || failed === 'outdated') return;
-			fetching = true;
+			if (module !== undefined || failed === 'outdated') return Promise.resolve();
+			if (fetching) return fetching;
 			failed = undefined;
-			void fetchChunk(load, version).then((fetched) => {
-				fetching = false;
+			return (fetching = fetchChunk(load, version).then((fetched) => {
+				fetching = undefined;
 				if (fetched.kind === 'came') module = fetched.module;
 				else failed = fetched.kind;
-			});
+			}));
 		},
 	};
 }

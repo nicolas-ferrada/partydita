@@ -888,6 +888,7 @@ export {
 	GOOGLE_NATIVE_ERROR_CODES,
 	GUEST_ERROR_CODES,
 	parseDiscordActivityLogin,
+	parseGuestResult,
 	signInAsGuest,
 	signInWithDiscordActivity,
 	signInWithDiscordNative,
@@ -899,8 +900,12 @@ export {
 	type DiscordNativeLogin,
 	type GoogleNativeErrorCode,
 	type GoogleNativeLogin,
+	type GivenRoom,
 	type GuestErrorCode,
 	type GuestRequest,
+	type GuestResult,
+	type GuestRoomAsk,
+	type GuestStart,
 } from './signIn';
 export {
 	CLOSE_CODES,

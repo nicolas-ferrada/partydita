@@ -47,6 +47,7 @@
 		onTogglePlaza,
 		moments,
 		notice,
+		onReady,
 	}: {
 		/** The games this app has, one at least, launched from the table. */
 		games: readonly ListedGame[];
@@ -92,6 +93,8 @@
 		moments?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
 		/** What the room needs the player to know first, as a game this version doesn't have. */
 		notice?: Snippet | undefined;
+		/** Told whether its games' place shows what it holds, its wait over, each time that changes. */
+		onReady?: ((ready: boolean) => void) | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -143,7 +146,7 @@
 	{@render notice?.()}
 	{#if lobby}
 		{@const Lobby = lobby}
-		<Lobby {i18n} {games} {connection} {kept} {creating} {launch} {shaped} {relaunch} />
+		<Lobby {i18n} {games} {connection} {kept} {creating} {launch} {shaped} {relaunch} {onReady} />
 	{:else if lobbyFailed}
 		<ChunkFailureNote {i18n} failed={lobbyFailed} {relaunch} onRetry={onRetryLobby} />
 	{:else}

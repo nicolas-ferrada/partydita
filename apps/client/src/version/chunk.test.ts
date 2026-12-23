@@ -77,4 +77,30 @@ describe('a chunk a place shows', () => {
 		expect(place.module).toBe(MODULE);
 		expect(place.failed).toBeUndefined();
 	});
+
+	it('settles its fetch once it came, the same one for an ask on its way, and at once once it’s there', async () => {
+		const { place, fetches } = chunk();
+		let came = false;
+		const first = place.fetch().then(() => (came = true));
+		const again = place.fetch();
+		await settled();
+		expect(came).toBe(false);
+		fetches[0]!.come();
+		await Promise.all([first, again]);
+		expect(came).toBe(true);
+		expect(place.module).toBe(MODULE);
+		await expect(place.fetch()).resolves.toBeUndefined();
+	});
+
+	it('settles its fetch where it didn’t come, without rejecting, once the version watch answers', async () => {
+		const { place, fetches, checks } = chunk();
+		let done = false;
+		const fetching = place.fetch().then(() => (done = true));
+		fetches[0]!.fail();
+		await settled();
+		expect(done).toBe(false);
+		checks[0]!(false);
+		await fetching;
+		expect(place.failed).toBe('offline');
+	});
 });

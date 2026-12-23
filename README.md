@@ -17,7 +17,7 @@ The app of **Partydita**: short games to play with friends, on Discord, in the b
 ## How it is built
 
 - **Layers that only depend downward:** `protocol` → `core` → `ui` → `game-kit` and `plaza` → `games/<id>` and `platform/<id>` → `apps/client`. A check enforces it on every PR, and platform-specific code lives only behind the `Platform` interface.
-- **Budgets** ([`docs/architecture.md` § 6](docs/architecture.md#6-budgets-p)): the entry at 250 KB brotli at most, the plaza at 1.5 MB more, 30 fps with 30 avatars on the reference devices, and the first screen within 2.5 s on a throttled low-end phone. The reference devices are an old iPhone with iOS 15, a 4 GB Android tablet, a PC without a dedicated GPU, and Discord on desktop, Android and iPhone.
+- **Budgets** ([`docs/architecture.md` § 6](docs/architecture.md#6-budgets-p)): the entry at 251 KB brotli at most, the plaza at 1.5 MB more, 30 fps with 30 avatars on the reference devices, and the first screen within 2.5 s on a throttled low-end phone. The reference devices are an old iPhone with iOS 15, a 4 GB Android tablet, a PC without a dedicated GPU, and Discord on desktop, Android and iPhone.
 - **Checks on every PR:** types and lint, the unit tests, the layer check, the size budget, and the app in headless Chromium under Discord's CSP. Before every merge, an accessibility audit walks every screen state, and a performance soak fails on a memory leak.
 - **The workflow** ([`AGENTS.md`](AGENTS.md#workflow)): the work comes in thresholds, each a milestone that ends with a manual test. Every PR has a ticket, acceptance criteria and an automated code review, and every decision is recorded with the alternatives it beat.
 

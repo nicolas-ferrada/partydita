@@ -35,7 +35,7 @@
 		),
 	);
 	const Card = $derived(code.module?.default);
-	$effect(() => untrack(code.fetch));
+	$effect(() => void untrack(code.fetch));
 </script>
 
 {#if Card}

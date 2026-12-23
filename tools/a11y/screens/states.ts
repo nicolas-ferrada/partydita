@@ -543,6 +543,9 @@ const SHELL: readonly State[] = [
 		account: null,
 		room: {},
 	}),
+	// Opened by an ad's or a social profile's link: "Play" and "Create a room with friends", with
+	// no accounts under them, and the field unfocused.
+	stateOf('entry/social', '.entry:not(:has(.accounts)) h2', { account: null, from: 'ad-ig' }),
 	// Its "Play": in as a guest, in a public room just opened with its bots, which the start asks
 	// for, and at its table in the same press, with no second one, where the room counts down once he
 	// sits.

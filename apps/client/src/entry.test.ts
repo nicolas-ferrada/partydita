@@ -108,6 +108,7 @@ describe('the entry drawn', () => {
 		return render(Entry, {
 			props: {
 				i18n,
+				withLaterTexts: (load) => load,
 				session: { replaceWith: unexpected },
 				arrival: { platform: 'web' },
 				invited,
