@@ -28,7 +28,7 @@ export const en = {
 	credit: 'Bots’ doodles: Quick, Draw! by Google, CC BY 4.0, adapted.',
 	// A round of the Zapping's rules where they differ: nobody writes, and each album is one card.
 	'zapping.rule1':
-		'Draw the phrase you get. Then describe someone else’s drawing, without seeing its phrase.',
+		'Write a quick phrase. The next player draws it, and the one after describes the drawing without seeing your phrase.',
 	'zapping.rule3':
 		'At the end, each drawing shows with its phrase and its description. Give an “I love it” to your favorite of each.',
 	// A phase this version of the app can't draw, as a newer server's.
@@ -69,11 +69,9 @@ export const en = {
 	'describe.missing': 'The drawing didn’t come. Describe what you imagine!',
 	'describe.blank': 'Nothing was drawn. Make something up!',
 
-	// The reveal: whose album, each step with who made it, or in a round of the Zapping, the phrase
-	// from the deck, which nobody wrote, the words rescued and their points, to whoever described
-	// alone where a bot drew, the "I love it" and the host's "Next".
+	// The reveal: whose album, each step with who made it, the words rescued and their points, to
+	// whoever described alone where a bot drew, the "I love it" and the host's "Next".
 	'reveal.whose': '{name}’s album',
-	'reveal.phrase': 'The phrase',
 	'reveal.wrote': '{name} wrote',
 	'reveal.drew': '{name} drew',
 	'reveal.saw': '{name} saw',
