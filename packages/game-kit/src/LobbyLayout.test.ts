@@ -449,21 +449,25 @@ describe('LobbyLayout', () => {
 		});
 	});
 
-	it.each(['en', 'es'] as const)('says in %s that practice gives no coins either', (locale) => {
-		const words = translator(locale);
-		const lobby = lobbyOf('p-sol');
-		const alone = { ...lobby, members: lobby.members.filter((each) => each.id !== 'p-luna') };
-		const line = draw({ context: context({ kit: words }), lobby: alone }).match(
-			/<span class="aside[^"]*">(.*?)<\/span>/,
-		)?.[1];
-		// The coins' own word, as the profile counts them.
-		const coins = words('profile.coins', { count: 0 }).replace('0', '').trim();
-		expect(line).toContain(words('lobby.botsPractice'));
-		expect(words('lobby.botsPractice')).toContain(coins);
-		// A public room's own line puts neither in the player's face.
-		expect(words('lobby.botsMeanwhile')).not.toContain(coins);
-		expect(words('lobby.botsMeanwhile')).not.toContain('XP');
-	});
+	it.each(['en', 'es'] as const)(
+		'says in %s that practice gives no XP, short enough for the count’s row on a phone',
+		(locale) => {
+			const words = translator(locale);
+			const lobby = lobbyOf('p-sol');
+			const alone = { ...lobby, members: lobby.members.filter((each) => each.id !== 'p-luna') };
+			const line = draw({ context: context({ kit: words }), lobby: alone }).match(
+				/<span class="aside[^"]*">(.*?)<\/span>/,
+			)?.[1];
+			expect(line).toContain(words('lobby.botsPractice'));
+			expect(words('lobby.botsPractice')).toContain('XP');
+			// No wider than how many are in the room, over it.
+			expect(words('lobby.botsPractice').length).toBeLessThan(
+				words('lobby.count', { count: 2 }).length,
+			);
+			// A public room's own line puts none of it in the player's face.
+			expect(words('lobby.botsMeanwhile')).not.toContain('XP');
+		},
+	);
 
 	it('says what an ask came to, and starts at the foot', () => {
 		const html = draw({ note: { kind: 'unanswered' } });

@@ -227,7 +227,7 @@ export const esLater: LaterMessages = {
 	'lobby.count': '{count} jugadores',
 	'lobby.countOne': '1 jugador',
 	'lobby.botsWatch': 'Los bots no juegan este juego: miran.',
-	'lobby.botsPractice': 'Jugando solo con bots: es de práctica, no suma XP ni monedas',
+	'lobby.botsPractice': 'Sin XP',
 	'lobby.botsMeanwhile': 'Mientras llega gente, juegas con bots',
 	'lobby.notHost': 'Solo el anfitrión puede hacer eso.',
 	'lobby.inGame': 'Ya hay un juego en curso.',

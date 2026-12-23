@@ -4442,6 +4442,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **What it costs:** the entry may grow 0.5 KB more before the next call.
 - [M: `npm run check:size` in CI on the 0.76.0 version bump, 250.56 KB against 250.5.]
 
+## 2026-12-23 · The lobby's line on practice is two words [D]
+
+- **Decision:** the founder's call: the line on a game with bots took too much room on a phone. It was "Playing alone with bots: it's practice, no XP or coins", which wrapped, and took the row of who's in the room over "Start". It's now a bot's icon and "No XP" / "Sin XP" / "Sem XP".
+- **How,** the agent's calls within it, which the founder may still change:
+  - **It shares the row with "Start"** on a phone, as the lobby does without bots: no wider than how many are in the room, over it, it asks for no width of its own. Only the sentence for a game whose bots watch keeps a row to itself.
+  - **The icon says it's about the bots, and coins aren't named:** they go with XP.
+- **Rejected alternative:** "With bots: no XP", which at 339 CSS px still pushes "Start" to a second row.
+- **What it amends:** 2026-12-12's "A public room seats its own bots", whose kind line stays as it was; only the warning it stands in for is shorter.
+- [M: `table/lobby-practice` in `npm run check:a11y`, and its screenshots at 339×660, 390×844 and 1280×720. Not tested on a real phone or in Discord.]
+
 ## Open
 
 - **The final license,** when the repo opens.
