@@ -257,16 +257,19 @@ export const DUO_PLAYED = {
 	extra: { [ANA]: [1, 0, 2, 1], [BETO]: [0, 1, 0, 2] },
 };
 
-/** A round of the Zapping's one block, 3 s before it starts: three microgames, with no hearts. */
+/** A block's row with none of its four microgames played. */
+const UNPLAYED = [null, null, null, null];
+
+/** A round of the Zapping's one block, 3 s before it starts: four microgames, with no hearts. */
 const zappingReady = {
 	...ready,
 	mode: 'zapping',
 	maxHearts: 0,
-	list: ['cuerda', 'tronco', 'salto'],
+	list: ['cuerda', 'tronco', 'salto', 'infla'],
 	speed: 11,
 	hearts: each(FOUR, 0),
-	results: each(FOUR, [null, null, null]),
-	extra: each(FOUR, [null, null, null]),
+	results: each(FOUR, UNPLAYED),
+	extra: each(FOUR, UNPLAYED),
 };
 
 /**
@@ -279,8 +282,16 @@ export const ZAPPING_VIEWS = {
 	playing: {
 		...zappingReady,
 		startsAt: NOW - 1900,
-		results: { ...each(FOUR, [null, null, null]), [ANA]: [1, null, null], [DANI]: [0, null, null] },
-		extra: { ...each(FOUR, [null, null, null]), [ANA]: [2, null, null], [DANI]: [0, null, null] },
+		results: {
+			...each(FOUR, UNPLAYED),
+			[ANA]: [1, null, null, null],
+			[DANI]: [0, null, null, null],
+		},
+		extra: {
+			...each(FOUR, UNPLAYED),
+			[ANA]: [2, null, null, null],
+			[DANI]: [0, null, null, null],
+		},
 	},
 } as const satisfies { readonly [Phase in Exclude<CambioPhase, 'game_over'>]: object };
 
@@ -295,16 +306,16 @@ export const ZAPPING_PLAYED = {
 	...ZAPPING_VIEWS.playing,
 	startsAt: NOW - 60_000,
 	results: {
-		[ANA]: [1, 1, 0],
-		[BETO]: [1, 0, 1],
-		[CARO]: [0, 0, 0],
-		[DANI]: [0, 1, 1],
+		[ANA]: [1, 1, 1, 0],
+		[BETO]: [1, 0, 0, 1],
+		[CARO]: [0, 0, 0, 0],
+		[DANI]: [0, 1, 1, 1],
 	},
 	extra: {
-		[ANA]: [2, 1, 0],
-		[BETO]: [1, 0, 2],
-		[CARO]: [0, 0, 0],
-		[DANI]: [0, 3, 1],
+		[ANA]: [2, 1, 0, 0],
+		[BETO]: [1, 0, 0, 2],
+		[CARO]: [0, 0, 0, 0],
+		[DANI]: [0, 3, 0, 1],
 	},
 };
 
