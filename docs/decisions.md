@@ -3825,7 +3825,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-12-14 · ¡Cambio! for everyone: in production, on the Zapping's wheel and as a round of it
 
 - **Decision:** ¡Cambio! leaves the games a build lists only where it offers them. Every build lists it now, production's too, last in the lobby before the night's awards. It has no quick-pace pick, since it has no options. It joins the Zapping's wheel with its line and its card, and plays as a round of the Zapping in the view's third mode, `zapping`, which the server sends (`architecture.md` § 3.30). A profile says its best as how far the player got. These are the agent's calls within the ticket, which the founder may still change:
-  - **The wheel's line:** "Up to 3 microgames, one button: pass them all!" / "Hasta 3 microjuegos, un botón: ¡pásalos todos!" / "Até 3 microjogos, um botão: passe todos!". It says what a round is, and the one button tells it apart from the other games.
+  - **The wheel's line:** "Up to 3 microgames, one button: pass them all!" / "Hasta 3 microjuegos, un botón: ¡pásalos todos!" / "Até 3 microjogos, um botão: passe todos!". It says what a round is, and the one button tells it apart from the other games. (Amended on 2026-12-23: a round is always 4, "4 microgames, one button: pass them all!"; see "¡Cambio!'s round of the Zapping is four microgames".)
   - **The round keeps the game's own screen, with what a round changes:**
     - no title over the stage, since the banner names it;
     - the speed still shows;
@@ -4487,6 +4487,14 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A miss with no pause:** what went wrong goes unseen, and the next moment comes on top of it.
   - **A heart for each miss:** one bad microgame would end the match for whoever is learning it.
 - [M: unit tests: the ninth version's vectors, whole; each microgame's looks from its replayed state, a miss and the try after it included; a press in the order or in the pause after a miss doing nothing; the heart taken once, before the room's verdict and not again with it; points after a miss; the order's one tap, drawn and said in the three languages. `npm run check:a11y -- --state cambio/playing` in Spanish at 339×660, its screenshots with motion and with less: each microgame, a miss with hearts and in the Zapping. Not tested on a real phone, on Discord or for the sound's real latency.]
+
+## 2026-12-23 · ¡Cambio!'s round of the Zapping is four microgames [D]
+
+- **Decision:** the founder's call (2026-12-23): a round of a single microgame is too little. The server now plays 4 different ones in every round, a block as the game's own, where it drew 1, 2 or 3. The wheel's line says so: "4 microgames, one button: pass them all!" / "4 microjuegos, un botón: ¡pásalos todos!" / "4 microjogos, um botão: passe todos!".
+- **Why:** with one microgame, a round was about 6 s of play against 12 s of wheel, countdown and standings, and everyone who made it tied. With 4, a round takes about 31 s, as the other short games' do.
+- **What stays:** the round's screen, which already drew as many microgames as the view lists. The countdown keeps its line for a single one, which a round from an older server can still bring.
+- **Rejected:** 3, which never repeats a microgame of the match's last ¡Cambio! round, but plays 6 s less.
+- [M: unit tests, on a round of 4: what it says before its block, each one's tally and total. `npm run check:a11y -- --state cambio`, and its screenshots. Not tested on a real phone or on Discord.]
 
 ## Open
 
