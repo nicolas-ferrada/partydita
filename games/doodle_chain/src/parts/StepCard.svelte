@@ -1,11 +1,11 @@
 <script lang="ts">
 	// A step of an album in the reveal: who made it and how, "wrote", "drew" or "saw", or the game
-	// for its own bot, and whether the game filled it as their time ran out; then a text, its rescued
-	// words lit up and what they gave, or a drawing, asked of the room and drawn again stroke by
-	// stroke while it's the one on screen; and its "me encanta": how many gave it, and for one who may
-	// give it, the heart, pressed where it's theirs. A drawing the player may report, or as the host
-	// hide, has a small button for each at its foot, each asking first. One the host hid, or the
-	// player reported, says so in its place, under who drew it, with no "me encanta".
+	// for its own bot; and whether the game filled it as their time ran out; then a text, its rescued
+	// words lit up and what they gave, or a drawing, asked of the room and drawn again stroke by stroke
+	// while it's the one on screen; and its "me encanta": how many gave it, and for one who may give
+	// it, the heart, pressed where it's theirs. A drawing the player may report,
+	// or as the host hide, has a small button for each at its foot, each asking first. One the host
+	// hid, or the player reported, says so in its place, under who drew it, with no "me encanta".
 	import { Face, Icon, IconButton, ICONS as KIT_ICONS } from '@partydita/game-kit';
 	import type { Drawing } from '@partydita/game-kit/draw/drawing';
 	import type { DoodleStep } from '@partydita/protocol';

@@ -18,8 +18,9 @@ export const POINTER = `M-9,-${WHEEL_RADIUS + 15} L9,-${WHEEL_RADIUS + 15} L0,-$
 export const ARCS = ['M-45,-6 A46,46 0 0,1 -31,-35', 'M45,-6 A46,46 0 0,0 31,-35'] as const;
 
 /**
- * The slices' colors, round the wheel: its card's six, then lilac for a seventh and teal for an
- * eighth, so that a wheel of every game the API lists has no two slices of a color side by side.
+ * The slices' colors, round the wheel: its card's six, then lilac for a seventh, teal for an eighth
+ * and blue for a ninth, so that a wheel of every game the API lists has no two slices of a color
+ * side by side.
  */
 export const SLICE_COLORS: readonly PaletteColor[] = [
 	'pink',
@@ -30,6 +31,7 @@ export const SLICE_COLORS: readonly PaletteColor[] = [
 	'coral',
 	'lilac',
 	'teal',
+	'blue',
 ];
 
 /** A slice of the wheel: its shape, as a path's `d`, and its fill. */

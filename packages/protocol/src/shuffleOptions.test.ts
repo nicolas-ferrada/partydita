@@ -35,13 +35,13 @@ describe('The Zapping’s options', () => {
 			'hidden_word',
 			'quiz',
 			'twenty_one',
+			'doodle_chain',
 			'cambio',
 		]);
 	});
 
-	it('list the wheel’s games in the lobby’s order, the Zapping, the awards and Garabato en cadena left out', () => {
-		// Garabato en cadena plays in a private room alone, which the Zapping can't tell apart.
-		const others = GAME_IDS.filter((id) => !['shuffle', 'awards', 'doodle_chain'].includes(id));
+	it('list the wheel’s games in the lobby’s order, the Zapping and the awards left out', () => {
+		const others = GAME_IDS.filter((id) => !['shuffle', 'awards'].includes(id));
 		expect(SHUFFLE_WHEEL).toEqual(others);
 	});
 

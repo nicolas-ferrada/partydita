@@ -106,3 +106,32 @@ describe('a drawing’s step', () => {
 		expect(html).not.toContain('<button');
 	});
 });
+
+describe('a phrase’s step', () => {
+	const phrase: DoodleStep = {
+		kind: 'text',
+		by: null,
+		filled: false,
+		text: 'a dog flying a kite',
+		link: null,
+	};
+	const drawPhrase = (): string =>
+		render(StepCard, {
+			props: {
+				step: phrase,
+				index: 0,
+				play,
+				live: true,
+				replay: null,
+				lit: undefined,
+				rescued: null,
+				like: NO_LIKE,
+			},
+		}).body.replace(/<!--.*?-->/g, '');
+
+	it('says the game wrote a phrase nobody’s, as for one who left', () => {
+		const html = drawPhrase();
+		expect(html).toContain(t('reveal.wrote', { name: t('reveal.game') }));
+		expect(html).toContain('a dog flying a kite');
+	});
+});

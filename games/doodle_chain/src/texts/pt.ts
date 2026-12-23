@@ -11,6 +11,8 @@ export const pt: GameTranslation<typeof en> = {
 	'phase.game_over': 'Fim de jogo',
 	'count.turn': 'Rodada {n}/{total}',
 	'count.album': 'Álbum {n}/{total}',
+	'zapping.reveal': 'Os desenhos',
+	'count.drawing': 'Desenho {n}/{total}',
 	points: '{count} pts',
 	startLine: 'Escreva, desenhe, adivinhe: veja no que sua frase vai dar!',
 	description:
@@ -21,6 +23,10 @@ export const pt: GameTranslation<typeof en> = {
 		'Você só vê o passo anterior ao seu. Se sua descrição resgata palavras da frase, você pontua, e quem desenhou também, se não for um bot.',
 	rule3: 'No final, cada álbum aparece passo a passo. Dê um “amei” ao seu favorito de cada um.',
 	credit: 'Rabiscos dos bots: Quick, Draw! do Google, CC BY 4.0, adaptados.',
+	'zapping.rule1':
+		'Escreva uma frase rápida. O próximo desenha, e o seguinte descreve o desenho sem ver a sua frase.',
+	'zapping.rule3':
+		'No final, cada desenho aparece com a sua frase e a sua descrição. Dê um “amei” ao seu favorito de cada um.',
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua mesmo assim.',
 	watching: 'Você está assistindo: joga na próxima partida.',
 	'audience.turn': 'A plateia assiste: os álbuns aparecem no final.',

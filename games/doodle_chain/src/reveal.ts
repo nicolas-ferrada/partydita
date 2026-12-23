@@ -1,7 +1,8 @@
 // The reveal as the server paces it: which step of the album on screen shows at a moment, from the
 // step it started at and since when, each step lasting its own time, a text's, or a drawing's replay
-// and then its hold; the words each description lights up, its own and the phrase's it rescued,
-// once it shows; and whether its points went to whoever drew too.
+// and then its hold, but for a Zapping's round's phrase, which takes none of its own and shows with
+// the drawing after it, as one card; the words each description lights up, its own and the phrase's
+// it rescued, once it shows; and whether its points went to whoever drew too.
 import type { GameSeat } from '@partydita/game-kit';
 import type { DoodlePace, DoodleReveal, DoodleStep } from '@partydita/protocol';
 
@@ -19,23 +20,26 @@ export interface OnScreen {
 /**
  * The step of `album` on screen at the server's time `now`, by the reveal: the step it started at
  * until it's over, then each one after in turn, the last one staying. While the clock isn't known,
- * the one it started at.
+ * the one it started at. In a round of the Zapping (`zapping`), the first step, the phrase, lasts
+ * nothing: it shows with the drawing after it, which is the one on screen from the start.
  */
 export function onScreenAt(
 	album: readonly DoodleStep[],
 	reveal: DoodleReveal,
 	pace: DoodlePace,
 	now: number | null,
+	zapping = false,
 ): OnScreen {
+	const last = album.length - 1;
 	let since = reveal.at;
-	for (let step = reveal.from; step < album.length - 1; step++) {
+	for (let step = reveal.from; step < last; step++) {
 		const shown = album[step];
-		if (shown === undefined || now === null) break;
-		const next = since + stepLength(shown, pace);
-		if (now < next) return { step, since };
-		since = next;
+		if (shown === undefined) break;
+		const length = zapping && step === 0 ? 0 : stepLength(shown, pace);
+		if (length > 0 && (now === null || now < since + length)) return { step, since };
+		since += length;
 	}
-	return { step: now === null ? reveal.from : Math.max(reveal.from, album.length - 1), since };
+	return { step: Math.max(reveal.from, last), since };
 }
 
 /**

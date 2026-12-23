@@ -136,6 +136,12 @@ export interface DoodleChainView {
 	/** In the reveal only. */
 	readonly reveal: DoodleReveal | null;
 	readonly pace: DoodlePace;
+	/**
+	 * A round of a private room's Zapping, its short hand: three turns on shorter clocks, a phrase,
+	 * a drawing and a description, and each album one card, its phrase showing with its drawing.
+	 * False where a view doesn't say it, as an older server's.
+	 */
+	readonly zapping: boolean;
 	/** By album shown, by step: how many "me encanta" it has. */
 	readonly likes: readonly (readonly number[])[];
 	/** On the podium: every seat's total, who left too. Null before. */
@@ -228,6 +234,7 @@ const doodleChainView: Reader<DoodleChainView> = object((view) => ({
 	albums: view.required('albums', arrayOf(arrayOf(step))),
 	reveal: view.required('reveal', nullable(reveal)),
 	pace: view.required('pace', pace),
+	zapping: view.optional('zapping', oneOf([true, false])).zapping === true,
 	likes: view.required('likes', arrayOf(indexes)),
 	scores: view.required('scores', nullable(recordOf(number))),
 	winners: view.required('winners', ids),

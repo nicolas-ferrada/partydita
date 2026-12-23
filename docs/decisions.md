@@ -4266,6 +4266,35 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Standing the player up where the start falls back to their own room:** a rule of its own for a rare case, where a press of Play on its way already leaves them at the table.
 - [M: unit tests: the entry's Play sits as the start looks for a public room, and nothing for their own room, a link's, the Activity's, none or a suspension; nothing without its press, once only, nothing under a cover, back to the plaza where the room never lets them in, and only the last press's start. `npm run check:a11y`'s `entry/play`. Not tested on a real phone or inside a social app's browser.]
 
+## 2026-12-21 · Garabato en cadena as a round of a private room's Zapping
+
+- **Decision:** the server's API now plays Garabato en cadena in a private room's Zapping, on its wheel's eighth row, before ¡Cambio!, in a short hand of its own: no writing, a phrase from the deck at the start of each chain, one drawing and one description each, and one card per chain in the reveal, with no podium. The app lists it on the wheel with its line, and plays the round with the game's own screen, as the view's `zapping` says (`architecture.md` § 3.31). These are the agent's calls within the ticket, which the founder may still change:
+  - **The wheel's line:** "Draw a phrase, guess a drawing: rescue the words!" / "Dibuja una frase, adivina un dibujo: ¡rescata las palabras!" / "Desenhe uma frase, adivinhe um desenho: resgate as palavras!". It says the round's two turns and how it scores.
+  - **The round keeps the game's own screen, with what a round changes:**
+    - the turns counted alone, "Turn 1/2" and "Turn 2/2", since the deck's first turn is nobody's;
+    - the reveal titled "The drawings", "Drawing 2/4", with no album's owner, since the phrase is the deck's;
+    - the deck's phrase under "The phrase", with no face, never "The game wrote", which the game's own play keeps for a phrase the game wrote for one who left;
+    - the rules' first and third saying the round's, the second as the game's.
+  - **The card is the album's steps as the game shows them,** the phrase with the drawing from its start, then the description, one under the other, rather than a card of its own: the same parts, the same "me encanta", report and hiding, and nothing new to lay out.
+  - **"Next" sends the step on screen,** as in the game's own play: the drawing, then the description, which the reveal's pace never puts on the phrase alone, even before the clock is known.
+  - **Blue for the wheel's ninth slice:** the card's six, then lilac, teal and blue. A wheel of all nine has no two slices of one color side by side, the last and the first included.
+- **What it costs:** the entry grows by the line in three languages and the wheel's id, 0.08 to 0.15 KB brotli as the commit and the chunks' names move it, since every game's line rides with the registry, so that the spin says it without loading the game: 249.66 KB of its 250, against 249.51 KB on `dev` [M: `npm run check:size`, on the branch and on the `dev` it starts from, twice as `dev` moved: 249.63 against 249.55 KB, then 249.66 against 249.51 KB]. The round's screens are the game's chunk.
+- **What it waits for:** production's release of it goes with, or after, the server's release that plays it in production; until then, production's server would refuse a match's list of games that names it, and its public rooms' wheel would show it.
+- **Rejected alternatives:**
+  - **A card of its own for the reveal,** the phrase and the drawing side by side: a second layout for the same steps, which a phone's column has no room for.
+  - **No turn count in a round,** as other games hide their rounds' count: the round has two turns, and the second one's count tells the player there's more to do.
+
+## 2026-12-23 · A Zapping's round of Garabato writes its phrase again [D]
+
+- **Decision:** the founder's call (2026-12-23), seeing the round on the test build: with no phrase of one's own, the round loses part of its fun, so the writing stays, with less time, and whoever writes nothing gets something generic. The server's API now plays the round's short hand in three turns, as the game on its own does: a phrase in 20 s, with the idea dealt and "Another phrase", a drawing in 45 s and a description in 20 s. Whoever writes nothing plays the idea they were dealt, as one the game filled. The app plays it with the game's own screens, amending 2026-12-21's "Garabato en cadena as a round of a private room's Zapping":
+  - **The turns counted as the game's own,** "Turn 1/3", "2/3" and "3/3" (`header.ts`): the round starts at turn 0 now.
+  - **Each card's phrase under who wrote it,** as any album's first step, or "The game wrote" and "out of time" where the game filled it; it takes a "me encanta" from the card's start, as the drawing does. "The phrase", the look of the deck's phrase nobody wrote (`StepCard`'s `deck`), goes, with its text.
+  - **The rules' first:** "Write a quick phrase. The next player draws it, and the one after describes the drawing without seeing your phrase." / "Escribe una frase rápida. El siguiente la dibuja y el que sigue describe el dibujo, sin ver tu frase." / "Escreva uma frase rápida. O próximo desenha, e o seguinte descreve o desenho sem ver a sua frase."
+  - **The wheel's line:** "Write, draw, guess: rescue the words!" / "Escribe, dibuja, adivina: ¡rescata las palabras!" / "Escreva, desenhe, adivinhe: resgate as palavras!", the game's own start line's three verbs.
+- **What it costs:** nothing new. The wheel's lines are shorter, and the entry is 249.85 KB brotli of its 250 [M: `npm run check:size` on the branch].
+- **What it waits for:** production's release goes together with the server's release that plays the three turns, with nobody connected: an older app would count the writing turn as "Turn 0/2".
+- [M: unit tests: the header's three turns, the writing's idea and clock in a round, the card's phrase under who wrote it and its "me encanta", Beto's own phrase never his to like; `npm test` green; `npm run check:a11y` on the game's and the round's states, the writing's new one included.]
+
 ## Open
 
 - **The final license,** when the repo opens.

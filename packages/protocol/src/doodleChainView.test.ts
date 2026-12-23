@@ -117,6 +117,31 @@ describe('readDoodleChainGame', () => {
 		});
 	});
 
+	it('reads a Zapping’s round as such, and a view that doesn’t say it as the game’s own', () => {
+		expect(read('draw', draw)?.view.zapping).toBe(false);
+		expect(read('draw', { ...draw, zapping: false })?.view.zapping).toBe(false);
+		// The round's turn 1 draws the deck's phrase, nobody's, which its card shows with the drawing.
+		const deck = [{ kind: 'text', by: null, text: 'a cat on a bike' }, ...album.slice(1, 3)];
+		const card = {
+			...reveal,
+			turns: 3,
+			turn: 2,
+			zapping: true,
+			pace: { ...PACE, hold: 0 },
+			albums: [deck],
+		};
+		const round = read('reveal', card);
+		expect(round?.view.zapping).toBe(true);
+		expect(round?.view.albums[0]?.[0]).toEqual({
+			kind: 'text',
+			by: null,
+			filled: false,
+			text: 'a cat on a bike',
+			link: null,
+		});
+		expect(() => read('draw', { ...draw, zapping: 'yes' })).toThrow(ProtocolError);
+	});
+
 	it('reads a phase this app doesn’t know as nothing to draw, never as a failure', () => {
 		expect(read('a_newer_phase', draw)).toBeNull();
 	});

@@ -35,7 +35,7 @@ describe('the wheel’s slices', () => {
 		);
 	});
 
-	it('take the card’s colors round the wheel, then lilac for a seventh and teal for an eighth, in the palette', () => {
+	it('take the card’s colors round the wheel, then lilac for a seventh, teal for an eighth and blue for a ninth, in the palette', () => {
 		expect(SLICE_COLORS).toEqual([
 			'pink',
 			'yellow',
@@ -45,11 +45,12 @@ describe('the wheel’s slices', () => {
 			'coral',
 			'lilac',
 			'teal',
+			'blue',
 		]);
-		expect(slicesOf(8).map(({ fill }) => fill)).toEqual(
+		expect(slicesOf(9).map(({ fill }) => fill)).toEqual(
 			SLICE_COLORS.map((color) => PALETTE[color]),
 		);
-		expect(slicesOf(9).at(-1)?.fill).toBe(PALETTE.pink);
+		expect(slicesOf(10).at(-1)?.fill).toBe(PALETTE.pink);
 	});
 
 	it('never put two slices of a color side by side on a wheel of every game, round its end too', () => {
