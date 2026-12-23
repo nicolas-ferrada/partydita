@@ -4387,12 +4387,13 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-12-23 · The entry's Play glows to invite the press [D]
 
-- **Decision:** the founder's call (2026-12-23): the entry's "Play" pulses softly. It glows twice as the entry shows, a halo of its own yellow that swells and fades over 2 s, and then holds still (`architecture.md` § 3.1, the entry).
+- **Decision:** the founder's call (2026-12-23): the entry's "Play" pulses softly. It glows three times once the entry has settled, a ring of its own yellow with a wider glow past it, that comes and goes over 1.5 s, and then holds still (`architecture.md` § 3.1, the entry). The first glow, twice over 2 s as the entry showed, a shadow alone, couldn't be seen on the founder's phone: it was too faint, and over before the entry had settled.
 - **How,** the agent's calls within it, which the founder may still change:
   - **A glow, not a blink or a swell:** a soft halo around the button, eased in and out, never on and off. The button's own press already scales it a little, which a pulse of its size would fight.
-  - **Twice, 4 s in all, then still:** motion that starts by itself, lasts more than 5 s and plays beside other content needs a way to pause it (WCAG 2.2.2), and the entry's gear has no setting of the app's own for less motion. So the glow stops on its own before that, and never plays where the system asks for less motion.
-  - **It stops as it's pressed,** at once, and stays still while the press is on its way, as long as the button is busy; a press that failed lets it play again, twice, for its "Try again".
-  - **CSS alone,** in the entry's styles: no code, and nothing for a device to run once it stopped.
+  - **Seen:** a ring of the button's yellow right at its edge, which reads against the button's own color and the sheet's, and a wider, softer glow past it, where a shadow alone faded into the sheet. It waits 1 s, so that it starts once the entry has come in, when the eye is on it.
+  - **Three times, 4.5 s of motion, then still:** motion that starts by itself, lasts more than 5 s and plays beside other content needs a way to pause it (WCAG 2.2.2), and the entry's gear has no setting of the app's own for less motion. So the glow stops on its own before that, and never plays where the system asks for less motion.
+  - **It stops as it's pressed,** at once, and stays still while the press is on its way, as long as the button is busy; a press that failed lets it play again, three times, for its "Try again".
+  - **CSS alone,** in the entry's styles: no code, and nothing for a device to run once it stopped. The halo is a layer of its own over the button whose opacity alone moves, which the browser animates off the page's main thread: the plaza loading behind the entry keeps that thread busy, and an animated shadow is painted again on it each frame, so it stutters or stalls there.
   - **The plaza's Play doesn't glow:** its tip already points a first-timer to it, and a player who comes back meets it every time, where motion that never ends would be noise and one that stops would say nothing new. The entry is where a new player decides.
 - **What it costs:** about 0.04 KB brotli of the entry's style, 14.77 KB against 14.73 KB on `dev`, which CI's measure of the whole entry doesn't see past the build's noise: 249.81 KB of its 250 on the merge with `dev`, as on `dev` [M: `npm run check:size` in CI, on the branch merged with `dev` at f3eb1d1a and on that `dev`; at d5f728fb, 249.91 against 249.78 KB; locally, the style on the branch and on `dev` at b398ffb2].
 - **Rejected alternatives:**
@@ -4400,6 +4401,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The button swelling:** it fights the press's own scale.
   - **The plaza's Play glowing too:** above.
 - [M: headless Chromium on the test build at 339×660 with touch, from `/?from=bio-ig`: the button's one animation as the entry showed, 2 s twice; none while it was busy; again, from its start, once it wasn't; none 5 s later, the button as it was; none with less motion asked for. Not tested on a real phone or inside a social app's browser.]
+- [M, the glow seen: headless Chromium on a production build at 339×660 with touch, from `/?from=bio-ig`: the halo's one animation, 1 s late, 1.5 s, three times; held at a glow's peak, the ring and the glow past it in the screenshot; none in its delay, while busy, after it ran, or with less motion asked for. The entry 250.25 KB of its 250.5 by `npm run check:size`, against 250.17 KB without it. Not tested on a real phone or inside a social app's browser.]
 
 ## Open
 
