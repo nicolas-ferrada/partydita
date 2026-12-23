@@ -284,6 +284,8 @@ interface SetUpOptions {
 	readonly live?: () => boolean;
 	/** The source of the link that brought the player. */
 	readonly from?: string;
+	/** The ticket the way into the room brought. */
+	readonly ticket?: string;
 }
 
 /** A connection to ROOM, and everything the test drives it with. */
@@ -296,6 +298,7 @@ async function setUp({
 	audience,
 	live,
 	from,
+	ticket,
 }: SetUpOptions = {}) {
 	const clock = fakeClock();
 	const sockets = fakeSockets();
@@ -338,6 +341,7 @@ async function setUp({
 		...(audience === undefined ? {} : { audience }),
 		...(live === undefined ? {} : { live }),
 		from,
+		ticket,
 	});
 	const states: RoomConnectionState[] = [];
 	connection.subscribe((value) => states.push(value));
@@ -412,6 +416,32 @@ describe('createRoomConnection', () => {
 				room: { you: LUNA, seq: 5, view: view(5), private: null, online: [LUNA, SOL] },
 			});
 			expect([...connection.walks]).toEqual([[SOL, { pos: [1, 2], at: 1_793_550_999_000 }]]);
+		});
+
+		it('opens the socket with the ticket the way in brought, asking for none, and asks for its own on every try after', async () => {
+			const { server, sockets, connection, advance, enter } = await setUp({
+				hoursLeft: 1,
+				ticket: 'given',
+			});
+			expect(server.calls).toEqual([]);
+			expect(sockets.opened.map((socket) => socket.path)).toEqual([
+				roomSocketPath(ROOM_ID, 'given', 'discord-mobile'),
+			]);
+			enter();
+			expect(connection.state.phase).toBe('in');
+			sockets.last().close(1006);
+			await advance(firstMs);
+			expect(server.calls).toEqual([REFRESH, TICKET]);
+			expect(sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-1', 'discord-mobile'));
+		});
+
+		it('asks for a ticket of its own where the given one’s socket never opened', async () => {
+			const { server, sockets, advance } = await setUp({ ticket: 'given' });
+			await advance(OPENING_STEP_MS);
+			expect(sockets.opened[0]?.closedWith).toBeNull();
+			await advance(firstMs * 2);
+			expect(server.calls).toEqual([TICKET]);
+			expect(sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-1', 'discord-mobile'));
 		});
 
 		it('renews the session first when less than the margin is left before its exp', async () => {
