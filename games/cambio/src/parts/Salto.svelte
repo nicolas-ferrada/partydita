@@ -1,14 +1,15 @@
 <script lang="ts">
 	// ¡Brinca!: the star stands on a post in the water, the next post across a gap, in a world that
-	// goes on to the right, the stage following it. As the button goes down, it crouches at once, and
-	// while it's held, it squashes down further, charging, straining; let go, it leaps, farther the
-	// longer the charge, stretched in the air, and lands where it lands, its next leap from there. Each
-	// post's middle is marked: a landing there is perfect, and its post glows, a note rising over it,
-	// higher with each one in a row. A charge too weak to leave its post, as a tap's, is a hop in place. Short of the next post or past it, it falls into the
-	// water with a splash. With less motion asked for, it doesn't squash or stretch, but holds its
-	// first crouch while the button is held, and one that fell is simply in the water.
+	// goes on to the right, the stage following it. Its jump charges by itself, the star squashing down
+	// and straining, and a dotted arc shows the jump a tap would make now, longer and longer, an arrow
+	// over where it lands, which turns green and grows over the next post. A tap leaps it, stretched in
+	// the air, and it lands where it lands, its next leap from there. Each post's middle is marked: a
+	// landing there is perfect, and its post glows, a note rising over it, higher with each one in a
+	// row. A charge too weak to leave its post is a hop in place. Short of the next post or past it, it
+	// falls into the water with a splash, and is back on its post a moment later. With less motion asked
+	// for, it doesn't squash or stretch, and one that fell is simply in the water.
 	import type { Character } from '@partydita/protocol';
-	import { CROUCH, JUMPER_AT, POST_TOP, saltoLook, STAGE_VIEW, WATER_Y } from '../looks';
+	import { JUMPER_AT, POST_TOP, saltoLook, STAGE_VIEW, WATER_Y } from '../looks';
 	import type { Pose } from '../reaction';
 	import type { SaltoState } from '../sim';
 	import Note from './Note.svelte';
@@ -36,7 +37,13 @@
 	const SINK = WATER_Y - POST_TOP + 36;
 	const GLOW = 5;
 	const CAP = 10;
-	const CROUCHED = `scale(${CROUCH.x}, ${CROUCH.y})`;
+	// The arc of the jump a tap would make now, from the star's feet: a curve's middle is half as high
+	// as its control point.
+	const arc = $derived.by(() => {
+		if (look.landing === null) return null;
+		const { x, height } = look.landing;
+		return `M${JUMPER_AT} ${POST_TOP}Q${(JUMPER_AT + x) / 2} ${POST_TOP - 2 * height} ${x} ${POST_TOP}`;
+	});
 	const glowing = $derived(
 		look.streak > 0 ? (look.platforms.find(({ k }) => k === look.on) ?? null) : null,
 	);
@@ -48,9 +55,9 @@
 			<Star {character} {pose} />
 		</g>
 	{/snippet}
-	{#if star !== null && look.fell}
+	{#if star !== null && look.fell !== null}
 		<!-- Under the water's top: it drops in where it landed. -->
-		<g transform="translate({JUMPER_AT} {POST_TOP + SINK})">
+		<g transform="translate({look.fell.x} {POST_TOP + SINK})">
 			<g class="sink" style:--sink="{SINK}px">{@render jumper(star)}</g>
 		</g>
 	{/if}
@@ -90,8 +97,8 @@
 		class="wave"
 		d="M0 {WATER_Y}q15 -6 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0"
 	/>
-	{#if star !== null && look.fell}
-		<g transform="translate({JUMPER_AT} {WATER_Y})">
+	{#if star !== null && look.fell !== null}
+		<g transform="translate({look.fell.x} {WATER_Y})">
 			<ellipse class="splash" rx="26" ry="6" />
 		</g>
 	{/if}
@@ -100,15 +107,23 @@
 			<Note x={glowing.x + glowing.width / 2 + 12} y={POST_TOP - 30} streak={look.streak} />
 		{/key}
 	{/if}
-	{#if star !== null && !look.fell}
+	{#if star !== null && look.fell === null}
 		<g transform="translate({JUMPER_AT} {POST_TOP - look.lift})">
-			<g
-				class={['jumper', look.held && 'held']}
-				style:transform="scale({look.squash.x}, {look.squash.y})"
-				style:--crouch={CROUCHED}
-			>
+			<g class="jumper" style:transform="scale({look.squash.x}, {look.squash.y})">
 				{@render jumper(star)}
 			</g>
+		</g>
+	{/if}
+	{#if look.landing !== null}
+		<path class="arc" d={arc} />
+		<g
+			transform="translate({look.landing.x} {POST_TOP - 3}) scale({look.landing.reaches ? 1.3 : 1})"
+		>
+			<path
+				class={['ink', 'landing', look.landing.reaches && 'reaches']}
+				d="M0 0L-10 -15H10Z"
+				stroke-width="2.5"
+			/>
 		</g>
 	{/if}
 </svg>
@@ -157,6 +172,23 @@
 		opacity: 0.7;
 	}
 
+	/* The jump a tap would make now: dots along its arc, and an arrow over where it lands. */
+	.arc {
+		fill: none;
+		stroke: var(--ui-prop-cream);
+		stroke-width: 4;
+		stroke-linecap: round;
+		stroke-dasharray: 0 11;
+	}
+
+	.landing {
+		fill: var(--ui-prop-cream);
+	}
+
+	.reaches {
+		fill: var(--kit-mint);
+	}
+
 	.splash {
 		fill: none;
 		stroke: var(--ui-prop-cream);
@@ -181,11 +213,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.jumper {
 			transform: none !important;
-		}
-
-		/* The press still shows: a still crouch while it's held. */
-		.jumper.held {
-			transform: var(--crouch) !important;
 		}
 	}
 

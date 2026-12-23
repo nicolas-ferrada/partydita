@@ -1,12 +1,12 @@
 // Clavar en el tronco ("¡Clava!"): a log turns, slowly, and a tap throws a knife at it from below.
 // The knife sticks where it hits and stays there, turning with the log; a knife that hits one
 // already stuck bounces off, and that is the miss: the danger is what you stuck there yourself. The
-// log comes with some knives already in it. After each throw the next knife takes a moment to come
-// to hand, and a tap before it is there starts that wait over: mashing never throws a knife at all.
-// The goal is two knives; then the knives left keep coming until the time is up, and each one that
-// sticks is a point (goal.ts). The log turns faster at higher speeds, up to ×1.5. Level 2: two knives
-// already in it, and a quicker log. Level 3: quicker still, and each knife that sticks turns the log
-// the other way.
+// log stops for a moment, and another knife comes. The log comes with some knives already in it.
+// After each throw the next knife takes a moment to come to hand, and a tap before it is there starts
+// that wait over: mashing never throws a knife at all. The goal is three knives; then the knives left
+// keep coming until the time is up, and each one that sticks is a point (goal.ts). The log turns
+// faster at higher speeds. Level 2: two knives already in it, and a quicker log. Level 3: quicker
+// still, and each knife that sticks turns the log the other way.
 //
 // Never under 300 ms: a knife sticks only `clear` or more from every other one, and the log holds
 // no more knives than leave a free stretch `least` ticks of its turn long or more, wherever they
@@ -16,18 +16,16 @@
 // Angles are in millionths of a turn, on the log: the log has turned `rot`, so the angle under the
 // throw is TURN - rot (`troncoUnder`). A knife thrown flies for `flyTicks` and sticks, or bounces,
 // at the angle that is under the throw as it arrives.
-import { goalScore, outcomeOf } from './goal.ts';
+import { goalScore, hurting, missOf, outcomeOf } from './goal.ts';
 import { abs, div, faster, scale } from './math.ts';
 import { between, splitmix32 } from './rng.ts';
-import type { Kind, Level, Microgame } from './types.ts';
+import type { Kind, Level, Microgame, Playing } from './types.ts';
 
 export const TRONCO = {
 	/** A whole turn of the log. */
 	turn: 1_000_000,
-	/** How long the log takes to turn once at ×1.0, by level: 4 s, 3.3 s and 2.7 s. */
-	turnTicks: [240, 200, 160],
-	/** The log turns faster up to this speed (×1.5), and no faster past it, so it holds enough knives. */
-	turnsUpTo: 15,
+	/** How long the log takes to turn once at ×1.0, by level: 4 s, 3.6 s and 3.2 s. */
+	turnTicks: [240, 215, 190],
 	/** How close to another knife a knife may stick: closer, it hits it and bounces. */
 	clear: 30_000,
 	/** The knives already in the log at the start, by level. */
@@ -41,18 +39,12 @@ export const TRONCO = {
 	wait: 20,
 	waitMin: 18,
 	/** The knives the goal asks for. */
-	goal: 2,
-	/** Play time in ticks at ×1.0, at every level: 5 s. */
-	ticks: 300,
+	goal: 3,
+	/** Play time in ticks at ×1.0, at every level: 6 s. */
+	ticks: 360,
 } as const;
 
-/** Still being played; every knife there was stuck; one hit a knife already stuck and bounced off. */
-export const TRONCO_PLAYING: number = 0;
-export const TRONCO_CLEARED: number = 1;
-export const TRONCO_HIT: number = 2;
-
-export interface TroncoState {
-	readonly tick: number;
+export interface TroncoState extends Playing {
 	/** How far the log turns each tick at this speed, and which way (1 or -1). */
 	readonly w: number;
 	readonly dir: number;
@@ -78,7 +70,6 @@ export interface TroncoState {
 	readonly wait: number;
 	/** Where on the log the last knife thrown arrived, stuck or bounced (-1: none yet). */
 	readonly last: number;
-	readonly status: number;
 	/** The precision of the goal's knives, added up. */
 	readonly score: number;
 }
@@ -125,13 +116,12 @@ export function troncoRoom(w: number): number {
 
 export const tronco: Microgame<TroncoState> = {
 	id: 'tronco',
-	control: 'tap',
 
 	ticks: (_level, speed) => scale(TRONCO.ticks, speed),
 
 	init(seed: number, level: Level, speed: number): TroncoState {
 		const next = splitmix32(seed);
-		const w = faster(div(TRONCO.turn, TRONCO.turnTicks[level - 1] ?? 240), speed < TRONCO.turnsUpTo ? speed : TRONCO.turnsUpTo);
+		const w = faster(div(TRONCO.turn, TRONCO.turnTicks[level - 1] ?? 240), speed);
 		const dir = between(next, 0, 1) === 1 ? 1 : -1;
 		const obstacles = TRONCO.obstacles[level - 1] ?? 1;
 		// The second knife across the log from the first, give or take: never too close to it.
@@ -141,6 +131,8 @@ export const tronco: Microgame<TroncoState> = {
 		const waitTicks = scaledWait < TRONCO.waitMin ? TRONCO.waitMin : scaledWait;
 		return {
 			tick: 0,
+			missed: false,
+			hurt: 0,
 			w,
 			dir,
 			rot: between(next, 0, TRONCO.turn - 1),
@@ -156,14 +148,14 @@ export const tronco: Microgame<TroncoState> = {
 			// The first knife comes to hand like every other one.
 			wait: waitTicks,
 			last: -1,
-			status: TRONCO_PLAYING,
 			score: 0,
 		};
 	},
 
 	step(s: TroncoState, input: readonly Kind[]): TroncoState {
-		if (s.status !== TRONCO_PLAYING) return s;
-		let { dir, flying, wait, stuck, n, last, status, score } = s;
+		if (tronco.done(s)) return s;
+		if (s.hurt > 0) return hurting(s);
+		let { dir, flying, wait, stuck, n, last, score } = s;
 		for (const kind of input) {
 			if (kind !== 'down' || flying > 0) continue; // a knife in the air: nothing to do
 			if (wait === 0) flying = s.flyTicks;
@@ -174,35 +166,32 @@ export const tronco: Microgame<TroncoState> = {
 			flying -= 1;
 			if (flying === 0) {
 				// It arrives: on another knife it bounces off; anywhere else it sticks.
-				const at = troncoUnder(rot);
-				last = at;
-				if (troncoHits(stuck, at)) {
-					status = TRONCO_HIT;
-				} else {
-					score = goalScore(score, n, s.goal, troncoPrecision(stuck, at));
-					stuck = [...stuck, at];
-					n += 1;
-					if (n >= s.knives) status = TRONCO_CLEARED;
-					else {
-						wait = s.waitTicks;
-						if (s.flip === 1) dir = -dir;
-					}
+				last = troncoUnder(rot);
+				wait = s.waitTicks;
+				if (troncoHits(stuck, last)) {
+					return { ...s, tick: s.tick + 1, rot, flying, wait, last, ...missOf(s, tronco.tally(s)) };
 				}
+				score = goalScore(score, n, s.goal, troncoPrecision(stuck, last));
+				stuck = [...stuck, last];
+				n += 1;
+				if (s.flip === 1) dir = -dir;
 			}
 		} else if (wait > 0) {
 			wait -= 1;
 		}
-		return { ...s, tick: s.tick + 1, dir, rot, flying, wait, stuck, n, last, status, score };
+		return { ...s, tick: s.tick + 1, dir, rot, flying, wait, stuck, n, last, score };
 	},
 
-	done: (s) => s.status !== TRONCO_PLAYING,
+	done: (s) => s.n >= s.knives,
 
-	outcome: (s) => outcomeOf(tronco.tally(s), div(s.score, s.goal)),
+	outcome: (s) => outcomeOf(tronco.tally(s), s.missed, div(s.score, s.goal)),
 
 	tally: (s) => ({ goal: s.goal, cleared: s.n }),
 
 	fields: (s) => [
 		s.tick,
+		s.missed ? 1 : 0,
+		s.hurt,
 		s.w,
 		s.dir,
 		s.rot,
@@ -216,7 +205,6 @@ export const tronco: Microgame<TroncoState> = {
 		s.flying,
 		s.wait,
 		s.last,
-		s.status,
 		s.score,
 		...s.stuck,
 	],

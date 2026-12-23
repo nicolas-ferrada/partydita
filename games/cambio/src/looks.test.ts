@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	ahead,
 	APILA_BASE,
 	APILA_GROUND,
 	apilaLook,
@@ -11,7 +10,6 @@ import {
 	boxTop,
 	carrilLook,
 	CLIFF_TOP,
-	CROUCH,
 	cuerdaLook,
 	HANDS,
 	HANG_TOP,
@@ -30,24 +28,22 @@ import {
 } from './looks';
 import {
 	APILA,
-	APILA_FELL,
 	apilaHanging,
 	apilaTop,
-	CARRIL_CRASHED,
-	CUERDA_CLEARED,
+	HURT_TICKS,
 	INFLA,
-	INFLA_PLAYING,
-	INFLA_SHORT,
 	MICROGAME,
-	PUENTE_SHORT,
 	puenteEdge,
 	puenteFit,
-	SALTO_FELL,
+	saltoFit,
 	saltoMid,
 	TRONCO,
-	TRONCO_HIT,
 	type ApilaState,
+	type InflaState,
+	type Kind,
+	type Playing,
 	type PuenteState,
+	type SaltoState,
 	type TroncoState,
 } from './sim';
 
@@ -65,29 +61,57 @@ function dropAt(state: ApilaState, off: number): ApilaState {
 	let s = state;
 	const over = (): boolean =>
 		s.falling === 0 &&
-		s.tick >= s.from &&
-		Math.abs(apilaHanging(s, s.placed.length, s.from, s.tick) - apilaTop(s, s.tick) - off) < s.v;
-	while (!over()) {
-		if (MICROGAME.apila.done(s)) throw new Error('Apila ended before its crate hung there.');
-		s = MICROGAME.apila.step(s, []);
-	}
+		s.clock >= s.from &&
+		Math.abs(apilaHanging(s, s.placed.length, s.from, s.clock) - apilaTop(s, s.clock) - off) < s.v;
+	while (!over()) s = MICROGAME.apila.step(s, []);
 	s = MICROGAME.apila.step(s, ['down']);
 	while (s.falling > 0) s = MICROGAME.apila.step(s, []);
 	return s;
 }
 
-/** El puente from `state`, held for as long as the stick takes to reach the next cliff's middle. */
+/** `state` stepped by `game` with no input while `going`, never past a play's length. */
+function stepWhile<S extends Playing>(
+	game: { step(state: S, input: readonly Kind[]): S },
+	state: S,
+	going: (state: S) => boolean,
+): S {
+	let s = state;
+	for (let k = 0; going(s); k += 1) {
+		if (k > 420) throw new Error('It never comes.');
+		s = game.step(s, []);
+	}
+	return s;
+}
+
+/** Infla from `state`: its balloon grown to `size` or just past it, and stopped there by a tap. */
+const stopped = (state: InflaState, size: number): InflaState =>
+	MICROGAME.infla.step(
+		stepWhile(MICROGAME.infla, state, (s) => s.rest > 0 || s.size < size),
+		['down'],
+	);
+
+/** El puente from `state`: its stick grown `length` long or just past it, and let fall by a tap. */
+const dropped = (state: PuenteState, length: number): PuenteState =>
+	MICROGAME.puente.step(
+		stepWhile(MICROGAME.puente, state, (s) => s.rest > 0 || s.length < length),
+		['down'],
+	);
+
+/** El puente from `state`, its stick let fall as it reaches the next cliff's middle, and landed. */
 function crossed(state: PuenteState): PuenteState {
 	const { n } = state;
 	const middle = (state.lefts[n + 1] ?? 0) + (state.widths[n + 1] ?? 0) / 2;
-	const ticks = Math.round((middle - puenteEdge(state, n)) / state.v);
-	expect(puenteFit(state, n, ticks * state.v)).toBe(0);
-	let s = MICROGAME.puente.step(state, ['down']);
-	for (let k = 1; k < ticks; k += 1) s = MICROGAME.puente.step(s, []);
-	s = MICROGAME.puente.step(s, ['up']);
-	while (s.n === n && !MICROGAME.puente.done(s)) s = MICROGAME.puente.step(s, []);
-	return s;
+	const stick = dropped(state, middle - puenteEdge(state, n));
+	expect(puenteFit(state, n, stick.length)).toBe(0);
+	return stepWhile(MICROGAME.puente, stick, (s) => s.n === n);
 }
+
+/** El salto from `state`: its jump charged `far` or just past it, and made by a tap. */
+const leapt = (state: SaltoState, far: number): SaltoState =>
+	MICROGAME.salto.step(
+		stepWhile(MICROGAME.salto, state, (s) => s.rest > 0 || s.charge * s.r < far),
+		['down'],
+	);
 
 /**
  * Clavar en el tronco from `state`: its next knife thrown `late` steps after it's in hand, and
@@ -95,7 +119,7 @@ function crossed(state: PuenteState): PuenteState {
  */
 function thrown(state: TroncoState, late: number): TroncoState {
 	let s = state;
-	while (s.wait > 0 || s.flying > 0) s = MICROGAME.tronco.step(s, []);
+	while (s.hurt > 0 || s.wait > 0 || s.flying > 0) s = MICROGAME.tronco.step(s, []);
 	for (let k = 0; k < late; k += 1) s = MICROGAME.tronco.step(s, []);
 	s = MICROGAME.tronco.step(s, ['down']);
 	while (s.flying > 0) s = MICROGAME.tronco.step(s, []);
@@ -106,7 +130,7 @@ function thrown(state: TroncoState, late: number): TroncoState {
 function throwTo(state: TroncoState, bounce = false): TroncoState {
 	for (let late = 0; late < 300; late += 1) {
 		const landed = thrown(state, late);
-		if (bounce ? landed.status === TRONCO_HIT : landed.n > state.n) return landed;
+		if (bounce ? landed.hurt > 0 : landed.n > state.n) return landed;
 	}
 	throw new Error('No throw lands that way.');
 }
@@ -114,11 +138,12 @@ function throwTo(state: TroncoState, bounce = false): TroncoState {
 describe('the looks', () => {
 	it('grow the balloon up and out from its mouth, between two steps', () => {
 		const start = MICROGAME.infla.init(1, 1, 10);
-		const held = MICROGAME.infla.step(start, ['down']);
-		const more = MICROGAME.infla.step(held, []);
-		const look = inflaLook(held, more, 0.5);
-		expect(look.scale).toBeGreaterThan(inflaLook(held, held, 0).scale);
+		const some = stepWhile(MICROGAME.infla, start, (s) => s.rest > 0 || s.size < 300_000);
+		const more = MICROGAME.infla.step(some, []);
+		const look = inflaLook(some, more, 0.5);
+		expect(look.scale).toBeGreaterThan(inflaLook(some, some, 0).scale);
 		expect(look.scale).toBeLessThan(inflaLook(more, more, 0).scale);
+		expect(look.scale).toBeCloseTo((some.size + more.size) / 2 / INFLA.target);
 		expect(look.target).toBe(1);
 		expect(look.low).toBeLessThan(look.target);
 		expect(look.high).toBeGreaterThan(look.target);
@@ -128,29 +153,36 @@ describe('the looks', () => {
 			expect(balloon.cy + balloon.ry).toBeLessThanOrEqual(MOUTH.y);
 		}
 		expect(balloonAt(1)).toEqual({ cx: MOUTH.x, cy: 128, rx: 46, ry: 54 });
-		expect(look.held).toBe(true);
-		expect(look.count).toBe(INFLA.most);
+		expect(look).toMatchObject({ popped: false, flat: false, done: 0 });
 	});
 
-	it('bring the balloons past the goal half blown up, as the simulation does', () => {
+	it('bring the next balloon at its own size at once, never shrinking from the last', () => {
 		const start = MICROGAME.infla.init(1, 1, 10);
-		// Held until the balloon is in its outline's zone, then let go: the goal's one balloon.
-		let state = MICROGAME.infla.step(start, ['down']);
-		while (state.size < (state.targets[0] ?? 0)) state = MICROGAME.infla.step(state, []);
-		state = MICROGAME.infla.step(state, ['up']);
-		expect(state.status).toBe(INFLA_PLAYING);
-		expect(inflaLook(state, state, 0)).toMatchObject({
-			done: 1,
+		const last = stepWhile(MICROGAME.infla, start, (s) => s.size < (s.targets[0] ?? 0));
+		const next = MICROGAME.infla.step(last, ['down']);
+		expect(next.n).toBe(1);
+		for (const alpha of [0, 0.5, 1]) {
+			expect(inflaLook(last, next, alpha)).toMatchObject({
+				done: 1,
+				scale: INFLA.startHalf / INFLA.target,
+			});
+		}
+	});
+
+	it('burst a balloon left past its zone, and sag one stopped short of it, until the next comes', () => {
+		const start = MICROGAME.infla.init(1, 1, 10);
+		const left = stepWhile(MICROGAME.infla, start, (s) => s.hurt === 0);
+		expect(inflaLook(left, left, 0)).toMatchObject({ popped: true, flat: false, done: 0 });
+		expect(inflaLook(left, left, 0).scale).toBeGreaterThan(inflaLook(left, left, 0).high);
+		const short = stopped(start, 450_000);
+		expect(inflaLook(short, short, 0)).toMatchObject({ popped: false, flat: true, done: 0 });
+		expect(inflaLook(short, short, 0).scale).toBeLessThan(inflaLook(short, short, 0).low);
+		const again = stepWhile(MICROGAME.infla, short, (s) => s.hurt > 0);
+		expect(inflaLook(short, again, 0.5)).toMatchObject({
+			popped: false,
+			flat: false,
 			scale: INFLA.startHalf / INFLA.target,
 		});
-	});
-
-	it('draw the good zone the simulation has at the block’s speed, wider past ×1.5', () => {
-		const slow = MICROGAME.infla.init(1, 1, 10);
-		const fast = MICROGAME.infla.init(1, 1, 20);
-		const zone = ({ low, high }: { low: number; high: number }) => high - low;
-		expect(zone(inflaLook(fast, fast, 0))).toBeGreaterThan(zone(inflaLook(slow, slow, 0)));
-		expect(inflaLook(fast, fast, 0).high).toBeCloseTo(1 + fast.band / INFLA.target);
 	});
 
 	it('turn the rope under the feet at each pass, and over the head halfway', () => {
@@ -163,7 +195,7 @@ describe('the looks', () => {
 		expect(bowOf(0.5)).toBe(-3);
 		expect(bowOf(0.25)).toBe(-1);
 		const start = MICROGAME.cuerda.init(1, 1, 10);
-		const at = { ...start, tick: start.passes[0] ?? 0 };
+		const at = { ...start, clock: start.passes[0] ?? 0 };
 		const look = cuerdaLook(at, at, 0);
 		expect(look.controlY).toBeGreaterThan(HANDS.y);
 		expect(look.front).toBe(true);
@@ -174,27 +206,43 @@ describe('the looks', () => {
 		const start = MICROGAME.cuerda.init(1, 1, 10);
 		expect(squashAt(start, 0)).toEqual({ x: 1, y: 1 });
 		const up = MICROGAME.cuerda.step(start, ['down']);
-		expect(squashAt(up, up.tick).y).toBeGreaterThan(1);
+		expect(squashAt(up, up.clock).y).toBeGreaterThan(1);
 		expect(cuerdaLook(up, up, 0).lift).toBeGreaterThan(0);
-		const landed = { ...up, up: 0, tick: up.jumpAt + up.airTicks };
-		expect(squashAt(landed, landed.tick + 5).y).toBeLessThan(1);
-		expect(squashAt(landed, landed.tick + 30)).toEqual({ x: 1, y: 1 });
+		const landed = { ...up, up: 0, clock: up.jumpAt + up.airTicks };
+		expect(squashAt(landed, landed.clock + 5).y).toBeLessThan(1);
+		expect(squashAt(landed, landed.clock + 30)).toEqual({ x: 1, y: 1 });
 	});
 
-	it('land the jumper at once on the last pass, past the goal, to jump for joy', () => {
+	it('land the jumper at once once the last pass is behind, never left hanging', () => {
 		const start = MICROGAME.cuerda.init(1, 1, 10);
-		const cleared = { ...start, up: 10, status: CUERDA_CLEARED };
-		expect(cuerdaLook(cleared, cleared, 0)).toMatchObject({
+		const behind = { ...start, up: 10, next: start.passes.length };
+		expect(cuerdaLook(behind, behind, 0)).toMatchObject({
 			finished: true,
+			tangled: false,
 			lift: 0,
 			squash: { x: 1, y: 1 },
 		});
 	});
 
+	it('hold the rope at the feet it caught for a moment, then turn it on', () => {
+		const start = MICROGAME.cuerda.init(1, 1, 10);
+		const caught = stepWhile(MICROGAME.cuerda, start, (s) => s.hurt === 0);
+		const look = cuerdaLook(caught, caught, 0);
+		expect(look).toMatchObject({ tangled: true, finished: false, front: true, lift: 0 });
+		const still = MICROGAME.cuerda.step(caught, []);
+		expect(cuerdaLook(caught, still, 0.5).turn).toBe(look.turn);
+		const on = MICROGAME.cuerda.step(
+			stepWhile(MICROGAME.cuerda, caught, (s) => s.hurt > 0),
+			[],
+		);
+		expect(cuerdaLook(on, on, 0).tangled).toBe(false);
+		expect(cuerdaLook(on, on, 0).turn).toBeGreaterThan(look.turn);
+	});
+
 	it("bring each obstacle to the bike's front as it reaches it, in its lane", () => {
 		const start = MICROGAME.carril.init(1, 1, 10);
 		const first = start.at[0] ?? 0;
-		const at = { ...start, tick: first };
+		const at = { ...start, clock: first };
 		const look = carrilLook(at, at, 0);
 		expect(look).toMatchObject({ y: LANE_Y[0], lane: 0, riding: true });
 		expect(look.obstacles[0]).toMatchObject({ k: 0, x: BIKE_FRONT, lane: 0, hit: false });
@@ -209,14 +257,18 @@ describe('the looks', () => {
 		const swerving = carrilLook(start, moved, 0.5).y;
 		expect(swerving).toBeLessThan(LANE_Y[0]);
 		expect(swerving).toBeGreaterThan(LANE_Y[1]);
-		const later = { ...moved, tick: moved.tick + 10 };
+		const later = { ...moved, clock: moved.clock + 10 };
 		expect(carrilLook(later, later, 0)).toMatchObject({ y: LANE_Y[1], lane: 1 });
-		let state = start;
-		while (!MICROGAME.carril.done(state)) state = MICROGAME.carril.step(state, []);
-		expect(state.status).toBe(CARRIL_CRASHED);
-		const crashed = carrilLook(state, state, 0);
+		const crash = stepWhile(MICROGAME.carril, start, (s) => s.hurt === 0);
+		const crashed = carrilLook(crash, crash, 0);
 		expect(crashed).toMatchObject({ crashed: true, riding: false });
 		expect(crashed.obstacles.find((o) => o.hit)?.k).toBe(0);
+		// The road holds still, then rides on, nothing hit.
+		const still = MICROGAME.carril.step(crash, []);
+		expect(carrilLook(crash, still, 0.5).road).toBe(crashed.road);
+		const on = stepWhile(MICROGAME.carril, crash, (s) => s.hurt > 0);
+		expect(carrilLook(on, on, 0)).toMatchObject({ crashed: false, riding: true });
+		expect(carrilLook(on, on, 0).obstacles.some((o) => o.hit)).toBe(false);
 	});
 
 	it('hang the crate at the top as it comes in, then drop it from where it was let go', () => {
@@ -263,7 +315,7 @@ describe('the looks', () => {
 		expect((look.cut?.y ?? 0) + BOX_HEIGHT + (look.cut?.drop ?? 0)).toBe(APILA_GROUND);
 		// The next crate hangs as narrow as what stayed, until it's let go, which clears the piece.
 		let next = landed;
-		while (next.tick < next.from) next = MICROGAME.apila.step(next, []);
+		while (next.clock < next.from) next = MICROGAME.apila.step(next, []);
 		expect(apilaLook(next, next, 0).box?.width).toBeCloseTo(kept);
 		const dropped = MICROGAME.apila.step(next, ['down']);
 		expect(apilaLook(dropped, dropped, 0).cut).toBeNull();
@@ -272,8 +324,8 @@ describe('the looks', () => {
 	it('tumble a crate let go far off the tower to the ground beside it', () => {
 		const start = MICROGAME.apila.init(1, 1, 10);
 		let off = MICROGAME.apila.step(start, ['down']);
-		while (!MICROGAME.apila.done(off)) off = MICROGAME.apila.step(off, []);
-		expect(off.status).toBe(APILA_FELL);
+		off = stepWhile(MICROGAME.apila, off, (s) => s.hurt === 0);
+		expect(apilaLook(off, off, 0).box).toBeNull();
 		const fell = apilaLook(off, off, 0).fell;
 		const side = start.side === 0 ? -1 : 1;
 		expect(fell).toMatchObject({ y: boxTop(1), side, width: APILA.width * ACROSS });
@@ -281,22 +333,27 @@ describe('the looks', () => {
 		const end = APILA_BASE + (side * APILA.width * ACROSS) / 2;
 		expect(side * ((fell?.rest ?? 0) - side * ((fell?.width ?? 0) / 2) - end)).toBeGreaterThan(0);
 		expect(boxTop(1) + BOX_HEIGHT).toBeLessThan(APILA_GROUND);
+		// Then the trolley goes back for another crate, which hangs from the same end as before.
+		const back = stepWhile(MICROGAME.apila, off, (s) => s.hurt > 0);
+		expect(apilaLook(back, back, 0)).toMatchObject({ fell: null, box: null, tower: [] });
+		const next = stepWhile(MICROGAME.apila, back, (s) => s.clock < s.from);
+		expect(apilaLook(next, next, 0).box?.x).toBeCloseTo(
+			(start.side === 0 ? APILA.left : APILA.right) * ACROSS,
+		);
 	});
 
 	it('stand the stick up from the hero’s edge as it grows, and lay it across as it falls', () => {
 		const start = MICROGAME.puente.init(1, 1, 10);
-		expect(puenteLook(start, start, 0)).toMatchObject({ stick: null, held: false, fell: null });
-		let state = MICROGAME.puente.step(start, ['down']);
-		for (let k = 0; k < 10; k += 1) state = MICROGAME.puente.step(state, []);
-		const growing = puenteLook(state, state, 0);
-		expect(growing).toMatchObject({ held: true, stick: { x: HERO_AT, angle: 0 } });
-		expect(growing.stick?.length).toBeCloseTo(11 * state.v * ACROSS);
+		expect(puenteLook(start, start, 0)).toMatchObject({ stick: null, fell: null });
+		const grown = stepWhile(MICROGAME.puente, start, (s) => s.length < 10 * s.v);
+		const growing = puenteLook(grown, grown, 0);
+		expect(growing).toMatchObject({ walking: false, stick: { x: HERO_AT, angle: 0 } });
+		expect(growing.stick?.length).toBeCloseTo(10 * grown.v * ACROSS);
 		// The hero's cliff ends where the stage keeps the hero.
 		const own = growing.platforms.find(({ k }) => k === 0);
 		expect((own?.x ?? 0) + (own?.width ?? 0)).toBeCloseTo(HERO_AT);
-		state = MICROGAME.puente.step(state, ['up']);
-		state = MICROGAME.puente.step(state, []);
-		const angle = puenteLook(state, state, 0).stick?.angle ?? 0;
+		const falling = MICROGAME.puente.step(MICROGAME.puente.step(grown, ['down']), []);
+		const angle = puenteLook(falling, falling, 0).stick?.angle ?? 0;
 		expect(angle).toBeGreaterThan(0);
 		expect(angle).toBeLessThan(90);
 	});
@@ -313,55 +370,64 @@ describe('the looks', () => {
 		while (state.walking > 0) state = MICROGAME.puente.step(state, []);
 		const across = puenteLook(state, state, 0);
 		const next = across.platforms.find(({ k }) => k === 1);
-		expect(across.walking).toBe(false);
+		expect(across).toMatchObject({ walking: false, stick: null });
 		expect((next?.x ?? 0) + (next?.width ?? 0)).toBeCloseTo(HERO_AT);
 	});
 
-	it('walk the hero to the tip of a stick too short, to fall', () => {
-		let state = MICROGAME.puente.step(MICROGAME.puente.init(1, 1, 10), ['down']);
-		state = MICROGAME.puente.step(state, ['up']);
-		while (!MICROGAME.puente.done(state)) state = MICROGAME.puente.step(state, []);
-		expect(state.status).toBe(PUENTE_SHORT);
-		const look = puenteLook(state, state, 0);
-		expect(look.fell?.walk).toBe(look.stick?.length);
-		expect(look.stick).toMatchObject({ x: HERO_AT, angle: 90 });
+	it('walk the hero to the tip of a stick too short or too long, to fall, then stand it back', () => {
+		const start = MICROGAME.puente.init(1, 1, 10);
+		const gap = (start.lefts[1] ?? 0) - puenteEdge(start, 0);
+		const short = stepWhile(MICROGAME.puente, dropped(start, gap / 3), (s) => s.hurt === 0);
+		// Left to grow, it falls by itself past the next cliff.
+		const long = stepWhile(MICROGAME.puente, start, (s) => s.hurt === 0);
+		expect(puenteFit(short, 0, short.length)).toBe(-1);
+		expect(puenteFit(long, 0, long.length)).toBe(1);
+		for (const missed of [short, long]) {
+			const look = puenteLook(missed, missed, 0);
+			expect(look.fell?.walk).toBeCloseTo(missed.length * ACROSS);
+			expect(look.stick).toMatchObject({ x: HERO_AT, angle: 90 });
+			const back = stepWhile(MICROGAME.puente, missed, (s) => s.hurt > 0);
+			expect(puenteLook(back, back, 0)).toMatchObject({ fell: null, stick: null, walking: false });
+		}
 		expect(CLIFF_TOP).toBeLessThan(300);
 	});
 
-	it('draw a hold a step ahead of the simulation as it starts, never behind it, then exactly', () => {
-		expect(ahead(0, 100)).toBe(100);
-		expect(ahead(50, 100)).toBe(125);
-		expect(ahead(200, 100)).toBe(200);
-		expect(ahead(300, 100)).toBe(300);
-		// Never stops growing, and never draws less than there is.
-		for (let grown = 1; grown <= 300; grown += 1) {
-			expect(ahead(grown, 100)).toBeGreaterThan(ahead(grown - 1, 100));
-			expect(ahead(grown, 100)).toBeGreaterThanOrEqual(grown);
-		}
-	});
-
-	it('squash the jumper as it charges, more the longer, and mark each post’s middle', () => {
+	it('squash the jumper as its jump charges, more the longer, and mark each post’s middle', () => {
 		const start = MICROGAME.salto.init(1, 1, 10);
 		const look = saltoLook(start, start, 0);
-		expect(look).toMatchObject({ lift: 0, squash: { x: 1, y: 1 }, on: 0, streak: 0, fell: false });
+		expect(look).toMatchObject({ lift: 0, squash: { x: 1, y: 1 }, on: 0, streak: 0, fell: null });
+		expect(look.landing).toBeNull();
 		const own = look.platforms.find(({ k }) => k === 0);
 		expect(own?.mid).toBeCloseTo(JUMPER_AT);
 		expect(look.perfect).toBeCloseTo(2 * start.perfect * ACROSS);
-		let state = MICROGAME.salto.step(start, ['down']);
-		const little = saltoLook(state, state, 0).squash.y;
-		for (let k = 0; k < 20; k += 1) state = MICROGAME.salto.step(state, []);
-		const more = saltoLook(state, state, 0).squash.y;
+		const some = stepWhile(MICROGAME.salto, start, (s) => s.charge < 5);
+		const more = stepWhile(MICROGAME.salto, some, (s) => s.charge < 25);
+		const little = saltoLook(some, some, 0).squash.y;
 		expect(little).toBeLessThan(1);
-		expect(more).toBeLessThan(little);
+		expect(saltoLook(more, more, 0).squash.y).toBeLessThan(little);
+	});
+
+	it('show where a tap now would land, reaching over the next post alone', () => {
+		const start = MICROGAME.salto.init(1, 1, 10);
+		let state = stepWhile(MICROGAME.salto, start, (s) => s.rest > 0);
+		let reached = 0;
+		while (state.air === 0) {
+			const { landing } = saltoLook(state, state, 0);
+			const to = state.x + state.charge * state.r;
+			expect(landing?.x).toBeCloseTo(JUMPER_AT + state.charge * state.r * ACROSS);
+			expect(landing?.reaches).toBe(saltoFit(state, 0, to) === 0);
+			if (landing?.reaches === true) reached += 1;
+			state = MICROGAME.salto.step(state, []);
+		}
+		expect(reached).toBeGreaterThanOrEqual(18);
+		// In the air, none.
+		expect(saltoLook(state, state, 0).landing).toBeNull();
 	});
 
 	it('arc the jump to where it lands, stretched, and glow a perfect landing’s post', () => {
 		const start = MICROGAME.salto.init(1, 1, 10);
-		const charge = Math.round((saltoMid(start, 1) - start.x) / start.r);
-		let state = MICROGAME.salto.step(start, ['down']);
-		for (let k = 1; k < charge; k += 1) state = MICROGAME.salto.step(state, []);
-		state = MICROGAME.salto.step(state, ['up']);
-		for (let k = 0; k < state.air / 2; k += 1) state = MICROGAME.salto.step(state, []);
+		let state = leapt(start, saltoMid(start, 1) - start.x);
+		for (let k = 0; k < start.airTicks / 2; k += 1) state = MICROGAME.salto.step(state, []);
 		const up = saltoLook(state, state, 0);
 		expect(up.lift).toBeGreaterThan(0);
 		expect(up.squash.y).toBeGreaterThan(1);
@@ -370,28 +436,46 @@ describe('the looks', () => {
 		while (state.air > 0) state = MICROGAME.salto.step(state, []);
 		expect(state.n).toBe(1);
 		const landed = saltoLook(state, state, 0);
-		expect(landed).toMatchObject({ lift: 0, on: 1, streak: 1, fell: false });
+		expect(landed).toMatchObject({ lift: 0, on: 1, streak: 1, fell: null });
 		expect(
 			Math.abs((landed.platforms.find(({ k }) => k === 1)?.mid ?? 0) - JUMPER_AT),
 		).toBeLessThan(landed.perfect);
 	});
 
-	it('hop in place on a charge too weak to leave the post, and drop into the water off it', () => {
+	it('hop in place on a charge too weak to leave the post', () => {
 		const start = MICROGAME.salto.init(1, 1, 10);
-		let hop = MICROGAME.salto.step(start, ['down']);
-		hop = MICROGAME.salto.step(hop, ['up']);
+		const hop = leapt(start, 1);
 		expect(hop.to).toBe(hop.x);
-		const low = saltoLook(hop, hop, 0).lift;
-		expect(low).toBeGreaterThan(0);
-		expect(low).toBeLessThanOrEqual(10);
-		// Charged just past its own post's end: short of the next one, into the water.
-		const out = Math.ceil(((start.lefts[0] ?? 0) + (start.widths[0] ?? 0) - start.x) / start.r) + 1;
-		let state = MICROGAME.salto.step(start, ['down']);
-		for (let k = 1; k < out; k += 1) state = MICROGAME.salto.step(state, []);
-		state = MICROGAME.salto.step(state, ['up']);
-		while (!MICROGAME.salto.done(state)) state = MICROGAME.salto.step(state, []);
-		expect(state.status).toBe(SALTO_FELL);
-		expect(saltoLook(state, state, 0)).toMatchObject({ fell: true, lift: 0 });
+		let highest = 0;
+		const landed = stepWhile(MICROGAME.salto, hop, (s) => {
+			highest = Math.max(highest, saltoLook(s, s, 0).lift);
+			return s.air > 0;
+		});
+		expect(highest).toBeGreaterThan(0);
+		expect(highest).toBeLessThanOrEqual(10);
+		expect(saltoLook(landed, landed, 0)).toMatchObject({ fell: null, lift: 0, on: 0 });
+	});
+
+	it('drop into the water where it fell, then bring back the post it jumped from', () => {
+		const start = MICROGAME.salto.init(1, 1, 10);
+		// Just past its own post's end: short of the next one.
+		const out = (start.lefts[0] ?? 0) + (start.widths[0] ?? 0) - start.x + start.r;
+		const before = stepWhile(MICROGAME.salto, leapt(start, out), (s) => s.air > 1);
+		const fell = MICROGAME.salto.step(before, []);
+		expect(fell.hurt).toBe(HURT_TICKS);
+		const look = saltoLook(before, fell, 1);
+		expect(look).toMatchObject({ lift: 0, landing: null });
+		// The stage where it fell, the post it jumped from behind.
+		expect(look.fell?.x).toBeCloseTo(JUMPER_AT);
+		expect(look.platforms.find(({ k }) => k === 0)?.mid).toBeLessThan(JUMPER_AT);
+		const last = stepWhile(MICROGAME.salto, fell, (s) => s.hurt > 1);
+		const back = MICROGAME.salto.step(last, []);
+		const own = (s: SaltoState): number =>
+			saltoLook(s, s, 0).platforms.find(({ k }) => k === 0)?.mid ?? 0;
+		expect(Math.abs(own(last) - JUMPER_AT)).toBeLessThan(6);
+		expect(saltoLook(last, last, 0).fell?.x).toBeGreaterThan(JUMPER_AT);
+		expect(own(back)).toBeCloseTo(JUMPER_AT);
+		expect(saltoLook(back, back, 0).fell).toBeNull();
 		expect(POST_TOP).toBeLessThan(WATER_Y);
 	});
 
@@ -446,139 +530,20 @@ describe('the looks', () => {
 		expect(look).toMatchObject({ flying: null, hand: 0, left: stuck.knives - 1, bounced: null });
 	});
 
-	it('bounce a knife off one already stuck, where it arrived, the run over', () => {
+	it('bounce a knife off one already stuck, where it arrived, then bring the next to the hand', () => {
 		const start = MICROGAME.tronco.init(7, 1, 10);
 		const hit = throwTo(start, true);
 		const look = troncoLook(hit, hit, 0);
 		expect(look.bounced).toBeCloseTo((((hit.last + hit.rot) % TRONCO.turn) * 360) / TRONCO.turn);
 		expect(look.knives).toHaveLength(start.obstacles);
 		expect(look).toMatchObject({ flying: null, hand: 0, left: hit.knives });
+		const next = stepWhile(MICROGAME.tronco, hit, (s) => s.hurt > 0 || s.wait > 0);
+		expect(troncoLook(next, next, 0)).toMatchObject({ bounced: null, hand: 1, left: hit.knives });
 	});
 
 	it('turn the log the other way as each knife sticks, at level 3', () => {
 		const start = MICROGAME.tronco.init(7, 3, 10);
 		const stuck = throwTo(start);
 		expect(troncoLook(stuck, stuck, 0).dir).toBe(-start.dir);
-	});
-});
-
-describe('a hold’s press and a tap, in the microgames played by holding', () => {
-	const LEVELS = [1, 2, 3] as const;
-	const SPEEDS = [10, 15, 20] as const;
-	const SEEDS = [1, 7, 42] as const;
-	/** Every start: each seed at each level and speed. */
-	const starts = <S>(init: (seed: number, level: 1 | 2 | 3, speed: number) => S): S[] =>
-		SEEDS.flatMap((seed) =>
-			LEVELS.flatMap((level) => SPEEDS.map((speed) => init(seed, level, speed))),
-		);
-	/** The square's units a press must change something by to be seen at once. */
-	const SEEN = 3;
-	/** A tap: the button down for this many steps, about 70 ms. */
-	const TAP = 4;
-
-	it('answer a press in the very next frame: the balloon swells, the stick grows, the star crouches', () => {
-		for (const start of starts(MICROGAME.infla.init)) {
-			const first = inflaLook(start, MICROGAME.infla.step(start, ['down']), 0);
-			const idle = inflaLook(start, start, 0);
-			expect(first.held).toBe(true);
-			expect(balloonAt(first.scale).ry - balloonAt(idle.scale).ry).toBeGreaterThanOrEqual(SEEN);
-		}
-		for (const start of starts(MICROGAME.puente.init)) {
-			const first = puenteLook(start, MICROGAME.puente.step(start, ['down']), 0);
-			expect(first.held).toBe(true);
-			expect(first.stick?.angle).toBe(0);
-			expect(first.stick?.length).toBeGreaterThanOrEqual(2 * SEEN);
-		}
-		for (const start of starts(MICROGAME.salto.init)) {
-			const first = saltoLook(start, MICROGAME.salto.step(start, ['down']), 0);
-			expect(first.held).toBe(true);
-			// The star is half the stage's units at full height, 136: crouched by a tenth of it at once,
-			// as it stays with less motion asked for.
-			expect(first.squash.y).toBeLessThanOrEqual(CROUCH.y);
-			expect(CROUCH.y).toBeLessThanOrEqual(0.9);
-		}
-	});
-
-	it('never draw a balloon in its zone, nor a stick across a gap, before the simulation has it there', () => {
-		for (const start of starts(MICROGAME.infla.init)) {
-			// The goal's balloons, then one past it, half blown up, each held to its outline.
-			let state = start;
-			for (let balloon = 0; balloon <= start.goal; balloon += 1) {
-				const n = state.n;
-				const low = (state.targets[n] ?? 0) - state.band;
-				state = MICROGAME.infla.step(state, ['down']);
-				let drawn = 0;
-				while (!MICROGAME.infla.done(state)) {
-					const now = inflaLook(state, state, 0).scale * INFLA.target;
-					expect(now).toBeGreaterThanOrEqual(state.size - 1e-6);
-					if (state.size < low) expect(now).toBeLessThan(low);
-					else expect(now).toBeCloseTo(state.size);
-					expect(now).toBeGreaterThanOrEqual(drawn);
-					drawn = now;
-					// Let go in the zone, to come to the next balloon.
-					if (state.size >= (state.targets[n] ?? 0)) {
-						state = MICROGAME.infla.step(state, ['up']);
-						break;
-					}
-					state = MICROGAME.infla.step(state, []);
-				}
-				if (MICROGAME.infla.done(state)) break;
-			}
-		}
-		for (const start of starts(MICROGAME.puente.init)) {
-			const gap = ((start.lefts[1] ?? 0) - puenteEdge(start, 0)) * ACROSS;
-			let state = MICROGAME.puente.step(start, ['down']);
-			while (state.length * ACROSS < gap) {
-				const length = puenteLook(state, state, 0).stick?.length ?? 0;
-				expect(length).toBeGreaterThanOrEqual(state.length * ACROSS - 1e-6);
-				expect(length).toBeLessThan(gap);
-				state = MICROGAME.puente.step(state, []);
-			}
-			expect(puenteLook(state, state, 0).stick?.length).toBeCloseTo(state.length * ACROSS);
-		}
-	});
-
-	it('fail a tap where it shows why: the stub falls short, the balloon sags back, the star hops in place', () => {
-		const tapped = <S>(
-			game: { step(state: S, input: readonly ('down' | 'up')[]): S },
-			start: S,
-		) => {
-			let state = game.step(start, ['down']);
-			for (let k = 1; k < TAP; k += 1) state = game.step(state, []);
-			return game.step(state, ['up']);
-		};
-		for (const start of starts(MICROGAME.puente.init)) {
-			let state = tapped(MICROGAME.puente, start);
-			while (!MICROGAME.puente.done(state)) state = MICROGAME.puente.step(state, []);
-			expect(state.status).toBe(PUENTE_SHORT);
-			const look = puenteLook(state, state, 0);
-			const gap = ((start.lefts[1] ?? 0) - puenteEdge(start, 0)) * ACROSS;
-			// A stub, lying across the gap well short of the next cliff, the hero walking to its tip.
-			expect(look.stick?.angle).toBe(90);
-			expect(look.stick?.length).toBeGreaterThanOrEqual(2 * SEEN);
-			expect(look.stick?.length).toBeLessThan(gap / 2);
-			expect(look.fell?.walk).toBe(look.stick?.length);
-		}
-		for (const start of starts(MICROGAME.infla.init)) {
-			const state = tapped(MICROGAME.infla, start);
-			expect(state.status).toBe(INFLA_SHORT);
-			const look = inflaLook(state, state, 0);
-			// Flat, short of its zone, where it had to grow.
-			expect(look.flat).toBe(true);
-			expect(look.scale).toBeLessThan(look.low);
-		}
-		for (const start of starts(MICROGAME.salto.init)) {
-			let state = tapped(MICROGAME.salto, start);
-			expect(state.to).toBe(state.x);
-			let highest = 0;
-			while (state.air > 0) {
-				highest = Math.max(highest, saltoLook(state, state, 0).lift);
-				state = MICROGAME.salto.step(state, []);
-			}
-			expect(highest).toBeGreaterThan(0);
-			expect(highest).toBeLessThanOrEqual(10);
-			expect(state.n).toBe(0);
-			expect(saltoLook(state, state, 0)).toMatchObject({ fell: false, lift: 0, on: 0 });
-		}
 	});
 });

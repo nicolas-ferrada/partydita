@@ -3,7 +3,7 @@
 // burning as a fuse, and the stage held still as the change lands; the strip of hearts in both
 // modes, with everyone's points once a microgame ends, each one's total, and the pair's score; the
 // podium with how far each one got and its record; what it says where it can't play the block, or
-// watches it; a scene whose run ended on a miss past its goal; the points past a goal as they come;
+// watches it; what a miss costs, over a scene that plays on; the points past a goal as they come;
 // and Apila's tower, cut where a crate overhung, glowing on a perfect.
 import type { GameSnapshot } from '@partydita/game-kit';
 import { readCambioGame } from '@partydita/protocol';
@@ -29,6 +29,7 @@ import {
 	snapshotOf,
 	translatorOf,
 	VIEWS,
+	ZAPPING_VIEWS,
 	ZOE,
 } from './fixtures';
 import { FREEZE_MS } from './freeze';
@@ -37,15 +38,13 @@ import Scene from './parts/Scene.svelte';
 import { runOf } from './run';
 import type { Shown } from './runner';
 import {
-	INFLA_SHORT,
+	HURT_TICKS,
 	MICROGAME,
 	MICROGAMES,
 	msOf,
 	saltoMid,
 	schedule,
-	TRONCO_HIT,
 	type ApilaState,
-	type MicrogameId,
 } from './sim';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -150,64 +149,34 @@ describe('Game', () => {
 		}
 	});
 
-	it('orders each microgame with its verb and the control its rules give, drawn and said, in every language', () => {
-		// The rules have both controls, so that both icons and both words are seen.
-		expect(new Set(MICROGAMES.map((id) => MICROGAME[id].control))).toEqual(
-			new Set(['tap', 'hold']),
-		);
+	it('orders each microgame with its verb and the same single tap, drawn and said, in every language', () => {
 		for (const id of MICROGAMES) {
-			const { control } = MICROGAME[id];
 			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
 			for (const words of Object.values(LANGUAGES)) {
 				const html = draw(snapshotOf('playing', { view }), view.startsAt + 100, words);
 				expect(html, id).toContain(`data-words="${words(`verb.${id}`)}"`);
-				expect(html, id).toMatch(new RegExp(`class="control ${control}[ "]`));
-				// A hold's finger is in a ring; a tap's is alone.
-				expect(countOf(html, 'ring'), id).toBe(control === 'hold' ? 1 : 0);
-				expect(saidOf(html), id).toBe(`${words(`verb.${id}`)} ${words(`control.${control}`)}`);
+				expect(countOf(html, 'finger'), id).toBe(1);
+				expect(saidOf(html), id).toBe(`${words(`verb.${id}`)} ${words('tap')}`);
 			}
 		}
 	});
 
-	it('presses a hold’s finger down as its ring fills, and taps a tap’s twice, in the same place', () => {
-		const [hold, tap] = (['puente', 'carril'] as const).map((id) => {
-			const view = { ...VIEWS.playing, list: [id, 'infla', 'cuerda', 'infla'] };
-			const [slot] = schedule(view.list as MicrogameId[], 1, view.speed);
-			const order = msOf(slot?.play ?? 0) - msOf(slot?.at ?? 0);
-			/** The order `share` of the way through it: whether its finger is down, and its ring. */
-			return (share: number) => {
-				const html = draw(snapshotOf('playing', { view }), view.startsAt + share * order);
-				const ring =
-					/class="ring[^"]*"[^>]*stroke-dasharray="([\d.]+)"[^>]*stroke-dashoffset="([\d.e-]+)"/.exec(
-						html,
-					);
-				return {
-					pressed: countOf(html, 'finger pressed') === 1,
-					fingers: countOf(html, 'finger'),
-					// How full the ring is, from 0 to 1, or null with none.
-					ring: ring === null ? null : 1 - Number(ring[2]) / Number(ring[1]),
-				};
-			};
-		});
-		if (hold === undefined || tap === undefined) throw new Error('Two orders.');
-		expect(MICROGAME.puente.control).toBe('hold');
-		expect(MICROGAME.carril.control).toBe('tap');
-		// Both up at first, then down together.
-		expect(hold(0.05)).toMatchObject({ pressed: false, ring: 0 });
-		expect(tap(0.05)).toMatchObject({ pressed: false, ring: null });
-		expect(hold(0.2).pressed).toBe(true);
-		expect(tap(0.2).pressed).toBe(true);
-		// A tap lifts and taps again; a hold stays down, its ring filling.
-		expect(tap(0.4).pressed).toBe(false);
-		expect(tap(0.6).pressed).toBe(true);
-		expect(tap(0.8)).toMatchObject({ pressed: false, ring: null });
-		for (const share of [0.4, 0.6, 0.8]) expect(hold(share).pressed).toBe(true);
-		expect(hold(0.4).ring).toBeGreaterThan(hold(0.2).ring ?? 1);
-		expect(hold(0.8).ring).toBeGreaterThan(hold(0.4).ring ?? 1);
-		expect(hold(0.95).ring).toBeCloseTo(1);
-		// One finger each, as big, where the other's is.
-		expect(hold(0.5).fingers).toBe(1);
-		expect(tap(0.5).fingers).toBe(1);
+	it('taps the order’s finger once, a ripple under it while it’s down', () => {
+		const [slot] = schedule(['cuerda'], 1, VIEWS.playing.speed);
+		const order = msOf(slot?.play ?? 0) - msOf(slot?.at ?? 0);
+		/** Whether the finger is down, `share` of the way through the order. */
+		const pressed = (share: number): boolean => {
+			const html = draw(snapshotOf('playing'), VIEWS.playing.startsAt + share * order);
+			expect(countOf(html, 'finger')).toBe(1);
+			const down = countOf(html, 'finger pressed') === 1;
+			expect(countOf(html, 'ripple')).toBe(down ? 1 : 0);
+			return down;
+		};
+		const shares = Array.from({ length: 19 }, (_, k) => (k + 1) / 20);
+		const downs = shares.map(pressed);
+		expect(downs[0]).toBe(false);
+		expect(downs.filter((down, k) => down && downs[k - 1] !== true)).toHaveLength(1);
+		expect(downs[downs.length - 1]).toBe(false);
 	});
 
 	it('plays the bridge and the jump with the player’s own character, on their cliffs and posts', () => {
@@ -293,16 +262,15 @@ describe('Game', () => {
 		);
 	});
 
-	it('sweeps each microgame in within its order, the shortest at ×2.0 too', () => {
-		const fast = { ...VIEWS.playing, speed: 20 };
-		const [cuerda] = schedule(['cuerda'], 1, 20);
-		const order = msOf(cuerda?.play ?? 0) - msOf(cuerda?.at ?? 0);
-		expect(order).toBeLessThan(280);
-		const html = draw(snapshotOf('playing', { view: fast }), fast.startsAt + 10);
-		expect(html).toContain(t('verb.cuerda'));
-		expect(html).toContain(`--channel: ${order}ms`);
-		const slow = draw(snapshotOf('playing'), VIEWS.playing.startsAt + 10);
-		expect(slow).toContain('--channel: 280ms');
+	it('sweeps each microgame in within its order, the fastest’s too', () => {
+		for (const speed of [10, 14]) {
+			const [cuerda] = schedule(['cuerda'], 1, speed);
+			expect(msOf(cuerda?.play ?? 0) - msOf(cuerda?.at ?? 0)).toBeGreaterThan(280);
+			const view = { ...VIEWS.playing, speed };
+			const html = draw(snapshotOf('playing', { view }), view.startsAt + 10);
+			expect(html).toContain(t('verb.cuerda'));
+			expect(html).toContain('--channel: 280ms');
+		}
 	});
 
 	it('ends the match on screen at once on a game over in the middle of a block', () => {
@@ -463,12 +431,12 @@ describe('the scene', () => {
 	const game = readCambioGame({ phase: 'playing', view: VIEWS.playing });
 	if (game === null) throw new Error('unreadable');
 
-	/** Infla's scene with its goal's balloon done and the next one let go short, ended there. */
-	const scene = {
-		id: 'infla',
-		state: { ...MICROGAME.infla.init(1, 1, 10), n: 1, status: INFLA_SHORT },
-		before: MICROGAME.infla.init(1, 1, 10),
-	} as const;
+	/** Infla's scene with `n` balloons done and the next one just missed, the microgame `missed` or not. */
+	const inflaScene = (n: number, missed: boolean) => {
+		const before = MICROGAME.infla.init(1, 1, 10);
+		return { id: 'infla', state: { ...before, n, missed, hurt: HURT_TICKS }, before } as const;
+	};
+	const scene = inflaScene(1, true);
 	const shown = {
 		view: game.view,
 		plays: 'play',
@@ -481,13 +449,16 @@ describe('the scene', () => {
 		orderAt: 1,
 		lit: false,
 		frozen: false,
-		passed: true,
+		passed: null,
 		run: runOf(scene),
+		misses: 1,
+		fails: [0],
 	} as const satisfies Shown;
-	const drawScene = (passed: boolean): string =>
-		render(Scene, {
+	const drawScene = (changes: Partial<Shown> & { readonly scene?: typeof scene }): string => {
+		const drawn = changes.scene ?? scene;
+		return render(Scene, {
 			props: {
-				shown: { ...shown, passed },
+				shown: { ...shown, ...changes, scene: drawn, run: runOf(drawn) },
 				t,
 				side: 360,
 				star: null,
@@ -495,26 +466,59 @@ describe('the scene', () => {
 				turners: [null, null],
 			},
 		}).body;
+	};
 
-	it('says a miss past the goal lost no heart, its verdict a pass, its goal met', () => {
-		const html = drawScene(true);
-		expect(html).toContain(`data-words="${t('kept')}"`);
-		expect(html).toMatch(/class="verdict passed[ "]/);
-		expect(countOf(html, 'tally met')).toBe(1);
+	it('breaks the heart a miss cost over the scene, and in the flag’s place, with no verdict yet', () => {
+		const html = drawScene({});
+		expect(countOf(html, 'cost heart')).toBe(1);
+		expect(countOf(html, 'lost heart')).toBe(1);
+		expect(countOf(html, 'flag')).toBe(0);
+		expect(html).not.toContain('class="verdict');
+		// What was cleared stays, and the play's time goes on.
 		expect(html).toMatch(/class="dot done[ "]/);
+		expect(html).toMatch(/class="time[ "]/);
 	});
 
-	it('says nothing of the kind for a failure', () => {
-		const html = drawScene(false);
-		expect(html).not.toContain(t('kept'));
+	it('shows what it cost once: not for a second miss, nor once the world moves on', () => {
+		const again = drawScene({ misses: 2 });
+		expect(countOf(again, 'cost')).toBe(0);
+		expect(countOf(again, 'lost heart')).toBe(1);
+		const on = { ...scene, state: { ...scene.state, hurt: 0 } };
+		expect(countOf(drawScene({ scene: on as typeof scene }), 'cost')).toBe(0);
+	});
+
+	it('crosses out the microgame where there are no hearts, as in the Zapping', () => {
+		const zapping = readCambioGame({ phase: 'playing', view: ZAPPING_VIEWS.playing });
+		if (zapping === null) throw new Error('unreadable');
+		const html = drawScene({ view: zapping.view });
+		expect(countOf(html, 'cost cross')).toBe(1);
+		expect(countOf(html, 'lost cross')).toBe(1);
+		expect(html).not.toMatch(/class="(cost|lost) heart/);
+	});
+
+	it('costs nothing past the goal: its flag stays up, and its verdict is a pass', () => {
+		const kept = inflaScene(3, false) as unknown as typeof scene;
+		const html = drawScene({ scene: kept, fails: [] });
+		expect(countOf(html, 'cost')).toBe(0);
+		expect(countOf(html, 'lost')).toBe(0);
+		expect(countOf(html, 'tally met')).toBe(1);
+		expect(drawScene({ scene: kept, passed: true })).toMatch(/class="verdict passed[ "]/);
+	});
+
+	it('crosses a failed microgame at its end, the points it made still by its mark', () => {
+		const made = inflaScene(4, true) as unknown as typeof scene;
+		const html = drawScene({ scene: made, passed: false, moment: { kind: 'payoff', i: 0 } });
 		expect(html).toMatch(/class="verdict failed[ "]/);
+		expect(countOf(html, 'cost')).toBe(0);
+		expect(countOf(html, 'lost heart')).toBe(1);
+		expect(html).toContain(`data-words="${t('extra', { count: 2 })}"`);
 	});
 
 	/** A scene in play, played by Beto's character. */
 	const drawPlaying = (scene: NonNullable<Shown['scene']>): string =>
 		render(Scene, {
 			props: {
-				shown: { ...shown, scene, passed: null, run: runOf(scene) },
+				shown: { ...shown, scene, run: runOf(scene), misses: 0, fails: [] },
 				t,
 				side: 360,
 				star: SEATS[1]?.character ?? null,
@@ -525,14 +529,14 @@ describe('the scene', () => {
 
 	/** Apila's scene in play with `changes` to its start. */
 	const drawApila = (changes: Partial<ApilaState>): string => {
-		const state = { ...MICROGAME.apila.init(1, 1, 10), tick: 40, from: 60, ...changes };
+		const state = { ...MICROGAME.apila.init(1, 1, 10), clock: 40, from: 60, ...changes };
 		return drawPlaying({ id: 'apila', state, before: state });
 	};
 
 	it('counts the gaps crossed and the posts reached past their goal as points, its goal met', () => {
-		const puente = { ...MICROGAME.puente.init(1, 1, 10), n: 3 };
+		const puente = { ...MICROGAME.puente.init(1, 1, 10), n: 4 };
 		const start = MICROGAME.salto.init(1, 1, 10);
-		const salto = { ...start, n: 2, x: saltoMid(start, 2), to: saltoMid(start, 2) };
+		const salto = { ...start, n: 3, x: saltoMid(start, 3), to: saltoMid(start, 3) };
 		for (const [html, count] of [
 			[drawPlaying({ id: 'puente', state: puente, before: puente }), 2],
 			[drawPlaying({ id: 'salto', state: salto, before: salto }), 1],
@@ -542,16 +546,31 @@ describe('the scene', () => {
 		}
 	});
 
+	it('draws where a tap would land El salto’s jump, lit where it reaches the next post', () => {
+		const start = { ...MICROGAME.salto.init(1, 1, 10), rest: 0 };
+		const to = saltoMid(start, 1) - start.x;
+		for (const [charge, reaches] of [
+			[Math.round(to / start.r), 1],
+			[2, 0],
+		] as const) {
+			const salto = { ...start, charge };
+			const html = drawPlaying({ id: 'salto', state: salto, before: salto });
+			expect(countOf(html, 'arc')).toBe(1);
+			expect(countOf(html, 'ink landing')).toBe(1);
+			expect(countOf(html, 'ink landing reaches')).toBe(reaches);
+		}
+	});
+
 	it('counts the knives stuck past their goal as points', () => {
-		const tronco = { ...MICROGAME.tronco.init(1, 1, 10), n: 3 };
+		const tronco = { ...MICROGAME.tronco.init(1, 1, 10), n: 4 };
 		const html = drawPlaying({ id: 'tronco', state: tronco, before: tronco });
-		expect(countOf(html, 'dot')).toBe(2);
+		expect(countOf(html, 'dot')).toBe(3);
 		expect(countOf(html, 'tally met')).toBe(1);
 		expect(html).toContain(`data-words="${t('extra', { count: 1 })}"`);
 	});
 
 	it('draws a knife bounced off the log', () => {
-		const tronco = { ...MICROGAME.tronco.init(1, 1, 10), status: TRONCO_HIT, last: 0 };
+		const tronco = { ...MICROGAME.tronco.init(1, 1, 10), hurt: HURT_TICKS, last: 0 };
 		const bounced = drawPlaying({ id: 'tronco', state: tronco, before: tronco });
 		expect(countOf(bounced, 'ink spark')).toBe(1);
 		expect(countOf(bounced, 'bounced')).toBe(1);

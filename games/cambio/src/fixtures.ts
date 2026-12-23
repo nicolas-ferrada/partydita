@@ -30,7 +30,7 @@ const each = <T>(ids: readonly string[], value: T): Record<string, T> =>
 
 /** The first block, 3 s before it starts: the four tapped microgames, each once. */
 const ready = {
-	sim: 8,
+	sim: 9,
 	mode: 'last',
 	players: FOUR,
 	maxHearts: 4,
@@ -70,7 +70,7 @@ const playing = {
 	block: 2,
 	first: 5,
 	speed: 11,
-	startsAt: NOW - 1700,
+	startsAt: NOW - 1900,
 	list: ['cuerda', 'infla', 'carril', 'infla'],
 	in: [ANA, BETO, CARO],
 	hearts: { [ANA]: 4, [BETO]: 3, [CARO]: 2, [DANI]: 0 },
@@ -100,6 +100,12 @@ const playing = {
 	},
 };
 
+/** `view`'s block on, its first microgame's rope past the feet of one who let it come. */
+const missedBy = <V extends { readonly startsAt: number }>(view: V): V => ({
+	...view,
+	startsAt: NOW - 3900,
+});
+
 /** Each phase's public view in a game of 4, as the server sends it. */
 export const VIEWS = {
 	ready,
@@ -118,6 +124,12 @@ export const VIEWS = {
 		endReason: 'completed',
 	},
 } as const satisfies { readonly [Phase in CambioPhase]: object };
+
+/**
+ * The second block three seconds into its first microgame's play, on the screen of one who let the
+ * rope catch them, whose board plays on: the room hasn't said so yet.
+ */
+export const MISSED = missedBy(playing);
 
 /**
  * The second block as Beto watches it, out in the first one with Dani: Ana already made its first
@@ -266,11 +278,14 @@ export const ZAPPING_VIEWS = {
 	ready: zappingReady,
 	playing: {
 		...zappingReady,
-		startsAt: NOW - 1700,
+		startsAt: NOW - 1900,
 		results: { ...each(FOUR, [null, null, null]), [ANA]: [1, null, null], [DANI]: [0, null, null] },
 		extra: { ...each(FOUR, [null, null, null]), [ANA]: [2, null, null], [DANI]: [0, null, null] },
 	},
 } as const satisfies { readonly [Phase in Exclude<CambioPhase, 'game_over'>]: object };
+
+/** The same three seconds into that play, on the screen of one who let the rope catch them. */
+export const ZAPPING_MISSED = missedBy(ZAPPING_VIEWS.playing);
 
 /**
  * The round of the Zapping played out on Beto's screen, the room about to close it: everyone's

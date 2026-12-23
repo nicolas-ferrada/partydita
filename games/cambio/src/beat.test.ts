@@ -8,9 +8,7 @@ import {
 	FUSE_BEATS,
 	fuseLit,
 	fuseRateOf,
-	fuseTicks,
 	jingleRateOf,
-	SHORT_PLAY_MS,
 	type BeatAt,
 } from './beat';
 import { momentAt, playEndOf, playStartOf } from './block';
@@ -123,25 +121,11 @@ describe('the fuse', () => {
 		expect(fuseRateOf(1)).toBeGreaterThan(fuseRateOf(2));
 		expect(fuseRateOf(1)).toBeLessThan(2);
 	});
-
-	it('only burns, ticking no louder, where a microgame plays about 2.5 s or less', () => {
-		expect(fuseTicks(SHORT_PLAY_MS)).toBe(false);
-		expect(fuseTicks(SHORT_PLAY_MS + 100)).toBe(true);
-		// A 4 s microgame's play: ticks up to ×1.5, only burns from ×1.6.
-		const playOf = (speed: number): number => {
-			const [slot] = schedule(['infla'], 1, speed);
-			return slot === undefined ? 0 : msOf(slot.play + slot.ticks) - msOf(slot.play);
-		};
-		expect(fuseTicks(playOf(10))).toBe(true);
-		expect(fuseTicks(playOf(15))).toBe(true);
-		expect(fuseTicks(playOf(16))).toBe(false);
-		expect(fuseTicks(playOf(20))).toBe(false);
-	});
 });
 
 describe('followBeat', () => {
 	it('lands each change on a beat, its hit as its play ends', () => {
-		for (const speed of [10, 13, 20]) {
+		for (const speed of [10, 13, 14]) {
 			const { slots } = blockOf(['infla', 'tronco', 'apila'], speed);
 			const heard = times(slots, START, speed);
 			const hits = heard.filter(({ what }) => what === 'hit').map(({ at }) => at);
@@ -167,34 +151,26 @@ describe('followBeat', () => {
 		}
 	});
 
-	it('plays a 4 s microgame’s first beat as its play starts, 6 beats before its change', () => {
+	it('beats once in a 6 s microgame’s order, then from its play’s start, 9 beats before its change', () => {
 		const { slots } = blockOf(['infla', 'cuerda'], 10);
 		const heard = times(slots, START, 10);
 		for (const slot of slots) {
 			const from = START + msOf(slot.at);
 			const change = playEndOf(slot, START);
 			const mine = heard.filter(({ at }) => at >= from && at <= change);
-			expect(mine).toHaveLength(7);
-			expect(mine[0]?.at).toBe(Math.ceil(playStartOf(slot, START)));
+			expect(mine).toHaveLength(11);
+			expect(mine[1]?.at).toBe(Math.ceil(playStartOf(slot, START)));
 		}
 	});
 
-	it('rests from each change to the next microgame’s first beat, in its payoff and order', () => {
+	it('rests from each change to the next microgame’s order, in its payoff', () => {
 		const { slots } = blockOf(['infla', 'cuerda'], 10);
 		const [first, second] = slots;
 		if (first === undefined || second === undefined) throw new Error('Two microgames.');
 		const heard = times(slots, START, 10);
 		const change = playEndOf(first, START);
-		const between = heard.filter(({ at }) => at > change && at < playStartOf(second, START));
+		const between = heard.filter(({ at }) => at > change && at < START + msOf(second.at));
 		expect(between).toEqual([]);
-	});
-
-	it('only beats in place of the fuse where the play is short, still hitting the change', () => {
-		const { slots } = blockOf(['infla'], 20);
-		const heard = times(slots, START, 20).map(({ what }) => what);
-		expect(heard.filter((what) => what.startsWith('fuse'))).toEqual([]);
-		expect(heard.at(-1)).toBe('hit');
-		expect(heard.slice(0, -1).every((what) => what === 'beat')).toBe(true);
 	});
 
 	it('plays the jingle once as each block’s countdown shows, at its speed', () => {

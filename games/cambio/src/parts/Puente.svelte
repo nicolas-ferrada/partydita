@@ -1,10 +1,11 @@
 <script lang="ts">
 	// ¡Cruza!: the star stands at the edge of a cliff, a gap before the next one, in a world that goes
-	// on to the right, the stage following it. While the button is held, a stick grows up from the
-	// edge, the star straining; let go, it falls across the gap, faster and faster. On the next cliff,
-	// the star walks across it to that cliff's far edge, and the next gap comes. Short of the next
-	// cliff or past it, the star walks to the stick's tip and falls into the gap. With less motion
-	// asked for, the star doesn't bob as it walks, and one that fell is simply down in the gap.
+	// on to the right, the stage following it. A stick grows up from the edge by itself, the star
+	// straining; a tap makes it fall across the gap, faster and faster. On the next cliff, the star
+	// walks across it to that cliff's far edge, and the next gap comes. Short of the next cliff or past
+	// it, the star walks to the stick's tip and falls into the gap, and is back at the same edge a
+	// moment later. With less motion asked for, the star doesn't bob as it walks, and one that fell is
+	// simply down in the gap.
 	import type { Character } from '@partydita/protocol';
 	import { CLIFF_TOP, HERO_AT, puenteLook, STAGE_VIEW } from '../looks';
 	import type { Pose } from '../reaction';
@@ -106,8 +107,9 @@
 			animation: step 0.25s ease-in-out infinite;
 		}
 
+		/* Within the moment the world holds still after it. */
 		.fall {
-			animation: fall 0.7s;
+			animation: fall 0.5s;
 		}
 	}
 

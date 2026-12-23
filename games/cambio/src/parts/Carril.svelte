@@ -2,9 +2,9 @@
 	// ¡Esquiva!: a road of two lanes seen from the side, the near one and the far one, and the star
 	// riding a bike in one of them, its lane lit, speed lines trailing it. Cones and boxes come at it
 	// from ahead, each in one lane: those in the far lane pass behind the bike, and those in the near
-	// one in front of it. A tap swerves it to the other lane. Hit, the bike tips onto its front wheel
-	// against what it hit, which tips over in a burst. With less motion asked for, the road's dashes
-	// keep still.
+	// one in front of it. A tap swerves it to the other lane. Hit, the bike tips onto its front wheel in
+	// a burst, what it hit flies off the road, and the bike rides on a moment later. With less motion
+	// asked for, the road's dashes keep still, and what it hit tips over, then is gone.
 	import type { Character } from '@partydita/protocol';
 	import { carrilLook, LANE_Y, laneY, STAGE_VIEW, type Obstacle } from '../looks';
 	import type { Pose } from '../reaction';
@@ -27,8 +27,15 @@
 	} = $props();
 
 	const look = $derived(carrilLook(before, current, alpha));
-	const far = $derived(look.obstacles.filter((o) => o.lane === 1));
-	const near = $derived(look.obstacles.filter((o) => o.lane !== 1));
+	// Those hit so far, off the road for good: each frame keeps them, since the simulation doesn't.
+	let knocked: readonly number[] = [];
+	const obstacles = $derived.by((): readonly Obstacle[] => {
+		const hit = look.obstacles.find((o) => o.hit);
+		if (hit !== undefined && !knocked.includes(hit.k)) knocked = [...knocked, hit.k];
+		return look.obstacles.filter((o) => o.hit || !knocked.includes(o.k));
+	});
+	const far = $derived(obstacles.filter((o) => o.lane === 1));
+	const near = $derived(obstacles.filter((o) => o.lane !== 1));
 	// The bike is drawn on the near lane's ground line, and moved up to wherever it rides.
 	const lift = $derived(look.y - LANE_Y[0]);
 	// The lit lane: the strip of road the bike rides in.
@@ -55,12 +62,12 @@
 <svg class="scene" viewBox={STAGE_VIEW} aria-hidden="true">
 	{#snippet obstacle({ k, x, lane, hit }: Obstacle)}
 		<!-- Drawn from its bottom left on its lane's ground line; the far lane's a little smaller. Hit,
-		     it tips over away from the bike, a crash's burst behind it. -->
+		     it's knocked away from the bike and off the road, a crash's burst where it was. -->
 		<g transform="translate({x} {laneY(lane)}) scale({lane === 1 ? 0.9 : 1})">
 			{#if hit}
 				<polygon class="ink crash" points={CRASH} stroke-width="2.5" />
 			{/if}
-			<g transform={hit ? 'rotate(32 28 0)' : undefined}>
+			<g class={[hit && 'knocked']}>
 				{#if k % 2 === 0}
 					<path class="ink cone" d="M5 -5L14 -38L23 -5Z" stroke-width="2.5" />
 					<path class="stripe" d="M9.6 -21H18.4" />
@@ -205,6 +212,36 @@
 
 	.crash {
 		fill: var(--kit-yellow);
+	}
+
+	/* Tipped over, from its bottom right. */
+	.knocked {
+		transform: rotate(32deg);
+		transform-box: fill-box;
+		transform-origin: 100% 100%;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		/* Up and away off the road, turning over, gone as the bike rides on. */
+		.knocked {
+			animation: knocked 0.55s ease-out forwards;
+		}
+	}
+
+	@keyframes knocked {
+		from {
+			transform: none;
+			opacity: 1;
+		}
+
+		70% {
+			opacity: 1;
+		}
+
+		to {
+			transform: translate(130px, -120px) rotate(300deg);
+			opacity: 0;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

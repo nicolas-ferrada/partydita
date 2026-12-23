@@ -1,11 +1,11 @@
 // The block as this device runs it, on the server's clock: which microgame shows and how, its board
-// played from the one button where the player plays, on past its goal until its play ends, and each
-// result sent as its play ends, or as the player's run in it does, in order. Whatever the device
-// missed, as while it was away or reloading, it never plays: the room fails it. A microgame the room
-// already decided for the player, as the private view says after a reconnection, isn't played
-// again. Where the player only watches, each microgame shows still, at its start, and nothing goes
-// out. As the next block comes, the one before stays on screen until the microgame it shows has had
-// its payoff, as the schedule times it.
+// played from the one button where the player plays, by taps alone, on past its goal and past any
+// miss until its play ends, and each result sent as it does, in order. Whatever the device missed, as
+// while it was away or reloading, it never plays: the room fails it. A microgame the room already
+// decided for the player, as the private view says after a reconnection, isn't played again. Where
+// the player only watches, each microgame shows still, at its start, and nothing goes out. As the
+// next block comes, the one before stays on screen until the microgame it shows has had its payoff,
+// as the schedule times it.
 import type { SoundEffect } from '@partydita/game-kit';
 import type { ButtonInput } from '@partydita/game-kit/oneButton';
 import type { CambioPrivateView, CambioView } from '@partydita/protocol';
@@ -24,7 +24,7 @@ import {
 	type States,
 } from './sim';
 
-/** One microgame's result, as the room takes it: what the player did, and what the screen showed. */
+/** One microgame's result, as the room takes it: the player's taps, and what the screen showed. */
 export interface Result {
 	readonly block: number;
 	readonly i: number;
@@ -38,10 +38,15 @@ export interface RunnerHooks {
 	/** Sends a result to the room, which decides. */
 	send(result: Result): void;
 	/**
-	 * Plays an effect at once: as the player presses, as they clear a microgame's goal, as they make
-	 * each point past it, and as they fail one.
+	 * Plays an effect at once: as the player taps, as they clear a microgame's goal, and as they make
+	 * each point past it.
 	 */
 	sound(effect: SoundEffect): void;
+	/**
+	 * Plays a miss at once, or the end of a play whose goal wasn't reached: one that `costs` the
+	 * microgame its heart, as the first before its goal does, or one that costs nothing more.
+	 */
+	miss(costs: boolean): void;
 	/** Plays a perfect's note at once, the `streak`-th in a row, in place of a point's effect. */
 	note(streak: number): void;
 }
@@ -80,13 +85,17 @@ export interface Shown {
 	readonly lit: boolean;
 	/** Its payoff's first instant, as the change lands: the stage holds still. */
 	readonly frozen: boolean;
-	/**
-	 * How it ended, as this screen knows it, or null while it plays or where it can't know. Passed
-	 * once its goal was met, even where the run ended on a miss past it.
-	 */
+	/** How it ended, as this screen knows it, or null while it plays or where it can't know. */
 	readonly passed: boolean | null;
 	/** How the player's run goes in it, as the state on screen says, or null with no microgame. */
 	readonly run: Run | null;
+	/** The player's misses in it so far, an end with its goal not reached one too. */
+	readonly misses: number;
+	/**
+	 * The block's microgames this device saw the player fail, by index, as each fails: the same list
+	 * until another does.
+	 */
+	readonly fails: readonly number[];
 }
 
 export interface Runner {
@@ -121,7 +130,23 @@ interface Block {
 	/** Its boards, by microgame: those the player plays, and those that only show. */
 	readonly boards: Map<number, AnyBoard>;
 	readonly stills: Map<number, AnyBoard>;
+	/** What the player heard of each board so far, by microgame. */
+	readonly heard: Map<number, Heard>;
+	/** The microgames failed on this device, by index. */
+	fails: readonly number[];
 }
+
+/** What the player heard of a board: each moment cleared and each miss sounds once. */
+interface Heard {
+	readonly cleared: number;
+	readonly misses: number;
+	/** The pause after a miss had this many steps left: more, and another miss came. */
+	readonly hurt: number;
+	/** A miss had already cost the microgame. */
+	readonly missed: boolean;
+}
+
+const NOTHING_HEARD: Heard = { cleared: 0, misses: 0, hurt: 0, missed: false };
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
@@ -160,6 +185,8 @@ function shownOf(block: Block, now: number): Shown | null {
 			frozen: false,
 			passed: null,
 			run: null,
+			misses: 0,
+			fails: block.fails,
 		};
 	}
 	const slot = slots[moment.i];
@@ -191,6 +218,8 @@ function shownOf(block: Block, now: number): Shown | null {
 		frozen: frozenAt(end, view.startsAt + msOf(slot.end) - end, now),
 		passed,
 		run: runOf(scene),
+		misses: block.heard.get(moment.i)?.misses ?? 0,
+		fails: block.fails,
 	};
 }
 
@@ -199,13 +228,9 @@ export function createRunner(hooks: RunnerHooks): Runner {
 	// The block before, on screen until `until` on the server's clock.
 	let ending: { readonly block: Block; readonly until: number } | null = null;
 	let open = false;
-	let held = false;
 	// The results, as each play ends, by microgame, and those that went out.
 	const results = new Map<number, Result>();
 	const sent = new Set<number>();
-	// The moments the player has heard cleared, by microgame: the goal's sound and each point's play
-	// once.
-	const heard = new Map<number, number>();
 
 	/** The block and its slots, where the player plays it. */
 	const playing = (): { readonly block: Block; readonly slots: readonly Slot[] } | null =>
@@ -225,6 +250,31 @@ export function createRunner(hooks: RunnerHooks): Runner {
 		const board = createAnyBoard(slot.id, seedAt(view, i), view.level, view.speed);
 		boards.set(i, board);
 		return board;
+	};
+
+	/** Sounds what happened on `current`'s microgame `i`'s board since the last frame, once each. */
+	const hear = (current: Block, i: number, board: AnyBoard): void => {
+		const { goal, cleared, streak, missed } = runOf(sceneOf(board));
+		const before = current.heard.get(i) ?? NOTHING_HEARD;
+		if (cleared > before.cleared) {
+			const met = before.cleared < goal && cleared >= goal;
+			if (met && !missed) hooks.sound('correct');
+			// A perfect, the moment just cleared, sings its note; any other point pops.
+			if (streak > 0) hooks.note(streak);
+			else if (!met && cleared > goal) hooks.sound('pop');
+		}
+		const { hurt } = board.state;
+		// The first miss before the goal, or another pause after one: a frame may find it over already.
+		const again = hurt > before.hurt || (missed && !before.missed);
+		// Its time up with the goal not reached is a miss too, where none had cost it yet.
+		const late = !again && !missed && board.over && !results.has(i) && !board.outcome().passed;
+		if (again || late) {
+			const costs = late || (missed && !before.missed);
+			if (costs) current.fails = [...current.fails, i];
+			hooks.miss(costs);
+		}
+		const misses = before.misses + (again || late ? 1 : 0);
+		current.heard.set(i, { cleared, misses, hurt, missed });
 	};
 
 	const flush = (): void => {
@@ -251,10 +301,11 @@ export function createRunner(hooks: RunnerHooks): Runner {
 					verdicts: [],
 					boards: new Map(),
 					stills: new Map(),
+					heard: new Map(),
+					fails: [],
 				};
 				results.clear();
 				sent.clear();
-				heard.clear();
 			}
 			block.view = next;
 			block.slots = slotsOf(next);
@@ -278,49 +329,25 @@ export function createRunner(hooks: RunnerHooks): Runner {
 			if (moment.kind === 'order' || moment.kind === 'play') boardOf(index);
 			for (const [i, board] of boards) {
 				if (i < index || (i === index && moment.kind === 'payoff')) board.finish();
-				else if (i === index && moment.kind === 'play') {
-					board.start(held);
-					board.advanceTo(moment.tick);
-				}
-				const { goal, cleared, streak } = runOf(sceneOf(board));
-				const before = heard.get(i) ?? 0;
-				if (cleared > before) {
-					heard.set(i, cleared);
-					const met = before < goal && cleared >= goal;
-					if (met) hooks.sound('correct');
-					// A perfect, the moment just cleared, sings its note; any other point pops.
-					if (streak > 0) hooks.note(streak);
-					else if (!met && cleared > goal) hooks.sound('pop');
-				}
+				else if (i === index && moment.kind === 'play') board.advanceTo(moment.tick);
+				hear(current.block, i, board);
 				if (!board.over || results.has(i)) continue;
 				const { passed } = board.outcome();
 				results.set(i, { block: view.block, i, log: [...board.log], saw: passed });
-				if (!passed) hooks.sound('wrong');
 			}
 			flush();
 		},
 
 		input(input) {
-			if (input.kind === 'swipe') return;
-			const wasHeld = held;
-			held = input.kind === 'press';
+			// A tap is the button going down: how long it stays down, and what it does before the play
+			// starts, as in its order, is nothing.
+			if (input.kind !== 'press') return;
 			const current = playing();
 			if (current === null) return;
-			if (input.kind === 'press') hooks.sound('tap');
+			hooks.sound('tap');
 			if (input.serverTime === null) return;
 			const moment = momentAt(current.slots, current.block.view.startsAt, input.serverTime);
-			if (moment.kind !== 'order' && moment.kind !== 'play') return;
-			const board = boardOf(moment.i);
-			if (board === undefined) return;
-			const kind = input.kind === 'press' ? 'down' : 'up';
-			// Through the order, the button's state goes in as the play starts; once it has, as soon as
-			// it can.
-			if (moment.kind === 'order') {
-				if (board.started) board.input(kind, 0);
-				return;
-			}
-			board.start(wasHeld);
-			board.input(kind, moment.tick);
+			if (moment.kind === 'play') boardOf(moment.i)?.tap(moment.tick);
 		},
 
 		shown(now) {

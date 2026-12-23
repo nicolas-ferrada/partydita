@@ -1,62 +1,55 @@
-// El puente ("¡Cruza!"): you stand at the edge of your platform, with a gap before the next one.
-// Hold, and a stick grows up from the edge; let go, and it falls across the gap as a bridge. Too
-// short, it falls into the gap, and so do you; too long, past the next platform, and you walk off
-// its far end. On it, you walk across to that platform's far edge, and the next gap comes. It is
-// judged on the stick's length as you let go, which is how long you held: a matter of judging the
-// gap, not of a reflex, so the latency of a phone changes nothing. The goal is one crossing; then the
-// gaps keep coming until the time is up, and each one crossed is a point (goal.ts). Each stick is
-// one hold, and a tap is a stick shorter than any gap: mashing never works. While the stick falls and
-// you walk, the button does nothing. The stick grows faster at higher speeds. Level 2: narrower
-// platforms, and longer gaps. Level 3: narrower still, and gaps from short to long.
+// El puente ("¡Cruza!"): you stand at the edge of your platform, with a gap before the next one. A
+// stick grows up from the edge by itself, and a tap makes it fall across the gap as a bridge. Too
+// short, it falls into the gap, and so do you; left to grow longer than the next platform's far
+// end, it falls by itself, and you walk off it: both a miss, and you are back at the same edge. On
+// the platform, you walk across to its far edge, and the next gap comes. The goal is two crossings;
+// then the gaps keep coming until the time is up, and each one crossed is a point (goal.ts). The
+// stick waits a moment before it grows, and a tap then, while it falls or while you walk does
+// nothing. It grows faster at higher speeds. Level 2: narrower platforms, and longer gaps. Level 3:
+// narrower still, and gaps from short to long.
 //
 // Never under 300 ms: no platform is narrower than what the stick grows in `least` ticks at the
-// speed, so the hold lengths that land on it last 316 ms or more. At higher speeds, that widens the
-// narrowest ones. And no gap is shorter than what the stick grows in 9 ticks at ×2.0 (150 ms): a tap
-// never reaches.
+// speed, so the taps that land on it last 316 ms or more. At higher speeds, that widens the
+// narrowest ones.
 //
 // Positions are in millionths of the stage, across, in a world that goes on to the right: a screen
 // follows the hero. Platform 0 is the one the hero starts on, its right edge at `edge`; crossing k
 // goes from platform k's right edge to platform k + 1.
-import { goalScore, outcomeOf } from './goal.ts';
+import { goalScore, hurting, missOf, outcomeOf } from './goal.ts';
 import { abs, div, faster, scale } from './math.ts';
 import { between, splitmix32 } from './rng.ts';
-import type { Kind, Level, Microgame } from './types.ts';
+import type { Kind, Level, Microgame, Playing } from './types.ts';
 
 export const PUENTE = {
 	/** The right edge of the platform the hero starts on, across the stage. */
 	edge: 250_000,
-	/** How much the stick grows each tick held, at ×1.0. */
-	v: 7_000,
+	/** How much the stick grows each tick, at ×1.0. */
+	v: 5_500,
 	/** The platforms' widths, by level: the narrowest, and how many steps wider one may be. */
 	widthMin: [210_000, 168_000, 140_000],
 	widthSteps: [10, 9, 8],
-	/** The gaps before each platform: the shortest (18 ticks of the stick at ×1.0, 9 at ×2.0), and how many steps longer, by level. */
+	/** The gaps before each platform: the shortest, and how many steps longer, by level. */
 	gapMin: 126_000,
 	gapSteps: [17, 27, 32],
 	step: 7_000,
 	/** No platform is narrower than what the stick grows in this many ticks at the speed: 316 ms. */
 	least: 19,
 	/** The crossings the goal asks for. */
-	goal: 1,
+	goal: 2,
 	/** The gaps there are: more than fit in the time. */
 	most: 10,
-	/** The ticks the stick takes to fall, and the hero to walk across it, at ×1.0. */
+	/** The ticks before the stick grows, those it takes to fall, and the hero to walk across it, at ×1.0. */
+	rest: 18,
 	fall: 9,
-	walk: 15,
-	/** Play time in ticks at ×1.0, at every level: 4 s. */
-	ticks: 240,
+	walk: 18,
+	/** Play time in ticks at ×1.0, at every level: 6 s. */
+	ticks: 360,
 } as const;
 
-/** Still being played; every gap there was crossed; the stick fell short, into the gap; it went past the next platform. */
-export const PUENTE_PLAYING: number = 0;
-export const PUENTE_CLEARED: number = 1;
-export const PUENTE_SHORT: number = 2;
-export const PUENTE_LONG: number = 3;
-
-export interface PuenteState {
-	readonly tick: number;
-	/** How much the stick grows each tick held, and the ticks it takes to fall and to walk across, at this speed. */
+export interface PuenteState extends Playing {
+	/** How much the stick grows each tick, and the ticks of its rest, its fall and the walk across it, at this speed. */
 	readonly v: number;
+	readonly restTicks: number;
 	readonly fallTicks: number;
 	readonly walkTicks: number;
 	/** Each platform's left end and width, from the one the hero starts on. */
@@ -66,13 +59,12 @@ export interface PuenteState {
 	readonly goal: number;
 	/** The platform the hero is on: the crossings made so far. */
 	readonly n: number;
-	readonly held: boolean;
-	/** The stick: growing while held; once let go, the one that falls or fell, until the next hold. */
+	/** The stick: growing, falling or down, until the next one. */
 	readonly length: number;
-	/** Ticks left of the stick's fall, and of the walk across it (0: not falling, not walking). */
+	/** Ticks left before the stick grows, of its fall, and of the walk across it (all 0: growing). */
+	readonly rest: number;
 	readonly falling: number;
 	readonly walking: number;
-	readonly status: number;
 	/** The precision of the goal's crossings, added up. */
 	readonly score: number;
 }
@@ -100,9 +92,18 @@ export function puentePrecision(s: PuenteState, k: number, length: number): numb
 	return p < 0 ? 0 : p;
 }
 
+/** [s] with no stick, about to grow a new one. */
+const stands = (s: PuenteState): PuenteState => ({ ...s, length: 0, rest: s.restTicks });
+
+/** [s] with its stick down across gap [n]: its length decides the crossing. */
+function down(s: PuenteState): PuenteState {
+	if (puenteFit(s, s.n, s.length) !== 0) return { ...s, ...missOf(s, puente.tally(s)) };
+	const score = goalScore(s.score, s.n, s.goal, puentePrecision(s, s.n, s.length));
+	return { ...s, score, n: s.n + 1, walking: s.walkTicks };
+}
+
 export const puente: Microgame<PuenteState> = {
 	id: 'puente',
-	control: 'hold',
 
 	ticks: (_level, speed) => scale(PUENTE.ticks, speed),
 
@@ -122,77 +123,66 @@ export const puente: Microgame<PuenteState> = {
 			lefts.push((lefts[k] ?? 0) + (widths[k] ?? 0) + gap);
 			widths.push(width());
 		}
+		const restTicks = scale(PUENTE.rest, speed);
 		return {
 			tick: 0,
+			missed: false,
+			hurt: 0,
 			v,
+			restTicks,
 			fallTicks: scale(PUENTE.fall, speed),
 			walkTicks: scale(PUENTE.walk, speed),
 			lefts,
 			widths,
 			goal: PUENTE.goal,
 			n: 0,
-			held: false,
 			length: 0,
+			rest: restTicks,
 			falling: 0,
 			walking: 0,
-			status: PUENTE_PLAYING,
 			score: 0,
 		};
 	},
 
 	step(s: PuenteState, input: readonly Kind[]): PuenteState {
-		if (s.status !== PUENTE_PLAYING) return s;
-		let { n, held, length, falling, walking, status, score } = s;
-		for (const kind of input) {
-			if (falling > 0 || walking > 0) break; // the stick falls, or the hero walks: nothing to do
-			if (kind === 'down' && !held) {
-				held = true;
-				length = 0;
-			} else if (kind === 'up' && held) {
-				held = false;
-				falling = s.fallTicks;
-			}
+		if (puente.done(s)) return s;
+		if (s.hurt > 0) return hurting(s, stands);
+		const now = { ...s, tick: s.tick + 1 };
+		if (s.falling > 0) {
+			const falling = s.falling - 1;
+			return falling > 0 ? { ...now, falling } : down({ ...now, falling });
 		}
-		if (held) {
-			length += s.v;
-		} else if (falling > 0) {
-			falling -= 1;
-			if (falling === 0) {
-				// The stick is down: its length decides the crossing.
-				const fit = puenteFit(s, n, length);
-				if (fit < 0) status = PUENTE_SHORT;
-				else if (fit > 0) status = PUENTE_LONG;
-				else {
-					score = goalScore(score, n, s.goal, puentePrecision(s, n, length));
-					n += 1;
-					if (n >= s.lefts.length - 1) status = PUENTE_CLEARED;
-					else walking = s.walkTicks;
-				}
-			}
-		} else if (walking > 0) {
-			walking -= 1;
+		if (s.walking > 0) {
+			const walking = s.walking - 1;
+			return walking > 0 ? { ...now, walking } : stands({ ...now, walking });
 		}
-		return { ...s, tick: s.tick + 1, n, held, length, falling, walking, status, score };
+		if (s.rest > 0) return { ...now, rest: s.rest - 1 };
+		if (input.includes('down')) return { ...now, falling: s.fallTicks };
+		const length = s.length + s.v;
+		// Longer than any that lands: it falls by itself.
+		return { ...now, length, falling: puenteFit(s, s.n, length) > 0 ? s.fallTicks : 0 };
 	},
 
-	done: (s) => s.status !== PUENTE_PLAYING,
+	done: (s) => s.n >= s.lefts.length - 1,
 
-	outcome: (s) => outcomeOf(puente.tally(s), div(s.score, s.goal)),
+	outcome: (s) => outcomeOf(puente.tally(s), s.missed, div(s.score, s.goal)),
 
 	tally: (s) => ({ goal: s.goal, cleared: s.n }),
 
 	fields: (s) => [
 		s.tick,
+		s.missed ? 1 : 0,
+		s.hurt,
 		s.v,
+		s.restTicks,
 		s.fallTicks,
 		s.walkTicks,
 		s.goal,
 		s.n,
-		s.held ? 1 : 0,
 		s.length,
+		s.rest,
 		s.falling,
 		s.walking,
-		s.status,
 		s.score,
 		...s.lefts,
 		...s.widths,
