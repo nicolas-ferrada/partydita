@@ -31,6 +31,7 @@
 		creating,
 		shaped = false,
 		relaunch,
+		onReady,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, one at least. */
@@ -53,6 +54,8 @@
 		shaped?: boolean;
 		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
 		relaunch: Platform['relaunch'];
+		/** Told whether what it shows is there, its wait over, each time that changes. */
+		onReady?: ((ready: boolean) => void) | undefined;
 	} = $props();
 
 	const stay = $derived(connection && fromStore(connection));
@@ -98,6 +101,7 @@
 	const report = (coming: boolean): void => {
 		under = coming;
 	};
+	$effect(() => onReady?.(!held));
 </script>
 
 {#if only && !only.entry.available}

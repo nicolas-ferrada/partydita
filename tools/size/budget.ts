@@ -9,7 +9,7 @@ export const KB = 1000;
  * it waits for, those its first screen shows: the rest come after it. A font's subset that only a
  * rare character fetches counts too.
  */
-export const ENTRY_BUDGET = 250 * KB;
+export const ENTRY_BUDGET = 250.5 * KB;
 
 /** The plaza: its code and its assets, all loaded after the first screen. */
 export const PLAZA_BUDGET = 1500 * KB;

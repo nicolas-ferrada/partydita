@@ -4,25 +4,40 @@
 // the table's panel saying the room is on its way until the room has them; and where home couldn't
 // come, it goes home again meanwhile. A room that doesn't come, or never lets them in, takes them
 // back to the plaza, where Friends says why. Its button presses it, and so do Enter and a
-// controller's A with nothing focused, and the entry's "Play", which says Play already, as the start
-// it gets the player in by looks for a public room: the room's countdown then runs with no other
-// press. Nothing happens at a table, nor while something covers the plaza, as when it opens a
-// table, nor before the player may play.
-import type { RoomConnection } from '@partydita/core';
+// controller's A with nothing focused, and the entry's "Play", which says Play already, where the
+// start it gets the player in by looks for a public room: the room's countdown then runs with no
+// other press. That one sits them once the room has them and what its table shows first came, the
+// entry staying meanwhile, its "Play" pressed, so that the table opens ready rather than on its
+// shape; past ENTRY_WAIT, as any press does. Nothing happens at a table, nor while something covers
+// the plaza, as when it opens a table, nor before the player may play.
+import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
+import type { Readable } from '@partydita/game-kit';
 import type { TableId } from '@partydita/plaza';
+import { followStay } from './followStay';
+import { createStore } from './gameHost/store';
 import type { Rooms, RoomsState } from './rooms';
 import type { Views } from './views';
+
+/** The longest the entry waits for the public room's table after its "Play", in milliseconds. */
+export const ENTRY_WAIT = 6000;
 
 export interface Play {
 	/** Presses Play: sits the player at Play's table. */
 	press(): void;
 	/**
-	 * The entry's "Play", as it sends its request: presses Play as the start it gets the player in by
-	 * looks for a public room, which is then on its way. A start that goes anywhere else, as to their
-	 * own room or a link's, leaves them in the plaza, as before; so does a press that got nobody in
-	 * before the entry's next one.
+	 * The entry's "Play", as it sends its request: presses Play where the start it gets the player in
+	 * by looks for a public room, or their own where none came, once the room has them and `ready`,
+	 * which readies what its table shows first, settled for it, or past ENTRY_WAIT, as the room is on
+	 * its way. A start that goes anywhere else, as to their own room or a link's, or a room that never
+	 * lets them in, leaves them in the plaza, as before; so does a press that got nobody in before the
+	 * entry's next one.
 	 */
-	pressFromEntry(): void;
+	pressFromEntry(ready: (room: RoomSnapshot) => Promise<unknown>): void;
+	/**
+	 * Whether the entry stays for that press, from it until it sits the player, gives up, or the
+	 * wait ends, as a store.
+	 */
+	readonly entering: Readable<boolean>;
 	/** Sits the player at `table`, as Play does at its own: a tap on it, or the 2D plaza's button. */
 	sit(table: TableId): void;
 	/** Play's own table. */
@@ -38,13 +53,16 @@ export interface PlayOptions {
 	readonly table: TableId;
 	/** Whether something covers the plaza, the entry until the player has entered included. */
 	readonly covered: () => boolean;
+	readonly timers: Timers;
 }
 
-export function createPlay({ rooms, views, table, covered }: PlayOptions): Play {
+export function createPlay({ rooms, views, table, covered, timers }: PlayOptions): Play {
 	// The table the player last sat at while their room was on its way.
 	let waitingAt = table;
 	// Stops waiting for the room on its way to have the player, while it does.
 	let stopWaiting: (() => void) | undefined;
+	// Whether the entry stays for its Play, which covers the plaza meanwhile.
+	const entering = createStore(false);
 
 	/** Back to the plaza, where the player still sits at the table they wait for a room at. */
 	const leave = (): void => {
@@ -91,7 +109,7 @@ export function createPlay({ rooms, views, table, covered }: PlayOptions): Play 
 	};
 
 	const sit = (at: TableId): void => {
-		if (views.state.view.kind !== 'plaza' || covered()) return;
+		if (views.state.view.kind !== 'plaza' || covered() || entering.state) return;
 		const state = rooms.state;
 		if (state.kind === 'waiting') return;
 		waitingAt = at;
@@ -111,27 +129,59 @@ export function createPlay({ rooms, views, table, covered }: PlayOptions): Play 
 	// Stops the entry's press from waiting for the start it gets the player in by, while it does.
 	let stopEntering: (() => void) | undefined;
 
-	const pressFromEntry = (): void => {
+	const pressFromEntry = (ready: (room: RoomSnapshot) => Promise<unknown>): void => {
 		stopEntering?.();
-		let waiting = true;
-		const stop = (): void => {
-			waiting = false;
-			if (stopEntering === stop) stopEntering = undefined;
-			stopRooms();
-		};
-		const stopRooms = rooms.subscribe((state) => {
-			if (!waiting || state.kind === 'waiting') return;
-			waiting = false;
+		// Once what the table shows first came, or past the wait, the player sits as any press does.
+		let go = false;
+		let asked = false;
+		let wentPublic = false;
+		const stop = (seat?: boolean): void => {
+			if (stopEntering !== stop) return;
+			stopEntering = undefined;
+			timers.clearTimeout(timer);
+			// The entry goes first, so that it no longer covers the plaza the table opens over.
+			entering.set(false);
 			// Later: a subscriber is told the state at once, before its stop is there.
-			queueMicrotask(stop);
-			if (state.kind === 'finding' && state.way === 'public') sit(table);
-		});
-		if (waiting) stopEntering = stop;
+			queueMicrotask(() => {
+				stopRooms();
+				stopStay();
+			});
+			if (seat) sit(table);
+		};
+		const look = (): void => {
+			const state = rooms.state;
+			if (stopEntering !== stop || state.kind === 'waiting') return;
+			const way = (state.kind === 'finding' || state.kind === 'room') && state.way;
+			// Where no public room comes, the start takes them to their own, whose table they sit at.
+			if (way === 'public') wentPublic = true;
+			else if (way !== 'mine' || !wentPublic) return stop();
+			const now = state.kind === 'room' ? state.connection.state : undefined;
+			// At a door, they say yes in Friends first; out, they never got in.
+			if (now?.phase === 'door' || now?.phase === 'out') return stop();
+			if (go) return stop(true);
+			if (now?.phase !== 'in' || asked) return;
+			asked = true;
+			const come = (): void => {
+				go = true;
+				look();
+			};
+			void ready(now.room).then(come, come);
+		};
+		const timer = timers.setTimeout(() => {
+			go = true;
+			entering.set(false);
+			look();
+		}, ENTRY_WAIT);
+		stopEntering = stop;
+		entering.set(true);
+		const stopRooms = rooms.subscribe(look);
+		const stopStay = followStay(rooms, look);
 	};
 
 	return {
 		press: () => sit(table),
 		pressFromEntry,
+		entering,
 		sit,
 		table,
 	};
