@@ -30,8 +30,8 @@
 	// ready, with the platform's relaunch, where a newer build took them away. It opens with the
 	// focus on the field, the nickname selected, but for that player, whose field waits for their
 	// tap, since a nickname selected reads as one to type over, and keeps "Play" in view under it
-	// while a phone's keyboard is open. "Play" glows softly twice as the entry shows, to invite the
-	// press, with no motion where less is asked for.
+	// while a phone's keyboard is open. "Play" glows three times once the entry has settled, to
+	// invite the press, with no motion where less is asked for.
 	//
 	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
 	// atop it, with the plaza alive at its right, and its language switch pinned at the screen's top
@@ -472,17 +472,34 @@
 		scroll-margin-bottom: var(--ui-space-3);
 	}
 
-	/* "Play" glows softly twice as the entry shows, to invite the press, and stops once it's
-	   pressed: less than 5 s of motion, so nothing has to stop it, and none with less motion. */
+	/* "Play" glows three times once the entry has settled, to invite the press, and stops once it's
+	   pressed: 4.5 s of motion, under the 5 s past which something would have to stop it, and none
+	   with less motion. The halo is a layer of its own whose opacity alone moves, which the browser
+	   keeps animating off the page's main thread while the plaza loading behind keeps that thread
+	   busy, where an animated shadow is painted again on it every frame. A ring of the button's
+	   yellow, so that it reads against the button's own color, and a wider glow past it. */
 	@media (prefers-reduced-motion: no-preference) {
-		.accept > :global(:first-child:not([aria-busy])) {
-			animation: invite 2s ease-in-out 2;
+		.accept > :global(:first-child) {
+			position: relative;
+		}
+
+		.accept > :global(:first-child:not([aria-busy]))::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			box-shadow:
+				0 0 0 var(--ui-space-1) rgb(var(--ui-primary-rgb) / 90%),
+				0 0 var(--ui-space-5) var(--ui-space-2) rgb(var(--ui-primary-rgb) / 60%);
+			opacity: 0;
+			pointer-events: none;
+			animation: invite 1.5s ease-in-out 1s 3;
 		}
 	}
 
 	@keyframes invite {
 		50% {
-			box-shadow: 0 0 var(--ui-space-4) var(--ui-primary);
+			opacity: 1;
 		}
 	}
 
