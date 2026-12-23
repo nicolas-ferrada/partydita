@@ -206,6 +206,38 @@ describe('the Zapping’s lobby', () => {
 		expect(html).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
 	});
 
+	it('says how many the games on need, with "Start" off, while the room has fewer, and how to get there', () => {
+		const games = ['twenty_one', 'doodle_chain'];
+		const picked = { id: SHUFFLE, options: { ...HELD, games } };
+		const withBot = lobbyOf('p-sol', { selected: picked });
+		// Sol and Luna alone: the 21 alone would come up.
+		const two = { ...withBot, members: withBot.members.filter((each) => !each.bot) };
+		const fewest = t('lobby.fewest', { count: 3 });
+		const html = draw(two);
+		expect(html).toContain(fewest);
+		expect(html).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
+		// Everyone else still reads who starts it, not the host's way out.
+		expect(
+			draw({
+				...two,
+				mayStart: false,
+				members: two.members.map((m) => ({ ...m, you: m.id === 'p-luna' })),
+			}),
+		).not.toContain(fewest);
+		// The bot makes three; with every game on, two can start it.
+		for (const enough of [withBot, { ...two, selected: { id: SHUFFLE, options: HELD } }]) {
+			const ready = draw(enough);
+			expect(ready).not.toContain(fewest);
+			expect(ready).not.toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
+		}
+		// Luna away: she wouldn't play.
+		const away = {
+			...withBot,
+			members: withBot.members.map((m) => (m.id === 'p-luna' ? { ...m, away: true } : m)),
+		};
+		expect(draw(away)).toContain(fewest);
+	});
+
 	it('shows a public room, which always plays it at its defaults, none of its options, and lets anyone seated start it, but add no bot', () => {
 		for (const you of ['p-sol', 'p-luna']) {
 			const html = draw(lobbyOf(you, { mayStart: true, public: true }));

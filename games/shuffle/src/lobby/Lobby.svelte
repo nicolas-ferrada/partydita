@@ -5,8 +5,9 @@
 	// games that can come up, turned on and off by name, every one on where the room holds none, a
 	// press that would leave fewer than the API takes dimmed, which whoever may start the game picks
 	// (the lobby's `mayStart`), and everyone else reads. For them, closed until opened, the rest:
-	// whether the last round counts double. Their "Start" stays at the foot, and everyone else reads
-	// who starts it. Every choice is an action the room decides on: what shows is the room's lobby,
+	// whether the last round counts double. Their "Start" stays at the foot, dimmed where the games
+	// on need more players than the room has, with how many and how to get there, and everyone else
+	// reads who starts it. Every choice is an action the room decides on: what shows is the room's lobby,
 	// and a refusal says why, with "Try again" for one that got no answer. A public room's short card
 	// shows, in its picture's place, the wheel of the games its match may bring, and under it, how the
 	// match plays: a game each round, its rounds and whether the last counts double, as the room holds
@@ -37,6 +38,7 @@
 	import { fromStore } from 'svelte/store';
 	import type { en } from '../texts/en';
 	import Advanced from './Advanced.svelte';
+	import { fewestPlayers, playersOf } from './fewest';
 	import LobbyWheel from './LobbyWheel.svelte';
 	import {
 		changeShuffle,
@@ -77,6 +79,10 @@
 	const asked = fromStore(requests);
 	const note = $derived(asked.current.note);
 	const starting = $derived(asked.current.waiting.includes('start'));
+	// With the games on, it may need more players than the room has: it says how many, and how to
+	// get there, rather than let "Start" be refused.
+	const needed = $derived(options ? fewestPlayers(chosenGames(options.games, offered)) : 0);
+	const short = $derived(picked && playersOf(lobby.current) < needed);
 
 	// The room's lobby when an option's turn comes, with the one before it in: each is sent whole,
 	// since an option left out takes its default.
@@ -161,7 +167,7 @@
 	onRetry={requests.retry}
 	onAddBot={() => requests.send('bots', addBot)}
 	onRemoveBot={(bot) => requests.send('bots', () => removeBot(bot))}
-	startDisabled={!picked || starting}
+	startDisabled={!picked || starting || short}
 	onstart={start}
 	briefPicture={wheelGames.length > 0 ? wheel : undefined}
 	briefLine={wheelLine}
@@ -220,6 +226,8 @@
 	{#snippet reason()}
 		{#if !picked}
 			<p class="reason">{t('lobby.pickGame')}</p>
+		{:else if short}
+			<p class="reason">{t('lobby.fewest', { count: needed })}</p>
 		{/if}
 	{/snippet}
 </LobbyLayout>
