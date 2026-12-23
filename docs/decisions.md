@@ -4295,6 +4295,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **What it waits for:** production's release goes together with the server's release that plays the three turns, with nobody connected: an older app would count the writing turn as "Turn 0/2".
 - [M: unit tests: the header's three turns, the writing's idea and clock in a round, the card's phrase under who wrote it and its "me encanta", Beto's own phrase never his to like; `npm test` green; `npm run check:a11y` on the game's and the round's states, the writing's new one included.]
 
+## 2026-12-23 · The Zapping's lobby says how many its games need [D]
+
+- **Decision:** the founder's call (2026-12-23), on production with 2 people: a Zapping of the 21 and Doodle Chain gave the 21 every round, since Doodle Chain needs 3, and one of two games that need 3 ended at its first round. The server's API now starts the Zapping only with as many players as two of its games need (contract §16.2), and refuses with `not_enough_players` otherwise. The lobby says it before the press: while the games on need more than would play, "Start" is dimmed, with "Not enough players" under it, and under the options the host reads how many the Zapping needs with these games and the ways to get there, a bot, someone invited or other games (`games/shuffle/src/lobby/fewest.ts`).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **From the contract's table,** each game's fewest players (`GAME_MIN_PLAYERS`), the second fewest of the games on; and who would play as the server seats them: the people here and not watching, and the bots where they play it. Only for what the lobby says: the server still decides.
+  - **The whole line under the options, a word under "Start":** on a phone, the column under "Start" is too narrow for it, and grew the foot; under the options it takes the width, beside the games' chip, one of its ways out.
+  - **Only the host reads it;** everyone else still reads who starts it.
+  - **No mark on each game's chip:** the line under "Start" names the number, and the chips stay as they were. A chip that said "3+" would read as a rule of the chip, not of the room now.
+- **Rejected alternatives:**
+  - **"Start" pressable, and the refusal after it:** the generic "Not enough players to start" reads oddly under a game that says it plays from 2.
+  - **Bots added by themselves to make the number:** the host picks who plays.
+- [M: the lobby's tests in Vitest, drawn from fake snapshots; its state in `npm run check:a11y` (`table/lobby-zapping-short`), and its screenshots at 390×844 and 1280×720; two test guests against the dev environment's server: the 21 and Doodle Chain refused with 2, started with 2 and a bot. Not tested on a real phone or in Discord.]
+
 ## Open
 
 - **The final license,** when the repo opens.
