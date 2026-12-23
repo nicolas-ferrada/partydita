@@ -306,7 +306,7 @@ export const enLater = {
 	'lobby.count': '{count} players',
 	'lobby.countOne': '1 player',
 	'lobby.botsWatch': 'Bots don’t play this game: they watch.',
-	'lobby.botsPractice': 'Playing alone with bots: it’s practice, no XP or coins',
+	'lobby.botsPractice': 'No XP',
 	'lobby.botsMeanwhile': 'You play with bots until more people arrive',
 	'lobby.notHost': 'Only the host can do that.',
 	'lobby.inGame': 'A game is already on.',
