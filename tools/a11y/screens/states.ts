@@ -1307,6 +1307,17 @@ const ROOM: readonly State[] = [
 		},
 		steps: [SIT, press('lobby.addPlayers')],
 	}),
+	// The pick's lobby as its host reads it alone with a bot: the line on practice under how many are
+	// in the room, in the row they share with "Start" on a phone.
+	stateOf('table/lobby-practice', named('lobby.botsPractice', 'text'), {
+		room: {
+			...HOSTED_ROOM,
+			people: [...PEOPLE.filter(({ id }) => id === BETO), ...BOTS.slice(0, 1)],
+			selected: { id: 'dilemma', options: {} },
+			bots: { max: 4, seats: 1, humansOnly: [] },
+		},
+		steps: [SIT],
+	}),
 	// The pick's lobby as everyone but the host reads it, under its name.
 	stateOf('table/lobby-waiting', LOBBY, {
 		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
@@ -1544,6 +1555,26 @@ const TUTTI_FRUTTI = [
 			audience: true,
 		}),
 	]),
+	// A word the server didn't let through, still in its field, which says so.
+	phase(
+		'tutti_frutti',
+		'writing',
+		{
+			view: viewOf(tuttiFrutti.VIEWS, 'writing'),
+			own: tuttiFrutti.PRIVATE.answers(),
+			clock: TUTTI_FRUTTI_CLOCK,
+			variant: 'blocked-word',
+		},
+		{
+			steps: [
+				{ type: { into: '.sheet li:nth-child(2) input', text: 'Mean word' } },
+				{
+					send: { t: 'private', seq: 2, data: tuttiFrutti.PRIVATE.blocked({ color: 'Mean word' }) },
+				},
+			],
+			shows: '.sheet [aria-invalid="true"]',
+		},
+	),
 	// Beto's objection to Ana's answer, ringed as anything picked.
 	phase('tutti_frutti', 'review', {
 		view: tuttiFrutti.OBJECTED_REVIEW,
@@ -2030,13 +2061,14 @@ const IMPOSTOR_GUESSING = {
 	guess: { ...(impostor.VIEWS.impostor_guess as { guess: object }).guess, impostorId: BETO },
 };
 
-// ¡Cambio!: Beto plays the block, a second and a half into its first microgame's play, which goes on
-// as the page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing
-// the hearts, at a full table of twelve, whose strip of hearts takes two lines, out and watching
-// the others' verdicts, with Carril, Apila, El puente, El salto or Clavar en el tronco first instead
-// of La cuerda, and the block played out, everyone's points in its last microgame side by side,
-// alone and in a game of 2 with their score; and as its last microgame's change lands, each face
-// paid its points into its total, alone and as a round of the Zapping.
+// ¡Cambio!: Beto plays the block, a second into its first microgame's play, which goes on as the
+// page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing the
+// hearts, at a full table of twelve, whose strip of hearts takes two lines, out and watching the
+// others' verdicts, with each other microgame first instead of La cuerda, past a miss of Beto's, who
+// plays on, and as a round of the Zapping too; and the block played out, everyone's points in its
+// last microgame side by side, alone and in a game of 2 with their score; and as its last
+// microgame's change lands, each face paid its points into its total, alone and as a round of the
+// Zapping.
 const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
@@ -2121,13 +2153,22 @@ const CAMBIO_MORE = [
 			},
 		),
 	),
-	...(['carril', 'apila', 'puente', 'salto', 'tronco'] as const).map((first) =>
+	...(['infla', 'carril', 'apila', 'puente', 'salto', 'tronco'] as const).map((first) =>
 		phase('cambio', 'playing', {
 			view: { ...cambio.VIEWS.playing, list: [first, 'infla', 'cuerda', 'infla'] },
 			people: cambio.SEATS,
 			clock: cambio.NOW,
 			variant: first,
 		}),
+	),
+	// Beto let the rope catch him: his heart broken, at once, and the microgame played on.
+	...(
+		[
+			['missed', cambio.MISSED],
+			['zapping-missed', cambio.ZAPPING_MISSED],
+		] as const
+	).map(([variant, view]) =>
+		phase('cambio', 'playing', { view, people: cambio.SEATS, clock: cambio.NOW, variant }),
 	),
 ];
 

@@ -4,13 +4,13 @@
 // what is over it, so the next box is as narrow as that. A box let go close to the middle of the box
 // below is perfect: it is not cut, it lands right on it, and from the second perfect in a row it
 // grows back a little, never wider than the first box. A box that would keep less than the
-// narrowest a box may be (`least`) falls whole, and so does one that misses. Three boxes are the
-// goal; then the boxes keep coming until the time is up, and each one that stays is a point
-// (goal.ts). The first comes in from either side, and each after it from the other. Once a box is
-// let go, taps do nothing until the next one hangs, and a tap as a box comes in lets it go far from
-// the tower: mashing never works. The boxes move faster at higher speeds, and past ×1.5 they widen
-// (`roomy`). Level 2: a narrower first box. Level 3: the tower sways, more the higher it is up to the
-// goal's third box, so the box below moves too; it starts to either side.
+// narrowest a box may be (`least`) falls whole, and so does one that lands beside the tower: a miss,
+// and another box comes for the same place. Three boxes are the goal; then the boxes keep coming
+// until the time is up, and each one that stays is a point (goal.ts). The first comes in from either
+// side, and each after it from the other. Once a box is let go, taps do nothing until the next one
+// hangs, and a tap as a box comes in lets it go far from the tower: mashing never works. The boxes
+// move faster at higher speeds. Level 2: a narrower first box. Level 3: the tower sways, more the
+// higher it is up to the goal's third box, so the box below moves too; it starts to either side.
 //
 // Never under 300 ms: the narrowest box moves past the box below, from touching it on one side to
 // touching it on the other, in 300 ms or more, at every level and speed. A box that has been cut a
@@ -18,11 +18,12 @@
 //
 // Positions are in millionths of the stage, across: a box's middle; a box [width] wide spans from
 // its middle less half its width, rounded down (`apilaLeft`). A box landed on the tower keeps its
-// place in the tower; the tower's sway, at level 3, moves it from there.
-import { goalScore, outcomeOf } from './goal.ts';
-import { abs, div, faster, roomy, scale } from './math.ts';
+// place in the tower; the tower's sway, at level 3, moves it from there. Times are in the crane's own
+// ticks (`clock`), which hold still, the tower too, after a miss.
+import { goalScore, hurting, missOf, outcomeOf } from './goal.ts';
+import { abs, div, faster, scale } from './math.ts';
 import { between, splitmix32 } from './rng.ts';
-import type { Kind, Level, Microgame } from './types.ts';
+import type { Kind, Level, Microgame, Playing } from './types.ts';
 
 export const APILA = {
 	/** The boxes the goal asks for. */
@@ -34,7 +35,7 @@ export const APILA = {
 	right: 820_000,
 	/** How far a box moves each tick at ×1.0. */
 	v: 5_500,
-	/** The first box's width (and the base's), at level 1 and from level 2, up to ×1.5. */
+	/** The first box's width (and the base's), at level 1 and from level 2. */
 	width: 270_000,
 	widthNarrow: 240_000,
 	/**
@@ -55,16 +56,13 @@ export const APILA = {
 	/** The ticks a box falls for at ×1.0, and between one landing and the next box hanging. */
 	fall: 14,
 	pause: 6,
-	/** Play time in ticks at ×1.0: 6 s at every level. */
-	ticks: 360,
+	/** Play time in ticks at ×1.0, at every level: 7 s. */
+	ticks: 420,
 } as const;
 
-/** Still being played; a box fell off. */
-export const APILA_PLAYING: number = 0;
-export const APILA_FELL: number = 1;
-
-export interface ApilaState {
-	readonly tick: number;
+export interface ApilaState extends Playing {
+	/** The crane's own ticks: the play's, less the pauses after a miss. */
+	readonly clock: number;
 	/** How far a box moves each tick, and its fall's and pause's ticks, at this speed. */
 	readonly v: number;
 	readonly fallTicks: number;
@@ -86,12 +84,14 @@ export interface ApilaState {
 	/** Each landed box's place in the tower (its middle), and its width, from the bottom. */
 	readonly placed: readonly number[];
 	readonly widths: readonly number[];
-	/** When the box being played started hanging, or will. */
+	/** When the box being played started hanging, or will, in the crane's ticks. */
 	readonly from: number;
-	/** Where the box let go last was (its middle; it falls straight down), and its ticks left in the air (0: not falling). */
+	/**
+	 * Where the box let go last was (its middle; it falls straight down), and its ticks left in the air (0: not falling).
+	 * In the pause after a miss, the one that fell off.
+	 */
 	readonly dropX: number;
 	readonly falling: number;
-	readonly status: number;
 	/** The precision of the goal's boxes, added up. */
 	readonly score: number;
 	/** The perfects in a row, the last box landed's included: 0 after a cut. */
@@ -103,30 +103,30 @@ export interface ApilaState {
 	readonly cut: number;
 }
 
-/** How far the tower's sway takes a box at [height] (1: the first box) at [tick], across: no further than the third. */
-export function apilaSway(s: ApilaState, height: number, tick: number): number {
+/** How far the tower's sway takes a box at [height] (1: the first box) at [clock], across: no further than the third. */
+export function apilaSway(s: ApilaState, height: number, clock: number): number {
 	if (s.sway === 0) return 0;
 	// A triangle wave from the middle: a quarter of a period in, it starts there, going right (or
 	// left, for a sway below 0).
 	const half = div(s.swayTicks, 2);
-	const phase = (tick + div(s.swayTicks, 4)) % s.swayTicks;
+	const phase = (clock + div(s.swayTicks, 4)) % s.swayTicks;
 	const up = phase < half ? phase : s.swayTicks - phase;
 	const h = height < APILA.goal ? height : APILA.goal;
 	return div((div(2 * s.sway * up, half) - s.sway) * h, APILA.goal);
 }
 
-/** Where box [k] (from 0) is at [tick] while it hangs, having started at [from]: back and forth. */
-export function apilaHanging(s: ApilaState, k: number, from: number, tick: number): number {
+/** Where box [k] (from 0) is at [clock] while it hangs, having started at [from]: back and forth. */
+export function apilaHanging(s: ApilaState, k: number, from: number, clock: number): number {
 	const width = APILA.right - APILA.left;
-	const went = ((tick - from) * s.v) % (2 * width);
+	const went = ((clock - from) * s.v) % (2 * width);
 	const along = went <= width ? went : 2 * width - went;
 	return (k + s.side) % 2 === 0 ? APILA.left + along : APILA.right - along;
 }
 
-/** Where the top of the tower is at [tick]: the last box landed's middle, or the base's. */
-export function apilaTop(s: ApilaState, tick: number): number {
+/** Where the top of the tower is at [clock]: the last box landed's middle, or the base's. */
+export function apilaTop(s: ApilaState, clock: number): number {
 	const n = s.placed.length;
-	return n === 0 ? APILA.base : (s.placed[n - 1] ?? 0) + apilaSway(s, n, tick);
+	return n === 0 ? APILA.base : (s.placed[n - 1] ?? 0) + apilaSway(s, n, clock);
 }
 
 /** The width of the top of the tower (the last box landed, or the base), which is the next box's. */
@@ -157,7 +157,7 @@ export function apilaPrecision(off: number, room: number): number {
 
 /** [s] as its falling box lands on the box below, which is as wide as it, at this tick. */
 function landing(s: ApilaState): ApilaState {
-	const below = apilaTop(s, s.tick);
+	const below = apilaTop(s, s.clock);
 	const wide = apilaWidth(s);
 	const off = s.dropX - below;
 	const kept = wide - abs(off);
@@ -167,28 +167,30 @@ function landing(s: ApilaState): ApilaState {
 		const width = streak < APILA.regrowFrom ? wide : wide + s.regrow < s.width ? wide + s.regrow : s.width;
 		return landed({ ...s, streak }, below, width, 1000);
 	}
-	// Too little of it over the box below: it falls whole.
-	if (kept < s.least) return { ...s, status: APILA_FELL };
+	// Too little of it over the box below: it falls whole, and another one comes.
+	if (kept < s.least) return { ...s, streak: 0, from: nextFrom(s), ...missOf(s, apila.tally(s)) };
 	// Cut: what overhangs falls, and what is over the box below stays, from the right one of the two left ends.
 	const mid = apilaLeft(off > 0 ? s.dropX : below, wide) + div(kept, 2);
 	return landed({ ...s, streak: 0, cut: off }, mid, kept, apilaPrecision(abs(off), wide - s.least));
 }
+
+/** When the box after the one landing now starts hanging: after the pause. */
+const nextFrom = (s: ApilaState): number => s.clock + 1 + s.pauseTicks;
 
 /** [s] with its box landed at [mid] across the stage, [width] wide, at [precision]: the next box hangs after the pause. */
 function landed(s: ApilaState, mid: number, width: number, precision: number): ApilaState {
 	const k = s.placed.length;
 	return {
 		...s,
-		placed: [...s.placed, mid - apilaSway(s, k + 1, s.tick)],
+		placed: [...s.placed, mid - apilaSway(s, k + 1, s.clock)],
 		widths: [...s.widths, width],
-		from: s.tick + 1 + s.pauseTicks,
+		from: nextFrom(s),
 		score: goalScore(s.score, k, s.goal, precision),
 	};
 }
 
 export const apila: Microgame<ApilaState> = {
 	id: 'apila',
-	control: 'tap',
 
 	ticks: (_level, speed) => scale(APILA.ticks, speed),
 
@@ -198,10 +200,13 @@ export const apila: Microgame<ApilaState> = {
 		const toLeft = between(next, 0, 1) === 1;
 		return {
 			tick: 0,
+			missed: false,
+			hurt: 0,
+			clock: 0,
 			v: faster(APILA.v, speed),
 			fallTicks: scale(APILA.fall, speed),
 			pauseTicks: scale(APILA.pause, speed),
-			width: roomy(level === 1 ? APILA.width : APILA.widthNarrow, speed),
+			width: level === 1 ? APILA.width : APILA.widthNarrow,
 			least: faster(level === 3 ? APILA.leastSwaying : APILA.least, speed),
 			perfect: faster(APILA.perfect, speed),
 			regrow: faster(APILA.regrow, speed),
@@ -214,7 +219,6 @@ export const apila: Microgame<ApilaState> = {
 			from: 0,
 			dropX: 0,
 			falling: 0,
-			status: APILA_PLAYING,
 			score: 0,
 			streak: 0,
 			cut: 0,
@@ -222,26 +226,29 @@ export const apila: Microgame<ApilaState> = {
 	},
 
 	step(s: ApilaState, input: readonly Kind[]): ApilaState {
-		if (s.status !== APILA_PLAYING) return s;
+		if (s.hurt > 0) return hurting(s);
 		let t = s;
-		if (s.falling === 0 && s.tick >= s.from && input.includes('down')) {
-			t = { ...s, dropX: apilaHanging(s, s.placed.length, s.from, s.tick), falling: s.fallTicks, cut: 0 };
+		if (s.falling === 0 && s.clock >= s.from && input.includes('down')) {
+			t = { ...s, dropX: apilaHanging(s, s.placed.length, s.from, s.clock), falling: s.fallTicks, cut: 0 };
 		}
 		if (t.falling > 0) {
 			t = { ...t, falling: t.falling - 1 };
 			if (t.falling === 0) t = landing(t);
 		}
-		return { ...t, tick: s.tick + 1 };
+		return { ...t, tick: s.tick + 1, clock: s.clock + 1 };
 	},
 
-	done: (s) => s.status !== APILA_PLAYING,
+	done: () => false, // there is always another box
 
-	outcome: (s) => outcomeOf(apila.tally(s), div(s.score, s.goal)),
+	outcome: (s) => outcomeOf(apila.tally(s), s.missed, div(s.score, s.goal)),
 
 	tally: (s) => ({ goal: s.goal, cleared: s.placed.length }),
 
 	fields: (s) => [
 		s.tick,
+		s.missed ? 1 : 0,
+		s.hurt,
+		s.clock,
 		s.v,
 		s.fallTicks,
 		s.pauseTicks,
@@ -256,7 +263,6 @@ export const apila: Microgame<ApilaState> = {
 		s.from,
 		s.dropX,
 		s.falling,
-		s.status,
 		s.score,
 		s.streak,
 		s.cut,

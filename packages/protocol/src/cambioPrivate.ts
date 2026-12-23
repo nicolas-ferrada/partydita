@@ -3,8 +3,9 @@
 import { arrayOf, nullable, number, object, oneOf, type Reader } from './parse';
 
 /**
- * The server's verdict on one of the player's results: passed or not, how well its goal was played,
- * 0 to 1000, and their points past the goal, 0 for a failure.
+ * The server's verdict on one of the player's results: passed or not, a miss before its goal
+ * failing it; how well its goal was played, 0 to 1000, 0 for a failure; and their points past the
+ * goal, which a failure keeps too.
  */
 export interface CambioOwnVerdict {
 	readonly ok: boolean;

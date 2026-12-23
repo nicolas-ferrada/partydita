@@ -20,8 +20,8 @@ export function wouldBePractice(members: readonly LobbyMember[], bots: LobbyBots
 export type PracticeLine = Extract<KitKey, 'lobby.botsPractice' | 'lobby.botsMeanwhile'>;
 
 /**
- * What the lobby says where the game would be practice: that it is, with no XP or coins, in a room
- * of the player's own, and in a public room that the player plays with bots while people arrive.
+ * What the lobby says where the game would be practice: that it gives no XP, in a room of the
+ * player's own, and in a public room that the player plays with bots while people arrive.
  * Nothing where it wouldn't be.
  */
 export function practiceLine(

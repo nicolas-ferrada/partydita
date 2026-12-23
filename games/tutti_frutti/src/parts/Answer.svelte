@@ -2,21 +2,21 @@
 	// One category's field on the player's sheet, as the production client draws it: over it, the
 	// category's name, with a person before it for a player's or the host's own and its hint after
 	// it, quieter; in it, the letter as its hint, and a check once the answer counts; under it, that
-	// only the article starts with the letter, or that the answer doesn't. It holds no more than an
+	// only the article starts with the letter, that the answer doesn't, or that its word isn't allowed. It holds no more than an
 	// answer's longest length, the device's keyboard corrects nothing in it, since it changes names
 	// and first letters, and its Enter key says "next", or "done" on the sheet's last field.
 	import { Icon, ICONS as KIT_ICONS, TextField } from '@partydita/game-kit';
 	import { TUTTI_FRUTTI_ANSWER_MAX, type TuttiFruttiCategory } from '@partydita/protocol';
 	import { ownCategory } from '../categories';
-	import { markOf } from '../fields';
+	import type { AnswerMark } from '../fields';
 	import { ICONS } from '../icons';
 	import type { Play } from '../play';
 
 	let {
 		category,
 		text,
+		mark,
 		letter,
-		articles,
 		locked,
 		last,
 		play,
@@ -27,9 +27,9 @@
 		category: TuttiFruttiCategory;
 		/** What the player wrote in it. */
 		text: string;
+		/** What the field shows of it. */
+		mark: AnswerMark;
 		letter: string;
-		/** The leading words that don't count for the letter. */
-		articles: readonly string[];
 		/** The writing is over for the player: dimmed, and out of reach. */
 		locked: boolean;
 		/** The sheet's last field, whose Enter key says it's done. */
@@ -41,8 +41,11 @@
 	} = $props();
 
 	const id = $props.id();
-	const mark = $derived(markOf(text, letter, articles));
 	const own = $derived(ownCategory(category.id));
+	const error = $derived.by(() => {
+		if (mark.says === 'blocked') return play.t('writing.blocked');
+		return mark.says === 'wrong' ? play.t('writing.wrong', { letter }) : undefined;
+	});
 </script>
 
 <div class={{ answer: true, locked }}>
@@ -61,7 +64,7 @@
 		value={text}
 		max={TUTTI_FRUTTI_ANSWER_MAX}
 		hint={play.t('writing.hint', { letter })}
-		error={mark.says === 'wrong' ? play.t('writing.wrong', { letter }) : undefined}
+		{error}
 		{...mark.says === 'article' ? { helper: play.t('writing.article', { letter }) } : {}}
 		{...mark.filled ? { mark: KIT_ICONS.checkCircle } : {}}
 		disabled={locked}

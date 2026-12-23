@@ -1,6 +1,6 @@
 // The sheet's fields as the screen reads them while the player writes: each answer's mark, from the
-// letter check the API documents for clients to mirror (`checkTuttiFruttiLetter`), how many count
-// toward STOP!, what its button says, and the field Enter goes to. The server checks again, and its
+// letter check the API documents for clients to mirror (`checkTuttiFruttiLetter`) and from what
+// the server didn't let through, how many count toward STOP!, what its button says, and the field Enter goes to. The server checks again, and its
 // review is what counts.
 import { checkTuttiFruttiLetter, type TuttiFruttiBastaMode } from '@partydita/protocol';
 
@@ -9,14 +9,29 @@ export interface AnswerMark {
 	/** It counts toward STOP!: it starts with the letter, or only its article does. */
 	readonly filled: boolean;
 	/**
-	 * What the line under the field says in place of the category's hint: that it doesn't start with
-	 * the letter, or that only its article does, so it goes to a vote. Null for the hint.
+	 * What the line under the field says in place of the category's hint: that the word isn't allowed,
+	 * that it doesn't start with the letter, or that only its article does, so it goes to a vote. Null
+	 * for the hint.
 	 */
-	readonly says: 'wrong' | 'article' | null;
+	readonly says: 'blocked' | 'wrong' | 'article' | null;
 }
 
-/** The mark of `answer` in a round of `letter`, whose leading `articles` don't count. */
-export function markOf(answer: string, letter: string, articles: readonly string[]): AnswerMark {
+/** An answer as the server compares it: its spaces collapsed and trimmed. */
+const cleaned = (answer: string): string => answer.replace(/\s+/g, ' ').trim();
+
+/**
+ * The mark of `answer` in a round of `letter`, whose leading `articles` don't count. `blocked` is
+ * the text the server last refused there: the field says so until the player changes it.
+ */
+export function markOf(
+	answer: string,
+	letter: string,
+	articles: readonly string[],
+	blocked?: string,
+): AnswerMark {
+	if (blocked !== undefined && cleaned(answer) === cleaned(blocked)) {
+		return { filled: false, says: 'blocked' };
+	}
 	const status = checkTuttiFruttiLetter(answer, letter, articles);
 	return {
 		filled: status === 'ok' || status === 'article',
@@ -24,13 +39,9 @@ export function markOf(answer: string, letter: string, articles: readonly string
 	};
 }
 
-/** How many of `answers` count toward STOP!. */
-export function filledOf(
-	answers: readonly string[],
-	letter: string,
-	articles: readonly string[],
-): number {
-	return answers.filter((answer) => markOf(answer, letter, articles).filled).length;
+/** How many of the sheet's fields count toward STOP!, from their `marks`. */
+export function filledOf(marks: readonly AnswerMark[]): number {
+	return marks.filter(({ filled }) => filled).length;
 }
 
 /**

@@ -1,30 +1,30 @@
-// El salto cargado ("¡Brinca!"): you stand on a platform, with the next one across a gap. Hold, and
-// you squash down, charging; let go, and you jump: the longer the charge, the farther. Land on the
-// next platform and you stay right where you landed, so the next jump starts from there; land close
-// to its middle and it is perfect, and perfects in a row are a streak. Short of it, into the gap, or
-// past it, you fall. A charge too weak to leave your own platform is a hop in place: nothing happens.
-// It is judged on how long you held, not on a reflex, so the latency of a phone changes nothing. The
-// goal is one jump; then the platforms keep coming until the time is up, and each one reached is a
-// point (goal.ts). Each jump is one hold, and a tap is a hop in place: mashing never works. While you
-// are in the air, the button does nothing. The charge grows faster at higher speeds. Level 2: narrower
-// platforms, farther apart. Level 3: narrower still, from near to far.
+// El salto cargado ("¡Brinca!"): you stand on a platform, with the next one across a gap. A jump
+// charges by itself, longer and longer, and a tap makes it. Land on the next platform and you stay
+// right where you landed, so the next jump starts from there; land close to its middle and it is
+// perfect, and perfects in a row are a streak. Short of it, into the gap, is a miss, and so is
+// letting the charge go past the platform, which jumps by itself: you are back where you jumped
+// from. A charge too weak to leave your own platform is a hop in place: nothing is lost, and the
+// charge starts over, so mashing never works. The goal is two jumps; then the platforms keep coming
+// until the time is up, and each one reached is a point (goal.ts). The charge waits a moment before
+// it starts, and a tap then or in the air does nothing. It grows faster at higher speeds. Level 2:
+// narrower platforms, farther apart. Level 3: narrower still, from near to far.
 //
 // Never under 300 ms: no platform is narrower than how far `least` ticks of charge take you at the
-// speed, so the charges that land on it last 316 ms or more. At higher speeds, that widens the
+// speed, so the taps that land on it last 316 ms or more. At higher speeds, that widens the
 // narrowest ones.
 //
 // Positions are in millionths of the stage, across, in a world that goes on to the right: a screen
 // follows the jumper. Platform 0 is the one you start on, in the middle of it, at `start`.
-import { goalScore, outcomeOf } from './goal.ts';
+import { goalScore, hurting, missOf, outcomeOf } from './goal.ts';
 import { abs, div, faster, scale } from './math.ts';
 import { between, splitmix32 } from './rng.ts';
-import type { Kind, Level, Microgame } from './types.ts';
+import type { Kind, Level, Microgame, Playing } from './types.ts';
 
 export const SALTO = {
 	/** The middle of the platform you start on, across the stage. */
 	start: 250_000,
 	/** How far a jump goes for each tick charged, at ×1.0. */
-	r: 6_000,
+	r: 5_000,
 	/** The platforms' widths, by level: the narrowest, and how many steps wider one may be. */
 	widthMin: [180_000, 138_000, 120_000],
 	widthSteps: [10, 10, 8],
@@ -37,24 +37,20 @@ export const SALTO = {
 	/** How far from a platform's middle a landing is perfect: this many ticks of charge (50 ms). */
 	perfect: 3,
 	/** The jumps the goal asks for. */
-	goal: 1,
+	goal: 2,
 	/** The platforms there are after the first: more than fit in the time. */
 	most: 10,
-	/** The ticks a jump is in the air at ×1.0. */
+	/** The ticks before a jump charges, and those it is in the air, at ×1.0. */
+	rest: 18,
 	air: 18,
-	/** Play time in ticks at ×1.0, at every level: 4 s. */
-	ticks: 240,
+	/** Play time in ticks at ×1.0, at every level: 6 s. */
+	ticks: 360,
 } as const;
 
-/** Still being played; every platform there was reached; fell, short of the next platform or past it. */
-export const SALTO_PLAYING: number = 0;
-export const SALTO_CLEARED: number = 1;
-export const SALTO_FELL: number = 2;
-
-export interface SaltoState {
-	readonly tick: number;
-	/** How far a jump goes for each tick charged, and the ticks it is in the air, at this speed. */
+export interface SaltoState extends Playing {
+	/** How far a jump goes for each tick charged, and the ticks of its rest and in the air, at this speed. */
 	readonly r: number;
+	readonly restTicks: number;
 	readonly airTicks: number;
 	/** How far from a platform's middle a landing is perfect, at this speed. */
 	readonly perfect: number;
@@ -65,15 +61,14 @@ export interface SaltoState {
 	readonly goal: number;
 	/** The platform you are on: the jumps made so far. */
 	readonly n: number;
-	/** Where you stand, across; in the air, where you jumped from. */
+	/** Where you stand, across; in the air or fallen, where you jumped from. */
 	readonly x: number;
-	readonly held: boolean;
-	/** The ticks charged: while held, the squash; once let go, the last jump's, until the next hold. */
+	/** The ticks charged: the squash; in the air or fallen, the jump's. */
 	readonly charge: number;
-	/** Ticks left in the air (0: on the ground), and where the last jump lands or landed: `x` for a hop in place. */
+	/** Ticks left before the jump charges, and in the air (both 0: charging), and where the last jump lands or landed: `x` for a hop in place. */
+	readonly rest: number;
 	readonly air: number;
 	readonly to: number;
-	readonly status: number;
 	/** The precision of the goal's jumps, added up. */
 	readonly score: number;
 	/** The perfect landings in a row, the last one's included: 0 after one that is not. */
@@ -107,9 +102,29 @@ export function saltoPrecision(s: SaltoState, k: number, off: number): number {
 	return p < 0 ? 0 : p;
 }
 
+/** [s] standing at `x`, about to charge a new jump. */
+const stands = (s: SaltoState): SaltoState => ({ ...s, charge: 0, rest: s.restTicks, to: s.x });
+
+/** [s] with its jump charged [charge] ticks and in the air. */
+const jumps = (s: SaltoState, charge: number): SaltoState => ({
+	...s,
+	charge,
+	air: s.airTicks,
+	to: saltoLanding(s, s.n, s.x, charge),
+});
+
+/** [s] as its jump comes down at `to`. */
+function lands(s: SaltoState): SaltoState {
+	if (s.to === s.x) return stands(s); // a hop in place
+	if (saltoFit(s, s.n, s.to) !== 0) return { ...s, streak: 0, ...missOf(s, salto.tally(s)) };
+	const n = s.n + 1;
+	const off = abs(s.to - saltoMid(s, n));
+	const score = goalScore(s.score, s.n, s.goal, saltoPrecision(s, n, off));
+	return stands({ ...s, n, x: s.to, score, streak: off <= s.perfect ? s.streak + 1 : 0 });
+}
+
 export const salto: Microgame<SaltoState> = {
 	id: 'salto',
-	control: 'hold',
 
 	ticks: (_level, speed) => scale(SALTO.ticks, speed),
 
@@ -130,9 +145,13 @@ export const salto: Microgame<SaltoState> = {
 			widths.push(width());
 		}
 		const x = (lefts[0] ?? 0) + div(first, 2);
+		const restTicks = scale(SALTO.rest, speed);
 		return {
 			tick: 0,
+			missed: false,
+			hurt: 0,
 			r,
+			restTicks,
 			airTicks: scale(SALTO.air, speed),
 			perfect: SALTO.perfect * r,
 			lefts,
@@ -140,70 +159,51 @@ export const salto: Microgame<SaltoState> = {
 			goal: SALTO.goal,
 			n: 0,
 			x,
-			held: false,
 			charge: 0,
+			rest: restTicks,
 			air: 0,
 			to: x,
-			status: SALTO_PLAYING,
 			score: 0,
 			streak: 0,
 		};
 	},
 
 	step(s: SaltoState, input: readonly Kind[]): SaltoState {
-		if (s.status !== SALTO_PLAYING) return s;
-		let { n, x, held, charge, air, to, status, score, streak } = s;
-		for (const kind of input) {
-			if (air > 0) break; // in the air: nothing to do
-			if (kind === 'down' && !held) {
-				held = true;
-				charge = 0;
-			} else if (kind === 'up' && held) {
-				held = false;
-				air = s.airTicks;
-				to = saltoLanding(s, n, x, charge);
-			}
+		if (salto.done(s)) return s;
+		if (s.hurt > 0) return hurting(s, stands);
+		const now = { ...s, tick: s.tick + 1 };
+		if (s.air > 0) {
+			const air = s.air - 1;
+			return air > 0 ? { ...now, air } : lands({ ...now, air });
 		}
-		if (held) {
-			charge += 1;
-		} else if (air > 0) {
-			air -= 1;
-			if (air === 0 && to !== x) {
-				// Landed: on the next platform it stays where it landed; anywhere else, it falls.
-				if (saltoFit(s, n, to) === 0) {
-					const off = abs(to - saltoMid(s, n + 1));
-					streak = off <= s.perfect ? streak + 1 : 0;
-					score = goalScore(score, n, s.goal, saltoPrecision(s, n + 1, off));
-					n += 1;
-					if (n >= s.lefts.length - 1) status = SALTO_CLEARED;
-				} else {
-					status = SALTO_FELL;
-				}
-				x = to;
-			}
-		}
-		return { ...s, tick: s.tick + 1, n, x, held, charge, air, to, status, score, streak };
+		if (s.rest > 0) return { ...now, rest: s.rest - 1 };
+		if (input.includes('down')) return jumps(now, s.charge);
+		const charge = s.charge + 1;
+		// Farther than any that lands: it jumps by itself.
+		return saltoFit(s, s.n, s.x + charge * s.r) > 0 ? jumps(now, charge) : { ...now, charge };
 	},
 
-	done: (s) => s.status !== SALTO_PLAYING,
+	done: (s) => s.n >= s.lefts.length - 1,
 
-	outcome: (s) => outcomeOf(salto.tally(s), div(s.score, s.goal)),
+	outcome: (s) => outcomeOf(salto.tally(s), s.missed, div(s.score, s.goal)),
 
 	tally: (s) => ({ goal: s.goal, cleared: s.n }),
 
 	fields: (s) => [
 		s.tick,
+		s.missed ? 1 : 0,
+		s.hurt,
 		s.r,
+		s.restTicks,
 		s.airTicks,
 		s.perfect,
 		s.goal,
 		s.n,
 		s.x,
-		s.held ? 1 : 0,
 		s.charge,
+		s.rest,
 		s.air,
 		s.to,
-		s.status,
 		s.score,
 		s.streak,
 		...s.lefts,

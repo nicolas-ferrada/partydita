@@ -3716,7 +3716,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** the founder's call, "Sigue hasta el cambio". ¡Cambio! takes the rules' third version (`sim` 3): each microgame's goal is its first few moments, passing it keeps the heart, and the microgame plays on until its play ends, each moment cleared past the goal a point; a miss past it ends the run alone, never costing a heart. The view counts the points (`extra`, `last.extra`, `points`), the pair's score (`pairScore`) and scores in thousands (`architecture.md` § 3.30). The founder had found that doing well meant waiting: in Infla and Apila, about 40 % of each microgame. How the screen takes it, the agent's calls within the ticket, which the founder may still change:
   - **One goal mark for every microgame** (`parts/Tally.svelte`), over the scene from its order on: a dot for each of the goal's moments, filled as each is cleared, a flag at its end raised once it's met, and the points past it in a yellow "+2" that pops in as each is made. It replaces each scene's own dots.
   - **Its sounds:** the goal met plays the pass (`correct`), each point a `pop`, and only a failure the miss (`wrong`); a run that ends past the goal sounds nothing more.
-  - **A miss past the goal:** the star shows the miss, as the scene does, the check stays, the square doesn't shake, the strip keeps the heart, and "Missed, but no heart lost!" shows over the scene.
+  - **A miss past the goal:** the star shows the miss, as the scene does, the check stays, the square doesn't shake, the strip keeps the heart, and "Missed, but no heart lost!" shows over the scene. (Amended on 2026-12-23: no miss ends the play any more, before the goal or past it, "¡Cambio! is one tap: nothing is held, a miss never ends the play, and there's time to read it".)
   - **Everyone's points under the strip's faces,** from a microgame's payoff until the next one's play starts; the block's last one through the wait after the block and the next countdown, from `last.extra`.
   - **The pair's score beside their hearts, always,** by a star.
   - **The podium:** the microgame reached, the score's thousands, with each player's points in the game under their name.
@@ -3741,7 +3741,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The cut piece falls in sight and stays:** it drops from where it was cut to the ground beside the tower, behind it, and lies there until the microgame ends. The base is the first crate's width, with no lip, so that the first cut shows against it.
   - **A perfect glows and sings,** in Apila and El salto: the top crate, or the post landed on, glows yellow behind it while the streak lasts, and an eighth note rises over it, drawn higher with each perfect in a row up to the fifth. Its sound is the point's `pop` played faster, so higher, up a major scale, an octave at the eighth in a row, in place of the point's `pop`; the goal met still plays `correct`.
   - **El salto marks each post's middle** in mint, as wide as a perfect's reach; El puente marks none, since its rules have no perfect.
-  - **Both scroll a world to the right,** the star always a quarter of the way across, on ¡Cambio!'s own cliffs and posts, in its colors. Held, the star strains, as in Infla; in El salto it also squashes, flatter as it charges, which is the charge's only gauge. One who falls drops behind the cliffs into the gap, or into the water with a splash.
+  - **Both scroll a world to the right,** the star always a quarter of the way across, on ¡Cambio!'s own cliffs and posts, in its colors. Held, the star strains, as in Infla; in El salto it also squashes, flatter as it charges, which is the charge's only gauge. One who falls drops behind the cliffs into the gap, or into the water with a splash. (Amended on 2026-12-23: nothing is held; the stick and the charge grow by themselves and a tap ends them, "¡Cambio! is one tap: nothing is held, a miss never ends the play, and there's time to read it".)
   - **The verbs:** "Cross!" and "Leap!" in English, "¡Cruza!" and "¡Brinca!" in Spanish, as the ticket names them, and "Atravessa!" and "Salta!" in Portuguese.
   - **game-kit's one button names the controller's events** (`PAD_PRESS`, `PAD_RELEASE`, `ui`'s), which a game can't import from `ui`, so that a game's tests play a hold with the controller's A as they play one by touch, the mouse and the keyboard.
 - **Why:**
@@ -3910,7 +3910,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-12-14 · ¡Cambio!'s seventh rules: Bajar rompiendo goes, and each control comes from the rules [D]
 
 - **Decision:** the founder took Bajar rompiendo ("¡Rompe!") out of ¡Cambio! on 2026-12-14, as Estaciona went before. ¡Cambio! takes the rules' eighth version (`sim` 8): the seventh's rules, without it, and each microgame's control named in them, a tap or a hold (`MICROGAME[id].control`). Its scene, its look, its verb in every language, its accessibility state and its tests go (`architecture.md` § 3.30). The server now opens a match with a block of the four tapped microgames, each once, and the next with a held one, which needs nothing here. The agent's calls within the ticket, which the founder may still change:
-  - **The order's icon and the words a screen reader hears with it read the rules' control,** and the app's own list of controls goes. The icon looks as before. (Amended on 2026-12-14: the order's finger moves, a hold's pressing down as its ring fills and a tap's tapping twice, each with its sound, "¡Cambio! says hold one way, and a tap on a hold fails where it shows".)
+  - **The order's icon and the words a screen reader hears with it read the rules' control,** and the app's own list of controls goes. The icon looks as before. (Amended on 2026-12-14: the order's finger moves, a hold's pressing down as its ring fills and a tap's tapping twice, each with its sound, "¡Cambio! says hold one way, and a tap on a hold fails where it shows".) (Amended on 2026-12-23: the rules name no control, since every microgame is a tap, "¡Cambio! is one tap: nothing is held, a miss never ends the play, and there's time to read it".)
   - **The first block's fixture is the four tapped microgames, each once,** as the server now opens a match. The second block's still opens on La cuerda, as the API contract's own example does.
 - **Why:**
   - **It didn't read.** The founder played it several times and still couldn't tell how to play it:
@@ -3954,7 +3954,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-12-14 · ¡Cambio! says hold one way, and a tap on a hold fails where it shows
 
-- **Decision:** the founder found that some microgames are played by tapping and others by holding, and that it took several tries to tell them apart. The mix-up only goes one way: a tap microgame acts on the press, so holding never hurts it, and the mistake is tapping a hold microgame. Their call: one fixed hold signal in every hold microgame's order, the press answered in its first frame, and a tap on a hold failing where it shows why; the server's draw teaches the taps first. The rules don't change: this is drawing and sound only, and the server decides every outcome. The agent's calls within the ticket, which the founder may still change:
+- **Decision:** the founder found that some microgames are played by tapping and others by holding, and that it took several tries to tell them apart. The mix-up only goes one way: a tap microgame acts on the press, so holding never hurts it, and the mistake is tapping a hold microgame. Their call: one fixed hold signal in every hold microgame's order, the press answered in its first frame, and a tap on a hold failing where it shows why; the server's draw teaches the taps first. The rules don't change: this is drawing and sound only, and the server decides every outcome. The agent's calls within the ticket, which the founder may still change: (Replaced on 2026-12-23: there are no holds to say, "¡Cambio! is one tap: nothing is held, a miss never ends the play, and there's time to read it".)
   - **The order** (`order.ts`, `parts/Scene.svelte`): the same finger, in the same place and at the same size for both, presses down at a tenth of the way through the order, into the screen, 0.9 times its size from its wrist, in 40 ms. A hold's stays down while a yellow ring fills around its tip, clockwise from the top, full at nine tenths; a tap's lifts at three tenths, presses again at half way and lifts at seven tenths. At ×1.0 the order is 0.5 s: the press at 50 ms, a tap's second at 250 ms, a hold's ring full at 450 ms; at ×2.0, half of each.
   - **Drawn from the server's clock, frame by frame** (the runner's `orderAt`), rather than by CSS keyframes, so that one set of times serves the drawing and the sounds, and each press lands with its sound.
   - **With less motion asked for,** nothing moves: a hold's finger shows down in its full ring, and a tap's up, with none. It's read once as each microgame comes.
@@ -4441,6 +4441,52 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Trimming the entry first,** such as moving its join sound or the Google button's font and image into chunks of their own: it would have held the release back for a change with its own review. Making room in the entry is still the lasting fix, and the games' card scenes are still the first thing to move out ("The entry's budget is 250.5 KB", above).
 - **What it costs:** the entry may grow 0.5 KB more before the next call.
 - [M: `npm run check:size` in CI on the 0.76.0 version bump, 250.56 KB against 250.5.]
+
+## 2026-12-23 · The lobby's line on practice is two words [D]
+
+- **Decision:** the founder's call: the line on a game with bots took too much room on a phone. It was "Playing alone with bots: it's practice, no XP or coins", which wrapped, and took the row of who's in the room over "Start". It's now a bot's icon and "No XP" / "Sin XP" / "Sem XP".
+- **How,** the agent's calls within it, which the founder may still change:
+  - **It shares the row with "Start"** on a phone, as the lobby does without bots: no wider than how many are in the room, over it, it asks for no width of its own. Only the sentence for a game whose bots watch keeps a row to itself.
+  - **The icon says it's about the bots, and coins aren't named:** they go with XP.
+- **Rejected alternative:** "With bots: no XP", which at 339 CSS px still pushes "Start" to a second row.
+- **What it amends:** 2026-12-12's "A public room seats its own bots", whose kind line stays as it was; only the warning it stands in for is shorter.
+- [M: `table/lobby-practice` in `npm run check:a11y`, and its screenshots at 339×660, 390×844 and 1280×720. Not tested on a real phone or in Discord.]
+
+## 2026-12-23 · Tutti Frutti says a word isn't allowed while it can still be changed [D]
+
+- **Decision:** the founder's call (2026-12-23): instead of letting a player write a word on the moderation list and voiding it in the review, the game doesn't let them send it. The server no longer keeps such an answer, and tells its author alone which text it refused (`blocked` in the private view, `packages/protocol/src/tuttiFruttiPrivate.ts`); the field says "Word not allowed: try another" while it holds that text.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The server decides, the field shows:** the list isn't in the app, since anyone can read this repo and its build, and it's stricter while someone streams. So the mark comes with the save, once the player stops typing for a moment or leaves the field, not at each key.
+  - **The mark is on the text, not on the field:** it goes as the player changes a letter, with nothing to wait for, and comes back if they write the same again.
+  - **It doesn't count toward STOP!,** whose button says how many are left, as with a wrong letter.
+  - **What changed goes before STOP!:** a refused STOP! saves nothing, so the sheet sends what it still held first (`games/tutti_frutti/src/sheet.ts`). Otherwise, on a device whose button doesn't take the focus from the field, the player would read that a word isn't allowed, but not which.
+  - **If time runs out on it,** that category is empty, with nothing said to the others.
+- **Rejected alternatives:**
+  - **Refusing the whole save:** the rest of the sheet would be lost with it, while the clock runs.
+  - **Taking the word out of the field:** the player would see their text vanish without knowing why.
+- **What stays:** the review's "not allowed" line, for an answer kept before the list turned stricter, as someone began to stream mid-round, and for a server from before this change.
+- [M: unit tests: the private view read with and without `blocked`; the mark on the refused text alone, spaces aside, out of the count, and gone once it changes; the sheet sent before STOP! and once; the field drawn with it in English and Spanish. Its state in `npm run check:a11y` (`tutti_frutti/writing/blocked-word`), and its screenshots at 339×660 in English, Spanish and Portuguese. Not tested on a real phone or in Discord.]
+
+## 2026-12-23 · ¡Cambio! is one tap: nothing is held, a miss never ends the play, and there's time to read it [D]
+
+- **Decision:** the founder's call (2026-12-23), after playing it: tapping in some microgames and holding in others isn't understood, it all goes by too fast to be understood, and whoever "loses" a microgame should go on playing, the heart lost but the game not blocked. ¡Cambio! takes the rules' ninth version (`sim` 9): every microgame is played by the same single tap, a miss costs a heart and never ends the play, and each microgame lasts longer and speeds up less (`architecture.md` § 3.30).
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The three held microgames stay, turned into taps:** Infla's balloon, El puente's stick and El salto's charge grow by themselves, and a tap ends them. Infla's order says "Stop!" / "¡Para!" / "Para!", what its tap does.
+  - **El salto shows its jump:** with nothing held, the charge had no hand to feel it, so a dotted arc and an arrow show where a tap would land now, the arrow mint over the next post.
+  - **One cue for all:** the order's finger taps once, with the tap's sound, and the rules' screen says each microgame is one tap at the right moment. The ring, the double tap and the reveal's sweep go.
+  - **Only the press counts,** during the play: how long the button stays down is nothing, and a tap in the order or while the world holds still after a miss does nothing, so nobody pays for one tap too many.
+  - **A miss before the goal costs one heart, however many come after,** and shows what it cost at once, on the player's own screen, before the server says so: a big broken heart over the scene, the heart in the strip and a broken heart in the goal's flag's place. Then the same moment comes again, or the next one. In the Zapping, with no hearts, a cross.
+  - **Points count after a miss too,** so that there's something to play for until the change.
+  - **The times are the rules':** an order of 1 s, 6 s of play, 7 in Apila, and a payoff of 0.7 s, at speeds from ×1.0 to ×1.4, where they were 0.5 s, 4 to 6 s and 0.4 s, up to ×2.0.
+- **Why:** one input is one thing to learn, and it's the button's own: the whole screen is one button. A cue for each control was the last try at telling the two apart, and it didn't. A play that ended at the first miss left whoever needed the practice most looking at a still scene.
+- **What it amends:** 2026-12-14's "¡Cambio!'s third rules", whose miss ended the run; "¡Cambio!'s fifth rules", whose two microgames were held; "¡Cambio!'s seventh rules", whose controls came from the rules; and "¡Cambio! says hold one way, and a tap on a hold fails where it shows", which goes whole. Those entries get a note.
+- **What it costs:** ¡Cambio!'s chunk grows by 0.27 KB brotli, 26.99 to 27.26 KB, and its style by 0.22 KB, 3.57 to 3.79 KB: the drawn jump and the broken heart, less the holds. The entry reads 250.39 KB of its 251 KB against 250.41 KB on `dev` [M: `npm run check:size`, 2026-12-23, on the branch and on `dev`]..
+- **Rejected:**
+  - **Taking the three held microgames out:** four are too few for a block of four not to repeat itself, and theirs are the scenes that read best.
+  - **Every microgame held:** La cuerda, Carril and Clavar en el tronco have nothing to hold.
+  - **A miss with no pause:** what went wrong goes unseen, and the next moment comes on top of it.
+  - **A heart for each miss:** one bad microgame would end the match for whoever is learning it.
+- [M: unit tests: the ninth version's vectors, whole; each microgame's looks from its replayed state, a miss and the try after it included; a press in the order or in the pause after a miss doing nothing; the heart taken once, before the room's verdict and not again with it; points after a miss; the order's one tap, drawn and said in the three languages. `npm run check:a11y -- --state cambio/playing` in Spanish at 339×660, its screenshots with motion and with less: each microgame, a miss with hearts and in the Zapping. Not tested on a real phone, on Discord or for the sound's real latency.]
 
 ## Open
 

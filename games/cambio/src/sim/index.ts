@@ -11,7 +11,8 @@
 // The test vectors (vectors.json) say what each log gives: any copy of this folder must give the
 // same. A change to any rule here is a new SIM_VERSION, and new vectors; so is a new microgame, so
 // that a copy without it says so before a game starts, not in the middle of one. Every microgame is
-// played as goal.ts says: a goal that passes it, then points until its time is up.
+// played with taps alone, as goal.ts says: a goal that passes it, then points until its time is up,
+// and a miss that never ends it.
 import { apila, type ApilaState } from './apila.ts';
 import { carril, type CarrilState } from './carril.ts';
 import { cuerda, type CuerdaState } from './cuerda.ts';
@@ -28,12 +29,13 @@ import {
 	type Log,
 	type Microgame,
 	type MicrogameId,
+	type Playing,
 } from './types.ts';
 
 export * from './types.ts';
 export * from './goal.ts';
 export { seedOf, splitmix32 } from './rng.ts';
-export { div, roomy, scale } from './math.ts';
+export { div, scale } from './math.ts';
 export * from './infla.ts';
 export * from './cuerda.ts';
 export * from './carril.ts';
@@ -58,20 +60,23 @@ export * from './tronco.ts';
  * 7: no Bajar rompiendo. The others' rules are as in 6.
  * 8: each microgame says how it is played (`control`: tap or hold), which a copy reads to show it. The rules and the
  * vectors are as in 7.
+ * 9: taps alone: Infla's balloon, El puente's stick and El salto's charge grow by themselves, and a tap ends them (no
+ * `control`). A miss costs the microgame but never ends it: a pause, and it goes on (goal.ts). Longer: 6 s of play (7 s
+ * in Apila), a longer order and payoff, and speeds up to ×1.4 alone.
  */
-export const SIM_VERSION = 8;
+export const SIM_VERSION = 9;
 
 export const TICKS_PER_SECOND = 60;
 
 /**
  * The most inputs one microgame's log may have. A microgame played to the end, every moment past the goal too, takes
- * fewer than half of them; a phone stops listening past them, so its log is never refused for its length.
+ * fewer than a quarter of them; a phone stops listening past them, so its log is never refused for its length.
  */
 export const MAX_EVENTS = 64;
 
-/** Before each microgame, its order ("¡Infla!"), and after it, its payoff: ticks at ×1.0 (0.5 s and 0.4 s). */
-export const ORDER_TICKS = 30;
-export const PAYOFF_TICKS = 24;
+/** Before each microgame, its order ("¡Infla!"), and after it, its payoff: ticks at ×1.0 (1 s and 0.7 s). */
+export const ORDER_TICKS = 60;
+export const PAYOFF_TICKS = 42;
 
 export interface States {
 	infla: InflaState;
@@ -152,7 +157,7 @@ export function parseLog(raw: unknown, ticks: number): Log | null {
 }
 
 /** The state a microgame ends in, played from [seed] with [log] (a valid one). */
-export function simulate<S>(
+export function simulate<S extends Playing>(
 	game: Microgame<S>,
 	seed: number,
 	level: Level,
@@ -190,7 +195,7 @@ export interface Result {
 	readonly hash: number;
 }
 
-function resultOf<S>(game: Microgame<S>, seed: number, level: Level, speed: number, log: Log): Result {
+function resultOf<S extends Playing>(game: Microgame<S>, seed: number, level: Level, speed: number, log: Log): Result {
 	const state = simulate(game, seed, level, speed, log);
 	const { passed, precision, extra } = game.outcome(state);
 	return { passed, precision, extra, hash: hashOf(game.fields(state)) };

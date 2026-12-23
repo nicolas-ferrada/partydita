@@ -94,6 +94,24 @@ describe('Writing', () => {
 		}
 	});
 
+	it('marks a word the server didn’t let through, which doesn’t count toward STOP!, in each language', () => {
+		for (const [language, t] of Object.entries(LANGUAGES)) {
+			const of = (blocked: Readonly<Record<string, string>>): string =>
+				draw(snapshotOf('writing', { own: PRIVATE.blocked(blocked) }), language as Language);
+			// The animal's field holds the fixtures' "Moose": the one refused.
+			const marked = of({ animal: 'Moose' });
+			expect(count(marked, escaped(t('writing.blocked'))), language).toBe(1);
+			expect(count(marked, 'aria-invalid="true"'), language).toBe(1);
+			expect(count(marked, KIT_ICONS.checkCircle.d), language).toBe(0);
+			// It holds another one by now, or, as after a reload, the refused one's field holds nothing.
+			for (const blocked of [{ animal: 'Mean word' }, { color: 'Mean word' }]) {
+				const html = of(blocked);
+				expect(html, language).not.toContain(escaped(t('writing.blocked')));
+				expect(count(html, KIT_ICONS.checkCircle.d), language).toBe(1);
+			}
+		}
+	});
+
 	it('locks the sheet as someone calls STOP!, saying who, and that the answers are going', () => {
 		for (const [language, t] of Object.entries(LANGUAGES)) {
 			const html = draw(

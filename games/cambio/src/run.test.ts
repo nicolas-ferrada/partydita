@@ -4,11 +4,7 @@ import type { Scene } from './runner';
 import {
 	APILA,
 	apilaHanging,
-	CUERDA_TANGLED,
 	MICROGAME,
-	PUENTE_SHORT,
-	SALTO_FELL,
-	TRONCO_HIT,
 	type ApilaState,
 	type Kind,
 	type PuenteState,
@@ -19,13 +15,13 @@ import {
 /** Apila from its start, each box let go as it hangs over the tower's top, `boxes` of them. */
 function stack(boxes: number): ApilaState {
 	let state = MICROGAME.apila.init(1, 1, 10);
-	while (state.placed.length < boxes && !MICROGAME.apila.done(state)) {
+	while (state.placed.length < boxes) {
 		const k = state.placed.length;
 		const top = k === 0 ? APILA.base : (state.placed[k - 1] ?? APILA.base);
 		const over =
 			state.falling === 0 &&
-			state.tick >= state.from &&
-			Math.abs(apilaHanging(state, k, state.from, state.tick) - top) < state.v;
+			state.clock >= state.from &&
+			Math.abs(apilaHanging(state, k, state.from, state.clock) - top) < state.v;
 		const input: Kind[] = over ? ['down'] : [];
 		state = MICROGAME.apila.step(state, input);
 	}
@@ -43,6 +39,7 @@ describe('runOf', () => {
 			extra: 0,
 			met: false,
 			missed: false,
+			hurt: false,
 			streak: 0,
 		});
 		const infla = MICROGAME.infla.init(1, 3, 10);
@@ -57,33 +54,35 @@ describe('runOf', () => {
 		expect(runOf(apila(stack(APILA.goal + 1)))).toMatchObject({ cleared: 4, met: true, extra: 1 });
 	});
 
-	it('tells a run that ended on a miss past the goal, which still met it', () => {
+	it('keeps the goal met through a miss past it, the world still for a moment', () => {
 		// The goal's boxes on the tower, then the next one let go at once, far off it.
 		let state = stack(APILA.goal);
-		while (state.tick < state.from) state = MICROGAME.apila.step(state, []);
+		while (state.clock < state.from) state = MICROGAME.apila.step(state, []);
 		state = MICROGAME.apila.step(state, ['down']);
-		while (!MICROGAME.apila.done(state)) state = MICROGAME.apila.step(state, []);
-		expect(runOf(apila(state))).toMatchObject({ met: true, extra: 0, missed: true });
+		while (state.hurt === 0) state = MICROGAME.apila.step(state, []);
+		expect(runOf(apila(state))).toMatchObject({ met: true, extra: 0, missed: false, hurt: true });
+		while (state.hurt > 0) state = MICROGAME.apila.step(state, []);
+		expect(runOf(apila(state))).toMatchObject({ met: true, missed: false, hurt: false });
 		expect(MICROGAME.apila.outcome(state)).toMatchObject({ passed: true, extra: 0 });
 	});
 
-	it('tells a miss before the goal from the end of the time', () => {
+	it('never meets the goal after a miss before it, and counts its points all the same', () => {
 		let crashed = MICROGAME.carril.init(1, 1, 10);
-		while (!MICROGAME.carril.done(crashed)) crashed = MICROGAME.carril.step(crashed, []);
+		while (crashed.hurt === 0) crashed = MICROGAME.carril.step(crashed, []);
 		expect(runOf({ id: 'carril', state: crashed, before: crashed })).toMatchObject({
 			met: false,
 			missed: true,
+			hurt: true,
 		});
-		let idle = MICROGAME.infla.init(1, 1, 10);
-		for (let tick = 0; tick < MICROGAME.infla.ticks(1, 10); tick += 1) {
-			idle = MICROGAME.infla.step(idle, []);
-		}
-		expect(runOf({ id: 'infla', state: idle, before: idle })).toMatchObject({
+		const on = { ...crashed, hurt: 0, cleared: crashed.goal + 2 };
+		expect(runOf({ id: 'carril', state: on, before: on })).toMatchObject({
+			extra: 2,
 			met: false,
-			missed: false,
+			missed: true,
+			hurt: false,
 		});
-		const tangled = { ...MICROGAME.cuerda.init(1, 1, 10), status: CUERDA_TANGLED };
-		expect(runOf({ id: 'cuerda', state: tangled, before: tangled }).missed).toBe(true);
+		// A goal not reached yet is no miss.
+		expect(runOf(apila(stack(1)))).toMatchObject({ met: false, missed: false, hurt: false });
 	});
 
 	it('counts the perfects in a row where the microgame does, and none elsewhere', () => {
@@ -93,47 +92,42 @@ describe('runOf', () => {
 		expect(runOf({ id: 'cuerda', state: cuerda, before: cuerda }).streak).toBe(0);
 		const salto: SaltoState = { ...MICROGAME.salto.init(1, 1, 10), n: 1, streak: 3 };
 		expect(runOf({ id: 'salto', state: salto, before: salto })).toMatchObject({
-			goal: 1,
+			goal: 2,
 			cleared: 1,
-			met: true,
+			met: false,
 			streak: 3,
 		});
 	});
 
-	it('counts the gaps crossed and the posts reached, a stick short or a fall a miss', () => {
+	it('counts the gaps crossed and the posts reached, a stick short a miss', () => {
 		const start = MICROGAME.puente.init(1, 1, 10);
 		const crossed: PuenteState = { ...start, n: 3 };
 		expect(runOf({ id: 'puente', state: crossed, before: crossed })).toMatchObject({
-			goal: 1,
-			extra: 2,
+			goal: 2,
+			extra: 1,
 			missed: false,
 		});
-		// A tap is a stick shorter than any gap.
-		let short = MICROGAME.puente.step(start, ['down', 'up']);
-		while (!MICROGAME.puente.done(short)) short = MICROGAME.puente.step(short, []);
-		expect(short.status).toBe(PUENTE_SHORT);
+		// A tap as the stick starts to grow: shorter than any gap.
+		let short = start;
+		while (short.rest > 0) short = MICROGAME.puente.step(short, []);
+		short = MICROGAME.puente.step(short, ['down']);
+		while (short.falling > 0) short = MICROGAME.puente.step(short, []);
 		expect(runOf({ id: 'puente', state: short, before: short })).toMatchObject({
 			met: false,
 			missed: true,
+			hurt: true,
 		});
-		const fell: SaltoState = { ...MICROGAME.salto.init(1, 1, 10), status: SALTO_FELL };
-		expect(runOf({ id: 'salto', state: fell, before: fell }).missed).toBe(true);
 	});
 
-	it('counts the knives stuck, a bounce a miss', () => {
-		const tronco: TroncoState = { ...MICROGAME.tronco.init(1, 1, 10), n: 3 };
+	it('counts the knives stuck', () => {
+		const tronco: TroncoState = { ...MICROGAME.tronco.init(1, 1, 10), n: 4 };
 		expect(runOf({ id: 'tronco', state: tronco, before: tronco })).toMatchObject({
-			goal: 2,
-			cleared: 3,
+			goal: 3,
+			cleared: 4,
 			extra: 1,
 			met: true,
 			missed: false,
 			streak: 0,
-		});
-		const bounced: TroncoState = { ...tronco, n: 1, status: TRONCO_HIT };
-		expect(runOf({ id: 'tronco', state: bounced, before: bounced })).toMatchObject({
-			met: false,
-			missed: true,
 		});
 	});
 });

@@ -295,7 +295,7 @@
 {#snippet lead()}
 	<button
 		type="button"
-		class={['who', { noted: footPractice !== undefined || watch }]}
+		class={['who', { noted: watch }]}
 		aria-expanded={listed}
 		aria-controls="{id}-list"
 		onclick={() => {
@@ -651,8 +651,8 @@
 
 	/* On a phone, where it shares the row with "Start": the faces over how many, as many whole ones
 	   as its width leaves room for (the rest wrap out of sight, under them), and never a smaller
-	   target. With a note under how many, as with bots, it needs the row's width, and takes the row
-	   over "Start" as it lays out anywhere else. */
+	   target. With a sentence under how many, as where bots would watch, it needs the row's width, and
+	   takes the row over "Start" as it lays out anywhere else. */
 	:global(html:not([data-layout='computer'])) .who:not(.noted) {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;

@@ -1,7 +1,7 @@
 // The player's sheet in a round's writing: what each category's field holds, and when it goes to the
 // server, as the API's contract asks, the whole sheet each time and never at each key: once the
-// player stops typing for a moment, as a field loses the focus, with STOP!, and once more as the
-// writing locks, as someone calls STOP! or its time runs out on the server's clock. While the room
+// player stops typing for a moment, as a field loses the focus, before STOP! and with it, and once
+// more as the writing locks, as someone calls STOP! or its time runs out on the server's clock. While the room
 // opens again nothing goes, and back, the sheet goes again where it differs from what the server
 // has. What the server has comes into the fields the player left empty and never typed in, never
 // over what they wrote; where no private view says it, as in the audience, what the device kept of
@@ -71,7 +71,10 @@ export interface Sheet {
 	type(id: string, text: string): void;
 	/** A field lost the focus. */
 	leave(): void;
-	/** The player calls STOP!. */
+	/**
+	 * The player calls STOP!. A refused one saves nothing, so what changed since the last save goes
+	 * first: the server then says which field holds a word that isn't allowed.
+	 */
 	basta(): void;
 	/** Sends the last save again, where it may not have gone through. */
 	retry(): void;
@@ -263,9 +266,7 @@ export function createSheet({ save, basta, clock, timers }: SheetOptions): Sheet
 		},
 		basta() {
 			if (!at?.live || state.locked) return;
-			cancelPause();
-			// Refused, it saves nothing: the sheet goes again with the next change, blur or lock.
-			sent = undefined;
+			draft();
 			basta(at.round, answersOf(state.texts));
 		},
 		retry() {

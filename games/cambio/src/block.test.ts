@@ -28,14 +28,14 @@ describe('momentAt', () => {
 		if (!first || !second) throw new Error('A block of four.');
 		expect(momentAt(slots, STARTS, STARTS)).toEqual({ kind: 'order', i: 0 });
 		const play = playStartOf(first, STARTS);
-		expect(play).toBe(STARTS + 500);
+		expect(play).toBe(STARTS + 1000);
 		expect(momentAt(slots, STARTS, play - 1)).toEqual({ kind: 'order', i: 0 });
 		expect(momentAt(slots, STARTS, play)).toEqual({ kind: 'play', i: 0, tick: 0 });
 		expect(momentAt(slots, STARTS, play + 1000)).toEqual({ kind: 'play', i: 0, tick: 60 });
 		expect(momentAt(slots, STARTS, playEndOf(first, STARTS) - 1)).toEqual({
 			kind: 'play',
 			i: 0,
-			tick: 239,
+			tick: 359,
 		});
 		expect(momentAt(slots, STARTS, playEndOf(first, STARTS))).toEqual({ kind: 'payoff', i: 0 });
 		expect(momentAt(slots, STARTS, STARTS + msOf(first.end))).toEqual({ kind: 'order', i: 1 });

@@ -45,6 +45,17 @@ describe('screenOf', () => {
 		expect(screenOf(snapshotOf('writing', { own: PRIVATE.answers(1) })).answers).toBeNull();
 	});
 
+	it('reads what the server didn’t let through while the writing is open or closing', () => {
+		const own = PRIVATE.blocked({ color: 'Mean word' });
+		expect(screenOf(snapshotOf('writing', { own }))).toMatchObject({
+			answers: { animal: 'Moose' },
+			blocked: { color: 'Mean word' },
+		});
+		expect(screenOf(snapshotOf('closing', { own })).blocked).toEqual({ color: 'Mean word' });
+		expect(screenOf(snapshotOf('review', { own })).blocked).toEqual({});
+		expect(screenOf(snapshotOf('writing', { own: PRIVATE.answers() })).blocked).toEqual({});
+	});
+
 	it('reads nothing private of one who watches, nor a private view off the API’s shape', () => {
 		const watching = snapshotOf('writing', { you: ZOE, own: PRIVATE.answers() });
 		expect(screenOf(watching).answers).toBeNull();

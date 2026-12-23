@@ -14,17 +14,17 @@ import { createRunner, type Result } from './runner';
 import {
 	MICROGAME,
 	msOf,
-	puenteEdge,
 	run,
-	saltoLanding,
 	saltoMid,
 	schedule,
 	type Entry,
+	type Microgame,
 	type MicrogameId,
+	type Playing,
 } from './sim';
 
-// A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 500 ms
-// after it starts to 4,500 ms, and its payoff to 4,900 ms, where Carril's order starts.
+// A block of three at ×1.0, level 1, from 10 s on the server's clock: Infla's play runs from 1,000 ms
+// after it starts to 7,000 ms, and its payoff to 7,700 ms, where Carril's order starts.
 const START = 10_000;
 const LIST = ['infla', 'carril', 'cuerda'] as const;
 const SLOTS = schedule(LIST, 1, 10);
@@ -66,6 +66,7 @@ function setUp(view = viewOf(), own: CambioPrivateView = null, open = true) {
 	const runner = createRunner({
 		send: (result) => sent.push(result),
 		sound: (effect) => sounds.push(effect),
+		miss: (costs) => sounds.push(costs ? 'miss' : 'free miss'),
 		note: (streak) => sounds.push(`note:${streak}`),
 	});
 	runner.see(view, 'play', own, open, START - 1000);
@@ -82,85 +83,108 @@ const ran = (view: CambioView, i: number, log: readonly Entry[]) =>
 	run(LIST[i] ?? 'infla', seedAt(view, i), view.level, view.speed, log);
 
 /**
- * The first step at which letting go of Infla's balloon, held since step `held`, after `log`, passes
- * the microgame with `extra` points past its goal.
+ * The steps at which taps clear microgame `id`'s first `count` moments, or its goal, from `seed` at
+ * level 1 and ×1.0: the first tap that clears each, with no miss.
  */
-function letGoAt(view: CambioView, log: readonly Entry[], held: number, extra: number): number {
-	for (let tick = held + 1; tick < (SLOTS[0]?.ticks ?? 0); tick += 1) {
-		const result = ran(view, 0, [...log, [held, 'down'], [tick, 'up']]);
-		if (result.passed && result.extra === extra) return tick;
+function tapsFor(id: MicrogameId, seed: number, count?: number): number[] {
+	const game = MICROGAME[id] as Microgame<Playing>;
+	const clearedIn = (state: Playing): number => game.tally(state).cleared;
+	let state = game.init(seed, 1, 10);
+	const taps: number[] = [];
+	while (taps.length < (count ?? game.tally(state).goal)) {
+		let tapped = game.step(state, ['down']);
+		while (clearedIn(tapped) === clearedIn(state) && tapped.tick < state.tick + 60) {
+			if (tapped.hurt > 0) break;
+			tapped = game.step(tapped, []);
+		}
+		if (clearedIn(tapped) > clearedIn(state)) {
+			taps.push(state.tick);
+			state = tapped;
+		} else state = game.step(state, []);
 	}
-	throw new Error('No step lets it go in the zone.');
+	return taps;
 }
+
+/** A log of `ticks`' taps. */
+const logOf = (ticks: readonly number[]): Entry[] => ticks.map((tick) => [tick, 'down']);
 
 /** The server's time of Infla's play's step `tick`. */
 const stepAt = (tick: number): number => playAt(0, msOf(tick) + 1);
 
+/** Taps at each of `ticks` of Infla's play, the runner's frames drawn on the way from step `from`. */
+function tapThrough(
+	runner: ReturnType<typeof createRunner>,
+	ticks: readonly number[],
+	from = 0,
+): void {
+	let now = stepAt(from);
+	for (const tick of ticks) {
+		framesThrough(runner, now, stepAt(tick - 1));
+		now = stepAt(tick);
+		runner.input(press(now));
+	}
+	framesThrough(runner, now, stepAt((ticks.at(-1) ?? from) + 1));
+}
+
 describe('the runner', () => {
-	it('logs each press and release at its step on the server’s clock, not the frame’s', () => {
+	it('logs each tap at its step on the server’s clock, not the frame’s', () => {
 		const { runner, sent, view } = setUp();
 		framesThrough(runner, START, playAt(0, 100));
-		// The press is taken a frame late, yet goes in at its own step.
+		// The tap is taken a frame late, yet goes in at its own step.
 		runner.input(press(playAt(0, 500)));
-		framesThrough(runner, playAt(0, 100), playAt(0, 600));
-		runner.input(release(playAt(0, 900)));
-		framesThrough(runner, playAt(0, 600), endAt(0) + 50);
+		framesThrough(runner, playAt(0, 100), playAt(0, 900));
+		runner.input(press(playAt(0, 900)));
+		framesThrough(runner, playAt(0, 900), endAt(0) + 50);
 		expect(sent).toHaveLength(1);
 		const [result] = sent;
 		expect(result?.log).toEqual([
 			[30, 'down'],
-			[54, 'up'],
+			[54, 'down'],
 		]);
 		expect(result?.i).toBe(0);
 		expect(result?.block).toBe(1);
 		expect(result?.saw).toBe(ran(view, 0, result?.log ?? []).passed);
 	});
 
-	it('starts the play with the button held through the order', () => {
-		const { runner, sent } = setUp();
-		runner.update(START + 100);
-		runner.input(press(START + 400));
-		framesThrough(runner, START + 400, playAt(0, 300));
-		runner.input(release(playAt(0, 300)));
-		framesThrough(runner, playAt(0, 300), endAt(0) + 50);
-		expect(sent[0]?.log).toEqual([
-			[0, 'down'],
-			[18, 'up'],
-		]);
-	});
-
-	it('takes a press of the order that comes after the play started as soon as it can', () => {
-		const { runner, sent } = setUp();
-		framesThrough(runner, START, playAt(0, 200));
-		runner.input(press(playAt(0, -10)));
-		runner.input(release(playAt(0, 400)));
-		framesThrough(runner, playAt(0, 200), endAt(0) + 50);
-		expect(sent[0]?.log[0]).toEqual([12, 'down']);
-		expect(sent[0]?.log[1]).toEqual([24, 'up']);
-	});
-
-	it('sends what the simulation saw as each play ends, decided or out of time, in order', () => {
-		const { runner, sent, view } = setUp();
-		framesThrough(runner, START, endAt(0) + 50);
-		expect(sent.map((result) => result.i)).toEqual([0]);
-		// Infla let alone goes flat at the end: failed, and the screen saw it so.
-		expect(sent[0]).toEqual({ block: 1, i: 0, log: [], saw: false });
-		// Carril let alone crashes into its first obstacle, which always comes in the bike's lane:
-		// decided before its time is up, and sent at once.
-		framesThrough(runner, endAt(0), playAt(1, 1500));
-		expect(sent.map((result) => result.i)).toEqual([0, 1]);
-		expect(sent[1]).toEqual({ block: 1, i: 1, log: [], saw: false });
-		expect(ran(view, 1, []).passed).toBe(false);
-	});
-
-	it('logs a press as down and a release as up, and no swipe', () => {
+	it('takes the button going down alone: no release, no swipe, however long it’s held', () => {
 		const { runner, sent } = setUp();
 		framesThrough(runner, START, playAt(0));
 		runner.input(press(playAt(0, 100)));
 		runner.input({ kind: 'swipe', time: 0, serverTime: playAt(0, 150), direction: 'left' });
-		runner.input(release(playAt(0, 200)));
-		framesThrough(runner, playAt(0), endAt(0) + 50);
-		expect(sent[0]?.log.map(([, kind]) => kind)).toEqual(['down', 'up']);
+		framesThrough(runner, playAt(0), playAt(0, 3000));
+		runner.input(release(playAt(0, 3000)));
+		framesThrough(runner, playAt(0, 3000), endAt(0) + 50);
+		expect(sent[0]?.log).toEqual([[6, 'down']]);
+	});
+
+	it('takes no tap of the order, held into the play or not', () => {
+		const { runner, sent } = setUp();
+		runner.update(START + 100);
+		runner.input(press(START + 400));
+		runner.input(release(START + 500));
+		runner.input(press(playAt(0, -10)));
+		framesThrough(runner, START + 400, playAt(0, 300));
+		runner.input(release(playAt(0, 300)));
+		framesThrough(runner, playAt(0, 300), endAt(0) + 50);
+		expect(sent[0]?.log).toEqual([]);
+	});
+
+	it('sends what the simulation saw as each play ends, in order, never at a miss', () => {
+		const { runner, sent, view } = setUp();
+		// Infla let alone pops, one balloon after another, and plays on to its end.
+		framesThrough(runner, START, endAt(0) - 20);
+		expect(runner.shown(endAt(0) - 20)?.run?.missed).toBe(true);
+		expect(sent).toEqual([]);
+		framesThrough(runner, endAt(0) - 20, endAt(0) + 50);
+		expect(sent).toEqual([{ block: 1, i: 0, log: [], saw: false }]);
+		// Carril let alone crashes into its first obstacle, which always comes in the bike's lane, and
+		// plays on too: its result goes out once its last obstacle is behind.
+		framesThrough(runner, endAt(0), playAt(1, 2500));
+		expect(runner.shown(playAt(1, 2500))?.run?.missed).toBe(true);
+		expect(sent).toHaveLength(1);
+		framesThrough(runner, playAt(1, 2500), endAt(1) + 50);
+		expect(sent[1]).toEqual({ block: 1, i: 1, log: [], saw: false });
+		expect(ran(view, 1, []).passed).toBe(false);
 	});
 
 	it('logs no more than the simulation’s 64 inputs', () => {
@@ -171,11 +195,11 @@ describe('the runner', () => {
 		// Taps a step apart, all through the first jump: in the air, they do nothing.
 		for (let k = 0; k < 50; k += 1) {
 			runner.input(press(from + 5 + k * 17));
-			runner.input(release(from + 6 + k * 17));
+			runner.input(press(from + 6 + k * 17));
 			runner.update(from + 10 + k * 17);
 		}
 		framesThrough(runner, from + 900, START + msOf((cuerda?.play ?? 0) + (cuerda?.ticks ?? 0)));
-		expect(sent[0]?.log.length).toBeLessThanOrEqual(64);
+		expect(sent[0]?.log).toHaveLength(64);
 	});
 
 	it('plays nothing it missed, and the next one as it comes', () => {
@@ -239,76 +263,123 @@ describe('the runner', () => {
 
 	it('plays on past the goal until the play ends, and sends the result then', () => {
 		const { runner, sent, sounds, view } = setUp();
-		const goal = letGoAt(view, [], 0, 0);
-		framesThrough(runner, START, playAt(0, -10));
-		runner.input(press(playAt(0, 1)));
-		framesThrough(runner, playAt(0, -10), stepAt(goal - 2));
-		runner.input(release(stepAt(goal)));
-		framesThrough(runner, stepAt(goal - 2), stepAt(goal + 6));
+		const taps = tapsFor('infla', seedAt(view, 0), 3);
+		framesThrough(runner, START, playAt(0));
+		tapThrough(runner, taps.slice(0, 2));
+		const met = (taps[1] ?? 0) + 1;
 		// The goal met: the microgame passed, its heart safe, and its play goes on.
-		expect(sounds).toEqual(['tap', 'correct']);
+		expect(sounds).toEqual(['tap', 'tap', 'correct']);
 		expect(sent).toEqual([]);
-		expect(runner.shown(stepAt(goal + 6))).toMatchObject({
+		expect(runner.shown(stepAt(met))).toMatchObject({
 			moment: { kind: 'play', i: 0 },
 			passed: null,
-			run: { goal: 1, cleared: 1, extra: 0, met: true, missed: false },
+			run: { goal: 2, cleared: 2, extra: 0, met: true, missed: false },
 		});
-		// Past the goal, the next balloon blown up and let go in its zone is a point.
-		runner.input(press(stepAt(goal + 6)));
-		const log: Entry[] = [
-			[0, 'down'],
-			[goal, 'up'],
-		];
-		const point = letGoAt(view, log, goal + 6, 1);
-		framesThrough(runner, stepAt(goal + 6), stepAt(point - 2));
-		runner.input(release(stepAt(point)));
-		framesThrough(runner, stepAt(point - 2), stepAt(point + 2));
-		expect(sounds).toEqual(['tap', 'correct', 'tap', 'pop']);
-		expect(runner.shown(stepAt(point + 2))?.run).toMatchObject({ cleared: 2, extra: 1 });
+		// Past the goal, the next balloon stopped in its zone is a point.
+		tapThrough(runner, taps.slice(2), met);
+		const point = (taps[2] ?? 0) + 1;
+		expect(sounds).toEqual(['tap', 'tap', 'correct', 'tap', 'pop']);
+		expect(runner.shown(stepAt(point))?.run).toMatchObject({ cleared: 3, extra: 1 });
 		expect(sent).toEqual([]);
-		framesThrough(runner, stepAt(point + 2), endAt(0) + 50);
-		expect(sent).toHaveLength(1);
-		expect(sent[0]?.saw).toBe(true);
+		framesThrough(runner, stepAt(point), endAt(0) + 50);
+		expect(sent).toEqual([{ block: 1, i: 0, log: logOf(taps), saw: true }]);
 		expect(ran(view, 0, sent[0]?.log ?? [])).toMatchObject({ passed: true, extra: 1 });
 	});
 
-	it('ends the run on a miss past the goal at once, passed, with no failure', () => {
+	it('costs the microgame at once on a miss before the goal, and plays on for points', () => {
 		const { runner, sent, sounds, view } = setUp();
-		const goal = letGoAt(view, [], 0, 0);
-		framesThrough(runner, START, playAt(0, -10));
-		runner.input(press(playAt(0, 1)));
-		framesThrough(runner, playAt(0, -10), stepAt(goal - 2));
-		runner.input(release(stepAt(goal)));
-		// The next balloon let go at once, short of its outline: it goes flat, and the run ends.
-		runner.input(press(stepAt(goal + 6)));
-		runner.input(release(stepAt(goal + 8)));
-		framesThrough(runner, stepAt(goal - 2), stepAt(goal + 12));
-		expect(sent).toHaveLength(1);
-		expect(sent[0]?.saw).toBe(true);
-		expect(ran(view, 0, sent[0]?.log ?? [])).toMatchObject({ passed: true, extra: 0 });
-		// Both presses sound as they come; the goal, as the board steps through it; and no miss.
-		expect(sounds).toEqual(['tap', 'tap', 'correct']);
-		expect(runner.shown(stepAt(goal + 12))).toMatchObject({
+		framesThrough(runner, START, playAt(0));
+		// Stopped as soon as it grows, short of its outline: the balloon goes flat.
+		tapThrough(runner, [20]);
+		expect(sounds).toEqual(['tap', 'miss']);
+		expect(sent).toEqual([]);
+		const failed = runner.shown(stepAt(21));
+		expect(failed).toMatchObject({
 			moment: { kind: 'play', i: 0 },
-			passed: true,
-			run: { met: true, missed: true },
+			passed: null,
+			run: { cleared: 0, met: false, missed: true, hurt: true },
+			misses: 1,
+			fails: [0],
 		});
+		// The same list until another fails, so that what reads it needn't be drawn again.
+		framesThrough(runner, stepAt(21), stepAt(70));
+		expect(runner.shown(stepAt(70))?.run).toMatchObject({ missed: true, hurt: false });
+		expect(runner.shown(stepAt(70))?.fails).toBe(failed?.fails);
+		// Let alone from there, each balloon pops: a miss each, none costing any more.
+		framesThrough(runner, stepAt(70), endAt(0) + 50);
+		const [, , ...later] = sounds;
+		expect(later.length).toBeGreaterThan(1);
+		expect(new Set(later)).toEqual(new Set(['free miss']));
+		expect(runner.shown(endAt(0) + 50)).toMatchObject({
+			passed: false,
+			misses: 1 + later.length,
+			fails: [0],
+		});
+		expect(sent).toEqual([{ block: 1, i: 0, log: logOf([20]), saw: false }]);
+		expect(ran(view, 0, logOf([20])).passed).toBe(false);
 	});
 
-	it('plays sounds at once: the press, and how the play ended', () => {
-		const { runner, sounds } = setUp();
+	it('gives the points past the goal after a miss too, with no sound of a goal met', () => {
+		const { runner, sent, sounds, view } = setUp();
 		framesThrough(runner, START, playAt(0));
-		runner.input(press(playAt(0, 100)));
-		runner.input(release(playAt(0, 120)));
-		framesThrough(runner, playAt(0), endAt(0) + 50);
-		expect(sounds).toEqual(['tap', 'wrong']);
+		tapThrough(runner, [20]);
+		// Then every balloon stopped as it reaches its outline.
+		let tick = 21;
+		for (; tick < (SLOTS[0]?.ticks ?? 0) - 1; tick += 1) {
+			framesThrough(runner, stepAt(tick), stepAt(tick));
+			const scene = runner.shown(stepAt(tick))?.scene;
+			if (scene?.id !== 'infla') throw new Error('Infla plays.');
+			const { hurt, rest, size, targets, n } = scene.state;
+			if (hurt > 0 || rest > 0 || size < (targets[n] ?? 0)) continue;
+			runner.input(press(stepAt(tick)));
+		}
+		framesThrough(runner, stepAt(tick), endAt(0) + 50);
+		const played = ran(view, 0, sent[0]?.log ?? []);
+		expect(played.passed).toBe(false);
+		expect(played.extra).toBeGreaterThan(0);
+		expect(sounds.filter((sound) => sound === 'pop')).toHaveLength(played.extra);
+		expect(sounds).not.toContain('correct');
+		expect(runner.shown(endAt(0) + 50)?.run).toMatchObject({ extra: played.extra, met: false });
+	});
+
+	it('costs nothing on a miss past the goal: the microgame stays passed, and plays on', () => {
+		const { runner, sent, sounds, view } = setUp();
+		const taps = tapsFor('infla', seedAt(view, 0));
+		const wait = Math.max(...taps) + 20;
+		framesThrough(runner, START, playAt(0));
+		tapThrough(runner, [...taps, wait]);
+		expect(sounds).toEqual(['tap', 'tap', 'correct', 'tap', 'free miss']);
+		expect(sent).toEqual([]);
+		expect(runner.shown(stepAt(wait + 1))).toMatchObject({
+			moment: { kind: 'play', i: 0 },
+			passed: null,
+			run: { met: true, missed: false, hurt: true },
+			misses: 1,
+			fails: [],
+		});
+		framesThrough(runner, stepAt(wait + 1), endAt(0) + 50);
+		expect(sent[0]?.saw).toBe(true);
+		expect(runner.shown(endAt(0) + 50)).toMatchObject({ passed: true, fails: [] });
+	});
+
+	it('costs the microgame as its time ends with the goal not reached, where no miss had', () => {
+		// Apila with no crate let go: nothing falls, and nothing's stacked.
+		const { runner, sent, sounds } = setUp(viewOf({ list: ['apila'] }));
+		const [slot] = schedule(['apila'], 1, 10);
+		const end = START + msOf((slot?.play ?? 0) + (slot?.ticks ?? 0));
+		framesThrough(runner, START, end - 20);
+		expect(sounds).toEqual([]);
+		expect(runner.shown(end - 20)).toMatchObject({ misses: 0, fails: [] });
+		framesThrough(runner, end - 20, end + 50);
+		expect(sounds).toEqual(['miss']);
+		expect(sent).toHaveLength(1);
+		expect(runner.shown(end + 50)).toMatchObject({ passed: false, misses: 1, fails: [0] });
 	});
 
 	it('takes nothing before the server’s clock is known', () => {
 		const { runner, sent } = setUp();
 		framesThrough(runner, START, playAt(0));
 		runner.input(press(null));
-		runner.input(release(null));
 		framesThrough(runner, playAt(0), endAt(0) + 50);
 		expect(sent[0]?.log).toEqual([]);
 	});
@@ -319,6 +390,7 @@ describe('the runner', () => {
 		const runner = createRunner({
 			send: (result) => sent.push(result),
 			sound: (effect) => sounds.push(effect),
+			miss: () => sounds.push('miss'),
 			note: (streak) => sounds.push(`note:${streak}`),
 		});
 		runner.see(viewOf(), 'watch', null, true, START - 1000);
@@ -336,12 +408,12 @@ describe('the runner', () => {
 		const { runner } = setUp();
 		expect(runner.shown(START - 500)?.moment.kind).toBe('before');
 		expect(runner.shown(START + 100)).toMatchObject({ moment: { kind: 'order', i: 0 }, left: 1 });
-		framesThrough(runner, START, playAt(0, 2000));
-		const half = runner.shown(playAt(0, 2000));
-		expect(half?.moment).toMatchObject({ kind: 'play', i: 0, tick: 120 });
+		framesThrough(runner, START, playAt(0, 3000));
+		const half = runner.shown(playAt(0, 3000));
+		expect(half?.moment).toMatchObject({ kind: 'play', i: 0, tick: 180 });
 		expect(half?.left).toBeCloseTo(0.5, 2);
 		expect(half?.passed).toBeNull();
-		framesThrough(runner, playAt(0, 2000), endAt(0) + 100);
+		framesThrough(runner, playAt(0, 3000), endAt(0) + 100);
 		expect(runner.shown(endAt(0) + 100)).toMatchObject({
 			moment: { kind: 'payoff', i: 0 },
 			left: 0,
@@ -373,9 +445,9 @@ describe('the runner', () => {
 	});
 });
 
-describe('a block at ×2.0, on the view’s times alone', () => {
-	const FAST = schedule(LIST, 1, 20);
-	const fast = viewOf({ speed: 20 });
+describe('a block at ×1.4, the fastest, on the view’s times alone', () => {
+	const FAST = schedule(LIST, 1, 14);
+	const fast = viewOf({ speed: 14 });
 	/** The server's time `ticks` steps into the block. */
 	const at = (ticks: number): number => START + msOf(ticks);
 	const last = FAST[FAST.length - 1];
@@ -397,9 +469,9 @@ describe('a block at ×2.0, on the view’s times alone', () => {
 			expect(runner.shown(at(slot.play))?.orderAt).toBe(1);
 		}
 		expect(runner.shown(at(last.end))?.moment.kind).toBe('after');
-		// Half of ×1.0's: a quarter of a second for each order, a fifth for each payoff.
-		expect(at(last.play) - at(last.at)).toBe(250);
-		expect(at(last.end) - at(last.play + last.ticks)).toBe(200);
+		// Shorter than ×1.0's second for each order and 0.7 s for each payoff, in proportion to the speed.
+		expect(at(last.play) - at(last.at)).toBeCloseTo(1000 / 1.4, -2);
+		expect(at(last.end) - at(last.play + last.ticks)).toBe(500);
 	});
 
 	it('shows the last result for its whole payoff, then the next block’s countdown until it starts', () => {
@@ -408,7 +480,7 @@ describe('a block at ×2.0, on the view’s times alone', () => {
 		framesThrough(runner, START, ended + 30);
 		expect(sent).toHaveLength(FAST.length);
 		// Every result in, the room moves on at once, the next block starting after its pause.
-		const next = viewOf({ block: 2, speed: 20, startsAt: at(last.end) + 750 });
+		const next = viewOf({ block: 2, speed: 14, startsAt: at(last.end) + 750 });
 		runner.see(next, 'play', null, true, ended + 30);
 		expect(runner.shown(ended + 30)).toMatchObject({
 			view: { block: 1 },
@@ -432,7 +504,7 @@ describe('a block at ×2.0, on the view’s times alone', () => {
 		const { runner, sent } = setUp(fast);
 		const ended = at(last.play + last.ticks);
 		framesThrough(runner, START, ended + 30);
-		const next = viewOf({ block: 2, speed: 20, startsAt: at(last.end) + 750 });
+		const next = viewOf({ block: 2, speed: 14, startsAt: at(last.end) + 750 });
 		runner.see(next, 'play', null, true, ended + 30);
 		runner.input(press(ended + 60));
 		runner.input(release(ended + 80));
@@ -446,26 +518,6 @@ describe('a block at ×2.0, on the view’s times alone', () => {
 		expect(sent[3]?.log).toEqual([]);
 	});
 });
-
-// El puente, then El salto, both held and let go, at ×1.0, level 1, from 10 s on the server's clock.
-const HOLDS = ['puente', 'salto'] as const;
-const HOLD_SLOTS = schedule(HOLDS, 1, 10);
-
-/** The server's time of microgame `i`'s step `tick` in the block of holds. */
-const holdAt = (i: number, tick: number): number =>
-	START + msOf((HOLD_SLOTS[i]?.play ?? 0) + tick) + 1;
-
-/** How many steps to hold microgame `i` of the block of holds for its stick, or its jump, to reach the next platform's middle. */
-function holdFor(view: CambioView, i: number): number {
-	const seed = seedAt(view, i);
-	if (i === 0) {
-		const state = MICROGAME.puente.init(seed, 1, 10);
-		const middle = (state.lefts[1] ?? 0) + (state.widths[1] ?? 0) / 2;
-		return Math.round((middle - puenteEdge(state, 0)) / state.v);
-	}
-	const state = MICROGAME.salto.init(seed, 1, 10);
-	return Math.round((saltoMid(state, 1) - state.x) / state.r);
-}
 
 /** An event of `type`, at `timeStamp` on the page's clock, with what a browser's would carry. */
 function eventOf(type: string, timeStamp: number, fields: Record<string, unknown> = {}): Event {
@@ -504,10 +556,10 @@ const WAYS = {
 const SKEW = 9_000;
 
 /**
- * A block of `list`, the holds' by default, played on a stage the one button listens to, the page's
- * clock at `time`.
+ * A block of `list` at ×1.0, level 1, played on a stage the one button listens to, the page's clock at
+ * `time`.
  */
-function setUpStage(list: readonly MicrogameId[] = HOLDS) {
+function setUpStage(list: readonly MicrogameId[]) {
 	const { runner, sent, sounds, view } = setUp(viewOf({ list }));
 	let time = START - SKEW;
 	const page = Object.assign(new EventTarget(), {
@@ -530,22 +582,27 @@ function setUpStage(list: readonly MicrogameId[] = HOLDS) {
 	return { runner, sent, sounds, view, until, send };
 }
 
-describe('a hold let go', () => {
+/** The server's time of step `tick` of microgame `i`'s play, in the block of `list`. */
+const tickIn = (list: readonly MicrogameId[], i: number, tick: number): number =>
+	START + msOf((schedule(list, 1, 10)[i]?.play ?? 0) + tick) + 1;
+
+describe('a tap', () => {
+	// What grows by itself, stopped; a jump that charges by itself, made; and a knife thrown.
+	const list = ['puente', 'salto', 'tronco'] as const;
 	for (const [way, { press: down, release: up }] of Object.entries(WAYS)) {
-		it(`plays El puente and El salto by ${way}, each step held logged on the server’s clock`, () => {
-			const { sent, view, until, send } = setUpStage();
-			for (const [i, id] of HOLDS.entries()) {
-				const held = holdFor(view, i);
-				until(holdAt(i, 6));
-				send(down);
-				until(holdAt(i, 6 + held));
-				send(up);
-				until(START + msOf(HOLD_SLOTS[i]?.end ?? 0));
+		it(`plays each microgame by ${way}, logged as it goes down on the server’s clock`, () => {
+			const { sent, view, until, send } = setUpStage(list);
+			for (const [i, id] of list.entries()) {
+				const taps = tapsFor(id, seedAt(view, i));
+				for (const tick of taps) {
+					until(tickIn(list, i, tick));
+					send(down);
+					until(tickIn(list, i, tick + 3));
+					send(up);
+				}
+				until(START + msOf(schedule(list, 1, 10)[i]?.end ?? 0));
 				const result = sent.find((sent) => sent.i === i);
-				expect(result?.log, id).toEqual([
-					[6, 'down'],
-					[6 + held, 'up'],
-				]);
+				expect(result?.log, id).toEqual(logOf(taps));
 				expect(result?.saw, id).toBe(true);
 				expect(run(id, seedAt(view, i), 1, 10, result?.log ?? []).passed, id).toBe(true);
 			}
@@ -553,73 +610,21 @@ describe('a hold let go', () => {
 	}
 
 	it('sings each perfect landing’s note, higher with each in a row, in place of its pop', () => {
-		const { sounds, view, until, send } = setUpStage();
-		// El salto's first two posts, each reached on its middle: the goal, then a point, both perfect.
-		const start = MICROGAME.salto.init(seedAt(view, 1), 1, 10);
-		let x = start.x;
-		let tick = 6;
-		for (const k of [1, 2]) {
-			const held = Math.round((saltoMid(start, k) - x) / start.r);
-			until(holdAt(1, tick));
-			send(WAYS.keyboard.press);
-			until(holdAt(1, tick + held));
-			send(WAYS.keyboard.release);
-			x = saltoLanding(start, k - 1, x, held);
-			tick += held + start.airTicks + 4;
+		const { sounds, view, until, send } = setUpStage(['salto']);
+		// El salto's first three posts, each reached on its middle: the goal, then a point.
+		const game = MICROGAME.salto;
+		let state = game.init(seedAt(view, 0), 1, 10);
+		while (state.n < 3) {
+			const off = state.x + state.charge * state.r - saltoMid(state, state.n + 1);
+			const now = state.rest === 0 && state.air === 0 && Math.abs(off) <= state.r / 2;
+			if (now) {
+				until(tickIn(['salto'], 0, state.tick));
+				send(WAYS.keyboard.press);
+				send(WAYS.keyboard.release);
+			}
+			state = game.step(state, now ? ['down'] : []);
 		}
-		until(holdAt(1, tick));
-		// El puente, left alone, failed first.
-		expect(sounds).toEqual(['wrong', 'tap', 'correct', 'note:1', 'tap', 'note:2']);
+		until(tickIn(['salto'], 0, state.tick + 2));
+		expect(sounds).toEqual(['tap', 'note:1', 'tap', 'correct', 'note:2', 'tap', 'note:3']);
 	});
-});
-
-// Clavar en el tronco, tapped, at ×1.0, level 1, from 10 s on the server's clock.
-const [LOG_SLOT] = schedule(['tronco'], 1, 10);
-
-/** The server's time of the log's step `tick`. */
-const logAt = (tick: number): number => START + msOf((LOG_SLOT?.play ?? 0) + tick) + 1;
-
-/** The steps at which a tap throws a knife that sticks, the first at each, for the goal's knives. */
-function tapsFor(seed: number): number[] {
-	const game = MICROGAME.tronco;
-	let state = game.init(seed, 1, 10);
-	const taps: number[] = [];
-	while (taps.length < state.goal) {
-		if (state.wait === 0 && state.flying === 0) {
-			let thrown = game.step(state, ['down']);
-			while (thrown.flying > 0) thrown = game.step(thrown, []);
-			if (thrown.n > state.n) {
-				taps.push(state.tick);
-				state = thrown;
-				continue;
-			}
-		}
-		state = game.step(state, []);
-	}
-	return taps;
-}
-
-describe('a tap on something that turns', () => {
-	for (const [way, { press: down, release: up }] of Object.entries(WAYS)) {
-		it(`plays Clavar en el tronco by ${way}, each tap logged on the server’s clock`, () => {
-			const { sent, view, until, send } = setUpStage(['tronco']);
-			const taps = tapsFor(seedAt(view, 0));
-			for (const tick of taps) {
-				until(logAt(tick));
-				send(down);
-				until(logAt(tick + 1));
-				send(up);
-			}
-			until(START + msOf(LOG_SLOT?.end ?? 0));
-			const result = sent.find((sent) => sent.i === 0);
-			expect(result?.log).toEqual(
-				taps.flatMap((tick): Entry[] => [
-					[tick, 'down'],
-					[tick + 1, 'up'],
-				]),
-			);
-			expect(result?.saw).toBe(true);
-			expect(run('tronco', seedAt(view, 0), 1, 10, result?.log ?? []).passed).toBe(true);
-		});
-	}
 });

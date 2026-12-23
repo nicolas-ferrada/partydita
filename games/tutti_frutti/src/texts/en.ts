@@ -31,6 +31,7 @@ export const en = {
 	'writing.allWith': 'Everything with {letter}',
 	'writing.hint': '{letter}…',
 	'writing.wrong': 'Doesn’t start with {letter}',
+	'writing.blocked': 'Word not allowed: try another',
 	'writing.article': 'Only the article starts with {letter}: it goes to a vote',
 	'writing.filled': '{filled}/{total}',
 	'writing.basta': 'STOP!',

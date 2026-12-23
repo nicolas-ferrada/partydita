@@ -55,12 +55,14 @@ export type TuttiFruttiSaveErrorCode = (typeof TUTTI_FRUTTI_SAVE_ERROR_CODES)[nu
  * - `basta_disabled`: nobody may call it in this game.
  * - `too_early`: typing hasn't opened yet.
  * - `basta_incomplete`: not enough categories filled with the letter, as the server has them.
+ * - `blocked_word`: the same, where one the player filled has a word that isn't allowed.
  */
 export const TUTTI_FRUTTI_BASTA_ERROR_CODES = [
 	...TUTTI_FRUTTI_SAVE_ERROR_CODES,
 	'basta_disabled',
 	'too_early',
 	'basta_incomplete',
+	'blocked_word',
 ] as const;
 
 export type TuttiFruttiBastaErrorCode = (typeof TUTTI_FRUTTI_BASTA_ERROR_CODES)[number];

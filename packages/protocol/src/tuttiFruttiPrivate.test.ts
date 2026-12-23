@@ -19,6 +19,7 @@ describe('readTuttiFruttiPrivate', () => {
 			{ ...category, category: null },
 			sheet,
 			{ ...sheet, answers: {} },
+			{ ...sheet, blocked: { famous: 'M…' } },
 			null,
 		];
 		for (const view of views) expect(readTuttiFruttiPrivate(view)).toEqual(view);
@@ -57,6 +58,7 @@ describe('readTuttiFruttiPrivate', () => {
 			{ ...category, category: 3 },
 			{ ...sheet, answers: { animal: 3 } },
 			{ ...sheet, answers: ['Monkey'] },
+			{ ...sheet, blocked: { animal: 3 } },
 		];
 		for (const view of offShape) expect(() => readTuttiFruttiPrivate(view)).toThrow(ProtocolError);
 	});

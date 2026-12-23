@@ -1,11 +1,11 @@
 <script lang="ts">
-	// ¡Infla!: the star on a foot pump, its hose running to the balloon, which swells as the button
-	// goes down and grows while it's held toward the dashed outline and the good zone around it. While
-	// it's held, the star hops on the pump, straining, and the pump squashes under it; let go, it
-	// stands still. A balloon let go in the zone flies off, and the next comes, half blown up past the
-	// goal; popped, it bursts; let go short, as a tap does, it sags back down onto its mouth, limp, far
-	// from the outline it needed. With less motion asked for, nothing hops or flies, and a balloon let
-	// go short is limp at once.
+	// ¡Para!: the star on a foot pump, its hose running to the balloon, which grows by itself, faster
+	// and faster, toward the dashed outline and the good zone around it. While it grows, the star hops
+	// on the pump, straining, and the pump squashes under it; a tap stops it. A balloon stopped in the
+	// zone flies off, and the next comes half blown up; left past it, it bursts; stopped short, it sags
+	// back down onto its mouth, limp, far from the outline it needed; and another comes for the same
+	// outline. With less motion asked for, nothing hops or flies, and a balloon stopped short is limp at
+	// once.
 	import type { Character } from '@partydita/protocol';
 	import { balloonAt, inflaLook, MOUTH, STAGE_VIEW, type Ellipse } from '../looks';
 	import type { Pose } from '../reaction';
@@ -28,8 +28,9 @@
 	} = $props();
 
 	const look = $derived(inflaLook(before, current, alpha));
-	const pumping = $derived(look.held && !look.popped);
-	// The last balloon done, as it was let go, to fly off: the next starts small at once. Each frame
+	// It pumps as its pose strains: while the balloon grows.
+	const pumping = $derived(pose.face === 'effort');
+	// The last balloon done, as it was stopped, to fly off: the next starts small at once. Each frame
 	// keeps the one before's size, since the simulation keeps none but the balloon being played's.
 	type Flown = { readonly n: number; readonly scale: number };
 	let seen: { done: number; scale: number; flown: Flown | null } = {
@@ -43,8 +44,6 @@
 		seen = { done, scale, flown: now };
 		return now;
 	});
-	// The last one's still the balloon being drawn: it flies off where it is.
-	const gone = $derived(look.done === look.count);
 
 	/** A balloon scaled from its mouth. */
 	const grown = (scale: number): string =>
@@ -76,13 +75,13 @@
 
 <svg class="scene" viewBox={STAGE_VIEW} aria-hidden="true">
 	<rect class="ground" x="0" y="250" width="360" height="50" />
-	<!-- The good zone, and the outline to let go on. -->
+	<!-- The good zone, and the outline to stop on. -->
 	<path class="band" d={band} fill-rule="evenodd" />
 	<ellipse class="outline" cx={outline.cx} cy={outline.cy} rx={outline.rx} ry={outline.ry} />
 	<path class="hose" d="M160 240C205 248 250 238 262 188" />
-	{#if flown !== null && flown.n < look.done && !gone}
+	{#if flown !== null}
 		{#key flown.n}
-			<g class="fly flown">{@render balloon(flown.scale)}</g>
+			<g class="flown">{@render balloon(flown.scale)}</g>
 		{/key}
 	{/if}
 	{#if look.popped}
@@ -90,7 +89,7 @@
 	{:else if look.flat}
 		<g class="sag">{@render balloon(look.scale)}</g>
 	{:else}
-		<g class={[gone && 'fly']}>{@render balloon(look.scale)}</g>
+		{@render balloon(look.scale)}
 	{/if}
 	<g class={['pump', pumping && 'pumping']}>
 		<rect class="ink" x="70" y="228" width="90" height="22" rx="5" stroke-width="3" />
@@ -173,7 +172,7 @@
 		transform-origin: 50% 100%;
 	}
 
-	/* Let go short: limp, flattened onto its mouth. */
+	/* Stopped short: limp, flattened onto its mouth. */
 	.sag {
 		transform: scale(1.15, 0.3);
 	}
@@ -188,18 +187,18 @@
 			animation: squash 0.5s infinite;
 		}
 
-		/* A balloon let go in the zone holds a moment, then floats up out of sight. */
-		.fly {
-			animation: fly 1.6s forwards;
+		/* A balloon stopped in the zone floats up out of sight. */
+		.flown {
+			animation: fly 0.7s ease-in forwards;
 		}
 
-		/* One let go short loses its air: it shrinks back, wobbling, and slumps onto its mouth. */
+		/* One stopped short loses its air: it shrinks back, wobbling, and slumps onto its mouth. */
 		.sag {
-			animation: sag 0.6s ease-in;
+			animation: sag 0.4s ease-in;
 		}
 	}
 
-	/* With less motion, a balloon done before the last one just goes, as the next comes. */
+	/* With less motion, a balloon done just goes, as the next comes. */
 	@media (prefers-reduced-motion: reduce) {
 		.flown {
 			display: none;
@@ -243,13 +242,12 @@
 	}
 
 	@keyframes fly {
-		0%,
-		64% {
+		from {
 			transform: none;
 			opacity: 1;
 		}
 
-		100% {
+		to {
 			transform: translateY(-90px);
 			opacity: 0;
 		}

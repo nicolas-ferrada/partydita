@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The round's writing, and as someone calls STOP!, its close, as the production client's. The
 	// round's letter shows alone until typing opens; then the player's sheet, a field for each of the
-	// round's categories in their order, each marked as the letter check tells it, and STOP!'s bar at
-	// the frame's foot, with how many are filled. What the player writes goes to the server as the
+	// round's categories in their order, each marked as the letter check tells it, or as holding a word
+	// the server didn't let through, and STOP!'s bar at the frame's foot, with how many are filled. What the player writes goes to the server as the
 	// sheet says (`sheet.ts`). As the writing closes, or its time runs out, the fields lock and let
 	// go of the focus, and a banner says who called STOP!, or the time, and how the last save went.
 	// On a computer, once typing opens, the table's row with everyone's points goes over it all, the
@@ -26,7 +26,7 @@
 	} from '@partydita/protocol';
 	import { untrack, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { bastaOf, filledOf, nextEmpty } from '../fields';
+	import { bastaOf, filledOf, markOf, nextEmpty, type AnswerMark } from '../fields';
 	import type { KeptSheets } from '../keptSheet';
 	import Answer from '../parts/Answer.svelte';
 	import AudienceHelp from '../parts/AudienceHelp.svelte';
@@ -116,13 +116,9 @@
 	const now = serverNow({ now: () => play.clock.now() });
 	const intro = $derived(!locked && now.now !== null && now.now < view.inputOpensAt);
 
-	const filled = $derived(
-		filledOf(
-			ids.map((id) => texts[id] ?? ''),
-			view.letter,
-			view.articles,
-		),
-	);
+	const markFor = (id: string): AnswerMark =>
+		markOf(texts[id] ?? '', view.letter, view.articles, screen.blocked[id]);
+	const filled = $derived(filledOf(ids.map(markFor)));
 	const say = $derived(bastaOf(view.options.bastaMode, filled, ids.length));
 	// The audience never calls STOP!.
 	const ready = $derived(say.kind === 'ready' && screen.live && !sending && !screen.inAudience);
@@ -229,8 +225,8 @@
 					<Answer
 						{category}
 						text={texts[category.id] ?? ''}
+						mark={markFor(category.id)}
 						letter={view.letter}
-						articles={view.articles}
 						{locked}
 						last={at === view.categories.length - 1}
 						{play}

@@ -1,9 +1,11 @@
-// How the star takes the microgame on screen, and how it looks for it: straining while the button
-// is held to blow up a balloon, grow a stick or charge a jump, jumping for joy once it passed, its
-// eyes crossed and its hat knocked off once it failed, or once its run ended on a miss past the
-// goal, which still passed, as the scene shows the miss, and grey and still while out of the game,
-// watching. Otherwise it's at ease, as each microgame has it: smiling, or in La cuerda, delighted
-// to jump.
+// How the star takes the microgame on screen, and how it looks for it: straining while what grows by
+// itself grows, the balloon, the stick or the jump's charge; its eyes crossed and its hat knocked off
+// while the world holds still after a miss, and back at it right after, since a miss never ends the
+// play; as the play ends, jumping for joy where it passed, or taking the blow where it failed; and
+// grey and still while out of the game, watching. Otherwise it's at ease, as each microgame has it:
+// smiling, or in La cuerda, delighted to jump.
+import { inflaGrows, puenteGrows, saltoCharges } from './looks';
+import type { Scene } from './runner';
 import type { MicrogameId } from './sim';
 
 export type Reaction = 'calm' | 'effort' | 'joy' | 'miss' | 'out';
@@ -14,16 +16,31 @@ export interface Situation {
 	readonly out: boolean;
 	/** How the microgame ended, as the screen knows it, or null while it plays. */
 	readonly passed: boolean | null;
-	/** The run ended on a miss, before the goal or past it. */
-	readonly missed: boolean;
-	/** The button is held where holding it strains: blowing up a balloon, growing a stick, charging a jump. */
-	readonly held: boolean;
+	/** The world holds still after a miss, before the goal or past it. */
+	readonly hurt: boolean;
+	/** What grows by itself grows (`growsIn`). */
+	readonly grows: boolean;
 }
 
-export function reactionOf({ out, passed, missed, held }: Situation): Reaction {
+/** Whether what grows by itself in `scene` grows now: the balloon, the stick, the jump's charge. */
+export function growsIn(scene: Scene): boolean {
+	switch (scene.id) {
+		case 'infla':
+			return inflaGrows(scene.state);
+		case 'puente':
+			return puenteGrows(scene.state);
+		case 'salto':
+			return saltoCharges(scene.state);
+		default:
+			return false;
+	}
+}
+
+export function reactionOf({ out, passed, hurt, grows }: Situation): Reaction {
 	if (out) return 'out';
-	if (passed !== null) return passed && !missed ? 'joy' : 'miss';
-	return held ? 'effort' : 'calm';
+	if (hurt) return 'miss';
+	if (passed !== null) return passed ? 'joy' : 'miss';
+	return grows ? 'effort' : 'calm';
 }
 
 /** How the star looks, reacting. */

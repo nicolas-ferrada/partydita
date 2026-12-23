@@ -2,7 +2,8 @@
 	// ¡Clava!: a log turns over the star, the knives it came with stuck in it, and the star stands
 	// under it, a knife over its head. A tap throws the knife straight up: it sticks where it lands
 	// and turns with the log, the log jolting. One that lands on a knife already there bounces off in
-	// a spark and falls beside the star. After each throw the next knife grows into the star's hand;
+	// a spark and falls beside the star, the log still for a moment. After each throw the next knife
+	// grows into the star's hand;
 	// a tap before it's there sends it back, so mashing throws nothing. Arrows beside the log show
 	// which way it turns, and turn around with it. The knives left stand on the ground beside the
 	// star. With less motion asked for, nothing jolts, and the knife that bounced is simply on the
