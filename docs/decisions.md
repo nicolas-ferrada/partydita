@@ -4361,7 +4361,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **It stops as it's pressed,** at once, and stays still while the press is on its way, as long as the button is busy; a press that failed lets it play again, twice, for its "Try again".
   - **CSS alone,** in the entry's styles: no code, and nothing for a device to run once it stopped.
   - **The plaza's Play doesn't glow:** its tip already points a first-timer to it, and a player who comes back meets it every time, where motion that never ends would be noise and one that stops would say nothing new. The entry is where a new player decides.
-- **What it costs:** about 0.04 KB brotli of the entry's style, 14.77 KB against 14.73 KB on `dev` [M: `npm run check:size`, on the branch and on the `dev` it starts from: the entry 249.88 against 249.92 KB, as the build's noise moves its code].
+- **What it costs:** about 0.04 KB brotli of the entry's style, 14.77 KB against 14.73 KB on `dev`, which CI's measure of the whole entry doesn't see past the build's noise: 249.81 KB of its 250 on the merge with `dev`, as on `dev` [M: `npm run check:size` in CI, on the branch merged with `dev` at f3eb1d1a and on that `dev`; at d5f728fb, 249.91 against 249.78 KB; locally, the style on the branch and on `dev` at b398ffb2].
 - **Rejected alternatives:**
   - **A pulse that never stops:** it would need a way to pause it (WCAG 2.2.2), which the entry has no room for.
   - **The button swelling:** it fights the press's own scale.
