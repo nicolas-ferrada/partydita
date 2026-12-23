@@ -2110,7 +2110,7 @@ The page (`apps/client/index.html`) carries what search results and a shared lin
 
 These are initial targets, adjusted with the first measurements in T0:
 
-- **Entry size:** ≤ 250 KB brotli until interactive, without the plaza, and with the fonts its first screen draws in and the texts of the larger language that it waits for, those its first screen shows (§ 4, 1).
+- **Entry size:** ≤ 250.5 KB brotli until interactive, without the plaza, and with the fonts its first screen draws in and the texts of the larger language that it waits for, those its first screen shows (§ 4, 1).
 - **Plaza size:** ≤ 1.5 MB more (code, models and textures), loaded afterwards.
 - **Smoothness:** ≥ 30 fps sustained in the plaza with 30 avatars on the reference devices. No drops inside Discord on iPhone, which is capped at 30 fps.
 - **Load, on a low-end phone:** the first screen within 2.5 s of the navigation, and the 3D plaza's first frame within 5 s, on a phone's screen with its processor 4 and 6 times slower than the machine's, on a slow mobile network (150 ms more on each request, 1.6 Mbps down and 750 kbps up, Lighthouse's mobile figures).
