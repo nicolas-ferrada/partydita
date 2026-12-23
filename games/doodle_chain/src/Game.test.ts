@@ -186,27 +186,30 @@ describe('Game', () => {
 		expect(html).not.toContain(escaped(t('reveal.hideOf', { step: caro })));
 	});
 
-	it('plays a Zapping’s round’s two turns, counted alone, the deck’s phrase to draw', () => {
+	it('plays a Zapping’s round’s three turns as the game’s own, writing first with its idea', () => {
+		const writing = draw(at('write', { view: ZAPPING_VIEWS.write, asRound: true }));
+		expect(writing).toContain(t('count.turn', { n: 1, total: 3 }));
+		expect(writing).toContain(PRIVATE.write.idea);
+		expect(writing).toContain(timer(15));
 		const drawing = draw(at('draw', { view: ZAPPING_VIEWS.draw, asRound: true }));
-		expect(drawing).toContain(t('count.turn', { n: 1, total: 2 }));
+		expect(drawing).toContain(t('count.turn', { n: 2, total: 3 }));
 		expect(drawing).toContain('a cat riding a bicycle');
 		expect(drawing).toContain(kit('kit.drawPad'));
 		expect(drawing).toContain(timer(30));
 		const describing = draw(at('describe', { view: ZAPPING_VIEWS.describe, asRound: true }));
-		expect(describing).toContain(t('count.turn', { n: 2, total: 2 }));
+		expect(describing).toContain(t('count.turn', { n: 3, total: 3 }));
 		expect(describing).toContain(escaped(t('describe.help')));
 		expect(describing).toContain(timer(15));
 	});
 
-	it('shows a Zapping’s card: the phrase, nobody’s, over the drawing, then the description', () => {
+	it('shows a Zapping’s card: the phrase, by who wrote it, over the drawing, then the description', () => {
 		const card = draw(at('reveal', { view: ZAPPING_VIEWS.reveal, asRound: true }));
 		expect(card).toContain(escaped(t('zapping.reveal')));
 		expect(card).toContain(t('count.drawing', { n: 2, total: 4 }));
-		expect(card).toContain(escaped(t('reveal.phrase')));
+		expect(card).toContain(escaped(t('reveal.wrote', { name: 'Beto' })));
 		expect(card).toContain('a dog flying a kite');
 		expect(card).toContain(escaped(t('reveal.drew', { name: 'Caro' })));
-		// Nobody wrote it, nor owns the album.
-		expect(card).not.toContain(escaped(t('reveal.wrote', { name: t('reveal.game') })));
+		// The phrase says who wrote it: no album's owner over the card.
 		expect(card).not.toContain(escaped(t('reveal.whose', { name: 'Beto' })));
 		// The description comes 3 s in.
 		expect(card).not.toContain('a dog with a kite');
@@ -219,15 +222,17 @@ describe('Game', () => {
 		expect(described.match(/<mark/g)).toHaveLength(4);
 	});
 
-	it('takes a “me encanta”, a report and the host’s hiding on a card’s drawing from its start, never on its phrase', () => {
+	it('takes a “me encanta” on a card’s phrase and drawing from its start, and a report and the host’s hiding on its drawing', () => {
 		const caro = t('reveal.drew', { name: 'Caro' });
+		const beto = t('reveal.wrote', { name: 'Beto' });
 		const card = draw(at('reveal', { you: ANA, view: ZAPPING_VIEWS.reveal, asRound: true }));
-		expect(card.match(/aria-pressed=/g)).toHaveLength(1);
+		expect(card.match(/aria-pressed=/g)).toHaveLength(2);
+		expect(card).toContain(escaped(t('reveal.likeOf', { step: beto })));
 		expect(card).toContain(escaped(t('reveal.likeOf', { step: caro })));
 		expect(card).toContain(escaped(t('reveal.reportOf', { step: caro })));
 		expect(card).toContain(escaped(t('reveal.hideOf', { step: caro })));
-		expect(card).not.toContain(escaped(t('reveal.likeOf', { step: t('reveal.phrase') })));
-		// The description takes one once it shows.
+		expect(card).not.toContain(escaped(t('reveal.reportOf', { step: beto })));
+		// Beto's own phrase isn't his to like; the description takes one once it shows.
 		const described = draw(at('reveal', { view: ZAPPING_DESCRIBED, asRound: true }));
 		expect(described.match(/aria-pressed=/g)).toHaveLength(2);
 		expect(described).toContain(

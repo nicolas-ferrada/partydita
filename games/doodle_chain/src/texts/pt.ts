@@ -24,7 +24,7 @@ export const pt: GameTranslation<typeof en> = {
 	rule3: 'No final, cada álbum aparece passo a passo. Dê um “amei” ao seu favorito de cada um.',
 	credit: 'Rabiscos dos bots: Quick, Draw! do Google, CC BY 4.0, adaptados.',
 	'zapping.rule1':
-		'Desenhe a frase que você recebe. Depois descreva o desenho de outra pessoa, sem ver a frase dele.',
+		'Escreva uma frase rápida. O próximo desenha, e o seguinte descreve o desenho sem ver a sua frase.',
 	'zapping.rule3':
 		'No final, cada desenho aparece com a sua frase e a sua descrição. Dê um “amei” ao seu favorito de cada um.',
 	unknown: 'Esta parte do jogo não aparece nesta versão do app. O jogo continua mesmo assim.',
@@ -59,7 +59,6 @@ export const pt: GameTranslation<typeof en> = {
 	'describe.blank': 'Ninguém desenhou nada. Invente algo!',
 
 	'reveal.whose': 'O álbum de {name}',
-	'reveal.phrase': 'A frase',
 	'reveal.wrote': '{name} escreveu',
 	'reveal.drew': '{name} desenhou',
 	'reveal.saw': '{name} viu',
