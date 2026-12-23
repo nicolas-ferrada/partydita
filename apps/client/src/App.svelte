@@ -1446,11 +1446,16 @@
 	// The entry's Play: the table's code starts coming with the press, its lobby's and the games',
 	// the Zapping first, rather than once the plaza came, and the entry stays until the room has the
 	// player and the code of what it shows first came, the game it runs or picked, and the table's
-	// panel, closed under the entry, has drawn it, a frame for its game's lobby to mount and one to
-	// spare, so that the table opens on it rather than on its shape. What didn't come shows at the
-	// table, as it would.
+	// panel, closed under the entry, shows its lobby, its wait over, so that the table opens on it
+	// rather than on its shape. A game running shows on its own screen, which the panel doesn't wait
+	// for: a frame for it. What didn't come shows at the table, as it would.
 	let underEntry = $state(false);
-	const frame = () => new Promise(requestAnimationFrame);
+	let tableReady = false;
+	let tableCame: (() => void) | undefined;
+	const readyTable = (ready: boolean): void => {
+		tableReady = ready;
+		if (ready) tableCame?.();
+	};
 	const playFromEntry = (): void => {
 		preloadGames();
 		void fetchLobby();
@@ -1460,7 +1465,11 @@
 				gameEntry(games, view.game?.id ?? view.selectedGame?.id ?? '')?.load(),
 			]).then(() => {
 				underEntry = true;
-				return frame().then(frame);
+				return new Promise<void>((came) => {
+					if (view.game) requestAnimationFrame(() => came());
+					else if (tableReady) came();
+					else tableCame = came;
+				});
 			}),
 		);
 	};
@@ -1938,6 +1947,7 @@
 				notice={missingGame || roomMove || offer || goingBack !== undefined
 					? atTableNotices
 					: undefined}
+				onReady={readyTable}
 			/>
 		{/if}
 		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
