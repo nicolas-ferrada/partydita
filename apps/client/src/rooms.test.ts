@@ -310,7 +310,7 @@ interface SetUpOptions {
 	/** The room the player was last in, in this tab or on this device, as the page started. */
 	readonly last?: KeptRoom;
 	/** Whether the start, with no room to go to, asks for a public room: no, unless told. */
-	readonly startPublic?: () => boolean;
+	readonly startPublic?: (spend: boolean) => boolean;
 }
 
 /**
@@ -349,9 +349,10 @@ function setUp({
 	});
 	const steps: Step[] = [];
 	const leftBehind: RoomRef[] = [];
-	const connect = (room: RoomRef) =>
+	const connect = (room: RoomRef, ticket?: string) =>
 		createRoomConnection({
 			room,
+			ticket,
 			session,
 			platform: 'web',
 			openSocket: sockets.openSocket,
@@ -609,6 +610,118 @@ describe('a public room, where the player arrives alone', () => {
 		]);
 		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
 		expect(rooms.state).not.toHaveProperty('back');
+	});
+
+	describe('brought by the sign-in that lets the player in', () => {
+		const BROUGHT = { ...PUBLIC, ticket: 'brought' };
+		/** Signs in as a guest whose answer brings `room`, handed to the start as the entry hands it. */
+		const signInBringing = async (
+			{ rooms, server, session }: ReturnType<typeof setUp>,
+			room: object | undefined,
+		) => {
+			server.answer(GUEST, {
+				status: 200,
+				body: { session: sessionToken(), user: USER, ...(room === undefined ? {} : { room }) },
+			});
+			const locale = rooms.publicStart();
+			const answer = session.replaceWith(signInAsGuest('Luna', undefined, { publicRoom: locale }));
+			rooms.startIn(
+				answer.then(
+					(result) => result.room,
+					() => undefined,
+				),
+			);
+			await answer.catch(() => {});
+			await settle();
+		};
+
+		it('is taken as the start, its socket opened with the ticket it came with: no other request', async () => {
+			const set = setUp({ saved: 'none', startPublic: alone });
+			expect(set.rooms.publicStart()).toBe('es');
+			await signInBringing(set, BROUGHT);
+			expect(set.server.calls.map((call) => call.path)).toEqual([GUEST]);
+			expect(set.server.calls[0]?.body).toMatchObject({ room: { public: true, locale: 'es' } });
+			expect(set.rooms.state).toMatchObject({ kind: 'room', room: PUBLIC, way: 'public' });
+			// Only the room's id and code, as every way in's: never the ticket.
+			expect(stay(set.rooms).room).toStrictEqual(PUBLIC);
+			const { connection } = await welcomed(set.rooms, set.sockets);
+			expect(set.sockets.last().path).toBe(roomSocketPath(PUBLIC.roomId, 'brought', 'web'));
+			expect(connection.state.phase).toBe('in');
+			expect(ticketsOf(set.server)).toBe(0);
+		});
+
+		it('is asked for as before where the answer brought none', async () => {
+			const set = setUp({ saved: 'none', startPublic: alone });
+			set.server.answer(ROOMS, givesPublic);
+			await signInBringing(set, undefined);
+			expect(set.server.waysIn()).toEqual([GUEST, ROOMS]);
+			expect(asked(set.server)).toEqual([{ public: true, locale: 'es' }]);
+			await welcomed(set.rooms, set.sockets);
+			expect(set.sockets.last().path).toBe(roomSocketPath(PUBLIC.roomId, 'tkt-1', 'web'));
+		});
+
+		it('is dropped where the start goes home by then, and never taken by a later start', async () => {
+			let starts = true;
+			const set = setUp({ saved: 'none', startPublic: () => starts });
+			const locale = set.rooms.publicStart();
+			starts = false;
+			const answer = set.session.replaceWith(
+				signInAsGuest('Luna', undefined, { publicRoom: locale }),
+			);
+			set.rooms.startIn(Promise.resolve(BROUGHT));
+			await answer;
+			await settle();
+			expect(set.rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
+			set.session.logOut();
+			starts = true;
+			set.server.answer(ROOMS, givesPublic);
+			await set.session.replaceWith(signInAsGuest('Luna'));
+			await settle();
+			expect(asked(set.server)).toEqual([
+				{ locale: 'es', mine: true },
+				{ public: true, locale: 'es' },
+			]);
+			expect(set.rooms.state).toMatchObject({ kind: 'room', room: PUBLIC, way: 'public' });
+			expect(set.sockets.opened.map((socket) => socket.path)).not.toContain(
+				roomSocketPath(PUBLIC.roomId, 'brought', 'web'),
+			);
+		});
+
+		it('is never asked for after the press with friends, whose choice only the start spends', async () => {
+			// As the entry's way with friends keeps its choice: spent by the start alone.
+			let chosen = true;
+			const spends: boolean[] = [];
+			const set = setUp({
+				saved: 'none',
+				startPublic: (spend) => {
+					spends.push(spend);
+					if (!chosen) return true;
+					if (spend) chosen = false;
+					return false;
+				},
+			});
+			expect(set.rooms.publicStart()).toBeUndefined();
+			expect(chosen).toBe(true);
+			await set.session.replaceWith(signInAsGuest('Luna'));
+			await settle();
+			expect(spends).toEqual([false, true]);
+			expect(chosen).toBe(false);
+			expect(asked(set.server)).toEqual([{ locale: 'es', mine: true }]);
+			expect(set.rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
+		});
+
+		it('is never asked for where the start goes anywhere else, or is on its way already', async () => {
+			expect(setUp({ saved: 'none' }).rooms.publicStart()).toBeUndefined();
+			expect(
+				setUp({ saved: 'none', linked: ROOM.code, startPublic: alone }).rooms.publicStart(),
+			).toBeUndefined();
+			expect(
+				setUp({ saved: 'none', activity: INSTANCE, startPublic: alone }).rooms.publicStart(),
+			).toBeUndefined();
+			const signedIn = setUp({ startPublic: alone });
+			expect(signedIn.rooms.state).toEqual({ kind: 'finding', way: 'public' });
+			expect(signedIn.rooms.publicStart()).toBeUndefined();
+		});
 	});
 
 	it('comes back on a reload by its code, as any room, with no public room asked for', async () => {

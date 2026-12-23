@@ -3,14 +3,63 @@
 // answers `consent_required` with a pending token (`acceptPendingSignIn`).
 import { CONSENT_VERSION } from './consent';
 import type { Arrival } from './linkSource';
+import type { ContentLocale } from './locales';
 import { object, parser, string, type Parse } from './parse';
 import type { ApiRequest } from './request';
+import type { RoomRef, RoomTicket } from './rooms';
 import { authResult, parseAuthResult, type AuthResult } from './session';
 
 export interface GuestRequest extends Partial<Arrival> {
 	/** Cleaned and cut by the server (`NICKNAME_MAX_LENGTH`). */
 	readonly nickname: string;
 	readonly consent: string;
+	/**
+	 * The key of the character the guest is made wearing (`characterKey`). One a new guest may not
+	 * wear, every part not free, is dropped, never refused: the guest wears the one its id gives.
+	 */
+	readonly character?: string;
+	/** Asks the answer to bring the public room the guest would be given, with its socket's ticket. */
+	readonly room?: GuestRoomAsk;
+}
+
+export interface GuestRoomAsk {
+	readonly public: true;
+	/** The language of the public rooms to look in, as `publicRoom`'s. */
+	readonly locale: ContentLocale;
+}
+
+/** A room a sign-in's answer brings, with the ticket that opens its socket. */
+export interface GivenRoom extends RoomRef, RoomTicket {}
+
+/** What a guest's sign-in answers. */
+export interface GuestResult extends AuthResult {
+	/**
+	 * The public room asked for, exactly the one `publicRoom` would give the new guest, and a ticket
+	 * for its socket, as `getRoomTicket` gives one. Missing where it couldn't come, even when asked
+	 * for: `publicRoom` then says why.
+	 */
+	readonly room?: GivenRoom;
+}
+
+const givenRoom = object<GivenRoom>((room) => ({
+	roomId: room.required('roomId', string),
+	code: room.required('code', string),
+	ticket: room.required('ticket', string),
+}));
+
+const guestRoom = object((result) => ({ ...result.optional('room', givenRoom) }));
+
+export const parseGuestResult: Parse<GuestResult> = parser((value, at) => ({
+	...authResult(value, at),
+	...guestRoom(value, at),
+}));
+
+/** What a guest starts with, besides their nickname, in the same request. */
+export interface GuestStart {
+	/** The key of the character they start wearing. */
+	readonly character?: string | undefined;
+	/** The language of a public room to start in, which the answer then brings, where it can. */
+	readonly publicRoom?: ContentLocale | undefined;
 }
 
 /**
@@ -32,19 +81,28 @@ export type GuestErrorCode = (typeof GUEST_ERROR_CODES)[number];
 /**
  * Creates a guest with the nickname the player chose, in the click that accepts the terms. The
  * session carries the consent. `arrival` says where the player plays and the source of the link
- * that brought them, which the server only counts.
+ * that brought them, which the server only counts. `start` says what else the guest starts with,
+ * in the same request: their character, and the public room they'd be given, so that no other
+ * request waits for this one's answer before the room's socket opens.
  */
 export function signInAsGuest(
 	nickname: string,
 	arrival?: Arrival,
-): ApiRequest<AuthResult, GuestErrorCode> {
-	const body: GuestRequest = { nickname, consent: CONSENT_VERSION, ...arrival };
+	{ character, publicRoom }: GuestStart = {},
+): ApiRequest<GuestResult, GuestErrorCode> {
+	const body: GuestRequest = {
+		nickname,
+		consent: CONSENT_VERSION,
+		...arrival,
+		...(character === undefined ? {} : { character }),
+		...(publicRoom === undefined ? {} : { room: { public: true, locale: publicRoom } }),
+	};
 	return {
 		method: 'POST',
 		path: '/api/auth/guest',
 		session: 'none',
 		body,
-		parse: parseAuthResult,
+		parse: parseGuestResult,
 		errors: GUEST_ERROR_CODES,
 	};
 }

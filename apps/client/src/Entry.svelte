@@ -7,8 +7,8 @@
 	// field's end writes another; the field keeps its limit, and says it once the nickname reaches
 	// it. "Play" creates a guest with
 	// that nickname in the same press, as Enter in the field does, and sits them at the table of the
-	// public room it starts them in, staying pressed until that table is ready (play.ts), and the
-	// consent under it says
+	// public room it starts them in, which the same request asks for (guest.ts), staying pressed until
+	// that table is ready (play.ts), and the consent under it says
 	// what that accepts: nothing is sent before it. Under "Play", where the entry wasn't opened from
 	// a room's link, "Create a room with friends" gets the player in the same way, but takes them to
 	// their own room rather than a public one, its Invite one press away (friendsStart.ts), and the
@@ -38,15 +38,13 @@
 	// right, beside the gear: the same pieces, which CSS places.
 	//
 	// Over the plaza, the player's own character, with the nickname over it as the field has it: the
-	// one their press saves on the guest it creates (EntryCharacter.svelte), a chunk the entry never
+	// one their press makes the guest wearing (EntryCharacter.svelte), a chunk the entry never
 	// carries, which shows once it comes. It waves at each nickname the dice writes.
 	import type { Failure, Platform, Session } from '@partydita/core';
 	import {
 		NICKNAME_MAX_LENGTH,
 		WEB_SIGN_IN_PROVIDERS,
-		type ApiRequest,
 		type Arrival,
-		type AuthResult,
 		type OAuthStart,
 		type WebSignInProvider,
 	} from '@partydita/protocol';
@@ -70,6 +68,7 @@
 	import type { Step } from './maintenance';
 	import { anotherNickname, suggestNickname } from './nicknames';
 	import ProviderButton from './ProviderButton.svelte';
+	import type { Rooms } from './rooms';
 	import { createSignInPress } from './signInPress.svelte';
 	import type { OpenPage } from './siteLinks';
 	import { fromSocialLink } from './socialArrival';
@@ -94,6 +93,7 @@
 		chooseStart,
 		friendsChosen = false,
 		onPlay,
+		rooms,
 		threeD = false,
 	}: {
 		i18n: I18n;
@@ -145,6 +145,11 @@
 		 */
 		onPlay?: (() => void) | undefined;
 		/**
+		 * The start that gets the player in, which the guest's request asks for the public room it
+		 * looks for, where it looks for one, and is handed it.
+		 */
+		rooms?: Pick<Rooms, 'publicStart' | 'startIn'> | undefined;
+		/**
 		 * Whether the 3D plaza shows, as the character over it then draws in 3D: flat while it loads, so
 		 * as not to slow it, and over the 2D one.
 		 */
@@ -176,9 +181,9 @@
 	let refused = $state<Refusal>();
 	let failure = $state.raw<Exclude<GuestEntry, { kind: 'in' | 'maintenance' | 'refused' }>>();
 	let field = $state<HTMLInputElement>();
-	// The profile change that saves the character over the plaza on the new guest, once it shows,
+	// The key of the character over the plaza, which the new guest is made wearing, once it shows,
 	// and how many nicknames the dice wrote, at each of which it waves.
-	let dressed: ApiRequest<AuthResult, string> | undefined;
+	let character: string | undefined;
 	let rolls = $state(0);
 
 	// The providers' buttons, which wait while the guest's entry is on its way. A press that goes
@@ -214,7 +219,7 @@
 		failure = undefined;
 		chooseStart?.(friends);
 		if (!friends) onPlay?.();
-		const entered = await enterAsGuest(session, nickname, arrival, dressed);
+		const entered = await enterAsGuest(session, nickname, arrival, { character, rooms });
 		// In, the entry goes, or stays pressed while Play waits for the public room's table.
 		if (entered.kind === 'in') return;
 		pressed = undefined;
@@ -414,7 +419,7 @@
 		<p class="spoken" role="status">{said}</p>
 	</Sheet>
 	{#await withLaterTexts(() => import('./EntryCharacter.svelte'))() then { default: Character }}
-		<Character {i18n} {nickname} {top} {threeD} waves={rolls} onLook={(save) => (dressed = save)} />
+		<Character {i18n} {nickname} {top} {threeD} waves={rolls} onLook={(key) => (character = key)} />
 	{:catch}
 		<!-- Without it, the entry is as it was. -->
 	{/await}

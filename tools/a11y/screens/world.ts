@@ -328,18 +328,15 @@ export const DAILY_QUESTION: DailyQuestion = {
 };
 
 /**
- * The entry's press, which gets Beto in as a guest with the current terms, wearing the character the
- * entry showed him, which the server keeps by its key, whichever it was, and his session's answers
- * from then on.
+ * The entry's press, which gets Beto in as a guest with the current terms, made wearing the
+ * character the entry showed him, which the server keeps by its key, whichever it was, and his
+ * session's answers from then on. It brings no public room, which the start then asks for.
  */
 export function guestEntryAnswers(): Answer[] {
-	const user = userOf(BETO, 'guest');
-	const entered: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
 	const wearing = userOf(BETO, 'guest', 'mint.beanie.pink');
-	const dressed: AuthResult = { session: tokenOf(wearing, CONSENT_VERSION), user: wearing };
+	const entered: AuthResult = { session: tokenOf(wearing, CONSENT_VERSION), user: wearing };
 	return [
 		{ method: 'POST', path: '/api/auth/guest', status: 200, body: entered },
-		{ method: 'POST', path: '/api/account/profile', status: 200, body: dressed },
 		...sessionAnswers(BETO, 'guest'),
 	];
 }

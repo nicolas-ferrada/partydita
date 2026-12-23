@@ -12,7 +12,6 @@
 	// short for it. Nothing in it takes a press.
 	import { lessMotion } from '@partydita/game-kit/motion';
 	import { PORTRAIT_DUSK } from '@partydita/plaza/characters';
-	import type { ApiRequest, AuthResult } from '@partydita/protocol';
 	import { borderHeight, sheetRoomHere, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import CharacterPreview from './CharacterPreview.svelte';
@@ -39,13 +38,13 @@
 		waves: number;
 		/** Where the look's chance comes from: numbers from 0 up to 1, as `Math.random` gives. */
 		random?: () => number;
-		/** Told, once, the profile change that saves the look it shows, if it has one. */
-		onLook: (save: ApiRequest<AuthResult, string> | undefined) => void;
+		/** Told, once, the key of the look it shows, which the guest is made wearing, if it has one. */
+		onLook: (key: string | undefined) => void;
 	} = $props();
 
 	// Picked once, as it first shows, and told at once, so that a press saves what showed.
 	const look = untrack(() => pickLook(random));
-	untrack(() => onLook(look.save));
+	untrack(() => onLook(look.key));
 
 	// The least height, in pixels, left under the row and its notices for the character to read as
 	// one under its name, about twice a finger's target: under it, it stays out of sight.

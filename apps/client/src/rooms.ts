@@ -3,7 +3,9 @@
 // where they arrive alone: a public room, which the server picks in their language, where the page
 // starts one, or else home: the room of the Activity the app runs in, or else their own room, which
 // the server gives back while it's still theirs, on a reload or in another tab too. A public room
-// the server doesn't give takes them home, saying nothing: they never asked for it. A page whose
+// the server doesn't give takes them home, saying nothing: they never asked for it. Where the
+// sign-in that lets them play brought the public room in its own answer, with its socket's ticket,
+// the start takes that one rather than ask for it. A page whose
 // link finds another room than the one the player was last in leaves that one as it joins the
 // link's. Leaving a room takes them home, and so do a link whose room isn't found and a stay that
 // ends without them leaving here, as when the host takes them out, or the room is gone or full,
@@ -46,6 +48,7 @@ import {
 	type Ban,
 	type ContentLocale,
 	type CreateRoomErrorCode,
+	type GivenRoom,
 	type PublicRoomErrorCode,
 	type RoomByCodeErrorCode,
 	type RoomRef,
@@ -267,6 +270,18 @@ export interface Rooms {
 	 * again".
 	 */
 	leave(): void;
+	/**
+	 * The language of the public room the start would look for, were the player let in now: none
+	 * where it would take them anywhere else, as home or to the page's link, or where they're already
+	 * on their way.
+	 */
+	publicStart(): ContentLocale | undefined;
+	/**
+	 * Hands the start the public room that the sign-in on its way brings in its own answer, with its
+	 * socket's ticket: the next start that looks for a public room takes it rather than ask for one,
+	 * and asks only where none came. Any other start drops it.
+	 */
+	startIn(room: Promise<GivenRoom | undefined>): void;
 }
 
 export interface RoomsOptions {
@@ -282,9 +297,11 @@ export interface RoomsOptions {
 	readonly linked: string | undefined;
 	/**
 	 * Whether the player, with no room to go to, starts in a public room rather than at home, asked
-	 * as the start runs. Never where home is the Activity's room, which keeps its call's room.
+	 * as the start runs, which spends what it goes by (`spend`), and before it, as the entry's press
+	 * asks, which spends nothing. Never where home is the Activity's room, which keeps its call's
+	 * room.
 	 */
-	readonly startPublic: () => boolean;
+	readonly startPublic: (spend: boolean) => boolean;
 	/** The room the player was last in, in this tab or else on this device, as the page started. */
 	readonly last?: KeptRoom | undefined;
 	/**
@@ -293,8 +310,11 @@ export interface RoomsOptions {
 	 * calls it off while it's on its way, with nothing told.
 	 */
 	readonly leaveBehind?: (room: RoomRef) => () => void;
-	/** Opens the stay in a room: its connection. */
-	readonly connect: (room: RoomRef) => RoomConnection;
+	/**
+	 * Opens the stay in a room: its connection, whose first socket `ticket` opens, where the way in
+	 * brought one.
+	 */
+	readonly connect: (room: RoomRef, ticket?: string) => RoomConnection;
 	/** A way in met the server's maintenance: its screen shows, and its "Try again" runs `step`. */
 	readonly onMaintenance: (step: Step) => void;
 }
@@ -344,7 +364,7 @@ const ACTIVITY_REFUSALS: Refusals<ActivityRoomErrorCode> = {
  * suspension, which the suspended screen shows in place of anything else.
  */
 export type Found =
-	| { readonly room: RoomRef }
+	| { readonly room: RoomRef; readonly ticket?: string }
 	| { readonly failure: RoomFailure }
 	| { readonly maintenance: true }
 	| { readonly suspended: Ban };
@@ -393,6 +413,8 @@ export function createRooms({
 	// Each way in gets the next number, and so does each end of a stay: what an older one settles
 	// with is dropped.
 	let generation = 0;
+	// The public room the sign-in on its way brings, until the next start takes it or drops it.
+	let handed: Promise<GivenRoom | undefined> | undefined;
 	const runs = new Set<(state: RoomsState) => void>();
 
 	const set = (next: RoomsState): void => {
@@ -521,9 +543,10 @@ export function createRooms({
 
 	/**
 	 * Gets the player into `room`, the way they came, saying why where they didn't choose to come:
-	 * the stay opens, and is followed until it ends. `movedIn`: a public room's move took them there.
+	 * the stay opens, its first socket with `ticket` where the way in brought one, and is followed
+	 * until it ends. `movedIn`: a public room's move took them there.
 	 */
-	const enter = (room: RoomRef, way: Way, back?: Back, movedIn = false): void => {
+	const enter = (room: RoomRef, way: Way, back?: Back, movedIn = false, ticket?: string): void => {
 		// A room left behind that the player comes back into is no longer left: its socket and this
 		// stay's would take the player's place in it from each other.
 		if (leaving?.roomId === room.roomId) {
@@ -533,7 +556,7 @@ export function createRooms({
 		if (way === 'activity') activityRoomId = room.roomId;
 		const elsewhere =
 			way !== 'activity' && activityRoomId !== undefined && activityRoomId !== room.roomId;
-		const connection = connect(room);
+		const connection = connect(room, ticket);
 		set({
 			kind: 'room',
 			room,
@@ -575,7 +598,7 @@ export function createRooms({
 			fail(back ?? 'room.left');
 		} else if ('room' in found) {
 			entering?.(found.room);
-			enter(found.room, way, back);
+			enter(found.room, way, back, false, found.ticket);
 		} else if ('failure' in found) {
 			failed(found.failure);
 		} else if ('suspended' in found) {
@@ -596,15 +619,20 @@ export function createRooms({
 		});
 
 	/**
-	 * A public room, in the player's language, never `skip`, the one a move couldn't take them into.
-	 * Whatever keeps it from coming, but the server's maintenance, takes the player to their own room
-	 * without a word: they never asked for a public room by name, and their own is where they'd play
-	 * alone anyway.
+	 * A public room, in the player's language, never `skip`, the one a move couldn't take them into:
+	 * the one `given` brings, with its socket's ticket, where it brings one, or else the one the
+	 * server gives now. Whatever keeps it from coming, but the server's maintenance, takes the player
+	 * to their own room without a word: they never asked for a public room by name, and their own is
+	 * where they'd play alone anyway.
 	 */
-	const findPublic = (skip?: string): Promise<void> =>
+	const findPublic = (skip?: string, given?: Promise<GivenRoom | undefined>): Promise<void> =>
 		attempt({
 			way: 'public',
-			find: () => send(publicRoom(locale(), skip)),
+			find: async () => {
+				const room = await given;
+				if (room === undefined) return send(publicRoom(locale(), skip));
+				return { room: { roomId: room.roomId, code: room.code }, ticket: room.ticket };
+			},
 			again: () => findPublic(skip),
 			failed: () => void findMine(),
 		});
@@ -637,10 +665,20 @@ export function createRooms({
 		home === 'activity' ? findActivity(back, from) : findMine(back, from);
 
 	/**
-	 * Where the player starts with no room to go to: a public room where the page starts one, else
-	 * home.
+	 * Whether the player, with no room to go to, starts in a public room rather than at home: as the
+	 * start runs, spending what it goes by, or before it, as the entry's press asks, spending nothing.
 	 */
-	const start = (): Promise<void> => (home === 'mine' && startPublic() ? findPublic() : goHome());
+	const startsPublic = (spend: boolean): boolean => home === 'mine' && startPublic(spend);
+
+	/**
+	 * Where the player starts with no room to go to: a public room where the page starts one, the one
+	 * handed to it where it was, else home.
+	 */
+	const start = (): Promise<void> => {
+		const given = handed;
+		handed = undefined;
+		return startsPublic(true) ? findPublic(undefined, given) : goHome();
+	};
 
 	/**
 	 * The room with `code`: a link's, whose failure takes the player home, saying why, or one they
@@ -754,12 +792,20 @@ export function createRooms({
 			drop();
 			void goHome(undefined, roomId);
 		},
+		publicStart: () =>
+			state.kind === 'waiting' && plan === undefined && startsPublic(false) ? locale() : undefined,
+		startIn(room) {
+			handed = room;
+		},
 	};
 
 	// The stay, or the way in on its way, belongs to the player who signed in: it ends with their
 	// session.
 	session.subscribe((player) => {
-		if (player !== null || state.kind === 'waiting') return;
+		if (player !== null) return;
+		// A room handed for a sign-in that left no session is no one's.
+		handed = undefined;
+		if (state.kind === 'waiting') return;
 		drop();
 		set(WAITING);
 	});

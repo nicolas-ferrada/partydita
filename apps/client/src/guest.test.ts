@@ -10,6 +10,8 @@ import {
 	CONSENT_VERSION,
 	readCharacterKey,
 	type Arrival,
+	type ContentLocale,
+	type GivenRoom,
 	type PublicUser,
 } from '@partydita/protocol';
 import { readable } from 'svelte/store';
@@ -99,52 +101,87 @@ describe('enterAsGuest', () => {
 		expect(kept()).toBe(TOKEN);
 	});
 
-	it('saves the character the entry showed on the new guest, who then wears it in the plaza', async () => {
+	it('makes the new guest wearing the character the entry showed, in the one request, who then wears it in the plaza', async () => {
 		const look = pickLook(() => 0.42);
 		const key = characterKey(look.character);
 		const wearing: PublicUser = { ...USER, character: key };
-		const dressed = tokenOf({ ch: key });
-		const calls: { readonly path: string; readonly request: HttpRequest }[] = [];
-		const fetch: Fetch = async (path, request) => {
-			calls.push({ path, request });
-			const body =
-				path === '/api/auth/guest'
-					? { session: TOKEN, user: USER }
-					: { session: dressed, user: wearing };
-			return { status: 200, text: async () => JSON.stringify(body) };
-		};
-		const session = createSession({
-			api: createApiClient(fetch),
-			identity: { available: false },
-		});
+		const { session, calls } = setup(200, { session: tokenOf({ ch: key }), user: wearing });
 		const drawn: unknown[] = [];
 		dressPlayer(session, readable(null), { setPlayer: (player) => drawn.push(player) });
 
-		await expect(enterAsGuest(session, 'Dancing Taco', WEB, look.save)).resolves.toEqual({
-			kind: 'in',
+		await expect(
+			enterAsGuest(session, 'Dancing Taco', WEB, { character: look.key }),
+		).resolves.toEqual({ kind: 'in' });
+		expect(calls.map(({ path }) => path)).toEqual(['/api/auth/guest']);
+		expect(JSON.parse(calls[0]?.request.body ?? '')).toStrictEqual({
+			nickname: 'Dancing Taco',
+			consent: CONSENT_VERSION,
+			platform: 'web',
+			character: key,
 		});
-		expect(calls.map(({ path }) => path)).toEqual(['/api/auth/guest', '/api/account/profile']);
-		expect(calls[1]?.request.headers.Authorization).toBe(`Bearer ${TOKEN}`);
-		expect(JSON.parse(calls[1]?.request.body ?? '')).toStrictEqual({ character: key });
 		// The plaza never drew the guest in anything but the look the entry showed.
 		expect(drawn).toEqual([null, { id: USER.id, character: look.character }]);
 		expect(readCharacterKey(session.state?.user.character ?? null)).toEqual(look.character);
 	});
 
-	it('lets the guest in as their id dresses them where saving the character fails', async () => {
-		const look = pickLook(() => 0.42);
-		const fetch: Fetch = async (path) =>
-			path === '/api/auth/guest'
-				? { status: 200, text: async () => JSON.stringify({ session: TOKEN, user: USER }) }
-				: { status: 503, text: async () => JSON.stringify({ error: 'maintenance' }) };
-		const session = createSession({
-			api: createApiClient(fetch),
-			identity: { available: false },
-		});
-		await expect(enterAsGuest(session, 'Dancing Taco', WEB, look.save)).resolves.toEqual({
-			kind: 'in',
-		});
+	it('lets the guest in as their id dresses them where the server made them without it', async () => {
+		const { session } = setup(200, { session: TOKEN, user: USER });
+		await expect(
+			enterAsGuest(session, 'Dancing Taco', WEB, { character: 'pink.crown.gold' }),
+		).resolves.toEqual({ kind: 'in' });
 		expect(session.state?.user).toEqual(USER);
+	});
+
+	it('asks for the public room the start looks for, and hands the start the one the answer brings before the session lets the player in', async () => {
+		const room = { roomId: 'r'.repeat(64), code: 'ABCD', ticket: 'ticket' };
+		const { session, calls } = setup(200, { session: TOKEN, user: USER, room });
+		let handed: Promise<GivenRoom | undefined> | undefined;
+		const handedAsKept: boolean[] = [];
+		session.subscribe((state) => {
+			if (state !== null) handedAsKept.push(handed !== undefined);
+		});
+		const rooms = {
+			publicStart: (): ContentLocale | undefined => 'pt',
+			startIn: (given: Promise<GivenRoom | undefined>) => {
+				handed = given;
+			},
+		};
+		await expect(enterAsGuest(session, 'Luna', WEB, { rooms })).resolves.toEqual({ kind: 'in' });
+		expect(JSON.parse(calls[0]?.request.body ?? '')).toStrictEqual({
+			nickname: 'Luna',
+			consent: CONSENT_VERSION,
+			platform: 'web',
+			room: { public: true, locale: 'pt' },
+		});
+		expect(handedAsKept).toEqual([true]);
+		await expect(handed).resolves.toEqual(room);
+	});
+
+	it('hands the start no room where the answer brought none, or where the sign-in failed', async () => {
+		for (const [status, body] of [
+			[200, { session: TOKEN, user: USER }],
+			[400, { error: 'bad_nickname' }],
+			[503, { error: 'maintenance' }],
+			[undefined, undefined],
+		] as const) {
+			const { session } = setup(status, body);
+			let handed: Promise<GivenRoom | undefined> | undefined;
+			await enterAsGuest(session, 'Luna', WEB, {
+				rooms: { publicStart: () => 'es', startIn: (given) => (handed = given) },
+			});
+			expect(handed).toBeDefined();
+			await expect(handed).resolves.toBeUndefined();
+		}
+	});
+
+	it('asks for no room, and hands none, where the start looks for no public room', async () => {
+		const { session, calls } = setup(200, { session: TOKEN, user: USER });
+		const handed: unknown[] = [];
+		await enterAsGuest(session, 'Luna', WEB, {
+			rooms: { publicStart: () => undefined, startIn: (given) => handed.push(given) },
+		});
+		expect(JSON.parse(calls[0]?.request.body ?? '')).not.toHaveProperty('room');
+		expect(handed).toEqual([]);
 	});
 
 	it('says where the guest plays and the source of the link that brought them, as it accepts', async () => {

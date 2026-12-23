@@ -6,6 +6,7 @@ import {
 	DISCORD_NATIVE_ERROR_CODES,
 	GUEST_ERROR_CODES,
 	parseDiscordActivityLogin,
+	parseGuestResult,
 	signInAsGuest,
 	signInWithDiscordActivity,
 	signInWithDiscordNative,
@@ -45,6 +46,29 @@ describe('parseDiscordActivityLogin', () => {
 	});
 });
 
+describe('parseGuestResult', () => {
+	const guest = { session: 'a.b.c', user: { ...user, kind: 'guest', avatar: null, level: 1 } };
+	const room = { roomId: 'a'.repeat(64), code: 'ABCD', ticket: 't.i.k' };
+
+	it('reads the session and the player, with the public room and its ticket where it came', () => {
+		expect(parseGuestResult(guest)).toStrictEqual(guest);
+		expect(parseGuestResult({ ...guest, room })).toStrictEqual({ ...guest, room });
+	});
+
+	it('ignores what it doesn’t know, in the room too', () => {
+		expect(parseGuestResult({ ...guest, room: { ...room, seat: 2 }, extra: 1 })).toStrictEqual({
+			...guest,
+			room,
+		});
+	});
+
+	it('refuses a room without its ticket, or off-shape', () => {
+		for (const off of [{ roomId: room.roomId, code: room.code }, { ...room, ticket: 1 }, 'ABCD']) {
+			expect(() => parseGuestResult({ ...guest, room: off })).toThrow(ProtocolError);
+		}
+	});
+});
+
 describe('the sign-ins', () => {
 	it('send a guest’s nickname with the consent, and no session', () => {
 		expect(signInAsGuest('Luna')).toMatchObject({
@@ -71,6 +95,27 @@ describe('the sign-ins', () => {
 			nickname: 'Luna',
 			consent: CONSENT_VERSION,
 		});
+	});
+
+	it('send the character and the public room a guest starts with, only where it has them', () => {
+		expect(
+			signInAsGuest('Luna', { platform: 'web' }, { character: 'lime.cap.sky', publicRoom: 'pt' })
+				.body,
+		).toStrictEqual({
+			nickname: 'Luna',
+			consent: CONSENT_VERSION,
+			platform: 'web',
+			character: 'lime.cap.sky',
+			room: { public: true, locale: 'pt' },
+		});
+		expect(signInAsGuest('Luna', undefined, { publicRoom: 'es' }).body).toStrictEqual({
+			nickname: 'Luna',
+			consent: CONSENT_VERSION,
+			room: { public: true, locale: 'es' },
+		});
+		expect(
+			signInAsGuest('Luna', undefined, { character: undefined, publicRoom: undefined }).body,
+		).toStrictEqual({ nickname: 'Luna', consent: CONSENT_VERSION });
 	});
 
 	it('send the Activity’s code with no session, and a native app’s with the guest’s', () => {
