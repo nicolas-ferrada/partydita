@@ -4433,6 +4433,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - [M, after: the same, a test build of the branch served from the machine, compressed and as slow as the network, against the same server. Fast network: the guest's answer, with the room and its ticket, at 0.83 s, the room's socket at 0.87 s, its welcome at 1.42 s, the player at the table at 1.64 s, the lobby at 1.78 s. Slow network: 0.46 s, 0.52 s, 1.13 s, at the table at 1.34 s, the lobby at 2.56 s. One run each. As before, the table's panel stands blank for 0.2 to 0.3 s as it slides in, and on the slow phone, its plaza not yet drawn, the whole screen with it.]
 - [M: unit tests: the guest's request carries the character and the public room's language only where given; its answer read with and without the room; the start takes a handed room and opens its socket with its ticket, with no other request, asks as before where none came, and drops it where it goes home, never for a later start; no room asked for where the start goes anywhere else; the connection's first try uses a given ticket and every try after asks for its own; the room told the player sits while the entry's Play is on its way, nothing more as the table opens, and stands them up where the entry lets go without it. Not tested on a real phone or inside a social app's browser.]
 
+## 2026-12-23 · The lobby's line on practice is two words [D]
+
+- **Decision:** the founder's call: the line on a game with bots took too much room on a phone. It was "Playing alone with bots: it's practice, no XP or coins", which wrapped, and took the row of who's in the room over "Start". It's now a bot's icon and "No XP" / "Sin XP" / "Sem XP".
+- **How,** the agent's calls within it, which the founder may still change:
+  - **It shares the row with "Start"** on a phone, as the lobby does without bots: no wider than how many are in the room, over it, it asks for no width of its own. Only the sentence for a game whose bots watch keeps a row to itself.
+  - **The icon says it's about the bots, and coins aren't named:** they go with XP.
+- **Rejected alternative:** "With bots: no XP", which at 339 CSS px still pushes "Start" to a second row.
+- **What it amends:** 2026-12-12's "A public room seats its own bots", whose kind line stays as it was; only the warning it stands in for is shorter.
+- [M: `table/lobby-practice` in `npm run check:a11y`, and its screenshots at 339×660, 390×844 and 1280×720. Not tested on a real phone or in Discord.]
+
 ## Open
 
 - **The final license,** when the repo opens.

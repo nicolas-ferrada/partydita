@@ -1307,6 +1307,17 @@ const ROOM: readonly State[] = [
 		},
 		steps: [SIT, press('lobby.addPlayers')],
 	}),
+	// The pick's lobby as its host reads it alone with a bot: the line on practice under how many are
+	// in the room, in the row they share with "Start" on a phone.
+	stateOf('table/lobby-practice', named('lobby.botsPractice', 'text'), {
+		room: {
+			...HOSTED_ROOM,
+			people: [...PEOPLE.filter(({ id }) => id === BETO), ...BOTS.slice(0, 1)],
+			selected: { id: 'dilemma', options: {} },
+			bots: { max: 4, seats: 1, humansOnly: [] },
+		},
+		steps: [SIT],
+	}),
 	// The pick's lobby as everyone but the host reads it, under its name.
 	stateOf('table/lobby-waiting', LOBBY, {
 		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
