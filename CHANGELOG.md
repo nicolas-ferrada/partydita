@@ -2,6 +2,10 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.75.1
+
+- **The Zapping says when its games need more players.** With 2 people and only the 21 and Doodle Chain picked, every round was the 21, and two games that need 3 ended at once. Now Start waits, saying "Not enough players", and under the options the host reads how many the Zapping needs with these games: add a bot, invite someone or pick other games.
+
 ## 0.75.0
 
 - **Doodle Chain in the Zapping.** In a private room, the Zapping's wheel can now land on Doodle Chain, in a quick round: everyone writes a phrase in 20 seconds, the next player draws it in 45, and the one after describes the drawing in 20. Write nothing and you play the idea you were given. Then each chain shows as one card: the phrase with its drawing replayed stroke by stroke, then the description, its rescued words lit up. Give an "I love it" to the phrase, the drawing or the description. It's one of the Zapping's long rounds, so it comes up once a match, and the host can take it off the list like any game. Public rooms don't play it.
