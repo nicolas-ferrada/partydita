@@ -49,6 +49,7 @@ export const pt: GameTranslation<typeof en> = {
 	'over.roundsWon': '{count} rodadas ganhas',
 
 	'lobby.pickGame': 'Escolha um jogo',
+	'lobby.fewShort': 'Faltam jogadores',
 	'lobby.fewest':
 		'Com esses jogos, o Zapping precisa de {count} jogadores. Adicione um bot, convide alguém ou escolha outros jogos.',
 	'lobby.wheelGames': 'Uma roleta com {games}',

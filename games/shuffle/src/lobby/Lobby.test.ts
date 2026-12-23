@@ -215,7 +215,10 @@ describe('the Zapping’s lobby', () => {
 		const fewest = t('lobby.fewest', { count: 3 });
 		const html = draw(two);
 		expect(html).toContain(fewest);
-		expect(html).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
+		// Why "Start" is off, in a word under it: the whole line goes under the options.
+		expect(html).toMatch(
+			new RegExp(`disabled[^>]*>\\s*kit\\.start[\\s\\S]*${t('lobby.fewShort')}`),
+		);
 		// Everyone else still reads who starts it, not the host's way out.
 		expect(
 			draw({

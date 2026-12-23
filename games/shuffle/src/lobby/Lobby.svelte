@@ -6,9 +6,10 @@
 	// press that would leave fewer than the API takes dimmed, which whoever may start the game picks
 	// (the lobby's `mayStart`), and everyone else reads. For them, closed until opened, the rest:
 	// whether the last round counts double. Their "Start" stays at the foot, dimmed where the games
-	// on need more players than the room has, with how many and how to get there, and everyone else
-	// reads who starts it. Every choice is an action the room decides on: what shows is the room's lobby,
-	// and a refusal says why, with "Try again" for one that got no answer. A public room's short card
+	// on need more players than the room has, which a word under it says, and under the options, how
+	// many and how to get there; and everyone else reads who starts it. Every choice is an action the
+	// room decides on: what shows is the room's lobby, and a refusal says why, with "Try again" for
+	// one that got no answer. A public room's short card
 	// shows, in its picture's place, the wheel of the games its match may bring, and under it, how the
 	// match plays: a game each round, its rounds and whether the last counts double, as the room holds
 	// them.
@@ -215,6 +216,9 @@
 				{/if}
 			{/if}
 		</OptionChips>
+		{#if mayStart && short}
+			<p class="fewest">{t('lobby.fewest', { count: needed })}</p>
+		{/if}
 		{#if mayStart && options}
 			<div class="more">
 				<Fold title={kit('kit.moreSettings')}>
@@ -227,7 +231,7 @@
 		{#if !picked}
 			<p class="reason">{t('lobby.pickGame')}</p>
 		{:else if short}
-			<p class="reason">{t('lobby.fewest', { count: needed })}</p>
+			<p class="reason">{t('lobby.fewShort')}</p>
 		{/if}
 	{/snippet}
 </LobbyLayout>
@@ -251,6 +255,13 @@
 		flex-basis: 100%;
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
+	}
+
+	/* How many the games on need, and the ways to get there, under the chips that pick them: the
+	   whole width, which the narrow column under "Start" lacks. */
+	.fewest {
+		margin-top: var(--ui-space-2);
+		color: var(--kit-muted);
 	}
 
 	.reason {
