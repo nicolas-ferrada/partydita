@@ -24,7 +24,7 @@ export const es: GameTranslation<typeof en> = {
 		'Al final se muestra cada álbum paso a paso. Dale un “me encanta” a tu favorito de cada uno.',
 	credit: 'Garabatos de los bots: Quick, Draw! de Google, CC BY 4.0, adaptados.',
 	'zapping.rule1':
-		'Dibuja la frase que te toca. Después describe el dibujo de otra persona, sin ver su frase.',
+		'Escribe una frase rápida. El siguiente la dibuja y el que sigue describe el dibujo, sin ver tu frase.',
 	'zapping.rule3':
 		'Al final se muestra cada dibujo con su frase y su descripción. Dale un “me encanta” a tu favorito de cada uno.',
 	unknown: 'Esta parte del juego no se ve en esta versión de la app. El juego sigue igual.',
@@ -59,7 +59,6 @@ export const es: GameTranslation<typeof en> = {
 	'describe.blank': 'No dibujaron nada. ¡Inventa algo!',
 
 	'reveal.whose': 'El álbum de {name}',
-	'reveal.phrase': 'La frase',
 	'reveal.wrote': '{name} escribió',
 	'reveal.drew': '{name} dibujó',
 	'reveal.saw': '{name} vio',

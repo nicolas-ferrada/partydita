@@ -2,8 +2,8 @@
 // how many, and its timer, which counts down to the turn's clock, rather than to the phase's
 // deadline a moment later, and follows it as it comes forward; in the reveal, which album of how
 // many, with no timer, since the host may hurry it; and on the podium, its timer. A round of the
-// Zapping counts only the turns someone plays, since its first, the deck's phrase, is nobody's, and
-// its reveal shows each album as one card around its drawing.
+// Zapping counts its turns as the game on its own does, and its reveal shows each album as one card
+// around its drawing.
 import type { DoodleChainGame, DoodleChainPhase } from '@partydita/protocol';
 
 /** Under how many seconds left a turn's timer turns urgent. */
@@ -32,11 +32,9 @@ export function headerOf(game: DoodleChainGame, deadline: number | null): Header
 		case 'draw':
 		case 'describe': {
 			const { view } = game;
-			// A round of the Zapping starts at turn 1: turn 0 is the deck's.
-			const first = view.zapping ? 1 : 0;
 			return {
 				title,
-				count: { key: 'count.turn', n: view.turn - first + 1, total: view.turns - first },
+				count: { key: 'count.turn', n: view.turn + 1, total: view.turns },
 				deadline: view.endsAt,
 				urgentUnder: TURN_URGENT_SECONDS,
 			};

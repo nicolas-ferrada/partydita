@@ -129,14 +129,14 @@ export const HIDDEN_REVEAL = {
 };
 
 /**
- * A round of the Zapping's cards: each chain the deck's phrase, nobody's, a drawing and a
- * description. Ana's chain is the first, Beto's drawing and Caro's "cat on a bike"; Beto's the
- * second, Caro's drawing and Dani's "a dog with a kite", which rescued "dog" and "kite".
+ * A round of the Zapping's cards: each chain a phrase, a drawing and a description. Ana's chain is
+ * the first, her phrase, Beto's drawing and Caro's "cat on a bike"; Beto's the second, his phrase,
+ * Caro's drawing and Dani's "a dog with a kite", which rescued "dog" and "kite".
  */
 const CARDS = [
-	[{ kind: 'text', by: null, text: 'a cat riding a bicycle' }, anas[1], anas[2]],
+	[anas[0], anas[1], anas[2]],
 	[
-		{ kind: 'text', by: null, text: 'a dog flying a kite' },
+		betos[0],
 		betos[1],
 		{
 			kind: 'text',
@@ -147,7 +147,7 @@ const CARDS = [
 	],
 ];
 
-/** A round of the Zapping's turn: its first is the deck's, so it draws in turn 1 of 3. */
+/** A round of the Zapping's turn: it writes in turn 0 of 3, draws in 1 and describes in 2. */
 const zappingTurn = {
 	...turn,
 	turn: 1,
@@ -157,11 +157,12 @@ const zappingTurn = {
 };
 
 /**
- * A round of the Zapping's views, in the phases it plays, with no writing and no podium. Beto's own
- * views in its turns are `PRIVATE`'s drawing and description: the deck's phrase his chain starts
- * with, then Dani's drawing.
+ * A round of the Zapping's views, in the phases it plays, with no podium. Beto's own views in its
+ * turns are `PRIVATE`'s: his idea to write, Ana's phrase to draw, then Dani's drawing.
  */
 export const ZAPPING_VIEWS = {
+	// 5 s into its 20.
+	write: { ...zappingTurn, turn: 0, startedAt: NOW - 5_000, endsAt: NOW + 15_000, delivered: [] },
 	// 15 s into its 45.
 	draw: { ...zappingTurn, startedAt: NOW - 15_000, endsAt: NOW + 30_000, delivered: [CARO] },
 	// 5 s into its 20.
