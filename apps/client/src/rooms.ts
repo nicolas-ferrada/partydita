@@ -297,9 +297,11 @@ export interface RoomsOptions {
 	readonly linked: string | undefined;
 	/**
 	 * Whether the player, with no room to go to, starts in a public room rather than at home, asked
-	 * as the start runs. Never where home is the Activity's room, which keeps its call's room.
+	 * as the start runs, which spends what it goes by (`spend`), and before it, as the entry's press
+	 * asks, which spends nothing. Never where home is the Activity's room, which keeps its call's
+	 * room.
 	 */
-	readonly startPublic: () => boolean;
+	readonly startPublic: (spend: boolean) => boolean;
 	/** The room the player was last in, in this tab or else on this device, as the page started. */
 	readonly last?: KeptRoom | undefined;
 	/**
@@ -662,8 +664,11 @@ export function createRooms({
 	const goHome = (back?: Back, from?: string): Promise<void> =>
 		home === 'activity' ? findActivity(back, from) : findMine(back, from);
 
-	/** Whether the player, with no room to go to, starts in a public room rather than at home. */
-	const startsPublic = (): boolean => home === 'mine' && startPublic();
+	/**
+	 * Whether the player, with no room to go to, starts in a public room rather than at home: as the
+	 * start runs, spending what it goes by, or before it, as the entry's press asks, spending nothing.
+	 */
+	const startsPublic = (spend: boolean): boolean => home === 'mine' && startPublic(spend);
 
 	/**
 	 * Where the player starts with no room to go to: a public room where the page starts one, the one
@@ -672,7 +677,7 @@ export function createRooms({
 	const start = (): Promise<void> => {
 		const given = handed;
 		handed = undefined;
-		return startsPublic() ? findPublic(undefined, given) : goHome();
+		return startsPublic(true) ? findPublic(undefined, given) : goHome();
 	};
 
 	/**
@@ -788,7 +793,7 @@ export function createRooms({
 			void goHome(undefined, roomId);
 		},
 		publicStart: () =>
-			state.kind === 'waiting' && plan === undefined && startsPublic() ? locale() : undefined,
+			state.kind === 'waiting' && plan === undefined && startsPublic(false) ? locale() : undefined,
 		startIn(room) {
 			handed = room;
 		},

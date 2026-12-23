@@ -394,8 +394,10 @@ const rooms = createRooms({
 	// it.
 	locale: () => i18n.locale,
 	linked,
-	// The entry's choice first, which the start spends whatever else keeps it at home.
-	startPublic: () => friendsStart.startsPublic() && !dailyLinked && startsPublic(),
+	// The entry's choice first, which the start spends whatever else keeps it at home, and the
+	// entry's press, asking before the start, only reads.
+	startPublic: (spend) =>
+		(spend ? friendsStart.startsPublic() : !friendsStart.chosen) && !dailyLinked && startsPublic(),
 	last: lastRoomKept.last(),
 	leaveBehind: (room) =>
 		leaveBehind(

@@ -310,7 +310,7 @@ interface SetUpOptions {
 	/** The room the player was last in, in this tab or on this device, as the page started. */
 	readonly last?: KeptRoom;
 	/** Whether the start, with no room to go to, asks for a public room: no, unless told. */
-	readonly startPublic?: () => boolean;
+	readonly startPublic?: (spend: boolean) => boolean;
 }
 
 /**
@@ -685,6 +685,29 @@ describe('a public room, where the player arrives alone', () => {
 			expect(set.sockets.opened.map((socket) => socket.path)).not.toContain(
 				roomSocketPath(PUBLIC.roomId, 'brought', 'web'),
 			);
+		});
+
+		it('is never asked for after the press with friends, whose choice only the start spends', async () => {
+			// As the entry's way with friends keeps its choice: spent by the start alone.
+			let chosen = true;
+			const spends: boolean[] = [];
+			const set = setUp({
+				saved: 'none',
+				startPublic: (spend) => {
+					spends.push(spend);
+					if (!chosen) return true;
+					if (spend) chosen = false;
+					return false;
+				},
+			});
+			expect(set.rooms.publicStart()).toBeUndefined();
+			expect(chosen).toBe(true);
+			await set.session.replaceWith(signInAsGuest('Luna'));
+			await settle();
+			expect(spends).toEqual([false, true]);
+			expect(chosen).toBe(false);
+			expect(asked(set.server)).toEqual([{ locale: 'es', mine: true }]);
+			expect(set.rooms.state).toMatchObject({ kind: 'room', room: MINE, way: 'mine' });
 		});
 
 		it('is never asked for where the start goes anywhere else, or is on its way already', async () => {
