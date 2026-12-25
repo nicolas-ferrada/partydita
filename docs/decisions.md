@@ -4532,6 +4532,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **What it costs:** the entry grows 0.60 KB brotli, 250.33 to 250.93 KB, of the 251 KB it may weigh [M: `npm run check:size`].
 - [M: unit tests: the code as the start's plan, in any case, what it says where it finds no room, and what isn't one; the entry's buttons and the consent in the three languages; the panel's order. `npm run check:a11y` on the entry's and the rooms' states, `entry/code`, `entry/code/bad`, `entry/code/join` and `room/have-code` among them. Not tested on a real phone, whose keyboard should open with the field.]
 
+## 2026-12-25 · The Daily Trivia offers itself to a group after its third game [D]
+
+- **Decision:** the founder's call. A group that has played three games of its night in a Discord server's channel is offered to have the Daily Trivia arrive there every day, between games. Until now only a finished Daily Trivia's result offered it (2026-12-05, "The Daily Trivia offers itself to a server's channel"), which stays as it was. These are the main agent's calls within it, which the founder may still change (`architecture.md` § 3.23):
+  - **At the head of the table's lobby,** under the night's standing: it's what everyone at the table sees between games. The room's panel, where the community's cards are, is folded until someone opens it.
+  - **To every member, the host or not:** the app can't tell who manages the server, so a line under the question says that whoever does adds it, before anyone presses. It amends 2026-12-05's "no line on who can complete it" here, where most who read it can't. A short screen keeps that line for screen readers alone, and there Discord's page says it.
+  - **The night's games are the room's own count,** as everything about the night reads it, and there each round of a Zapping is a game: a whole Zapping is enough by itself. A count of the app's own would differ between two people who came in at different times.
+  - **Only in a private room with another person in it:** the strangers of a public room aren't the server's people, and someone alone has nobody to agree with.
+  - **Asked of the server from the group's first lobby on:** the answer is there before the card's time, and the card doesn't push the lobby down under a finger.
+  - **One close for both places:** whoever doesn't want it says so once.
+- **Why:** the group that is having a good time together is the one that would want a reason to come back tomorrow, and it may never open the Daily Trivia to meet the offer there.
+- **What it costs:** at most one call to the server per page, as before, now also for those who sit at a table with someone in an Activity and don't play the Daily Trivia. The table's chunk carries it, and the entry only hands it down: 247.08 KB without it and 247.12 with it, less than what a build's names move [M: `npm run check:size`, 2026-12-25].
+- **Rejected alternatives:**
+  - **On the room's panel, as a card of its own beside the community's:** nobody meets it who doesn't open the panel.
+  - **Over the podium:** it would compete with the result, and with "Play again".
+  - **Only to the host:** whoever hosts a night isn't always who manages the server.
+  - **Asking the server as the third game runs,** so that only a group that gets there asks: the table's code isn't there while a game runs, so the entry would follow the night for it, on every device, Discord's or not, to spare a call.
+- **What it doesn't know:** whether the server already gets the Daily Trivia in another of its channels. The answer to the ask doesn't say it, and adding it here moves it.
+- [M: unit tests: when it shows and which groups ask the server; the card drawn for the host and for everyone else, in the three languages. `npm run check:a11y -- --state table/lobby-channel`, inside a faked Discord, its screenshots, and by hand there, at 339×660 too, and that closing it takes it away and leaves the focus on the table. Not tested inside Discord, nor adding the app to a real server from it.]
+
 ## 2026-12-25 · The games' options come with the table
 
 - **Decision:** the games' options, with their readers, their builders and their presets, leave the entry and come with the table's chunk, which is what sends each game's quick pace (`architecture.md` § 6, #1189).

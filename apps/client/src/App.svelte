@@ -1981,6 +1981,7 @@
 				lobby={GameLobby}
 				lobbyFailed={lobbyCode.failed}
 				onRetryLobby={fetchLobby}
+				{daily}
 				relaunch={platform.relaunch}
 				canHide={shown && !watching}
 				{plazaHidden}

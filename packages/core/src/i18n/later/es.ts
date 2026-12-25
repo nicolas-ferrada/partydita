@@ -499,6 +499,10 @@ export const esLater: LaterMessages = {
 	'daily.channelAsk': '¿Quieres que la Trivia del día llegue aquí todos los días?',
 	'daily.channelAdd': 'Agregarla a este canal',
 	'daily.channelClose': 'No mostrar de nuevo',
+	'daily.channelNightAsk': '¿Quieren la Trivia del día en este canal?',
+	'daily.channelNightAbout':
+		'{count} preguntas nuevas al día. La agrega quien administra el servidor.',
+	'daily.channelNightAdd': 'Agregarla',
 	'daily.alreadyPlayed': 'Ya jugaste la Trivia del día de hoy.',
 	'daily.leaveTitle': '¿Salir de la Trivia del día?',
 	'daily.leaveAsk': 'Puedes seguir después; esa pregunta cuenta como errada.',

@@ -635,6 +635,11 @@ export const enLater = {
 	'daily.channelAsk': 'Want the Daily Trivia to arrive here every day?',
 	'daily.channelAdd': 'Add it to this channel',
 	'daily.channelClose': 'Don’t show this again',
+	// The same offer to a group between games: the question, what it is and who can add it, since most
+	// of them can't, and its button.
+	'daily.channelNightAsk': 'Want the Daily Trivia in this channel?',
+	'daily.channelNightAbout': '{count} new questions a day. Whoever manages the server adds it.',
+	'daily.channelNightAdd': 'Add it',
 	// The server says today's play is finished, though what the screen last heard of it doesn't.
 	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
 	// Leaving mid-question asks first.
