@@ -504,6 +504,10 @@ export const ptLater: LaterMessages = {
 	'daily.channelAsk': 'Quer que o Quiz do Dia chegue aqui todo dia?',
 	'daily.channelAdd': 'Adicionar a este canal',
 	'daily.channelClose': 'Não mostrar de novo',
+	'daily.channelNightAsk': 'Querem o Quiz do Dia neste canal?',
+	'daily.channelNightAbout':
+		'{count} perguntas novas por dia. Quem administra o servidor adiciona.',
+	'daily.channelNightAdd': 'Adicionar',
 	'daily.alreadyPlayed': 'Você já jogou o Quiz do Dia de hoje.',
 	'daily.leaveTitle': 'Sair do Quiz do Dia?',
 	'daily.leaveAsk': 'Você pode continuar depois; essa pergunta conta como errada.',

@@ -13,7 +13,9 @@
 	// night has played enough counts the games it waits for, then how many the night played. Where
 	// the table's shape stands for the choice, as the table opens, it shows no shape of its own, and
 	// tells the table whether it's still on its way: a pick, or the pick's lobby. Under what heads it,
-	// for everyone, the night's standing, once anyone scored, and the night's final as it comes.
+	// for everyone, the night's standing, once anyone scored, and the night's final as it comes; and
+	// under it, to a group that played a few games in a Discord server's channel, the offer to have the
+	// Daily Trivia arrive there.
 	import type { Platform, RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
@@ -30,6 +32,8 @@
 		tileSays,
 		type TileSays,
 	} from './choice';
+	import { offersChannelIn, type NightChannel } from '../daily/channelNight';
+	import DailyChannelOffer from '../daily/DailyChannelOffer.svelte';
 	import NightLine from '../NightLine.svelte';
 	import { nightStandingOf } from '../nightStanding';
 	import GameShape from './GameShape.svelte';
@@ -51,6 +55,7 @@
 		launch,
 		covered = false,
 		onComing,
+		nightChannel,
 		relaunch,
 	}: {
 		i18n: I18n;
@@ -67,6 +72,8 @@
 		covered?: boolean;
 		/** Whether the choice is still on its way, each time that may change: a pick or its lobby. */
 		onComing?: ((coming: boolean) => void) | undefined;
+		/** The offer of the Daily Trivia for the Activity's channel, and today's, between games. */
+		nightChannel: NightChannel;
 		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
 		relaunch: Platform['relaunch'];
 	} = $props();
@@ -79,6 +86,9 @@
 	const shows = $derived(choiceShows(games, room.view.selectedGame));
 	const order = $derived(tileOrder(games));
 	const standing = $derived(nightStandingOf(room));
+	const today = $derived(fromStore(nightChannel.daily));
+	const offersChannel = $derived(offersChannelIn(room, today.current));
+	let stage = $state<TableStage>();
 	// The player's pick, which the room decides on, and why it didn't, until the next one.
 	const requests = untrack(() => createLobbyRequests<'game'>((action) => connection.act(action)));
 	const asked = fromStore(requests);
@@ -132,7 +142,7 @@
 	$effect(() => onComing?.(coming));
 </script>
 
-<TableStage>
+<TableStage bind:this={stage}>
 	{#snippet head()}
 		{#if hosting}
 			<!-- Every game's picture and name, the modes first, with arrows where it scrolls. -->
@@ -181,6 +191,14 @@
 		{/if}
 		{#if standing && !covered}
 			<NightLine {i18n} {standing} />
+		{/if}
+		{#if offersChannel && !covered}
+			<DailyChannelOffer
+				{i18n}
+				channel={nightChannel.channel}
+				night
+				onClosed={() => stage?.focus()}
+			/>
 		{/if}
 	{/snippet}
 	{#if shows.kind === 'lobby'}

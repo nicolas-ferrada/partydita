@@ -4496,6 +4496,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected:** 3, which never repeats a microgame of the match's last ¡Cambio! round, but plays 6 s less.
 - [M: unit tests, on a round of 4: what it says before its block, each one's tally and total. `npm run check:a11y -- --state cambio`, and its screenshots. Not tested on a real phone or on Discord.]
 
+## 2026-12-25 · The Daily Trivia offers itself to a group after its third game [D]
+
+- **Decision:** the founder's call. A group that has played three games of its night in a Discord server's channel is offered to have the Daily Trivia arrive there every day, between games. Until now only a finished Daily Trivia's result offered it (2026-12-05, "The Daily Trivia offers itself to a server's channel"), which stays as it was. These are the main agent's calls within it, which the founder may still change (`architecture.md` § 3.23):
+  - **At the head of the table's lobby,** under the night's standing: it's what everyone at the table sees between games. The room's panel, where the community's cards are, is folded until someone opens it.
+  - **To every member, the host or not:** the app can't tell who manages the server, so a line under the question says that whoever does adds it, before anyone presses. It amends 2026-12-05's "no line on who can complete it" here, where most who read it can't. A short screen keeps that line for screen readers alone, and there Discord's page says it.
+  - **The night's games are the room's own count,** as everything about the night reads it, and there each round of a Zapping is a game: a whole Zapping is enough by itself. A count of the app's own would differ between two people who came in at different times.
+  - **Only in a private room with another person in it:** the strangers of a public room aren't the server's people, and someone alone has nobody to agree with.
+  - **Asked of the server as the third game runs:** the answer is there as the lobby comes back, and the card doesn't push the lobby down under a finger.
+  - **One close for both places:** whoever doesn't want it says so once.
+- **Why:** the group that is having a good time together is the one that would want a reason to come back tomorrow, and it may never open the Daily Trivia to meet the offer there.
+- **What it costs:** at most one call to the server per page, as before, now also for those who play a night and not the Daily Trivia. SIZE_LINE
+- **Rejected alternatives:**
+  - **On the room's panel, as a card of its own beside the community's:** nobody meets it who doesn't open the panel.
+  - **Over the podium:** it would compete with the result, and with "Play again".
+  - **Only to the host:** whoever hosts a night isn't always who manages the server.
+- **What it doesn't know:** whether the server already gets the Daily Trivia in another of its channels. The answer to the ask doesn't say it, and adding it here moves it.
+- TEST_LINE
+
 ## Open
 
 - **The final license,** when the repo opens.

@@ -21,6 +21,7 @@
 	import { ChunkFailureNote, Icon, IconButton, Wait, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import type { NightChannel } from './daily/channelNight';
 	import type GameLobby from './gameHost/GameLobby.svelte';
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import type { ListedGame } from './gameHost/registry';
@@ -38,6 +39,7 @@
 		lobby,
 		lobbyFailed,
 		onRetryLobby,
+		nightChannel,
 		relaunch,
 		canHide,
 		plazaHidden,
@@ -72,6 +74,8 @@
 		lobbyFailed?: ChunkFailure | undefined;
 		/** Asks for its code once more. */
 		onRetryLobby: () => void;
+		/** The offer of the Daily Trivia for the Activity's channel, and today's, between games. */
+		nightChannel: NightChannel;
 		/** The platform's way to leave this version for the newer one. */
 		relaunch: Platform['relaunch'];
 		/** Whether there is a plaza to hide or show. */
@@ -146,7 +150,18 @@
 	{@render notice?.()}
 	{#if lobby}
 		{@const Lobby = lobby}
-		<Lobby {i18n} {games} {connection} {kept} {creating} {launch} {shaped} {relaunch} {onReady} />
+		<Lobby
+			{i18n}
+			{games}
+			{connection}
+			{kept}
+			{creating}
+			{launch}
+			{shaped}
+			{nightChannel}
+			{relaunch}
+			{onReady}
+		/>
 	{:else if lobbyFailed}
 		<ChunkFailureNote {i18n} failed={lobbyFailed} {relaunch} onRetry={onRetryLobby} />
 	{:else}

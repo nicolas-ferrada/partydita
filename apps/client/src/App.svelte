@@ -1936,6 +1936,7 @@
 				lobby={GameLobby}
 				lobbyFailed={lobbyCode.failed}
 				onRetryLobby={fetchLobby}
+				nightChannel={{ channel: daily.channel, daily: daily.status }}
 				relaunch={platform.relaunch}
 				canHide={shown && !watching}
 				{plazaHidden}

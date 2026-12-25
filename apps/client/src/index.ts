@@ -57,6 +57,7 @@ import { communityLinks } from './communityLinks';
 import { createNightCloses } from './communityNight';
 import { checkConsentAfterStart } from './consentCheck';
 import { activityInstance } from './daily/activityInstance';
+import { followNightChannel } from './daily/channelNight';
 import { createDailyChannel } from './daily/dailyChannel';
 import { followDailyEnd } from './daily/dailyEnd';
 import { followRoomGames } from './daily/dailyInRoom';
@@ -713,6 +714,8 @@ const dailyChannel = createDailyChannel({
 	lang: dailyLang,
 	onMaintenance: (step) => maintenance.report(step),
 });
+// A group a few games into its night is offered the same, between games.
+followNightChannel({ rooms, channel: dailyChannel });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
 // A room tells the player who hosts it as they come in, with someone else there, and everyone in it

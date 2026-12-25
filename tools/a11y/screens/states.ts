@@ -17,6 +17,7 @@ import {
 	RATE_REVEAL_SECONDS,
 	TUTTI_FRUTTI_CLASSIC,
 	TUTTI_FRUTTI_PRESETS,
+	type DailyInstall,
 	type DailyStatus,
 	type GameState,
 } from '@partydita/protocol';
@@ -325,6 +326,21 @@ const IN_ACTIVITY_ALONE = {
 	room: ACTIVITY_ALONE,
 	answers: ACTIVITY_ANSWERS,
 	discord: { people: 1 },
+} as const;
+/** The Activity's room in a server's channel, five games into the night. */
+const CHANNEL_NIGHT = { at: ACTIVITY_ROOM, mine: true, session: NIGHT } as const;
+/** The page opened as an Activity there with friends, whose server brings the Daily Trivia's link. */
+const IN_CHANNEL = {
+	answers: [
+		...ACTIVITY_ANSWERS,
+		{
+			method: 'POST',
+			path: '/api/daily/install',
+			status: 200,
+			body: { url: 'https://discord.com/oauth2/authorize' } satisfies DailyInstall,
+		},
+	],
+	discord: { people: 3 },
 } as const;
 // Once the Activity's room has Beto in it, past the while a player waits alone there before the
 // offer of a public room.
@@ -1283,6 +1299,18 @@ const ROOM: readonly State[] = [
 	// pick ringed, and the night's awards locked.
 	stateOf('table/lobby-host', LOBBY, {
 		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
+		steps: [SIT],
+	}),
+	// Inside a Discord Activity in a server's channel, a few games into the night: the offer to have the
+	// Daily Trivia arrive there, under the night's standing, to the host and to everyone else.
+	stateOf('table/lobby-channel', named('daily.channelNightAsk', 'region'), {
+		...IN_CHANNEL,
+		room: { ...HOSTED_ROOM, ...CHANNEL_NIGHT, selected: { id: 'impostor', options: {} } },
+		steps: [SIT],
+	}),
+	stateOf('table/lobby-channel/waiting', named('daily.channelNightAsk', 'region'), {
+		...IN_CHANNEL,
+		room: { ...LOBBY_ROOM, ...CHANNEL_NIGHT, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
 	// The Zapping's lobby as its host reads it with two in the room and games on that need three:
