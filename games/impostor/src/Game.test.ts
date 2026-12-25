@@ -318,6 +318,16 @@ describe('Game', () => {
 		expect(discussion).toContain('Ready to vote');
 	});
 
+	it('leaves them within what scrolls while the secret card shows, which sits over the foot', () => {
+		for (const [phase, text] of [
+			['clues', 'composer'],
+			['discussion', 'Ready to vote'],
+		] as const) {
+			const room = { ...snapshotOf(phase, { own: PRIVATE.civilian() }), streamerMode: true };
+			expect(divOf(draw(room), /<div class="body[\s"]/), phase).toContain(text);
+		}
+	});
+
 	it('keeps the field’s place on anyone else’s turn, and whose turn it is on the player’s own, each unseen, so that nothing moves as the turn goes round', () => {
 		const pieces = (view: object, extra: Parameters<typeof snapshotOf>[1] = {}) => {
 			const html = draw(snapshotOf('clues', { view, own: PRIVATE.civilian(), ...extra }));

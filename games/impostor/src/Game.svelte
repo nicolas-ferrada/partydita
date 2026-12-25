@@ -214,6 +214,8 @@
 {/snippet}
 
 <!-- What closes the clues and the discussion, fixed under what scrolls. -->
+<!-- What the clues and the discussion ask for: fixed at the frame's foot; or, while the secret card
+     shows, which sits over that foot, after the phase, which scrolls it clear of the card. -->
 {#snippet foot()}
 	{#if game?.phase === 'clues'}
 		<ClueFoot
@@ -226,6 +228,12 @@
 		/>
 	{:else if game?.phase === 'discussion'}
 		<ReadyFoot view={game.view} {screen} {play} waiting={waiting('ready')} {note} />
+	{/if}
+{/snippet}
+
+{#snippet within()}
+	{#if secret}
+		<div class="within">{@render foot()}</div>
 	{/if}
 {/snippet}
 
@@ -248,7 +256,7 @@
 		enter={game ? `${game.phase}:${game.view.round}:${game.view.runoff}` : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
-		foot={game?.phase === 'clues' || game?.phase === 'discussion' ? foot : undefined}
+		foot={!secret && (game?.phase === 'clues' || game?.phase === 'discussion') ? foot : undefined}
 		secret={secret ? secretCard : undefined}
 	>
 		{#snippet header()}
@@ -320,8 +328,10 @@
 			{@render note()}
 		{:else if game.phase === 'clues'}
 			<Clues view={game.view} {screen} {play} {asRound} />
+			{@render within()}
 		{:else if game.phase === 'discussion'}
 			<Discussion view={game.view} {screen} {play} marking={waiting('mark')} />
+			{@render within()}
 		{:else if game.phase === 'vote'}
 			<Vote
 				view={game.view}
@@ -372,5 +382,13 @@
 		color: var(--ui-muted);
 		font: var(--ui-text-body);
 		text-align: center;
+	}
+
+	/* After the phase rather than at the frame's foot, on the background, as wide as the phase. */
+	.within > :global(.foot) {
+		padding-inline: 0;
+		border-top: 0;
+		background: none;
+		box-shadow: none;
 	}
 </style>
