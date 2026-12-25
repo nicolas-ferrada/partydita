@@ -4532,6 +4532,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **What it costs:** the entry grows 0.60 KB brotli, 250.33 to 250.93 KB, of the 251 KB it may weigh [M: `npm run check:size`].
 - [M: unit tests: the code as the start's plan, in any case, what it says where it finds no room, and what isn't one; the entry's buttons and the consent in the three languages; the panel's order. `npm run check:a11y` on the entry's and the rooms' states, `entry/code`, `entry/code/bad`, `entry/code/join` and `room/have-code` among them. Not tested on a real phone, whose keyboard should open with the field.]
 
+## 2026-12-25 · The games' options come with the table
+
+- **Decision:** the games' options, with their readers, their builders and their presets, leave the entry and come with the table's chunk, which is what sends each game's quick pace (`architecture.md` § 6, #1189).
+- **Why:** the entry had 0.03 KB left of its 251 KB, and the commit's and the chunks' names move it by about 0.1 KB from one build to the next: `dev` went over it, 251.02 KB, with nothing wrong in the change merged. Now it weighs 247.08 KB.
+- **What it amends:** 2026-12-13's "The texts the first screen doesn't show come after it", which left them in, since the host's press would wait for each game's chunk. The table's own chunk holds them instead, and there's no press on a tile without it, so nothing waits.
+- **What it costs:** a file of 3.70 KB the table asks for with its own, which was in the entry before. A game that joins the contract says its pace in `pickGame.ts`, or that it has none, or it doesn't compile.
+- **Rejected alternatives:**
+  - **Raising the budget:** there was something to take out, and the founder's call is to keep it.
+  - **Each game's options in a chunk of its own,** as the bundler makes them by itself: eight more files for the table to ask for.
+
 ## Open
 
 - **The final license,** when the repo opens.
