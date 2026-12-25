@@ -4542,7 +4542,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Asked of the server from the group's first lobby on:** the answer is there before the card's time, and the card doesn't push the lobby down under a finger.
   - **One close for both places:** whoever doesn't want it says so once.
 - **Why:** the group that is having a good time together is the one that would want a reason to come back tomorrow, and it may never open the Daily Trivia to meet the offer there.
-- **What it costs:** at most one call to the server per page, as before, now also for those who sit at a table with someone in an Activity and don't play the Daily Trivia. The entry doesn't grow: the table's chunk carries it, 250.94 KB on `dev` at 2175bdbd and 250.93 KB with it, of its 251 KB [M: `npm run check:size`, 2026-12-25].
+- **What it costs:** at most one call to the server per page, as before, now also for those who sit at a table with someone in an Activity and don't play the Daily Trivia. The table's chunk carries it, and the entry only hands it down: 247.08 KB without it and 247.12 with it, less than what a build's names move [M: `npm run check:size`, 2026-12-25].
 - **Rejected alternatives:**
   - **On the room's panel, as a card of its own beside the community's:** nobody meets it who doesn't open the panel.
   - **Over the podium:** it would compete with the result, and with "Play again".
