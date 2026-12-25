@@ -81,6 +81,7 @@ export { followKeyboard, type FollowOptions } from './keyboard';
 export { leaveOnBack } from './leaveOnBack';
 export { keptVote, type KeptChoice, type KeptVote, type VoteQuestion } from './keptVote';
 export { default as Frame } from './Frame.svelte';
+export { default as FootBar } from './FootBar.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as GameEnd } from './GameEnd.svelte';
 export { default as Header } from './Header.svelte';

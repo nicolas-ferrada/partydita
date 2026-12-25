@@ -36,6 +36,8 @@
 	// covers what they choose; while it covers the foot of the part that scrolls, the phase gets room
 	// at its foot to scroll its last controls out from under it, where the focus brings them too,
 	// and none otherwise.
+	// The part that scrolls tells its height to what's in it (--kit-body), so that a phase on a phone
+	// may size its largest piece to what the rest leaves, as a drawing over its field.
 	// Its paddings are the theme's, a phone's or a computer's as the page is laid out.
 	import type { Snippet } from 'svelte';
 	import { inertWhile, reachWhileScrolling } from '@partydita/ui';
@@ -181,6 +183,7 @@
 	// Back at the top as another phase comes in, before it's drawn, so that what the phase brings into
 	// sight as it comes, as a field it focuses, still shows.
 	let body = $state<HTMLElement>();
+	let bodyHeight = $state<number>();
 	const toTop = phaseTop();
 	$effect.pre(() => toTop(enter, body));
 
@@ -259,7 +262,9 @@
 					class={{ body: true, short, fill: filling, middle: fill === 'middle', whole, carded }}
 					style:max-width={wider ? WIDEST : undefined}
 					style:--under={under > 0 ? `${under}px` : undefined}
+					style:--kit-body={bodyHeight ? `${bodyHeight}px` : undefined}
 					bind:this={body}
+					bind:clientHeight={bodyHeight}
 					{@attach reachWhileScrolling}
 				>
 					{#key enter}

@@ -4505,12 +4505,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The 3D strip shrinks to its band** while the Impostor's clues, discussion and vote are on, as other games' busy phases do, and the countdown to the vote is the header's chip alone, rather than a second one, big, under it.
   - **The header is one row** where a game shows no points, time nor category, and the host's "End game" is a round cross on a phone. Both give their height to the phase: ¡Cambio!'s square, whose side is what the height leaves it, grows with it.
   - **The notices at a table** (who hosts, that a stream ended, that one of Partydita's team came in) show over the header rather than over the foot, where they'd cover the field for 4 s.
+  - **Garabato en cadena's describing** fits a phone: the drawing takes what the field, "Done" and who's done leave it, and "Done" sits beside the field.
+  - **What closes a result** is in the frame's foot: "Ready" in Tough Call's rounds and Hidden Word's words, and the host's "Next" in Garabato's reveal. The rest of a result still scrolls, since it's only read.
 - **On ¡Cambio!'s square,** which looked tiny on several iPhones: it's as wide as the height left lets it be, and an iPhone in Safari has less of it than an Android of the same width, with two rows of players from seven on, and the match's banner in the Zapping. With nine players, its side goes from 247 to 277 CSS px at 375×553, 319 to 343 at 375×629 and 354 to 358, the whole width, at 390×664; in the Zapping, 267 to 301 at 375×629 and 302 to 336 at 390×664, and the same 247 at 375×553.
 - **Rejected:**
   - **Scrolling to the field as the turn comes:** the player who scrolls back to read the clues loses it again.
+  - **A smaller drawing on every screen:** a computer has the height for it whole.
   - **The field over the clues,** at the top: far from the thumb and from the keyboard, and the word's card would go under it.
 - **What it amends:** 2026-11-08's strip on phones, which the Impostor kept whole; and 2026-12-11's "The host's crown over their name…", whose notice at a table sat at the foot.
 - [M: headless WebKit and Chromium at 375×553, 375×629, 390×664 and 412×785 with touch, with nine and with twelve players, the 3D plaza on: the clue's field whole in sight in every one, at 574 px of 664 where it was at 1,198. `npm run check:a11y` on the Impostor's, ¡Cambio!'s and the notices' states. Not tested on a real iPhone.]
+- [M: headless WebKit at 375×553, 375×629, 390×664 and 412×785 with touch, with nine players, the 3D plaza on: Garabato's describing scrolled 70 px alone and 162 in the Zapping at 390×664, the field and "Done" past the screen's foot, and now scrolls nothing in any of them but 23 px in the Zapping at 375×553, with the field and "Done" in sight. "Ready" and "Next" were past the foot in the three results, and are in sight in every one. On a phone turned sideways, at 750×342, the describing still scrolls to its field.]
 
 ## 2026-12-25 · A room's code has its place in sight [D]
 
