@@ -4496,6 +4496,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected:** 3, which never repeats a microgame of the match's last ¡Cambio! round, but plays 6 s less.
 - [M: unit tests, on a round of 4: what it says before its block, each one's tally and total. `npm run check:a11y -- --state cambio`, and its screenshots. Not tested on a real phone or on Discord.]
 
+## 2026-12-25 · On a phone, what a game asks for never waits below a scroll [D]
+
+- **Decision:** the founder's call, after playing in person with a big group on their own phones: nobody found where to write their clue in the Impostor, since the field was under the list of players and had to be scrolled to. Whatever a phase asks of the player stays fixed in sight on a phone, and the rest scrolls behind it.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The Impostor's clue** goes in the frame's foot, as a sheet at the screen's foot, with a pink top edge on the player's own turn; so do whose turn it is and the host's "Skip". "Ready to vote" and "Vote now" share a row there, in the discussion.
+  - **More than four players go two to a row,** in the clues, the discussion and the vote, and in the discussion, how many point at each goes under their clues, on a line of its own.
+  - **The 3D strip shrinks to its band** while the Impostor's clues, discussion and vote are on, as other games' busy phases do, and the countdown to the vote is the header's chip alone, rather than a second one, big, under it.
+  - **The header is one row** where a game shows no points, time nor category, and the host's "End game" is a round cross on a phone. Both give their height to the phase: ¡Cambio!'s square, whose side is what the height leaves it, grows with it.
+  - **The notices at a table** (who hosts, that a stream ended, that one of Partydita's team came in) show over the header rather than over the foot, where they'd cover the field for 4 s.
+- **On ¡Cambio!'s square,** which looked tiny on several iPhones: it's as wide as the height left lets it be, and an iPhone in Safari has less of it than an Android of the same width, with two rows of players from seven on, and the match's banner in the Zapping. With nine players, its side goes from 247 to 277 CSS px at 375×553, 319 to 343 at 375×629 and 354 to 358, the whole width, at 390×664; in the Zapping, 267 to 301 at 375×629 and 302 to 336 at 390×664, and the same 247 at 375×553.
+- **Rejected:**
+  - **Scrolling to the field as the turn comes:** the player who scrolls back to read the clues loses it again.
+  - **The field over the clues,** at the top: far from the thumb and from the keyboard, and the word's card would go under it.
+- **What it amends:** 2026-11-08's strip on phones, which the Impostor kept whole; and 2026-12-11's "The host's crown over their name…", whose notice at a table sat at the foot.
+- [M: headless WebKit and Chromium at 375×553, 375×629, 390×664 and 412×785 with touch, with nine and with twelve players, the 3D plaza on: the clue's field whole in sight in every one, at 574 px of 664 where it was at 1,198. `npm run check:a11y` on the Impostor's, ¡Cambio!'s and the notices' states. Not tested on a real iPhone.]
+
 ## Open
 
 - **The final license,** when the repo opens.

@@ -1901,6 +1901,24 @@
 		class="region"
 		{@attach swipeDown({ close: views.back, can: () => panelSwipes, moves: () => tableBox })}
 	>
+		<!-- At the top of what shows of the game's screen, or the table's panel, over it, and letting
+		     every press through to it: over its header, never its foot, where a phone's field and
+		     buttons are fixed. -->
+		{#if (newHost || liveEndText || teamText) && atTable}
+			<div class="over-table">
+				<div class="stack">
+					{#if newHost}
+						<HostNotice text={newHost} />
+					{/if}
+					{#if liveEndText}
+						<Notice aria-hidden="true" icon="camera" title={liveEndText} />
+					{/if}
+					{#if teamText}
+						<Notice aria-hidden="true" icon="party" title={teamText} />
+					{/if}
+				</div>
+			</div>
+		{/if}
 		<GameScreen
 			{i18n}
 			{host}
@@ -1949,23 +1967,6 @@
 					: undefined}
 				onReady={readyTable}
 			/>
-		{/if}
-		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
-		     every press through to it. -->
-		{#if (newHost || liveEndText || teamText) && atTable}
-			<div class="over-table">
-				<div class="foot">
-					{#if newHost}
-						<HostNotice text={newHost} />
-					{/if}
-					{#if liveEndText}
-						<Notice aria-hidden="true" icon="camera" title={liveEndText} />
-					{/if}
-					{#if teamText}
-						<Notice aria-hidden="true" icon="party" title={teamText} />
-					{/if}
-				</div>
-			</div>
 		{/if}
 	</div>
 </div>
@@ -3224,21 +3225,21 @@
 		margin-left: 100%;
 	}
 
-	/* A notice over the game's screen, or the table's panel: held at the foot of what shows of it as
+	/* A notice over the game's screen, or the table's panel: held at the top of what shows of it as
 	   it scrolls, taking no room, so that nothing under it moves, and letting every press through. */
 	.over-table {
 		position: sticky;
 		z-index: 2;
-		bottom: 16px;
+		top: 8px;
 		height: 0;
 		pointer-events: none;
 	}
 
 	/* The host's notice over the stream's, over the team's, where they show. */
-	.over-table .foot {
+	.over-table .stack {
 		position: absolute;
+		top: 0;
 		right: 12px;
-		bottom: 0;
 		left: 12px;
 		display: flex;
 		flex-direction: column;

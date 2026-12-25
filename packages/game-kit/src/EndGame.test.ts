@@ -38,10 +38,11 @@ describe('EndGameButton', () => {
 		expect(buttonsOf(off)).toEqual([`${kit('kit.endGame')} (off)`]);
 	});
 
-	it('is a small secondary button, since it only asks first', () => {
+	it('is a round icon named in words, which a computer shows beside it, and never in danger’s look, since it only asks first', () => {
 		const html = clean(render(EndGameButton, { props: { kit, onclick() {} } }).body);
-		expect(firstHas(html, 'secondary')).toBe(true);
-		expect(firstHas(html, 'small')).toBe(true);
+		expect(firstHas(html, 'icon-button')).toBe(true);
+		expect(firstHas(html, 'words')).toBe(true);
+		expect(html).toContain(`aria-label="${kit('kit.endGame')}"`);
 		expect(firstHas(html, 'danger')).toBe(false);
 	});
 });

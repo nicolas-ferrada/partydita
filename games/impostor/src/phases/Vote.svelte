@@ -9,6 +9,7 @@
 	// among every seated player, their tap staying theirs, since no private view says it, and kept on
 	// their device, which brings it back after a reload. The count is of the players at the table
 	// alone, never the audience's seat.
+	// On a phone, more than four choices are two to a row, so that a full table shows at once.
 	// On a computer, the choices are a grid of cards, three to a row, each marking whether that
 	// player has voted, never for whom.
 	import {
@@ -25,6 +26,7 @@
 	import type { AskNote } from '../asks';
 	import { audienceBallotOf, ballotOf } from '../ballot';
 	import type { Play } from '../play';
+	import { crowded } from '../rows';
 	import type { Screen } from '../screen';
 	import { cluesLine } from '../words';
 
@@ -107,7 +109,7 @@
 	{#if screen.watching}
 		<p class="watching">{watchingLineOf(screen, play.t('watching'), play.kit)}</p>
 	{:else}
-		<ul class="choices">
+		<ul class={{ choices: true, paired: crowded(choices.length) }}>
 			{#each choices as id (id)}
 				<li>
 					<Choice
@@ -171,6 +173,12 @@
 
 	.count {
 		margin-top: var(--ui-space-2);
+	}
+
+	:global(html:not([data-layout='computer'])) .paired {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--ui-space-2);
 	}
 
 	/* On a computer, a card each, three to a row, as tall as one another. */
