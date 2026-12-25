@@ -25,7 +25,6 @@
 		choiceShows,
 		locks,
 		pickByItself,
-		pickGame,
 		tileOrder,
 		tileSays,
 		type TileSays,
@@ -38,6 +37,7 @@
 	import type { LobbyLauncher } from './lobby';
 	import { waitsForHost } from './mayLead';
 	import LobbyStage from './LobbyStage.svelte';
+	import { pickGame } from './pickGame';
 	import type { ListedGame } from './registry';
 	import StripArrows from './StripArrows.svelte';
 	import TableStage from './TableStage.svelte';
