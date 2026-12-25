@@ -1,50 +1,37 @@
 <script lang="ts">
 	// The discussion, when the options have one, as the production client's: the player's card, or
-	// in streamer mode a line in its place that it's in the secret card, a big countdown to the vote
-	// in numbers, and every player in the room's order with their clues, whom the player points at
+	// in streamer mode a line in its place that it's in the secret card, on a computer, a big
+	// countdown to the vote in numbers, which a phone's header says already, and every player in the room's order with their clues, whom the player points at
 	// ringed as anything picked, and how many point at each, never who. A tap points, and a tap on
-	// the same one takes it back. "Ready to vote" says how many are; the host who plays may open the
-	// vote at once. Someone in the audience, whose seat
+	// the same one takes it back. "Ready to vote" stays under what scrolls (ReadyFoot.svelte).
+	// Someone in the audience, whose seat
 	// neither points nor says it's ready, reads in the card's place that it only votes, and has the
-	// rows as one who watches does. On a computer, the players are a grid of cards, three to a row.
-	import {
-		AudienceWait,
-		BigCountdown,
-		GameButton,
-		hostSeated,
-		watchingLineOf,
-	} from '@partydita/game-kit';
-	import {
-		impostorMarkSuspect,
-		impostorReadyToVote,
-		impostorStartVote,
-		type ImpostorPhaseViews,
-	} from '@partydita/protocol';
-	import type { Snippet } from 'svelte';
+	// rows as one who watches does. On a phone, a table of more than
+	// four is two to a row; on a computer, the players are a grid of cards, three to a row.
+	import { AudienceWait, BigCountdown, watchingLineOf } from '@partydita/game-kit';
+	import { impostorMarkSuspect, type ImpostorPhaseViews } from '@partydita/protocol';
 	import { suspectOf, suspicionsOn } from '../ballot';
 	import ClueRow from '../parts/ClueRow.svelte';
 	import OwnCard from '../parts/OwnCard.svelte';
 	import type { Play } from '../play';
+	import { crowded } from '../rows';
 	import type { Screen } from '../screen';
 
 	let {
 		view,
 		screen,
 		play,
-		waiting,
-		note,
+		marking,
 	}: {
 		view: ImpostorPhaseViews['discussion'];
 		screen: Screen;
 		play: Play;
-		/** A mark or "Ready to vote" is on its way. */
-		waiting: { readonly mark: boolean; readonly ready: boolean };
-		note: Snippet;
+		/** A mark is on its way. */
+		marking: boolean;
 	} = $props();
 
 	const counts = $derived(suspicionsOn(view));
 	const marked = $derived(suspectOf(view, screen.you));
-	const ready = $derived(view.ready.includes(screen.you));
 	// Neither one who watches nor the audience's seat points or says it's ready.
 	const idle = $derived(screen.watching || screen.detective);
 
@@ -78,7 +65,7 @@
 				: play.t('discussion.who')}
 		</p>
 	{/if}
-	<ul class="rows">
+	<ul class={{ rows: true, paired: crowded(view.players.length) }}>
 		{#each view.players as id (id)}
 			<li>
 				<ClueRow
@@ -89,33 +76,11 @@
 					suspicions={counts.get(id) ?? 0}
 					{...idle || id === screen.you
 						? {}
-						: { onpick: () => mark(id), disabled: !screen.live || waiting.mark }}
+						: { onpick: () => mark(id), disabled: !screen.live || marking }}
 				/>
 			</li>
 		{/each}
 	</ul>
-	{@render note()}
-	{#if !idle}
-		<div class="ready">
-			<GameButton
-				disabled={ready || !screen.live || waiting.ready}
-				onclick={() => play.send('ready', impostorReadyToVote(view.round))}
-			>
-				{play.t('discussion.ready', { ready: view.ready.length, total: view.players.length })}
-			</GameButton>
-		</div>
-	{/if}
-	{#if hostSeated(screen)}
-		<div class="now">
-			<GameButton
-				look="secondary"
-				disabled={!screen.live}
-				onclick={() => play.send('startVote', impostorStartVote(view.round))}
-			>
-				{play.t('discussion.voteNow')}
-			</GameButton>
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -124,7 +89,14 @@
 		flex-direction: column;
 	}
 
+	/* On a computer alone: a phone's header has the same time in its chip, and the players need the
+	   height. */
 	.countdown {
+		display: none;
+	}
+
+	:global(html[data-layout='computer']) .countdown {
+		display: block;
 		margin-top: var(--ui-space-3);
 	}
 
@@ -142,12 +114,9 @@
 		list-style: none;
 	}
 
-	.ready {
-		margin-top: var(--ui-space-4);
-	}
-
-	.now {
-		margin-top: var(--ui-space-2);
+	:global(html:not([data-layout='computer'])) .paired {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
 	/* On a computer, a card each, three to a row, as tall as one another. */

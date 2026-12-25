@@ -39,12 +39,15 @@
 	import { createImpostorAsks, type AskKind } from './asks';
 	import { audienceBallotOf } from './ballot';
 	import { cueStrip } from './cues';
+	import { needsHeight } from './height';
 	import { outcomeText, roundMomentBetween } from './moment';
 	import SecretFace from './parts/SecretFace.svelte';
+	import ClueFoot from './phases/ClueFoot.svelte';
 	import Clues from './phases/Clues.svelte';
 	import Discussion from './phases/Discussion.svelte';
 	import Guess from './phases/Guess.svelte';
 	import Podium from './phases/Podium.svelte';
+	import ReadyFoot from './phases/ReadyFoot.svelte';
 	import RoleReveal from './phases/RoleReveal.svelte';
 	import RoundResult from './phases/RoundResult.svelte';
 	import Vote from './phases/Vote.svelte';
@@ -70,6 +73,10 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 	const secret = $derived(secretOf(screen));
+
+	// On a phone, the strip is its band from the first clue to the vote's close.
+	const tall = $derived(needsHeight(game));
+	$effect(() => (tall ? given.claimHeight() : undefined));
 
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
@@ -206,6 +213,22 @@
 	/>
 {/snippet}
 
+<!-- What closes the clues and the discussion, fixed under what scrolls. -->
+{#snippet foot()}
+	{#if game?.phase === 'clues'}
+		<ClueFoot
+			view={game.view}
+			{screen}
+			{play}
+			sending={waiting('clue')}
+			said={asked.current.note}
+			{note}
+		/>
+	{:else if game?.phase === 'discussion'}
+		<ReadyFoot view={game.view} {screen} {play} waiting={waiting('ready')} {note} />
+	{/if}
+{/snippet}
+
 {#snippet secretCard()}
 	{#if secret}
 		<SecretCard {kit} memory={given.kitMemory}>
@@ -225,6 +248,7 @@
 		enter={game ? `${game.phase}:${game.view.round}:${game.view.runoff}` : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
+		foot={game?.phase === 'clues' || game?.phase === 'discussion' ? foot : undefined}
 		secret={secret ? secretCard : undefined}
 	>
 		{#snippet header()}
@@ -295,23 +319,9 @@
 			<RoleReveal view={game.view} {screen} {play} waiting={waiting('ack')} />
 			{@render note()}
 		{:else if game.phase === 'clues'}
-			<Clues
-				view={game.view}
-				{screen}
-				{play}
-				sending={waiting('clue')}
-				said={asked.current.note}
-				{asRound}
-				{note}
-			/>
+			<Clues view={game.view} {screen} {play} {asRound} />
 		{:else if game.phase === 'discussion'}
-			<Discussion
-				view={game.view}
-				{screen}
-				{play}
-				waiting={{ mark: waiting('mark'), ready: waiting('ready') }}
-				{note}
-			/>
+			<Discussion view={game.view} {screen} {play} marking={waiting('mark')} />
 		{:else if game.phase === 'vote'}
 			<Vote
 				view={game.view}
