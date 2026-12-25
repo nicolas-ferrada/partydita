@@ -2,7 +2,7 @@
 	// A player as the clues show them: their avatar, their name, and their clues this round, a missed
 	// turn as "no clue", ringed inside its edge in the tip's pink while it's their turn. Its words say
 	// it as a whole to screen readers. On a phone, a row of the clues' group, the clues at its end,
-	// quieter. On a computer, a card of the clues' grid: the name with their points at its end, and
+	// quieter, or at a table too long for that, a card two to a row, the clues under the name. On a computer, a card of the clues' grid: the name with their points at its end, and
 	// under it the clues, big, or, until they have one, that they're writing one or wait for their
 	// turn; its words say it's their turn all the same, which the ring shows.
 	import { Face, pointsOf } from '@partydita/game-kit';
@@ -15,12 +15,15 @@
 		view,
 		play,
 		points,
+		paired = false,
 	}: {
 		id: string;
 		view: Pick<ImpostorView, 'clues' | 'currentTurn' | 'order'>;
 		play: Play;
 		/** Their points, which a computer's card shows, or null where the game shows none. */
 		points: number | null;
+		/** On a phone, a card two to a row, the clues under the name, rather than a row of the group. */
+		paired?: boolean;
 	} = $props();
 
 	const clues = $derived(cluesOf(view, id));
@@ -35,7 +38,7 @@
 	);
 </script>
 
-<div class={{ row: true, turn }} role="group" aria-label={label}>
+<div class={{ row: true, turn, paired }} role="group" aria-label={label}>
 	<Face seat={play.seatOf(id)} />
 	<span class="name">{play.labelOf(id)}</span>
 	{#if scored !== ''}
@@ -104,6 +107,25 @@
 
 	.missed {
 		font-style: italic;
+	}
+
+	/* Two to a row on a phone: a card, its clues on a line of their own under the face and the name. */
+	:global(html:not([data-layout='computer'])) .paired {
+		flex-wrap: wrap;
+		align-content: center;
+		gap: var(--ui-space-1) var(--ui-space-2);
+		height: 100%;
+		padding: var(--ui-space-2) var(--ui-space-3);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+	}
+
+	:global(html:not([data-layout='computer'])) .paired .clues {
+		flex-basis: 100%;
+		justify-content: flex-start;
+		max-width: none;
+		color: var(--ui-text);
+		text-align: start;
 	}
 
 	/* On a computer, a card of its own in the grid: the face, the name and the points on its first

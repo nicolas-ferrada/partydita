@@ -53,6 +53,10 @@
 		help?: Snippet;
 	} = $props();
 
+	// With neither points, a timer nor a category, a second row would hold the rules' button alone: it
+	// goes at the title's row's end, and what the game shows under the header gets the height.
+	const oneRow = $derived(score === undefined && deadline === null && category === undefined);
+
 	// The title keeps the room over the points' row: what the chip gains floats beside it.
 	floatGainsBeside();
 </script>
@@ -61,7 +65,7 @@
 	{#if lead}
 		<div class="lead">{@render lead()}</div>
 	{/if}
-	<div class="main">
+	<div class={{ main: true, one: oneRow }}>
 		{#if title !== null || aside}
 			<div class="top">
 				{#if title !== null}
@@ -111,6 +115,22 @@
 		flex: 1;
 		flex-direction: column;
 		min-width: 0;
+	}
+
+	.one {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--ui-space-2);
+	}
+
+	.one > .top {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.one > .tools {
+		flex: none;
+		margin: 0 0 0 auto;
 	}
 
 	/* The title and, at the row's end, the round's chip or what the game draws there, each in the

@@ -2690,7 +2690,6 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each player stepping aside only on their own screen, the others drawn where they tell:** two who never tell, as a bot or a player in the 2D plaza, stay one inside the other, and every walk that arrives late shows them so meanwhile.
   - **Changing the walk's shape,** to tell who steps aside: the room passes walks on knowing nothing of the plaza, and every screen already has what it needs to work it out.
 
-
 ## 2026-11-18 · A launch is a spring and a run back [D]
 
 - **Decision [D]:** the founder tried the launch to the fountain and found it read as levitation, lifted off the seat and carried back in a hop; they asked for a spring under the pouf that throws the impostor, and the impostor running back to their pouf on foot, wet: the run back is the joke (`architecture.md` § 3.4).
@@ -4496,6 +4495,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected:** 3, which never repeats a microgame of the match's last ¡Cambio! round, but plays 6 s less.
 - [M: unit tests, on a round of 4: what it says before its block, each one's tally and total. `npm run check:a11y -- --state cambio`, and its screenshots. Not tested on a real phone or on Discord.]
 
+## 2026-12-25 · On a phone, what a game asks for never waits below a scroll [D]
+
+- **Decision:** the founder's call, after playing in person with a big group on their own phones: nobody found where to write their clue in the Impostor, since the field was under the list of players and had to be scrolled to. Whatever a phase asks of the player stays fixed in sight on a phone, and the rest scrolls behind it.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The Impostor's clue** goes in the frame's foot, as a sheet at the screen's foot, with a pink top edge on the player's own turn; so do whose turn it is and the host's "Skip". "Ready to vote" and "Vote now" share a row there, in the discussion.
+  - **More than four players go two to a row,** in the clues, the discussion and the vote, and in the discussion, how many point at each goes under their clues, on a line of its own.
+  - **The 3D strip shrinks to its band** while the Impostor's clues, discussion and vote are on, as other games' busy phases do, and the countdown to the vote is the header's chip alone, rather than a second one, big, under it.
+  - **The header is one row** where a game shows no points, time nor category, and the host's "End game" is a round cross on a phone. Both give their height to the phase: ¡Cambio!'s square, whose side is what the height leaves it, grows with it.
+  - **The notices at a table** (who hosts, that a stream ended, that one of Partydita's team came in) show over the header rather than over the foot, where they'd cover the field for 4 s.
+- **On ¡Cambio!'s square,** which looked tiny on several iPhones: it's as wide as the height left lets it be, and an iPhone in Safari has less of it than an Android of the same width, with two rows of players from seven on, and the match's banner in the Zapping. With nine players, its side goes from 247 to 277 CSS px at 375×553, 319 to 343 at 375×629 and 354 to 358, the whole width, at 390×664; in the Zapping, 267 to 301 at 375×629 and 302 to 336 at 390×664, and the same 247 at 375×553.
+- **Rejected:**
+  - **Scrolling to the field as the turn comes:** the player who scrolls back to read the clues loses it again.
+  - **The field over the clues,** at the top: far from the thumb and from the keyboard, and the word's card would go under it.
+- **What it amends:** 2026-11-08's strip on phones, which the Impostor kept whole; and 2026-12-11's "The host's crown over their name…", whose notice at a table sat at the foot.
+- [M: headless WebKit and Chromium at 375×553, 375×629, 390×664 and 412×785 with touch, with nine and with twelve players, the 3D plaza on: the clue's field whole in sight in every one, at 574 px of 664 where it was at 1,198. `npm run check:a11y` on the Impostor's, ¡Cambio!'s and the notices' states. Not tested on a real iPhone.]
+
 ## 2026-12-25 · The Daily Trivia offers itself to a group after its third game [D]
 
 - **Decision:** the founder's call. A group that has played three games of its night in a Discord server's channel is offered to have the Daily Trivia arrive there every day, between games. Until now only a finished Daily Trivia's result offered it (2026-12-05, "The Daily Trivia offers itself to a server's channel"), which stays as it was. These are the main agent's calls within it, which the founder may still change (`architecture.md` § 3.23):
@@ -4506,13 +4521,13 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Asked of the server as the third game runs:** the answer is there as the lobby comes back, and the card doesn't push the lobby down under a finger.
   - **One close for both places:** whoever doesn't want it says so once.
 - **Why:** the group that is having a good time together is the one that would want a reason to come back tomorrow, and it may never open the Daily Trivia to meet the offer there.
-- **What it costs:** at most one call to the server per page, as before, now also for those who play a night and not the Daily Trivia. SIZE_LINE
+- **What it costs:** at most one call to the server per page, as before, now also for those who play a night and not the Daily Trivia. The entry grows by 0.10 KB brotli, 250.60 to 250.70 KB of its 251 KB [M: `npm run check:size`, 2026-12-25, on `dev` at fde798d8 and on the branch].
 - **Rejected alternatives:**
   - **On the room's panel, as a card of its own beside the community's:** nobody meets it who doesn't open the panel.
   - **Over the podium:** it would compete with the result, and with "Play again".
   - **Only to the host:** whoever hosts a night isn't always who manages the server.
 - **What it doesn't know:** whether the server already gets the Daily Trivia in another of its channels. The answer to the ask doesn't say it, and adding it here moves it.
-- TEST_LINE
+- [M: unit tests: when it shows and when the server is asked; the card drawn for the host and for everyone else, in the three languages. `npm run check:a11y -- --state table/lobby-channel`, inside a faked Discord, its screenshots, and by hand there, at 339×660 too, and that closing it takes it away and leaves the focus on the table. Not tested inside Discord, nor adding the app to a real server from it.]
 
 ## Open
 

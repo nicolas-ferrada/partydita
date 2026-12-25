@@ -1,8 +1,10 @@
 <script lang="ts">
-	// The host's "End game" in a game's header, as the production client's: a small secondary button,
-	// which opens the question it asks first (`EndGameDialog.svelte`), whose own "End game", the one
+	// The host's "End game" in a game's header: round, a cross alone, on a phone, where its words took a
+	// row of the header by themselves, over every phase; and its words beside the cross on a computer. It
+	// opens the question it asks first (`EndGameDialog.svelte`), whose own "End game", the one
 	// that can't be undone, is in danger's look.
-	import GameButton from './GameButton.svelte';
+	import IconButton from './IconButton.svelte';
+	import { ICONS } from './icons';
 	import type { KitTranslate } from './texts';
 
 	let {
@@ -18,4 +20,11 @@
 	} = $props();
 </script>
 
-<GameButton look="secondary" small narrow {disabled} {onclick}>{kit('kit.endGame')}</GameButton>
+<IconButton
+	icon={ICONS.close}
+	label={kit('kit.endGame')}
+	haspopup="dialog"
+	words
+	{disabled}
+	{onclick}
+/>
