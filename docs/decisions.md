@@ -4547,9 +4547,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **On the room's panel, as a card of its own beside the community's:** nobody meets it who doesn't open the panel.
   - **Over the podium:** it would compete with the result, and with "Play again".
   - **Only to the host:** whoever hosts a night isn't always who manages the server.
-  - **Asking the server as the third game runs,** so that only a group that gets there asks: following the night while a game runs takes code in the entry, which had 60 bytes left.
+  - **Asking the server as the third game runs,** so that only a group that gets there asks: the table's code isn't there while a game runs, so the entry would follow the night for it, on every device, Discord's or not, to spare a call.
 - **What it doesn't know:** whether the server already gets the Daily Trivia in another of its channels. The answer to the ask doesn't say it, and adding it here moves it.
 - [M: unit tests: when it shows and which groups ask the server; the card drawn for the host and for everyone else, in the three languages. `npm run check:a11y -- --state table/lobby-channel`, inside a faked Discord, its screenshots, and by hand there, at 339×660 too, and that closing it takes it away and leaves the focus on the table. Not tested inside Discord, nor adding the app to a real server from it.]
+
+## 2026-12-25 · The games' options come with the table
+
+- **Decision:** the games' options, with their readers, their builders and their presets, leave the entry and come with the table's chunk, which is what sends each game's quick pace (`architecture.md` § 6, #1189).
+- **Why:** the entry had 0.03 KB left of its 251 KB, and the commit's and the chunks' names move it by about 0.1 KB from one build to the next: `dev` went over it, 251.02 KB, with nothing wrong in the change merged. Now it weighs 247.08 KB.
+- **What it amends:** 2026-12-13's "The texts the first screen doesn't show come after it", which left them in, since the host's press would wait for each game's chunk. The table's own chunk holds them instead, and there's no press on a tile without it, so nothing waits.
+- **What it costs:** a file of 3.70 KB the table asks for with its own, which was in the entry before. A game that joins the contract says its pace in `pickGame.ts`, or that it has none, or it doesn't compile.
+- **Rejected alternatives:**
+  - **Raising the budget:** there was something to take out, and the founder's call is to keep it.
+  - **Each game's options in a chunk of its own,** as the bundler makes them by itself: eight more files for the table to ask for.
 
 ## Open
 

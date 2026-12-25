@@ -1067,9 +1067,8 @@ const ROOM: readonly State[] = [
 	// first, as it would alone, naming the nickname Beto would play under, since going shows it to
 	// people from other servers, and in the same question, that he'd leave the room.
 	stateOf('activity/ways/ask', named('room.publicConfirm', 'alertdialog'), {
+		...IN_CHANNEL,
 		room: { ...LOBBY_ROOM, at: ACTIVITY_ROOM, mine: true },
-		answers: ACTIVITY_ANSWERS,
-		discord: { people: 3 },
 		steps: [OPEN_ROOM, { press: `${OTHER_ROOMS} .way:has(.chip)` }],
 	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
