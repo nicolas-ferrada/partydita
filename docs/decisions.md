@@ -4501,7 +4501,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** the founder's call, after playing in person with a big group on their own phones: nobody found where to write their clue in the Impostor, since the field was under the list of players and had to be scrolled to. Whatever a phase asks of the player stays fixed in sight on a phone, and the rest scrolls behind it.
 - **How,** the agent's calls within it, which the founder may still change:
   - **The Impostor's clue** goes in the frame's foot, as a sheet at the screen's foot, with a pink top edge on the player's own turn; so do whose turn it is and the host's "Skip". "Ready to vote" and "Vote now" share a row there, in the discussion.
-  - **More than four players go two to a row,** in the clues and the vote, as they already did in the discussion.
+  - **More than four players go two to a row,** in the clues, the discussion and the vote, and in the discussion, how many point at each goes under their clues, on a line of its own.
   - **The 3D strip shrinks to its band** while the Impostor's clues, discussion and vote are on, as other games' busy phases do, and the countdown to the vote is the header's chip alone, rather than a second one, big, under it.
   - **The header is one row** where a game shows no points, time nor category, and the host's "End game" is a round cross on a phone. Both give their height to the phase: ¡Cambio!'s square, whose side is what the height leaves it, grows with it.
   - **The notices at a table** (who hosts, that a stream ended, that one of Partydita's team came in) show over the header rather than over the foot, where they'd cover the field for 4 s.

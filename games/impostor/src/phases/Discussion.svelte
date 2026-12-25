@@ -119,6 +119,17 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
+	/* Half as wide, a card has no room for how many point at them beside the name and the clues: on
+	   a line of its own under them, its words whole. */
+	:global(html:not([data-layout='computer'])) .paired :global(.row) {
+		flex-wrap: wrap;
+		row-gap: var(--ui-space-2);
+	}
+
+	:global(html:not([data-layout='computer'])) .paired :global(.who) {
+		flex-basis: 50%;
+	}
+
 	/* On a computer, a card each, three to a row, as tall as one another. */
 	:global(html[data-layout='computer']) .rows {
 		display: grid;
