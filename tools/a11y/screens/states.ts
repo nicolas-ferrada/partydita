@@ -562,7 +562,32 @@ const SHELL: readonly State[] = [
 		account: null,
 		room: OWN_ROOM,
 		answers: guestEntryAnswers(),
-		steps: [press('entry.withFriends'), { send: changeTo(OWN_ROOM) }],
+		steps: [press('entry.createRoom'), { send: changeTo(OWN_ROOM) }],
+	}),
+	// Its way with a friend's room's code: the code's field, focused, and "Join"; and "Join" pressed
+	// with what's no code, which says so under the field, that takes the focus back.
+	stateOf('entry/code', '.entry .code input:focus', {
+		account: null,
+		steps: [press('room.haveCode')],
+	}),
+	stateOf('entry/code/bad', '.entry .code [role="alert"]', {
+		account: null,
+		steps: [
+			press('room.haveCode'),
+			{ type: { into: named('room.code', 'textbox'), text: 'km' } },
+			press('room.join'),
+		],
+	}),
+	// The code typed, and "Join": in as a guest, in the friend's room, at once.
+	stateOf('entry/code/join', `button.chip.room:has(.dot):has-text("${FRIENDS_CODE}")`, {
+		account: null,
+		room: OWN_ROOM,
+		answers: [...guestEntryAnswers(), ...FRIENDS_ROOM],
+		steps: [
+			press('room.haveCode'),
+			{ type: { into: named('room.code', 'textbox'), text: FRIENDS_CODE.toLowerCase() } },
+			press('room.join'),
+		],
 	}),
 	// The same way for a provider's sign-in: the switch over the providers' buttons, turned on, which
 	// their press would go by. The provider's round trip itself leaves the page.
@@ -1188,6 +1213,12 @@ const ROOM: readonly State[] = [
 	stateOf('room/leave-public', named('room.leaveConfirm', 'alertdialog'), {
 		room: { ...OWN_ROOM, public: true },
 		steps: [OPEN_ROOM, press('room.leave')],
+	}),
+	// "I have a code" beside the room's chip, with nobody else in the room: Friends, the code's field
+	// taking the focus.
+	stateOf('room/have-code', '[role="dialog"] .code input:focus', {
+		room: OWN_ROOM,
+		steps: [press('room.haveCode')],
 	}),
 	// "Join with a code" in the room's panel, with a code that finds no room: it says so under the
 	// field, which takes the focus back, and the player stays. Escape closes Friends back to the chip.
