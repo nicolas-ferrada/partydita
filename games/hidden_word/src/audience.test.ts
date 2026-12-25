@@ -165,10 +165,10 @@ describe('someone in the audience, off the seat’s turn', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(audienceSnapshotOf('word_result'), texts);
 			expect(html, language).not.toContain(texts('result.ready', { ready: 1, total: 4 }));
-			expect(html, language).not.toMatch(/class="ready/);
+			expect(html, language).not.toMatch(/class="foot/);
 		}
 		// A player still is.
-		expect(draw(snapshotOf('word_result'))).toMatch(/class="ready/);
+		expect(draw(snapshotOf('word_result'))).toContain(t('result.ready', { ready: 1, total: 4 }));
 	});
 });
 

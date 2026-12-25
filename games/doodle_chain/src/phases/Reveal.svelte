@@ -4,19 +4,14 @@
 	// again stroke by stroke, then stays. A description that rescued words lights them up, in it and
 	// in the phrase drawn, with what they gave, and to whom: who described, and who drew where a
 	// person did. A seated person gives one "me encanta" per album, which they may move, to another
-	// person's step shown. The host's "Next" hurries the album on. The album's drawings are asked of
+	// person's step shown. The host's "Next" sits under what scrolls (NextFoot.svelte). The album's drawings are asked of
 	// the room as it comes on screen, ahead of their steps, but those the player reported. A member
 	// may report another person's drawing, and the host hide any, each asking first, over the game's
 	// screen; one gone says so in its place. A round of the Zapping shows each album as one card, with
 	// no owner's line, since its phrase says who wrote it: the phrase with the drawing as it replays,
 	// then the description.
-	import { GameButton, lessMotion, serverNow } from '@partydita/game-kit';
-	import {
-		doodleLike,
-		doodleNext,
-		type DoodleChainPhaseViews,
-		type DoodleStep,
-	} from '@partydita/protocol';
+	import { lessMotion, serverNow } from '@partydita/game-kit';
+	import { doodleLike, type DoodleChainPhaseViews, type DoodleStep } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { likeable, likes } from '../likes';
 	import { goneOf, hideable, reportable } from '../moderation';
@@ -30,7 +25,6 @@
 		screen,
 		play,
 		liking,
-		hurrying,
 		reported,
 		hiding,
 		acted,
@@ -42,8 +36,6 @@
 		play: Play;
 		/** A "me encanta" is on its way. */
 		liking: boolean;
-		/** The host's "Next" is on its way. */
-		hurrying: boolean;
 		/** The drawings the player reported, by blob id, gone from their screen. */
 		reported: ReadonlySet<string>;
 		/** The host's hiding of a drawing is on its way. */
@@ -104,12 +96,6 @@
 		play.sound.play('tap');
 		void play.send('like', doodleLike(index, step));
 	};
-
-	const next = (): void => {
-		if (!screen.live || hurrying) return;
-		play.sound.play('tap');
-		void play.send('next', doodleNext(index, on.step));
-	};
 </script>
 
 <div class="reveal">
@@ -149,13 +135,6 @@
 			</li>
 		{/each}
 	</ol>
-	{#if screen.hosting}
-		<div class="next">
-			<GameButton look="secondary" disabled={!screen.live || hurrying} onclick={next}>
-				{play.t('reveal.next')}
-			</GameButton>
-		</div>
-	{/if}
 </div>
 
 <style>

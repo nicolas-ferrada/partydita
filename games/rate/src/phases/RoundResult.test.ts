@@ -272,6 +272,12 @@ describe('the round’s result', () => {
 		expect(readyButton(draw(at(RESULT, { live: false })))).toContain('disabled');
 	});
 
+	it('keeps “Ready” in the foot, in sight under what scrolls', () => {
+		const html = draw(at());
+		expect(readyButton(html.slice(html.indexOf('class="foot')))).toBeDefined();
+		expect(readyButton(html.slice(0, html.indexOf('class="foot')))).toBeUndefined();
+	});
+
 	it('gives no “Ready” to one who watches', () => {
 		expect(readyButton(draw(at(RESULT, { you: ZOE, own: null })))).toBeUndefined();
 		expect(
@@ -301,7 +307,7 @@ describe('while the round’s moment plays', () => {
 			memory: FORGETFUL,
 		};
 		return render(RoundResult, {
-			props: { view: screen.game.view, screen, play, board, sending: false },
+			props: { view: screen.game.view, play, board },
 		}).body.replace(/<!--.*?-->/g, '');
 	};
 
@@ -310,7 +316,6 @@ describe('while the round’s moment plays', () => {
 		expect(rowsOf(held, 'ranked')).toEqual([]);
 		expect(held).toContain('style="min-height: 192px;');
 		expect(highlightsIn(held)).toHaveLength(3);
-		expect(readyButton(held)).toBeDefined();
 		expect(rowsOf(drawHeld(true), 'ranked')).toHaveLength(4);
 	});
 });
