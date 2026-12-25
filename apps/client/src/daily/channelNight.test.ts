@@ -1,12 +1,11 @@
 // When a group is offered the Daily Trivia for its Activity's channel: in its room's lobby, once the
 // night has played three games as the room counts them, with someone else there; never while a game
 // runs, in a public room, to the audience, or where the channel already gets it. The server is asked
-// as the third game runs, so that the offer is there once it ends.
-import type { RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
+// from the group's first lobby on, so that the offer is there once the third game ends.
+import type { RoomSnapshot } from '@partydita/core';
 import type { GameState, RoomPlayer } from '@partydita/protocol';
-import { describe, expect, it, vi } from 'vitest';
-import type { RoomsState } from '../rooms';
-import { followNightChannel, offersChannelIn } from './channelNight';
+import { describe, expect, it } from 'vitest';
+import { isGroupIn, offersChannelIn } from './channelNight';
 import type { DailyCard } from './dailyStatus';
 import { TODAY } from './fixtures';
 
@@ -101,63 +100,17 @@ describe('offersChannelIn', () => {
 	});
 });
 
-describe('followNightChannel', () => {
-	/** A page in no room yet, and the way into one, which tells each change of it. */
-	function follow() {
-		let toRoom: ((state: RoomsState) => void) | undefined;
-		let toStay: ((state: RoomConnectionState) => void) | undefined;
-		const ask = vi.fn();
-		const stop = followNightChannel({
-			rooms: {
-				subscribe(run) {
-					toRoom = run;
-					run({ kind: 'none' } as unknown as RoomsState);
-					return () => {
-						toRoom = undefined;
-					};
-				},
-			},
-			channel: { ask },
-		});
-		const enter = (room: RoomSnapshot): void => {
-			const connection = {
-				subscribe(run: (state: RoomConnectionState) => void) {
-					toStay = run;
-					run({ phase: 'in', room });
-					return () => {
-						toStay = undefined;
-					};
-				},
-			} as unknown as RoomConnection;
-			toRoom?.({ kind: 'room', connection } as unknown as RoomsState);
-		};
-		const tell = (room: RoomSnapshot): void => toStay?.({ phase: 'in', room });
-		return { ask, stop, enter, tell };
-	}
-
-	it('asks the server as the third game runs, before the lobby offers it', () => {
-		const { ask, enter, tell } = follow();
-		enter(roomAt({ played: 0 }));
-		tell(roomAt({ played: 1, game: QUIZ }));
-		tell(roomAt({ played: 2 }));
-		expect(ask).not.toHaveBeenCalled();
-		tell(roomAt({ played: 2, game: QUIZ }));
-		expect(ask).toHaveBeenCalled();
+describe('isGroupIn', () => {
+	it('is so from the first lobby with another person in it, for the server to be asked in time', () => {
+		expect(isGroupIn(roomAt({ played: 0 }))).toBe(true);
+		expect(isGroupIn(roomAt({ played: 0, game: QUIZ }))).toBe(true);
 	});
 
-	it('asks as a player comes into a night that far', () => {
-		const { ask, enter } = follow();
-		enter(roomAt({ played: 6 }));
-		expect(ask).toHaveBeenCalled();
-	});
-
-	it('asks nothing in a public room, for the audience or alone, nor once stopped', () => {
-		const { ask, stop, enter, tell } = follow();
-		enter(roomAt({ open: true }));
-		tell(roomAt({ audience: true }));
-		tell(roomAt({ players: [person('luna')] }));
-		stop();
-		tell(roomAt());
-		expect(ask).not.toHaveBeenCalled();
+	it('is not so alone, with a bot, in a public room or for the audience', () => {
+		const alone = [person('luna')];
+		expect(isGroupIn(roomAt({ players: alone }))).toBe(false);
+		expect(isGroupIn(roomAt({ players: [...alone, person('@bot:1', 'bot')] }))).toBe(false);
+		expect(isGroupIn(roomAt({ open: true }))).toBe(false);
+		expect(isGroupIn(roomAt({ audience: true }))).toBe(false);
 	});
 });

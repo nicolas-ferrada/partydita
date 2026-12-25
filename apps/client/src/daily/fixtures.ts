@@ -10,7 +10,7 @@ import type {
 	DailyStatus,
 	DailyStep,
 } from '@partydita/protocol';
-import type { NightChannel } from './channelNight';
+import type { NightDaily } from './channelNight';
 import type { ChannelOffer } from './dailyChannel';
 import { CHECK_ICON, CLOSE_ICON } from './dailyIcons';
 import type { PlayedStatus } from './dailyStatus';
@@ -155,7 +155,7 @@ export const squares = (html: string) =>
 	}));
 
 /** The offer for the Activity's channel as `offer` says, for the table, today's not known yet. */
-export function nightChannelOf(offer: ChannelOffer): NightChannel {
+export function nightDailyOf(offer: ChannelOffer): NightDaily {
 	const holds = <T>(state: T) => ({
 		state,
 		subscribe(run: (state: T) => void) {
@@ -165,6 +165,6 @@ export function nightChannelOf(offer: ChannelOffer): NightChannel {
 	});
 	return {
 		channel: { ...holds(offer), ask() {}, open() {}, close() {} },
-		daily: holds({ kind: 'unknown' }),
+		status: holds({ kind: 'unknown' }),
 	};
 }

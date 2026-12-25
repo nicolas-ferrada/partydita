@@ -2690,6 +2690,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each player stepping aside only on their own screen, the others drawn where they tell:** two who never tell, as a bot or a player in the 2D plaza, stay one inside the other, and every walk that arrives late shows them so meanwhile.
   - **Changing the walk's shape,** to tell who steps aside: the room passes walks on knowing nothing of the plaza, and every screen already has what it needs to work it out.
 
+
 ## 2026-11-18 · A launch is a spring and a run back [D]
 
 - **Decision [D]:** the founder tried the launch to the fountain and found it read as levitation, lifted off the seat and carried back in a hop; they asked for a spring under the pouf that throws the impostor, and the impostor running back to their pouf on foot, wet: the run back is the joke (`architecture.md` § 3.4).
@@ -4538,16 +4539,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **To every member, the host or not:** the app can't tell who manages the server, so a line under the question says that whoever does adds it, before anyone presses. It amends 2026-12-05's "no line on who can complete it" here, where most who read it can't. A short screen keeps that line for screen readers alone, and there Discord's page says it.
   - **The night's games are the room's own count,** as everything about the night reads it, and there each round of a Zapping is a game: a whole Zapping is enough by itself. A count of the app's own would differ between two people who came in at different times.
   - **Only in a private room with another person in it:** the strangers of a public room aren't the server's people, and someone alone has nobody to agree with.
-  - **Asked of the server as the third game runs:** the answer is there as the lobby comes back, and the card doesn't push the lobby down under a finger.
+  - **Asked of the server from the group's first lobby on:** the answer is there before the card's time, and the card doesn't push the lobby down under a finger.
   - **One close for both places:** whoever doesn't want it says so once.
 - **Why:** the group that is having a good time together is the one that would want a reason to come back tomorrow, and it may never open the Daily Trivia to meet the offer there.
-- **What it costs:** at most one call to the server per page, as before, now also for those who play a night and not the Daily Trivia. The entry grows by 0.10 KB brotli, 250.60 to 250.70 KB of its 251 KB [M: `npm run check:size`, 2026-12-25, on `dev` at fde798d8 and on the branch].
+- **What it costs:** at most one call to the server per page, as before, now also for those who sit at a table with someone in an Activity and don't play the Daily Trivia. The entry doesn't grow: the table's chunk carries it, 250.94 KB on `dev` at 2175bdbd and 250.93 KB with it, of its 251 KB [M: `npm run check:size`, 2026-12-25].
 - **Rejected alternatives:**
   - **On the room's panel, as a card of its own beside the community's:** nobody meets it who doesn't open the panel.
   - **Over the podium:** it would compete with the result, and with "Play again".
   - **Only to the host:** whoever hosts a night isn't always who manages the server.
+  - **Asking the server as the third game runs,** so that only a group that gets there asks: following the night while a game runs takes code in the entry, which had 60 bytes left.
 - **What it doesn't know:** whether the server already gets the Daily Trivia in another of its channels. The answer to the ask doesn't say it, and adding it here moves it.
-- [M: unit tests: when it shows and when the server is asked; the card drawn for the host and for everyone else, in the three languages. `npm run check:a11y -- --state table/lobby-channel`, inside a faked Discord, its screenshots, and by hand there, at 339×660 too, and that closing it takes it away and leaves the focus on the table. Not tested inside Discord, nor adding the app to a real server from it.]
+- [M: unit tests: when it shows and which groups ask the server; the card drawn for the host and for everyone else, in the three languages. `npm run check:a11y -- --state table/lobby-channel`, inside a faked Discord, its screenshots, and by hand there, at 339×660 too, and that closing it takes it away and leaves the focus on the table. Not tested inside Discord, nor adding the app to a real server from it.]
 
 ## Open
 

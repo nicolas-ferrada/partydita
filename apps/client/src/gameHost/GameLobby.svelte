@@ -14,7 +14,7 @@
 	import { fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import type { NightChannel } from '../daily/channelNight';
+	import type { NightDaily } from '../daily/channelNight';
 	import GameChoice from './GameChoice.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
@@ -31,7 +31,7 @@
 		launch,
 		creating,
 		shaped = false,
-		nightChannel,
+		daily,
 		relaunch,
 		onReady,
 	}: {
@@ -54,8 +54,8 @@
 		creating?: boolean | undefined;
 		/** Whether the table's shape showed already while this code came: it shows at once. */
 		shaped?: boolean;
-		/** The offer of the Daily Trivia for the Activity's channel, and today's, between games. */
-		nightChannel: NightChannel;
+		/** Today's Daily Trivia and its offer for the Activity's channel, for a group between games. */
+		daily: NightDaily;
 		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
 		relaunch: Platform['relaunch'];
 		/** Told whether what it shows is there, its wait over, each time that changes. */
@@ -161,7 +161,7 @@
 						{launch}
 						covered={held}
 						onComing={report}
-						{nightChannel}
+						{daily}
 						{relaunch}
 					/>
 				{/if}

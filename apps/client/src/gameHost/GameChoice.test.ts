@@ -7,7 +7,7 @@ import type { RoomPlayer } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { ChannelOffer } from '../daily/dailyChannel';
-import { nightChannelOf } from '../daily/fixtures';
+import { nightDailyOf } from '../daily/fixtures';
 import { fakeCard } from './fakeCard';
 import GameChoice from './GameChoice.svelte';
 import type { LaunchedLobby } from './lobby';
@@ -91,7 +91,7 @@ function draw(
 			live: true,
 			connection: {} as RoomConnection,
 			launch: () => launched,
-			nightChannel: nightChannelOf(offer),
+			daily: nightDailyOf(offer),
 			relaunch: {
 				available: true,
 				label: 'newVersion.reload',

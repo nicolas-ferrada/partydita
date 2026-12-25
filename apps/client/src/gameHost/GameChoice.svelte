@@ -32,7 +32,7 @@
 		tileSays,
 		type TileSays,
 	} from './choice';
-	import { offersChannelIn, type NightChannel } from '../daily/channelNight';
+	import { isGroupIn, offersChannelIn, type NightDaily } from '../daily/channelNight';
 	import DailyChannelOffer from '../daily/DailyChannelOffer.svelte';
 	import NightLine from '../NightLine.svelte';
 	import { nightStandingOf } from '../nightStanding';
@@ -55,7 +55,7 @@
 		launch,
 		covered = false,
 		onComing,
-		nightChannel,
+		daily,
 		relaunch,
 	}: {
 		i18n: I18n;
@@ -72,8 +72,8 @@
 		covered?: boolean;
 		/** Whether the choice is still on its way, each time that may change: a pick or its lobby. */
 		onComing?: ((coming: boolean) => void) | undefined;
-		/** The offer of the Daily Trivia for the Activity's channel, and today's, between games. */
-		nightChannel: NightChannel;
+		/** Today's Daily Trivia and its offer for the Activity's channel, for a group between games. */
+		daily: NightDaily;
 		/** The platform's way to leave this version for the newer one, where a game's module is gone. */
 		relaunch: Platform['relaunch'];
 	} = $props();
@@ -86,8 +86,13 @@
 	const shows = $derived(choiceShows(games, room.view.selectedGame));
 	const order = $derived(tileOrder(games));
 	const standing = $derived(nightStandingOf(room));
-	const today = $derived(fromStore(nightChannel.daily));
+	const today = $derived(fromStore(daily.status));
 	const offersChannel = $derived(offersChannelIn(room, today.current));
+	// Asked before its time, so that it comes with the lobby: once a page, however many times told.
+	const grouped = $derived(isGroupIn(room));
+	$effect(() => {
+		if (grouped) daily.channel.ask();
+	});
 	let stage = $state<TableStage>();
 	// The player's pick, which the room decides on, and why it didn't, until the next one.
 	const requests = untrack(() => createLobbyRequests<'game'>((action) => connection.act(action)));
@@ -193,12 +198,7 @@
 			<NightLine {i18n} {standing} />
 		{/if}
 		{#if offersChannel && !covered}
-			<DailyChannelOffer
-				{i18n}
-				channel={nightChannel.channel}
-				night
-				onClosed={() => stage?.focus()}
-			/>
+			<DailyChannelOffer {i18n} channel={daily.channel} night onClosed={() => stage?.focus()} />
 		{/if}
 	{/snippet}
 	{#if shows.kind === 'lobby'}
