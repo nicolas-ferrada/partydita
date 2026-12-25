@@ -92,6 +92,6 @@
 	/* On a phone, as large as leaves the field, "Listo" and who's done in sight under it, about 170 px
 	   with the body's padding: whoever describes never scrolls between the drawing and the field. */
 	:global(html:not([data-layout='computer'])) .drawing {
-		width: min(100%, max(160px, var(--kit-body, 100dvh) - 170px));
+		width: min(100%, max(160px, var(--kit-body, 100dvh / var(--ui-scale)) - 170px));
 	}
 </style>
