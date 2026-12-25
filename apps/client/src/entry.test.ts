@@ -137,19 +137,24 @@ describe('the entry drawn', () => {
 		(/<p class="consent[^"]*"[^>]*>(.*?)<\/p>/s.exec(html)?.[1] ?? '').replace(/<[^>]+>/g, '');
 
 	it.each(LOCALES)(
-		'offers a room with friends under "Play" without a link, the consent naming both, in %s',
+		'offers a room of their own, and a friend’s by its code, under "Play" without a link, the consent naming what gets in, in %s',
 		(locale) => {
 			const t = translator(locale);
 			const html = entryIn(locale, undefined);
 			const buttons = buttonsOf(html);
 			const play = buttons.indexOf(t('entry.play'));
 			expect(play).toBeGreaterThan(-1);
-			expect(buttons[play + 1]).toBe(t('entry.withFriends'));
+			expect(buttons.slice(play + 1, play + 3)).toEqual([
+				t('entry.createRoom'),
+				t('room.haveCode'),
+			]);
+			// The code's field, only once asked for.
+			expect(html).not.toContain(t('room.code'));
 			const consent = consentOf(html);
 			expect(consent).toContain(
-				t('entry.playOrFriends', { play: t('entry.play'), friends: t('entry.withFriends') }),
+				t('entry.playOrFriends', { play: t('entry.play'), friends: t('entry.createRoom') }),
 			);
-			// Both are described by what pressing them accepts.
+			// Both that get in are described by what pressing them accepts.
 			const accepting = /aria-describedby="([^"]+-accepting)"/.exec(html)?.[1];
 			expect(accepting).toBeDefined();
 			expect(html.split(`aria-describedby="${accepting}"`)).toHaveLength(3);
@@ -159,14 +164,15 @@ describe('the entry drawn', () => {
 	it.each(LOCALES)('offers no room with friends on a link’s entry, in %s', (locale) => {
 		const t = translator(locale);
 		const html = entryIn(locale, 'KMRT');
-		expect(buttonsOf(html)).not.toContain(t('entry.withFriends'));
-		expect(consentOf(html)).not.toContain(t('entry.withFriends'));
+		expect(buttonsOf(html)).not.toContain(t('entry.createRoom'));
+		expect(buttonsOf(html)).not.toContain(t('room.haveCode'));
+		expect(consentOf(html)).not.toContain(t('entry.createRoom'));
 		expect(consentOf(html)).toContain(t('entry.play'));
 	});
 
 	it('offers no room with friends where the app gives the entry no way to one', () => {
 		const t = translator('en');
-		expect(buttonsOf(entryIn('en', undefined, false))).not.toContain(t('entry.withFriends'));
+		expect(buttonsOf(entryIn('en', undefined, false))).not.toContain(t('entry.createRoom'));
 	});
 
 	/** The providers' switch to the way with friends, the words that name it and whether it's on. */
