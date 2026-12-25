@@ -143,6 +143,7 @@
 	import { stayInRoom, type Arrival, type Character, type PlazaGesture } from '@partydita/protocol';
 	import {
 		borderHeight,
+		Button,
 		ChunkFailureNote,
 		createSheetRoom,
 		IconButton,
@@ -273,7 +274,7 @@
 	import type { RoomMove } from './roomMove';
 	import type { RoomProfile } from './roomProfile';
 	import type { RoomPause } from './roomPause';
-	import type { Rooms } from './rooms';
+	import { othersHere, type Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
 	import type { SecretGames } from './secretGames';
 	import type { SessionConsent } from './sessionConsent';
@@ -1130,6 +1131,19 @@
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
 	const roomPublic = $derived(stayRoom?.view.public === true);
+	// "I have a code" beside the room's chip, while the player isn't with friends yet: in a public
+	// room, or with nobody else in theirs. Not in an Activity, whose friends are in the call. It opens
+	// Friends with the code's field taking the focus.
+	const codeOffered = $derived(
+		barShown &&
+			rooms.home === 'mine' &&
+			stayRoom !== undefined &&
+			(roomPublic || !othersHere(stayRoom)),
+	);
+	let codeFirst = $state(false);
+	$effect(() => {
+		if (!friendsOpen) codeFirst = false;
+	});
 	// A public room about to take its people to a fuller one, while the player is in it, with "Stay":
 	// among the notices in the plaza, and over the table's panel at a table, where the room's lobby
 	// may be.
@@ -1673,6 +1687,19 @@
 					/>
 				{/snippet}
 			</Wait>
+			{#if codeOffered}
+				<Button
+					variant="secondary"
+					small
+					haspopup="dialog"
+					onclick={() => {
+						codeFirst = true;
+						friends.setOpen(true);
+					}}
+				>
+					{i18n.t('room.haveCode')}
+				</Button>
+			{/if}
 			{#if dailyShown}
 				<DailyChip
 					{i18n}
@@ -2090,6 +2117,7 @@
 					copyLink={inRoom.copyLink}
 					publicInvite={inRoom.publicInvite}
 					inviteFirst={inviteFirst.current}
+					{codeFirst}
 					profile={inRoom.profile}
 					lastRoom={inRoom.lastRoom}
 					{community}

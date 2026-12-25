@@ -48,6 +48,7 @@
 	import GameOver from './phases/GameOver.svelte';
 	import Rating from './phases/Rating.svelte';
 	import Reveal from './phases/Reveal.svelte';
+	import ReadyFoot from './phases/ReadyFoot.svelte';
 	import RoundResult from './phases/RoundResult.svelte';
 	import Writing from './phases/Writing.svelte';
 	import type { Play } from './play';
@@ -174,6 +175,12 @@
 	/>
 {/snippet}
 
+{#snippet foot()}
+	{#if game?.phase === 'round_result'}
+		<ReadyFoot view={game.view} {screen} {play} sending={waiting('ready')} />
+	{/if}
+{/snippet}
+
 {#snippet secretCard()}
 	{#if secret}
 		<SecretCard {kit} memory={given.kitMemory}>
@@ -196,6 +203,9 @@
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
+		foot={game?.phase === 'round_result' && !screen.watching && !screen.inAudience
+			? foot
+			: undefined}
 		secret={secret ? secretCard : undefined}
 	>
 		{#snippet header()}
@@ -296,7 +306,7 @@
 		{:else if game.phase === 'reveal'}
 			<Reveal view={game.view} {play} />
 		{:else if game.phase === 'round_result'}
-			<RoundResult view={game.view} {screen} {play} board={!held} sending={waiting('ready')} />
+			<RoundResult view={game.view} {play} board={!held} />
 		{:else}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}

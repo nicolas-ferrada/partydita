@@ -175,6 +175,12 @@ describe('a word’s result', () => {
 		expect(readyButton(draw(snapshotOf('word_result', { live: false })))).toContain('disabled');
 	});
 
+	it('keeps “Ready” in the foot, in sight under what scrolls', () => {
+		const html = draw(snapshotOf('word_result'));
+		expect(readyButton(html.slice(html.indexOf('class="foot')))).toBeDefined();
+		expect(readyButton(html.slice(0, html.indexOf('class="foot')))).toBeUndefined();
+	});
+
 	it('gives no “Ready” to one who watches', () => {
 		expect(readyButton(draw(snapshotOf('word_result', { you: ZOE })))).toBeUndefined();
 		expect(
@@ -200,12 +206,11 @@ describe('a word’s result', () => {
 		};
 		const result = (ranking: boolean): string =>
 			render(WordResult, {
-				props: { view: game.view, screen, play, sending: false, short: false, ranking },
+				props: { view: game.view, play, short: false, ranking },
 			}).body.replace(/<!--.*?-->/g, '');
 		const held = result(false);
 		expect(rowsOf(held, 'ranked')).toEqual([]);
 		expect(held).toContain(t('result.guessed', { name: 'Beto' }));
-		expect(readyButton(held)).toBeDefined();
 		expect(rowsOf(result(true), 'ranked')).toHaveLength(4);
 	});
 });

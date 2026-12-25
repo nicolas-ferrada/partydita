@@ -57,6 +57,7 @@
 	import TurnCall from './parts/TurnCall.svelte';
 	import TurnOrder from './parts/TurnOrder.svelte';
 	import Podium from './phases/Podium.svelte';
+	import ReadyFoot from './phases/ReadyFoot.svelte';
 	import Turn from './phases/Turn.svelte';
 	import WordResult from './phases/WordResult.svelte';
 	import type { Play } from './play';
@@ -246,7 +247,7 @@
 	{/if}
 {/snippet}
 
-{#snippet keys()}
+{#snippet foot()}
 	{#if game?.phase === 'turn'}
 		<Keys
 			view={game.view}
@@ -260,6 +261,8 @@
 			short={layout.short}
 			onletter={pressed}
 		/>
+	{:else if game?.phase === 'word_result'}
+		<ReadyFoot view={game.view} {screen} {play} sending={waiting('ready')} />
 	{/if}
 {/snippet}
 
@@ -279,8 +282,11 @@
 		enter={game ? `${game.phase}:${game.view.round}` : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
-		foot={game?.phase === 'turn' ? keys : undefined}
-		pinned
+		foot={game?.phase === 'turn' ||
+		(game?.phase === 'word_result' && !screen.watching && !screen.inAudience)
+			? foot
+			: undefined}
+		pinned={game?.phase === 'turn'}
 		side={layout.side}
 		short={layout.short}
 	>
@@ -372,14 +378,7 @@
 				short={layout.short}
 			/>
 		{:else if game.phase === 'word_result'}
-			<WordResult
-				view={game.view}
-				{screen}
-				{play}
-				sending={waiting('ready')}
-				short={layout.short}
-				ranking={!held}
-			/>
+			<WordResult view={game.view} {play} short={layout.short} ranking={!held} />
 		{:else}
 			<Podium view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}

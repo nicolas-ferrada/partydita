@@ -6,8 +6,10 @@
 	// alone, which invites to the player's own room and takes them there (publicInvite.ts), waiting
 	// out of reach while that room comes: the room's own link would bring friends among strangers.
 	// Where Friends opened for the player to invite, "Invite" takes the focus as it first shows.
-	// Under them, the ways to other
-	// rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). While a game runs, which one,
+	// Right under it, "Join with a
+	// code", the field for another room's code (CodeField.svelte), which moves the player there, or
+	// asks first (roomMove.ts), and says under it why a code took them nowhere; it takes the focus
+	// where Friends opened for a code. While a game runs, which one,
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
 	// as its podium named them; and for everyone, the audience too, the night's standing, once anyone
@@ -24,9 +26,8 @@
 	// the host, whose count opens the audience's list. To a member, one card at a time: an invitation
 	// to the community, after the night's awards, under the last game, or while the room waits for
 	// players, under who's in it, each in one room per page until the device closes it; or, while it
-	// waits, in that place, the Daily Trivia's card, whose button opens its screen. Then "Join with a
-	// code", the field for another room's code (CodeField.svelte), which moves the player there, or
-	// asks first (roomMove.ts), and says under it why a code took them nowhere. At its foot, the
+	// waits, in that place, the Daily Trivia's card, whose button opens its screen. Then the ways to
+	// other rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). At its foot, the
 	// ways to the community as links: joining it, and after a game, adding Partydita to the player's
 	// own Discord server. Until the room lets the player in, it says they're getting in, over the room's
 	// shape (RoomShape.svelte) while it has nothing of the room to show yet, and at the
@@ -100,6 +101,7 @@
 		copyLink,
 		publicInvite,
 		inviteFirst = false,
+		codeFirst = false,
 		profile,
 		lastRoom,
 		community,
@@ -140,6 +142,8 @@
 		publicInvite: Pick<PublicInvite, 'subscribe' | 'state' | 'go'>;
 		/** Whether Friends opened for the player to invite: "Invite" takes the focus as it shows. */
 		inviteFirst?: boolean;
+		/** Whether Friends opened for a friend's room's code, whose field takes the focus. */
+		codeFirst?: boolean;
 		/** Whether the room took the player's own nickname and avatar, saved meanwhile. */
 		profile: RoomProfile;
 		/** The room as the stay last had it, for once it's over. */
@@ -358,7 +362,15 @@
 		{/if}
 		<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
 		{#if !door}
-			<OtherRooms {i18n} ways={elsewhere.ways} people={elsewhere.people} home={elsewhere.home} />
+			<CodeField
+				{i18n}
+				label={i18n.t('room.joinWithCode')}
+				joining={moving.current.kind === 'finding'}
+				waiting={moving.current.kind === 'asking'}
+				error={codeError}
+				first={codeFirst}
+				onJoin={move.join}
+			/>
 		{/if}
 		<div class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
 			{#if game || last}
@@ -465,14 +477,7 @@
 			</div>
 		{/if}
 		{#if !door}
-			<CodeField
-				{i18n}
-				label={i18n.t('room.joinWithCode')}
-				joining={moving.current.kind === 'finding'}
-				waiting={moving.current.kind === 'asking'}
-				error={codeError}
-				onJoin={move.join}
-			/>
+			<OtherRooms {i18n} ways={elsewhere.ways} people={elsewhere.people} home={elsewhere.home} />
 			<div class="links">
 				<!-- Discord's symbol, its mark when its holder gives none: it leads into Discord. -->
 				<CommunityLink

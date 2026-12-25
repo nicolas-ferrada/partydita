@@ -6,6 +6,7 @@
 	// letters selected, to fix them.
 	import { ROOM_CODE_LENGTH } from '@partydita/protocol';
 	import { Button, Field, type I18n } from '@partydita/ui';
+	import { untrack } from 'svelte';
 
 	let {
 		i18n,
@@ -13,6 +14,7 @@
 		joining,
 		waiting = false,
 		error,
+		first = false,
 		onJoin,
 	}: {
 		i18n: I18n;
@@ -24,6 +26,8 @@
 		waiting?: boolean;
 		/** What's wrong with the code, in the language on screen. */
 		error: string | undefined;
+		/** Takes the focus as it first shows, where the screen opened for it. */
+		first?: boolean;
 		/** Joins the room with the code the player typed, and settles once that's done. */
 		onJoin: (typed: string) => Promise<void>;
 	} = $props();
@@ -67,6 +71,7 @@
 		onkeydown={onKey}
 		{@attach (input: HTMLInputElement) => {
 			field = input;
+			if (untrack(() => first)) input.focus({ preventScroll: true });
 		}}
 	/>
 </div>

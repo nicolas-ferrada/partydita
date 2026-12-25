@@ -1000,7 +1000,7 @@ describe('the room’s panel’s "Join with a code"', () => {
 		new RegExp(`<label for="([^"]+)"[^>]*>${label}</label>`).exec(html)?.[1];
 
 	it.each(LOCALES)(
-		'offers the field for another room’s code with "Join", over the community’s links, in %s',
+		'offers the field for another room’s code with "Join", over who’s in the room, in %s',
 		(locale) => {
 			const t = translator(locale);
 			const html = inRoomWith(locale, { kind: 'idle' });
@@ -1010,8 +1010,7 @@ describe('the room’s panel’s "Join with a code"', () => {
 				new RegExp(`<input(?=[^>]*id="${input ?? ''}")(?=[^>]*maxlength="${ROOM_CODE_LENGTH}")`),
 			);
 			expect(html).toMatch(buttonSaying(t('room.join')));
-			expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('room.joinWithCode')));
-			expect(html.indexOf(t('room.joinWithCode'))).toBeLessThan(html.indexOf(t('community.join')));
+			expect(html.indexOf(t('room.joinWithCode'))).toBeLessThan(html.indexOf('class="members'));
 		},
 	);
 

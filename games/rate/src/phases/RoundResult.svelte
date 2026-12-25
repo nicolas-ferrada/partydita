@@ -3,52 +3,34 @@
 	// most, each popping in with its author and what it was; then everyone at the table ranked by
 	// their points, on a card, sliding from where they stood before the round to where they stand now
 	// while the points count up, with what the round gave each where it gave something, the
-	// audience's seat with its crowd. Everyone who plays says they're ready for the next round, but someone in the
-	// audience, whose seat the result never waits for; the server moves on once all those here are, or
-	// when the phase ends. A round with no valid buts has no highlights. Every number is the view's. While the
+	// audience's seat with its crowd. "Ready" sits under what scrolls (ReadyFoot.svelte). A round with no valid buts has no highlights. Every number is the view's. While the
 	// round's moment plays over the screen, the ranking keeps its place empty, and it and the
 	// highlights' pops come as it gives the screen back.
-	import {
-		GameButton,
-		rankedOf,
-		RankedList,
-		readyOf,
-		ScoreRow,
-		totalsBefore,
-	} from '@partydita/game-kit';
-	import { rateSetReady, type RatePhaseViews } from '@partydita/protocol';
+	import { rankedOf, RankedList, ScoreRow, totalsBefore } from '@partydita/game-kit';
+	import type { RatePhaseViews } from '@partydita/protocol';
 	import { ICONS } from '../icons';
 	import Highlight from '../parts/Highlight.svelte';
 	import type { Play } from '../play';
 	import { highlightsOf } from '../result';
-	import type { Screen } from '../screen';
 
 	/** Each of the ranking's rows, in CSS pixels: the design boards'. */
 	const ROW_HEIGHT = 48;
 
 	let {
 		view,
-		screen,
 		play,
 		board = true,
-		sending,
 	}: {
 		view: RatePhaseViews['round_result'];
-		screen: Screen;
 		play: Play;
 		/** Whether the ranking shows: not while the round's moment plays over the screen. */
 		board?: boolean;
-		/** Ready is on its way. */
-		sending: boolean;
 	} = $props();
 
 	const result = $derived(view.result);
 	const highlights = $derived(highlightsOf(view, result));
 	const ids = $derived(rankedOf(view));
 	const before = $derived(totalsBefore(ids, view, result));
-	// The game's bots say they're ready too.
-	const count = $derived(readyOf(view, play.seatOf, { bots: true }));
-	const ready = $derived(view.ready.includes(screen.you));
 </script>
 
 <div class="phase">
@@ -80,7 +62,7 @@
 			{/each}
 		</ul>
 	{/if}
-	<!-- Its place kept while it waits, so that Ready doesn't move under the player's finger. -->
+	<!-- Its place kept while it waits, so that what's over it stays. -->
 	<div
 		class={{ board: true, shown: board }}
 		style:min-height="{ids.length * ROW_HEIGHT}px"
@@ -101,16 +83,6 @@
 			</RankedList>
 		{/if}
 	</div>
-	{#if !screen.watching && !screen.inAudience}
-		<div class="ready">
-			<GameButton
-				disabled={ready || !screen.live || sending}
-				onclick={() => play.send('ready', rateSetReady(view.round))}
-			>
-				{play.t('result.ready', count)}
-			</GameButton>
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -142,9 +114,5 @@
 		);
 		background-repeat: no-repeat;
 		background-size: 100% calc(100% - var(--ui-size-divider));
-	}
-
-	.ready {
-		margin-top: var(--ui-space-4);
 	}
 </style>

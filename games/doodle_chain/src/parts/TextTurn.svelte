@@ -1,7 +1,8 @@
 <script lang="ts">
 	// A turn whose work is words, the writing's phrase or a description: what the phase shows over
 	// them, what to write, the field, which holds a text's longest, "Listo", or Enter, and what's
-	// said of it, what the phase offers under them, who's done, and what the room said. The words go
+	// said of it, what the phase offers under them, who's done, and what the room said. On a phone,
+	// "Listo" sits beside the field where something shows over them, which takes the height. The words go
 	// as `work.ts` says. While the phone's keyboard is open, the field and "Listo" sit right above it.
 	// B or Escape first leaves the field. Once the time ran out, the field takes nothing more.
 	import { followKeyboard, leaveOnBack, TextField } from '@partydita/game-kit';
@@ -87,7 +88,7 @@
 	<label class="help" for="{id}-text">{help}</label>
 	<!-- Followed as the keyboard opens, and styled to dock, never moved: the field keeps the focus,
 	     and the keyboard stays open. -->
-	<div class="entry" {@attach followKeyboard}>
+	<div class={{ entry: true, beside: above !== undefined }} {@attach followKeyboard}>
 		<div class="field" {@attach leaveOnBack(play.claimBack)}>
 			<TextField
 				id="{id}-text"
@@ -131,6 +132,24 @@
 		gap: var(--ui-space-2);
 		/* Scrolled into view with the room it needs above the keyboard. */
 		scroll-margin-bottom: calc(var(--keyboard, 0px) + var(--ui-space-2));
+	}
+
+	/* On a phone, under what the phase shows: the field and "Listo" in a row, and what's said of them
+	   under it, across. */
+	:global(html:not([data-layout='computer'])) .entry.beside {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--ui-space-1) var(--ui-space-2);
+	}
+
+	:global(html:not([data-layout='computer'])) .beside > :global(.deliver) {
+		display: contents;
+	}
+
+	:global(html:not([data-layout='computer'])) .beside > :global(:not(.field, .deliver)),
+	:global(html:not([data-layout='computer'])) .beside > :global(.deliver > .said) {
+		grid-column: 1 / -1;
 	}
 
 	/* With the phone's keyboard open over the page's foot, they sit right above it, as wide as the

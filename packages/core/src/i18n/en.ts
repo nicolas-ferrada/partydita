@@ -40,8 +40,14 @@ export const en = {
 	'entry.nicknameLimit': 'Up to {max} characters.',
 	'entry.play': 'Play',
 	'entry.entering': 'Getting in…',
-	// Under "Play", the other way in as a guest: to the player's own room, to invite their friends.
+	// Over the providers' buttons, a switch: their way in goes to the player's own room, to invite
+	// their friends.
 	'entry.withFriends': 'Create a room with friends',
+	// Under "Play", side by side on a phone, so both short: the way in to the player's own room, to
+	// invite their friends, and the one with a friend's room's code, which asks for it, and back.
+	'entry.createRoom': 'Create a room',
+	'room.haveCode': 'I have a code',
+	'entry.backToWays': 'Back',
 	// The consent's {action} where both buttons accept: their labels, the line's own quotes closing
 	// after the first and opening before the second.
 	'entry.playOrFriends': '{play}” or “{friends}',
