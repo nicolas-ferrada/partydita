@@ -24,7 +24,7 @@
 // which a game draws in streamer mode, and how much words shrink to fit their room. And a game's
 // result as the app shares it, as an image, where it offers that, and the app's family card, which
 // the game's end draws. The plaza's stunts a game names for its table. The pieces the
-// app's own screens share, as the Daily Trivia's, come from their own paths too, so that a chunk
+// app's own screens share come from their own paths too, so that a chunk
 // takes only those, and so do an action game's stage, its one button and its loop, which only a
 // game that plays them carries.
 export { localeName } from '@partydita/core';

@@ -26,8 +26,6 @@ export const ACHIEVEMENTS = [
 	{ id: 'voided', goal: 20 },
 	{ id: 'hive_mind', goal: 100 },
 	{ id: 'odd_one_out', goal: 25 },
-	{ id: 'full_week', goal: 1 },
-	{ id: 'steady', goal: 30 },
 ] as const;
 
 export type AchievementId = (typeof ACHIEVEMENTS)[number]['id'];

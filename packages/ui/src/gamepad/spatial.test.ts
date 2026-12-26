@@ -47,7 +47,7 @@ describe('nearestInDirection', () => {
 	});
 
 	// A computer's plaza at 1280x720: the gear over Play, both at the right, and between them, a
-	// notice's button in the middle, or the Daily Trivia's card's at the left.
+	// notice's button in the middle, or a card's at the left.
 	const gear = box(1216, 20, 44, 44);
 	const play = box(1075, 632, 181, 64);
 

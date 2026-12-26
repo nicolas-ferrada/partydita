@@ -149,8 +149,7 @@
 	}
 
 	/* On a screen too short for the whole card, which would end the room's panel past three quarters
-	   of it, as on a small phone, the card is one row, as the Daily Trivia's: the icon, "Join the
-	   community", which says where it leads, and the close. Its title and its line stay for screen
+	   of it, as on a small phone, the card is one row: the icon, "Join the community", which says where it leads, and the close. Its title and its line stay for screen
 	   readers. The link takes what's left, its words over two lines where they need them, and the
 	   close goes under it only where even the link's longest word doesn't fit beside the icon, as
 	   zoomed in on a phone. Tab still meets the close before the link, as on the whole card. The

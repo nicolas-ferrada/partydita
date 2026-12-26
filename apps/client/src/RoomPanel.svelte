@@ -25,9 +25,8 @@
 	// doesn't. Beside "In the room", how many are in its audience, while anyone is, and always for
 	// the host, whose count opens the audience's list. To a member, one card at a time: an invitation
 	// to the community, after the night's awards, under the last game, or while the room waits for
-	// players, under who's in it, each in one room per page until the device closes it; or, while it
-	// waits, in that place, the Daily Trivia's card, whose button opens its screen. Then the ways to
-	// other rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). At its foot, the
+	// players, under who's in it, each in one room per page until the device closes it. Then the ways
+	// to other rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). At its foot, the
 	// ways to the community as links: joining it, and after a game, adding Partydita to the player's
 	// own Discord server. Until the room lets the player in, it says they're getting in, over the room's
 	// shape (RoomShape.svelte) while it has nothing of the room to show yet, and at the
@@ -65,11 +64,9 @@
 	import AudiencePlace from './AudiencePlace.svelte';
 	import CodeField from './CodeField.svelte';
 	import CommunityCard from './CommunityCard.svelte';
-	import type { CommunityCards } from './communityCards';
+	import { cardToShow, dueCards, type CommunityCards } from './communityCards';
 	import CommunityLink from './CommunityLink.svelte';
 	import type { CommunityLinks } from './communityLinks';
-	import DailyCard from './daily/DailyCard.svelte';
-	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { mayLead } from './gameHost/mayLead';
 	import type { GameRegistry } from './gameHost/registry';
 	import { inviteWords, linkWords, offersInvite } from './invites';
@@ -84,7 +81,6 @@
 	import type { LastRoom } from './lastRoom';
 	import LiveDoor from './LiveDoor.svelte';
 	import { isMember, membersOf, statusOf, type Member } from './roomMembers';
-	import { roomCard } from './roomCard';
 	import type { RoomProfile } from './roomProfile';
 	import type { RoomMove } from './roomMove';
 	import RoomShape from './RoomShape.svelte';
@@ -105,7 +101,6 @@
 		profile,
 		lastRoom,
 		community,
-		daily,
 		roster,
 		move,
 		elsewhere,
@@ -114,7 +109,6 @@
 		onAudience,
 		onQr,
 		onLeaveNow,
-		onDaily,
 		onWatch,
 		version,
 		relaunch,
@@ -150,8 +144,6 @@
 		lastRoom: LastRoom;
 		/** The ways to the community: its links, and its cards, which the device closes for good. */
 		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
-		/** Today's Daily Trivia, as the server last said it, which its card shows. */
-		daily: Pick<DailyStatusStore, 'subscribe' | 'state'>;
 		/**
 		 * Who's in the room and at which table each sits, as the plaza has them: empty where it has
 		 * nobody, as in the room's audience, which the room passes no walks.
@@ -178,8 +170,6 @@
 		onQr: () => void;
 		/** Leaves the room at once: from its door, the player has no place there to give up. */
 		onLeaveNow: () => void;
-		/** Opens the Daily Trivia's screen, from its card. */
-		onDaily: () => void;
 		/**
 		 * Takes the player in the room's audience to the game running, which they watch with no seat:
 		 * left out while there's none of this app's to watch, or they're one of the room's members.
@@ -275,17 +265,14 @@
 		});
 	};
 
-	// The one card whose moment came, while the stay has the room: the Daily Trivia's, or an
-	// invitation to the community, which shows in the first room it showed in since the page loaded,
-	// until the device closes it.
+	// The one invitation to the community whose moment came, while the stay has the room, which shows
+	// in the first room it showed in since the page loaded, until the device closes it.
 	const cards = $derived(fromStore(community.cards));
-	const today = $derived(fromStore(daily));
-	const showing = $derived(
+	const card = $derived(
 		'room' in stay.current
-			? roomCard(stay.current.room, room.roomId, games, cards.current, today.current)
+			? cardToShow(dueCards(stay.current.room, games), room.roomId, cards.current)
 			: undefined,
 	);
-	const card = $derived(showing === 'daily' ? undefined : showing);
 	$effect(() => {
 		const shown = card;
 		const roomId = room.roomId;
@@ -452,9 +439,6 @@
 		{/if}
 		{#if card === 'waiting'}
 			{@render invitation(card)}
-		{/if}
-		{#if showing === 'daily'}
-			<DailyCard {i18n} status={daily} onPlay={onDaily} />
 		{/if}
 		{#if botNote}
 			<div class="note" role="alert">

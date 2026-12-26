@@ -509,7 +509,6 @@ export const enLater = {
 	'achievements.count': '{done} of {total}',
 	'achievements.backToCard': 'Back to their profile',
 	'achievements.group.pack': 'The whole pack',
-	'achievements.group.daily': 'Daily Trivia',
 	'achievements.group.more': 'More achievements',
 	'achievements.unlocked': '{name}, unlocked',
 	'achievements.locked': '{name}, locked',
@@ -561,20 +560,15 @@ export const enLater = {
 	'achievements.hive_mind.hint': 'Pick with the majority 100 times in Tough Call',
 	'achievements.odd_one_out.name': 'Odd One Out',
 	'achievements.odd_one_out.hint': 'End up alone against the table 25 times in Tough Call',
-	'achievements.full_week.name': 'Full Week',
-	'achievements.full_week.hint': 'Play the Daily Trivia 7 days in a row',
-	'achievements.steady.name': 'Steady',
-	'achievements.steady.hint': 'Play 30 Daily Trivias',
 
 	// The card after a game, as the production client words it: the XP the game gave, the level it
-	// took the player to, the part the Daily Trivia doubled, a new rank, becoming a founder, a guest's
+	// took the player to, a new rank, becoming a founder, a guest's
 	// way to keep it, each achievement it unlocked, who else went up a level, one or several joined
 	// with "and", and the button that closes it.
 	'afterGame.xp': '+{xp} XP',
 	// The coins the game gave, by a coin: the number for the eyes, the words for screen readers.
 	'afterGame.coins': '+{count}',
 	'afterGame.levelUp': 'You reached level {level}!',
-	'afterGame.daily': '×2 for the Daily Trivia: +{xp} XP',
 	'afterGame.newRank': 'New rank: {rank}! Your photo gets a new frame.',
 	'afterGame.founder': 'You’re a Founder now!',
 	'afterGame.guest':
@@ -584,69 +578,6 @@ export const enLater = {
 	'afterGame.othersLevelUp': '{names} leveled up',
 	'afterGame.and': 'and',
 	'afterGame.close': 'Close',
-
-	// The Daily Trivia's card in the panel, and its start.
-	'daily.cardBody': '{count} questions, the same for everyone. How many can you get?',
-	'daily.intro': '{count} questions, the same for everyone, once a day.',
-	// The start's heading, the card's own question.
-	'daily.howMany': 'How many can you get?',
-	'daily.play': 'Play',
-	// The card's way to the start, beside the plaza's own Play, so that the two never share a name.
-	'daily.cardStart': 'Answer',
-	// A question as it's played: which of how many, the wait before it, and the answer sent.
-	'daily.question': 'Question {index} of {total}',
-	'daily.getReady': 'Get ready…',
-	'daily.sent': 'Answer sent',
-	// Each square of the result's grid, as screen readers hear it.
-	'daily.right': 'Question {index}: right',
-	'daily.wrong': 'Question {index}: wrong',
-	'daily.off': 'No Daily Trivia today.',
-	// Today's play once started, on the card and the screen: finished, with the button that opens its
-	// result, or left halfway, with the one that goes on, and each question still to play in the
-	// grid, as screen readers hear it.
-	'daily.seeResult': 'See my result',
-	'daily.resume': 'Continue',
-	'daily.resumeHint': 'The question you left counts as wrong.',
-	'daily.toPlay': 'Question {index}: still to play',
-	// The rest of the result: when the next day's comes, the player's stats, with how many plays had
-	// each number of right answers, and each question with its answer.
-	'daily.nextIn': '#{day} comes in {time}',
-	'daily.hoursMinutes': '{hours} h {minutes} min',
-	'daily.minutes': '{minutes} min',
-	'daily.stats': 'Your stats',
-	'daily.statsPlayed': 'Played',
-	'daily.statsPerfect': '{total} of {total}',
-	'daily.statsStreak': 'Streak',
-	'daily.statsBest': 'Best streak',
-	'daily.percent': '{percent}%',
-	'daily.rightOf': '{hits} of {total}',
-	'daily.review': 'The questions',
-	'daily.answer': 'Answer: {answer}',
-	'daily.yours': 'Your answer: {answer}',
-	'daily.noAnswer': 'No answer',
-	// Sharing a finished play's result: its button that copies it, beside the platform's share, and
-	// the line under them that says whether it copied.
-	'daily.copy': 'Copy',
-	'daily.copied': 'Copied: paste it anywhere',
-	'daily.copyFailed': 'Couldn’t copy it',
-	// Inside an Activity in a server's channel, under a finished play's result: the offer to have the
-	// Daily Trivia arrive in that channel every day; its button, which opens Discord's page that adds
-	// the app to the server; and its close, which hides it for good on the device.
-	'daily.channelAsk': 'Want the Daily Trivia to arrive here every day?',
-	'daily.channelAdd': 'Add it to this channel',
-	'daily.channelClose': 'Don’t show this again',
-	// The same offer to a group between games: the question, what it is and who can add it, since most
-	// of them can't, and its button.
-	'daily.channelNightAsk': 'Want the Daily Trivia in this channel?',
-	'daily.channelNightAbout': '{count} new questions a day. Whoever manages the server adds it.',
-	'daily.channelNightAdd': 'Add it',
-	// The server says today's play is finished, though what the screen last heard of it doesn't.
-	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
-	// Leaving mid-question asks first.
-	'daily.leaveTitle': 'Leave the Daily Trivia?',
-	'daily.leaveAsk': 'You can continue later; that question counts as wrong.',
-	'daily.stay': 'Stay',
-	'daily.leave': 'Leave',
 
 	// A game's result as an image: the image as screen readers name it, after a download, where
 	// sharing it failed, and where the platform can only show it; and the line the image carries at

@@ -66,7 +66,7 @@ describe.each(LOCALES)('the achievements’ rows, in %s', (locale) => {
 		expect(html).not.toContain(t('achievements.label'));
 	});
 
-	it('come in groups, under their headings: the whole pack, each game by its name, the Daily Trivia', () => {
+	it('come in groups, under their headings: the whole pack, each game by its name', () => {
 		const name = (id: string) => GAMES_LISTED.find((game) => game.id === id)?.entry.name[locale];
 		expect(headingsOf(draw(PROFILE, locale))).toEqual([
 			t('achievements.group.pack'),
@@ -78,7 +78,6 @@ describe.each(LOCALES)('the achievements’ rows, in %s', (locale) => {
 			name('hidden_word'),
 			name('quiz'),
 			name('twenty_one'),
-			t('achievements.group.daily'),
 		]);
 	});
 

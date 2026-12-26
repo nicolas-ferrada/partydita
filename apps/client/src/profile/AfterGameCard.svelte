@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The card after a game, as the production client's, on a sheet's tone: what the player's last
 	// game gave them, the XP popping in, and the coins beside it; a level up under confetti, the card's border the primary's
-	// yellow, the tip's pink otherwise; the part the Daily Trivia doubled, a new rank and becoming a
+	// yellow, the tip's pink otherwise; a new rank and becoming a
 	// founder, where the news says so; the bar filling
 	// from where it was, from empty on a level up; where a guest could keep it, how; and each
 	// achievement it unlocked, coming in one after another. Under it, who else went up a level. A
@@ -103,9 +103,6 @@
 				<Pop trigger={`level:${mine.level}`} to={1.2} inline>
 					<p class="level">{lines.levelUp}</p>
 				</Pop>
-			{/if}
-			{#if lines.daily}
-				<p class="daily">{lines.daily}</p>
 			{/if}
 			{#if lines.newRank}
 				<p class="rank">{lines.newRank}</p>
@@ -277,13 +274,6 @@
 	.level {
 		font-size: 1.25rem;
 		font-weight: 900;
-	}
-
-	/* What the Daily Trivia doubled, as points won: the theme's success. */
-	.daily {
-		padding-top: 2px;
-		color: var(--ui-success);
-		font-weight: 800;
 	}
 
 	.rank {

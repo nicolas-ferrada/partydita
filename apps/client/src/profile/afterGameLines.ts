@@ -1,7 +1,6 @@
 // What the card after a game says, in the production client's words, each part only where the news
 // says so, with the server's numbers as they came: what the player's game gave them, and who else
-// went up a level, one by name or several joined as a podium joins them. What a Daily Trivia gave
-// the player is said the same way, on its result.
+// went up a level, one by name or several joined as a podium joins them.
 import { namesList } from '@partydita/game-kit/names';
 import { rankOf, type Progress } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
@@ -21,8 +20,6 @@ export interface MineLines {
 	readonly coins: { readonly text: string; readonly label: string } | null;
 	/** "You reached level 5!", on a level up. */
 	readonly levelUp: string | null;
-	/** "×2 for the Daily Trivia: +12 XP", where the server says the Daily Trivia doubled some. */
-	readonly daily: string | null;
 	/** "New rank: Silver! Your photo gets a new frame.", where the level up changed the rank. */
 	readonly newRank: string | null;
 	/** "You're a Founder now!", where the server says the game made the player one. */
@@ -49,7 +46,6 @@ export function mineLines(i18n: Pick<I18n, 't'>, progress: Progress, guest: bool
 						label: coinsOf(i18n, progress.coins),
 					},
 		levelUp: up ? i18n.t('afterGame.levelUp', { level: progress.level }) : null,
-		daily: progress.daily === undefined ? null : i18n.t('afterGame.daily', { xp: progress.daily }),
 		newRank:
 			up && rank !== rankOf(progress.levelFrom)
 				? i18n.t('afterGame.newRank', { rank: rankName(i18n, rank) })

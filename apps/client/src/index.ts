@@ -12,7 +12,7 @@
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
-// game, sharing a game's result, today's Daily Trivia, the ways to the community, the test build's
+// game, sharing a game's result, the ways to the community, the test build's
 // readout, the theme on the page's root, and mounts the first screen over the splash, its look, once
 // its texts have come. Error
 // reports start before it all, and the previous client's data is carried over before anything reads
@@ -29,7 +29,7 @@ import {
 	preferenceStorage,
 } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
-import { arrivalFrom, dailyLocale, type DailyLocale, type RoomRef } from '@partydita/protocol';
+import { arrivalFrom, type RoomRef } from '@partydita/protocol';
 import {
 	applyScale,
 	applyTheme,
@@ -56,13 +56,6 @@ import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { createNightCloses } from './communityNight';
 import { checkConsentAfterStart } from './consentCheck';
-import { activityInstance } from './daily/activityInstance';
-import { createDailyChannel } from './daily/dailyChannel';
-import { followDailyEnd } from './daily/dailyEnd';
-import { followRoomGames } from './daily/dailyInRoom';
-import { dailyInAddress, openDailyFromLink } from './daily/dailyLink';
-import type { DailyShareWays } from './daily/dailySharing';
-import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
 import { openFriendsWhenNeeded } from './friendsOpens';
 import { createFriendsStart } from './friendsStart';
@@ -138,7 +131,7 @@ import { createPageSound } from './sound/pageSound';
 import { VOLUME_GAINS } from './sound/volume';
 import { createVolumeSetting } from './sound/volumeSetting.svelte';
 import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
-import { pageOpener, siteOrigin } from './siteLinks';
+import { pageOpener } from './siteLinks';
 import { splashShow } from './splashShow';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
@@ -169,10 +162,9 @@ const arrival = arrivalFrom(platform.roomPlatform, platform.linkSource);
 // Once read, the source leaves the address: it reads clean for the stay, and an address copied from
 // the bar doesn't pass it on.
 dropLinkSourceFromAddress(window);
-// The room the page was opened with, and whether it was opened for the Daily Trivia, read before a
-// provider's sign-in that came back with it takes its parameters out of the address.
+// The room the page was opened with, read before a provider's sign-in that came back with it takes
+// its parameters out of the address.
 const linked = roomInAddress(window.location.search);
-const dailyLinked = dailyInAddress(window.location.search);
 // For as long as the page lives. The room's reconnecting and a game's end call its check(), and a
 // chunk of the app's code that didn't come its checkNow().
 const version = createVersionWatch({
@@ -266,8 +258,6 @@ const myProfile = createMenu();
 const account = createMenu();
 // Once the player deleted their account, the entry that follows says it's done, once.
 const deletedNotice = createDeletedNotice(session);
-// The Daily Trivia's screen, from its card.
-const daily = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
 // The room's link as a QR code, from the room's panel.
@@ -290,7 +280,7 @@ const leaveFailed = (): void => {
 	if (platform.lifecycle.available) platform.lifecycle.failure.run(i18n.t);
 };
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
-// Forgotten on the account screen, "Your profile", the camera's sheet, the Daily Trivia or Friends,
+// Forgotten on the account screen, "Your profile", the camera's sheet or Friends,
 // it closes them: the account no longer exists.
 session.subscribe((state) => {
 	if (showsEntry(platform.identity, state)) views.back();
@@ -299,7 +289,6 @@ session.subscribe((state) => {
 		myProfile.setOpen(false);
 		streamerSheet.setOpen(false);
 		liveOff.setOpen(false);
-		daily.setOpen(false);
 		friends.setOpen(false);
 	}
 });
@@ -356,10 +345,9 @@ checkConsentAfterStart({
 
 // Once the player may play, the room the page was opened with, else a public room in their
 // language, else home: the Activity's room, where the app runs in one, or else the player's own,
-// which leaving a room goes back to too. A page opened for the Daily Trivia starts at home, where a
-// game a stranger starts never closes its screen, until its play is done, and so does a streamer,
-// who'd put strangers on their stream, and a player who got in by the entry's way with friends,
-// for whom Friends opens there, on Invite, the way kept in the tab through a provider's sign-in.
+// which leaving a room goes back to too. A streamer starts at home, who'd put strangers on their
+// stream, and so does a player who got in by the entry's way with friends, for whom Friends opens
+// there, on Invite, the way kept in the tab through a provider's sign-in.
 // The room whose audience the player is in is kept on the device, by its id alone, so that after a
 // reload its first socket goes back to the audience rather than take a free place by surprise. The
 // room the player is in is kept in the tab and on the device, so that a page whose link finds
@@ -398,7 +386,7 @@ const rooms = createRooms({
 	// The entry's choice first, which the start spends whatever else keeps it at home, and the
 	// entry's press, asking before the start, only reads.
 	startPublic: (spend) =>
-		(spend ? friendsStart.startsPublic() : !friendsStart.chosen) && !dailyLinked && startsPublic(),
+		(spend ? friendsStart.startsPublic() : !friendsStart.chosen) && startsPublic(),
 	last: lastRoomKept.last(),
 	leaveBehind: (room) =>
 		leaveBehind(
@@ -669,51 +657,6 @@ const pause = followRoomPause({
 checkStayOnForeground(document, rooms);
 // A room that takes more than a moment to reconnect says so under the bar.
 const reconnecting = createReconnectingNote({ rooms, timers: window });
-// The Daily Trivia's language: the one on screen, among those the build offers.
-const dailyLang = (): DailyLocale => dailyLocale(i18n.locale, i18n.offered);
-// Today's Daily Trivia, for its card and its screen: asked once the player may play, and as its
-// screen opens, never on a timer, naming the server's channel the Activity runs in, if it does.
-const dailyStatus = createDailyStatus({
-	session,
-	ready,
-	lang: dailyLang,
-	channel: platform.activityChannel,
-});
-// A game starting in the player's room closes its screen, for the player to go to the game, and one
-// ending asks for today's status again, for the card in the room's panel.
-followRoomGames({ rooms, status: dailyStatus, screen: daily });
-// A page opened from the "Play" of the day's public page, or in the Discord server's channel its
-// Daily Trivia arrives in, as the first status says, with today's play not finished, opens the Daily
-// Trivia once the player may play, unless a room's link came with it, which wins, or a game runs in
-// the player's room then, whose table the player goes to.
-const dailyOpened = openDailyFromLink({
-	room: linked !== undefined,
-	rooms,
-	ready,
-	status: dailyStatus,
-	screen: daily,
-	page: window,
-});
-// A finished play's result is shared the platform's way, and copied, linking the day's page at the
-// site's public origin, as a room's invite link does, or at the page's own where the build has none.
-const dailyShare: DailyShareWays = {
-	origin: siteOrigin(import.meta.env.VITE_SITE_ORIGIN) ?? window.location.origin,
-	textShare: platform.textShare,
-	clipboard: platform.clipboard,
-};
-// Inside an Activity, every start of the Daily Trivia sends its instance, for the server to count
-// the play in the server whose channel it runs in; and a finished play's result there offers to
-// have the Daily Trivia arrive in that channel every day, asked of the server once per page, and
-// closed for good on the device.
-const dailyInstance = activityInstance(platform.activityRoom);
-const dailyChannel = createDailyChannel({
-	instance: dailyInstance,
-	links: platform.externalLinks,
-	storage: platform.storage,
-	session,
-	lang: dailyLang,
-	onMaintenance: (step) => maintenance.report(step),
-});
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
 // A room tells the player who hosts it as they come in, with someone else there, and everyone in it
@@ -732,17 +675,6 @@ const callReturn = followCallReturn({
 	people: platform.activityPeople,
 	timers: window,
 	now: () => performance.now(),
-});
-// Once the player finishes the Daily Trivia the page opened by itself, alone at home, they go to a
-// public room, as the start would have taken them but for it, or inside an Activity, are offered one
-// at once.
-followDailyEnd({
-	rooms,
-	screen: daily,
-	status: dailyStatus,
-	opened: dailyOpened,
-	startsPublic,
-	offer: publicOffer,
 });
 // A room whose stream ended tells those it brings in from its audience, for a few seconds.
 const liveEnd = followLiveEnd({ rooms, mode: streamerMode, timers: window });
@@ -807,7 +739,6 @@ function plazaCovered(): boolean {
 		liveOff.open ||
 		myProfile.open ||
 		account.open ||
-		daily.open ||
 		leaving.open ||
 		move.state.kind === 'asking' ||
 		qr.open ||
@@ -825,8 +756,7 @@ function plazaCovered(): boolean {
 // For as long as the page lives. With no control focused, A and Enter press Play, or swing at the
 // piñata while the player stands within its reach, and B and Escape go back from a table to the
 // plaza. With the settings menu, the sound menu, the camera's sheet, "Your profile", the account
-// screen, the Daily Trivia, the dialog that asks to confirm leaving the
-// room, the room's QR code, a member's menu, the host's audience list, the gestures and quick
+// screen, the dialog that asks to confirm leaving the room, the room's QR code, a member's menu, the host's audience list, the gestures and quick
 // phrases, the dialog that shares a game's result or Friends open, B and Escape close it, the account screen first where it's open
 // over the profile, and what Friends opened before Friends, or cancel the confirmation the account
 // screen or the audience's list shows, and A and Enter only press what has the focus. At a game's
@@ -852,7 +782,6 @@ const back = (): void => {
 		streamerSheet.back() ||
 		account.back() ||
 		myProfile.back() ||
-		daily.back() ||
 		leaving.back() ||
 		move.back() ||
 		qr.back() ||
@@ -1019,13 +948,6 @@ void i18n.ready.then(() => {
 			myProfile,
 			account,
 			deletedNotice,
-			daily: {
-				status: dailyStatus,
-				screen: daily,
-				share: dailyShare,
-				instance: dailyInstance,
-				channel: dailyChannel,
-			},
 			maintenance,
 			platformFailure,
 			onLeaveFailed: leaveFailed,

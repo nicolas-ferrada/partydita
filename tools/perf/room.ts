@@ -78,12 +78,6 @@ export function sessionToken(now: number, as = 0): string {
 	return `${base64url({ alg: 'HS256', typ: 'JWT' })}.${base64url(claims)}.c2ln`;
 }
 
-/**
- * The API's calls for what the faked server doesn't have, by path, with the code the server answers
- * where it's off, so that the app hides it: the Daily Trivia, which a session in a room doesn't play.
- */
-export const API_OFF: Readonly<Record<string, string>> = { '/api/daily': 'no_daily' };
-
 const TOTALS = { game: 'quiz', played: 14, won: 6, best: 2710 };
 
 /**
@@ -327,8 +321,6 @@ export function fakeRoom(): FakeRoom {
 					route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 				// The error reporter's relay takes whatever comes.
 				if (pathname.startsWith('/api/errors/')) return json(200, {});
-				const refused = API_OFF[pathname];
-				if (refused !== undefined) return json(404, { error: refused });
 				const body = apiAnswer(pathname, Date.now(), as);
 				if (body !== undefined) return json(200, body);
 				unanswered.push(pathname);

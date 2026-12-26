@@ -22,7 +22,6 @@ import { PALETTE } from '@partydita/game-kit/palette';
 import { createRawSnippet, type Snippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { nightDailyOf } from './daily/fixtures';
 import { fakeCard } from './gameHost/fakeCard';
 import GameLobby from './gameHost/GameLobby.svelte';
 import type { LaunchedLobby, LobbyLauncher } from './gameHost/lobby';
@@ -180,7 +179,6 @@ function draw(
 			lobby: 'lobby' in code ? code.lobby : GameLobby,
 			lobbyFailed: code.failed,
 			onRetryLobby() {},
-			daily: nightDailyOf({ kind: 'none' }),
 			relaunch: RELOAD,
 			canHide,
 			plazaHidden,
