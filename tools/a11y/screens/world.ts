@@ -5,13 +5,9 @@
 import {
 	ACHIEVEMENTS,
 	CONSENT_VERSION,
-	DAILY_QUESTIONS,
 	type AuthResult,
 	type CommunityNight,
 	type DiscordActivityLogin,
-	type DailyQuestion,
-	type DailyResult,
-	type DailyStatus,
 	type GameState,
 	type LastResult,
 	type Me,
@@ -212,121 +208,6 @@ const cardOf = (id: string): ProfileCard => ({
 	achievements: ['first_game', 'detective'],
 });
 
-// Two plays with each number of right answers, from none to every question.
-const DAILY_DIST = Array.from({ length: DAILY_QUESTIONS + 1 }, () => 2);
-
-// Today's Daily Trivia, not played yet, by a player who has played it before.
-const dailyOf = (): DailyStatus => ({
-	day: 42,
-	endsAt: Date.now() + 6 * 3_600_000,
-	played: null,
-	streak: 3,
-	stats: {
-		played: DAILY_DIST.reduce((sum, plays) => sum + plays, 0),
-		perfect: DAILY_DIST.at(-1) ?? 0,
-		dist: DAILY_DIST,
-		bestStreak: 5,
-		bestScore: 4210,
-	},
-});
-
-// Each question's category, text and answer, and a wrong option.
-const DAILY_QUESTION_TEXTS = [
-	['Geography', 'Which is the longest river in South America?', 'Amazon', 'Paraná'],
-	['Science', 'What gas do plants take in to make their food?', 'Carbon dioxide', 'Oxygen'],
-	['Art', 'Who painted The Two Fridas?', 'Frida Kahlo', 'Diego Rivera'],
-	['Sports', 'How many players does a football team have on the field?', '11', '10'],
-	['Music', 'Which instrument has 88 keys?', 'Piano', 'Organ'],
-] as const;
-
-/**
- * Today's Daily Trivia once started, with `step` of its questions closed, every other one right:
- * left halfway, or finished, with its questions and their answers.
- */
-export function dailyPlayed(step: number): DailyStatus {
-	const mask = Array.from({ length: step }, (_, index) => (index % 2 === 0 ? 2 ** index : 0));
-	const hits = mask.filter((bit) => bit > 0).length;
-	return {
-		...dailyOf(),
-		played: {
-			mask: mask.reduce((sum, bit) => sum + bit, 0),
-			hits,
-			score: hits * 870,
-			streak: 4,
-			step,
-			questions:
-				step < DAILY_QUESTIONS
-					? []
-					: DAILY_QUESTION_TEXTS.map(([catName, text, answer]) => ({
-							cat: 'x',
-							catName,
-							text,
-							answer,
-						})),
-		},
-		streak: 4,
-	};
-}
-
-/**
- * Today's Daily Trivia as its last answer finishes it, every other question right, the wrong ones
- * Beto's own picks, and what it gave: a level up into a new rank, becoming a founder, and an
- * achievement.
- */
-export function dailyFinished(): DailyResult {
-	const { day, endsAt, stats, played } = dailyPlayed(DAILY_QUESTIONS);
-	return {
-		done: true,
-		day,
-		endsAt,
-		mask: played?.mask ?? 0,
-		hits: played?.hits ?? 0,
-		score: played?.score ?? 0,
-		streak: played?.streak ?? 0,
-		results: DAILY_QUESTION_TEXTS.map(([catName, text, answer, wrong], index) => {
-			const right = index % 2 === 0;
-			return {
-				cat: 'x',
-				catName,
-				text,
-				options: [answer, wrong],
-				pick: right ? 0 : 1,
-				correct: 0,
-				right,
-				points: right ? 870 : 0,
-			};
-		}),
-		progress: {
-			game: 'daily',
-			xp: 64,
-			levelFrom: 4,
-			level: 5,
-			into: 12,
-			needed: 90,
-			unlocked: ['full_week'],
-			coins: 42,
-			founder: true,
-		},
-		stats: { ...stats, played: stats.played + 1 },
-	};
-}
-
-/** The question a start answers, its options open at once and a minute to answer them. */
-export const DAILY_QUESTION: DailyQuestion = {
-	day: 42,
-	index: 0,
-	total: DAILY_QUESTIONS,
-	question: {
-		cat: 'x',
-		catName: 'Geography',
-		text: 'Which is the longest river in South America?',
-		options: ['Amazon', 'Paraná', 'Orinoco', 'Magdalena'],
-	},
-	opensIn: 0,
-	answerMs: 60_000,
-	state: 'a11y-state',
-};
-
 /**
  * The entry's press, which gets Beto in as a guest with the current terms, made wearing the
  * character the entry showed him, which the server keeps by its key, whichever it was, and his
@@ -343,7 +224,7 @@ export function guestEntryAnswers(): Answer[] {
 
 /**
  * The API's answers to the device's session: its renewal, the sign-in by code inside an Activity,
- * which also hands Discord's token, the account screen, the profiles and today's Daily Trivia. Its
+ * which also hands Discord's token, the account screen and the profiles. Its
  * player wears `character`, by its key, or none they chose, and the account's shop has `coins`.
  */
 export function sessionAnswers(
@@ -362,7 +243,6 @@ export function sessionAnswers(
 		{ method: 'POST', path: '/api/account/consent', status: 200, body: accepted },
 		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user, coins) },
 		{ method: 'GET', path: '/api/profile', status: 200, body: profileOf(user) },
-		{ method: 'GET', path: '/api/daily', status: 200, body: dailyOf() },
 		...Object.keys(NAMES).map((id): Answer => ({
 			method: 'GET',
 			path: `/api/profile/${id}/card`,

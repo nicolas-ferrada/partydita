@@ -6,7 +6,6 @@ import { createWebImageShare } from './imageShare';
 import { createWebInvite } from './invite';
 import { webRoomPlatform } from './playApp';
 import { createSignInRedirect } from './redirect';
-import { createWebTextShare } from './textShare';
 
 /** The page's referrer, or undefined where there's no page, as in tests. */
 const pageReferrer = (): string | undefined =>
@@ -24,7 +23,6 @@ export function createWebPlatform(query: URLSearchParams = new URLSearchParams()
 		// A browser doesn't say whether it runs on a phone.
 		device: undefined,
 		// A browser runs in no Activity, and so in no server's channel.
-		activityChannel: undefined,
 		// `android` where the Google Play app opened the page, for the whole tab: only what a room is
 		// told changes, and the page behaves as in any browser.
 		roomPlatform: webRoomPlatform(
@@ -53,8 +51,6 @@ export function createWebPlatform(query: URLSearchParams = new URLSearchParams()
 		// The share sheet or the clipboard sends the room's link, which the player may copy alone too.
 		invite: { available: true, ...createWebInvite(() => window.navigator, clipboard) },
 		clipboard: { available: true, ...clipboard },
-		// The share sheet, where the browser has one. Where it hasn't, the caller offers copying.
-		textShare: createWebTextShare(() => window.navigator),
 		// The share sheet where it takes image files, and otherwise a download.
 		imageShare: createWebImageShare(() => window),
 		// A link opens in a new tab by itself.

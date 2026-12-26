@@ -55,11 +55,10 @@ describe.each(LOCALES)('in %s', (locale) => {
 		expect(achievementName(i18n, '')).toBe(t('achievements.unknown'));
 	});
 
-	it('heads each group: the whole pack, each game by its name, or as another one this app doesn’t have, the Daily Trivia, and the rest', () => {
+	it('heads each group: the whole pack, each game by its name, or as another one this app doesn’t have, and the rest', () => {
 		const title = (group: Parameters<typeof achievementGroupTitle>[2]) =>
 			achievementGroupTitle(i18n, GAMES, group);
 		expect(title('pack')).toBe(t('achievements.group.pack'));
-		expect(title('daily')).toBe(t('achievements.group.daily'));
 		for (const { id, entry } of GAMES_LISTED) expect(title(id)).toBe(entry.name[locale]);
 		expect(title(null)).toBe(t('achievements.group.more'));
 		expect(achievementGroupTitle(i18n, {}, 'quiz')).toBe(t('profile.anotherGame'));

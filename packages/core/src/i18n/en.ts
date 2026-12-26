@@ -549,25 +549,6 @@ export const en = {
 	// Whose avatar it is, for screen readers and for a photo that can't show.
 	'avatar.label': '{name}’s avatar',
 
-	// The Daily Trivia, as the production client words it: its card in the panel and its screen's
-	// title, its start, each question with its category, the result's grid, hits and points, the
-	// streak, a day with none, and its frame while its screen comes. What a play gave says it as the
-	// card after a game does.
-	'daily.title': 'Daily Trivia',
-	'daily.number': 'Daily Trivia #{day}',
-	// The streak, in days.
-	'daily.streak': '🔥 Streak: {count} days',
-	'daily.streakOne': '🔥 Streak: 1 day',
-	// The chip over the plaza, which shows only the title, once today's play is finished, as
-	// screen readers hear it: the title first, so that a voice saying it presses it.
-	'daily.chipPlayed': 'Daily Trivia: played today',
-	'daily.score': '{hits}/{total} · {score} pts',
-	// The Daily Trivia's frame while its screen comes, and its close.
-	'daily.loading': 'Loading the Daily Trivia…',
-	'daily.close': 'Close',
-	// Today's play left halfway, on the card.
-	'daily.unfinished': 'Not finished · {hits} of {total}',
-
 	'language.label': 'Language',
 	// A switch whose texts couldn't come: the language on screen stays, and "Try again" asks for
 	// them once more. Each language's own name is apart from its texts (names/).
@@ -607,8 +588,6 @@ export const en = {
 	'share.share': 'Share',
 	'share.onDiscord': 'Share on Discord',
 	'share.downloadImage': 'Download image',
-	'share.failed': 'Couldn’t share it: use Copy',
-	'share.discordFailed': 'Discord didn’t open it: use Copy',
 
 	// A game's result as an image, in its dialog over the game: its close, the image as screen readers
 	// name it, while it's drawn, after a download, where sharing it failed, and where the platform can

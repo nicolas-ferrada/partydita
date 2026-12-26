@@ -5,8 +5,6 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./ActionStage": "./src/ActionStage.svelte",
-		"./AnswerTile": "./src/AnswerTile.svelte",
-		"./answerKeys": "./src/answerKeys.ts",
 		"./card": "./src/card.ts",
 		"./CharacterFigure": "./src/CharacterFigure.svelte",
 		"./column": "./src/column.ts",
@@ -22,7 +20,6 @@
 		"./DrawingPad": "./src/DrawingPad.svelte",
 		"./DrawTools": "./src/DrawTools.svelte",
 		"./Enter": "./src/Enter.svelte",
-		"./GameButton": "./src/GameButton.svelte",
 		"./Icon": "./src/Icon.svelte",
 		"./IconButton": "./src/IconButton.svelte",
 		"./icons": "./src/icons.ts",
@@ -34,7 +31,6 @@
 		"./oneButton": "./src/oneButton.ts",
 		"./palette": "./src/palette.ts",
 		"./Panel": "./src/Panel.svelte",
-		"./placeFocus": "./src/placeFocus.ts",
 		"./podium": "./src/podium.ts",
 		"./Pop": "./src/Pop.svelte",
 		"./serverMoment": "./src/serverMoment.ts",
@@ -44,8 +40,7 @@
 		"./standings": "./src/standings.ts",
 		"./starIcon": "./src/starIcon.ts",
 		"./stepLoop": "./src/stepLoop.ts",
-		"./Theme": "./src/Theme.svelte",
-		"./Timer": "./src/Timer.svelte"
+		"./Theme": "./src/Theme.svelte"
 	},
 	"scripts": {
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"

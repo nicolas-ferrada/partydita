@@ -1,6 +1,5 @@
 // The offer of a public room to a player alone in the Activity's room. Once nobody else has had the
-// Activity open, nor been in its room, for a while, or at once at a pause the player came to on
-// their own, as the Daily Trivia's end, a card asks whether they'd play with people while their
+// Activity open, nor been in its room, for a while, a card asks whether they'd play with people while their
 // friends arrive, naming the nickname they'd play under: Discord asks that a Discord name show to
 // people from other servers only once the player confirms, and going is that confirmation. The
 // card goes as soon as anyone arrives, and never shows while a game runs or where the platform
@@ -46,12 +45,6 @@ export interface PublicOffer extends Readable<OfferState> {
 	go(): Promise<void>;
 	/** The card's close: puts it away for this stay in the room. */
 	close(): void;
-	/**
-	 * Shows the card at once, rather than once the player has been alone for a while, where it would
-	 * show then: at a pause the player came to on their own, as the Daily Trivia's end, with nobody
-	 * else to wait for.
-	 */
-	showNow(): void;
 }
 
 export interface PublicOfferOptions {
@@ -181,11 +174,6 @@ export function createPublicOffer({
 			if (offer.state.kind === 'hidden' || offer.state.kind === 'finding') return;
 			closed = true;
 			see();
-		},
-		showNow() {
-			if (offer.state.kind !== 'hidden' || closed || !aloneIn(stayState, count)) return;
-			stopClock();
-			offer.set(SHOWN);
 		},
 	};
 	return publicOffer;

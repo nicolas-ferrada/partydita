@@ -164,7 +164,7 @@ describe('createFollowCamera', () => {
 	// A cover over 37% of the top of a phone in portrait, and 30% of a 1440×900 screen, as a panel
 	// there would take. And on a 390×844 phone, the chip and the gear over its top, 12 px in and 44
 	// px tall, and at its foot the bar, 12 px in and 76 px tall, with Play rising 26 px over it, and
-	// the Daily Trivia's card over that, as on a phone (frame.test.ts).
+	// a card over that, as on a phone (frame.test.ts).
 	const TOP = (12 + 44) / 844;
 	const BAR = (12 + 76 + 26) / 844;
 	const CARD = (8 + 128 + 8) / 844;
@@ -172,7 +172,7 @@ describe('createFollowCamera', () => {
 		['a phone in portrait', PHONE, 0, 0],
 		['a phone in portrait, under a panel', PHONE, 0.37, 0],
 		['a phone in portrait, over its bar', PHONE, TOP, BAR],
-		["a phone in portrait, over its bar and the Daily Trivia's card", PHONE, TOP, BAR + CARD],
+		['a phone in portrait, over its bar and a card', PHONE, TOP, BAR + CARD],
 		['a wide PC screen', PC, 0, 0],
 		['a wide PC screen, under a panel', PC, 0.3, 0],
 	] as const) {

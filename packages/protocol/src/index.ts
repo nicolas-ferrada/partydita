@@ -1,7 +1,7 @@
 // The server's API as the app consumes it, with no dependencies: each endpoint's call, the
 // parsers that check what it answers, and its error codes; the 3D character's key; the room
 // socket's messages both ways, with its actions and its codes; each game's views, actions and
-// events; the ranks and achievements profiles show; and the Daily Trivia's calls.
+// events; and the ranks and achievements profiles show.
 export {
 	changeProfile,
 	deleteAccount,
@@ -180,40 +180,6 @@ export {
 	type PendingAccept,
 	type PendingErrorCode,
 } from './consent';
-export {
-	answerDaily,
-	DAILY_ANSWER_ERROR_CODES,
-	DAILY_INSTALL_ERROR_CODES,
-	DAILY_LOCALES,
-	DAILY_PAGE_PATHS,
-	DAILY_QUESTIONS,
-	DAILY_START_ERROR_CODES,
-	DAILY_STATUS_ERROR_CODES,
-	dailyLocale,
-	dailyPagePath,
-	getDailyStatus,
-	installDaily,
-	isDailyResult,
-	parseDailyInstall,
-	parseDailyStatus,
-	parseDailyStep,
-	startDaily,
-	type ActivityChannel,
-	type DailyAnswered,
-	type DailyAnswerErrorCode,
-	type DailyInstall,
-	type DailyInstallErrorCode,
-	type DailyLocale,
-	type DailyPlayed,
-	type DailyQuestion,
-	type DailyResult,
-	type DailyReviewed,
-	type DailyStartErrorCode,
-	type DailyStats,
-	type DailyStatus,
-	type DailyStatusErrorCode,
-	type DailyStep,
-} from './daily';
 export {
 	DILEMMA_ERROR_CODES,
 	DILEMMA_HOST_ERROR_CODES,

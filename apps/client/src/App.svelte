@@ -6,9 +6,7 @@
 	// of its own, with nothing else over it but the notices. At the top, in a room, the room's chip,
 	// with its code and how many are in it, and on a computer the faces of the first few, which
 	// opens the room's panel, the one way there, the chip's shape holding its place while the room
-	// comes; or where home couldn't come, the Daily Trivia's chip in its place; and while streamer
-	// mode is on, its chip beside them,
-	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
+	// comes; and while streamer mode is on, its chip beside them, which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
 	// alone at the other end, which opens the settings menu, with the language, the sound, the
 	// graphics, the interface's size and, wherever the player is signed in, streamer mode, and at
 	// its foot the build's version and commit, so that a tester names what they ran. At the foot,
@@ -26,9 +24,7 @@
 	// as a tap on it does, at once while the room is still on its way, which the table's panel says,
 	// going home again meanwhile where home couldn't come, with a tip over it until the player first
 	// sits on the device. Profile opens "Your profile", as the player's own row in the room's panel
-	// does. Where home couldn't come, the Daily Trivia's chip at the top opens its screen, which
-	// covers everything as "Your profile" does, its
-	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
+	// does. The 3D plaza's camera keeps the player between the controls at
 	// the top, with their notices, and the bar or the dock at the foot, as they change, and on a
 	// computer, clear of the entry's card at the left; and while Emotes, "Your profile" or the Shop
 	// shows there, it comes in close on the player at the left of its panel, which then lets the plaza
@@ -70,9 +66,7 @@
 	// player may play, they're always in a room, their own or the Activity's unless a link names
 	// another: Friends shows it and who's in it, under why the player was taken home to it where they
 	// didn't choose to come, or where home couldn't come, why, with "Try again" and a room's code,
-	// its code coming once the player is in a room or opens Friends,
-	// with the Daily Trivia's card while the room waits for players, its screen covering the room,
-	// which goes on under it, and "Leave", where it goes anywhere new, which asks first in a dialog
+	// its code coming once the player is in a room or opens Friends, and "Leave", where it goes anywhere new, which asks first in a dialog
 	// that covers everything as the settings menu does, and offers watching from the audience instead,
 	// and takes the player home, Friends closing behind it; "Join with a code", whose room takes the
 	// player there in one step, Friends closing behind it too, asking first in a dialog that covers
@@ -217,12 +211,6 @@
 	import type { CommunityCards } from './communityCards';
 	import type { CommunityLinks } from './communityLinks';
 	import { nightBubble, nightPhase, type NightCloses } from './communityNight';
-	import type { ActivityInstance } from './daily/activityInstance';
-	import type { DailyChannel } from './daily/dailyChannel';
-	import DailyChip from './daily/DailyChip.svelte';
-	import DailyFrame from './daily/DailyFrame.svelte';
-	import type { DailyShareWays } from './daily/dailySharing';
-	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
 	import type { Menu } from './menu';
 	import type { MomentsShop } from './momentsShop';
@@ -334,7 +322,6 @@
 		myProfile,
 		account,
 		deletedNotice,
-		daily,
 		maintenance,
 		platformFailure,
 		onLeaveFailed,
@@ -434,18 +421,6 @@
 		account: Menu;
 		/** Whether the entry says the player just deleted their account, and the deletion's word. */
 		deletedNotice: DeletedNotice;
-		/**
-		 * Today's Daily Trivia, which its card shows, whether its screen is open, what sharing its
-		 * result needs, the Activity's instance a start sends, and the offer to bring it to the
-		 * Activity's channel.
-		 */
-		daily: {
-			readonly status: DailyStatusStore;
-			readonly screen: Menu;
-			readonly share: DailyShareWays;
-			readonly instance: ActivityInstance;
-			readonly channel: DailyChannel;
-		};
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
 		/** Whether the platform couldn't get ready, whose error then covers everything. */
@@ -627,7 +602,6 @@
 	const streaming = $derived(streamerState.current);
 	const myProfileState = $derived(fromStore(myProfile));
 	const accountState = $derived(fromStore(account));
-	const dailyScreenState = $derived(fromStore(daily.screen));
 	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
@@ -664,7 +638,6 @@
 	// "Your profile" and the account screen, for a player who's in.
 	const profileOpen = $derived(myProfileState.current && player !== undefined);
 	const accountOpen = $derived(accountState.current && player !== undefined);
-	const dailyOpen = $derived(dailyScreenState.current && player !== undefined);
 	// Streamer mode's sheet, for a player who's in, as its chip and its row in the settings are.
 	const streamerOpen = $derived(streamerSheetState.current && player !== undefined);
 	const liveOffState = $derived(fromStore(liveOff));
@@ -931,7 +904,7 @@
 		if (suspension) untrack(suspendedCode.fetch);
 	});
 	// Whether the settings menu, the sound menu, streamer mode's sheet, the question before it goes
-	// off, "Your profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
+	// off, "Your profile", the account screen, the dialog that asks to confirm leaving the room, the room's QR code, a
 	// member's menu, the host's audience list, the gestures and quick phrases, the dialog that shares a
 	// game's result, the dialog with a link's address, the maintenance screen or the platform's error covers the screen, Friends left
 	// out: over Friends, which opens most of them, they keep it out of reach.
@@ -943,7 +916,6 @@
 			liveOffOpen ||
 			profileOpen ||
 			accountOpen ||
-			dailyOpen ||
 			leavingOpen ||
 			moveAsking ||
 			qrOpen ||
@@ -1057,13 +1029,6 @@
 	// of reach, but stays, so that what in it opened them takes the focus back as they close, and the
 	// plaza's camera holds still under them.
 	const barShown = $derived(over && player !== undefined && !atTable && !asking);
-	const dailyState = $derived(fromStore(daily.status));
-	// The Daily Trivia where home couldn't come, while the server has one for today: its chip in the
-	// room's chip's place, at the top, which covers nothing more of the plaza. In a room, its card on
-	// the room's panel while the room waits for players.
-	const dailyShown = $derived(
-		barShown && roomsNow.kind === 'failed' && dailyState.current.kind === 'today',
-	);
 	// How much of the plaza's top the chip, the gear and the notices cover, which the 2D plaza leaves
 	// clear, and the 3D plaza's camera keeps the player below. The camera's is nothing at a table,
 	// where they rise out of the strip's way.
@@ -1656,7 +1621,7 @@
 	{@attach attachPlaza}
 ></div>
 
-<!-- Over the plaza, the row of the room's chip, or the Daily Trivia's chip, and the gear, which the
+<!-- Over the plaza, the row of the room's chip and the gear, which the
      page's heading names, unseen; or before the plaza shows, the first screen over the splash,
      unseen but for the sign-in's way on where it stopped, at its top, as over the plaza: nothing
      that can't be pressed yet, or that would go as the plaza comes. Screen readers hear how it
@@ -1707,14 +1672,6 @@
 				>
 					{i18n.t('room.haveCode')}
 				</Button>
-			{/if}
-			{#if dailyShown}
-				<DailyChip
-					{i18n}
-					status={daily.status}
-					open={dailyOpen}
-					onPlay={() => daily.screen.setOpen(true)}
-				/>
 			{/if}
 			{#if player && streaming}
 				<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
@@ -1991,7 +1948,6 @@
 				lobby={GameLobby}
 				lobbyFailed={lobbyCode.failed}
 				onRetryLobby={fetchLobby}
-				{daily}
 				relaunch={platform.relaunch}
 				canHide={shown && !watching}
 				{plazaHidden}
@@ -2131,11 +2087,9 @@
 					profile={inRoom.profile}
 					lastRoom={inRoom.lastRoom}
 					{community}
-					daily={daily.status}
 					roster={rosterState.current}
 					move={inRoom.move}
 					elsewhere={{ ways: publicWays.ways, people: publicWays.people, home: rooms.home }}
-					onDaily={() => daily.screen.setOpen(true)}
 					onMember={(id) => {
 						member = id;
 						inRoom.members.setOpen(true);
@@ -2455,34 +2409,8 @@
 	</div>
 {/if}
 
-<!-- Kept behind the maintenance screen, inert, so that a call that met it is what that screen's
-     "Try again" runs again. -->
-{#if dailyOpen}
-	<div {@attach inertWhile(halted)}>
-		<DailyFrame
-			{i18n}
-			{withLaterTexts}
-			{session}
-			shop={moments.shop}
-			status={daily.status}
-			share={daily.share}
-			instance={daily.instance}
-			channel={daily.channel}
-			claimBack={daily.screen.claimBack}
-			{version}
-			relaunch={platform.relaunch}
-			onClose={() => daily.screen.setOpen(false)}
-			onMaintenance={(step) => maintenance.report(step)}
-			onTerms={() => {
-				daily.screen.setOpen(false);
-				consent.refused();
-			}}
-		/>
-	</div>
-{/if}
-
-<!-- Over the game, and kept behind the maintenance screen, inert, as the Daily Trivia is. A new
-     result shared is drawn anew. -->
+<!-- Over the game, and kept behind the maintenance screen, inert. A new result shared is drawn
+     anew. -->
 {#if shared !== null}
 	<div {@attach inertWhile(halted)}>
 		<Sheet
@@ -2575,7 +2503,6 @@
 				{i18n}
 				ban={suspension}
 				open={community.links.open}
-				onDaily={dailyState.current.kind === 'today' ? () => daily.screen.setOpen(true) : undefined}
 				onAccount={() => account.setOpen(true)}
 			/>
 		{:else if suspendedCode.failed}

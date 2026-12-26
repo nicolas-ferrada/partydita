@@ -372,7 +372,7 @@ describe('the entry’s Play', () => {
 
 	it('leaves every other start in the plaza, the entry going: with friends, a link, home, or none at all', async () => {
 		for (const start of [
-			// "Create a room with friends", streamer mode or the Daily Trivia's link: their own room.
+			// "Create a room with friends" or streamer mode: their own room.
 			{ kind: 'finding', way: 'mine' },
 			// An entry opened from a room's link: its room.
 			{ kind: 'finding', way: 'code', code: 'KMRT' },

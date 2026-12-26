@@ -1,5 +1,5 @@
 // Which achievements a screen lists, and in which groups, as the production client groups them: the
-// whole pack's first, each game's in the registry's order, the Daily Trivia's, then those this app
+// whole pack's first, each game's in the registry's order, then those this app
 // doesn't know, as they came; a card's list, every documented one once, done or not, then the
 // unknown ones it names; the count; and how far along one shows.
 import { ACHIEVEMENTS, GAME_IDS, type Achievement, type GameId } from '@partydita/protocol';
@@ -35,7 +35,7 @@ describe('the achievements’ groups', () => {
 		expect(Object.keys(ACHIEVEMENT_GROUPS).sort()).toEqual(ACHIEVEMENTS.map(({ id }) => id).sort());
 	});
 
-	it('come as the production client’s: the whole pack, each game in the registry’s order, then the Daily Trivia', () => {
+	it('come as the production client’s: the whole pack, then each game in the registry’s order', () => {
 		expect(REGISTRY).toEqual(GAME_IDS);
 		expect(idsOf(groupAchievements(PROFILE, REGISTRY))).toEqual([
 			['pack', ['first_game', 'faithful', 'couch_legend', 'tried_all', 'all_rounder']],
@@ -47,7 +47,6 @@ describe('the achievements’ groups', () => {
 			['hidden_word', ['word_wizard']],
 			['quiz', ['perfect', 'know_it_all']],
 			['twenty_one', ['natural', 'house_loses', 'kamikaze']],
-			['daily', ['full_week', 'steady']],
 		]);
 	});
 
@@ -58,7 +57,7 @@ describe('the achievements’ groups', () => {
 		for (const achievement of PROFILE) expect(shown).toContain(achievement);
 	});
 
-	it('follow the registry’s order of the games, whatever it is, the whole pack first and the Daily Trivia last', () => {
+	it('follow the registry’s order of the games, whatever it is, the whole pack first', () => {
 		const reversed = [...REGISTRY].reverse();
 		expect(groupAchievements(PROFILE, reversed).map(({ group }) => group)).toEqual([
 			'pack',
@@ -70,7 +69,6 @@ describe('the achievements’ groups', () => {
 			'tutti_frutti',
 			'impostor',
 			'shuffle',
-			'daily',
 		]);
 	});
 
@@ -86,20 +84,19 @@ describe('the achievements’ groups', () => {
 			'dilemma',
 			'hidden_word',
 			'twenty_one',
-			'daily',
 		]);
 	});
 
 	it('put those this app doesn’t know last, in a group of their own, in the order they came', () => {
 		const list: ShownAchievement[] = [
 			{ id: 'newer_one', done: true },
-			{ id: 'steady', done: false },
+			{ id: 'perfect', done: false },
 			{ id: 'detective', done: true },
 			{ id: 'another_one', done: false },
 		];
 		expect(idsOf(groupAchievements(list, REGISTRY))).toEqual([
 			['impostor', ['detective']],
-			['daily', ['steady']],
+			['quiz', ['perfect']],
 			[null, ['newer_one', 'another_one']],
 		]);
 	});
@@ -121,7 +118,7 @@ describe('a card’s achievements', () => {
 	});
 
 	it('add each one the card names that this app doesn’t know, once, last, in the order named', () => {
-		const list = cardAchievements(['newer_one', 'steady', 'another_one', 'newer_one']);
+		const list = cardAchievements(['newer_one', 'perfect', 'another_one', 'newer_one']);
 		expect(list.slice(0, ACHIEVEMENTS.length).map(({ id }) => id)).toEqual(
 			ACHIEVEMENTS.map(({ id }) => id),
 		);
@@ -130,7 +127,7 @@ describe('a card’s achievements', () => {
 			{ id: 'another_one', done: true },
 		]);
 		expect(list.filter(({ done }) => done).map(({ id }) => id)).toEqual([
-			'steady',
+			'perfect',
 			'newer_one',
 			'another_one',
 		]);

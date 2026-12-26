@@ -7,7 +7,6 @@ import {
 	CHARACTER_FACES,
 	CHARACTER_NECKS,
 	CHARACTER_PATTERNS,
-	DAILY_QUESTIONS,
 	DILEMMA_PRESETS,
 	HIDDEN_WORD_AUTO_MAX_SECONDS,
 	HIDDEN_WORD_PRESETS,
@@ -17,8 +16,6 @@ import {
 	RATE_REVEAL_SECONDS,
 	TUTTI_FRUTTI_CLASSIC,
 	TUTTI_FRUTTI_PRESETS,
-	type DailyInstall,
-	type DailyStatus,
 	type GameState,
 } from '@partydita/protocol';
 import * as awards from '../../../games/awards/src/fixtures.ts';
@@ -41,10 +38,7 @@ import {
 	CARO,
 	CODE,
 	changeTo,
-	DAILY_QUESTION,
 	DANI,
-	dailyFinished,
-	dailyPlayed,
 	FRIENDS_CODE,
 	FRIENDS_ID,
 	guestEntryAnswers,
@@ -327,21 +321,6 @@ const IN_ACTIVITY_ALONE = {
 	answers: ACTIVITY_ANSWERS,
 	discord: { people: 1 },
 } as const;
-/** The Activity's room in a server's channel, five games into the night. */
-const CHANNEL_NIGHT = { at: ACTIVITY_ROOM, mine: true, session: NIGHT } as const;
-/** The page opened as an Activity there with friends, whose server brings the Daily Trivia's link. */
-const IN_CHANNEL = {
-	answers: [
-		...ACTIVITY_ANSWERS,
-		{
-			method: 'POST',
-			path: '/api/daily/install',
-			status: 200,
-			body: { url: 'https://discord.com/oauth2/authorize' } satisfies DailyInstall,
-		},
-	],
-	discord: { people: 3 },
-} as const;
 // Once the Activity's room has Beto in it, past the while a player waits alone there before the
 // offer of a public room.
 const ALONE_A_WHILE: readonly Step[] = [{ send: changeTo(ACTIVITY_ALONE) }, { later: 20_000 }];
@@ -476,81 +455,10 @@ const IN_THREE_DAYS = Date.now() + 3 * 86_400_000;
 /** The answer to the room the page asks for at its start, a public one or the player's own. */
 const SUSPENDED: Answer = suspendedFor('/api/rooms', IN_THREE_DAYS, 'drawing');
 
-// --- The Daily Trivia, from the plaza's chip -----------------------------------------------------
-
 // Where the player's own room couldn't come, Friends opens by itself to say why: its "Close" leaves
-// the plaza with the Daily Trivia's chip in the room's chip's place. Its round button, by its place:
+// the plaza. Its round button, by its place:
 // the veil is named "Close" too, and a press in its middle lands on the sheet where it's that wide.
 const CLOSE_FRIENDS: Step = { press: '[role="dialog"] .head button.round' };
-
-const dailyStatus = (status: DailyStatus): Answer => ({
-	method: 'GET',
-	path: '/api/daily',
-	status: 200,
-	body: status,
-});
-const DAILY_START: Answer = {
-	method: 'POST',
-	path: '/api/daily/start',
-	status: 200,
-	body: DAILY_QUESTION,
-};
-// The same question, read for longer than the check waits, so that it's still "Get readyâ€¦".
-const DAILY_READING: Answer = { ...DAILY_START, body: { ...DAILY_QUESTION, opensIn: 600_000 } };
-// The last question, whose answer finishes the play with what it gave.
-const DAILY_LAST: Answer = {
-	...DAILY_START,
-	body: { ...DAILY_QUESTION, index: DAILY_QUESTIONS - 1 },
-};
-const DAILY_FINISHED: Answer = {
-	method: 'POST',
-	path: '/api/daily/answer',
-	status: 200,
-	body: dailyFinished(),
-};
-// What opens it in the plaza where the player's own room couldn't come: its chip at the top, on a
-// phone and a computer alike. Found by its place: a search by role skips what's hidden, as the chip
-// under the screen it opened.
-const PLAZA_DAILY = 'button.daily-chip';
-const OPEN_PLAZA_DAILY: Step = { press: PLAZA_DAILY };
-/** The chip's way to the Daily Trivia, with no room to be in. */
-const NO_HOME = { answers: [ROOM_REFUSED], steps: [CLOSE_FRIENDS, OPEN_PLAZA_DAILY] } as const;
-// The card on the room's panel, in Friends.
-const OPEN_DAILY = press('daily.cardStart');
-// The screen's own "Play", and its "Close", rather than the card's.
-const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
-const CLOSE_DAILY: Step = { press: '[role="dialog"] .head button' };
-const ANSWER_DAILY: Step = { press: '[role="dialog"] button.tile[data-place="1"]' };
-
-const DAILY: readonly State[] = [
-	stateOf('daily/start', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), NO_HOME),
-	stateOf('daily/reading', named('daily.getReady', 'text'), {
-		answers: [...NO_HOME.answers, DAILY_READING],
-		steps: [...NO_HOME.steps, PLAY_DAILY],
-	}),
-	stateOf('daily/question', '[role="dialog"] button.tile', {
-		answers: [...NO_HOME.answers, DAILY_START],
-		steps: [...NO_HOME.steps, PLAY_DAILY],
-	}),
-	// Right after the play, with what it gave. What opened it then opens its result.
-	stateOf('daily/finished', named('daily.review'), {
-		answers: [...NO_HOME.answers, DAILY_LAST, DAILY_FINISHED],
-		steps: [...NO_HOME.steps, PLAY_DAILY, ANSWER_DAILY],
-		opener: PLAZA_DAILY,
-	}),
-	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
-		answers: [...NO_HOME.answers, DAILY_START],
-		steps: [...NO_HOME.steps, PLAY_DAILY, CLOSE_DAILY],
-	}),
-	stateOf('daily/unfinished', named('daily.resumeHint', 'text'), {
-		answers: [...NO_HOME.answers, dailyStatus(dailyPlayed(2))],
-		steps: NO_HOME.steps,
-	}),
-	stateOf('daily/result', named('daily.review'), {
-		answers: [...NO_HOME.answers, dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
-		steps: NO_HOME.steps,
-	}),
-];
 
 const SHELL: readonly State[] = [
 	stateOf('entry', named('entry.title'), { account: null }),
@@ -684,7 +592,7 @@ const SHELL: readonly State[] = [
 	// A suspended account: the public room the page asks for at its start is refused as `banned`, so
 	// the suspended screen shows instead of the room, saying until when and why; for good, and for a
 	// reason the app doesn't know, which reads as breaking the rules, too. From it, the account screen
-	// and the Daily Trivia, each over it, and Escape back to it.
+	// over it, and Escape back to it.
 	stateOf('suspended', named('suspended.title'), { answers: [SUSPENDED] }),
 	stateOf('suspended/forever', named('suspended.title'), {
 		answers: [suspendedFor('/api/rooms', null, 'spam')],
@@ -692,10 +600,6 @@ const SHELL: readonly State[] = [
 	stateOf('suspended/account', named('account.accounts'), {
 		answers: [SUSPENDED],
 		steps: [press('account.title')],
-	}),
-	stateOf('suspended/daily', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
-		answers: [SUSPENDED],
-		steps: [press('daily.title')],
 	}),
 	// By a room's code in the address: the room is found, and its ticket refused.
 	stateOf('suspended/by-code', named('suspended.title'), {
@@ -912,7 +816,6 @@ const SHELL: readonly State[] = [
 			},
 		],
 	}),
-	...DAILY,
 ];
 
 // --- The room ------------------------------------------------------------------------------------
@@ -1067,8 +970,9 @@ const ROOM: readonly State[] = [
 	// first, as it would alone, naming the nickname Beto would play under, since going shows it to
 	// people from other servers, and in the same question, that he'd leave the room.
 	stateOf('activity/ways/ask', named('room.publicConfirm', 'alertdialog'), {
-		...IN_CHANNEL,
 		room: { ...LOBBY_ROOM, at: ACTIVITY_ROOM, mine: true },
+		answers: ACTIVITY_ANSWERS,
+		discord: { people: 3 },
 		steps: [OPEN_ROOM, { press: `${OTHER_ROOMS} .way:has(.chip)` }],
 	}),
 	// Inside a Discord Activity, alone in its room for a while: the offer of a public room, with the
@@ -1274,30 +1178,10 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [OPEN_ROOM, { pad: named('community.addToServer', 'link') }],
 	}),
-	// The community's cards: while the room waits for players, once today's Daily Trivia is
-	// finished, since an unplayed one shows in its place, and after the night's awards, with the
+	// The community's cards: while the room waits for players, and after the night's awards, with the
 	// link that adds Partydita to a server.
 	// Each alone in their own room, which waits for players.
-	stateOf('room/community-waiting', named('community.waitingTitle'), {
-		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
-		steps: [OPEN_ROOM],
-	}),
-	// The Daily Trivia's card on the room's panel while the room waits, and its screen over the room.
-	stateOf('room/daily-waiting', named('daily.number', 'heading', { day: 42 }), {
-		steps: [OPEN_ROOM],
-	}),
-	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
-		steps: [OPEN_ROOM, OPEN_DAILY],
-	}),
-	// In a public room's lobby, with others in it, the card shows all the same, and opens the screen.
-	stateOf('room/daily-public', named('daily.number', 'heading', { day: 42 }), {
-		room: { ...LOBBY_ROOM, public: true },
-		steps: [OPEN_ROOM],
-	}),
-	stateOf('room/daily-public/screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
-		room: { ...LOBBY_ROOM, public: true },
-		steps: [OPEN_ROOM, OPEN_DAILY],
-	}),
+	stateOf('room/community-waiting', named('community.waitingTitle'), { steps: [OPEN_ROOM] }),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 		steps: [OPEN_ROOM],
@@ -1329,18 +1213,6 @@ const ROOM: readonly State[] = [
 	// pick ringed, and the night's awards locked.
 	stateOf('table/lobby-host', LOBBY, {
 		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
-		steps: [SIT],
-	}),
-	// Inside a Discord Activity in a server's channel, a few games into the night: the offer to have the
-	// Daily Trivia arrive there, under the night's standing, to the host and to everyone else.
-	stateOf('table/lobby-channel', named('daily.channelNightAsk', 'region'), {
-		...IN_CHANNEL,
-		room: { ...HOSTED_ROOM, ...CHANNEL_NIGHT, selected: { id: 'impostor', options: {} } },
-		steps: [SIT],
-	}),
-	stateOf('table/lobby-channel/waiting', named('daily.channelNightAsk', 'region'), {
-		...IN_CHANNEL,
-		room: { ...LOBBY_ROOM, ...CHANNEL_NIGHT, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
 	// The Zapping's lobby as its host reads it with two in the room and games on that need three:

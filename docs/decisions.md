@@ -4574,6 +4574,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A setting:** it would have to be found while a round runs.
 - **Not tested on a real iPhone turned sideways,** nor inside Discord there.
 
+## 2026-12-26 · The Daily Trivia is gone [D]
+
+- **Decision:** the Daily Trivia is removed from the app, not hidden: its card, its chip, its screen, its offer to a server's channel, its two achievements, "Full Week" and "Steady", the XP it doubled, and what only it used, as sharing a text the platform's way (`textShare`). The server switched it off first, in dev and in production, and drops its side in its own repo.
+- **Why:** Partydita is for playing with others, and the Daily Trivia was played alone. It asked for a place on almost every screen, before the community's card on the room's panel, on the suspended account's screen, after a group's third game and inside a server's channel, and didn't earn it.
+- **What it reverts:** every entry above about the Daily Trivia, 2026-12-25's card after a group's third game among them. They stay as what was decided then. `architecture.md` § 3.23 stays empty, so that the sections after it keep their numbers.
+- **What a player keeps:** the XP, the level and the coins it gave. The two achievements go, unlocked or not.
+- **What an old link does:** `?daily=1` opens the app as any other address.
+- **The order in production:** the server first, then this client. The client before this one shows nothing of the Daily Trivia once the server has none. This one, on a server that still counts the two achievements, would show them as new ones it doesn't know.
+- **What it weighs:** the entry goes from 247.34 to 244.12 KB brotli [M: `npm run check:size`, on the change before this one and on this one].
+- **Rejected alternatives:**
+  - **Leaving the code, switched off:** every change to the room's panel, the public rooms' offer or the start would go on being made and checked around something nobody sees.
+  - **Keeping it for one more month, to measure it better:** nothing a month could show would change the answer.
+
 ## Open
 
 - **The final license,** when the repo opens.

@@ -26,8 +26,6 @@ describe('ACHIEVEMENTS', () => {
 			['voided', 20],
 			['hive_mind', 100],
 			['odd_one_out', 25],
-			['full_week', 1],
-			['steady', 30],
 		]);
 	});
 

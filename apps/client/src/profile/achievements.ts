@@ -1,6 +1,5 @@
 // Which achievements a screen lists, and in which groups, as the production client groups them: the
-// whole pack's first, then each game's, in the registry's order, then the Daily Trivia's, and last
-// those this app doesn't know, in the order they came. Each documented achievement's group is data,
+// whole pack's first, then each game's, in the registry's order, and last those this app doesn't know, in the order they came. Each documented achievement's group is data,
 // one line each, in the order it shows within its group, which is the production client's rather
 // than the API's.
 import {
@@ -10,8 +9,8 @@ import {
 	type GameId,
 } from '@partydita/protocol';
 
-/** Where an achievement shows: the whole pack's group, a game's, or the Daily Trivia's. */
-export type AchievementGroupId = 'pack' | GameId | 'daily';
+/** Where an achievement shows: the whole pack's group, or a game's. */
+export type AchievementGroupId = 'pack' | GameId;
 
 export const ACHIEVEMENT_GROUPS: { readonly [Id in AchievementId]: AchievementGroupId } = {
 	first_game: 'pack',
@@ -36,8 +35,6 @@ export const ACHIEVEMENT_GROUPS: { readonly [Id in AchievementId]: AchievementGr
 	natural: 'twenty_one',
 	house_loses: 'twenty_one',
 	kamikaze: 'twenty_one',
-	full_week: 'daily',
-	steady: 'daily',
 };
 
 /** An achievement as a screen shows it: done or not, and how far along, where that's given. */
@@ -61,12 +58,12 @@ const DOCUMENTED = Object.keys(ACHIEVEMENT_GROUPS) as AchievementId[];
 
 /** The games with a group, in the table's order. */
 const GAME_GROUPS = [...new Set(Object.values(ACHIEVEMENT_GROUPS))].filter(
-	(group): group is GameId => group !== 'pack' && group !== 'daily',
+	(group): group is GameId => group !== 'pack',
 );
 
 /**
  * `achievements` by group: the whole pack's, then each game's in `games`' order, the registry's,
- * then the Daily Trivia's, then those this app doesn't know, as they came. A game's group the
+ * then those this app doesn't know, as they came. A game's group the
  * registry doesn't list comes after those it does. Only groups with an achievement in the list show.
  */
 export function groupAchievements<Shown extends ShownAchievement>(
@@ -78,7 +75,6 @@ export function groupAchievements<Shown extends ShownAchievement>(
 		'pack',
 		...games.filter((game) => GAME_GROUPS.includes(game)),
 		...GAME_GROUPS.filter((game) => !games.includes(game)),
-		'daily',
 	];
 	const groups = order.flatMap((group) => {
 		const shown = DOCUMENTED.filter((id) => ACHIEVEMENT_GROUPS[id] === group).flatMap((id) => {

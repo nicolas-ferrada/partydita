@@ -7,7 +7,7 @@
 	// Partydita's team by the name of those on it, as over them in 3D, the host's crown on their face
 	// where 3D crowns their name, with "Host" in words under it, and the phrase each one says,
 	// by their name, for as long as it shows over them in 3D. All of it between the row at the top
-	// and the bar at the foot, which it leaves clear, the Daily Trivia's card with it: the table's
+	// and the bar at the foot, which it leaves clear: the table's
 	// drawing shrinks so that the logo, the table and the note fit between them, as far as it can,
 	// and what's under them scrolls.
 

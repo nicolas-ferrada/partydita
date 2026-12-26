@@ -53,8 +53,8 @@ export const COLOR = {
 	/** Links, and only links: never a fill. */
 	link: '#FFC49A',
 	/**
-	 * Tips and first-time bubbles, the urgent timer, the Daily Trivia's accent, the mark of
-	 * Partydita's team: a fill.
+	 * Tips and first-time bubbles, the urgent timer, the mark of Partydita's team: a
+	 * fill.
 	 */
 	tip: '#FF9AC6',
 	/** Online, a right answer, points won. */
@@ -315,8 +315,8 @@ export const SIZE = {
 	titleCardSide: 72,
 	titleLogo: 48,
 	/**
-	 * A computer's screen's column of cards beside its main one, as the Daily Trivia's steps and
-	 * streak beside its question, and the least a card takes in a grid of them, as its questions.
+	 * A computer's screen's column of cards beside its main one, and the least a card takes in a grid
+	 * of them.
 	 */
 	aside: 320,
 	/** A dialog's width on a computer, and how far it keeps from a phone's sides. */

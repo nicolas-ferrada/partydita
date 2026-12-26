@@ -104,7 +104,6 @@ const MESSAGES: { readonly [T in ServerMessage['t']]: { good: object; offShape: 
 			needed: 300,
 			unlocked: ['first_game'],
 			founder: true,
-			daily: 20,
 		},
 		offShape: {
 			t: 'progress',
@@ -196,6 +195,8 @@ describe('readServerMessage', () => {
 		});
 		expect(state).toEqual(MESSAGES.state.good);
 		expect(read({ ...MESSAGES.walk.good, speed: 2 })).toEqual(MESSAGES.walk.good);
+		// What the Daily Trivia doubled, which a server from before it was removed may still send.
+		expect(read({ ...MESSAGES.progress.good, daily: 20 })).toEqual(MESSAGES.progress.good);
 	});
 
 	it('reads the audience’s count, its raised hands, the seats to give and who gives them in a crowd', () => {

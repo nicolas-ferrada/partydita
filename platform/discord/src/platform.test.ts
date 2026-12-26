@@ -64,19 +64,12 @@ const STILL = fakeClock().timers;
 // The instance id the fake SDK reports, as the real one reads it from the page's query.
 const INSTANCE_ID = 'i-1234567890-gc-123-456';
 
-/** What Discord's share dialog answers as it closes. */
-interface SharedLink {
-	readonly success: boolean;
-	readonly didCopyLink: boolean;
-	readonly didSendMessage: boolean;
-}
-
 /**
  * An SDK whose ready() settles as `ready` does, whose subscribe() as `subscribe` does, whose
- * authorize() as `authorize` does, whose openInviteDialog() as `openInviteDialog` does, and whose
- * shareLink() as `shareLink` does, recording the client id it's created with, the events
- * subscribed to, each close() with its code and message, what each authorize() asked, each link
- * opened, each invite dialog opened and what each share dialog was given. `sendThermal` sends a
+ * authorize() as `authorize` does, and whose openInviteDialog() as `openInviteDialog` does,
+ * recording the client id it's created with, the events subscribed to, each close() with its code
+ * and message, what each authorize() asked, each link opened and each invite dialog opened.
+ * `sendThermal` sends a
  * thermal state to its subscribers, as Discord does, and `sendParticipants` a list of the
  * instance's participants. Its authenticate() settles as `authenticate` does, its
  * openShareMomentDialog() as `openShareMomentDialog` does, recording each token and each address
@@ -89,8 +82,6 @@ function fakeSdk(
 	subscribe: () => Promise<unknown> = () => Promise.resolve(),
 	authorize: () => Promise<{ code: string }> = () => Promise.resolve({ code: 'the-code' }),
 	openInviteDialog: () => Promise<unknown> = () => Promise.resolve(null),
-	shareLink: () => Promise<SharedLink> = () =>
-		Promise.resolve({ success: true, didCopyLink: false, didSendMessage: true }),
 	{
 		authenticate = () => Promise.resolve({ access_token: 'discord-token' }),
 		openShareMomentDialog = () => Promise.resolve(null),
@@ -106,7 +97,6 @@ function fakeSdk(
 	const closed: [number, string][] = [];
 	const authorized: unknown[] = [];
 	const opened: string[] = [];
-	const shared: unknown[] = [];
 	const authenticated: string[] = [];
 	const moments: string[] = [];
 	let invites = 0;
@@ -141,10 +131,6 @@ function fakeSdk(
 					invites += 1;
 					return openInviteDialog();
 				},
-				shareLink: (args: unknown) => {
-					shared.push(args);
-					return shareLink();
-				},
 				authenticate: async ({ access_token }: { access_token: string }) => {
 					authenticated.push(access_token);
 					const answer = await authenticate();
@@ -173,7 +159,6 @@ function fakeSdk(
 		authorized,
 		opened,
 		invites: () => invites,
-		shared,
 		authenticated,
 		moments,
 		sendThermal,
@@ -257,7 +242,6 @@ describe('createDiscordPlatform', () => {
 					authorize: () => Promise.resolve({ code: 'the-code' }),
 					openExternalLink: () => Promise.resolve(),
 					openInviteDialog: () => Promise.resolve(null),
-					shareLink: () => Promise.resolve({ success: false }),
 					authenticate: () => Promise.resolve({}),
 					openShareMomentDialog: () => Promise.resolve(null),
 					getActivityInstanceConnectedParticipants: () => Promise.resolve({ participants: [] }),
@@ -293,26 +277,6 @@ describe('createDiscordPlatform', () => {
 		expect(deviceFor('mobile')).toBe('mobile');
 		expect(deviceFor('tv')).toBeUndefined();
 		expect(deviceFor(undefined)).toBeUndefined();
-	});
-
-	it('reports the server’s channel Discord names in the query, only where both ids are there', () => {
-		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const channelFor = (ids: { readonly guild_id?: string; readonly channel_id?: string }) => {
-			const query = new URLSearchParams({ ...Object.fromEntries(QUERY), ...ids });
-			return createDiscordPlatform({ timers: STILL, clientId: '123', query, loadSdk })
-				.activityChannel;
-		};
-		expect(
-			channelFor({ guild_id: '1100000000000000001', channel_id: '1200000000000000002' }),
-		).toEqual({ guildId: '1100000000000000001', channelId: '1200000000000000002' });
-		// A DM or a group DM: a channel, and no server.
-		expect(channelFor({ channel_id: '1200000000000000002' })).toBeUndefined();
-		expect(channelFor({ guild_id: '1100000000000000001' })).toBeUndefined();
-		expect(channelFor({})).toBeUndefined();
-		for (const odd of ['', 'undefined', 'null', '12 3', '-1']) {
-			expect(channelFor({ guild_id: odd, channel_id: '1200000000000000002' })).toBeUndefined();
-			expect(channelFor({ guild_id: '1100000000000000001', channel_id: odd })).toBeUndefined();
-		}
 	});
 
 	it('tells a room the player plays on Discord, on the kind of device Discord names', () => {
@@ -683,8 +647,6 @@ describe('the Discord platform’s invite', () => {
 		becomeReady();
 		await expect(invited).resolves.toBe('dialog');
 		expect(sdk.invites()).toBe(1);
-		// Discord writes its own invite: the room's line goes through no share dialog.
-		expect(sdk.shared).toEqual([]);
 	});
 
 	// Discord refuses it in a DM or a group DM, and without the permission to invite to the channel.
@@ -719,128 +681,6 @@ describe('the Discord platform’s invite', () => {
 	it('offers no copy of the room’s link beside Discord’s own invite', () => {
 		const platform = createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
 		expect(inviteOf(platform).linkCopy).toEqual({ available: false });
-	});
-});
-
-describe('the Discord platform’s text share', () => {
-	const TEXT = 'Partydita · 4/5\nhttps://partydita.test/today/14';
-
-	function textShareOf(platform: Platform) {
-		if (!platform.textShare.available)
-			throw new Error('the Discord text share should be available');
-		return platform.textShare;
-	}
-
-	it('says “Share on Discord”, and that Discord didn’t open it in its own words', () => {
-		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const share = textShareOf(
-			createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk }),
-		);
-		expect(share.label).toBe('share.onDiscord');
-		expect(share.failure).toBe('share.discordFailed');
-	});
-
-	it('opens Discord’s share dialog with the text as its message, once the SDK is ready', async () => {
-		let becomeReady = () => {};
-		const sdk = fakeSdk(
-			() =>
-				new Promise((resolve) => {
-					becomeReady = resolve;
-				}),
-		);
-		const platform = createDiscordPlatform({
-			timers: STILL,
-			clientId: '123',
-			query: QUERY,
-			loadSdk: sdk.loadSdk,
-		});
-		const shared = textShareOf(platform).share(TEXT);
-		await settle();
-		expect(sdk.shared).toEqual([]);
-		becomeReady();
-		await expect(shared).resolves.toBe('dialog');
-		expect(sdk.shared).toEqual([{ message: TEXT }]);
-	});
-
-	// The dialog needs no scope: the only one the app ever asks for stays `identify`, at sign-in.
-	it('asks Discord for no authorization, and so for no new scope', async () => {
-		const sdk = fakeSdk(() => Promise.resolve());
-		const platform = createDiscordPlatform({
-			timers: STILL,
-			clientId: '123',
-			query: QUERY,
-			loadSdk: sdk.loadSdk,
-		});
-		await textShareOf(platform).share(TEXT);
-		expect(sdk.authorized).toEqual([]);
-		expect(sdk.shared).toEqual([{ message: TEXT }]);
-	});
-
-	it('says cancelled when the player closes Discord’s dialog without sharing', async () => {
-		const sdk = fakeSdk(
-			() => Promise.resolve(),
-			undefined,
-			undefined,
-			undefined,
-			() => Promise.resolve({ success: false, didCopyLink: false, didSendMessage: false }),
-		);
-		const platform = createDiscordPlatform({
-			timers: STILL,
-			clientId: '123',
-			query: QUERY,
-			loadSdk: sdk.loadSdk,
-		});
-		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('cancelled');
-	});
-
-	it('fails, without rejecting, when Discord refuses the dialog', async () => {
-		const sdk = fakeSdk(
-			() => Promise.resolve(),
-			undefined,
-			undefined,
-			undefined,
-			() => Promise.reject({ code: 4000, message: 'Invalid command' }),
-		);
-		const platform = createDiscordPlatform({
-			timers: STILL,
-			clientId: '123',
-			query: QUERY,
-			loadSdk: sdk.loadSdk,
-		});
-		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('failed');
-	});
-
-	it('fails, without rejecting, where the SDK never started', async () => {
-		const platform = createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
-		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('failed');
-	});
-
-	it('logs nothing, whether Discord shares it or not', async () => {
-		const logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
-			vi.spyOn(console, method).mockImplementation(() => {}),
-		);
-		try {
-			for (const shareLink of [
-				() => Promise.resolve({ success: true, didCopyLink: true, didSendMessage: false }),
-				() => Promise.resolve({ success: false, didCopyLink: false, didSendMessage: false }),
-				() => Promise.reject({ code: 4000, message: 'Invalid command' }),
-			]) {
-				const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, shareLink);
-				const platform = createDiscordPlatform({
-					timers: STILL,
-					clientId: '123',
-					query: QUERY,
-					loadSdk: sdk.loadSdk,
-				});
-				await textShareOf(platform).share(TEXT);
-			}
-			await textShareOf(
-				createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY }),
-			).share(TEXT);
-			for (const log of logs) expect(log).not.toHaveBeenCalled();
-		} finally {
-			vi.restoreAllMocks();
-		}
 	});
 });
 
@@ -960,7 +800,7 @@ describe('the Discord platform’s image share and the player’s account', () =
 		expect(opened.sdk.authenticated).toEqual(['first-token']);
 
 		let refuse = true;
-		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, {
 			authenticate: () =>
 				refuse ? Promise.reject({ code: 4009, message: 'Invalid token' }) : Promise.resolve({}),
 		});
@@ -991,7 +831,7 @@ describe('the Discord platform’s image share and the player’s account', () =
 	});
 
 	it('fails, without rejecting, when Discord refuses the dialog', async () => {
-		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, {
 			openShareMomentDialog: () => Promise.reject({ code: 4000, message: 'Invalid command' }),
 		});
 		const { account, imageShare } = onComputer(sdk);
@@ -1004,16 +844,9 @@ describe('the Discord platform’s image share and the player’s account', () =
 			vi.spyOn(console, method).mockImplementation(() => {}),
 		);
 		try {
-			const refusing = fakeSdk(
-				() => Promise.resolve(),
-				undefined,
-				undefined,
-				undefined,
-				undefined,
-				{
-					authenticate: () => Promise.reject({ code: 4009, message: 'Invalid token' }),
-				},
-			);
+			const refusing = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, {
+				authenticate: () => Promise.reject({ code: 4009, message: 'Invalid token' }),
+			});
 			const failing = fakeApi(() => Promise.reject(new TypeError('Failed to fetch')));
 			for (const { account, imageShare } of [
 				onComputer(),
@@ -1174,7 +1007,7 @@ describe('the Discord platform’s count of who has the Activity open', () => {
 
 	it('stays unknown where Discord refuses the token, and asks once a later one opens the account', async () => {
 		let refuse = true;
-		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, {
 			authenticate: () =>
 				refuse ? Promise.reject({ code: 4009, message: 'Invalid token' }) : Promise.resolve({}),
 		});
@@ -1205,7 +1038,7 @@ describe('the Discord platform’s count of who has the Activity open', () => {
 
 	it('drops Discord’s answer where its event already sent a newer list', async () => {
 		let answer: (found: { participants: unknown }) => void = () => {};
-		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, {
 			participants: () =>
 				new Promise((resolve) => {
 					answer = resolve;
@@ -1237,7 +1070,7 @@ describe('the Discord platform’s count of who has the Activity open', () => {
 	});
 
 	it('stays unknown, and ready, when Discord refuses the list', async () => {
-		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, {
 			participants: () => Promise.reject(new Error('not supported')),
 		});
 		const platform = platformOf(sdk);

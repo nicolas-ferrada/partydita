@@ -72,8 +72,6 @@ export type {
 	Relaunch,
 	RoomInvite,
 	TextClipboard,
-	TextShare,
-	TextShareOutcome,
 } from './platform';
 export {
 	createSession,

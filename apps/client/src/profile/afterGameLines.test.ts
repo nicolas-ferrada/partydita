@@ -27,7 +27,6 @@ describe('what the game gave the player', () => {
 			xp: '+12 XP',
 			coins: null,
 			levelUp: null,
-			daily: null,
 			newRank: null,
 			founder: null,
 			guest: null,
@@ -69,10 +68,6 @@ describe('what the game gave the player', () => {
 		);
 	});
 
-	it('says the part the Daily Trivia doubled where the server sends it', () => {
-		expect(mineLines(EN, { ...XP, daily: 6 }, false).daily).toBe('×2 for the Daily Trivia: +6 XP');
-	});
-
 	it('says the player became a founder where the server says so', () => {
 		expect(mineLines(EN, { ...XP, levelFrom: 4, level: 5, founder: true }, false).founder).toBe(
 			'You’re a Founder now!',
@@ -104,11 +99,10 @@ describe('what the game gave the player', () => {
 	it('says it all from the Spanish texts', () => {
 		const lines = mineLines(
 			ES,
-			{ ...XP, levelFrom: 4, level: 5, founder: true, daily: 6, unlocked: ['detective'] },
+			{ ...XP, levelFrom: 4, level: 5, founder: true, unlocked: ['detective'] },
 			true,
 		);
 		expect(lines.levelUp).toBe(es('afterGame.levelUp', { level: 5 }));
-		expect(lines.daily).toBe(es('afterGame.daily', { xp: 6 }));
 		expect(lines.newRank).toBe(es('afterGame.newRank', { rank: es('profile.rank.silver') }));
 		expect(lines.founder).toBe(es('afterGame.founder'));
 		expect(lines.guest).toBe(es('afterGame.guest'));

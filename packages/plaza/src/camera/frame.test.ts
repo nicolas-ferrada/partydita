@@ -310,8 +310,8 @@ describe('followShot under a cover', () => {
 
 describe('followShot over a cover at the foot', () => {
 	// A phone in portrait, 390×844 and 375×667: the chip and the gear at the top, 12 px in and 44
-	// px tall; at the foot, the bar, 12 px in and 76 px tall, and Play rising 26 px over it; the
-	// Daily Trivia's card over that, 8 px above Play, as its card lays out on a phone; and the first
+	// px tall; at the foot, the bar, 12 px in and 76 px tall, and Play rising 26 px over it; a
+	// card over that, 8 px above Play and 128 px tall, more than the app shows there; and the first
 	// time on the device, the tip between them.
 	const PHONES = [
 		{ name: '390×844', aspect: PHONE, height: 844 },
