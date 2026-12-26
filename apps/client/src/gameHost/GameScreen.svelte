@@ -677,9 +677,11 @@
 
 	/* Alone on the screen, a game fills its place, which never scrolls: marked as one that does, the
 	   d-pad would go through the whole game, to its secret card at the foot, before the buttons right
-	   beside it. */
+	   beside it. What the game lays over itself, as a sheet's veil, stays under those buttons, in use
+	   while it shows, as they are over the game on a phone held upright. */
 	.alone .stage {
 		overflow: hidden;
+		isolation: isolate;
 	}
 
 	.stage[hidden] {
