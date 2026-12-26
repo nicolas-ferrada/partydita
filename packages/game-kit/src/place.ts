@@ -1,5 +1,5 @@
 // The shape of a game's own place, never the window's, which the strip shares, that more than one
-// game lays itself out by. Its own module, with nothing else of game-kit.
+// game, or game-kit's stage, lays itself out by. Its own module, with nothing else of game-kit.
 
 /** Under this, in CSS pixels, a place much wider than tall is a phone's turned sideways. */
 const LOW_UNDER = 480;

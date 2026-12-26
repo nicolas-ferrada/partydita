@@ -1823,6 +1823,24 @@ const ZAPPING_WATCHED_STANDINGS: Room = {
 		},
 	},
 };
+/** A value for each of `people`, by id, from their place among them. */
+const eachOf = <T>(
+	people: readonly { readonly id: string }[],
+	value: (k: number) => T,
+): Record<string, T> => Object.fromEntries(people.map(({ id }, k) => [id, value(k)]));
+/** Who plays a block of ¡Cambio!: `people`, none of whom has played any of it yet. */
+const cambioTable = (people: readonly { readonly id: string }[]) => ({
+	players: people.map(({ id }) => id),
+	in: people.map(({ id }) => id),
+	results: eachOf(people, () => [null, null, null, null]),
+	extra: eachOf(people, () => [null, null, null, null]),
+	out: {},
+	passed: eachOf(people, () => 4),
+	points: eachOf(people, () => 0),
+	last: null,
+});
+// Nine around one table, as a group in the same room, whose faces still go in one row on most phones.
+const NINE_SEATS = impostor.TWELVE_SEATS.slice(0, 9);
 const SHUFFLE_MORE = [
 	phase('shuffle', 'spin', { ...SHUFFLE_SPIN, variant: 'host' }),
 	phase(
@@ -1851,6 +1869,26 @@ const SHUFFLE_MORE = [
 		clock: cambio.NOW,
 		deadline: cambio.NOW + 60_000,
 		variant: 'cambio',
+	}),
+	// The same round with nine at the table, their faces in one row.
+	phase('shuffle', 'round', {
+		view: {
+			...shuffle.VIEWS.round,
+			players: NINE_SEATS.map(({ id }) => id),
+			scores: eachOf(NINE_SEATS, (k) => 10 - k),
+			wins: eachOf(NINE_SEATS, () => 0),
+			current: {
+				game: 'cambio',
+				phase: 'playing',
+				deadline: cambio.NOW + 60_000,
+				view: { ...cambio.ZAPPING_VIEWS.playing, ...cambioTable(NINE_SEATS) },
+			},
+		},
+		roomPhase: 'cambio:playing',
+		people: NINE_SEATS,
+		clock: cambio.NOW,
+		deadline: cambio.NOW + 60_000,
+		variant: 'cambio/nine',
 	}),
 	// Beto came into the public room in its Zapping's Trivia round, and joined from its plaza: at the
 	// table, he watches until the next spin seats him, "You're watching · You play next round" at the
@@ -1993,7 +2031,8 @@ const IMPOSTOR_GUESSING = {
 
 // ¡Cambio!: Beto plays the block, a second into its first microgame's play, which goes on as the
 // page runs; Zoe watches it from the room's audience; and the same in a game of 2, sharing the
-// hearts, at a full table of twelve, whose strip of hearts takes two lines, out and watching the
+// hearts, with nine at the table, whose faces go in one row under the stage on most phones, at a
+// full one of twelve, whose faces take two, out and watching the
 // others' verdicts, with each other microgame first instead of La cuerda, past a miss of Beto's, who
 // plays on, and as a round of the Zapping too; and the block played out, everyone's points in its
 // last microgame side by side, alone and in a game of 2 with their score; and as its last
@@ -2003,30 +2042,27 @@ const CAMBIO = Object.entries(cambio.VIEWS).flatMap(([name, view]) => [
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW }),
 	phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, audience: true }),
 ]);
-const TWELVE = impostor.TWELVE_SEATS.map(({ id }) => id);
-const eachOfTwelve = <T>(value: (k: number) => T): Record<string, T> =>
-	Object.fromEntries(TWELVE.map((id, k) => [id, value(k)]));
 const CAMBIO_MORE = [
 	...Object.entries(cambio.DUO_VIEWS).map(([name, view]) =>
 		phase('cambio', name, { view, people: cambio.SEATS, clock: cambio.NOW, variant: 'duo' }),
 	),
-	phase('cambio', 'playing', {
-		view: {
-			...cambio.VIEWS.playing,
-			players: TWELVE,
-			in: TWELVE,
-			hearts: eachOfTwelve((k) => 4 - (k % 4)),
-			results: eachOfTwelve(() => [null, null, null, null]),
-			extra: eachOfTwelve(() => [null, null, null, null]),
-			out: {},
-			passed: eachOfTwelve(() => 4),
-			points: eachOfTwelve(() => 0),
-			last: null,
-		},
-		people: impostor.TWELVE_SEATS,
-		clock: cambio.NOW,
-		variant: 'twelve',
-	}),
+	...(
+		[
+			['nine', NINE_SEATS],
+			['twelve', impostor.TWELVE_SEATS],
+		] as const
+	).map(([variant, people]) =>
+		phase('cambio', 'playing', {
+			view: {
+				...cambio.VIEWS.playing,
+				...cambioTable(people),
+				hearts: eachOf(people, (k) => 4 - (k % 4)),
+			},
+			people,
+			clock: cambio.NOW,
+			variant,
+		}),
+	),
 	// Beto out, watching the others' verdicts over their faces: Ana's check and Caro's cross.
 	phase('cambio', 'playing', {
 		view: cambio.FELL,

@@ -223,7 +223,7 @@
 	import type { PublicWays } from './publicWays';
 	import type { PublicOffer } from './publicOffer';
 	import PublicOfferCard from './PublicOfferCard.svelte';
-	import type { PageLayout } from './pageLayout';
+	import { SHORT_GAME, type PageLayout } from './pageLayout';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import MomentsSheet from './MomentsSheet.svelte';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
@@ -1223,6 +1223,18 @@
 	// On a phone turned sideways, a game has the screen to itself, whose height it needs whole: the
 	// plaza steps aside, as it does hidden, and the game's screen's buttons go at its sides.
 	const gameAlone = $derived(layoutState.current.sideways && atTable && gameShown);
+	const heightState = $derived(fromStore(host.height));
+	// On a short phone held upright, as the smallest iPhones in Safari, even the band takes too much of
+	// that height: the plaza steps aside whole, as it does hidden, and the buttons go in a row over the
+	// game, until it lets the height go.
+	const gameShort = $derived(
+		layout === 'phone' &&
+			layoutState.current.short.includes(SHORT_GAME) &&
+			atTable &&
+			gameShown &&
+			heightState.current,
+	);
+	const plazaAside = $derived(gameAlone || gameShort);
 	// The table, which follows the finger as it swipes, and slides on down from there as it closes.
 	let tableBox = $state<HTMLElement>();
 	$effect(() => {
@@ -1235,7 +1247,7 @@
 			view.table === gameTable &&
 			!plazaHidden &&
 			!watching &&
-			!gameAlone &&
+			!plazaAside &&
 			shown,
 	);
 	// The strip over the game, while it shows: the game lines its players up with it, and the plaza
@@ -1251,12 +1263,11 @@
 	let typing = $state(false);
 	// While the game needs the screen's height, or the player types in it, its strip along the top
 	// shrinks to a slim band; a computer's column has the screen's height already, and nothing changes.
-	const heightState = $derived(fromStore(host.height));
 	const shape = $derived(stripShape(layout, gameStrip && (heightState.current || typing), film));
 	const band = $derived(shape.kind === 'band');
 	// Whether the 3D plaza shows beside the table, as a strip or a column: the table's panel then goes
 	// over it, and lets the rest of the screen show it.
-	const beside = $derived(shown && !plazaHidden && !watching && !gameAlone);
+	const beside = $derived(shown && !plazaHidden && !watching && !plazaAside);
 	const column = $derived(beside && layout === 'computer');
 	// While the player types in the game where the visible part of the page is tight, as on most phones
 	// with their keyboard open, how far down the page that part starts, or null. There, the strip and
@@ -1611,7 +1622,7 @@
 		column: layout === 'computer',
 		band,
 		moment: grown,
-		stowed: plazaHidden || watching || tooSlow || typingAside || gameAlone,
+		stowed: plazaHidden || watching || tooSlow || typingAside || plazaAside,
 		typing: typingAside,
 		boxed: boxed && shown,
 		aside: box === 'away',
@@ -1918,7 +1929,7 @@
 			shown={gameShown}
 			strip={gameStrip ? shape.kind : null}
 			alone={gameAlone}
-			canHide={shown && !watching && !gameAlone}
+			canHide={shown && !watching && !plazaAside}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
 			live={roomLive}

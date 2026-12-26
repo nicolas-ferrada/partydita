@@ -48,6 +48,7 @@
 	import type { Plays } from '../plays';
 	import { createRunner, type Result, type Shown } from '../runner';
 	import type { en } from '../texts/en';
+	import { ROW, stripRows } from '../stripRows';
 	import { totalsOf } from '../total';
 	import Hearts from './Hearts.svelte';
 	import Scene from './Scene.svelte';
@@ -153,7 +154,6 @@
 
 	const hear = followNews();
 	const news = $derived(hear(view));
-	const lines = $derived(view.mode !== 'duo' && view.players.length > 6 ? 2 : 1);
 
 	// The block on screen, and how this device took it: the one before, while its last result shows.
 	const onScreen = $derived(shown?.view ?? view);
@@ -299,7 +299,7 @@
 		{clock}
 		onInput={(input) => runner.input(input)}
 		{shake}
-		sideSize={44 * lines}
+		sideSize={(at, long) => ROW * stripRows(strip, at, long).lines}
 	>
 		{#snippet children(side)}
 			<div class="panel"></div>
@@ -342,8 +342,8 @@
 				<p class="banner" aria-hidden="true" data-words={watchLine}></p>
 			{/if}
 		{/snippet}
-		{#snippet side(at)}
-			<Hearts {strip} {at} {marks} extras={extraWords} {totals} {plus} {score} {seatOf} />
+		{#snippet side(at, long)}
+			<Hearts {strip} {at} {long} {marks} extras={extraWords} {totals} {plus} {score} {seatOf} />
 		{/snippet}
 	</ActionStage>
 	<div class="said">

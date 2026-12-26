@@ -44,6 +44,8 @@ export const LEAST_LAID_OUT = { width: 320, height: 360 } as const;
  * bigger than the page lays out at wherever the interface draws bigger.
  */
 export const SHORT_AT = [700, 600, 500] as const;
+/** The one of them at or under which a game that needs a phone's height gets the plaza's too. */
+export const SHORT_GAME = SHORT_AT[1];
 /**
  * A phone turned sideways, laid out, in CSS pixels: a page laid out as a phone's, wider than tall, at
  * least this wide and at most this tall. From an old phone's 568×320, less its browser's bars, up to

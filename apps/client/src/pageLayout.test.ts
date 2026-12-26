@@ -10,6 +10,7 @@ import {
 	MOST_SCALE,
 	shapeFor,
 	SHORT_AT,
+	SHORT_GAME,
 	type PageShape,
 } from './pageLayout';
 
@@ -279,6 +280,21 @@ describe('shapeFor, a short page', () => {
 		// Made bigger, it lays out as a shorter page would.
 		expect(shapeFor(1920, 1080, true, 1.25).short).toEqual([700]);
 		expect(shapeFor(1920, 1080, true, 2).short).toEqual([700, 600, 500]);
+	});
+});
+
+describe('a page short for a game', () => {
+	const isShort = (width: number, height: number): boolean =>
+		shapeFor(width, height).short.includes(SHORT_GAME);
+
+	it('is an iPhone SE’s in Safari, or a bigger one’s with the screen’s larger text', () => {
+		expect(isShort(375, 553)).toBe(true);
+		expect(isShort(320, 513)).toBe(true);
+	});
+
+	it('is not any other iPhone’s, whose plaza keeps its band', () => {
+		expect(isShort(375, 602)).toBe(false);
+		expect(isShort(390, 664)).toBe(false);
 	});
 });
 

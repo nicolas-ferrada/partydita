@@ -21,10 +21,22 @@ describe('stageLayout', () => {
 			side: 'below',
 			size: 420 - room,
 		});
-		expect(stageLayout(420, 400, SIDE_SLOT, SIDE_GAP)).toEqual({
+		expect(stageLayout(620, 600, SIDE_SLOT, SIDE_GAP)).toEqual({
 			side: 'beside',
-			size: 420 - room,
+			size: 620 - room,
 		});
+	});
+
+	it('keeps the slot under the square on an upright phone, however little height it has', () => {
+		// What an iPhone SE's page leaves a round of the Zapping, and an iPhone 16e's with Safari's
+		// address bar at the bottom.
+		expect(stageLayout(343, 287, SIDE_SLOT, SIDE_GAP).side).toBe('below');
+		expect(stageLayout(358, 358, SIDE_SLOT, SIDE_GAP).side).toBe('below');
+	});
+
+	it('puts it beside the square on the smallest phone turned sideways', () => {
+		// A 568x320 screen's, less its browser's bars and the buttons at the game's sides.
+		expect(stageLayout(432, 180, SIDE_SLOT, SIDE_GAP)).toEqual({ side: 'beside', size: 180 });
 	});
 
 	it('goes beside the square in a square place', () => {
