@@ -249,4 +249,24 @@
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
 	}
+
+	/* On a phone turned sideways, whose height is short, what it asks for beside the field, the rest
+	   under them. */
+	:global(html[data-sideways]) .composer {
+		flex-flow: row wrap;
+		align-items: center;
+		gap: var(--ui-space-1) var(--ui-space-3);
+		max-width: none;
+	}
+
+	:global(html[data-sideways]) .row {
+		flex: 1 1 260px;
+		margin: 0;
+	}
+
+	:global(html[data-sideways]) .said,
+	:global(html[data-sideways]) .auto {
+		flex-basis: 100%;
+		margin-top: 0;
+	}
 </style>

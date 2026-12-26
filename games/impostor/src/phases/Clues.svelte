@@ -114,4 +114,20 @@
 	:global(html[data-layout='computer']) .rows > li + li {
 		border-top: 0;
 	}
+
+	/* On a phone turned sideways, three to a row, so that the clues show over the field. */
+	:global(html[data-sideways]) .rows {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--ui-space-2);
+		background: none;
+	}
+
+	:global(html[data-sideways]) .rows > li + li {
+		border-top: 0;
+	}
+
+	:global(html[data-sideways]) .lap {
+		margin-top: var(--ui-space-2);
+	}
 </style>

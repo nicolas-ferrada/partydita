@@ -27,7 +27,7 @@
 	const seen = $derived(view.acks.includes(screen.you));
 </script>
 
-<div class="phase">
+<div class={{ phase: true, dealt: !screen.watching && !screen.detective }}>
 	{#if screen.watching}
 		<Panel><p class="watching">{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 	{:else if screen.detective}
@@ -79,5 +79,26 @@
 		margin-top: var(--ui-space-2);
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
+	}
+
+	/* On a phone turned sideways, whose height is short, "Got it" and how many are ready at the
+	   card's right. */
+	:global(html[data-sideways]) .dealt {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		grid-template-rows: 1fr 1fr;
+		column-gap: var(--ui-space-4);
+		align-items: end;
+	}
+
+	:global(html[data-sideways]) .dealt > .card {
+		grid-area: 1 / 1 / -1;
+		align-self: center;
+		margin-bottom: 0;
+	}
+
+	:global(html[data-sideways]) .dealt > .count {
+		align-self: start;
+		justify-self: center;
 	}
 </style>

@@ -190,38 +190,42 @@
 			<Panel><p class="watching">{watchingLineOf(screen, play.t('watching'), play.kit)}</p></Panel>
 		{:else}
 			<Panel highlight={open}>
-				<div class="top">
-					<p class="words">
-						<span class="title">{play.t('table.title')}</span>
-						<span class="caption">{caption}</span>
-					</p>
-					<Deck bind:element={deck} />
-				</div>
-				{#if rows.rivals.length > 0}
-					<div class="rivals">
-						{#each rows.rivals as id (id)}
-							{@render rival(id)}
-						{/each}
+				<div class="table">
+					<div class="across">
+						<div class="top">
+							<p class="words">
+								<span class="title">{play.t('table.title')}</span>
+								<span class="caption">{caption}</span>
+							</p>
+							<Deck bind:element={deck} />
+						</div>
+						{#if rows.rivals.length > 0}
+							<div class="rivals">
+								{#each rows.rivals as id (id)}
+									{@render rival(id)}
+								{/each}
+							</div>
+							<p class="vs"><span>{play.t('table.vs')}</span></p>
+						{/if}
 					</div>
-					<p class="vs"><span>{play.t('table.vs')}</span></p>
-				{/if}
-				<div class="own">
-					<MyHand
-						{play}
-						hand={view.hand}
-						{mine}
-						{open}
-						cheer={cheered}
-						waiting={deciding || !screen.live}
-						restore={focus.restore}
-						ondecide={decide}
-						place={place(play.you)}
-						deck={fromDeck}
-						settled={settled !== null}
-						result={ended === null ? null : seatResultOf(ended, play.you)}
-						audience={screen.inAudience}
-						{voted}
-					/>
+					<div class="own">
+						<MyHand
+							{play}
+							hand={view.hand}
+							{mine}
+							{open}
+							cheer={cheered}
+							waiting={deciding || !screen.live}
+							restore={focus.restore}
+							ondecide={decide}
+							place={place(play.you)}
+							deck={fromDeck}
+							settled={settled !== null}
+							result={ended === null ? null : seatResultOf(ended, play.you)}
+							audience={screen.inAudience}
+							{voted}
+						/>
+					</div>
 				</div>
 			</Panel>
 		{/if}
@@ -398,5 +402,22 @@
 		border-radius: var(--ui-radius-group);
 		background: var(--ui-surface);
 		list-style: none;
+	}
+
+	/* On a phone turned sideways, whose height is short, the player's hand beside the rivals', with
+	   less room around them, so that Hit and Stand show under the cards. */
+	:global(html[data-sideways]) .main > :global(.panel) {
+		padding: var(--ui-space-2) var(--ui-space-3);
+	}
+
+	:global(html[data-sideways]) .table {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		column-gap: var(--ui-space-4);
+		align-items: start;
+	}
+
+	:global(html[data-sideways]) .vs {
+		display: none;
 	}
 </style>

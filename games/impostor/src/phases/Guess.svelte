@@ -225,4 +225,22 @@
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		max-width: none;
 	}
+
+	/* On a phone turned sideways, whose height is short, all four in a row too, closer under it. */
+	:global(html[data-sideways]) .phase {
+		padding-top: 0;
+	}
+
+	:global(html[data-sideways]) .title {
+		margin-top: var(--ui-space-1);
+	}
+
+	:global(html[data-sideways]) .options {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		max-width: none;
+	}
+
+	:global(html[data-sideways]) .fill {
+		padding-inline: var(--ui-space-2);
+	}
 </style>

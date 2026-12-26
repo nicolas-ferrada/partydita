@@ -108,7 +108,7 @@
 	};
 </script>
 
-<article class="step">
+<article class={{ step: true, drawn: step.kind !== 'text' && gone === null }}>
 	<header class="by">
 		{#if step.by === null}
 			<span class="bot"><Icon icon={KIT_ICONS.smartToy} size={22} /></span>
@@ -331,5 +331,23 @@
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	/* On a phone turned sideways, whose height is short, the drawing at the left, as tall as the body
+	   leaves it, and who drew it and what's said of it at its right. */
+	:global(html[data-sideways]) .drawn {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		column-gap: var(--ui-space-4);
+	}
+
+	:global(html[data-sideways]) .drawing {
+		grid-area: 1 / 1 / -1;
+		width: max(120px, var(--kit-body, 100dvh / var(--ui-scale)) - var(--ui-space-7));
+	}
+
+	:global(html[data-sideways]) .drawn > .foot {
+		align-self: end;
 	}
 </style>

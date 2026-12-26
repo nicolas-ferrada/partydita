@@ -65,6 +65,8 @@
 	} = $props();
 
 	const options = $derived(view.question.options);
+	// Past this many characters, a question takes more than three lines on a phone, at a title's size.
+	const LONG = 70;
 	const order = $derived(optionOrder(screen.you, view.index, options.length));
 	const playing = $derived(!screen.watching);
 	const table = $derived(questionTable(view, { seatOf: play.seatOf, you: screen.you }));
@@ -131,7 +133,7 @@
 			</Pop>
 		</div>
 	{/if}
-	<p class="text">{view.question.text}</p>
+	<p class={{ text: true, long: view.question.text.length > LONG }}>{view.question.text}</p>
 	<!-- Read alone, the options lie where they'll open, unseen and out of reach, so that their place
 	     is theirs to the pixel, long words and Spanish included; as they open, they come in again,
 	     from the side. -->
@@ -214,6 +216,11 @@
 		font: var(--ui-text-title);
 		text-align: center;
 		overflow-wrap: anywhere;
+	}
+
+	/* A long question on a phone, no bigger than a heading, so that its options show under it. */
+	:global(html:not([data-layout='computer'])) .long {
+		font: var(--ui-text-heading);
 	}
 
 	/* What's there once the options open, and "Get ready…" in its middle while it's kept. */
@@ -311,5 +318,17 @@
 	:global(html[data-layout='computer']) .answered {
 		order: -1;
 		margin: 0 0 var(--ui-space-4);
+	}
+
+	/* On a phone turned sideways, whose height is short, the options two by two too, and the question
+	   no bigger than a heading, so that they all show under it. */
+	:global(html[data-sideways]) .text {
+		font: var(--ui-text-heading);
+	}
+
+	:global(html[data-sideways]) .options {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: var(--ui-space-2) 0;
 	}
 </style>

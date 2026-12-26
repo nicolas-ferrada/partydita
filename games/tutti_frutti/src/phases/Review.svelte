@@ -183,4 +183,14 @@
 		padding: 0;
 		list-style: none;
 	}
+
+	/* On a phone turned sideways, whose height is short, the answers two by two. */
+	:global(html[data-sideways]) .phase {
+		max-width: none;
+	}
+
+	:global(html[data-sideways]) .cards {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 </style>

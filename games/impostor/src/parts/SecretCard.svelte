@@ -319,4 +319,14 @@
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
 	}
+
+	/* On a phone turned sideways, whose height is short, the reminder in one line. */
+	:global(html[data-sideways]) .card:not(.big) {
+		padding-block: var(--ui-space-2);
+	}
+
+	:global(html[data-sideways]) .card:not(.big) :is(.side, .room) {
+		flex-flow: row wrap;
+		gap: var(--ui-space-1) var(--ui-space-3);
+	}
 </style>

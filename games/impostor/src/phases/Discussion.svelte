@@ -136,4 +136,14 @@
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: var(--ui-space-3);
 	}
+
+	/* On a phone turned sideways, three to a row, so that a full table shows with little scrolling. */
+	:global(html[data-sideways]) .rows {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	:global(html[data-sideways]) .who {
+		margin-top: var(--ui-space-2);
+	}
 </style>
