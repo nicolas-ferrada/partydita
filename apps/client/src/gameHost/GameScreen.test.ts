@@ -35,6 +35,7 @@ function screenIn(
 	{
 		live = false,
 		strip = 'wide' as Strip,
+		alone = false,
 		audience = 0,
 		final = false,
 		watching = false,
@@ -52,7 +53,8 @@ function screenIn(
 			state: { kind, table: 'games' },
 			shown: true,
 			strip,
-			canHide: true,
+			alone,
+			canHide: !alone,
 			plazaHidden,
 			live,
 			audience,
@@ -145,8 +147,17 @@ describe('a game’s screen', () => {
 	it('names where the plaza is, for the page to place its buttons, or that there’s none', () => {
 		expect(screenIn('en', { strip: 'wide' })).toMatch(/class="screen wide over/);
 		expect(screenIn('en', { strip: 'column' })).toMatch(/class="screen column over/);
-		expect(screenIn('en', { strip: 'band' })).toMatch(/class="screen band svelte-/);
+		expect(screenIn('en', { strip: 'band' })).toMatch(/class="screen band slim svelte-/);
 		expect(screenIn('en', { strip: null })).toMatch(/class="screen full svelte-/);
+	});
+
+	it('leaves the screen to the game on a phone turned sideways, with no plaza to hide or show', () => {
+		const html = screenIn('en', { strip: null, alone: true, final: true, audience: 3 });
+		expect(html).toMatch(/class="screen alone slim svelte-/);
+		expect(html).not.toMatch(/class="[^"]*eye/);
+		expect(draws(toolsOf(html), 'eye')).toBe(false);
+		expect(html).toMatch(/class="final unseen/);
+		expect(chipsOf(html)).toContain('3');
 	});
 });
 

@@ -9,10 +9,9 @@ import {
 	type ImageToShare,
 	type InviteOutcome,
 	type Platform,
-	type TextShareOutcome,
 	type Timers,
 } from '@partydita/core';
-import { linkSource, type ActivityChannel, type RoomPlatform } from '@partydita/protocol';
+import { linkSource, type RoomPlatform } from '@partydita/protocol';
 import { createDiscordClipboard } from './copy';
 import type { DiscordFetch } from './moment';
 import { createPeopleReports } from './people';
@@ -47,7 +46,6 @@ interface Sdk {
 		openShareMomentDialog(args: { readonly mediaUrl: string }): Promise<unknown>;
 		openExternalLink(args: { readonly url: string }): Promise<unknown>;
 		openInviteDialog(): Promise<unknown>;
-		shareLink(args: { readonly message: string }): Promise<{ readonly success: boolean }>;
 		getActivityInstanceConnectedParticipants(): Promise<{ readonly participants: unknown }>;
 	};
 }
@@ -89,8 +87,6 @@ interface Discord {
 	readonly instanceId: string;
 	/** Opens Discord's invite dialog, and settles with how it went: it never rejects. */
 	invite(): Promise<InviteOutcome>;
-	/** Opens Discord's share dialog with `message`, and settles with how it went: it never rejects. */
-	share(message: string): Promise<TextShareOutcome>;
 	/**
 	 * Authenticates the SDK with Discord's token for the player's account, and settles with what
 	 * that opens, or with undefined where Discord refused it: it never rejects.
@@ -141,8 +137,6 @@ const OAUTH2_ERROR = 5000;
 const DECLINED: Authorization = { kind: 'declined' };
 
 const FAILED: InviteOutcome = 'failed';
-
-const SHARE_FAILED: TextShareOutcome = 'failed';
 
 const IMAGE_SHARE_FAILED: ImageShareOutcome = 'failed';
 
@@ -218,7 +212,6 @@ export function createDiscordPlatform({
 		// and not others. The app goes by the browser's languages instead.
 		locale: undefined,
 		device,
-		activityChannel: channelIn(query),
 		// Discord's app on a computer or on a phone, where Discord names which, and else just Discord.
 		roomPlatform: device === undefined ? 'discord' : ROOM_PLATFORMS[device],
 		// The launch's custom id, which a link to the Activity may carry: as the query names it, where
@@ -263,17 +256,6 @@ export function createDiscordPlatform({
 		},
 		// The frame blocks the browser's asynchronous clipboard: the older copy command goes first.
 		clipboard: { available: true, ...createDiscordClipboard(() => window) },
-		// Discord's share dialog, with the text as its message beside the Activity's link.
-		textShare: {
-			available: true,
-			label: 'share.onDiscord',
-			failure: 'share.discordFailed',
-			share: (text) =>
-				started.then(
-					(discord) => discord.share(text),
-					() => SHARE_FAILED,
-				),
-		},
 		// Discord's frame neither shares files nor downloads them. On a computer, Discord's own dialog
 		// shares the image to its chat, once the player's account is open; where it never opened, the
 		// share fails, and the caller asks for a screenshot. On a phone, the caller shows the image for
@@ -395,7 +377,6 @@ async function start(
 		},
 		instanceId: sdk.instanceId,
 		invite: () => openInviteDialog(sdk),
-		share: (message) => shareLink(sdk, message),
 		authenticate: async (token) => {
 			const open = await openAccount(sdk, clientId, token, fetch);
 			// The platform hands on a token only until one opens the account, so this runs once.
@@ -438,19 +419,6 @@ async function openAccount(
 			}
 		},
 	};
-}
-
-/**
- * Opens Discord's share dialog, which needs no scope, with `message` beside the Activity's link.
- * Discord says itself how it went from there: a message sent, or the link copied.
- */
-async function shareLink(sdk: Sdk, message: string): Promise<TextShareOutcome> {
-	try {
-		const { success } = await sdk.commands.shareLink({ message });
-		return success ? 'dialog' : 'cancelled';
-	} catch {
-		return SHARE_FAILED;
-	}
 }
 
 /**
@@ -525,21 +493,6 @@ async function followPeople(sdk: Sdk, report: (participants: unknown) => void): 
 	} catch {
 		// Nothing to do: an unknown count offers nothing, and the reason holds nothing to act on.
 	}
-}
-
-/**
- * The server's channel Discord opened the Activity in, as the query names it, where its SDK reads
- * `guildId` and `channelId` from: none in a DM or a group DM, which have no server, nor where an id
- * is missing or isn't one of Discord's, which are written in digits.
- */
-function channelIn(query: URLSearchParams): ActivityChannel | undefined {
-	const guildId = query.get('guild_id');
-	const channelId = query.get('channel_id');
-	return isDiscordId(guildId) && isDiscordId(channelId) ? { guildId, channelId } : undefined;
-}
-
-function isDiscordId(id: string | null): id is string {
-	return id !== null && /^\d+$/.test(id);
 }
 
 /** The kind of device Discord reports in the query it opens the Activity with. */

@@ -271,6 +271,12 @@ export interface Rooms {
 	 */
 	leave(): void;
 	/**
+	 * Before the player is let in, the code of a friend's room, typed: the start then goes to it, as
+	 * a link's does, or home where there's none, saying so. Whether it's a code at all, and there's
+	 * still a start to change.
+	 */
+	invite(typed: string): boolean;
+	/**
 	 * The language of the public room the start would look for, were the player let in now: none
 	 * where it would take them anywhere else, as home or to the page's link, or where they're already
 	 * on their way.
@@ -387,6 +393,10 @@ const WAITING: RoomsState = { kind: 'waiting' };
  */
 const linkBack = (failure: RoomFailure): Back =>
 	failure === 'room.notFound' || failure === 'room.badCode' ? 'room.gone' : failure;
+
+/** What a code typed before the player was let in says at home, where it found no room: to check it. */
+const typedBack = (failure: RoomFailure): Back =>
+	failure === 'room.badCode' ? 'room.notFound' : failure;
 
 /**
  * Follows the session and whether the player may play for as long as the page lives, and gets the
@@ -749,10 +759,9 @@ export function createRooms({
 	// the room the player was last in only once its own room is found: one that finds none takes them
 	// home, which may be that very room, and a reload, whose link is the room it was in, leaves
 	// nothing.
-	let plan: (() => Promise<void>) | undefined =
-		linked === undefined
-			? undefined
-			: () => findByCode(linked, (failure) => void goHome(linkBack(failure)), leaveLast);
+	const toCode = (code: string, back: (failure: RoomFailure) => Back) => (): Promise<void> =>
+		findByCode(code, (failure) => void goHome(back(failure)), leaveLast);
+	let plan = linked === undefined ? undefined : toCode(linked, linkBack);
 
 	const rooms: Rooms = {
 		subscribe(run) {
@@ -791,6 +800,13 @@ export function createRooms({
 			const { roomId } = state.room;
 			drop();
 			void goHome(undefined, roomId);
+		},
+		invite(typed) {
+			const code = roomCode(typed);
+			if (code === undefined || state.kind !== 'waiting') return false;
+			plan = toCode(code, typedBack);
+			set({ kind: 'waiting', code });
+			return true;
 		},
 		publicStart: () =>
 			state.kind === 'waiting' && plan === undefined && startsPublic(false) ? locale() : undefined,

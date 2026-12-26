@@ -1,5 +1,5 @@
 // The Platform interface: what each platform offers the app, each capability present or unavailable.
-import type { ActivityChannel, RoomPlatform } from '@partydita/protocol';
+import type { RoomPlatform } from '@partydita/protocol';
 import type { Capability, Unavailable } from './capability';
 import type { MessageKey } from './i18n/messages';
 import type { Translate } from './i18n/translate';
@@ -116,31 +116,6 @@ export interface TextClipboard {
 	copy(text: string): Promise<boolean>;
 }
 
-/**
- * How sharing a text went:
- * - `dialog`: the platform's own share dialog took it, and says itself how it went.
- * - `shared`: the system's share sheet shared it.
- * - `cancelled`: the player closed the sheet or the dialog without sharing, which needs no message.
- * - `failed`: the platform refused or couldn't, which the capability's `failure` says.
- */
-export type TextShareOutcome = 'dialog' | 'shared' | 'cancelled' | 'failed';
-
-/**
- * Sharing a text the player made, such as a result, the platform's own way. Where it's unavailable,
- * the caller offers copying it instead.
- */
-export interface TextShare {
-	/** What the button that shares says, such as sharing on the platform by name. */
-	readonly label: MessageKey;
-	/** The line that says it failed, in the platform's words, pointing to copying it instead. */
-	readonly failure: MessageKey;
-	/**
-	 * Shares `text`, and settles with how it went. It never rejects: a refusal or a failure settles
-	 * as `failed`. It's called straight from the press, with nothing awaited before it.
-	 */
-	share(text: string): Promise<TextShareOutcome>;
-}
-
 /** An image to share: a PNG, its file's name, and the line of text that goes with it. */
 export interface ImageToShare {
 	readonly png: Blob;
@@ -208,12 +183,6 @@ export interface Platform {
 	readonly locale: string | undefined;
 	/** The kind of device, when the platform reports it. */
 	readonly device: Device | undefined;
-	/**
-	 * The server's channel the Activity runs in, as Discord names it when it opens the Activity
-	 * there. Undefined in a DM or a group DM, which belong to no server, and where the app runs in no
-	 * Activity.
-	 */
-	readonly activityChannel: ActivityChannel | undefined;
 	/** Where the player plays, as a room shows it to the others. */
 	readonly roomPlatform: RoomPlatform;
 	/**
@@ -248,11 +217,6 @@ export interface Platform {
 	readonly invite: Capability<Invite>;
 	/** Copying a text, such as a result, for the player to paste anywhere. */
 	readonly clipboard: Capability<TextClipboard>;
-	/**
-	 * Sharing a text, such as a result: the platform's own share dialog, or the system's share
-	 * sheet. Unavailable where there's neither, as in a browser without a share sheet.
-	 */
-	readonly textShare: Capability<TextShare>;
 	/**
 	 * Sharing an image, such as a result drawn on the device: the system's share sheet, a download,
 	 * or the platform's own share dialog, as Discord's on a computer. Unavailable where the platform

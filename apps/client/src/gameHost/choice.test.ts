@@ -3,17 +3,8 @@
 // changes it from a strip of the same games. A game the room starts with an action of its own,
 // rather than as a pick, says so as data, and so does whether the room keeps it locked until the
 // night has played enough: the choice reads both from there.
-import type { ActionOutcome } from '@partydita/core';
-import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 import type { GameModule } from '@partydita/game-kit';
-import {
-	openAwards,
-	selectGame,
-	selectQuiz,
-	type Action,
-	type RoomSession,
-	type SelectedGame,
-} from '@partydita/protocol';
+import type { Action, RoomSession, SelectedGame } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import {
 	choiceComing,
@@ -21,7 +12,6 @@ import {
 	locks,
 	pickAmong,
 	pickByItself,
-	pickGame,
 	recommendedOf,
 	tileOrder,
 	tileSays,
@@ -297,51 +287,5 @@ describe('whether the choice is still on its way', () => {
 		// Whether the room is open isn't asked: the pick comes once it is.
 		expect(choiceComing(GAMES_WITH_PICK, EMPTY, true, NOTHING)).toBe(true);
 		expect(pickByItself(GAMES_WITH_PICK, EMPTY, { hosting: true, live: false })).toBeUndefined();
-	});
-});
-
-describe('the host’s pick', () => {
-	it('asks the room to pick a game whose registry line says no pick at the room’s defaults', () => {
-		expect(pickGame(SECRET)).toEqual({
-			type: 'room.select_game',
-			payload: { gameId: 'hidden_word' },
-			errors: ['public_room', 'not_host', 'in_game', 'unknown_game', 'bad_options'],
-		});
-	});
-
-	it('sends the pick a game’s registry line says, and the room’s defaults where it has none', () => {
-		const quick = selectQuiz({ questions: 5 })!;
-		expect(pickGame({ id: 'quiz', entry: { ...entry('Trivia'), pick: () => quick } })).toBe(quick);
-		expect(pickGame({ id: 'quiz', entry: { ...entry('Trivia'), pick: () => null } })).toEqual(
-			selectGame('quiz'),
-		);
-	});
-
-	it('sends a game the room starts on its own its own action, never a pick', () => {
-		expect(pickGame({ id: 'rate', entry: opened('Prize night') })).toBe(OPEN);
-		expect(pickGame({ id: 'rate', entry: opened('Prize night', false) })).toBe(OPEN);
-	});
-
-	it('opens the night’s awards with the room’s own action, as their registry line says', () => {
-		const awards = listedGames(GAMES).find(({ id }) => id === 'awards');
-		expect(awards).toBeDefined();
-		expect(pickGame(awards!)).toEqual(openAwards());
-	});
-
-	it('says why the room refused to open them, in the lobby’s words', async () => {
-		const awards = listedGames(GAMES).find(({ id }) => id === 'awards')!;
-		const sent: Action<string>[] = [];
-		const requests = createLobbyRequests<'game'>((action) => {
-			sent.push(action);
-			return Promise.resolve<ActionOutcome>({ ok: false, why: 'refused', code: 'no_awards_yet' });
-		});
-		requests.pick(
-			'game',
-			() => false,
-			() => pickGame(awards),
-		);
-		await new Promise((settled) => setTimeout(settled, 0));
-		expect(sent.map(({ type }) => type)).toEqual(['room.awards']);
-		expect(requests.state.note).toEqual({ kind: 'refused', text: 'lobby.noAwardsYet' });
 	});
 });

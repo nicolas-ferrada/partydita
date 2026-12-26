@@ -22,7 +22,7 @@ const i18nIn = (locale: Locale): I18n => ({
 });
 
 /** A card that names two documented achievements and one this app doesn't know. */
-const CARD = cardAchievements(['detective', 'steady', 'newer_one']);
+const CARD = cardAchievements(['detective', 'perfect', 'newer_one']);
 
 function draw(achievements: readonly ShownAchievement[], locale: Locale = 'en'): string {
 	return render(AchievementGrid, {
@@ -92,7 +92,7 @@ describe.each(LOCALES)('the achievements’ tiles, in %s', (locale) => {
 		expect(tiles.at(-1)?.name).toBe(t('achievements.unknown'));
 		expect(headingsOf(html)[0]).toBe(t('achievements.group.pack'));
 		expect(headingsOf(html).at(-1)).toBe(t('achievements.group.more'));
-		expect(headingsOf(html)).toHaveLength(11);
+		expect(headingsOf(html)).toHaveLength(10);
 	});
 
 	it('draw each as a button with its icon and name, whole once done and faint until then, which a reader hears with whether it’s unlocked, then its hint', () => {
@@ -100,7 +100,7 @@ describe.each(LOCALES)('the achievements’ tiles, in %s', (locale) => {
 		for (const { id } of ACHIEVEMENTS) {
 			const name = nameOf(id);
 			const tile = tiles.find((each) => each.name === name);
-			const done = id === 'detective' || id === 'steady';
+			const done = id === 'detective' || id === 'perfect';
 			expect(tile, id).toMatchObject({
 				button: true,
 				done,

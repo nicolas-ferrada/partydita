@@ -143,7 +143,9 @@ describe('Game', () => {
 		// Its third step, Dani's, hasn't come yet.
 		expect(html).not.toContain('a sunny day at the park');
 		const next = new RegExp(`>\\s*${t('reveal.next')}<`);
-		expect(html).toMatch(next);
+		// In the foot, in sight however long the album is over it.
+		expect(html.slice(html.indexOf('class="foot'))).toMatch(next);
+		expect(html.slice(0, html.indexOf('class="foot'))).not.toMatch(next);
 		expect(draw(at('reveal'))).not.toMatch(next);
 	});
 

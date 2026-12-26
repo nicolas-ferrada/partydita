@@ -88,4 +88,15 @@
 		width: min(100%, calc(52dvh / var(--ui-scale)));
 		margin-inline: auto;
 	}
+
+	/* On a phone, as large as leaves the field, "Listo" and who's done in sight under it, about 170 px
+	   with the body's padding: whoever describes never scrolls between the drawing and the field. */
+	:global(html:not([data-layout='computer'])) .drawing {
+		width: min(100%, max(160px, var(--kit-body, 100dvh / var(--ui-scale)) - 170px));
+	}
+
+	/* Turned sideways, beside them, as tall as the body. */
+	:global(html[data-sideways]) .drawing {
+		width: max(120px, var(--kit-body, 100dvh / var(--ui-scale)) - var(--ui-space-4));
+	}
 </style>

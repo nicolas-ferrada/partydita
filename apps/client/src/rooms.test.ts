@@ -961,6 +961,42 @@ describe('a room’s link', () => {
 	});
 });
 
+describe('a friend’s room’s code, typed before the player is in', () => {
+	it('is where they get in, as with its link, and waits with it meanwhile', async () => {
+		const { rooms, server, session, sockets } = setUp({ saved: 'none', startPublic: () => true });
+		expect(rooms.invite(ROOM.code.toLowerCase())).toBe(true);
+		expect(rooms.state).toEqual({ kind: 'waiting', code: ROOM.code });
+		// The guest's request asks for no public room: that's not where they're going.
+		expect(rooms.publicStart()).toBeUndefined();
+		expect(server.calls).toEqual([]);
+		await session.replaceWith(signInAsGuest('Luna'));
+		await settle();
+		expect(server.waysIn()).toEqual([GUEST, BY_CODE]);
+		const { connection } = await welcomed(rooms, sockets);
+		expect(connection.state.phase).toBe('in');
+	});
+
+	it('that finds no room takes them home, saying to check it', async () => {
+		const server = fakeServer();
+		server.answer(BY_CODE, failed(404, 'room_not_found'));
+		const { rooms, session } = setUp({ server, saved: 'none' });
+		rooms.invite(ROOM.code);
+		await session.replaceWith(signInAsGuest('Luna'));
+		await settle();
+		expect(rooms.state).toMatchObject({ kind: 'room', room: MINE, back: 'room.notFound' });
+	});
+
+	it('changes nothing where it’s no code, or the player is on their way already', () => {
+		const out = setUp({ saved: 'none' });
+		expect(out.rooms.invite('KM')).toBe(false);
+		expect(out.rooms.state).toEqual({ kind: 'waiting' });
+		const { rooms } = setUp({});
+		const { state } = rooms;
+		expect(rooms.invite(ROOM.code)).toBe(false);
+		expect(rooms.state).toBe(state);
+	});
+});
+
 describe('the Activity’s room', () => {
 	it('is home, joined by itself once the platform’s sign-in has the player in', async () => {
 		const signIn = store<SignInState>({ kind: 'signingIn' });

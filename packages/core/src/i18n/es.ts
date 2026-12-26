@@ -34,6 +34,9 @@ export const es: FirstMessages = {
 	'entry.play': 'Jugar',
 	'entry.entering': 'Entrando…',
 	'entry.withFriends': 'Crear sala con amigos',
+	'entry.createRoom': 'Crear sala',
+	'room.haveCode': 'Tengo un código',
+	'entry.backToWays': 'Volver',
 	'entry.playOrFriends': '{play}» o «{friends}',
 	'entry.badNickname': 'Escribe un apodo para jugar.',
 	'entry.blockedWord': 'Ese apodo no está permitido. Prueba con otro.',
@@ -364,16 +367,6 @@ export const es: FirstMessages = {
 
 	'avatar.label': 'Avatar de {name}',
 
-	'daily.title': 'Trivia del día',
-	'daily.number': 'Trivia del día #{day}',
-	'daily.streak': '🔥 Racha: {count} días',
-	'daily.streakOne': '🔥 Racha: 1 día',
-	'daily.chipPlayed': 'Trivia del día: jugada hoy',
-	'daily.score': '{hits}/{total} · {score} pts',
-	'daily.loading': 'Cargando la Trivia del día…',
-	'daily.close': 'Cerrar',
-	'daily.unfinished': 'Sin terminar · {hits} de {total}',
-
 	'language.label': 'Idioma',
 	'language.failed': 'No se pudo cambiar el idioma. Revisa tu conexión.',
 
@@ -401,8 +394,6 @@ export const es: FirstMessages = {
 	'share.share': 'Compartir',
 	'share.onDiscord': 'Compartir en Discord',
 	'share.downloadImage': 'Descargar imagen',
-	'share.failed': 'No se pudo compartir: usa Copiar',
-	'share.discordFailed': 'Discord no lo abrió: usa Copiar',
 
 	'shareImage.close': 'Cerrar',
 	'shareImage.drawing': 'Preparando la imagen…',

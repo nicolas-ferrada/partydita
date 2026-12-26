@@ -1,7 +1,5 @@
 import {
 	CONSENT_VERSION,
-	DAILY_STATUS_ERROR_CODES,
-	getDailyStatus,
 	hasCard,
 	myRoom,
 	parseAuthResult,
@@ -17,7 +15,6 @@ import {
 import { describe, expect, it } from 'vitest';
 import { GAMES } from './games.ts';
 import {
-	API_OFF,
 	apiAnswer,
 	MEMBERS,
 	relayMoment,
@@ -61,12 +58,6 @@ describe('the faked room', () => {
 	it('answers nothing it has no answer for', () => {
 		expect(apiAnswer('/api/rooms/by-code/NOPE', NOW)).toBeUndefined();
 		expect(apiAnswer('/api/rooms/discord', NOW)).toBeUndefined();
-	});
-
-	it('refuses the Daily Trivia with the code that hides it', () => {
-		expect(API_OFF['/api/daily']).toBeDefined();
-		expect(DAILY_STATUS_ERROR_CODES).toContain(API_OFF['/api/daily']);
-		expect(getDailyStatus('en').path.split('?')[0]).toBe('/api/daily');
 	});
 
 	it('welcomes the player, as its host, to a room of 12, two people and the rest bots', () => {

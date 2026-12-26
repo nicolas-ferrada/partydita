@@ -36,6 +36,18 @@ export function isCramped(typing: boolean, visibleHeight: number): boolean {
 	return typing && visibleHeight < CRAMPED_UNDER;
 }
 
+/**
+ * The visible height under which a game's screen is tight while the player types, in CSS pixels:
+ * there, the header, a round's banner over it, a field and the bar that sends it, about 330 px, fit
+ * only without the strip's band. A phone held upright leaves from 300 to 480 over its keyboard.
+ */
+export const TIGHT_UNDER = 480;
+
+/** Whether the screen is tight: the player types where the visible part is under `TIGHT_UNDER`. */
+export function isTight(typing: boolean, visibleHeight: number): boolean {
+	return typing && visibleHeight < TIGHT_UNDER;
+}
+
 /** What has the focus, as much of it as says whether the device's keyboard types in it. */
 export interface Focused {
 	readonly tagName: string;
@@ -66,6 +78,8 @@ export interface Visible {
 	readonly typing: boolean;
 	/** The player types in a field in the node, and the screen is cramped (`isCramped`). */
 	readonly cramped: boolean;
+	/** The player types in a field in the node, and the screen is tight (`isTight`). */
+	readonly tight: boolean;
 	/** How far down the page the visible part starts, in CSS pixels. */
 	readonly top: number;
 }
@@ -99,6 +113,7 @@ export function watchVisible(node: HTMLElement, onSee: (visible: Visible) => voi
 			cover: focused && visible ? keyboardCover({ layoutHeight, visibleTop, visibleHeight }) : 0,
 			typing,
 			cramped: isCramped(typing, visibleHeight),
+			tight: isTight(typing, visibleHeight),
 			top: visibleTop,
 		});
 	};

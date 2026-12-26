@@ -233,6 +233,7 @@
 				deadline={countdown?.deadline ?? null}
 				urgentUnder={countdown?.urgentUnder ?? 0}
 				clock={play.clock}
+				{asRound}
 			>
 				{#snippet score()}
 					{#if game && !asRound}

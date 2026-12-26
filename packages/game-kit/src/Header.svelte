@@ -4,9 +4,10 @@
 	// its icon; and a row with the player's points at its start, and the phase's timer and the rules'
 	// "?" at its end, where the game has any of them. A lead may stand before it all, beside its rows,
 	// as the round's letter.
-	// On a computer, the same pieces lie in one row: the title, with the category under it, at its
-	// start; at its end, the round's chip or what the game draws there, the timer, the points and the
-	// rules' "?", with what the game puts after it, as the host's "End game".
+	// On a computer, on a phone turned sideways, whose height is short, and in a round of a match, whose
+	// banner has the points and takes a row of its own over it, the same pieces lie in one row: the title, with the category under it, at its start; at its end, the round's chip or what
+	// the game draws there, the timer, the points and the rules' "?", with what the game puts after it,
+	// as the host's "End game".
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import { floatGainsBeside } from './gainFloat';
@@ -27,6 +28,7 @@
 		lead,
 		score,
 		help,
+		asRound = false,
 	}: {
 		kit: KitTranslate;
 		/**
@@ -51,17 +53,23 @@
 		score?: Snippet;
 		/** At its end: the rules' "?". */
 		help?: Snippet;
+		/** The game plays as a round of a match, whose banner is over it: one row on a phone too. */
+		asRound?: boolean;
 	} = $props();
+
+	// With neither points, a timer nor a category, a second row would hold the rules' button alone: it
+	// goes at the title's row's end, and what the game shows under the header gets the height.
+	const oneRow = $derived(score === undefined && deadline === null && category === undefined);
 
 	// The title keeps the room over the points' row: what the chip gains floats beside it.
 	floatGainsBeside();
 </script>
 
-<div class="header">
+<div class={{ header: true, lean: asRound }}>
 	{#if lead}
 		<div class="lead">{@render lead()}</div>
 	{/if}
-	<div class="main">
+	<div class={{ main: true, one: oneRow }}>
 		{#if title !== null || aside}
 			<div class="top">
 				{#if title !== null}
@@ -111,6 +119,22 @@
 		flex: 1;
 		flex-direction: column;
 		min-width: 0;
+	}
+
+	.one {
+		flex-direction: row;
+		align-items: center;
+		gap: var(--ui-space-2);
+	}
+
+	.one > .top {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.one > .tools {
+		flex: none;
+		margin: 0 0 0 auto;
 	}
 
 	/* The title and, at the row's end, the round's chip or what the game draws there, each in the
@@ -191,13 +215,21 @@
 		min-width: 0;
 	}
 
-	/* On a computer, one row of three columns: the title over the category, taking what the others
-	   leave; the round's chip or what the game draws there; and the tools, the timer first, then the
-	   points, the rules' "?" and what the game puts after it. The title and the category stand in the
-	   middle of the row's height, between two rows that share what's left of it, and the others take
-	   all of it, each in its middle. Squeezed, the title wraps, even within a word, and the tools wrap
-	   from their end, so that nothing is cut. */
-	:global(html[data-layout='computer']) .main {
+	/* On a computer, in a round, or on a phone turned sideways, but where the game's keys leave the
+	   header half the width there, one row of three columns: the title over the category, taking what
+	   the others leave; the round's chip or what the game draws there; and the tools, on a computer the
+	   timer first, then the points, the rules' "?" and what the game puts after it. The title and the
+	   category stand in the middle of the row's height, between two rows that share what's left of it,
+	   and the others take all of it, each in its middle. Squeezed, the title wraps, even within a word,
+	   and the tools wrap from their end, so that nothing is cut. */
+	:global(
+			:is(
+				html[data-layout='computer'],
+				html[data-sideways] .column:not(.side),
+				html:not([data-sideways]) .header.lean
+			)
+		)
+		.main {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto auto;
 		grid-template-rows: 1fr auto auto 1fr;
@@ -205,25 +237,67 @@
 		column-gap: var(--ui-space-2);
 	}
 
-	:global(html[data-layout='computer']) .top {
+	:global(
+			:is(
+				html[data-layout='computer'],
+				html[data-sideways] .column:not(.side),
+				html:not([data-sideways]) .header.lean
+			)
+		)
+		.top {
 		display: contents;
 	}
 
-	:global(html[data-layout='computer']) .title {
+	:global(
+			:is(
+				html[data-layout='computer'],
+				html[data-sideways] .column:not(.side),
+				html:not([data-sideways]) .header.lean
+			)
+		)
+		.title {
 		grid-area: 2 / 1;
 		overflow-wrap: anywhere;
 	}
 
-	:global(html[data-layout='computer']) .category {
+	:global(
+			:is(
+				html[data-layout='computer'],
+				html[data-sideways] .column:not(.side),
+				html:not([data-sideways]) .header.lean
+			)
+		)
+		.category {
 		grid-area: 3 / 1;
 	}
 
-	:global(html[data-layout='computer']) .round,
-	:global(html[data-layout='computer']) .drawn {
+	:global(
+			:is(
+				html[data-layout='computer'],
+				html[data-sideways] .column:not(.side),
+				html:not([data-sideways]) .header.lean
+			)
+		)
+		.round,
+	:global(
+			:is(
+				html[data-layout='computer'],
+				html[data-sideways] .column:not(.side),
+				html:not([data-sideways]) .header.lean
+			)
+		)
+		.drawn {
 		grid-area: 1 / 2 / -1;
 	}
 
-	:global(html[data-layout='computer']) .tools {
+	:global(
+			:is(
+				html[data-layout='computer'],
+				html[data-sideways] .column:not(.side),
+				html:not([data-sideways]) .header.lean
+			)
+		)
+		.tools {
 		grid-area: 1 / 3 / -1;
 		justify-content: flex-end;
 		gap: var(--ui-space-1) var(--ui-space-2);
@@ -234,7 +308,30 @@
 		order: -1;
 	}
 
-	:global(html[data-layout='computer']) .score {
+	:global(
+			:is(
+				html[data-layout='computer'],
+				html[data-sideways] .column:not(.side),
+				html:not([data-sideways]) .header.lean
+			)
+		)
+		.score {
 		flex: none;
+	}
+
+	/* On a phone turned sideways, the title no bigger than the row's controls. */
+	:global(html[data-sideways]) .title {
+		font: var(--ui-text-subheading);
+	}
+
+	/* There, in the row of a round's banner (Frame), which says the game and the round, the title has no
+	   width of its own left: it's read, not seen, and the phase says what it asks for. */
+	:global(html[data-sideways] [data-beside] .column:not(.side)) .title {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>

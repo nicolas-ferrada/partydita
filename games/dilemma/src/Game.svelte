@@ -267,6 +267,7 @@
 					deadline={heading?.deadline ?? null}
 					urgentUnder={heading?.urgentUnder ?? TICK_UNDER_SECONDS}
 					clock={play.clock}
+					{asRound}
 					{score}
 					{help}
 				/>

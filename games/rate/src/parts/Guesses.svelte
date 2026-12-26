@@ -36,7 +36,7 @@
 
 <style>
 	/* Five in a row, each an equal share of it, so that they lie in two rows of five, or on a computer
-	   all ten in one row; each keeps the room its ring takes out of its edge from the next, and none
+	   or a phone turned sideways all ten in one row; each keeps the room its ring takes out of its edge from the next, and none
 	   is wider than the production client's. */
 	.guesses {
 		--across: 5;
@@ -48,8 +48,12 @@
 		margin-inline: auto;
 	}
 
-	:global(html[data-layout='computer']) .guesses {
+	:global(html:is([data-layout='computer'], [data-sideways])) .guesses {
 		--across: 10;
+	}
+
+	:global(html[data-sideways]) .guesses {
+		gap: var(--ui-space-2);
 	}
 
 	.guess {

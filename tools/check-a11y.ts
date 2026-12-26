@@ -20,19 +20,14 @@
 import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { runnerImport } from 'vite';
+import { loadStates } from './a11y/load.ts';
 import { auditStates, type Look } from './a11y/run.ts';
-import type { State } from './a11y/state.ts';
 import { formatState, summarize } from './a11y/verdict.ts';
 import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { serve } from './csp/serve.ts';
 import { readBuild } from './size/build.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
-
-// The states read the games' fixtures, whose imports only a bundler resolves, so Vite loads them.
-const STATES_MODULE = resolve(import.meta.dirname, 'a11y/screens/states.ts');
 
 const PHONE: Look['device'] = {
 	viewport: { width: 390, height: 844 },
@@ -110,25 +105,6 @@ async function main(): Promise<boolean> {
 	} finally {
 		await server.close();
 	}
-}
-
-/** The list of states, or the ones `only` names, which name one at least. */
-async function loadStates(only: readonly string[] | undefined): Promise<readonly State[]> {
-	const { module } = await runnerImport<{ STATES: readonly State[] }>(STATES_MODULE, {
-		configFile: false,
-		logLevel: 'error',
-		// game-kit, which the fixtures import, holds components too: they compile as the app's do,
-		// their styles kept in their code, which is all a module loaded outside a page can take.
-		plugins: [svelte({ configFile: resolve(ROOT, 'svelte.config.js'), emitCss: false })],
-	});
-	const named = (state: State, name: string) =>
-		state.name === name || state.name.startsWith(`${name}/`);
-	const states =
-		only === undefined
-			? module.STATES
-			: module.STATES.filter((state) => only.some((name) => named(state, name)));
-	if (states.length === 0) throw new Error(`No state is named ${only?.join(' or ')}.`);
-	return states;
 }
 
 main().then(

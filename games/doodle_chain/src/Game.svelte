@@ -42,6 +42,7 @@
 	import Describe from './phases/Describe.svelte';
 	import Draw from './phases/Draw.svelte';
 	import GameOver from './phases/GameOver.svelte';
+	import NextFoot from './phases/NextFoot.svelte';
 	import Reveal from './phases/Reveal.svelte';
 	import Write from './phases/Write.svelte';
 	import type { Play } from './play';
@@ -202,6 +203,12 @@
 	{/if}
 {/snippet}
 
+{#snippet next()}
+	{#if game?.phase === 'reveal'}
+		<NextFoot view={game.view} {screen} {play} hurrying={waiting('next')} />
+	{/if}
+{/snippet}
+
 {#snippet secretCard()}
 	<SecretCard {kit} memory={given.kitMemory}>
 		<span class="phrase">
@@ -230,6 +237,7 @@
 		fill={drawing}
 		wide={drawing && layout.beside}
 		short={drawing && layout.tight}
+		foot={game?.phase === 'reveal' && screen.hosting ? next : undefined}
 		secret={secret ? secretCard : undefined}
 	>
 		{#snippet header()}
@@ -309,7 +317,6 @@
 				{screen}
 				{play}
 				liking={waiting('like')}
-				hurrying={waiting('next')}
 				{reported}
 				hiding={waiting('hide')}
 				{acted}

@@ -2,7 +2,7 @@
 // both read and buy with, so that they never disagree: asked for once the player may play, and as the
 // sheet opens where it couldn't come then, and kept; replaced as the Shop loads the account or a
 // purchase leaves it, the Shop's or the sheet's; and asked for again where a purchase found it out of
-// date, after a game or the Daily Trivia gave the player coins, and once the room refuses a gesture
+// date, after a game gave the player coins, and once the room refuses a gesture
 // the shop said was the player's, which the sheet then says as it opens again. Another player, or
 // none, forgets it. Without it, as while it comes, where it couldn't, or from a server that sells
 // nothing, the bar shows no coins, every gesture goes out, and the room refuses what isn't the
@@ -31,7 +31,7 @@ export interface GestureShop extends Readable<GestureShopState> {
 	 * replaces the one kept, and one out of date is asked for again.
 	 */
 	buy(item: string): Promise<Bought>;
-	/** What a game or the Daily Trivia gave the player: where it gave coins, asks for the shop again. */
+	/** What a game gave the player: where it gave coins, asks for the shop again. */
 	earned(progress: Pick<Progress, 'coins'>): void;
 	/** The room refused a gesture as not the player's: asks for the shop again, and says why. */
 	refuse(): void;

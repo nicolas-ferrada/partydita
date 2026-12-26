@@ -4496,6 +4496,114 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected:** 3, which never repeats a microgame of the match's last ¡Cambio! round, but plays 6 s less.
 - [M: unit tests, on a round of 4: what it says before its block, each one's tally and total. `npm run check:a11y -- --state cambio`, and its screenshots. Not tested on a real phone or on Discord.]
 
+## 2026-12-25 · On a phone, what a game asks for never waits below a scroll [D]
+
+- **Decision:** the founder's call, after playing in person with a big group on their own phones: nobody found where to write their clue in the Impostor, since the field was under the list of players and had to be scrolled to. Whatever a phase asks of the player stays fixed in sight on a phone, and the rest scrolls behind it.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **The Impostor's clue** goes in the frame's foot, as a sheet at the screen's foot, with a pink top edge on the player's own turn; so do whose turn it is and the host's "Skip". "Ready to vote" and "Vote now" share a row there, in the discussion.
+  - **More than four players go two to a row,** in the clues, the discussion and the vote, and in the discussion, how many point at each goes under their clues, on a line of its own.
+  - **The 3D strip shrinks to its band** while the Impostor's clues, discussion and vote are on, as other games' busy phases do, and the countdown to the vote is the header's chip alone, rather than a second one, big, under it.
+  - **The header is one row** where a game shows no points, time nor category, and the host's "End game" is a round cross on a phone. Both give their height to the phase: ¡Cambio!'s square, whose side is what the height leaves it, grows with it.
+  - **The notices at a table** (who hosts, that a stream ended, that one of Partydita's team came in) show over the header rather than over the foot, where they'd cover the field for 4 s.
+  - **Garabato en cadena's describing** fits a phone: the drawing takes what the field, "Done" and who's done leave it, and "Done" sits beside the field.
+  - **What closes a result** is in the frame's foot: "Ready" in Tough Call's rounds and Hidden Word's words, and the host's "Next" in Garabato's reveal. The rest of a result still scrolls, since it's only read.
+- **On ¡Cambio!'s square,** which looked tiny on several iPhones: it's as wide as the height left lets it be, and an iPhone in Safari has less of it than an Android of the same width, with two rows of players from seven on, and the match's banner in the Zapping. With nine players, its side goes from 247 to 277 CSS px at 375×553, 319 to 343 at 375×629 and 354 to 358, the whole width, at 390×664; in the Zapping, 267 to 301 at 375×629 and 302 to 336 at 390×664, and the same 247 at 375×553.
+- **Rejected:**
+  - **Scrolling to the field as the turn comes:** the player who scrolls back to read the clues loses it again.
+  - **A smaller drawing on every screen:** a computer has the height for it whole.
+  - **The field over the clues,** at the top: far from the thumb and from the keyboard, and the word's card would go under it.
+- **What it amends:** 2026-11-08's strip on phones, which the Impostor kept whole; and 2026-12-11's "The host's crown over their name…", whose notice at a table sat at the foot.
+- [M: headless WebKit and Chromium at 375×553, 375×629, 390×664 and 412×785 with touch, with nine and with twelve players, the 3D plaza on: the clue's field whole in sight in every one, at 574 px of 664 where it was at 1,198. `npm run check:a11y` on the Impostor's, ¡Cambio!'s and the notices' states. Not tested on a real iPhone.]
+- [M: headless WebKit at 375×553, 375×629, 390×664 and 412×785 with touch, with nine players, the 3D plaza on: Garabato's describing scrolled 70 px alone and 162 in the Zapping at 390×664, the field and "Done" past the screen's foot, and now scrolls nothing in any of them but 23 px in the Zapping at 375×553, with the field and "Done" in sight. "Ready" and "Next" were past the foot in the three results, and are in sight in every one. On a phone turned sideways, at 750×342, the describing still scrolls to its field.]
+
+## 2026-12-25 · A room's code has its place in sight [D]
+
+- **Decision:** the founder's call, after a night in person where nobody found how to get into a private room by its code: the place for the code must be in plain sight, and the menu that held it, simpler. The entry had none at all, since it took for granted that friends come by a link; and once in, the field sat at the foot of the room's panel, below a scroll.
+- **How,** the agent's calls within it, which the founder may still change:
+  - **On the entry,** "I have a code" beside "Create a room", both under "Play" and as tall as the one button they replace. It asks for the code under the nickname, and one press gets the player into the room, as its link would (`rooms.invite`).
+  - **"Create a room with friends" is "Create a room"** there, so that both fit side by side at 348 px. The providers' switch keeps the whole words.
+  - **In the plaza,** the same words beside the room's chip, while the player isn't with friends yet: in a public room, or alone in their own. They open the room's panel with the field focused.
+  - **In the room's panel,** the field goes right under "Invite", then who's in the room, and the ways to public rooms after them, which had the place under "Invite": what a group in person needs comes first.
+- **Rejected:**
+  - **The field always open on the entry:** one more thing to fill in for the many who come with no code, on the screen where most leave.
+  - **One field for the nickname and the code:** short words are both.
+  - **A camera to read the QR code:** a phone's own camera does already.
+- **What it amends:** 2026-11-20's "Join a friend's room from inside a room", whose field sat over the community's links; 2026-12-13's "From a private room, a way to a public room", whose ways sat under "Invite"; 2026-11-19's "Always in a room", which kept a second chip out of a phone's top row; and 2026-12-14's "A way to the player's own room from the entry", whose button said "with friends".
+- **What it costs:** the entry grows 0.60 KB brotli, 250.33 to 250.93 KB, of the 251 KB it may weigh [M: `npm run check:size`].
+- [M: unit tests: the code as the start's plan, in any case, what it says where it finds no room, and what isn't one; the entry's buttons and the consent in the three languages; the panel's order. `npm run check:a11y` on the entry's and the rooms' states, `entry/code`, `entry/code/bad`, `entry/code/join` and `room/have-code` among them. Not tested on a real phone, whose keyboard should open with the field.]
+
+## 2026-12-25 · The Daily Trivia offers itself to a group after its third game [D]
+
+- **Decision:** the founder's call. A group that has played three games of its night in a Discord server's channel is offered to have the Daily Trivia arrive there every day, between games. Until now only a finished Daily Trivia's result offered it (2026-12-05, "The Daily Trivia offers itself to a server's channel"), which stays as it was. These are the main agent's calls within it, which the founder may still change (`architecture.md` § 3.23):
+  - **At the head of the table's lobby,** under the night's standing: it's what everyone at the table sees between games. The room's panel, where the community's cards are, is folded until someone opens it.
+  - **To every member, the host or not:** the app can't tell who manages the server, so a line under the question says that whoever does adds it, before anyone presses. It amends 2026-12-05's "no line on who can complete it" here, where most who read it can't. A short screen keeps that line for screen readers alone, and there Discord's page says it.
+  - **The night's games are the room's own count,** as everything about the night reads it, and there each round of a Zapping is a game: a whole Zapping is enough by itself. A count of the app's own would differ between two people who came in at different times.
+  - **Only in a private room with another person in it:** the strangers of a public room aren't the server's people, and someone alone has nobody to agree with.
+  - **Asked of the server from the group's first lobby on:** the answer is there before the card's time, and the card doesn't push the lobby down under a finger.
+  - **One close for both places:** whoever doesn't want it says so once.
+- **Why:** the group that is having a good time together is the one that would want a reason to come back tomorrow, and it may never open the Daily Trivia to meet the offer there.
+- **What it costs:** at most one call to the server per page, as before, now also for those who sit at a table with someone in an Activity and don't play the Daily Trivia. The table's chunk carries it, and the entry only hands it down: 247.08 KB without it and 247.12 with it, less than what a build's names move [M: `npm run check:size`, 2026-12-25].
+- **Rejected alternatives:**
+  - **On the room's panel, as a card of its own beside the community's:** nobody meets it who doesn't open the panel.
+  - **Over the podium:** it would compete with the result, and with "Play again".
+  - **Only to the host:** whoever hosts a night isn't always who manages the server.
+  - **Asking the server as the third game runs,** so that only a group that gets there asks: the table's code isn't there while a game runs, so the entry would follow the night for it, on every device, Discord's or not, to spare a call.
+- **What it doesn't know:** whether the server already gets the Daily Trivia in another of its channels. The answer to the ask doesn't say it, and adding it here moves it.
+- [M: unit tests: when it shows and which groups ask the server; the card drawn for the host and for everyone else, in the three languages. `npm run check:a11y -- --state table/lobby-channel`, inside a faked Discord, its screenshots, and by hand there, at 339×660 too, and that closing it takes it away and leaves the focus on the table. Not tested inside Discord, nor adding the app to a real server from it.]
+
+## 2026-12-25 · The games' options come with the table
+
+- **Decision:** the games' options, with their readers, their builders and their presets, leave the entry and come with the table's chunk, which is what sends each game's quick pace (`architecture.md` § 6, #1189).
+- **Why:** the entry had 0.03 KB left of its 251 KB, and the commit's and the chunks' names move it by about 0.1 KB from one build to the next: `dev` went over it, 251.02 KB, with nothing wrong in the change merged. Now it weighs 247.08 KB.
+- **What it amends:** 2026-12-13's "The texts the first screen doesn't show come after it", which left them in, since the host's press would wait for each game's chunk. The table's own chunk holds them instead, and there's no press on a tile without it, so nothing waits.
+- **What it costs:** a file of 3.70 KB the table asks for with its own, which was in the entry before. A game that joins the contract says its pace in `pickGame.ts`, or that it has none, or it doesn't compile.
+- **Rejected alternatives:**
+  - **Raising the budget:** there was something to take out, and the founder's call is to keep it.
+  - **Each game's options in a chunk of its own,** as the bundler makes them by itself: eight more files for the table to ask for.
+
+## 2026-12-26 · A phone turned sideways gives the game the whole screen
+
+- **Decision:** on a phone turned sideways, the plaza steps aside while a game plays, the way back and the other buttons go at the game's sides, and each game lays side by side what goes one under another upright. Held upright, a round of the Zapping keeps its header to one row, the strip's band and the match's banner step aside while the player types, and a long question of Trivia's is drawn smaller. It carries on 2026-12-25's "On a phone, what a game asks for never waits below a scroll", which was tried with phones held upright alone.
+- **Why:** sideways, the plaza's band took a third of the height and the headers another, and what was left was too short to play in: ¡Cambio!'s square came to 75 px a side, very likely the "tiny square" told of on iPhones, though nobody could say whether those were turned; Trivia's options, 21's "Hit" and "Stand" and Garabato's field were under a scroll. Upright, a five-line question hid Trivia's fourth option in the Zapping, and Tutti Frutti's field was cut in half over the keyboard.
+- **What it gives,** at 656×309 [M: headless Chromium, with nine players, alone and in the Zapping; also at 667×331 and 750×342, and in WebKit]: the phase has 253 px of height where it had from 100 to 180, ¡Cambio!'s square is 235 px a side, and what each game asks the player to press or write is in sight without scrolling. A list as long as the table, as whom to vote for with twelve players, still scrolls.
+- **What it amends:** 2026-11-12's "On a computer, the plaza is a column beside the game", which left the strip on top on a phone turned sideways too. With no strip to grow there, the moment at a round's end shows as its card.
+- **Rejected:**
+  - **Asking the player to turn the phone back:** a browser can't lock the orientation on an iPhone, a notice over the game stops a round that runs, and whoever plays lying down wants it sideways.
+  - **The plaza as a column at the side, as on a computer:** it leaves the game about 400 px of width, a phone's upright, with half its height.
+  - **The band kept, thinner:** under 60 px, its faces no longer read, and it still costs the game a fifth of the height.
+  - **A setting:** it would have to be found while a round runs.
+- **Not tested on a real iPhone turned sideways,** nor inside Discord there.
+
+## 2026-12-26 · The Daily Trivia is gone [D]
+
+- **Decision:** the Daily Trivia is removed from the app, not hidden: its card, its chip, its screen, its offer to a server's channel, its two achievements, "Full Week" and "Steady", the XP it doubled, and what only it used, as sharing a text the platform's way (`textShare`). The server switched it off first, in dev and in production, and drops its side in its own repo.
+- **Why:** Partydita is for playing with others, and the Daily Trivia was played alone. It asked for a place on almost every screen, before the community's card on the room's panel, on the suspended account's screen, after a group's third game and inside a server's channel, and didn't earn it.
+- **What it reverts:** every entry above about the Daily Trivia, 2026-12-25's card after a group's third game among them. They stay as what was decided then. `architecture.md` § 3.23 stays empty, so that the sections after it keep their numbers.
+- **What a player keeps:** the XP, the level and the coins it gave. The two achievements go, unlocked or not.
+- **What an old link does:** `?daily=1` opens the app as any other address.
+- **The order in production:** the server first, then this client. The client before this one shows nothing of the Daily Trivia once the server has none. This one, on a server that still counts the two achievements, would show them as new ones it doesn't know.
+- **What it weighs:** the entry goes from 247.34 to 244.12 KB brotli [M: `npm run check:size`, on the change before this one and on this one].
+- **Rejected alternatives:**
+  - **Leaving the code, switched off:** every change to the room's panel, the public rooms' offer or the start would go on being made and checked around something nobody sees.
+  - **Keeping it for one more month, to measure it better:** nothing a month could show would change the answer.
+
+## 2026-12-26 · ¡Cambio!'s square on an upright iPhone
+
+- **Decision:** on a phone held upright, ¡Cambio!'s faces always go under its square, which stays in the middle of the screen; up to nine of them go in one row; and on a page up to 600 px tall, the plaza's band steps aside while the game asks for the height. `npm run check:iphones` opens the game at the sizes Safari leaves on the iPhones most in use, and fails where the square is off the middle or smaller than it was.
+- **Why:** nine people played in the same room, and on several iPhones, held upright in Safari, the square was small and out of place. The stage put its slot beside the square in any place wider than tall, and Safari's bars, the plaza's band and the match's banner left such a place on the shortest pages, where two rows of faces took a quarter of the width: on an iPhone SE, the square was 247 px a side, 47 px left of the middle. The iPhones a little taller kept it in the middle, but down to 297 px of the 361 it could have, under two rows of faces.
+- **What it gives,** with nine at the table, in a round of the Zapping [M: in WebKit at each size, 0.77.1 → this change, part of it from the entries of 2026-12-25 and the one on the phone turned sideways]:
+  - an iPhone SE, 375×553: 247 px, off the middle → 309;
+  - a 13 mini, 375×629: 267 → 343, the whole column;
+  - a 14, 390×664: 302 → 358; a 15 or 16, 393×659: 297 → 361; a 17 Pro, 402×681: 319 → 370, the whole column in each;
+  - the same iPhones with Safari's address bar set at the bottom, which takes about 27 px more: from 247 to 292, two of the four off the middle → from 318 to 370, all in the middle.
+- **What it corrects:** the entry on the phone turned sideways, above, which took the "tiny square" told of on iPhones for one turned sideways. Those were held upright. Sideways it was too small as well, and what that entry decided stays.
+- **Rejected:**
+  - **Fewer faces, or none, on a short page:** it's where everyone's hearts, tallies and points show, and one row costs 44 px.
+  - **The faces over the square:** the microgames draw in all of it.
+  - **The band stepping aside on every phone:** from 602 px up, the square is already at least 85 % of the width, and the plaza is where the round's winner shows.
+- **Still short:** an iPhone with its screen's larger text, 320 px wide, where nine faces take two rows: 225 px, in the middle.
+- **Not tested on a real iPhone.**
+
 ## Open
 
 - **The final license,** when the repo opens.

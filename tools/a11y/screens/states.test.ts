@@ -2,13 +2,11 @@
 // faked server's data no longer meets fails here, before any browser plays it.
 import {
 	acceptConsent,
-	answerDaily,
 	CLOSE_CODES,
 	buyItem,
 	changeProfile,
 	findRoomByCode,
 	getActivityRoom,
-	getDailyStatus,
 	getMe,
 	getMyProfile,
 	getProfileCard,
@@ -21,7 +19,6 @@ import {
 	refreshSession,
 	signInAsGuest,
 	signInWithDiscordActivity,
-	startDaily,
 	type ApiRequest,
 	type CloseCode,
 } from '@partydita/protocol';
@@ -33,7 +30,6 @@ import {
 	BETO,
 	CARO,
 	CODE,
-	DAILY_QUESTION,
 	DANI,
 	FRIENDS_CODE,
 	FRIENDS_ID,
@@ -54,9 +50,6 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	// it showed.
 	buyItem('face:glasses'),
 	changeProfile({ character: 'mint.beanie.pink' }),
-	getDailyStatus('en'),
-	startDaily('en'),
-	...[answerDaily(DAILY_QUESTION, 1)].filter((call) => call !== null),
 	myRoom('en'),
 	findRoomByCode(CODE),
 	getRoomTicket(ROOM_ID),

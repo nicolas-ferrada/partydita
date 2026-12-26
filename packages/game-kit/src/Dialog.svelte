@@ -122,6 +122,11 @@
 		animation: open 150ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
 	}
 
+	/* On a phone turned sideways, between the app's buttons at the game's sides, which stay in use. */
+	:global(html[data-sideways]) .box {
+		max-width: min(var(--ui-size-dialog-width), var(--kit-room, 100%));
+	}
+
 	@keyframes open {
 		from {
 			opacity: 0;

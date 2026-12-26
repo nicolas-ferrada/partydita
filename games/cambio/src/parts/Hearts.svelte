@@ -9,18 +9,20 @@
 	// As a round of the Zapping, which has no hearts, each face is over its tally instead: a mark for
 	// each of the round's microgames, a ring until the room decides it, then a dot where it was made or
 	// a cross where it was missed, by shape and not only color. It lines up along the square, in a row
-	// under it or a column beside it. It's drawn for the eye alone: the stage, whose one button holds
+	// under it, or two where they don't fit in one, or a column beside it (`stripRows.ts`). It's drawn for the eye alone: the stage, whose one button holds
 	// it, says it in words beside itself.
 	import { Face, ICONS, type GameSeat } from '@partydita/game-kit';
 	import { untrack } from 'svelte';
 	import { heartsBy, heartsLost, type HeartStrip } from '../hearts';
 	import { HEART, HEART_BROKEN } from '../icons';
 	import type { Mark } from '../marks';
+	import { FACE, HEART_GAP, MARK_GAP, PIP, stripRows } from '../stripRows';
 	import Total from './Total.svelte';
 
 	let {
 		strip,
 		at,
+		long,
 		marks,
 		extras,
 		totals,
@@ -31,6 +33,8 @@
 		strip: HeartStrip;
 		/** Where the slot is: under the square, or beside it. */
 		at: 'below' | 'beside';
+		/** How long the slot is, in CSS pixels. */
+		long: number;
 		/** Each player's verdict on the microgame on screen, by id, where the screen watches. */
 		marks: Readonly<Record<string, Mark>>;
 		/** Each player's points in the microgame that ended last, in words, by id, where known. */
@@ -46,6 +50,8 @@
 
 	/** How long a heart just lost shows broken, in milliseconds. */
 	const BROKEN_MS = 700;
+
+	const gap = $derived(stripRows(strip, at, long).gap);
 
 	// The hearts each one lost last, by id, while they show broken, each for its own moment.
 	let broken = $state<Readonly<Record<string, number>>>({});
@@ -111,13 +117,19 @@
 {/snippet}
 
 <!-- Seen here, and read beside the stage, whose one button holds it. -->
-<ul class={['strip', at, strip.mode]} aria-hidden="true">
+<ul
+	class={['strip', at, strip.mode]}
+	style:--gap="{gap}px"
+	style:--heart-gap="{HEART_GAP}px"
+	style:--mark-gap="{MARK_GAP}px"
+	aria-hidden="true"
+>
 	{#if strip.mode === 'duo'}
 		<li class="pair">
 			<span class="faces">
 				{#each strip.players as id (id)}
 					<span class="face">
-						<Face seat={seatOf(id)} {id} size={24} />
+						<Face seat={seatOf(id)} {id} size={FACE} />
 						{@render mark(id)}
 						{@render points(id)}
 					</span>
@@ -135,7 +147,7 @@
 		{#each strip.rows as row (row.id)}
 			<li class={['chip', row.you && 'you']}>
 				<span class="face">
-					<Face seat={seatOf(row.id)} id={row.id} size={24} />
+					<Face seat={seatOf(row.id)} id={row.id} size={FACE} />
 					{@render mark(row.id)}
 					{@render points(row.id)}
 				</span>
@@ -144,8 +156,8 @@
 						<svg
 							class={['pip', verdict === 1 ? 'made' : verdict === 0 ? 'missed' : 'open']}
 							viewBox="0 0 10 10"
-							width="7"
-							height="7"
+							width={PIP}
+							height={PIP}
 						>
 							{#if verdict === 0}
 								<path d="M2,2 L8,8 M8,2 L2,8" />
@@ -161,7 +173,7 @@
 		{#each strip.rows as row (row.id)}
 			<li class={['chip', row.out && 'out', row.you && 'you']}>
 				<span class="face">
-					<Face seat={seatOf(row.id)} id={row.id} size={24} />
+					<Face seat={seatOf(row.id)} id={row.id} size={FACE} />
 					{#if row.out}
 						<svg class="cross" viewBox="0 0 24 24">
 							<path d="M5,5 L19,19 M19,5 L5,19" />
@@ -170,7 +182,7 @@
 					{@render mark(row.id)}
 					{@render points(row.id)}
 				</span>
-				{@render hearts(row.id, row.hearts, strip.max, 7)}
+				{@render hearts(row.id, row.hearts, strip.max, PIP)}
 			</li>
 		{/each}
 	{/if}
@@ -184,7 +196,7 @@
 		flex-wrap: wrap;
 		align-content: center;
 		justify-content: center;
-		gap: var(--ui-space-2) var(--ui-space-3);
+		gap: var(--ui-space-2) var(--gap);
 		width: 100%;
 		height: 100%;
 		margin: 0;
@@ -249,7 +261,7 @@
 	.mark {
 		position: absolute;
 		top: -5px;
-		right: -7px;
+		right: -5px;
 		width: 15px;
 		height: 15px;
 		stroke: var(--ui-prop-ink);
@@ -309,7 +321,7 @@
 
 	.hearts {
 		display: flex;
-		gap: 1px;
+		gap: var(--heart-gap);
 	}
 
 	.heart {
@@ -329,7 +341,7 @@
 	   a cross missed. */
 	.verdicts {
 		display: flex;
-		gap: 2px;
+		gap: var(--mark-gap);
 	}
 
 	.pip {

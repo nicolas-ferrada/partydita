@@ -60,6 +60,9 @@ const SPLASH_STYLE = /\/apps\/client\/src\/splash\.css(\?.*)?$/;
 // Svelte's reactive classes, `svelte/reactivity`'s modules, by their path in either separator.
 const SVELTE_REACTIVITY = /[\\/]node_modules[\\/]svelte[\\/]src[\\/]reactivity[\\/]/;
 
+// The games' options in the API's contract, by their path in either separator.
+const GAME_OPTIONS = /[\\/]packages[\\/]protocol[\\/]src[\\/]\w+Options\.ts$/;
+
 /**
  * Writes the texts the page names by their keys, from the locale files, so that its Spanish stays
  * in the Spanish one, and the colors it names by their roles, from the theme, and the theme's values
@@ -132,6 +135,16 @@ export default defineConfig(({ command, mode }) => ({
 				// effect and would keep every class `svelte/reactivity` names, the ones no file uses
 				// (SvelteDate, SvelteURL, SvelteURLSearchParams) too. Any other module keeps the default.
 				moduleSideEffects: (id) => (SVELTE_REACTIVITY.test(id) ? false : undefined),
+			},
+			output: {
+				codeSplitting: {
+					// Every game's options come with the table, and each game's with its own code: in one chunk,
+					// which the table asks for once, rather than one for each. Without what they import, which
+					// the entry has already.
+					groups: [
+						{ name: 'gameOptions', test: GAME_OPTIONS, includeDependenciesRecursively: false },
+					],
+				},
 			},
 		},
 	},

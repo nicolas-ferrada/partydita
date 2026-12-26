@@ -12,7 +12,9 @@
 	// what that accepts: nothing is sent before it. Under "Play", where the entry wasn't opened from
 	// a room's link, "Create a room with friends" gets the player in the same way, but takes them to
 	// their own room rather than a public one, its Invite one press away (friendsStart.ts), and the
-	// consent names both. A nickname the server refuses says why under the field, which takes the
+	// consent names both. Beside it, "I have a code" swaps both ways for a friend's room's code, under
+	// the nickname, and "Join", which gets the player in and into that room, as its link would: from
+	// then on, the entry is the one that link opens. A nickname the server refuses says why under the field, which takes the
 	// focus back; any other failure shows under the buttons, or as the maintenance screen, and its
 	// "Try again" presses the same way again. Where the platform signs in with a provider by
 	// redirect, but for a player an ad's or a social profile's link brought, who arrives cold, often
@@ -46,6 +48,7 @@
 		WEB_SIGN_IN_PROVIDERS,
 		type Arrival,
 		type OAuthStart,
+		ROOM_CODE_LENGTH,
 		type WebSignInProvider,
 	} from '@partydita/protocol';
 	import {
@@ -60,7 +63,7 @@
 		type I18n,
 		type WithLaterTexts,
 	} from '@partydita/ui';
-	import { tick, untrack } from 'svelte';
+	import { flushSync, tick, untrack } from 'svelte';
 	import Consent from './Consent.svelte';
 	import { enterAsGuest, type GuestEntry, type Refusal } from './guest';
 	import { SIGN_IN_START } from './linkedAccounts';
@@ -146,9 +149,10 @@
 		onPlay?: (() => void) | undefined;
 		/**
 		 * The start that gets the player in, which the guest's request asks for the public room it
-		 * looks for, where it looks for one, and is handed it.
+		 * looks for, where it looks for one, and is handed it, or which the code typed here sends to a
+		 * friend's room.
 		 */
-		rooms?: Pick<Rooms, 'publicStart' | 'startIn'> | undefined;
+		rooms?: Pick<Rooms, 'publicStart' | 'startIn' | 'invite'> | undefined;
 		/**
 		 * Whether the 3D plaza shows, as the character over it then draws in 3D: flat while it loads, so
 		 * as not to slow it, and over the 2D one.
@@ -174,6 +178,13 @@
 	const busy = $derived(pressed !== undefined);
 	// The way with friends, where the entry wasn't opened from a room's link, which goes to its room.
 	const friendsWay = $derived(chooseStart !== undefined && invited === undefined);
+	// A friend's room's code, in the place of the ways in, once asked for: what's typed, and whether
+	// it was no code as the player pressed "Join".
+	let codeAsked = $state(false);
+	const coding = $derived(codeAsked && friendsWay);
+	let code = $state('');
+	let badCode = $state(false);
+	let codeField = $state<HTMLInputElement>();
 	// The providers' way with friends, a switch over their buttons, which their press goes by: where
 	// their sign-in doesn't come back to the account screen.
 	const friendsSwitch = $derived(friendsWay && !toAccount);
@@ -234,6 +245,26 @@
 		}
 	};
 
+	// The main button, and Enter in a field: "Play", or with a code asked for, "Join". Off to a room,
+	// the entry says so, as for its link, and the code's field goes.
+	const go = (): void => {
+		if (coding && !rooms?.invite(code)) {
+			badCode = true;
+			codeField?.focus();
+		} else void enter(false);
+	};
+
+	// The code's field, asked for or put away: focused within the press, so that a phone's keyboard
+	// opens with it.
+	const askCode = (): void => {
+		if (busy) return;
+		flushSync(() => {
+			codeAsked = !codeAsked;
+			badCode = false;
+		});
+		codeField?.focus();
+	};
+
 	const retryPickUp = (): void => {
 		if (busy || signIn.leaving) return;
 		void pickUpAgain?.();
@@ -266,14 +297,14 @@
 	};
 
 	// A phone's keyboard shrinks what shows of the screen, and the sheet stands on it. While the
-	// player types, "Play", the first of the group, scrolls into what shows, under the field, once
-	// the sheet has its place.
+	// player types, the main button, the first of the group, scrolls into what shows, under the
+	// fields, once the sheet has its place.
 	const keepPlayInView = (group: HTMLElement) => {
 		const viewport = window.visualViewport;
 		if (!viewport) return;
 		const refit = () => {
 			void tick().then(() => {
-				if (document.activeElement !== field) return;
+				if (!(document.activeElement instanceof HTMLInputElement)) return;
 				group.querySelector('button')?.scrollIntoView({ block: 'nearest' });
 			});
 		};
@@ -282,10 +313,10 @@
 	};
 
 	const onKey = (event: KeyboardEvent) => {
-		// Done with the nickname: Enter enters, as "Play" does.
+		// Done with the nickname, or the code: Enter enters, as the main button does.
 		if (event.key !== 'Enter' || event.isComposing) return;
 		event.preventDefault();
-		void enter(false);
+		go();
 	};
 </script>
 
@@ -340,37 +371,64 @@
 			onkeydown={onKey}
 			{@attach fieldShown}
 		/>
+		{#if coding}
+			<div class="code">
+				<Field
+					label={i18n.t('room.code')}
+					bind:value={code}
+					error={badCode ? i18n.t('room.badCode', { length: ROOM_CODE_LENGTH }) : undefined}
+					maxlength={ROOM_CODE_LENGTH}
+					autocomplete="off"
+					autocapitalize="characters"
+					spellcheck="false"
+					enterkeyhint="go"
+					oninput={() => (badCode = false)}
+					onkeydown={onKey}
+					{@attach (input: HTMLInputElement) => {
+						codeField = input;
+					}}
+				/>
+			</div>
+		{/if}
 		<div class="accept" {@attach keepPlayInView}>
 			<Button
 				wide
-				icon="play"
+				icon={coding ? undefined : 'play'}
 				busy={pressed === false}
 				describedby="{id}-accepting"
-				onclick={() => void enter(false)}
+				onclick={go}
 			>
-				{i18n.t(pressed === false ? 'entry.entering' : 'entry.play')}
+				{i18n.t(pressed === false ? 'entry.entering' : coding ? 'room.join' : 'entry.play')}
 			</Button>
 			{#if friendsWay}
-				<Button
-					variant="secondary"
-					wide
-					icon="friends"
-					busy={pressed === true}
-					describedby="{id}-accepting"
-					onclick={() => void enter(true)}
-				>
-					{i18n.t(pressed === true ? 'entry.entering' : 'entry.withFriends')}
-				</Button>
+				<div class="ways">
+					{#if !coding}
+						<Button
+							variant="secondary"
+							busy={pressed === true}
+							describedby="{id}-accepting"
+							onclick={() => void enter(true)}
+						>
+							{i18n.t(pressed === true ? 'entry.entering' : 'entry.createRoom')}
+						</Button>
+					{/if}
+					<!-- The same button either way, so that it keeps the focus. -->
+					<Button variant="secondary" onclick={askCode}>
+						{i18n.t(coding ? 'entry.backToWays' : 'room.haveCode')}
+					</Button>
+				</div>
 			{/if}
 			<Consent
 				{i18n}
 				id="{id}-accepting"
-				action={friendsWay
-					? i18n.t('entry.playOrFriends', {
-							play: i18n.t('entry.play'),
-							friends: i18n.t('entry.withFriends'),
-						})
-					: i18n.t('entry.play')}
+				action={coding
+					? i18n.t('room.join')
+					: friendsWay
+						? i18n.t('entry.playOrFriends', {
+								play: i18n.t('entry.play'),
+								friends: i18n.t('entry.createRoom'),
+							})
+						: i18n.t('entry.play')}
 				{openPage}
 				centered
 			/>
@@ -380,7 +438,7 @@
 				<p class="failed" role="alert">{i18n.t('entry.outdated')}</p>
 			{/if}
 		</div>
-		{#if signInWith && !social}
+		{#if signInWith && !social && !coding}
 			<div class="accounts">
 				<p class="or">{i18n.t('entry.or')}</p>
 				{#if toAccount}
@@ -470,6 +528,24 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--ui-space-3);
+	}
+
+	/* The ways to a friends' room, side by side, their words on one line; one under the other where
+	   they don't fit. */
+	.ways {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-3);
+	}
+
+	.ways > :global(*) {
+		flex: 1 0 auto;
+	}
+
+	/* A code's letters set apart and in capitals however they're typed, as the room shows its code. */
+	.code :global(input) {
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
 	}
 
 	/* "Play", scrolled into view with some room under it, over a phone's keyboard. */

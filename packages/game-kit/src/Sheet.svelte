@@ -96,6 +96,11 @@
 		transition: transform 0.25s ease-out;
 	}
 
+	/* On a phone turned sideways, between the app's buttons at the game's sides, which stay in use. */
+	:global(html[data-sideways]) .sheet {
+		max-width: min(640px, var(--kit-room, 100%));
+	}
+
 	@keyframes rise {
 		from {
 			transform: translateY(100%);

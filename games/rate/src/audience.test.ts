@@ -156,7 +156,7 @@ describe('Rate in the audience', () => {
 		const html = draw(audienceOf('round_result'), t);
 		expect(html).toContain(kit('kit.you', { name: kit('scoreboard.audience') }));
 		expect(html).toMatch(/class="ranked[\s\S]*class="crowd/);
-		expect(html).not.toContain('class="ready');
+		expect(html).not.toContain('class="foot');
 		const member = draw(snapshotOf('round_result', { view: seatedView('round_result') }), t);
 		expect(member).toContain(t('result.ready', { ready: 1, total: 4 }));
 	});

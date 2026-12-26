@@ -6,9 +6,7 @@
 	// of its own, with nothing else over it but the notices. At the top, in a room, the room's chip,
 	// with its code and how many are in it, and on a computer the faces of the first few, which
 	// opens the room's panel, the one way there, the chip's shape holding its place while the room
-	// comes; or where home couldn't come, the Daily Trivia's chip in its place; and while streamer
-	// mode is on, its chip beside them,
-	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
+	// comes; and while streamer mode is on, its chip beside them, which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
 	// alone at the other end, which opens the settings menu, with the language, the sound, the
 	// graphics, the interface's size and, wherever the player is signed in, streamer mode, and at
 	// its foot the build's version and commit, so that a tester names what they ran. At the foot,
@@ -26,9 +24,7 @@
 	// as a tap on it does, at once while the room is still on its way, which the table's panel says,
 	// going home again meanwhile where home couldn't come, with a tip over it until the player first
 	// sits on the device. Profile opens "Your profile", as the player's own row in the room's panel
-	// does. Where home couldn't come, the Daily Trivia's chip at the top opens its screen, which
-	// covers everything as "Your profile" does, its
-	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
+	// does. The 3D plaza's camera keeps the player between the controls at
 	// the top, with their notices, and the bar or the dock at the foot, as they change, and on a
 	// computer, clear of the entry's card at the left; and while Emotes, "Your profile" or the Shop
 	// shows there, it comes in close on the player at the left of its panel, which then lets the plaza
@@ -70,9 +66,7 @@
 	// player may play, they're always in a room, their own or the Activity's unless a link names
 	// another: Friends shows it and who's in it, under why the player was taken home to it where they
 	// didn't choose to come, or where home couldn't come, why, with "Try again" and a room's code,
-	// its code coming once the player is in a room or opens Friends,
-	// with the Daily Trivia's card while the room waits for players, its screen covering the room,
-	// which goes on under it, and "Leave", where it goes anywhere new, which asks first in a dialog
+	// its code coming once the player is in a room or opens Friends, and "Leave", where it goes anywhere new, which asks first in a dialog
 	// that covers everything as the settings menu does, and offers watching from the audience instead,
 	// and takes the player home, Friends closing behind it; "Join with a code", whose room takes the
 	// player there in one step, Friends closing behind it too, asking first in a dialog that covers
@@ -143,6 +137,7 @@
 	import { stayInRoom, type Arrival, type Character, type PlazaGesture } from '@partydita/protocol';
 	import {
 		borderHeight,
+		Button,
 		ChunkFailureNote,
 		createSheetRoom,
 		IconButton,
@@ -216,12 +211,6 @@
 	import type { CommunityCards } from './communityCards';
 	import type { CommunityLinks } from './communityLinks';
 	import { nightBubble, nightPhase, type NightCloses } from './communityNight';
-	import type { ActivityInstance } from './daily/activityInstance';
-	import type { DailyChannel } from './daily/dailyChannel';
-	import DailyChip from './daily/DailyChip.svelte';
-	import DailyFrame from './daily/DailyFrame.svelte';
-	import type { DailyShareWays } from './daily/dailySharing';
-	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
 	import type { Menu } from './menu';
 	import type { MomentsShop } from './momentsShop';
@@ -234,7 +223,7 @@
 	import type { PublicWays } from './publicWays';
 	import type { PublicOffer } from './publicOffer';
 	import PublicOfferCard from './PublicOfferCard.svelte';
-	import type { PageLayout } from './pageLayout';
+	import { SHORT_GAME, type PageLayout } from './pageLayout';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import MomentsSheet from './MomentsSheet.svelte';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
@@ -273,7 +262,7 @@
 	import type { RoomMove } from './roomMove';
 	import type { RoomProfile } from './roomProfile';
 	import type { RoomPause } from './roomPause';
-	import type { Rooms } from './rooms';
+	import { othersHere, type Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
 	import type { SecretGames } from './secretGames';
 	import type { SessionConsent } from './sessionConsent';
@@ -333,7 +322,6 @@
 		myProfile,
 		account,
 		deletedNotice,
-		daily,
 		maintenance,
 		platformFailure,
 		onLeaveFailed,
@@ -433,18 +421,6 @@
 		account: Menu;
 		/** Whether the entry says the player just deleted their account, and the deletion's word. */
 		deletedNotice: DeletedNotice;
-		/**
-		 * Today's Daily Trivia, which its card shows, whether its screen is open, what sharing its
-		 * result needs, the Activity's instance a start sends, and the offer to bring it to the
-		 * Activity's channel.
-		 */
-		daily: {
-			readonly status: DailyStatusStore;
-			readonly screen: Menu;
-			readonly share: DailyShareWays;
-			readonly instance: ActivityInstance;
-			readonly channel: DailyChannel;
-		};
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
 		/** Whether the platform couldn't get ready, whose error then covers everything. */
@@ -626,7 +602,6 @@
 	const streaming = $derived(streamerState.current);
 	const myProfileState = $derived(fromStore(myProfile));
 	const accountState = $derived(fromStore(account));
-	const dailyScreenState = $derived(fromStore(daily.screen));
 	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
@@ -663,7 +638,6 @@
 	// "Your profile" and the account screen, for a player who's in.
 	const profileOpen = $derived(myProfileState.current && player !== undefined);
 	const accountOpen = $derived(accountState.current && player !== undefined);
-	const dailyOpen = $derived(dailyScreenState.current && player !== undefined);
 	// Streamer mode's sheet, for a player who's in, as its chip and its row in the settings are.
 	const streamerOpen = $derived(streamerSheetState.current && player !== undefined);
 	const liveOffState = $derived(fromStore(liveOff));
@@ -930,7 +904,7 @@
 		if (suspension) untrack(suspendedCode.fetch);
 	});
 	// Whether the settings menu, the sound menu, streamer mode's sheet, the question before it goes
-	// off, "Your profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
+	// off, "Your profile", the account screen, the dialog that asks to confirm leaving the room, the room's QR code, a
 	// member's menu, the host's audience list, the gestures and quick phrases, the dialog that shares a
 	// game's result, the dialog with a link's address, the maintenance screen or the platform's error covers the screen, Friends left
 	// out: over Friends, which opens most of them, they keep it out of reach.
@@ -942,7 +916,6 @@
 			liveOffOpen ||
 			profileOpen ||
 			accountOpen ||
-			dailyOpen ||
 			leavingOpen ||
 			moveAsking ||
 			qrOpen ||
@@ -1056,13 +1029,6 @@
 	// of reach, but stays, so that what in it opened them takes the focus back as they close, and the
 	// plaza's camera holds still under them.
 	const barShown = $derived(over && player !== undefined && !atTable && !asking);
-	const dailyState = $derived(fromStore(daily.status));
-	// The Daily Trivia where home couldn't come, while the server has one for today: its chip in the
-	// room's chip's place, at the top, which covers nothing more of the plaza. In a room, its card on
-	// the room's panel while the room waits for players.
-	const dailyShown = $derived(
-		barShown && roomsNow.kind === 'failed' && dailyState.current.kind === 'today',
-	);
 	// How much of the plaza's top the chip, the gear and the notices cover, which the 2D plaza leaves
 	// clear, and the 3D plaza's camera keeps the player below. The camera's is nothing at a table,
 	// where they rise out of the strip's way.
@@ -1130,6 +1096,19 @@
 	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
 	const roomPublic = $derived(stayRoom?.view.public === true);
+	// "I have a code" beside the room's chip, while the player isn't with friends yet: in a public
+	// room, or with nobody else in theirs. Not in an Activity, whose friends are in the call. It opens
+	// Friends with the code's field taking the focus.
+	const codeOffered = $derived(
+		barShown &&
+			rooms.home === 'mine' &&
+			stayRoom !== undefined &&
+			(roomPublic || !othersHere(stayRoom)),
+	);
+	let codeFirst = $state(false);
+	$effect(() => {
+		if (!friendsOpen) codeFirst = false;
+	});
 	// A public room about to take its people to a fuller one, while the player is in it, with "Stay":
 	// among the notices in the plaza, and over the table's panel at a table, where the room's lobby
 	// may be.
@@ -1241,6 +1220,21 @@
 			!gameShown &&
 			(stayRoom?.view.game ?? null) === null,
 	);
+	// On a phone turned sideways, a game has the screen to itself, whose height it needs whole: the
+	// plaza steps aside, as it does hidden, and the game's screen's buttons go at its sides.
+	const gameAlone = $derived(layoutState.current.sideways && atTable && gameShown);
+	const heightState = $derived(fromStore(host.height));
+	// On a short phone held upright, as the smallest iPhones in Safari, even the band takes too much of
+	// that height: the plaza steps aside whole, as it does hidden, and the buttons go in a row over the
+	// game, until it lets the height go.
+	const gameShort = $derived(
+		layout === 'phone' &&
+			layoutState.current.short.includes(SHORT_GAME) &&
+			atTable &&
+			gameShown &&
+			heightState.current,
+	);
+	const plazaAside = $derived(gameAlone || gameShort);
 	// The table, which follows the finger as it swipes, and slides on down from there as it closes.
 	let tableBox = $state<HTMLElement>();
 	$effect(() => {
@@ -1249,7 +1243,12 @@
 
 	// Whether the strip shows over the game, at its table.
 	const gameStrip = $derived(
-		view.kind === 'table' && view.table === gameTable && !plazaHidden && !watching && shown,
+		view.kind === 'table' &&
+			view.table === gameTable &&
+			!plazaHidden &&
+			!watching &&
+			!plazaAside &&
+			shown,
 	);
 	// The strip over the game, while it shows: the game lines its players up with it, and the plaza
 	// draws the cues the game asks of it.
@@ -1264,20 +1263,19 @@
 	let typing = $state(false);
 	// While the game needs the screen's height, or the player types in it, its strip along the top
 	// shrinks to a slim band; a computer's column has the screen's height already, and nothing changes.
-	const heightState = $derived(fromStore(host.height));
 	const shape = $derived(stripShape(layout, gameStrip && (heightState.current || typing), film));
 	const band = $derived(shape.kind === 'band');
 	// Whether the 3D plaza shows beside the table, as a strip or a column: the table's panel then goes
 	// over it, and lets the rest of the screen show it.
-	const beside = $derived(shown && !plazaHidden && !watching);
+	const beside = $derived(shown && !plazaHidden && !watching && !plazaAside);
 	const column = $derived(beside && layout === 'computer');
-	// While the player types in the game where the visible part of the page is cramped, as on a phone
-	// turned sideways with its keyboard open, how far down the page that part starts, or null. There,
-	// the strip steps aside at once, and the game shows from that part's top, so that what the player
-	// types in, what it answers and what sends it fit in what the keyboard leaves. Beside a computer's
-	// column, nothing moves.
-	let cramped = $state<number | null>(null);
-	const typingAside = $derived(cramped !== null && gameShown && atTable && layout === 'phone');
+	// While the player types in the game where the visible part of the page is tight, as on most phones
+	// with their keyboard open, how far down the page that part starts, or null. There, the strip and
+	// the buttons beside it step aside at once, and the game shows from that part's top, so that what
+	// the player types in, what it answers and what sends it fit in what the keyboard leaves. Beside a
+	// computer's column, nothing moves.
+	let tight = $state<number | null>(null);
+	const typingAside = $derived(tight !== null && gameShown && atTable && layout === 'phone');
 	// The plaza that drew frames the tables for it, as the page resizes, which can move the game, and
 	// as the game needs the height or lets it go.
 	$effect(() => {
@@ -1624,7 +1622,7 @@
 		column: layout === 'computer',
 		band,
 		moment: grown,
-		stowed: plazaHidden || watching || tooSlow || typingAside,
+		stowed: plazaHidden || watching || tooSlow || typingAside || plazaAside,
 		typing: typingAside,
 		boxed: boxed && shown,
 		aside: box === 'away',
@@ -1634,7 +1632,7 @@
 	{@attach attachPlaza}
 ></div>
 
-<!-- Over the plaza, the row of the room's chip, or the Daily Trivia's chip, and the gear, which the
+<!-- Over the plaza, the row of the room's chip and the gear, which the
      page's heading names, unseen; or before the plaza shows, the first screen over the splash,
      unseen but for the sign-in's way on where it stopped, at its top, as over the plaza: nothing
      that can't be pressed yet, or that would go as the plaza comes. Screen readers hear how it
@@ -1673,13 +1671,18 @@
 					/>
 				{/snippet}
 			</Wait>
-			{#if dailyShown}
-				<DailyChip
-					{i18n}
-					status={daily.status}
-					open={dailyOpen}
-					onPlay={() => daily.screen.setOpen(true)}
-				/>
+			{#if codeOffered}
+				<Button
+					variant="secondary"
+					small
+					haspopup="dialog"
+					onclick={() => {
+						codeFirst = true;
+						friends.setOpen(true);
+					}}
+				>
+					{i18n.t('room.haveCode')}
+				</Button>
 			{/if}
 			{#if player && streaming}
 				<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
@@ -1893,7 +1896,7 @@
 		moment: grown,
 		typing: typingAside,
 	}}
-	style:--visible-top={typingAside ? `${cramped}px` : undefined}
+	style:--visible-top={typingAside ? `${tight}px` : undefined}
 	{@attach inertWhile(!tableReached)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
@@ -1901,13 +1904,32 @@
 		class="region"
 		{@attach swipeDown({ close: views.back, can: () => panelSwipes, moves: () => tableBox })}
 	>
+		<!-- At the top of what shows of the game's screen, or the table's panel, over it, and letting
+		     every press through to it: over its header, never its foot, where a phone's field and
+		     buttons are fixed. -->
+		{#if (newHost || liveEndText || teamText) && atTable}
+			<div class="over-table">
+				<div class="stack">
+					{#if newHost}
+						<HostNotice text={newHost} />
+					{/if}
+					{#if liveEndText}
+						<Notice aria-hidden="true" icon="camera" title={liveEndText} />
+					{/if}
+					{#if teamText}
+						<Notice aria-hidden="true" icon="party" title={teamText} />
+					{/if}
+				</div>
+			</div>
+		{/if}
 		<GameScreen
 			{i18n}
 			{host}
 			state={hosted}
 			shown={gameShown}
 			strip={gameStrip ? shape.kind : null}
-			canHide={shown && !watching}
+			alone={gameAlone}
+			canHide={shown && !watching && !plazaAside}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
 			live={roomLive}
@@ -1918,7 +1940,8 @@
 			muted={volume.current === 'off'}
 			{soundOpen}
 			bind:typing
-			bind:cramped
+			bind:tight
+			aside={typingAside}
 			onBack={views.back}
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 			onSound={() => soundMenu.setOpen(true)}
@@ -1949,23 +1972,6 @@
 					: undefined}
 				onReady={readyTable}
 			/>
-		{/if}
-		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
-		     every press through to it. -->
-		{#if (newHost || liveEndText || teamText) && atTable}
-			<div class="over-table">
-				<div class="foot">
-					{#if newHost}
-						<HostNotice text={newHost} />
-					{/if}
-					{#if liveEndText}
-						<Notice aria-hidden="true" icon="camera" title={liveEndText} />
-					{/if}
-					{#if teamText}
-						<Notice aria-hidden="true" icon="party" title={teamText} />
-					{/if}
-				</div>
-			</div>
 		{/if}
 	</div>
 </div>
@@ -2088,14 +2094,13 @@
 					copyLink={inRoom.copyLink}
 					publicInvite={inRoom.publicInvite}
 					inviteFirst={inviteFirst.current}
+					{codeFirst}
 					profile={inRoom.profile}
 					lastRoom={inRoom.lastRoom}
 					{community}
-					daily={daily.status}
 					roster={rosterState.current}
 					move={inRoom.move}
 					elsewhere={{ ways: publicWays.ways, people: publicWays.people, home: rooms.home }}
-					onDaily={() => daily.screen.setOpen(true)}
 					onMember={(id) => {
 						member = id;
 						inRoom.members.setOpen(true);
@@ -2415,34 +2420,8 @@
 	</div>
 {/if}
 
-<!-- Kept behind the maintenance screen, inert, so that a call that met it is what that screen's
-     "Try again" runs again. -->
-{#if dailyOpen}
-	<div {@attach inertWhile(halted)}>
-		<DailyFrame
-			{i18n}
-			{withLaterTexts}
-			{session}
-			shop={moments.shop}
-			status={daily.status}
-			share={daily.share}
-			instance={daily.instance}
-			channel={daily.channel}
-			claimBack={daily.screen.claimBack}
-			{version}
-			relaunch={platform.relaunch}
-			onClose={() => daily.screen.setOpen(false)}
-			onMaintenance={(step) => maintenance.report(step)}
-			onTerms={() => {
-				daily.screen.setOpen(false);
-				consent.refused();
-			}}
-		/>
-	</div>
-{/if}
-
-<!-- Over the game, and kept behind the maintenance screen, inert, as the Daily Trivia is. A new
-     result shared is drawn anew. -->
+<!-- Over the game, and kept behind the maintenance screen, inert. A new result shared is drawn
+     anew. -->
 {#if shared !== null}
 	<div {@attach inertWhile(halted)}>
 		<Sheet
@@ -2535,7 +2514,6 @@
 				{i18n}
 				ban={suspension}
 				open={community.links.open}
-				onDaily={dailyState.current.kind === 'today' ? () => daily.screen.setOpen(true) : undefined}
 				onAccount={() => account.setOpen(true)}
 			/>
 		{:else if suspendedCode.failed}
@@ -3147,7 +3125,7 @@
 			var(--ui-size-plaza-column);
 	}
 
-	/* While the player types where the visible part is cramped, from that part's top, at once, and
+	/* While the player types where the visible part is tight, from that part's top, at once, and
 	   back on the views' move as the keyboard closes. */
 	.table.open.typing {
 		--padding-move: 0s;
@@ -3224,21 +3202,21 @@
 		margin-left: 100%;
 	}
 
-	/* A notice over the game's screen, or the table's panel: held at the foot of what shows of it as
+	/* A notice over the game's screen, or the table's panel: held at the top of what shows of it as
 	   it scrolls, taking no room, so that nothing under it moves, and letting every press through. */
 	.over-table {
 		position: sticky;
 		z-index: 2;
-		bottom: 16px;
+		top: 8px;
 		height: 0;
 		pointer-events: none;
 	}
 
 	/* The host's notice over the stream's, over the team's, where they show. */
-	.over-table .foot {
+	.over-table .stack {
 		position: absolute;
+		top: 0;
 		right: 12px;
-		bottom: 0;
 		left: 12px;
 		display: flex;
 		flex-direction: column;

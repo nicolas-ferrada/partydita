@@ -37,6 +37,9 @@ export const pt: FirstMessages = {
 	'entry.play': 'Jogar',
 	'entry.entering': 'Entrando…',
 	'entry.withFriends': 'Criar sala com amigos',
+	'entry.createRoom': 'Criar sala',
+	'room.haveCode': 'Tenho um código',
+	'entry.backToWays': 'Voltar',
 	'entry.playOrFriends': '{play}” ou “{friends}',
 	'entry.badNickname': 'Escreva um apelido pra jogar.',
 	'entry.blockedWord': 'Esse apelido não é permitido. Tente outro.',
@@ -368,16 +371,6 @@ export const pt: FirstMessages = {
 
 	'avatar.label': 'Avatar de {name}',
 
-	'daily.title': 'Quiz do Dia',
-	'daily.number': 'Quiz do Dia #{day}',
-	'daily.streak': '🔥 Sequência: {count} dias',
-	'daily.streakOne': '🔥 Sequência: 1 dia',
-	'daily.chipPlayed': 'Quiz do Dia: jogado hoje',
-	'daily.score': '{hits}/{total} · {score} pts',
-	'daily.loading': 'Carregando o Quiz do Dia…',
-	'daily.close': 'Fechar',
-	'daily.unfinished': 'Incompleto · {hits} de {total}',
-
 	'language.label': 'Idioma',
 	'language.failed': 'Não deu pra mudar o idioma. Confira sua conexão.',
 
@@ -406,8 +399,6 @@ export const pt: FirstMessages = {
 	'share.share': 'Compartilhar',
 	'share.onDiscord': 'Compartilhar no Discord',
 	'share.downloadImage': 'Baixar imagem',
-	'share.failed': 'Não deu pra compartilhar: use Copiar',
-	'share.discordFailed': 'O Discord não abriu: use Copiar',
 
 	'shareImage.close': 'Fechar',
 	'shareImage.drawing': 'Preparando a imagem…',

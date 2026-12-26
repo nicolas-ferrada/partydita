@@ -6,13 +6,7 @@
 // night's awards, starts at the host's press alone with the room's own action, and the room may keep
 // it locked until the night has played enough: its registry line says both, and the choice reads
 // them.
-import {
-	selectGame,
-	type Action,
-	type RoomSession,
-	type SelectableGameId,
-	type SelectedGame,
-} from '@partydita/protocol';
+import type { RoomSession, SelectedGame } from '@partydita/protocol';
 import type { ListedGame } from './registry';
 
 /**
@@ -102,18 +96,6 @@ export function choiceComing(
 ): boolean {
 	if (choiceShows(games, view.selectedGame).kind === 'lobby') return lobby;
 	return sending || (!asked && pickByItself(games, view, { hosting, live: true }) !== undefined);
-}
-
-/**
- * What the host's press on `game`'s tile asks the room: the room's own action, which starts it at
- * once, for a game it never picks, or the pick of it its registry line says, at the quick pace, which
- * its own lobby then sets; with none, at the room's defaults.
- */
-export function pickGame(game: ListedGame): Action<string> {
-	const { opens, pick } = game.entry;
-	// A game the host can't pick is one the room starts on its own, whose registry line says how.
-	if (opens) return opens.action();
-	return pick?.() ?? selectGame(game.id as SelectableGameId);
 }
 
 /** What a tile says in place of its card's line, in the table's words. */

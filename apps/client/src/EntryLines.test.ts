@@ -133,7 +133,8 @@ describe.each(LOCALES)('the entry in %s', (locale) => {
 			expect(html).not.toContain('role="switch"');
 			expect(text).not.toContain(t('entry.or'));
 			expect(text).toContain(t('entry.play'));
-			expect(text).toContain(t('entry.withFriends'));
+			expect(text).toContain(t('entry.createRoom'));
+			expect(text).toContain(t('room.haveCode'));
 		}
 	});
 

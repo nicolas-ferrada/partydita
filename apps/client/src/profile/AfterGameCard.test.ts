@@ -147,13 +147,12 @@ describe('the card after a game', () => {
 		expect(html).toContain('<canvas class="confetti');
 	});
 
-	it('shows the Daily Trivia’s part and becoming a founder only where the server says so', () => {
+	it('shows becoming a founder only where the server says so', () => {
 		expect(
-			words(draw(newsAfter({ ...XP, levelFrom: 4, level: 5, founder: true, daily: 6, into: 6 }))),
+			words(draw(newsAfter({ ...XP, levelFrom: 4, level: 5, founder: true, into: 6 }))),
 		).toEqual([
 			'+12 XP',
 			'You reached level 5!',
-			'×2 for the Daily Trivia: +6 XP',
 			'New rank: Silver! Your photo gets a new frame.',
 			'You’re a Founder now!',
 			'6/120 XP · 114 XP to level 6',

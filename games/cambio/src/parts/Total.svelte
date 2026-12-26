@@ -69,7 +69,7 @@
 	.total {
 		position: absolute;
 		top: -5px;
-		left: -9px;
+		left: -8px;
 		display: inline-flex;
 		align-items: center;
 		gap: 1px;

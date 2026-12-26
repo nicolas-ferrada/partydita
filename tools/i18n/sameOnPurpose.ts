@@ -4,7 +4,7 @@
 // before %). They aren't fillers, and a test fails on any that no longer says what English does.
 export const SAME_ON_PURPOSE: Readonly<Record<string, readonly string[]>> = {
 	'packages/core/src/i18n/pt.ts': ['profile.rank.bronze', 'member.host', 'night.final'],
-	'packages/core/src/i18n/later/pt.ts': ['achievements.basta.name', 'daily.percent'],
+	'packages/core/src/i18n/later/pt.ts': ['achievements.basta.name'],
 	'games/awards/src/texts/pt.ts': ['quote'],
 	'games/cambio/src/texts/pt.ts': ['speed', 'extra'],
 	'games/hidden_word/src/texts/pt.ts': ['triedWord'],

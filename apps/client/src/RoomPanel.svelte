@@ -6,8 +6,10 @@
 	// alone, which invites to the player's own room and takes them there (publicInvite.ts), waiting
 	// out of reach while that room comes: the room's own link would bring friends among strangers.
 	// Where Friends opened for the player to invite, "Invite" takes the focus as it first shows.
-	// Under them, the ways to other
-	// rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). While a game runs, which one,
+	// Right under it, "Join with a
+	// code", the field for another room's code (CodeField.svelte), which moves the player there, or
+	// asks first (roomMove.ts), and says under it why a code took them nowhere; it takes the focus
+	// where Friends opened for a code. While a game runs, which one,
 	// telling a player who only watches it that the game lets them in; back in the lobby, which game
 	// was last and who won,
 	// as its podium named them; and for everyone, the audience too, the night's standing, once anyone
@@ -23,10 +25,8 @@
 	// doesn't. Beside "In the room", how many are in its audience, while anyone is, and always for
 	// the host, whose count opens the audience's list. To a member, one card at a time: an invitation
 	// to the community, after the night's awards, under the last game, or while the room waits for
-	// players, under who's in it, each in one room per page until the device closes it; or, while it
-	// waits, in that place, the Daily Trivia's card, whose button opens its screen. Then "Join with a
-	// code", the field for another room's code (CodeField.svelte), which moves the player there, or
-	// asks first (roomMove.ts), and says under it why a code took them nowhere. At its foot, the
+	// players, under who's in it, each in one room per page until the device closes it. Then the ways
+	// to other rooms: in a public room, and in a private room, to public rooms (OtherRooms.svelte). At its foot, the
 	// ways to the community as links: joining it, and after a game, adding Partydita to the player's
 	// own Discord server. Until the room lets the player in, it says they're getting in, over the room's
 	// shape (RoomShape.svelte) while it has nothing of the room to show yet, and at the
@@ -64,11 +64,9 @@
 	import AudiencePlace from './AudiencePlace.svelte';
 	import CodeField from './CodeField.svelte';
 	import CommunityCard from './CommunityCard.svelte';
-	import type { CommunityCards } from './communityCards';
+	import { cardToShow, dueCards, type CommunityCards } from './communityCards';
 	import CommunityLink from './CommunityLink.svelte';
 	import type { CommunityLinks } from './communityLinks';
-	import DailyCard from './daily/DailyCard.svelte';
-	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { mayLead } from './gameHost/mayLead';
 	import type { GameRegistry } from './gameHost/registry';
 	import { inviteWords, linkWords, offersInvite } from './invites';
@@ -83,7 +81,6 @@
 	import type { LastRoom } from './lastRoom';
 	import LiveDoor from './LiveDoor.svelte';
 	import { isMember, membersOf, statusOf, type Member } from './roomMembers';
-	import { roomCard } from './roomCard';
 	import type { RoomProfile } from './roomProfile';
 	import type { RoomMove } from './roomMove';
 	import RoomShape from './RoomShape.svelte';
@@ -100,10 +97,10 @@
 		copyLink,
 		publicInvite,
 		inviteFirst = false,
+		codeFirst = false,
 		profile,
 		lastRoom,
 		community,
-		daily,
 		roster,
 		move,
 		elsewhere,
@@ -112,7 +109,6 @@
 		onAudience,
 		onQr,
 		onLeaveNow,
-		onDaily,
 		onWatch,
 		version,
 		relaunch,
@@ -140,14 +136,14 @@
 		publicInvite: Pick<PublicInvite, 'subscribe' | 'state' | 'go'>;
 		/** Whether Friends opened for the player to invite: "Invite" takes the focus as it shows. */
 		inviteFirst?: boolean;
+		/** Whether Friends opened for a friend's room's code, whose field takes the focus. */
+		codeFirst?: boolean;
 		/** Whether the room took the player's own nickname and avatar, saved meanwhile. */
 		profile: RoomProfile;
 		/** The room as the stay last had it, for once it's over. */
 		lastRoom: LastRoom;
 		/** The ways to the community: its links, and its cards, which the device closes for good. */
 		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
-		/** Today's Daily Trivia, as the server last said it, which its card shows. */
-		daily: Pick<DailyStatusStore, 'subscribe' | 'state'>;
 		/**
 		 * Who's in the room and at which table each sits, as the plaza has them: empty where it has
 		 * nobody, as in the room's audience, which the room passes no walks.
@@ -174,8 +170,6 @@
 		onQr: () => void;
 		/** Leaves the room at once: from its door, the player has no place there to give up. */
 		onLeaveNow: () => void;
-		/** Opens the Daily Trivia's screen, from its card. */
-		onDaily: () => void;
 		/**
 		 * Takes the player in the room's audience to the game running, which they watch with no seat:
 		 * left out while there's none of this app's to watch, or they're one of the room's members.
@@ -271,17 +265,14 @@
 		});
 	};
 
-	// The one card whose moment came, while the stay has the room: the Daily Trivia's, or an
-	// invitation to the community, which shows in the first room it showed in since the page loaded,
-	// until the device closes it.
+	// The one invitation to the community whose moment came, while the stay has the room, which shows
+	// in the first room it showed in since the page loaded, until the device closes it.
 	const cards = $derived(fromStore(community.cards));
-	const today = $derived(fromStore(daily));
-	const showing = $derived(
+	const card = $derived(
 		'room' in stay.current
-			? roomCard(stay.current.room, room.roomId, games, cards.current, today.current)
+			? cardToShow(dueCards(stay.current.room, games), room.roomId, cards.current)
 			: undefined,
 	);
-	const card = $derived(showing === 'daily' ? undefined : showing);
 	$effect(() => {
 		const shown = card;
 		const roomId = room.roomId;
@@ -358,7 +349,15 @@
 		{/if}
 		<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
 		{#if !door}
-			<OtherRooms {i18n} ways={elsewhere.ways} people={elsewhere.people} home={elsewhere.home} />
+			<CodeField
+				{i18n}
+				label={i18n.t('room.joinWithCode')}
+				joining={moving.current.kind === 'finding'}
+				waiting={moving.current.kind === 'asking'}
+				error={codeError}
+				first={codeFirst}
+				onJoin={move.join}
+			/>
 		{/if}
 		<div class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
 			{#if game || last}
@@ -441,9 +440,6 @@
 		{#if card === 'waiting'}
 			{@render invitation(card)}
 		{/if}
-		{#if showing === 'daily'}
-			<DailyCard {i18n} status={daily} onPlay={onDaily} />
-		{/if}
 		{#if botNote}
 			<div class="note" role="alert">
 				<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
@@ -465,14 +461,7 @@
 			</div>
 		{/if}
 		{#if !door}
-			<CodeField
-				{i18n}
-				label={i18n.t('room.joinWithCode')}
-				joining={moving.current.kind === 'finding'}
-				waiting={moving.current.kind === 'asking'}
-				error={codeError}
-				onJoin={move.join}
-			/>
+			<OtherRooms {i18n} ways={elsewhere.ways} people={elsewhere.people} home={elsewhere.home} />
 			<div class="links">
 				<!-- Discord's symbol, its mark when its holder gives none: it leads into Discord. -->
 				<CommunityLink

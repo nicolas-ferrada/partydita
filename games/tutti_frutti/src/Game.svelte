@@ -24,6 +24,7 @@
 		Header,
 		IconButton,
 		ICONS,
+		lowAndWide,
 		namesOf,
 		RulesDialog,
 		ScoreChip,
@@ -108,15 +109,19 @@
 
 	// Ready, in the review of a category and the round's result, for one at the table: neither one who
 	// watches nor someone in the audience says it. At the frame's foot, in reach however long what's
-	// over it, where the game's place is tall enough for an answer's card over it; under the phase
-	// otherwise, as at 200% zoom, so that the card still scrolls whole into sight.
+	// over it, where the game's place is tall enough for an answer's card over it, or a phone's turned
+	// sideways, whose answers go two by two; under the phase otherwise, as on a phone
+	// zoomed in, so that the card still scrolls whole into sight.
 	const readies = $derived(
 		!screen.watching &&
 			!screen.inAudience &&
 			((game?.phase === 'review' && stepOf(game.view) !== null) || game?.phase === 'round_result'),
 	);
+	let width = $state<number>();
 	let height = $state<number>();
-	const footed = $derived(readies && (height === undefined || height >= READY_FOOT_FROM));
+	const footed = $derived(
+		readies && (height === undefined || height >= READY_FOOT_FROM || lowAndWide({ width, height })),
+	);
 
 	// The audience's sheet, kept on the device for its round, and gone as its writing ends.
 	const kept = keptSheets(given.memory);
@@ -265,6 +270,7 @@
 	class="tutti-frutti"
 	out:fade={{ duration: exit() }}
 	{@attach writing ? followSheet : undefined}
+	bind:clientWidth={width}
 	bind:clientHeight={height}
 >
 	<Frame
@@ -287,6 +293,7 @@
 				deadline={heading?.deadline ?? null}
 				urgentUnder={heading?.urgentUnder ?? TICK_UNDER_SECONDS}
 				clock={play.clock}
+				{asRound}
 			>
 				{#snippet score()}
 					<!-- The round's letter at the start of the row, before the points; on a computer, big
@@ -439,5 +446,10 @@
 
 	.ready {
 		margin-top: var(--ui-space-4);
+	}
+
+	/* On a phone turned sideways, whose height is short, less room around it. */
+	:global(html[data-sideways]) .foot {
+		padding: var(--ui-space-1) var(--ui-space-2) var(--ui-space-2);
 	}
 </style>

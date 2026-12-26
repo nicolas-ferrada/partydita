@@ -20,7 +20,7 @@ export function achievementHint(i18n: Pick<I18n, 't'>, id: string): string | nul
 
 /**
  * A group's heading: "The whole pack", a game's name as the registry names it, or "Another game" for
- * one it doesn't have, "Daily Trivia", or "More achievements" for those this app doesn't know.
+ * one it doesn't have, or "More achievements" for those this app doesn't know.
  */
 export function achievementGroupTitle(
 	i18n: Pick<I18n, 'locale' | 't'>,
@@ -29,6 +29,5 @@ export function achievementGroupTitle(
 ): string {
 	if (group === null) return i18n.t('achievements.group.more');
 	if (group === 'pack') return i18n.t('achievements.group.pack');
-	if (group === 'daily') return i18n.t('achievements.group.daily');
 	return gameTitle(i18n, games, group);
 }

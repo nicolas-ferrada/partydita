@@ -1,6 +1,6 @@
 {
 	"name": "partydita",
-	"version": "0.77.1",
+	"version": "0.78.0",
 	"private": true,
 	"type": "module",
 	"engines": {
@@ -21,6 +21,7 @@
 		"check:svelte": "npm run check:svelte --workspaces --if-present",
 		"check:size": "node tools/check-size.ts",
 		"check:csp": "node tools/check-csp.ts",
+		"check:iphones": "node tools/check-iphones.ts",
 		"check:a11y": "node tools/check-a11y.ts",
 		"check:perf": "node tools/check-perf.ts",
 		"build:android": "node tools/build-android.ts",

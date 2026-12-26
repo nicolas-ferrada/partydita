@@ -36,6 +36,8 @@
 	// covers what they choose; while it covers the foot of the part that scrolls, the phase gets room
 	// at its foot to scroll its last controls out from under it, where the focus brings them too,
 	// and none otherwise.
+	// The part that scrolls tells its height to what's in it (--kit-body), so that a phase on a phone
+	// may size its largest piece to what the rest leaves, as a drawing over its field.
 	// Its paddings are the theme's, a phone's or a computer's as the page is laid out.
 	import type { Snippet } from 'svelte';
 	import { inertWhile, reachWhileScrolling } from '@partydita/ui';
@@ -181,6 +183,7 @@
 	// Back at the top as another phase comes in, before it's drawn, so that what the phase brings into
 	// sight as it comes, as a field it focuses, still shows.
 	let body = $state<HTMLElement>();
+	let bodyHeight = $state<number>();
 	const toTop = phaseTop();
 	$effect.pre(() => toTop(enter, body));
 
@@ -216,6 +219,7 @@
 	// own, so that the page's widths mean the same for each.
 	const COLUMN = `var(--kit-column, ${COLUMN_WIDTH}px)`;
 	const WIDEST = `min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`;
+	const WITH_SIDE = `min(var(--kit-room, 100%), ${COLUMN_WIDTH + SIDE_WIDTH}px)`;
 	const wider = $derived(wide && !side);
 	const filling = $derived(fill !== false);
 
@@ -245,7 +249,7 @@
 			{/if}
 			<div
 				class={{ column: true, side, wide: wider, follows: foot !== undefined && !pinned }}
-				style:max-width={side ? `${COLUMN_WIDTH + SIDE_WIDTH}px` : wider ? undefined : COLUMN}
+				style:max-width={side ? WITH_SIDE : wider ? undefined : COLUMN}
 				style:--side={side ? `${SIDE_WIDTH}px` : undefined}
 			>
 				<header
@@ -259,7 +263,9 @@
 					class={{ body: true, short, fill: filling, middle: fill === 'middle', whole, carded }}
 					style:max-width={wider ? WIDEST : undefined}
 					style:--under={under > 0 ? `${under}px` : undefined}
+					style:--kit-body={bodyHeight ? `${bodyHeight}px` : undefined}
 					bind:this={body}
+					bind:clientHeight={bodyHeight}
 					{@attach reachWhileScrolling}
 				>
 					{#key enter}
@@ -313,6 +319,14 @@
 		--pad-foot: var(--ui-space-6);
 	}
 
+	/* A phone turned sideways has little height: less room over the header and under the phase, and at
+	   the sides, where the app's buttons already keep the column off the screen's edges. */
+	:global(html[data-sideways]) .frame {
+		--pad-top: var(--ui-space-2);
+		--pad-side: var(--ui-space-2);
+		--pad-foot: var(--ui-space-2);
+	}
+
 	.screen {
 		position: relative;
 		display: flex;
@@ -357,6 +371,19 @@
 		overflow-y: auto;
 		scroll-padding-bottom: var(--under, 0px);
 		overscroll-behavior: contain;
+	}
+
+	/* There, a game that plays this one as a round may put its banner in the header's own row, which it
+	   says (data-beside), whose width it tells (--kit-beside); or over it, as tall as it tells (--kit-over), where a side foot
+	   leaves the header half the width. */
+	:global(html[data-sideways]) .head {
+		padding-bottom: var(--ui-space-1);
+		padding-left: calc(var(--pad-side) + var(--kit-beside, 0px));
+	}
+
+	:global(html[data-sideways]) .side .head {
+		padding-top: calc(var(--pad-top) + var(--kit-over, 0px));
+		padding-left: var(--pad-side);
 	}
 
 	.body.short {

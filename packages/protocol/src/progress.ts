@@ -1,12 +1,12 @@
-// What the player got from something they finished, as the server sends it: after a group game, on
-// their own sockets (`progress`), and in the Daily Trivia's result. One reader for both.
+// What the player got from a group game they finished, as the server sends it on their own sockets
+// (`progress`).
 import { arrayOf, number, object, oneOf, string, type Reader } from './parse';
 
-/** What a finished game, or a finished Daily Trivia, gave the player. */
+/** What a finished game gave the player. */
 export interface Progress {
-	/** The game's id: `daily` for the Daily Trivia. */
+	/** The game's id. */
 	readonly game: string;
-	/** The XP it gave, achievements and any Daily Trivia bonus included. */
+	/** The XP it gave, achievements included. */
 	readonly xp: number;
 	readonly levelFrom: number;
 	readonly level: number;
@@ -20,8 +20,6 @@ export interface Progress {
 	readonly coins?: number;
 	/** It made the player a founder. */
 	readonly founder?: true;
-	/** The part of `xp` that came from the Daily Trivia's bonus, after a group game. */
-	readonly daily?: number;
 }
 
 export const readProgress: Reader<Progress> = object((progress) => ({
@@ -34,5 +32,4 @@ export const readProgress: Reader<Progress> = object((progress) => ({
 	unlocked: progress.required('unlocked', arrayOf(string)),
 	...progress.optional('coins', number),
 	...progress.optional('founder', oneOf([true])),
-	...progress.optional('daily', number),
 }));

@@ -3,10 +3,9 @@
 	// under the sheets and dialogs, which open over it: a veil over the whole screen and, in its
 	// middle, a card with a lock in a disc, that the account is suspended, until when or for good,
 	// why, that a person on the team reviewed it, and how to appeal, the address a link that writes
-	// to it. Under them, what works without a room: the Daily Trivia, while the server has one today,
-	// and the account screen, each a wide secondary, one under the other. Nothing on it asks for a
-	// room again: the suspension doesn't change before it ends. It opens with the focus on its first
-	// button, for Enter, Space and a gamepad's A, and gives it back to what had it once it goes, as a
+	// to it. Under them, what works without a room: the account screen, a wide secondary. Nothing on
+	// it asks for a room again: the suspension doesn't change before it ends. It opens with the focus
+	// on that button, for Enter, Space and a gamepad's A, and gives it back to what had it once it goes, as a
 	// dialog does. Escape and B leave it there: it's where the player stands, not a notice to put
 	// away.
 	import type { Ban } from '@partydita/protocol';
@@ -19,15 +18,12 @@
 		i18n,
 		ban,
 		open,
-		onDaily,
 		onAccount,
 	}: {
 		i18n: I18n;
 		ban: Ban;
 		/** Opens the address through the platform, where a plain link can't. */
 		open: OpenLink | undefined;
-		/** Opens the Daily Trivia: none while the server has none today. */
-		onDaily: (() => void) | undefined;
 		/** Opens the account screen. */
 		onAccount: () => void;
 	} = $props();
@@ -70,11 +66,6 @@
 					>{:else}{part.text}{/if}{/each}
 		</p>
 		<div class="ways">
-			{#if onDaily}
-				<Button wide variant="secondary" icon="calendar" onclick={onDaily}>
-					{i18n.t('daily.title')}
-				</Button>
-			{/if}
 			<Button wide variant="secondary" icon="edit" onclick={onAccount}>
 				{i18n.t('account.title')}
 			</Button>

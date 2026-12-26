@@ -157,7 +157,7 @@
 	</div>
 {/snippet}
 
-<div class="phase">
+<div class={{ phase: true, writes: writes === true && screen.number !== null }}>
 	<ButCard prompt={view.prompt} aside={writer && !screen.streamerMode ? number : undefined} />
 	{#if writes === false}
 		<div class="watching">
@@ -170,102 +170,106 @@
 		</div>
 		{@render note()}
 	{:else if writes === true && screen.number !== null}
-		{#if screen.streamerMode}
-			<p class="elsewhere">
-				<Icon icon={ICONS.visibilityOff} size={18} />
-				<span>{play.t('writing.inCard')}</span>
-			</p>
-		{/if}
-		<div class="tip">
-			<Tip
-				text={screen.streamerMode
-					? play.t('tip.writeInCard')
-					: play.t('tip.write', { number: screen.number })}
-				when
-				{done}
-				take={() => takeTip(play.memory, 'write', screen)}
-				extra={scale}
-			/>
-		</div>
-		<label class="help" for="{id}-but">{play.t('writing.help')}</label>
-		<!-- Followed as the keyboard opens, and styled to dock, never moved: the field keeps the focus,
-		     and the keyboard stays open. -->
-		<div class="entry" {@attach followKeyboard}>
-			<!-- The round's line again, for where the screen is too cramped to show the card, which
-			     reads it to a screen reader. -->
-			<p class="answers" aria-hidden="true">{view.prompt}</p>
-			<div class="row">
-				<!-- The number again, for over the keyboard, where the box above is out of sight; the
-				     box reads it to a screen reader. -->
-				{#if !screen.streamerMode}
-					<span class="mine" aria-hidden="true">
-						<span>{play.t('writing.number')}</span>
-						<strong>{screen.number}</strong>
-					</span>
-				{/if}
-				<div class="field" {@attach leaveOnBack(play.claimBack)}>
-					<TextField
-						id="{id}-but"
-						value={text}
-						bind:input
-						max={RATE_BUT.max}
-						hint={play.t('writing.hint')}
-						capitalize="none"
-						enterkey="done"
-						oninput={(typed) => but.type(typed)}
-						onenter={send}
-					/>
-				</div>
-				<div class="send">
-					<GameButton disabled={!screen.live || sending || !news} onclick={send}>
-						{play.t(done ? 'writing.change' : 'writing.send')}
-					</GameButton>
-				</div>
-			</div>
-			<!-- The but as the room keeps it, in a place kept from the start for the two lines a but's
-			     longest takes, unseen until it's in, so that nothing moves as it comes or changes. -->
-			<p class="yours">
-				<span class="room" aria-hidden="true">&nbsp;<br />&nbsp;</span>
-				<span class={{ words: true, unseen: !done || yours === null }}>
-					{play.t('writing.yours', { text: yours ?? '' })}
-				</span>
-			</p>
-			{#if own?.idea}
-				{@const idea = own.idea}
-				<div class="ideas">
-					<p class="offer">{play.t('writing.ideas')}</p>
-					<GameButton
-						look="secondary"
-						small
-						narrow
-						disabled={!screen.live || asking || own.ideasLeft === 0}
-						onclick={() => but.idea()}
-					>
-						{#if own.ideasLeft === 0}
-							{play.t('writing.noMoreIdeas')}
-						{:else if own.ideasLeft === 1}
-							{play.t('writing.anotherIdeaOne')}
-						{:else}
-							{play.t('writing.anotherIdea', { count: own.ideasLeft })}
-						{/if}
-					</GameButton>
-				</div>
-				<!-- The idea's place, three lines of its words on a phone and two on a computer, kept
-				     from the start whatever idea comes, since the contract documents no longest one: the
-				     card sits at its top and grows into it, and an idea longer still shows its first
-				     lines, whole to a screen reader and in the field once taken. -->
-				<div class="place">
-					<span class="room" aria-hidden="true">
-						&nbsp;<br />&nbsp;<span class="third"><br />&nbsp;</span>
-					</span>
-					<button type="button" class="idea" onclick={() => but.type(idea)}>
-						<span class="bulb"><Icon icon={ICONS.lightbulb} size={20} /></span>
-						<span class="text">{idea}</span>
-					</button>
-				</div>
+		<div class="told">
+			{#if screen.streamerMode}
+				<p class="elsewhere">
+					<Icon icon={ICONS.visibilityOff} size={18} />
+					<span>{play.t('writing.inCard')}</span>
+				</p>
 			{/if}
-			<p class="progress">{play.t('writing.progress', progress)}</p>
-			{@render note()}
+			<div class="tip">
+				<Tip
+					text={screen.streamerMode
+						? play.t('tip.writeInCard')
+						: play.t('tip.write', { number: screen.number })}
+					when
+					{done}
+					take={() => takeTip(play.memory, 'write', screen)}
+					extra={scale}
+				/>
+			</div>
+		</div>
+		<div class="written">
+			<label class="help" for="{id}-but">{play.t('writing.help')}</label>
+			<!-- Followed as the keyboard opens, and styled to dock, never moved: the field keeps the focus,
+			     and the keyboard stays open. -->
+			<div class="entry" {@attach followKeyboard}>
+				<!-- The round's line again, for where the screen is too cramped to show the card, which
+				     reads it to a screen reader. -->
+				<p class="answers" aria-hidden="true">{view.prompt}</p>
+				<div class="row">
+					<!-- The number again, for over the keyboard, where the box above is out of sight; the
+					     box reads it to a screen reader. -->
+					{#if !screen.streamerMode}
+						<span class="mine" aria-hidden="true">
+							<span>{play.t('writing.number')}</span>
+							<strong>{screen.number}</strong>
+						</span>
+					{/if}
+					<div class="field" {@attach leaveOnBack(play.claimBack)}>
+						<TextField
+							id="{id}-but"
+							value={text}
+							bind:input
+							max={RATE_BUT.max}
+							hint={play.t('writing.hint')}
+							capitalize="none"
+							enterkey="done"
+							oninput={(typed) => but.type(typed)}
+							onenter={send}
+						/>
+					</div>
+					<div class="send">
+						<GameButton disabled={!screen.live || sending || !news} onclick={send}>
+							{play.t(done ? 'writing.change' : 'writing.send')}
+						</GameButton>
+					</div>
+				</div>
+				<!-- The but as the room keeps it, in a place kept from the start for the two lines a but's
+				     longest takes, unseen until it's in, so that nothing moves as it comes or changes. -->
+				<p class="yours">
+					<span class="room" aria-hidden="true">&nbsp;<br />&nbsp;</span>
+					<span class={{ words: true, unseen: !done || yours === null }}>
+						{play.t('writing.yours', { text: yours ?? '' })}
+					</span>
+				</p>
+				{#if own?.idea}
+					{@const idea = own.idea}
+					<div class="ideas">
+						<p class="offer">{play.t('writing.ideas')}</p>
+						<GameButton
+							look="secondary"
+							small
+							narrow
+							disabled={!screen.live || asking || own.ideasLeft === 0}
+							onclick={() => but.idea()}
+						>
+							{#if own.ideasLeft === 0}
+								{play.t('writing.noMoreIdeas')}
+							{:else if own.ideasLeft === 1}
+								{play.t('writing.anotherIdeaOne')}
+							{:else}
+								{play.t('writing.anotherIdea', { count: own.ideasLeft })}
+							{/if}
+						</GameButton>
+					</div>
+					<!-- The idea's place, three lines of its words on a phone and two on a computer, kept
+					     from the start whatever idea comes, since the contract documents no longest one: the
+					     card sits at its top and grows into it, and an idea longer still shows its first
+					     lines, whole to a screen reader and in the field once taken. -->
+					<div class="place">
+						<span class="room" aria-hidden="true">
+							&nbsp;<br />&nbsp;<span class="third"><br />&nbsp;</span>
+						</span>
+						<button type="button" class="idea" onclick={() => but.type(idea)}>
+							<span class="bulb"><Icon icon={ICONS.lightbulb} size={20} /></span>
+							<span class="text">{idea}</span>
+						</button>
+					</div>
+				{/if}
+				<p class="progress">{play.t('writing.progress', progress)}</p>
+				{@render note()}
+			</div>
 		</div>
 	{:else}
 		{@render note()}
@@ -281,6 +285,12 @@
 		width: 100%;
 		max-width: var(--kit-piece);
 		margin-inline: auto;
+	}
+
+	.told,
+	.written {
+		display: flex;
+		flex-direction: column;
 	}
 
 	p {
@@ -627,5 +637,41 @@
 	:global(html[data-layout='computer']) .text {
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
+	}
+
+	/* On a phone turned sideways, whose height is short, the field and what's under it at the right of
+	   the card and its tip, and the field and Send in one row. */
+	:global(html[data-sideways]) .writes {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		column-gap: var(--ui-space-4);
+		max-width: none;
+	}
+
+	:global(html[data-sideways]) .written {
+		grid-area: 1 / 2 / -1;
+	}
+
+	:global(html[data-sideways]) .help {
+		margin-top: 0;
+	}
+
+	:global(html[data-sideways]) .row {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	:global(html[data-sideways]) .field {
+		flex: 1;
+		min-width: 0;
+	}
+
+	:global(html[data-sideways]) .send {
+		flex: none;
+	}
+
+	:global(html[data-sideways]) .ideas {
+		margin-top: var(--ui-space-2);
 	}
 </style>
