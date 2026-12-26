@@ -186,4 +186,12 @@
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
+
+	/* On a phone turned sideways, three to a row, so that a full table shows with little scrolling. */
+	:global(html[data-sideways]) .choices {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-2);
+	}
 </style>

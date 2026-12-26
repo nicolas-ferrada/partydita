@@ -2,8 +2,8 @@
 	// A turn whose work is words, the writing's phrase or a description: what the phase shows over
 	// them, what to write, the field, which holds a text's longest, "Listo", or Enter, and what's
 	// said of it, what the phase offers under them, who's done, and what the room said. On a phone,
-	// "Listo" sits beside the field where something shows over them, which takes the height. The words go
-	// as `work.ts` says. While the phone's keyboard is open, the field and "Listo" sit right above it.
+	// "Listo" sits beside the field where something shows over them, which takes the height, and turned
+	// sideways, always, with what shows over them beside it all. The words go as `work.ts` says. While the phone's keyboard is open, the field and "Listo" sit right above it.
 	// B or Escape first leaves the field. Once the time ran out, the field takes nothing more.
 	import { followKeyboard, leaveOnBack, TextField } from '@partydita/game-kit';
 	import { DOODLE_TEXT, type DoodleTurnView } from '@partydita/protocol';
@@ -83,8 +83,10 @@
 	};
 </script>
 
-<div class="turn">
-	{@render above?.()}
+<div class={{ turn: true, shows: above !== undefined }}>
+	{#if above}
+		<div class="above">{@render above()}</div>
+	{/if}
 	<label class="help" for="{id}-text">{help}</label>
 	<!-- Followed as the keyboard opens, and styled to dock, never moved: the field keeps the focus,
 	     and the keyboard stays open. -->
@@ -166,5 +168,39 @@
 		border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0;
 		background: var(--ui-sheet);
 		box-shadow: var(--ui-lift-sheet);
+	}
+
+	/* On a phone turned sideways, whose height is short: the field and "Listo" in a row, and what the
+	   phase shows at the left of it all. */
+	:global(html[data-sideways]) .entry {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--ui-space-1) var(--ui-space-2);
+	}
+
+	:global(html[data-sideways]) .entry > :global(.deliver) {
+		display: contents;
+	}
+
+	:global(html[data-sideways]) .entry > :global(:not(.field, .deliver)),
+	:global(html[data-sideways]) .entry > :global(.deliver > .said) {
+		grid-column: 1 / -1;
+	}
+
+	:global(html[data-sideways]) .shows {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-rows: auto auto 1fr;
+		gap: var(--ui-space-2) var(--ui-space-4);
+		max-width: none;
+	}
+
+	:global(html[data-sideways]) .shows > :global(:not(.above)) {
+		grid-column: 2;
+	}
+
+	:global(html[data-sideways]) .above {
+		grid-area: 1 / 1 / -1;
 	}
 </style>

@@ -44,6 +44,12 @@ export const LEAST_LAID_OUT = { width: 320, height: 360 } as const;
  * bigger than the page lays out at wherever the interface draws bigger.
  */
 export const SHORT_AT = [700, 600, 500] as const;
+/**
+ * A phone turned sideways, laid out, in CSS pixels: a page laid out as a phone's, wider than tall, at
+ * least this wide and at most this tall. From an old phone's 568×320, less its browser's bars, up to
+ * about 932×430; and one held upright is never as wide, however little its keyboard leaves of it.
+ */
+export const SIDEWAYS = { width: 480, height: 500 } as const;
 // The scale, rounded down to this step, so that the page never lays out a fraction under the size it
 // grows past, and the root says it in a few digits.
 const SCALE_STEP = 1000;
@@ -54,6 +60,8 @@ export interface PageShape {
 	readonly scale: number;
 	/** Each of `SHORT_AT` the page is at or under, laid out. */
 	readonly short: readonly number[];
+	/** A phone turned sideways (`SIDEWAYS`), whose height a game has to itself. */
+	readonly sideways: boolean;
 }
 
 /** What a page `width` by `height` CSS pixels is laid out for. */
@@ -73,10 +81,16 @@ export function layoutFor(width: number, height: number): Layout {
 export function shapeFor(width: number, height: number, zooms = true, size = 1): PageShape {
 	const scale = zooms ? scaleFor(width, height, size) : 1;
 	const laidOut = { width: width / scale, height: height / scale };
+	const layout = layoutFor(laidOut.width, laidOut.height);
 	return {
-		layout: layoutFor(laidOut.width, laidOut.height),
+		layout,
 		scale,
 		short: SHORT_AT.filter((step) => laidOut.height <= step),
+		sideways:
+			layout === 'phone' &&
+			laidOut.width > laidOut.height &&
+			laidOut.width >= SIDEWAYS.width &&
+			laidOut.height <= SIDEWAYS.height,
 	};
 }
 
@@ -113,14 +127,17 @@ export interface FollowedLayout extends PageLayout {
 }
 
 const same = (a: PageShape, b: PageShape): boolean =>
-	a.layout === b.layout && a.scale === b.scale && a.short.join() === b.short.join();
+	a.layout === b.layout &&
+	a.scale === b.scale &&
+	a.short.join() === b.short.join() &&
+	a.sideways === b.sideways;
 
 /**
- * Follows the page's shape for as long as the page lives, telling only when its layout, its scale or
- * how short it is changes, the interface made `size` times as big as it draws by itself until the
- * player changes it. The window's size is the screen's, whatever the interface draws at. Whether the
- * browser draws the page's zoom as the standard says (`zooms`) is asked once, as the page first gets
- * as big as grows it, or the player makes it bigger: a phone left as it is never asks.
+ * Follows the page's shape for as long as the page lives, telling only when its layout, its scale, how
+ * short it is or whether it's sideways changes, the interface made `size` times as big as it draws by
+ * itself until the player changes it. The window's size is the screen's, whatever the interface draws
+ * at. Whether the browser draws the page's zoom as the standard says (`zooms`) is asked once, as the
+ * page first gets as big as grows it, or the player makes it bigger: a phone left as it is never asks.
  */
 export function followLayout(
 	viewport: Viewport,

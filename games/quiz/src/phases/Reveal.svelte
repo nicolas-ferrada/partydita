@@ -222,4 +222,11 @@
 	:global(html[data-layout='computer']) .ranked {
 		display: none;
 	}
+
+	/* On a phone turned sideways, whose height is short, the options two by two too. */
+	:global(html[data-sideways]) .options {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin-top: var(--ui-space-2);
+	}
 </style>

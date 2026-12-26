@@ -78,6 +78,7 @@ export { default as FilterChip } from './FilterChip.svelte';
 export { fitScale } from './fit';
 export { default as Fold } from './Fold.svelte';
 export { followKeyboard, type FollowOptions } from './keyboard';
+export { lowAndWide } from './place';
 export { leaveOnBack } from './leaveOnBack';
 export { keptVote, type KeptChoice, type KeptVote, type VoteQuestion } from './keptVote';
 export { default as Frame } from './Frame.svelte';

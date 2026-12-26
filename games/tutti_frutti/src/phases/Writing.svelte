@@ -289,4 +289,17 @@
 		align-items: start;
 		gap: var(--ui-space-3) var(--ui-space-4);
 	}
+
+	/* On a phone turned sideways, whose height is short, as many in a row as fit. */
+	:global(html[data-sideways]) .closing,
+	:global(html[data-sideways]) .sheet {
+		max-width: none;
+	}
+
+	:global(html[data-sideways]) .sheet {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+		align-items: end;
+		gap: var(--ui-space-2) var(--ui-space-3);
+	}
 </style>

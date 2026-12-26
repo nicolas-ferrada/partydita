@@ -144,4 +144,14 @@
 	:global(html[data-layout='computer']) .count {
 		display: none;
 	}
+
+	/* On a phone turned sideways, whose height is short, less room between them. */
+	:global(html[data-sideways]) .part,
+	:global(html[data-sideways]) .count {
+		margin-top: var(--ui-space-2);
+	}
+
+	:global(html[data-sideways]) .help {
+		margin-bottom: var(--ui-space-2);
+	}
 </style>

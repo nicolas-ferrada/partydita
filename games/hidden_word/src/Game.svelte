@@ -304,6 +304,7 @@
 						: ''}
 					deadline={screen.deadline}
 					clock={play.clock}
+					{asRound}
 				>
 					{#snippet score()}
 						{#if game && !asRound}

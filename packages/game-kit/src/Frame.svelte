@@ -219,6 +219,7 @@
 	// own, so that the page's widths mean the same for each.
 	const COLUMN = `var(--kit-column, ${COLUMN_WIDTH}px)`;
 	const WIDEST = `min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`;
+	const WITH_SIDE = `min(var(--kit-room, 100%), ${COLUMN_WIDTH + SIDE_WIDTH}px)`;
 	const wider = $derived(wide && !side);
 	const filling = $derived(fill !== false);
 
@@ -248,7 +249,7 @@
 			{/if}
 			<div
 				class={{ column: true, side, wide: wider, follows: foot !== undefined && !pinned }}
-				style:max-width={side ? `${COLUMN_WIDTH + SIDE_WIDTH}px` : wider ? undefined : COLUMN}
+				style:max-width={side ? WITH_SIDE : wider ? undefined : COLUMN}
 				style:--side={side ? `${SIDE_WIDTH}px` : undefined}
 			>
 				<header
@@ -318,6 +319,14 @@
 		--pad-foot: var(--ui-space-6);
 	}
 
+	/* A phone turned sideways has little height: less room over the header and under the phase, and at
+	   the sides, where the app's buttons already keep the column off the screen's edges. */
+	:global(html[data-sideways]) .frame {
+		--pad-top: var(--ui-space-2);
+		--pad-side: var(--ui-space-2);
+		--pad-foot: var(--ui-space-2);
+	}
+
 	.screen {
 		position: relative;
 		display: flex;
@@ -362,6 +371,19 @@
 		overflow-y: auto;
 		scroll-padding-bottom: var(--under, 0px);
 		overscroll-behavior: contain;
+	}
+
+	/* There, a game that plays this one as a round may put its banner in the header's own row, which it
+	   says (data-beside), whose width it tells (--kit-beside); or over it, as tall as it tells (--kit-over), where a side foot
+	   leaves the header half the width. */
+	:global(html[data-sideways]) .head {
+		padding-bottom: var(--ui-space-1);
+		padding-left: calc(var(--pad-side) + var(--kit-beside, 0px));
+	}
+
+	:global(html[data-sideways]) .side .head {
+		padding-top: calc(var(--pad-top) + var(--kit-over, 0px));
+		padding-left: var(--pad-side);
 	}
 
 	.body.short {

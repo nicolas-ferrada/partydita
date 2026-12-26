@@ -12,9 +12,11 @@
 	// follows the plaza beside the game: over a phone's strip along the top, round, the way back at
 	// its left and the sound and the eye at its right, the game taking the rest under it; at the
 	// sides of the strip's slim band, round, the way back on one and the other two stacked on the
-	// other; over the top of a computer's column at the left, the way back in words; and with no plaza
-	// to show, in a row over the game, on a computer where they'd be over the column, so that the eye
-	// stays under the pointer that hides or shows the plaza. On a phone, they're always round, named
+	// other; at the sides of the game itself, the same way but for the eye, on a phone turned
+	// sideways, where the game has the screen to itself; over the top of a computer's column at the
+	// left, the way back in words; and with no plaza to show, in a row over the game, on a computer
+	// where they'd be over the column, so that the eye stays under the pointer that hides or shows the
+	// plaza. On a phone, they're always round, named
 	// by their words for screen readers alone, and on a computer the way back says its words. They're
 	// the same buttons wherever they go, so that the focus stays on one as they move, and the game's
 	// place eases from where it was as they change the room they take, never jumping. While the
@@ -26,10 +28,10 @@
 	// focus; and one that failed to load says why, with "Try again", or, where a newer build took its
 	// module away, that a new version is ready, with the platform's relaunch. It stays on the page,
 	// hidden while the game isn't what the player looks at, so that the game stays mounted while
-	// they're elsewhere. It tells whether the player types in the game, and while they
-	// type where the visible part of the page is too short for it all, as on a phone turned sideways
-	// with its keyboard open, its buttons step aside, and it says how far down the page that part
-	// starts, for the page to show the game from there.
+	// they're elsewhere. It tells whether the player types in the game, and while they type where the
+	// visible part of the page is tight, as on a phone with its keyboard open, how far down the page
+	// that part starts, for the page to show the game from there; and its buttons step aside as the
+	// page says so, or where that part is too short for them.
 	import type { Platform, WaitLook } from '@partydita/core';
 	import { watchVisible } from '@partydita/game-kit/keyboard';
 	import { Button, Chip, fadeIn, Icon, IconButton, Wait, zoomOf, type I18n } from '@partydita/ui';
@@ -48,6 +50,7 @@
 		state: hosted,
 		shown,
 		strip = null,
+		alone = false,
 		canHide,
 		plazaHidden,
 		tooSlow = false,
@@ -59,7 +62,8 @@
 		muted,
 		soundOpen,
 		typing = $bindable(false),
-		cramped = $bindable(null),
+		tight = $bindable(null),
+		aside = false,
 		onBack,
 		onTogglePlaza,
 		onSound,
@@ -75,6 +79,11 @@
 		shown: boolean;
 		/** The plaza beside the game, by its shape, whose buttons go over or beside it; or none. */
 		strip?: Beside | null;
+		/**
+		 * Whether the game has the screen to itself, on a phone turned sideways, with the buttons at its
+		 * sides.
+		 */
+		alone?: boolean;
 		/** Whether there is a plaza to hide or show. */
 		canHide: boolean;
 		plazaHidden: boolean;
@@ -97,10 +106,12 @@
 		/** Whether the player types in a field of the game, which the device's keyboard writes in. */
 		typing?: boolean;
 		/**
-		 * While the player types in the game where the visible part of the page is cramped, how far
-		 * down the page that part starts, in CSS pixels; null otherwise.
+		 * While the player types in the game where the visible part of the page is tight, or cramped for a
+		 * game alone on the screen, how far down the page that part starts, in CSS pixels; null otherwise.
 		 */
-		cramped?: number | null;
+		tight?: number | null;
+		/** The buttons step aside while the player types, as the plaza beside the game does. */
+		aside?: boolean;
 		onBack: () => void;
 		onTogglePlaza: () => void;
 		/** Opens the sound menu. */
@@ -121,12 +132,19 @@
 	// Over the plaza, the round buttons are lifted, as everything over it is.
 	const over = $derived(strip === 'wide' || strip === 'column');
 
-	// Whether the player types in the game, and whether the screen is cramped meanwhile, as game-kit
-	// tells it for the game's own frame, whatever game it is.
+	// At the sides of the strip's band, or of a game that has the screen to itself, there's room for a
+	// button's width alone.
+	const slim = $derived(strip === 'band' || alone);
+
+	// Whether the player types in the game, and whether the screen is tight or cramped meanwhile, as
+	// game-kit tells it for the game's own frame, whatever game it is. At the sides of a game that has
+	// the screen to itself, the buttons take none of its height, so they stay until it's cramped.
+	let cramped = $state(false);
 	const watch = (element: HTMLElement): (() => void) =>
 		watchVisible(element, (visible) => {
 			typing = visible.typing;
-			cramped = visible.cramped ? visible.top : null;
+			cramped = visible.cramped;
+			tight = (alone ? visible.cramped : visible.tight) ? visible.top : null;
 		});
 
 	// Whether the game's place waits for the shape of its screen to go, which stays a least time once
@@ -187,7 +205,10 @@
 	});
 </script>
 
-<div class={['screen', strip ?? 'full', { over, typing: cramped !== null }]} hidden={!shown}>
+<div
+	class={['screen', strip ?? (alone ? 'alone' : 'full'), { over, slim, typing: cramped || aside }]}
+	hidden={!shown}
+>
 	<div class="actions">
 		<button type="button" class="back" onclick={onBack}>
 			<Icon name="back" />
@@ -201,7 +222,7 @@
 					</span>
 				{/if}
 				{#if final}
-					<span class={['final', { unseen: strip === 'band' }]}>
+					<span class={['final', { unseen: slim }]}>
 						<Chip text={i18n.t('night.final')} label={i18n.t('night.finalLabel')} primary />
 					</span>
 				{/if}
@@ -211,7 +232,7 @@
 							icon="eye"
 							text={String(audience)}
 							label={i18n.t('roomAudience.count', { count: audience })}
-							inline={strip === 'band'}
+							inline={slim}
 						/>
 					</span>
 				{/if}
@@ -512,13 +533,52 @@
 		padding: 0 var(--ui-space-2);
 	}
 
-	.band .chips {
+	/* At the game's sides, on a phone turned sideways, over the game's sky, from its top: the way back
+	   on one side, and the gestures' and the sound's buttons stacked on the other. A press between
+	   them is the game's, whose column keeps to the room they leave. */
+	.alone {
+		position: relative;
+	}
+
+	.alone .actions {
+		position: absolute;
+		z-index: 1;
+		inset: 0 0 auto;
+		justify-content: space-between;
+		align-items: flex-start;
+		padding: var(--ui-space-2);
+		pointer-events: none;
+	}
+
+	.alone .actions :global(:is(button, .chip)) {
+		pointer-events: auto;
+	}
+
+	.alone .stage {
+		--kit-room: calc(100% - 2 * var(--band-side));
+		--kit-column: min(var(--kit-room), var(--wide-column));
+	}
+
+	.slim .chips {
 		display: contents;
 	}
 
-	.band .tools {
+	.slim .tools {
 		flex-direction: column;
 		gap: var(--ui-space-1);
+	}
+
+	.alone .mark {
+		position: absolute;
+		top: calc(var(--ui-space-2) + var(--ui-size-round) + var(--ui-space-1));
+		left: var(--ui-space-1);
+	}
+
+	.alone .crowd {
+		position: absolute;
+		top: calc(var(--ui-space-2) + var(--ui-size-round) + var(--ui-size-chip) + var(--ui-space-2));
+		left: var(--ui-space-2);
+		max-width: calc(var(--band-side) - var(--ui-space-3));
 	}
 
 	.band .mark {
@@ -613,6 +673,15 @@
 		flex-direction: column;
 		min-height: 0;
 		overflow: auto;
+	}
+
+	/* Alone on the screen, a game fills its place, which never scrolls: marked as one that does, the
+	   d-pad would go through the whole game, to its secret card at the foot, before the buttons right
+	   beside it. What the game lays over itself, as a sheet's veil, stays under those buttons, in use
+	   while it shows, as they are over the game on a phone held upright. */
+	.alone .stage {
+		overflow: hidden;
+		isolation: isolate;
 	}
 
 	.stage[hidden] {

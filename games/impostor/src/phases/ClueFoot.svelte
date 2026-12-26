@@ -172,4 +172,25 @@
 	.skip {
 		margin-top: var(--ui-space-2);
 	}
+
+	/* On a phone turned sideways, whose height is short, one row, the clues over it: what the field
+	   asks for beside it, or whose turn it is beside the skip, and no tip, which says it again. */
+	:global(html[data-sideways]) .foot {
+		padding: var(--ui-space-2) var(--ui-space-3);
+	}
+
+	:global(html[data-sideways]) .tip {
+		display: none;
+	}
+
+	:global(html[data-sideways]) .theirs {
+		flex-flow: row wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-1) var(--ui-space-4);
+	}
+
+	:global(html[data-sideways]) .skip {
+		margin-top: 0;
+	}
 </style>

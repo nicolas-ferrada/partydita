@@ -121,4 +121,15 @@
 		flex: none;
 		color: var(--ui-primary);
 	}
+
+	/* On a phone turned sideways, the idea and "Another" in a row under the offer. */
+	:global(html[data-sideways]) .ideas {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--ui-space-1) var(--ui-space-2);
+	}
+
+	:global(html[data-sideways]) .offer {
+		grid-column: 1 / -1;
+	}
 </style>
