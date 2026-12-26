@@ -2,6 +2,15 @@
 
 What changed for players in each release of the Partydita app, newest first. The app shows its version, with the commit it was built from, at the foot of its settings. Each release is tagged `v<version>` on `main`, and its version is in `package.json`.
 
+## 0.78.0
+
+- **Turn your phone sideways and the game takes the whole screen.** The plaza steps aside while you play, and each game lays its pieces side by side, so that what you press or write is in sight without scrolling.
+- **What you play with stays in sight on a phone.** In the Impostor, the field for your clue and its buttons stay at the foot of the screen, with the players scrolling behind. In Doodle Chain, the drawing leaves room for the field that describes it. "Ready" and "Next" no longer hide under a long list of results in Tough Call, Hidden Word and Doodle Chain.
+- **A bigger square in ¡Cambio! on phones,** iPhones above all. It stays in the middle, with the players' faces in a row under it.
+- **More room while you type.** With the keyboard open, the plaza's strip steps aside, so that Tutti Frutti's field shows whole over it.
+- **"I have a code" is in plain sight.** It's on the first screen, under Play, and in the plaza beside your room's code: type it and you're in your friends' room.
+- **The Daily Trivia is gone,** and its two achievements, Full Week and Steady, with it. The XP, the level and the coins it gave you are still yours. Trivia with your friends stays.
+
 ## 0.77.1
 
 - **¡Cambio! in Shuffle is four microgames.** A round used to bring one, two or three at random, and a single one was over before it began. Now it's always four different ones, and the wheel says so.
