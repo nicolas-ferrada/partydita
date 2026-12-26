@@ -4587,6 +4587,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Leaving the code, switched off:** every change to the room's panel, the public rooms' offer or the start would go on being made and checked around something nobody sees.
   - **Keeping it for one more month, to measure it better:** nothing a month could show would change the answer.
 
+## 2026-12-26 · ¡Cambio!'s square on an upright iPhone
+
+- **Decision:** on a phone held upright, ¡Cambio!'s faces always go under its square, which stays in the middle of the screen; up to nine of them go in one row; and on a page up to 600 px tall, the plaza's band steps aside while the game asks for the height. `npm run check:iphones` opens the game at the sizes Safari leaves on the iPhones most in use, and fails where the square is off the middle or smaller than it was.
+- **Why:** nine people played in the same room, and on several iPhones, held upright in Safari, the square was small and out of place. The stage put its slot beside the square in any place wider than tall, and Safari's bars, the plaza's band and the match's banner left such a place on the shortest pages, where two rows of faces took a quarter of the width: on an iPhone SE, the square was 247 px a side, 47 px left of the middle. The iPhones a little taller kept it in the middle, but down to 297 px of the 361 it could have, under two rows of faces.
+- **What it gives,** with nine at the table, in a round of the Zapping [M: in WebKit at each size, 0.77.1 → this change, part of it from the entries of 2026-12-25 and the one on the phone turned sideways]:
+  - an iPhone SE, 375×553: 247 px, off the middle → 309;
+  - a 13 mini, 375×629: 267 → 343, the whole column;
+  - a 14, 390×664: 302 → 358; a 15 or 16, 393×659: 297 → 361; a 17 Pro, 402×681: 319 → 370, the whole column in each;
+  - the same iPhones with Safari's address bar set at the bottom, which takes about 27 px more: from 247 to 292, two of the four off the middle → from 318 to 370, all in the middle.
+- **What it corrects:** the entry on the phone turned sideways, above, which took the "tiny square" told of on iPhones for one turned sideways. Those were held upright. Sideways it was too small as well, and what that entry decided stays.
+- **Rejected:**
+  - **Fewer faces, or none, on a short page:** it's where everyone's hearts, tallies and points show, and one row costs 44 px.
+  - **The faces over the square:** the microgames draw in all of it.
+  - **The band stepping aside on every phone:** from 602 px up, the square is already at least 85 % of the width, and the plaza is where the round's winner shows.
+- **Still short:** an iPhone with its screen's larger text, 320 px wide, where nine faces take two rows: 225 px, in the middle.
+- **Not tested on a real iPhone.**
+
 ## Open
 
 - **The final license,** when the repo opens.
