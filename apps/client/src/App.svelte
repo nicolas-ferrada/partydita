@@ -1255,6 +1255,9 @@
 			!gameShown &&
 			(stayRoom?.view.game ?? null) === null,
 	);
+	// On a phone turned sideways, a game has the screen to itself, whose height it needs whole: the
+	// plaza steps aside, as it does hidden, and the game's screen's buttons go at its sides.
+	const gameAlone = $derived(layoutState.current.sideways && atTable && gameShown);
 	// The table, which follows the finger as it swipes, and slides on down from there as it closes.
 	let tableBox = $state<HTMLElement>();
 	$effect(() => {
@@ -1263,7 +1266,12 @@
 
 	// Whether the strip shows over the game, at its table.
 	const gameStrip = $derived(
-		view.kind === 'table' && view.table === gameTable && !plazaHidden && !watching && shown,
+		view.kind === 'table' &&
+			view.table === gameTable &&
+			!plazaHidden &&
+			!watching &&
+			!gameAlone &&
+			shown,
 	);
 	// The strip over the game, while it shows: the game lines its players up with it, and the plaza
 	// draws the cues the game asks of it.
@@ -1283,15 +1291,15 @@
 	const band = $derived(shape.kind === 'band');
 	// Whether the 3D plaza shows beside the table, as a strip or a column: the table's panel then goes
 	// over it, and lets the rest of the screen show it.
-	const beside = $derived(shown && !plazaHidden && !watching);
+	const beside = $derived(shown && !plazaHidden && !watching && !gameAlone);
 	const column = $derived(beside && layout === 'computer');
-	// While the player types in the game where the visible part of the page is cramped, as on a phone
-	// turned sideways with its keyboard open, how far down the page that part starts, or null. There,
-	// the strip steps aside at once, and the game shows from that part's top, so that what the player
-	// types in, what it answers and what sends it fit in what the keyboard leaves. Beside a computer's
-	// column, nothing moves.
-	let cramped = $state<number | null>(null);
-	const typingAside = $derived(cramped !== null && gameShown && atTable && layout === 'phone');
+	// While the player types in the game where the visible part of the page is tight, as on most phones
+	// with their keyboard open, how far down the page that part starts, or null. There, the strip and
+	// the buttons beside it step aside at once, and the game shows from that part's top, so that what
+	// the player types in, what it answers and what sends it fit in what the keyboard leaves. Beside a
+	// computer's column, nothing moves.
+	let tight = $state<number | null>(null);
+	const typingAside = $derived(tight !== null && gameShown && atTable && layout === 'phone');
 	// The plaza that drew frames the tables for it, as the page resizes, which can move the game, and
 	// as the game needs the height or lets it go.
 	$effect(() => {
@@ -1638,7 +1646,7 @@
 		column: layout === 'computer',
 		band,
 		moment: grown,
-		stowed: plazaHidden || watching || tooSlow || typingAside,
+		stowed: plazaHidden || watching || tooSlow || typingAside || gameAlone,
 		typing: typingAside,
 		boxed: boxed && shown,
 		aside: box === 'away',
@@ -1920,7 +1928,7 @@
 		moment: grown,
 		typing: typingAside,
 	}}
-	style:--visible-top={typingAside ? `${cramped}px` : undefined}
+	style:--visible-top={typingAside ? `${tight}px` : undefined}
 	{@attach inertWhile(!tableReached)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
@@ -1952,7 +1960,8 @@
 			state={hosted}
 			shown={gameShown}
 			strip={gameStrip ? shape.kind : null}
-			canHide={shown && !watching}
+			alone={gameAlone}
+			canHide={shown && !watching && !gameAlone}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
 			live={roomLive}
@@ -1963,7 +1972,8 @@
 			muted={volume.current === 'off'}
 			{soundOpen}
 			bind:typing
-			bind:cramped
+			bind:tight
+			aside={typingAside}
 			onBack={views.back}
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 			onSound={() => soundMenu.setOpen(true)}
@@ -3177,7 +3187,7 @@
 			var(--ui-size-plaza-column);
 	}
 
-	/* While the player types where the visible part is cramped, from that part's top, at once, and
+	/* While the player types where the visible part is tight, from that part's top, at once, and
 	   back on the views' move as the keyboard closes. */
 	.table.open.typing {
 		--padding-move: 0s;

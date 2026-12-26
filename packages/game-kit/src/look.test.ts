@@ -71,6 +71,11 @@ describe('Header', () => {
 		expect(header()).toMatch(/<h2[^>]*>Write!<\/h2>/);
 	});
 
+	it('keeps to one row in a round, under the match’s banner, and to its rows elsewhere', () => {
+		expect(hasClass(header({ asRound: true }), 'lean')).toBe(true);
+		expect(hasClass(header(), 'lean')).toBe(false);
+	});
+
 	it('turns the timer urgent under the seconds the phase says, and under 5 otherwise', () => {
 		expect(hasClass(header({ urgentUnder: 10 }), 'urgent')).toBe(true);
 		expect(hasClass(header(), 'urgent')).toBe(false);
@@ -247,7 +252,9 @@ describe('Frame', () => {
 		const foot = snippet('<div class="keys">Q</div>');
 		const beside = frame({ foot, side: true });
 		expect(hasClass(beside, 'side')).toBe(true);
-		expect(beside).toContain(`max-width: ${COLUMN_WIDTH + SIDE_WIDTH}px`);
+		expect(beside).toContain(
+			`max-width: min(var(--kit-room, 100%), ${COLUMN_WIDTH + SIDE_WIDTH}px)`,
+		);
 		expect(beside.indexOf('class="keys"')).toBeGreaterThan(beside.indexOf('class="phase"'));
 		const under = frame({ foot });
 		expect(hasClass(under, 'side')).toBe(false);

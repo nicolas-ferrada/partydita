@@ -152,13 +152,18 @@
 		game === null ? [] : sheetOf(standingsIn(game.view, { audience: 'scores' }), who),
 	);
 
-	// While the player types in a round where the screen is cramped (game-kit's keyboard follow), the
-	// banner steps aside, as a frame's header does.
-	let cramped = $state(false);
+	// While the player types in a round where the screen is tight (game-kit's keyboard follow), the
+	// banner steps aside, as the strip does.
+	let tight = $state(false);
 	const watch = (node: HTMLElement): (() => void) =>
 		watchVisible(node, (visible) => {
-			cramped = visible.cramped;
+			tight = visible.tight;
 		});
+
+	// On a phone turned sideways, the banner shares the row of the round's own header, which it tells
+	// how wide and how tall it is, for the round's frame to leave it the room.
+	let bannerWidth = $state(0);
+	let bannerHeight = $state(0);
 
 	// Whom the player follows while they watch a round: drawn as the screen comes, and kept, or drawn
 	// anew, as the room changes, from the one last followed; or whom a tap on a face asks for.
@@ -170,6 +175,7 @@
 	const people = $derived(
 		followed !== null && game?.phase === 'round' ? followable(game.view.players, screen) : [],
 	);
+	const following = $derived(followed !== null && people.length > 0);
 	const follow = (id: string): void => {
 		kept = followTap(kept, id, people);
 		followed = kept;
@@ -259,17 +265,19 @@
 <div class="shuffle" out:fade={{ duration: exit() }}>
 	{#if game?.phase === 'round' && banner}
 		<Theme>
-			<div class={{ match: true, cramped }} {@attach watch}>
+			<div class={{ match: true, tight }} {@attach watch}>
 				<!-- Out of reach while a layer covers it, by hand where the browser has no inert. -->
 				<div class="screen" {@attach inertWhile(layer !== null)}>
 					<!-- The banner, out of reach too while a layer of the round's own covers the round. -->
 					<header
-						class="head"
+						class={{ head: true, covered: covered.current, following }}
 						style:max-width="var(--kit-column, {COLUMN_WIDTH}px)"
 						{@attach inertWhile(covered.current)}
 					>
-						{@render bannerOver(banner)}
-						{#if followed !== null && people.length > 0}
+						<div class="said" bind:offsetWidth={bannerWidth} bind:offsetHeight={bannerHeight}>
+							{@render bannerOver(banner)}
+						</div>
+						{#if followed !== null && following}
 							<Follow
 								{t}
 								{people}
@@ -280,7 +288,14 @@
 							/>
 						{/if}
 					</header>
-					<div class="place">
+					<div
+						class="place"
+						data-beside={following ? undefined : ''}
+						style:--kit-beside={following
+							? undefined
+							: `calc(${bannerWidth}px + var(--ui-space-3))`}
+						style:--kit-over={following ? undefined : `${bannerHeight}px`}
+					>
 						<Round rounds={given.rounds} room={given.room} />
 					</div>
 				</div>
@@ -427,6 +442,36 @@
 		padding: var(--ui-space-4) var(--ui-space-7) 0;
 	}
 
+	/* On a phone turned sideways, whose height is short, over the round's place, in the row of the
+	   round's own header, at its start: no wider than leaves that header its timer and its "?", its
+	   words cut short before that. While a layer of the round's own shows, it goes under the round.
+	   With whom the player follows at its right, it keeps a row of its own over the round. */
+	:global(html[data-sideways]) .head:not(.following) {
+		position: absolute;
+		z-index: 1;
+		inset: 0 0 auto;
+		padding: var(--ui-space-2) var(--ui-space-2) 0;
+		pointer-events: none;
+	}
+
+	:global(html[data-sideways]) .head.following {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		column-gap: var(--ui-space-4);
+		align-items: center;
+		padding: var(--ui-space-2) var(--ui-space-2) 0;
+	}
+
+	:global(html[data-sideways]) .head.covered:not(.following) {
+		z-index: auto;
+	}
+
+	:global(html[data-sideways]) .head:not(.following) .said {
+		width: max-content;
+		max-width: 52%;
+		pointer-events: auto;
+	}
+
 	/* The round's place: the rest of the screen, whole, with no room around it, since the round's game
 	   draws its own frame there. */
 	.place {
@@ -435,8 +480,8 @@
 		min-height: 0;
 	}
 
-	/* Cramped, the banner steps aside, and the round has what the keyboard leaves. */
-	.cramped .head {
+	/* Tight, the banner steps aside, and the round has what the keyboard leaves. */
+	.tight .head {
 		display: none;
 	}
 

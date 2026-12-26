@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CRAMPED_UNDER, isCramped, keyboardCover, typesIn } from './keyboard';
+import { CRAMPED_UNDER, isCramped, isTight, keyboardCover, TIGHT_UNDER, typesIn } from './keyboard';
 
 describe('keyboardCover', () => {
 	it('is none while the whole page shows', () => {
@@ -42,6 +42,21 @@ describe('isCramped', () => {
 
 	it('is never so while nobody types, however short the visible part', () => {
 		expect(isCramped(false, 180)).toBe(false);
+	});
+});
+
+describe('isTight', () => {
+	it('is so while the player types over a phone’s keyboard, held upright or turned sideways', () => {
+		expect(isTight(true, 180)).toBe(true);
+		// 348×671 and 360×640, each with its keyboard open.
+		expect(isTight(true, 377)).toBe(true);
+		expect(isTight(true, 380)).toBe(true);
+	});
+
+	it('is not where the page shows whole beside a keyboard, nor while nobody types', () => {
+		expect(isTight(true, TIGHT_UNDER)).toBe(false);
+		expect(isTight(true, 720)).toBe(false);
+		expect(isTight(false, 377)).toBe(false);
 	});
 });
 

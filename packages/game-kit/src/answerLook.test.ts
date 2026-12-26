@@ -143,7 +143,9 @@ describe('Frame', () => {
 		for (const part of ['head', 'body', 'foot']) expect(tagOf(narrow, part)).not.toContain('style');
 		const beside = frame({ wide: true, side: true, foot: snippet('<div class="keys">Q</div>') });
 		expect(tagOf(beside, 'column')).not.toContain('wide');
-		expect(tagOf(beside, 'column')).toContain(`max-width: ${COLUMN_WIDTH + SIDE_WIDTH}px`);
+		expect(tagOf(beside, 'column')).toContain(
+			`max-width: min(var(--kit-room, 100%), ${COLUMN_WIDTH + SIDE_WIDTH}px)`,
+		);
 		expect(tagOf(beside, 'body')).not.toContain('style');
 	});
 });

@@ -153,8 +153,18 @@ describe('shapeFor', () => {
 	});
 
 	it('leaves it at the screen’s size where the browser doesn’t draw zoom as the standard says', () => {
-		expect(shapeFor(1920, 1080, false)).toEqual({ layout: 'computer', scale: 1, short: [] });
-		expect(shapeFor(1920, 1080, false, 2)).toEqual({ layout: 'computer', scale: 1, short: [] });
+		expect(shapeFor(1920, 1080, false)).toEqual({
+			layout: 'computer',
+			scale: 1,
+			short: [],
+			sideways: false,
+		});
+		expect(shapeFor(1920, 1080, false, 2)).toEqual({
+			layout: 'computer',
+			scale: 1,
+			short: [],
+			sideways: false,
+		});
 	});
 
 	it('leaves a page up to the size it grows past either way, and every phone’s layout, as it is', () => {
@@ -272,6 +282,41 @@ describe('shapeFor, a short page', () => {
 	});
 });
 
+describe('a phone turned sideways', () => {
+	const sideways = (width: number, height: number, size = 1): boolean =>
+		shapeFor(width, height, true, size).sideways;
+
+	it('is one low and wide, in the browser with its bars or without them', () => {
+		expect(sideways(568, 232)).toBe(true);
+		expect(sideways(656, 309)).toBe(true);
+		expect(sideways(667, 331)).toBe(true);
+		expect(sideways(750, 342)).toBe(true);
+		expect(sideways(932, 430)).toBe(true);
+	});
+
+	it('is not one held upright, however little its keyboard leaves of the page', () => {
+		expect(sideways(348, 671)).toBe(false);
+		expect(sideways(430, 932)).toBe(false);
+		expect(sideways(348, 300)).toBe(false);
+		expect(sideways(430, 340)).toBe(false);
+	});
+
+	it('is not a tablet, nor a computer’s window, unless zoomed in to a phone’s size', () => {
+		expect(sideways(800, 600)).toBe(false);
+		expect(sideways(1024, 768)).toBe(false);
+		expect(sideways(1280, 720)).toBe(false);
+		expect(sideways(1280, 720, 2)).toBe(true);
+		expect(sideways(640, 360)).toBe(true);
+	});
+
+	it('is told as the phone turns', () => {
+		const { shapes, resize } = setUp(348, 671);
+		resize(656, 309);
+		resize(348, 671);
+		expect(shapes.map((shape) => shape.sideways)).toEqual([false, true, false]);
+	});
+});
+
 describe('followLayout', () => {
 	it('tells a computer’s layout at once on a computer’s screen, and a phone’s elsewhere', () => {
 		expect(setUp(1280, 800).told).toEqual(['computer']);
@@ -300,12 +345,12 @@ describe('followLayout', () => {
 		resize(2560, 1440);
 		resize(1280, 1000);
 		expect(shapes).toEqual([
-			{ layout: 'computer', scale: 1, short: [] },
-			{ layout: 'computer', scale: 1.333, short: [] },
-			{ layout: 'computer', scale: 1.777, short: [] },
-			{ layout: 'computer', scale: 1, short: [] },
+			{ layout: 'computer', scale: 1, short: [], sideways: false },
+			{ layout: 'computer', scale: 1.333, short: [], sideways: false },
+			{ layout: 'computer', scale: 1.777, short: [], sideways: false },
+			{ layout: 'computer', scale: 1, short: [], sideways: false },
 		]);
-		expect(layout.current).toEqual({ layout: 'computer', scale: 1, short: [] });
+		expect(layout.current).toEqual({ layout: 'computer', scale: 1, short: [], sideways: false });
 	});
 
 	it('asks once whether the browser draws zoom as the standard says, as the page first grows', () => {
@@ -321,7 +366,7 @@ describe('followLayout', () => {
 		Object.assign(viewport, { innerWidth: 2560, innerHeight: 1440 });
 		viewport.dispatchEvent(new Event('resize'));
 		expect(asked).toBe(1);
-		expect(layout.current).toEqual({ layout: 'computer', scale: 1, short: [] });
+		expect(layout.current).toEqual({ layout: 'computer', scale: 1, short: [], sideways: false });
 	});
 
 	it('tells it again as the page grows short, and only as it crosses a height', () => {
@@ -343,15 +388,20 @@ describe('followLayout', () => {
 		layout.setSize(2);
 		layout.setSize(1);
 		expect(shapes).toEqual([
-			{ layout: 'computer', scale: 1.666, short: [700] },
-			{ layout: 'phone', scale: 2.666, short: [700, 600, 500] },
-			{ layout: 'computer', scale: 1.333, short: [] },
+			{ layout: 'computer', scale: 1.666, short: [700], sideways: false },
+			{ layout: 'phone', scale: 2.666, short: [700, 600, 500], sideways: true },
+			{ layout: 'computer', scale: 1.333, short: [], sideways: false },
 		]);
 		// And keeps it as the page resizes.
 		layout.setSize(2);
 		Object.assign(viewport, { innerWidth: 1280, innerHeight: 720 });
 		viewport.dispatchEvent(new Event('resize'));
-		expect(layout.current).toEqual({ layout: 'phone', scale: 2, short: [700, 600, 500] });
+		expect(layout.current).toEqual({
+			layout: 'phone',
+			scale: 2,
+			short: [700, 600, 500],
+			sideways: true,
+		});
 	});
 
 	it('asks whether the browser draws zoom as the standard says as the player first makes it bigger', () => {
@@ -364,7 +414,7 @@ describe('followLayout', () => {
 		expect(asked).toBe(0);
 		layout.setSize(1.5);
 		expect(asked).toBe(1);
-		expect(layout.current).toEqual({ layout: 'phone', scale: 1, short: [] });
+		expect(layout.current).toEqual({ layout: 'phone', scale: 1, short: [], sideways: false });
 	});
 
 	it('stops telling a subscriber that let go', () => {

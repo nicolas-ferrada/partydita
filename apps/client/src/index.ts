@@ -225,17 +225,18 @@ const interfaceSize = createInterfaceSizeSetting(platform.storage, zooms, (size)
 // the size the player makes it, where the browser draws the page's zoom as the standard says.
 const pageLayout = followLayout(window, zooms, interfaceSize.current);
 // The theme on the page's root, before the first screen mounts, so that the page lays out once, with
-// the values of the layout it's laid out for, the interface's scale and how short the page lays out,
-// which follow it as the page changes shape: the theme's values as the layout changes, and the rest
-// as the page resizes.
+// the values of the layout it's laid out for, the interface's scale, how short the page lays out and
+// whether it's a phone turned sideways, which follow it as the page changes shape: the theme's values
+// as the layout changes, and the rest as the page resizes.
 let themed: Layout | undefined;
-pageLayout.subscribe(({ layout, scale, short }) => {
+pageLayout.subscribe(({ layout, scale, short, sideways }) => {
 	const root = document.documentElement;
 	if (layout !== themed) applyTheme(root, layout);
 	themed = layout;
 	applyScale(root, scale);
 	if (short.length > 0) root.dataset.short = short.join(' ');
 	else delete root.dataset.short;
+	root.toggleAttribute('data-sideways', sideways);
 });
 const menu = createMenu();
 // The sounds, at the volume the player picks from the settings or the game's sound menu, through one
