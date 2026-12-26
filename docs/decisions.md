@@ -4561,6 +4561,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Raising the budget:** there was something to take out, and the founder's call is to keep it.
   - **Each game's options in a chunk of its own,** as the bundler makes them by itself: eight more files for the table to ask for.
 
+## 2026-12-26 · A phone turned sideways gives the game the whole screen
+
+- **Decision:** on a phone turned sideways, the plaza steps aside while a game plays, the way back and the other buttons go at the game's sides, and each game lays side by side what goes one under another upright. Held upright, a round of the Zapping keeps its header to one row, the strip's band and the match's banner step aside while the player types, and a long question of Trivia's is drawn smaller. It carries on 2026-12-25's "On a phone, what a game asks for never waits below a scroll", which was tried with phones held upright alone.
+- **Why:** sideways, the plaza's band took a third of the height and the headers another, and what was left was too short to play in: ¡Cambio!'s square came to 75 px a side, very likely the "tiny square" told of on iPhones, though nobody could say whether those were turned; Trivia's options, 21's "Hit" and "Stand" and Garabato's field were under a scroll. Upright, a five-line question hid Trivia's fourth option in the Zapping, and Tutti Frutti's field was cut in half over the keyboard.
+- **What it gives,** at 656×309 [M: headless Chromium, with nine players, alone and in the Zapping; also at 667×331 and 750×342, and in WebKit]: the phase has 253 px of height where it had from 100 to 180, ¡Cambio!'s square is 235 px a side, and what each game asks the player to press or write is in sight without scrolling. A list as long as the table, as whom to vote for with twelve players, still scrolls.
+- **What it amends:** 2026-11-12's "On a computer, the plaza is a column beside the game", which left the strip on top on a phone turned sideways too. With no strip to grow there, the moment at a round's end shows as its card.
+- **Rejected:**
+  - **Asking the player to turn the phone back:** a browser can't lock the orientation on an iPhone, a notice over the game stops a round that runs, and whoever plays lying down wants it sideways.
+  - **The plaza as a column at the side, as on a computer:** it leaves the game about 400 px of width, a phone's upright, with half its height.
+  - **The band kept, thinner:** under 60 px, its faces no longer read, and it still costs the game a fifth of the height.
+  - **A setting:** it would have to be found while a round runs.
+- **Not tested on a real iPhone turned sideways,** nor inside Discord there.
+
 ## Open
 
 - **The final license,** when the repo opens.
