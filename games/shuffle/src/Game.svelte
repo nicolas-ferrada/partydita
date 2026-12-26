@@ -153,11 +153,14 @@
 	);
 
 	// While the player types in a round where the screen is tight (game-kit's keyboard follow), the
-	// banner steps aside, as the strip does.
+	// banner steps aside, as the strip does; or on a phone turned sideways, where it shares the round's
+	// header's row, where the screen is cramped, as that header does.
 	let tight = $state(false);
+	let cramped = $state(false);
 	const watch = (node: HTMLElement): (() => void) =>
 		watchVisible(node, (visible) => {
 			tight = visible.tight;
+			cramped = visible.cramped;
 		});
 
 	// On a phone turned sideways, the banner shares the row of the round's own header, which it tells
@@ -265,7 +268,7 @@
 <div class="shuffle" out:fade={{ duration: exit() }}>
 	{#if game?.phase === 'round' && banner}
 		<Theme>
-			<div class={{ match: true, tight }} {@attach watch}>
+			<div class={{ match: true, tight, cramped }} {@attach watch}>
 				<!-- Out of reach while a layer covers it, by hand where the browser has no inert. -->
 				<div class="screen" {@attach inertWhile(layer !== null)}>
 					<!-- The banner, out of reach too while a layer of the round's own covers the round. -->
@@ -480,8 +483,9 @@
 		min-height: 0;
 	}
 
-	/* Tight, the banner steps aside, and the round has what the keyboard leaves. */
-	.tight .head {
+	/* Tight, or cramped sideways, the banner steps aside, and the round has what the keyboard leaves. */
+	.cramped .head,
+	:global(html:not([data-sideways])) .tight .head {
 		display: none;
 	}
 

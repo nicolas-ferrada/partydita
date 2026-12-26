@@ -106,8 +106,8 @@
 		/** Whether the player types in a field of the game, which the device's keyboard writes in. */
 		typing?: boolean;
 		/**
-		 * While the player types in the game where the visible part of the page is tight, how far down
-		 * the page that part starts, in CSS pixels; null otherwise.
+		 * While the player types in the game where the visible part of the page is tight, or cramped for a
+		 * game alone on the screen, how far down the page that part starts, in CSS pixels; null otherwise.
 		 */
 		tight?: number | null;
 		/** The buttons step aside while the player types, as the plaza beside the game does. */
@@ -137,13 +137,14 @@
 	const slim = $derived(strip === 'band' || alone);
 
 	// Whether the player types in the game, and whether the screen is tight or cramped meanwhile, as
-	// game-kit tells it for the game's own frame, whatever game it is.
+	// game-kit tells it for the game's own frame, whatever game it is. At the sides of a game that has
+	// the screen to itself, the buttons take none of its height, so they stay until it's cramped.
 	let cramped = $state(false);
 	const watch = (element: HTMLElement): (() => void) =>
 		watchVisible(element, (visible) => {
 			typing = visible.typing;
 			cramped = visible.cramped;
-			tight = visible.tight ? visible.top : null;
+			tight = (alone ? visible.cramped : visible.tight) ? visible.top : null;
 		});
 
 	// Whether the game's place waits for the shape of its screen to go, which stays a least time once
@@ -672,6 +673,13 @@
 		flex-direction: column;
 		min-height: 0;
 		overflow: auto;
+	}
+
+	/* Alone on the screen, a game fills its place, which never scrolls: marked as one that does, the
+	   d-pad would go through the whole game, to its secret card at the foot, before the buttons right
+	   beside it. */
+	.alone .stage {
+		overflow: hidden;
 	}
 
 	.stage[hidden] {
