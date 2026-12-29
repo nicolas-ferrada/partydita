@@ -108,7 +108,7 @@
 			{#if label !== null}
 				<Button
 					wide
-					busy={hosting.busy}
+					busy={hosting.moving}
 					disabled={view.phase === 'lobby' && people.length === 0}
 					onclick={() => hosting.next(view)}>{t(label)}</Button
 				>
@@ -132,6 +132,7 @@
 				</div>
 				<Switch
 					on={view.hold}
+					busy={hosting.holding}
 					labelledby="hold"
 					describedby="hold-how"
 					onchange={(on) => hosting.hold(on)}
