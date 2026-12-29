@@ -5,7 +5,7 @@
 	import Confetti from '@partydita/game-kit/Confetti';
 	import { serverNow } from '@partydita/game-kit/serverNow';
 	import CharacterFlat from '../CharacterFlat.svelte';
-	import { choiceOf, isFor, mustSend, sendTap, type Tap } from './answer';
+	import { choiceOf, isFor, mustSend, tapSender, type Tap } from './answer';
 	import type { EventConnection } from './connection';
 	import Exit, { isExit } from './Exit.svelte';
 	import { characterOf } from './look';
@@ -37,15 +37,14 @@
 	});
 
 	// A tap goes at once, and again once the connection is back if it was lost on the way.
-	let sending = false;
+	const send = tapSender(
+		(action) => connection.act(action),
+		(sent, after) => {
+			if (tap === sent) tap = after;
+		},
+	);
 	$effect(() => {
-		const sent = tap;
-		if (sending || !mustSend($connection, sent)) return;
-		sending = true;
-		void sendTap(sent, (action) => connection.act(action)).then((after) => {
-			sending = false;
-			if (tap === sent) tap = { ...after };
-		});
+		if (mustSend($connection, tap)) send(tap);
 	});
 
 	const now = $derived(view?.phase === 'question' ? time.now : null);

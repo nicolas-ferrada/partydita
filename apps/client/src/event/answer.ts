@@ -36,15 +36,31 @@ export function mustSend({ status, view, me }: EventSnapshot, tap: Tap | null): 
 	);
 }
 
+type Act = (action: ReturnType<typeof answerEvent>) => Promise<EventActOutcome>;
+
 /** Sends a tap, and says how it stands after: still `sending` where the connection lost it. */
-export async function sendTap(
-	tap: Tap,
-	act: (action: ReturnType<typeof answerEvent>) => Promise<EventActOutcome>,
-): Promise<Tap> {
+export async function sendTap(tap: Tap, act: Act): Promise<Tap> {
 	const outcome = await act(answerEvent(tap.index, tap.choice));
 	if (outcome === 'lost') return tap;
 	// The event has one already, from a try whose answer was lost: that one counts.
 	if (outcome === 'taken' || outcome.refused === 'already_answered')
 		return { ...tap, state: 'sent' };
 	return { ...tap, state: 'late' };
+}
+
+/**
+ * What sends a guest's taps: each one once at a time, however often it's asked to, and never held back
+ * by an earlier question's, whose answer may still be on its way. `settled` hears how each stands
+ * after, always as a tap of its own, so that one the connection lost is sent again.
+ */
+export function tapSender(act: Act, settled: (sent: Tap, after: Tap) => void): (tap: Tap) => void {
+	let going: Tap | null = null;
+	return (tap) => {
+		if (going === tap) return;
+		going = tap;
+		void sendTap(tap, act).then((after) => {
+			if (going === tap) going = null;
+			settled(tap, { ...after });
+		});
+	};
 }
