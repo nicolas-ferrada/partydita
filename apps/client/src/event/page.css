@@ -1,0 +1,30 @@
+/* An event's page: the app's sky behind everything, whatever its height. */
+html {
+	min-height: 100%;
+	background-color: var(--ui-sky-bottom);
+	background-image: var(--ui-sky);
+	background-repeat: no-repeat;
+	color: var(--ui-text);
+	color-scheme: dark;
+	font: var(--ui-text-body);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+}
+
+h1,
+h2,
+p,
+ol,
+ul {
+	margin: 0;
+	padding: 0;
+}
+
+ol,
+ul {
+	list-style: none;
+}

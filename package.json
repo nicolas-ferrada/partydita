@@ -15,6 +15,7 @@
 	"scripts": {
 		"dev": "npm run dev -w @partydita/client --",
 		"build": "npm run build -w @partydita/client --",
+		"build:event": "npm run build:event -w @partydita/client --",
 		"test": "npm run check:layers && npm run typecheck && npm run check:svelte && npm run lint && npm run format:check && npm run test:unit",
 		"typecheck": "npm run typecheck --workspaces --if-present && tsc -p tools && tsc -p tools/a11y/screens",
 		"check:layers": "node tools/check-layers.ts",
