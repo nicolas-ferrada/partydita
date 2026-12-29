@@ -5,6 +5,7 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
+		"build:event": "vite build --config vite.event.config.ts",
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
 	},
 	"dependencies": {

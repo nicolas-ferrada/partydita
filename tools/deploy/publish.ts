@@ -113,6 +113,8 @@ export function publish({ mode, environment, dryRun }: Target): void {
 	console.log(`Building the client in ${mode} mode...`);
 	// Hidden: the built files carry no comment pointing at their maps.
 	run(`npm run build -- --mode ${mode} --sourcemap hidden`);
+	// An event's page goes only where the server has events: the dev environment's, for now.
+	if (mode === 'test') run(`npm run build:event -- --mode ${mode} --sourcemap hidden`);
 	clearSourceMaps(dryRun);
 	const files = builtFiles();
 	console.log(`\n${dryRun ? 'It would upload' : 'Uploading'} ${files.length} files from ${BUILT}:`);

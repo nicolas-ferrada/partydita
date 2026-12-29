@@ -53,6 +53,26 @@ function writeAssetLinks(mode: string): Plugin {
 	};
 }
 
+/** Svelte, by the config every package with components shares, at the repo's root. */
+export const sveltePlugin = (): ReturnType<typeof svelte> =>
+	svelte({ configFile: '../../svelte.config.js' });
+
+// An event's address, whose page is one of its own (`event/index.html`).
+const EVENT_ADDRESS = /^\/e\/[A-Za-z]{5}\/?(\?.*)?$/;
+
+/** Has the dev server answer an event's address with its page, as the site does. */
+function eventPage(): Plugin {
+	return {
+		name: 'partydita:event-page',
+		configureServer(server) {
+			server.middlewares.use((request, _response, next) => {
+				if (request.url && EVENT_ADDRESS.test(request.url)) request.url = '/event/index.html';
+				next();
+			});
+		},
+	};
+}
+
 // The splash's stylesheet, which the page links: the one that draws before the script writes the
 // theme on the page's root. The dev server asks for it with a query (`?direct`), the build without.
 const SPLASH_STYLE = /\/apps\/client\/src\/splash\.css(\?.*)?$/;
@@ -68,7 +88,7 @@ const GAME_OPTIONS = /[\\/]packages[\\/]protocol[\\/]src[\\/]\w+Options\.ts$/;
  * in the Spanish one, and the colors it names by their roles, from the theme, and the theme's values
  * into the splash's stylesheet. The dev server's page gets them too.
  */
-function pageHead(): Plugin {
+export function pageHead(): Plugin {
 	return {
 		name: 'partydita:page-head',
 		transformIndexHtml: (html) => writePageTheme(writePageTexts(html)),
@@ -94,12 +114,12 @@ function apiProxy(mode: string): Record<string, ProxyOptions> {
 }
 
 export default defineConfig(({ command, mode }) => ({
-	// The Svelte config is shared by every package with components, so it lives at the repo root.
 	plugins: [
-		svelte({ configFile: '../../svelte.config.js' }),
+		sveltePlugin(),
 		writeVersionFile(buildNumber),
 		writeAssetLinks(mode),
 		pageHead(),
+		eventPage(),
 	],
 	// Read once, when Vite starts. The dev server keeps them until it restarts.
 	define: {

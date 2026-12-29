@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>Partydita</title>
+		<!-- An event is its guests' own: no search engine lists it. -->
+		<meta name="robots" content="noindex" />
+		<!-- The build writes in each color named by its role, from the theme. -->
+		<meta name="theme-color" content="%theme:skyTop%" />
+		<meta name="darkreader-lock" />
+		<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="stylesheet" href="/src/splash.css" />
+	</head>
+	<body>
+		<!-- The app's splash, without its bokeh, until the event's page shows. -->
+		<div id="splash" class="splash">
+			<div class="brand">
+				<img
+					src="/src/logo/logo-splash.webp?no-inline"
+					alt="%text:app.name%"
+					width="540"
+					height="143"
+				/>
+				<div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+			</div>
+		</div>
+		<script type="module" src="/src/event/index.ts"></script>
+	</body>
+</html>
