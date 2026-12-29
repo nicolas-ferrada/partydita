@@ -221,7 +221,7 @@
 				<button
 					type="button"
 					class="next"
-					aria-busy={hosting.busy}
+					aria-busy={hosting.moving}
 					onclick={() => hosting.next(view)}>{t(label)}</button
 				>
 			{/if}

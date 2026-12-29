@@ -1,5 +1,6 @@
-// What the host does from either of their screens, one thing at a time, and what to say when the event
-// didn't take it. An event that moved on meanwhile, as when its clock did it first, needs no words: the
+// What the host does from either of their screens, and what to say when the event didn't take it. A
+// second press of the same thing waits for the first's answer, and nothing else does: with a slow
+// signal, starting right after another press still starts. An event that moved on meanwhile, as when its clock did it first, needs no words: the
 // screen shows it.
 import {
 	holdEvent,
@@ -16,8 +17,10 @@ import type { PlainKey } from './texts';
 const PASSED: readonly string[] = ['stale', 'wrong_phase', 'too_late', 'unknown_guest'];
 
 export interface Hosting {
-	/** Something is on its way: another press does nothing. */
-	readonly busy: boolean;
+	/** The next step is on its way: another press of it does nothing. */
+	readonly moving: boolean;
+	/** Holding the answers, or letting them go, is on its way. */
+	readonly holding: boolean;
 	/** What to say of the last press, or null. */
 	readonly note: PlainKey | null;
 	next(view: EventView): void;
@@ -41,30 +44,34 @@ export function nextLabel({ phase, index, total }: EventView): PlainKey | null {
 }
 
 export function createHosting(connection: EventConnection): Hosting {
-	let busy = $state(false);
+	let going = $state.raw<readonly string[]>([]);
 	let note = $state<PlainKey | null>(null);
 
-	async function ask(action: EventAction): Promise<void> {
-		if (busy) return;
-		busy = true;
+	/** Asks the event for one thing, which `what` names apart from the others. */
+	async function ask(what: string, action: EventAction): Promise<void> {
+		if (going.includes(what)) return;
+		going = [...going, what];
 		note = null;
 		const outcome = await connection.act(action);
-		busy = false;
+		going = going.filter((other) => other !== what);
 		if (outcome === 'taken') return;
 		if (outcome !== 'lost' && PASSED.includes(outcome.refused)) return;
 		note = outcome !== 'lost' && outcome.refused === 'no_guests' ? 'noGuests' : 'notTaken';
 	}
 
 	return {
-		get busy() {
-			return busy;
+		get moving() {
+			return going.includes('next');
+		},
+		get holding() {
+			return going.includes('hold');
 		},
 		get note() {
 			return note;
 		},
-		next: (view) => void ask(nextInEvent(view)),
-		hold: (on) => void ask(holdEvent(on)),
-		remove: (id) => void ask(removeFromEvent(id)),
-		again: () => void ask(playEventAgain()),
+		next: (view) => void ask('next', nextInEvent(view)),
+		hold: (on) => void ask('hold', holdEvent(on)),
+		remove: (id) => void ask(`remove ${id}`, removeFromEvent(id)),
+		again: () => void ask('again', playEventAgain()),
 	};
 }
