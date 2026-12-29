@@ -4604,6 +4604,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Still short:** an iPhone with its screen's larger text, 320 px wide, where nine faces take two rows: 225 px, in the middle.
 - **Not tested on a real iPhone.**
 
+## 2026-12-28 · An event's page is a page of its own
+
+- **Decision:** an event, a quiz for a crowd in one place, opens at `/e/CODE` on a page apart from the app's, with its own entry (`apps/client/event/index.html`) and its own build, which adds it to the client's folder. Only the test build carries it.
+- **Why:** a guest scans a code, writes a name and answers. Nothing of the app's start helps them, neither the entry character, nor the plaza, nor the room, and all of them would have to load on whatever network the place has. Apart, a phone fetches about 105 KB, against an entry of 244 KB before the plaza [M: `npm run check:size`, and the page's own files over the network].
+- **What it leaves alone:** the app's entry, its texts and its budget don't change, and no room or game knows of events.
+- **What it shares:** the theme, the faces, the fonts, the QR code's encoder, the sockets and the protocol, from inside `apps/client`. A change to those reaches both.
+- **Rejected:**
+  - **A route inside the app:** each guest would load the app's entry, and each of the page's states would be one more in `App.svelte`.
+  - **A thirteenth seat onward in a normal room:** a room is a table, with a host who plays, reactions, an audience and games in turn. A crowd needs none of it, and each of those would need a rule for 150 people.
+  - **A workspace of its own, `apps/event`:** it would need the client's faces, fonts and sockets moved to packages first, for one page still being tried.
+  - **In production's build too, unlinked:** whoever found the address would open a page whose server isn't there.
+
 ## Open
 
 - **The final license,** when the repo opens.
