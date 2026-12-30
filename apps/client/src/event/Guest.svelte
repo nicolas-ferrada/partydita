@@ -5,10 +5,12 @@
 	import Confetti from '@partydita/game-kit/Confetti';
 	import { serverNow } from '@partydita/game-kit/serverNow';
 	import CharacterFlat from '../CharacterFlat.svelte';
+	import Backdrop from './Backdrop.svelte';
 	import { choiceOf, isFor, mustSend, tapSender, type Tap } from './answer';
 	import type { EventConnection } from './connection';
 	import Exit, { isExit } from './Exit.svelte';
-	import { characterOf } from './look';
+	import Figure from './Figure.svelte';
+	import { characterOf, crowned } from './look';
 	import Message from './Message.svelte';
 	import OptionTile, { type OptionLook } from './OptionTile.svelte';
 	import Ranking from './Ranking.svelte';
@@ -95,37 +97,48 @@
 {:else if view === null || me === null}
 	<Message title={t('loading')} />
 {:else}
-	<main>
-		<header>
-			<span class="face"><CharacterFlat character={characterOf(me.id)} /></span>
-			<span class="who">{me.name}</span>
-			{#if view.phase !== 'lobby'}
+	{@const character = characterOf(me.id)}
+	{@const gathered = view.phase === 'lobby' || view.phase === 'over'}
+	<Backdrop strung={gathered} plaza={view.phase === 'lobby'} />
+	<main class={{ gathered }}>
+		<!-- While they wait and at the end, they're in the middle of the screen instead. -->
+		{#if !gathered}
+			<header>
+				<span class="face"><CharacterFlat {character} /></span>
+				<span class="who">{me.name}</span>
 				<span class="points">
 					{me.points === 1
 						? t('pointsOne', { points: me.points })
 						: t('points', { points: me.points })}
 				</span>
-			{/if}
-		</header>
+			</header>
+		{/if}
 		{#if $connection.status === 'reconnecting'}
 			<p class="reconnecting" role="status">{t('reconnecting')}</p>
 		{/if}
 
 		{#if view.phase === 'lobby'}
-			<section class="middle">
+			<section class="lobby">
 				<p class="event">{view.title}</p>
-				<div class="figure"><CharacterFlat character={characterOf(me.id)} /></div>
-				<h1>{t('in', { name: me.name })}</h1>
-				<p class="quiet">{t('inHow')}</p>
+				<div class="words">
+					<h1>{t('in', { name: me.name })}</h1>
+					<p>{t('inHow')}</p>
+				</div>
+				<div class="stander">
+					<Figure {character} motion="idle" />
+					<p class="tag" aria-hidden="true">{me.name}</p>
+				</div>
 			</section>
 		{:else if view.phase === 'question' && view.question !== null}
 			<section>
-				<p class="count">
-					{t('question', { n: view.index + 1, total: view.total })}
+				<div class="count">
+					<p>{t('question', { n: view.index + 1, total: view.total })}</p>
 					{#if view.question.double}<strong class="double">{t('double')}</strong>{/if}
-				</p>
-				<h1 class="question">{view.question.text}</h1>
-				<TimeLeft {t} {view} {now} />
+					<div class="time"><TimeLeft {t} {view} {now} /></div>
+				</div>
+				{#key view.index}
+					<h1 class={['sign', { long: view.question.text.length > 90 }]}>{view.question.text}</h1>
+				{/key}
 				<ul class="options">
 					{#each view.question.options as text, option (option)}
 						<li>
@@ -146,10 +159,22 @@
 			{@const won = me.choice === correct}
 			<section>
 				<div class={['how', { won }]} role="status">
-					<h1>{won ? t('right') : me.choice === null ? t('none') : t('wrong')}</h1>
-					{#if won && me.gained !== null}
-						<p class="gained">{t('gained', { points: me.gained })}</p>
-					{/if}
+					<div class="mood">
+						<Figure
+							{character}
+							expression={won ? 'joy' : me.choice === null ? 'happy' : 'ko'}
+							motion={won ? 'joy' : 'idle'}
+						/>
+					</div>
+					<div>
+						<h1>{won ? t('right') : me.choice === null ? t('none') : t('wrong')}</h1>
+						{#if won && me.gained !== null}
+							<p class="gained">{t('gained', { points: me.gained })}</p>
+						{/if}
+						{#if me.place !== null}
+							<p class="place">{t('place', { place: me.place, players: view.players })}</p>
+						{/if}
+					</div>
 				</div>
 				<h2 class="question">{view.question.text}</h2>
 				<OptionTile {t} place={correct} text={view.question.options[correct] ?? ''} look="right" />
@@ -161,24 +186,38 @@
 						look="wrong"
 					/>
 				{/if}
-				{#if me.place !== null}
-					<p class="place">{t('place', { place: me.place, players: view.players })}</p>
-				{/if}
 				{#if !last}
 					<p class="note">{view.hold ? t('nextHost') : t('nextSoon')}</p>
 				{/if}
 			</section>
 		{:else if view.phase === 'over'}
-			{#if me.place !== null && me.place <= 3}<Confetti />{/if}
+			{@const best = me.place !== null && me.place <= 3}
+			{#if best}<Confetti />{/if}
 			<section class="end">
-				<div class="figure"><CharacterFlat character={characterOf(me.id)} /></div>
+				<div class="winner">
+					{#if me.place === 1}<div class="rays" aria-hidden="true"></div>{/if}
+					<Figure
+						character={me.place === 1 ? crowned(character) : character}
+						expression={best ? 'joy' : 'happy'}
+						motion={best ? 'joy' : 'idle'}
+					/>
+				</div>
 				<h1>{me.place === 1 ? t('winner') : t('over')}</h1>
 				{#if me.place !== null}
-					<p class="place">{t('finalPlace', { place: me.place, players: view.players })}</p>
-					<p class="quiet">{t('rightCount', { right: me.right, total: view.total })}</p>
+					<div class="mine">
+						<p class="place">{t('finalPlace', { place: me.place, players: view.players })}</p>
+						<p>
+							{me.points === 1
+								? t('pointsOne', { points: me.points })
+								: t('points', { points: me.points })}
+							· {t('rightCount', { right: me.right, total: view.total })}
+						</p>
+					</div>
 				{/if}
-				<h2>{t('ranking')}</h2>
-				<div class="ranking"><Ranking {t} top={view.top} mine={me.id} /></div>
+				<div class="ranking">
+					<h2>{t('ranking')}</h2>
+					<Ranking {t} top={view.top} mine={me.id} />
+				</div>
 				<p class="quiet">{t('goneHow')}</p>
 			</section>
 		{/if}
@@ -191,25 +230,34 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		gap: var(--ui-space-4);
+		gap: var(--ui-space-3);
 		max-width: 520px;
 		min-height: calc(100vh / var(--ui-scale));
 		margin: 0 auto;
-		padding: calc(var(--ui-space-3) + env(safe-area-inset-top)) var(--ui-space-5)
+		padding: calc(var(--ui-space-3) + env(safe-area-inset-top)) var(--ui-space-4)
 			calc(var(--ui-space-5) + env(safe-area-inset-bottom));
+	}
+
+	/* Under the string of lights, the winner's own light never past the screen's sides. */
+	.gathered {
+		overflow: hidden;
+		padding-top: calc(76px + env(safe-area-inset-top));
 	}
 
 	header {
 		display: flex;
 		align-items: center;
 		gap: var(--ui-space-2);
-		font: var(--ui-text-button-small);
+		padding: 5px 6px 5px 10px;
+		border-radius: 24px;
+		background: rgb(var(--ui-prop-ink-rgb) / 55%);
+		font: var(--ui-text-label);
 	}
 
 	.face {
 		flex: none;
-		width: 28px;
-		height: 32px;
+		width: 30px;
+		height: 34px;
 	}
 
 	.who {
@@ -222,9 +270,10 @@
 
 	.points {
 		flex: none;
-		padding: 6px 12px;
-		border-radius: var(--ui-radius-chip);
-		background: var(--ui-raised);
+		padding: 7px 13px;
+		border-radius: 18px;
+		background: var(--ui-primary);
+		color: var(--ui-ink);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -233,7 +282,7 @@
 		border-radius: var(--ui-radius-chip);
 		background: var(--ui-tip);
 		color: var(--ui-ink);
-		font: var(--ui-text-button-small);
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
@@ -242,26 +291,6 @@
 		flex: 1;
 		flex-direction: column;
 		gap: var(--ui-space-4);
-	}
-
-	.middle,
-	.end {
-		align-items: center;
-		text-align: center;
-	}
-
-	.middle {
-		justify-content: center;
-	}
-
-	.event {
-		font: var(--ui-text-heading);
-		overflow-wrap: anywhere;
-	}
-
-	.figure {
-		width: 130px;
-		height: 148px;
 	}
 
 	h1 {
@@ -273,49 +302,125 @@
 		font: var(--ui-text-heading);
 	}
 
-	.quiet,
-	.count {
-		color: var(--ui-muted);
+	.lobby,
+	.end {
+		align-items: center;
+		text-align: center;
+	}
+
+	.lobby {
+		justify-content: space-between;
+	}
+
+	.event {
+		font: var(--ui-text-display);
+		font-size: 36px;
+		font-kerning: none;
+		overflow-wrap: anywhere;
+		text-shadow: 0 0.08em 0 rgb(var(--ui-prop-ink-rgb) / 75%);
+		text-wrap: balance;
+	}
+
+	.words p {
+		margin-top: var(--ui-space-2);
+	}
+
+	/* Standing on the plaza's ground, at the foot of the screen. */
+	.stander {
+		width: 156px;
+		margin-bottom: var(--ui-space-1);
+	}
+
+	.tag {
+		position: relative;
+		display: inline-block;
+		box-sizing: border-box;
+		max-width: 100%;
+		margin-top: -4px;
+		padding: 3px 14px;
+		overflow: hidden;
+		border-radius: 16px;
+		background: var(--ui-prop-ink);
+		font: var(--ui-text-subheading);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.count {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		min-height: 28px;
+		gap: var(--ui-space-2);
+		min-height: 40px;
+		padding-left: var(--ui-space-1);
+		font: var(--ui-text-label);
+	}
+
+	/* The clock hangs over the sign's corner. */
+	.time {
+		--time-size: 58px;
+		position: relative;
+		z-index: 1;
+		margin: 0 2px -20px auto;
 	}
 
 	.double {
-		padding: 4px 10px;
+		padding: 5px 11px;
 		border-radius: var(--ui-radius-chip);
 		background: var(--ui-tip);
 		color: var(--ui-ink);
 		font: var(--ui-text-chip);
 	}
 
+	/* What's asked, on a sign as the big screen's. */
+	.sign {
+		padding: 18px 18px 20px;
+		border-radius: 22px;
+		background: var(--ui-prop-cream);
+		box-shadow: 0 5px 0 rgb(var(--ui-prop-ink-rgb) / 50%);
+		color: var(--ui-prop-ink);
+		font-size: 23px;
+		line-height: 1.2;
+		animation: land 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+	}
+
+	.long {
+		font-size: 18px;
+	}
+
+	@keyframes land {
+		from {
+			transform: translateY(-14px) rotate(-1deg);
+			opacity: 0;
+		}
+	}
+
 	.question {
-		font: var(--ui-text-heading);
-		line-height: 1.25;
+		font: var(--ui-text-subheading);
 		overflow-wrap: anywhere;
 	}
 
 	.options {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+		gap: 12px;
+		margin-top: 2px;
 	}
 
 	.note {
 		min-height: 22px;
-		color: var(--ui-muted);
 		text-align: center;
 	}
 
+	/* How it went, with their character glad or knocked out by it. */
 	.how {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-4);
 		padding: var(--ui-space-4);
-		border-radius: var(--ui-radius-card);
-		background: var(--ui-surface);
-		text-align: center;
+		border-radius: 24px;
+		background: rgb(var(--ui-prop-ink-rgb) / 55%);
+		box-shadow: 0 5px 0 rgb(var(--ui-prop-ink-rgb) / 50%);
+		animation: land 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 	}
 
 	.won {
@@ -323,17 +428,85 @@
 		color: var(--ui-ink);
 	}
 
+	.mood {
+		flex: none;
+		width: 92px;
+	}
+
 	.gained {
-		font: var(--ui-text-title);
+		font: var(--ui-text-display);
+		font-variant-numeric: tabular-nums;
 	}
 
 	.place {
+		margin-top: var(--ui-space-1);
 		font: var(--ui-text-subheading);
-		text-align: center;
+		text-wrap: balance;
+	}
+
+	.winner {
+		position: relative;
+		width: 150px;
+		margin-top: var(--ui-space-3);
+	}
+
+	.rays {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 300px;
+		height: 300px;
+		margin: -150px 0 0 -150px;
+		background: repeating-conic-gradient(
+			rgb(var(--ui-primary-rgb) / 42%) 0deg 12deg,
+			rgb(var(--ui-primary-rgb) / 0%) 12deg 30deg
+		);
+		-webkit-mask-image: radial-gradient(closest-side, black 20%, transparent);
+		mask-image: radial-gradient(closest-side, black 20%, transparent);
+		animation: turn 40s linear infinite;
+	}
+
+	@keyframes turn {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.end h1 {
+		position: relative;
+		font: var(--ui-text-display);
+	}
+
+	.mine {
+		position: relative;
+	}
+
+	.mine .place {
+		margin: 0 0 var(--ui-space-1);
+		color: var(--ui-primary);
+		font: var(--ui-text-heading);
 	}
 
 	.ranking {
+		position: relative;
 		align-self: stretch;
+		box-sizing: border-box;
+		padding: var(--ui-space-4) var(--ui-space-3);
+		border-radius: 24px;
+		background: rgb(var(--ui-prop-ink-rgb) / 55%);
 		text-align: start;
+	}
+
+	.ranking h2 {
+		margin-bottom: var(--ui-space-3);
+		text-align: center;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.sign,
+		.how,
+		.rays {
+			animation: none;
+		}
 	}
 </style>

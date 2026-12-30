@@ -132,9 +132,13 @@
 {#if asked === 'asking'}
 	<Message title={t('loading')} />
 {:else if asked === 'missing'}
-	<Message title={t('notFound')} how={t('notFoundHow')} />
+	<Message title={t('notFound')} how={t('notFoundHow')} mood="ko" />
 {:else if asked === 'offline'}
-	<Message title={t('offline')} action={{ label: t('tryAgain'), run: () => void ask() }} />
+	<Message
+		title={t('offline')}
+		mood="effort"
+		action={{ label: t('tryAgain'), run: () => void ask() }}
+	/>
 {:else if code !== null && memory !== null}
 	{#if host && screen === null}
 		<HostChoice {t} title={asked.title} onChoose={show} onGuest={asGuest} />
@@ -164,6 +168,7 @@
 		{:catch}
 			<Message
 				title={t('offline')}
+				mood="effort"
 				action={{ label: t('reload'), run: () => window.location.reload() }}
 			/>
 		{/await}

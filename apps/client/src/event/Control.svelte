@@ -6,6 +6,7 @@
 	import { Button, Dialog, Switch } from '@partydita/ui';
 	import CharacterFlat from '../CharacterFlat.svelte';
 	import { readable } from './address';
+	import Backdrop from './Backdrop.svelte';
 	import type { EventConnection } from './connection';
 	import Exit, { isExit } from './Exit.svelte';
 	import { createHosting, nextLabel } from './hosting.svelte';
@@ -72,6 +73,7 @@
 {:else if view === null}
 	<Message title={t('loading')} />
 {:else}
+	<Backdrop />
 	<main>
 		<p class="event">{view.title}</p>
 
@@ -88,12 +90,19 @@
 				<h1>{t('over')}</h1>
 				<Ranking {t} top={view.top.slice(0, 3)} />
 			{:else if view.question !== null}
-				<p class="quiet">{t('question', { n: view.index + 1, total: view.total })}</p>
+				<div class="at">
+					<div>
+						<p class="quiet">{t('question', { n: view.index + 1, total: view.total })}</p>
+						{#if view.phase === 'question'}
+							<p class="answered">
+								{t('answered', { count: $connection.answered, people: people.length })}
+							</p>
+						{/if}
+					</div>
+					{#if view.phase === 'question'}<TimeLeft {t} {view} {now} />{/if}
+				</div>
 				<h1 class="question">{view.question.text}</h1>
-				{#if view.phase === 'question'}
-					<TimeLeft {t} {view} {now} />
-					<p>{t('answered', { count: $connection.answered, people: people.length })}</p>
-				{:else if view.reveal !== null}
+				{#if view.reveal !== null}
 					<div class="right">
 						<OptionTile
 							{t}
@@ -206,12 +215,15 @@
 		max-width: 520px;
 		min-height: calc(100vh / var(--ui-scale));
 		margin: 0 auto;
-		padding: calc(var(--ui-space-5) + env(safe-area-inset-top)) var(--ui-space-4)
+		padding: calc(72px + env(safe-area-inset-top)) var(--ui-space-4)
 			calc(var(--ui-space-6) + env(safe-area-inset-bottom));
 	}
 
 	.event {
-		font: var(--ui-text-subheading);
+		font: var(--ui-text-title);
+		font-kerning: none;
+		text-shadow: 0 0.08em 0 rgb(var(--ui-prop-ink-rgb) / 75%);
+		text-wrap: balance;
 		overflow-wrap: anywhere;
 		text-align: center;
 	}
@@ -223,8 +235,21 @@
 		gap: var(--ui-space-3);
 		width: 100%;
 		padding: var(--ui-space-5);
-		border-radius: var(--ui-radius-card);
+		border-radius: 24px;
 		background: var(--ui-sheet);
+		box-shadow: 0 5px 0 rgb(var(--ui-prop-ink-rgb) / 45%);
+	}
+
+	.at {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--ui-space-3);
+	}
+
+	.answered {
+		font: var(--ui-text-subheading);
+		font-variant-numeric: tabular-nums;
 	}
 
 	h1 {

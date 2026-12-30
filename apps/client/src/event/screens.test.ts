@@ -4,7 +4,7 @@ import { LOCALES } from '@partydita/core';
 import type { EventView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { nextLabel } from './hosting.svelte';
-import { characterOf } from './look';
+import { characterOf, crowdSize } from './look';
 import { browserLanguage, EVENT_TEXTS, eventLanguage } from './texts';
 import { isClosed, isReading, secondsLeft, shareLeft } from './timing';
 
@@ -61,6 +61,18 @@ describe('the host’s button', () => {
 		expect(label({ phase: 'reveal' })).toBe('next');
 		expect(label({ phase: 'reveal', index: 2 })).toBe('results');
 		expect(label({ phase: 'over' })).toBeNull();
+	});
+});
+
+describe('the crowd on the big screen', () => {
+	it('stands smaller the more there are, and always where they fit, until the plaza is full', () => {
+		const room = ({ across, rows }: { across: number; rows: number }) => across * rows;
+		const full = crowdSize(1_000);
+		for (let count = 1; count <= room(full); count += 1) {
+			expect(room(crowdSize(count)), String(count)).toBeGreaterThanOrEqual(count);
+			expect(crowdSize(count).across).toBeLessThanOrEqual(crowdSize(count + 1).across);
+		}
+		expect(crowdSize(room(full) + 1)).toEqual(full);
 	});
 });
 

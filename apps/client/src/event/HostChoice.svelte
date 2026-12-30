@@ -3,6 +3,8 @@
 	// event on. One laptop alone may be the big screen, which can move on by itself too.
 	import { Button } from '@partydita/ui';
 	import type { HostScreen } from './address';
+	import Backdrop from './Backdrop.svelte';
+	import ScreenPicture from './ScreenPicture.svelte';
 	import type { EventTranslate } from './texts';
 
 	let {
@@ -19,13 +21,14 @@
 	} = $props();
 </script>
 
+<Backdrop />
 <main>
 	<p class="event">{title}</p>
 	<h1>{t('hostTitle')}</h1>
 	{#each [{ id: 'big', how: 'bigHow' }, { id: 'control', how: 'controlHow' }] as const as { id, how } (id)}
 		<button type="button" onclick={() => onChoose(id)}>
-			<strong>{t(id)}</strong>
-			<span>{t(how)}</span>
+			<ScreenPicture screen={id} />
+			<span class="words"><strong>{t(id)}</strong> <span>{t(how)}</span></span>
 		</button>
 	{/each}
 	<Button variant="link" onclick={onGuest}>{t('asGuest')}</Button>
@@ -42,29 +45,33 @@
 		max-width: 480px;
 		min-height: calc(100vh / var(--ui-scale));
 		margin: 0 auto;
-		padding: var(--ui-space-6);
+		padding: calc(72px + env(safe-area-inset-top)) var(--ui-space-5) var(--ui-space-6);
 		text-align: center;
 	}
 
 	.event {
-		color: var(--ui-muted);
+		font: var(--ui-text-display);
+		font-kerning: none;
 		overflow-wrap: anywhere;
+		text-shadow: 0 0.08em 0 rgb(var(--ui-prop-ink-rgb) / 75%);
+		text-wrap: balance;
 	}
 
 	h1 {
-		margin-bottom: var(--ui-space-2);
-		font: var(--ui-text-title);
+		margin: var(--ui-space-2) 0;
+		font: var(--ui-text-heading);
 	}
 
 	button {
 		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-1);
+		align-items: center;
+		gap: var(--ui-space-4);
 		width: 100%;
-		padding: var(--ui-space-5);
+		padding: var(--ui-space-4) var(--ui-space-5) 21px var(--ui-space-4);
 		border: 0;
-		border-radius: var(--ui-radius-card);
+		border-radius: 24px;
 		background: var(--ui-surface);
+		box-shadow: inset 0 -5px 0 rgb(var(--ui-prop-ink-rgb) / 35%);
 		color: var(--ui-text);
 		font: var(--ui-text-body);
 		text-align: start;
@@ -73,12 +80,14 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	button strong {
-		font: var(--ui-text-heading);
+	.words {
+		flex: 1;
 	}
 
-	button span {
-		color: var(--ui-muted);
+	.words strong {
+		display: block;
+		margin-bottom: 2px;
+		font: var(--ui-text-heading);
 	}
 
 	button:active {

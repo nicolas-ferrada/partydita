@@ -5,6 +5,9 @@
 	import { CONSENT_MINIMUM_AGE, joinEvent, NICKNAME_MAX_LENGTH } from '@partydita/protocol';
 	import { Button, Field } from '@partydita/ui';
 	import { LEGAL_PAGE, type LegalPage } from '../legalPages';
+	import Backdrop from './Backdrop.svelte';
+	import Figure from './Figure.svelte';
+	import { characterOf } from './look';
 	import type { PlainKey, EventTranslate } from './texts';
 
 	let {
@@ -23,6 +26,9 @@
 		/** They're in, with the token that says so. */
 		onJoined: (token: string) => void;
 	} = $props();
+
+	// Three from the plaza who look over the form.
+	const HOSTS = ['one', 'four', 'ten'].map(characterOf);
 
 	let name = $state('');
 	let busy = $state(false);
@@ -73,8 +79,16 @@
 	}
 </script>
 
+<Backdrop />
 <main>
 	<h1>{title}</h1>
+	<div class="hosts" aria-hidden="true">
+		{#each HOSTS as character, i (i)}
+			<div>
+				<Figure {character} expression={i === 1 ? 'joy' : 'happy'} motion="idle" beat={i} />
+			</div>
+		{/each}
+	</div>
 	<form
 		onsubmit={(event) => {
 			event.preventDefault();
@@ -117,20 +131,38 @@
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
-		gap: var(--ui-space-6);
 		max-width: 480px;
 		min-height: calc(100vh / var(--ui-scale));
 		margin: 0 auto;
-		padding: var(--ui-space-6);
+		padding: calc(64px + env(safe-area-inset-top)) var(--ui-space-5)
+			calc(var(--ui-space-5) + env(safe-area-inset-bottom));
 	}
 
 	h1 {
 		font: var(--ui-text-display);
-		font-size: 34px;
-		line-height: 1.1;
+		font-kerning: none;
+		text-shadow: 0 0.08em 0 rgb(var(--ui-prop-ink-rgb) / 75%);
 		overflow-wrap: anywhere;
 		text-align: center;
 		text-wrap: balance;
+	}
+
+	/* They stand on the form's edge, the one in the middle a little ahead. */
+	.hosts {
+		display: flex;
+		align-items: flex-end;
+		justify-content: center;
+		margin: var(--ui-space-5) 0 -7px;
+	}
+
+	.hosts div {
+		width: 78px;
+	}
+
+	.hosts div:nth-child(2) {
+		z-index: 1;
+		width: 96px;
+		margin: 0 -4px;
 	}
 
 	form {
@@ -138,11 +170,13 @@
 		flex-direction: column;
 		gap: var(--ui-space-5);
 		padding: var(--ui-space-5);
-		border-radius: var(--ui-radius-card);
+		border-radius: 26px;
 		background: var(--ui-surface);
+		box-shadow: 0 5px 0 rgb(var(--ui-prop-ink-rgb) / 50%);
 	}
 
 	.consent {
+		margin-top: var(--ui-space-5);
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
 		text-align: center;
