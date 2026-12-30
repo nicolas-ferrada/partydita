@@ -1,13 +1,13 @@
 <script module lang="ts">
 	import type { EventStatus } from './connection';
 
-	/** The ways a stay at the event ends, each with its words and what may be done. */
+	/** The ways a stay at the event ends, each with its words, its face and what may be done. */
 	const EXITS = {
-		full: { title: 'full', how: 'fullHow', action: 'tryAgain' },
-		removed: { title: 'removed', how: 'removedHow', action: null },
-		gone: { title: 'gone', how: 'goneHow', action: null },
-		replaced: { title: 'replaced', how: 'replacedHow', action: 'playHere' },
-		refused: { title: 'refused', how: 'refusedHow', action: null },
+		full: { title: 'full', how: 'fullHow', mood: 'effort', action: 'tryAgain' },
+		removed: { title: 'removed', how: 'removedHow', mood: 'ko', action: null },
+		gone: { title: 'gone', how: 'goneHow', mood: 'joy', action: null },
+		replaced: { title: 'replaced', how: 'replacedHow', mood: 'happy', action: 'playHere' },
+		refused: { title: 'refused', how: 'refusedHow', mood: 'ko', action: null },
 	} as const;
 
 	export type Exit = keyof typeof EXITS;
@@ -32,11 +32,11 @@
 		onBack: () => void;
 	} = $props();
 
-	const { title, how, action } = $derived(EXITS[exit]);
+	const { title, how, mood, action } = $derived(EXITS[exit]);
 </script>
 
 {#if action === null}
-	<Message title={t(title)} how={t(how)} />
+	<Message title={t(title)} how={t(how)} {mood} />
 {:else}
-	<Message title={t(title)} how={t(how)} action={{ label: t(action), run: onBack }} />
+	<Message title={t(title)} how={t(how)} {mood} action={{ label: t(action), run: onBack }} />
 {/if}

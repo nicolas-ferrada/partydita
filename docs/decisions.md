@@ -4616,6 +4616,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A workspace of its own, `apps/event`:** it would need the client's faces, fonts and sockets moved to packages first, for one page still being tried.
   - **In production's build too, unlinked:** whoever found the address would open a page whose server isn't there.
 
+## 2026-12-30 · An event's page is a party in the plaza
+
+- **Decision:** an event's screens show the plaza at night: a string of lights across the top, the houses lit at the foot, and the guests standing in it as their characters, on the big screen and on their own phone. What's asked is on a cream sign, the clock is a ring over it, the options are keys with a deeper edge, and the best three stand on a podium with a crown for the winner. The page's big words and buttons are in Fredoka; the rest stays in Roboto, and every color comes from the theme.
+- **Why:** the page worked and looked like a form: words on a plain sky, with the characters, which are what Partydita has of its own, drawn as small as an icon. A screen a whole room looks at while it waits has to look like the party has started, and a guest who sees their own character come in knows they're in.
+- **What it amends:** 2026-11-12's "One theme: Mango", for this page alone: the theme's colors stay, and the page adds letters of its own over its type. The app's own screens keep Roboto.
+- **What it costs:** a guest's phone fetches about 119 KB where it fetched 105, 16 of them the font, and still draws 60 frames a second with its processor 6 times slower [M: headless Chromium]. The app's entry doesn't change.
+- **Rejected:**
+  - **The 3D plaza behind it:** its code alone weighs several times the whole page, on whatever network the place has.
+  - **Pictures for the background:** each would be a file to fetch, at a phone's shape and at a projector's. Drawn in the page, one scene fits both.
+  - **Everyone of a crowd on the big screen:** past a few rows, neither a name nor a face reads from the back of the room. The newest show, with how many more there are.
+- **Not tested on a real phone, a projector or a television.**
+
 ## Open
 
 - **The final license,** when the repo opens.

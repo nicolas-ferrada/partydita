@@ -10,10 +10,11 @@
 </script>
 
 <script lang="ts">
-	// One of a question's options, as the games' answer tiles draw them: the gradient of its place, its
-	// letter in a white disc and its words in ink. Its state never shows by color alone: a mark goes
-	// with each ring. Its sizes come from its own type size, so that the big screen draws the same one
-	// larger. At the answer, the big screen adds how many chose it.
+	// One of a question's options, in the colors the games' answer tiles have, as a key to press: the
+	// gradient of its place over a deeper edge, its letter in a white disc and its words in ink. Its
+	// state never shows by color alone: a mark goes with each ring. Its sizes come from its own type
+	// size, so that the big screen draws the same one larger. At the answer, the big screen adds how
+	// many chose it, and fills it by their share.
 	import { Icon } from '@partydita/ui';
 	import type { EventTranslate } from './texts';
 
@@ -23,6 +24,7 @@
 		text,
 		look,
 		count,
+		share = 0,
 		onpick,
 	}: {
 		t: EventTranslate;
@@ -32,6 +34,8 @@
 		look: OptionLook;
 		/** How many chose it, on the big screen's answer. */
 		count?: number;
+		/** Their share of everyone who answered, from 0 to 1. */
+		share?: number;
 		/** The guest picks it, only while it's open. */
 		onpick?: () => void;
 	} = $props();
@@ -53,6 +57,9 @@
 </script>
 
 {#snippet inside()}
+	{#if count !== undefined}
+		<span class="fill"><span class="share" style:transform="scaleX({share})"></span></span>
+	{/if}
 	<span class="letter">{letter}</span>
 	<span class="text">{text}</span>
 	{#if count !== undefined}<span class="count">{count}</span>{/if}
@@ -61,7 +68,7 @@
 {/snippet}
 
 {#if look === 'hidden'}
-	<div class="tile hidden" aria-hidden="true"></div>
+	<div class="tile hidden" aria-hidden="true"><span class="letter">{letter}</span></div>
 {:else if onpick}
 	<button
 		type="button"
@@ -100,17 +107,49 @@
 		border: 0;
 		border-radius: 1.1em;
 		background: var(--fill);
+		box-shadow: var(--edge);
 		color: var(--ui-ink);
-		font-family: inherit;
-		font-size: var(--tile-size, 17px);
-		line-height: 1.25;
+		font: 600 var(--tile-size, 18px) / 1.2 var(--event-font);
 		text-align: start;
+		--edge: inset 0 -0.3em 0 rgb(var(--ui-prop-ink-rgb) / 24%);
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* Its words stand over the edge, in the middle of its face. */
+	.tile > :global(*) {
+		position: relative;
+		top: -0.15em;
+	}
+
 	.hidden {
-		background: var(--ui-surface);
+		background: rgb(var(--ui-surface-rgb) / 70%);
+	}
+
+	.hidden .letter {
+		opacity: 0.22;
+	}
+
+	.fill {
+		position: absolute;
+		inset: 0;
+		top: 0;
+		overflow: hidden;
+		border-radius: inherit;
+	}
+
+	.share {
+		display: block;
+		height: 100%;
+		background: rgb(var(--ui-text-rgb) / 13%);
+		transform-origin: left;
+		animation: grow 0.8s cubic-bezier(0.215, 0.61, 0.355, 1);
+	}
+
+	@keyframes grow {
+		from {
+			transform: scaleX(0);
+		}
 	}
 
 	.letter {
@@ -121,7 +160,6 @@
 		height: 1.9em;
 		border-radius: 50%;
 		background: var(--ui-letter);
-		font-weight: 700;
 		line-height: 1;
 	}
 
@@ -137,7 +175,7 @@
 		padding: 0.2em 0.5em;
 		border-radius: 0.6em;
 		background: var(--ui-letter);
-		font-weight: 700;
+		font-variant-numeric: tabular-nums;
 		text-align: center;
 	}
 
@@ -166,7 +204,8 @@
 	.right,
 	.wrong {
 		box-shadow:
-			0 0 0 0.18em var(--ui-sky-middle),
+			var(--edge),
+			0 0 0 0.18em var(--ui-sky-top),
 			0 0 0 0.4em var(--tone);
 	}
 
@@ -186,8 +225,29 @@
 		cursor: pointer;
 	}
 
+	/* Pressed, it goes down over its edge. */
 	button.open:active {
-		transform: scale(0.97);
+		transform: translateY(0.14em) scale(0.985);
+		--edge: inset 0 -0.1em 0 rgb(var(--ui-prop-ink-rgb) / 24%);
+	}
+
+	.mine,
+	.right {
+		animation: pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+	}
+
+	@keyframes pop {
+		from {
+			transform: scale(0.95);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.mine,
+		.right,
+		.share {
+			animation: none;
+		}
 	}
 
 	@media (hover: hover) {

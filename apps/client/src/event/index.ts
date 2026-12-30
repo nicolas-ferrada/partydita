@@ -4,14 +4,17 @@
 import { createApiClient } from '@partydita/core';
 import { applyScale, applyTheme, createGamepadNavigation } from '@partydita/ui';
 import { mount } from 'svelte';
+import '../fonts/fredoka.css';
 import '../fonts/roboto.css';
 import { pageSockets } from '../roomSocket';
 import { codeOf, eventMemory } from './address';
 import { keepAwake } from './awake';
 import EventPage from './EventPage.svelte';
 import './page.css';
+import { applyPartyType } from './partyType';
 
 applyTheme(document.documentElement, 'phone');
+applyPartyType(document.documentElement);
 // The page never zooms: a guest's stays a phone's, and the big screen's sizes follow the screen's.
 applyScale(document.documentElement, 1);
 createGamepadNavigation({ window });
